@@ -2657,3 +2657,10 @@ scanner. Repository-wide local validation and a deploy were outside this slice.
 | Publish a blocked response after dismissal                                                         | The mounted picker reopened the warning after the user left.                                                              |
 
 Faults ran in isolated copies. Task 4.1.5 still tracks the scoped settings flows.
+
+The first hosted WBS core check found that inserting the preview binding before
+undo and redo shifted the slots used by their typed direct-handler tests. All
+three tests also failed locally when they invoked preview with an undo request.
+The preview now follows the existing bindings. The four-file Bun rerun covering
+direct undo/redo, Elysia mounting, route inventory, and preview passed 34 tests
+with 22,588 assertions.
