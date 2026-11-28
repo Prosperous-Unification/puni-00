@@ -2664,3 +2664,11 @@ three tests also failed locally when they invoked preview with an undo request.
 The preview now follows the existing bindings. The four-file Bun rerun covering
 direct undo/redo, Elysia mounting, route inventory, and preview passed 34 tests
 with 22,588 assertions.
+
+The uncached WBS core Nx test and typecheck targets passed, including 2,142 tests
+across 171 files. The uncached Memory store target passed all 870 tests across
+53 files. Two existing blockage and parallelism reader cases now assert the
+normal retype refusal and then inject an unresolved type in a detached test
+snapshot. Each actual reader fails closed and leaves the snapshot unchanged.
+Bypassing either full or targeted reader validation independently made both
+cases fail. Both passed after restoring the owning read paths.
