@@ -2672,3 +2672,8 @@ normal retype refusal and then inject an unresolved type in a detached test
 snapshot. Each actual reader fails closed and leaves the snapshot unchanged.
 Bypassing either full or targeted reader validation independently made both
 cases fail. Both passed after restoring the owning read paths.
+
+The preview operation is pinned in the protected dependency-client inventory.
+The uncached WBS contracts target passed all 859 tests. Explicitly exempting
+the preview operation made the inventory test fail. Restoring the classifier
+passed both tests in that file.
