@@ -77,6 +77,10 @@ export interface PlanRowReadings {
   } | null;
   externalSystems: ExternalSystemView[];
   assigneeEntries: PickableEntry[];
+  estimateSteps: readonly StepView[];
+  /** Null for parent roll-ups and legacy uniform leaves. */
+  estimateStepIds: ReadonlySet<string> | null;
+  estimateNotice: string | null;
   estimateReadings: ReadonlyMap<string, EstimateReadings>;
   stepNodes: ReadonlyMap<string, NonNullable<PlanRead['stepNodes']>[number]> | null;
   /** The subtree claim the Name cell draws a chip for, or null. */

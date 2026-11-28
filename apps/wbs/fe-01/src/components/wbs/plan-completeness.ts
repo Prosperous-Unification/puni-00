@@ -9,7 +9,7 @@ import type { StepView, WorkItemView } from '@/lib/wbs-api';
  */
 export interface LeafGap {
   rowId: string;
-  /** In the step list's order, so the first one is the leftmost column. */
+  /** In the leaf's resolved step order, or in column order for a legacy read. */
   missingStepIds: readonly string[];
 }
 
@@ -50,21 +50,23 @@ export interface EstimateGaps {
  *    (`CONTEXT.md`, "Estimate"); its figures are a roll-up. Counting it would
  *    report a gap with nothing to type into, and count the child that is the
  *    real gap twice.
- * 2. **Per step.** A leaf costed for Dev and not for QA is incomplete. Whether
- *    an estimate exists is `Object.hasOwn`, not a truthiness test: a stored
- *    `0 / 0 / 0` is somebody saying this costs nothing, which is an answer.
+ * 2. **Per applicable step.** Current leaves supply ordered resolved identities.
+ *    An empty resolution has no estimate gaps. Legacy reads omit the list and
+ *    use the package steps. A stored zero trio is an estimate.
  *
  * Leaf-ness is read from `parentId` rather than from a nested `subRows`,
  * because the caller holds the flattened tree and a row's children may be
  * collapsed out of sight without ceasing to exist.
  */
 export function findEstimateGaps(
-  workItems: readonly Pick<WorkItemView, 'id' | 'parentId' | 'estimates'>[],
+  workItems: readonly Pick<WorkItemView, 'id' | 'parentId' | 'estimates' | 'steps'>[],
   steps: readonly StepView[],
 ): EstimateGaps {
   const parentIds = new Set(
     workItems.flatMap((workItem) => (workItem.parentId === null ? [] : [workItem.parentId])),
   );
+  const columnStepIds = steps.map((step) => step.id);
+  const packageStepIds = new Set(columnStepIds);
   const leaves = workItems.flatMap((workItem) => {
     // Proof: replaced with `if (false)`, `never counts a parent, whose figures
     // are rolled up from below`, `counts a parent whose children are all
@@ -77,9 +79,12 @@ export function findEstimateGaps(
     // the table's `lands the focus in the cell of the first step that leaf is
     // missing`, which stood in front of a Dev figure that was already there.
     // Watched, 2026-08-06.
-    const missingStepIds = steps
-      .filter((step) => !Object.hasOwn(workItem.estimates, step.id))
-      .map((step) => step.id);
+    // Proof: using the column step list for every leaf counted three
+    // unestimated rows instead of one in the mounted current-leaf case.
+    const applicable = workItem.steps?.map((step) => step.stepId) ?? columnStepIds;
+    const missingStepIds = applicable.filter(
+      (stepId) => packageStepIds.has(stepId) && !Object.hasOwn(workItem.estimates, stepId),
+    );
     return missingStepIds.length === 0 ? [] : [{ rowId: workItem.id, missingStepIds }];
   });
   // One counting pass rather than a filter per step. It was `steps.flatMap`

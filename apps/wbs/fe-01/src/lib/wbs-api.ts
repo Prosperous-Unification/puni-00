@@ -384,6 +384,8 @@ export interface BudgetStatement {
 }
 
 export interface WorkItemView {
+  /** Ordered catalogue resolution from the current tree. An empty list is a resolved leaf with no Steps. */
+  steps?: PlanReadWire['workItems'][number]['steps'];
   charged?: Record<string, ChargedEstimate>;
   id: string;
   parentId: string | null;

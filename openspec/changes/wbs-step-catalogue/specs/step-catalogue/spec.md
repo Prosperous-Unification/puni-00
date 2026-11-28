@@ -44,6 +44,47 @@ Current tree step nodes and local reference resolution SHALL use each leaf's res
 - **WHEN** an admitted type edit makes that leaf resolve no steps without changing the package union
 - **THEN** the old reference revision is refused as stale, and the same code under the fresh revision is unresolvable
 
+### Requirement: The estimates editor displays each leaf's resolved Steps
+
+The estimates editor SHALL take leaf applicability and order from the installed tree.
+Shared table headings SHALL stay aligned with their Step values. Where a leaf's order
+differs from that alignment, the row SHALL display its own sequence. An inapplicable
+Step SHALL have no estimate, assignee or keyboard stop in a leaf's row. The card
+presentation SHALL list applicable Steps in the leaf's order. Parent roll-ups SHALL
+retain their existing package columns.
+
+#### Scenario: Two leaves share Steps but resolve different sequences
+
+- **GIVEN** the package columns are Dev, QA and Review, one leaf resolves all three in
+  column order, and another resolves QA followed by Dev
+- **WHEN** the estimates table renders the delivered tree
+- **THEN** the second leaf shows QA followed by Dev as its Step order, has no Review
+  controls in folded or unfolded layout, and never takes keyboard focus in a Review cell
+
+#### Scenario: A leaf has no applicable Steps
+
+- **GIVEN** a current leaf has an explicit empty resolved Step list
+- **WHEN** the estimates editor renders that row
+- **THEN** it has no Step controls and the editor identifies whether it has conflicting
+  work item types or simply has no applicable Steps
+- **AND** a missing resolution in a current tree reaches the plan error boundary
+
+#### Scenario: The editor finds the next missing estimate in leaf order
+
+- **GIVEN** a fully estimated Dev-only leaf, a leaf with no applicable Steps and a leaf
+  missing QA followed by Dev
+- **WHEN** the user follows the Unestimated shortcut
+- **THEN** the editor counts only the incomplete leaf and focuses its QA estimate
+
+#### Scenario: An installed tree removes a Step from one leaf
+
+- **GIVEN** two leaves have draft text for the same Step
+- **WHEN** a refreshed tree removes that Step from one leaf while the other retains it
+- **THEN** the editor retires the draft and any held refusal for the affected row and
+  leaves the other row's draft and refusal available
+- **AND** a later refusal from the retired editor cannot restore its draft, even if
+  the Step becomes applicable again
+
 ### Requirement: Current creation replies describe the actual birth snapshot
 
 Direct work-package creation and project-with-first-work-package creation SHALL return the actual born header and inherited catalogue steps captured inside their birth owner. Current creation SHALL mint no Dev/QA definition identities. An empty catalogue SHALL return an explicit empty step list; typed bindings SHALL still materialize their package values before any leaves exist. A subsequent catalogue edit SHALL NOT be combined with the birth header through an independent response read. Missing current metadata or explicit values SHALL fail the whole birth without leaving package, allocator, values, grants or audit writes. Ordinary and repair loans SHALL expire with their owner, and queued public input SHALL be retained before waiting.

@@ -472,6 +472,7 @@ export function usePlanReadState({ workPackage }: { workPackage: WorkPackageRunt
     claims,
     activeWorkPackage,
     workItems,
+    addressRevision: tree?.value.addressRevision,
     stepNodes,
     typedDependencies,
     remoteBlockageLabels,
@@ -604,9 +605,8 @@ export function usePlanRead({
    * What must not go with it is a draft be-01 refused, which is why the hold is
    * outside `CellInput` — see {@link refusedDrafts}.
    */
-  const settleAgainstSteps = useCallback(
-    (live: readonly StepView[]) => {
-      const liveIds = new Set(live.map((step) => step.id));
+  const settleEstimateDrafts = useCallback(
+    (isGone: (rowId: string, stepId: string) => boolean) => {
       // Proof: this whole block deleted, `drops a half-typed figure for a step
       // that has gone` failed on `expected [ '010' ] to deeply equal []` — an
       // empty row nobody could remove, vetoed by a figure typed for a step that
@@ -615,7 +615,7 @@ export function usePlanRead({
         const gone = new Set(
           Object.keys(current).filter((key) => {
             const stepId = stepOfDraftKey(key);
-            return stepId !== null && !liveIds.has(stepId);
+            return stepId !== null && isGone(rowOfCellKey(key), stepId);
           }),
         );
         return gone.size === 0 ? current : dropDrafts(current, gone);
@@ -624,7 +624,7 @@ export function usePlanRead({
       // gone` failed on `expected '9' to be undefined`. Watched, 2026-08-09.
       forgetRefusedDrafts((cellKey) => {
         const stepId = stepOfCellKey(cellKey);
-        return stepId !== null && !liveIds.has(stepId);
+        return stepId !== null && isGone(rowOfCellKey(cellKey), stepId);
       });
     },
     [setDrafts],
@@ -635,11 +635,9 @@ export function usePlanRead({
    * run inside the delivered plan's own notification — the pass the change was
    * made in, before the table renders it.
    *
-   * Two settlings, each keyed on its member changing: a new tree records whose
-   * tree it is and settles the open hover card against the rows that just
-   * arrived; a new step list drops what only the gone steps held. A step list
-   * that came back the same is kept as the same array by the delivered plan, so
-   * it settles nothing, exactly as it rebuilt nothing before.
+   * A new tree records ownership and settles the hover card and leaf drafts
+   * against the rows that arrived. A new package Step list settles drafts for
+   * Steps that disappeared from the package.
    */
   const settle = useCallback(
     (next: DeliveredPlan, previous: DeliveredPlan) => {
@@ -648,6 +646,18 @@ export function usePlanRead({
         // to reset` failed on `Unable to find an accessible element with the role "button" and
         // name "Reset layout"`.
         treeReadWorkPackage.current = workPackageId;
+        if (next.tree.value.addressRevision !== previous.tree?.value.addressRevision) {
+          const leafSteps = new Map(
+            next.tree.value.workItems
+              .filter((row) => row.steps !== undefined)
+              .map(({ id, steps }) => [id, steps]),
+          );
+          // Proof: retiring by Step alone dropped the sibling's draft and held refusal in both live-refresh View cases.
+          settleEstimateDrafts(
+            (rowId, stepId) =>
+              leafSteps.get(rowId)?.some((step) => step.stepId === stepId) === false,
+          );
+        }
         // The open hover card, settled against the rows that just arrived. The
         // previous placements are read into a local **before** the ref is replaced:
         // React may run the updater below after this call returns, and reading the
@@ -666,9 +676,12 @@ export function usePlanRead({
       }
       // Proof: on 2026-09-24, this line deleted, `drops a half-typed figure for a step that has
       // gone` failed on `expected [ '010' ] to deeply equal []`.
-      if (next.steps !== previous.steps) settleAgainstSteps(next.steps);
+      if (next.steps !== previous.steps) {
+        const liveIds = new Set(next.steps.map((step) => step.id));
+        settleEstimateDrafts((_rowId, stepId) => !liveIds.has(stepId));
+      }
     },
-    [cellCards, workPackageId, rowPlacements, settleAgainstSteps, treeReadWorkPackage],
+    [cellCards, workPackageId, rowPlacements, settleEstimateDrafts, treeReadWorkPackage],
   );
   useSnapshotChanges(plan, settle);
 
