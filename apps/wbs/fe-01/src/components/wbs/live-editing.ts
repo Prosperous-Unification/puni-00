@@ -113,6 +113,9 @@ interface Submission {
  */
 const heldRefusals = new Map<string, string>();
 
+/** Edits that can still publish their outcome to their logical cell, across visual remounts. */
+const pendingLandings = new Map<symbol, string>();
+
 /**
  * Every mounted cell's own "leave this cell now", by the node it belongs to.
  *
@@ -139,7 +142,10 @@ const flushes = new WeakMap<CellElement, () => Promise<CommitOutcome>>();
  * life of the page, and be restored into a cell of some later step that
  * happened to be given the same column id.
  *
- * Only the durable copy goes. A field that is still mounted keeps `isRefused`,
+ * Pending edits to a retired cell can still settle with the server, but their
+ * answers no longer change a retired field or restore a durable refusal.
+ *
+ * A field that is still mounted keeps `isRefused`,
  * and so keeps the text in the box until the remount that is on its way takes
  * the box with it: silently rewriting a box somebody is looking at is not what
  * "this step is gone" should look like, and the remount is what says it.
@@ -149,6 +155,9 @@ const flushes = new WeakMap<CellElement, () => Promise<CommitOutcome>>();
 export function forgetRefusedDrafts(isGone: (cellKey: string) => boolean): void {
   for (const cellKey of [...heldRefusals.keys()]) {
     if (isGone(cellKey)) heldRefusals.delete(cellKey);
+  }
+  for (const [write, cellKey] of pendingLandings) {
+    if (isGone(cellKey)) pendingLandings.delete(write);
   }
 }
 
@@ -565,7 +574,16 @@ export class LiveField {
     // been typed since, and what a refusal has to hold is what was refused.
     const baseline = this.shown;
     const generation = ++this.submissions;
-    const landing = this.send(text, baseline).then((outcome) => {
+    const write = Symbol();
+    pendingLandings.set(write, this.cellKey);
+    let sent: Promise<CommitOutcome>;
+    try {
+      sent = this.send(text, baseline);
+    } catch (cause) {
+      pendingLandings.delete(write);
+      throw cause;
+    }
+    const settle = sent.then((outcome) => {
       // Only the newest commit for this cell may write what it heard back.
       // Read before anything below it, and before `outcome` is acted on at
       // all: every line after this point is state a newer commit has already
@@ -579,6 +597,11 @@ export class LiveField {
       // on the very next render by the one be-01 had refused, and sent again
       // by the blur after that.
       if (generation !== this.submissions) return outcome;
+      // Proof: without retirement, the late-refusal View case retained "3" after the leaf lost and regained the Step.
+      if (!pendingLandings.has(write)) {
+        this.sent = null;
+        return outcome;
+      }
       // Proof: treating `landed-unread` as a refusal made `keeps the saved
       // name when a precommit peer value is left by a failed reread` send
       // Beta twice, 2026-10-01.
@@ -620,6 +643,9 @@ export class LiveField {
       this.sync();
       this.afterSync(this.node);
       return outcome;
+    });
+    const landing = settle.finally(() => {
+      pendingLandings.delete(write);
     });
     // Recorded synchronously, before any continuation above can run: the
     // record is what a flush arriving in the meantime is answered from, and

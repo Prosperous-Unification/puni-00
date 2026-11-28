@@ -226,6 +226,11 @@ export function createNameColumn({ live }: { live: PlanLive }) {
               live.current.onArrowKey(e, row.original.id, 'name');
             }}
           />
+          {row.original.readings.estimateNotice !== null && (
+            <span className="text-muted-foreground block text-xs">
+              {row.original.readings.estimateNotice}
+            </span>
+          )}
           {subtreeClaim !== null && (
             // A subtree claim's chip, after the name and before the notes
             // marker (`wbs-claim-display` C8), on this row only: the leaves

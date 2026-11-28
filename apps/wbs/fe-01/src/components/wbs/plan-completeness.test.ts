@@ -94,6 +94,34 @@ describe('findEstimateGaps', () => {
     expect(gaps.leaves[0]?.missingStepIds).toEqual(['step-dev']);
   });
 
+  it('reports just the current leaf gaps in their own step order', () => {
+    const resolved = (step: StepView) => ({
+      stepId: step.id,
+      name: step.name,
+      code: step.name.toLowerCase(),
+      via: [],
+    });
+    const rows = [
+      { ...item('complete', null, { [DEV.id]: DAYS }), steps: [resolved(DEV)] },
+      { ...item('empty', null), steps: [] },
+      { ...item('only-qa', null), steps: [resolved(QA)] },
+      { ...item('reverse', null), steps: [resolved(QA), resolved(DEV)] },
+      { ...item('legacy', null), steps: undefined },
+    ];
+
+    expect(findEstimateGaps(rows, STEPS)).toEqual({
+      leaves: [
+        { rowId: 'only-qa', missingStepIds: [QA.id] },
+        { rowId: 'reverse', missingStepIds: [QA.id, DEV.id] },
+        { rowId: 'legacy', missingStepIds: [DEV.id, QA.id] },
+      ],
+      perStep: [
+        { stepId: DEV.id, stepName: 'Dev', count: 2 },
+        { stepId: QA.id, stepName: 'QA', count: 3 },
+      ],
+    });
+  });
+
   it('counts the leaves missing each step, and leaves out a step nobody is missing', () => {
     const gaps = findEstimateGaps(
       [

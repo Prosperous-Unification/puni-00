@@ -363,6 +363,7 @@ open. Import still requires the complete SC24 code/permission/definition/binding
       Shared package-definition request exports and unmounted adapters are now retired with two core admission tests preserved, thirteen current history cases added, and response compatibility retained. See [shared/history evidence](verification-shared-step-history-retirement-20261120.json). Keep 4.1.4c open: the byte-identical mixed SQLite controller still needs complete first/last-child, removed-step and old-producer guarantee mapping; broader current structural replay remains inactive and core has 27 retained failures.
 
 - [ ] 4.1.5 Finish per-leaf resolved-step rendering, type-conflict states and actual preflight warnings, then exercise organization/space/project flows with Playwright, current generated contracts, product checks and requested review. Do not close parent4.1 from read-only settings or package-value tests.
+- [x] 4.1.5a Render each leaf's current tree Step resolution in the estimates editor. Exercise folded and unfolded controls, keyboard traversal, Unestimated focus, zero-step and conflict states, opposite orders, responsive cards and draft retirement. Verify malformed current metadata at the plan error boundary.
 
 ## 5. Verify
 

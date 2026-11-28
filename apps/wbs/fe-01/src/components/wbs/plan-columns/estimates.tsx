@@ -28,9 +28,12 @@ import { EstimatePresentation, QUIET_TRIO_PX, RolledEstimateTrio } from './estim
 export { ASSIGNEE_SLOT_PX, QUIET_TRIO_PX } from './estimate-presentation';
 import { unwatchTrioFit, watchTrioFit } from './trio-fit';
 
-function estimateReading(row: PlanRenderRow, stepId: string): EstimateReadings {
-  const reading = row.readings.estimateReadings.get(stepId);
-  if (reading === undefined) {
+/** Returns no reading for an inapplicable column. An applicable visible column must have one. */
+function estimateReading(row: PlanRenderRow, stepId: string): EstimateReadings | undefined {
+  const { estimateReadings, estimateStepIds } = row.readings;
+  const reading = estimateReadings.get(stepId);
+  // Proof: withholding the applicable QA reading sent the mixed-leaf View case to the Error Boundary.
+  if (reading === undefined && (estimateStepIds === null || estimateStepIds.has(stepId))) {
     throw new Error(`Missing estimate reading for visible step ${stepId} on row ${row.id}`);
   }
   return reading;
@@ -69,7 +72,10 @@ export function createEstimatesColumns({
     return [
       column.display({
         id: `${step.id}-final`,
-        meta: { isEditable: (row) => !unfolded && !row.rolledUp },
+        meta: {
+          isEditable: (row) =>
+            !unfolded && !row.rolledUp && row.readings.estimateReadings.has(step.id),
+        },
         // The toggle lives on the column that never goes away, so nothing
         // jumps when the group opens: it extends to the right of this one.
         header: () => (
@@ -118,10 +124,6 @@ export function createEstimatesColumns({
           </button>
         ),
         cell: ({ row }) => {
-          const reading = estimateReading(row.original, step.id);
-          if (reading.layout !== (unfolded ? 'unfolded' : 'folded')) {
-            throw new Error(`Estimate reading layout disagrees for step ${step.id}`);
-          }
           // A subscription and not a reading off `live`: this cell is a
           // component, so it can be told about its own card without the table
           // rendering. First, and unconditionally, because it is a hook.
@@ -140,6 +142,11 @@ export function createEstimatesColumns({
           // different question — it survives a pointer visiting another cell.
           // eslint-disable-next-line react-hooks/rules-of-hooks
           const [typing, setTyping] = useState(false);
+          const reading = estimateReading(row.original, step.id);
+          if (reading === undefined) return null;
+          if (reading.layout !== (unfolded ? 'unfolded' : 'folded')) {
+            throw new Error(`Estimate reading layout disagrees for step ${step.id}`);
+          }
           // A folded step must not be able to hide a complaint: a typed
           // trio that saves nothing stays visible as a mark on the figure
           // the fold leaves behind.
@@ -605,10 +612,14 @@ export function createEstimatesColumns({
                 // word of the `<th>`'s hint — which is why that one hint
                 // opens with the column's name and the other fourteen open
                 // with the effect (`column-hints.ts`).
-                meta: { isEditable: (row) => !row.rolledUp, spokenHeading: point },
+                meta: {
+                  isEditable: (row) => !row.rolledUp && row.readings.estimateReadings.has(step.id),
+                  spokenHeading: point,
+                },
                 header: () => <span>{point.slice(0, 1)}</span>,
                 cell: ({ row }) => {
                   const reading = estimateReading(row.original, step.id);
+                  if (reading === undefined) return null;
                   if (reading.layout !== 'unfolded') {
                     throw new Error(`Expected unfolded estimate reading for step ${step.id}`);
                   }
@@ -687,10 +698,11 @@ export function createEstimatesColumns({
             ),
             column.display({
               id: `${step.id}-assignee`,
-              meta: { isEditable: () => true },
+              meta: { isEditable: (row) => row.readings.estimateReadings.has(step.id) },
               header: 'by',
               cell: ({ row }) => {
                 const reading = estimateReading(row.original, step.id);
+                if (reading === undefined) return null;
                 if (reading.layout !== 'unfolded') {
                   throw new Error(`Expected unfolded estimate reading for step ${step.id}`);
                 }

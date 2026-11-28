@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { Component, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { NodeReadingView, WorkPackageApi } from '@/lib/wbs-api';
+import type { NodeReadingView, PlanRead, WorkItemView, WorkPackageApi } from '@/lib/wbs-api';
 import { DEV, fakeWorkPackageApi as fakeApi, QA } from '@/testing/fake-work-package-api';
 import { publishApplicationRuntimeForEachTest, render } from '@/testing/live-application';
 import { NO_SAVED_PLANS } from '@/testing/no-saved-plans';
@@ -12,7 +12,7 @@ import { WorkPackagePageOverOwner } from '@/testing/work-package-page-over-owner
 import { workPackageServicesOf } from '@/testing/work-package-services-of';
 
 import { isoToday } from './gantt-panel';
-import { refusedDraftFor } from './live-editing';
+import { forgetRefusedDrafts, refusedDraftFor } from './live-editing';
 import { shortIsoDate } from './short-date';
 import type * as TableFrameModule from './table-frame';
 import { POPOVER_ROW_LAYER } from './table-frame';
@@ -106,6 +106,242 @@ class PlanFaultBoundary extends Component<{ children: ReactNode }, { failed: boo
 }
 
 describe('step node details', () => {
+  async function openLeafEstimates(
+    fault?: 'missing steps' | 'missing nodes' | 'missing node' | 'unknown step' | 'duplicate step',
+    setEstimate: WorkPackageApi['setEstimate'] = () => Promise.reject(new Error('forbidden')),
+  ) {
+    const api = fakeApi();
+    api.setEstimate = setEstimate;
+    let keepsDev = true;
+    let notify: (changed: string) => void = () => {
+      throw new Error('Missing subscription');
+    };
+    const names = ['Reverse', 'Development only', 'Untyped', 'Conflicting'];
+    let afterId: string | null = null;
+    for (const name of names) {
+      const row = await api.createWorkItem('p1', { parentId: null, afterId, name });
+      afterId = row.id;
+    }
+    const readTree = api.tree.bind(api);
+    api.tree = async (workPackageId) => {
+      const plan = await readTree(workPackageId);
+      const workItems = plan.workItems.map((row) => {
+        const selected =
+          row.name === 'Reverse'
+            ? fault === 'duplicate step'
+              ? [QA, QA, DEV]
+              : keepsDev
+                ? [QA, DEV]
+                : [QA]
+            : row.name === 'Development only'
+              ? [DEV]
+              : [];
+        const view: WorkItemView = {
+          ...row,
+          typeIds: row.name === 'Conflicting' ? ['story', 'spike'] : [],
+          steps: selected.map((step) => ({
+            stepId: fault === 'unknown step' && step.id === QA.id ? 'foreign-step' : step.id,
+            code: step.name.toLowerCase(),
+            name: step.name,
+            via: [
+              {
+                bindingId: step.id,
+                scopeKind: 'project',
+                scopeId: 'p1',
+                workItemTypeId: null,
+              },
+            ],
+          })),
+        };
+        if (fault === 'missing steps' && row.name === 'Untyped') delete view.steps;
+        return view;
+      });
+      const view: PlanRead = {
+        ...plan,
+        addressRevision: `ar2:${(keepsDev ? '1' : '2').repeat(64)}`,
+        workItems,
+        stepNodes: workItems.flatMap((row) =>
+          (row.steps ?? [])
+            .filter((step) => fault !== 'missing node' || step.stepId !== QA.id)
+            .map(({ stepId }) => ({
+              id: `sn1.${row.id}.${stepId}`,
+              workItemId: row.id,
+              stepId,
+              reference: null,
+            })),
+        ),
+      };
+      if (fault === 'missing nodes') delete view.stepNodes;
+      return view;
+    };
+    render(
+      <PlanFaultBoundary>
+        <WbsTableOverClient
+          workPackageId="p1"
+          workPackageServices={workPackageServicesOf(api)}
+          subscribe={(_workPackageId, handlers) => {
+            notify = handlers.onChange;
+            return { seen: () => undefined, unsubscribe: () => undefined };
+          }}
+        />
+      </PlanFaultBoundary>,
+    );
+    return (applicable: boolean) => {
+      act(() => {
+        keepsDev = applicable;
+        notify('work_item_updated');
+      });
+    };
+  }
+
+  itDom(
+    'renders only each leaf’s applicable estimate cells and names exceptional step states',
+    async () => {
+      await openLeafEstimates();
+      expect(await screen.findByLabelText('Dev estimate for 010')).toBeInTheDocument();
+      expect(screen.getByLabelText('QA estimate for 010')).toBeInTheDocument();
+      expect(screen.getByLabelText('Dev estimate for 020')).toBeInTheDocument();
+      expect(screen.queryByLabelText('QA estimate for 020')).toBeNull();
+      expect(screen.queryByLabelText('Dev estimate for 030')).toBeNull();
+      expect(screen.queryByLabelText('Dev estimate for 040')).toBeNull();
+      expect(screen.getByText('Step order: QA → Dev')).toBeInTheDocument();
+      expect(screen.getByText('No applicable steps')).toBeInTheDocument();
+      expect(screen.getByText('Conflicting work item types')).toBeInTheDocument();
+      unfoldStep('QA');
+      expect(screen.getByLabelText('QA optimistic for 010')).toBeInTheDocument();
+      expect(screen.queryByLabelText('QA optimistic for 020')).toBeNull();
+      expect(screen.queryByLabelText('QA assignee for 020')).toBeNull();
+    },
+  );
+
+  it.each([
+    ['missing steps', 'Missing estimate steps for leaf w3'],
+    ['missing nodes', 'Missing current plan step nodes'],
+    ['missing node', 'Missing step node for leaf w1 and step step-qa'],
+    ['unknown step', 'Missing estimate column for step foreign-step'],
+    ['duplicate step', 'Duplicate estimate steps for leaf w1'],
+  ] as const)(
+    'routes a current leaf read with %s to the Error Boundary',
+    async (fault, message) => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        await openLeafEstimates(fault);
+        expect(await screen.findByRole('alert')).toHaveTextContent('Plan could not be rendered.');
+        expect(error.mock.calls.flat()).toContainEqual(expect.objectContaining({ message }));
+      } finally {
+        error.mockRestore();
+      }
+    },
+  );
+
+  itDom(
+    'retires only the draft for a Step that stopped applying during a live refresh',
+    async () => {
+      const setApplicable = await openLeafEstimates();
+      const first = await screen.findByLabelText('Dev estimate for 010');
+      const sibling = screen.getByLabelText('Dev estimate for 020');
+      fireEvent.change(first, { target: { value: '3/' } });
+      fireEvent.blur(first);
+      fireEvent.change(sibling, { target: { value: '4/' } });
+      fireEvent.blur(sibling);
+      await waitFor(() => {
+        expect(first).toHaveValue('3/');
+        expect(sibling).toHaveValue('4/');
+      });
+      setApplicable(false);
+      await waitFor(() => {
+        expect(screen.queryByLabelText('Dev estimate for 010')).toBeNull();
+      });
+      expect(screen.getByLabelText('Dev estimate for 020')).toHaveValue('4/');
+      setApplicable(true);
+      expect(await screen.findByLabelText('Dev estimate for 010')).toHaveValue('');
+      expect(screen.getByLabelText('Dev estimate for 020')).toHaveValue('4/');
+    },
+  );
+
+  itDom('forgets a held refusal only on the leaf that lost the applicable Step', async () => {
+    const setApplicable = await openLeafEstimates();
+    const first = await screen.findByLabelText('Dev estimate for 010');
+    const sibling = screen.getByLabelText('Dev estimate for 020');
+    const firstKey = `w1::${DEV.id}-final`;
+    const siblingKey = `w2::${DEV.id}-final`;
+    try {
+      fireEvent.change(first, { target: { value: '3' } });
+      fireEvent.blur(first);
+      fireEvent.change(sibling, { target: { value: '4' } });
+      fireEvent.blur(sibling);
+      await waitFor(() => {
+        expect(refusedDraftFor(firstKey)).toBe('3');
+        expect(refusedDraftFor(siblingKey)).toBe('4');
+      });
+      setApplicable(false);
+      await waitFor(() => {
+        expect(screen.queryByLabelText('Dev estimate for 010')).toBeNull();
+      });
+      expect(refusedDraftFor(firstKey)).toBeUndefined();
+      expect(refusedDraftFor(siblingKey)).toBe('4');
+    } finally {
+      forgetRefusedDrafts((key) => key === firstKey || key === siblingKey);
+    }
+  });
+
+  itDom('ignores a late refusal after the leaf loses and regains the Step', async () => {
+    let rejectEstimate: (reason: Error) => void = () => {
+      throw new Error('Estimate was not sent');
+    };
+    const pending = new Promise<never>((_resolve, reject) => {
+      rejectEstimate = reject;
+    });
+    const write = vi.fn(() => pending);
+    const setApplicable = await openLeafEstimates(undefined, write);
+    const key = `w1::${DEV.id}-final`;
+    const siblingKey = `w2::${DEV.id}-final`;
+    try {
+      const estimate = await screen.findByLabelText('Dev estimate for 010');
+      const sibling = screen.getByLabelText('Dev estimate for 020');
+      fireEvent.change(estimate, { target: { value: '3' } });
+      fireEvent.blur(estimate);
+      fireEvent.change(sibling, { target: { value: '4' } });
+      fireEvent.blur(sibling);
+      await waitFor(() => {
+        expect(write).toHaveBeenCalledTimes(2);
+      });
+      setApplicable(false);
+      await waitFor(() => {
+        expect(screen.queryByLabelText('Dev estimate for 010')).toBeNull();
+      });
+      setApplicable(true);
+      const reopened = await screen.findByLabelText('Dev estimate for 010');
+      await act(async () => {
+        rejectEstimate(new Error('forbidden'));
+        await expect(pending).rejects.toThrow('forbidden');
+      });
+      expect(refusedDraftFor(key)).toBeUndefined();
+      expect(refusedDraftFor(siblingKey)).toBe('4');
+      expect(reopened).toHaveValue('');
+    } finally {
+      forgetRefusedDrafts((held) => held === key || held === siblingKey);
+    }
+  });
+
+  itDom('renders the same applicable steps in leaf order on cards', async () => {
+    try {
+      vi.stubGlobal('innerWidth', 390);
+      vi.stubGlobal('innerHeight', 844);
+      await openLeafEstimates();
+      expect(await screen.findAllByLabelText(/estimate for 010/)).toEqual([
+        screen.getByLabelText('QA estimate for 010'),
+        screen.getByLabelText('Dev estimate for 010'),
+      ]);
+      expect(screen.getByLabelText('Dev estimate for 020')).toBeInTheDocument();
+      expect(screen.queryByLabelText('QA estimate for 020')).toBeNull();
+      expect(screen.getByText('No applicable steps')).toBeInTheDocument();
+      expect(screen.getByText('Conflicting work item types')).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   async function showStepNode(reference?: string | null) {
     const api = fakeApi();
     const row = await api.createWorkItem('p1', {

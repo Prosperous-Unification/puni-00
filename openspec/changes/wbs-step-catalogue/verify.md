@@ -2575,3 +2575,44 @@ The original resource databases and tests were executed unchanged at `8c9b223a22
 The [outgoing cleanup capture](../wbs-work-packages/fixtures/legacy-resource-cleaned-capture.json) records three authorized operator requests, two provisional confirmations and three runtime acknowledgments on the original published runtime source `1816f5848e11c40786f7919388f98abeb330ebeb`. The [derived database](../wbs-work-packages/fixtures/legacy-resource-cleaned1.sqlite.gz) preserves the original 110 migration records and the immutable resource history. No active rows remain after cleanup. The current fixture applies the real rename, explicit catalogue owner and additive tail through 119. It compares the captured hashes of five history projections. It also replays the exact older confirmations with newer pending cleanup and exercises fresh current follow-ups for live and deleted packages. The three pinned-Bun current migration and runtime suites passed 64 cases and 381 assertions.
 
 The Devsync inventory in hosted run 45081960543 identified the optimizer database and project-step test helpers under the service tree. Both helpers now live under backend testing. Nx passed all 17 service inventory cases, all 141 tests importing the helpers, and both backend tier checks. The activated-organization integration suite directly opens the test SQLite database, so it now runs in the store tier. Its three real server and MCP tests passed on the pinned Bun.
+
+## Per-leaf estimates editor, 2026-11-25
+
+The installed tree supplies applicability and order alongside the Step nodes and package columns.
+The table keeps fixed headers and names an order that differs from them. Responsive cards render
+the applicable controls in leaf order. Explicit empty and conflicting leaves get distinct notices.
+The Unestimated filter and shortcut use the same ordered resolution. An installed tree that takes
+away applicability retires only that row and Step's pending text, including a late refusal.
+
+The first View run failed on the old uniform node assumption in a leaf that only resolved Dev.
+Ordinary Chromium on the real WBS backend, gateway and built frontend reproduced the plan error
+boundary after the fixture tree returned 200. The later browser run passed the per-leaf scenario,
+the existing phone estimate editor and the persisted two-minute estimate case. The per-leaf
+scenario authors real Project bindings, asserts the exact returned leaf lists, traverses the
+unfolded gap in both directions by keyboard and observes a real type edit through the live feed.
+
+`bunx nx run wbs-fe-01:typecheck --skip-nx-cache` passed for the frontend and its module target.
+`bunx nx run wbs-fe-01:lint --skip-nx-cache --verbose` passed with a 4 GiB Node heap limit.
+The complete selected View suites passed 504 cases across `plan-cells`, `plan-estimates`,
+`plan-cards`, `plan-read-and-write` and `live-editing`. The final focused run passed 11 cases
+across `plan-cells.test.tsx` and `plan-estimates.test.tsx`. The node-tier `plan-completeness.test.ts`
+run passed all 14 cases. These runs used Bun 1.4.4, the project's Vitest configs and the dependency
+lock at base `a2e4750c7`. The browser command was
+`E2E_PORT_SHIFT=4310 CLAUDECODE=0 AGENT=0 bunx playwright test per-leaf-estimates.spec.ts mobile.spec.ts gantt-minute-estimate.spec.ts --config apps/wbs/fe-01/playwright.config.ts --project=chromium --grep 'shows only the steps resolved|types a whole estimate on a card|a persisted two-minute estimate'`.
+
+The per-leaf case passed again on the final source. ESLint with `--max-warnings 0`,
+Prettier and whitespace checks passed for the edited files.
+
+| Injected fault                                                                     | Observed failure on the owning path                                                                       |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Treat the package union as every leaf's missing estimates                          | The mounted readiness badge counted three leaves instead of one.                                          |
+| Allow the uniform fallback on a current leaf with missing resolution               | The mounted missing-steps case received the Step-node error instead of the missing-resolution diagnostic. |
+| Omit the current-node collection check or the applicable-node check, independently | Each mounted missing-node case rendered the plan instead of reaching the error boundary.                  |
+| Suppress an unknown Step or admit a repeated one, independently                    | Each mounted fault case rendered the plan instead of reaching the error boundary.                         |
+| Withhold the QA reading for an applicable visible column                           | The mounted mixed-leaf case failed on the missing visible estimate reading.                               |
+| Retire text by Step across all rows instead of by row and Step                     | The two live-refresh cases lost the unaffected sibling's draft and held refusal.                          |
+| Allow outstanding writes to publish after their logical cell retires               | The deferred refusal restored `3` after the leaf lost and regained the Step.                              |
+
+Fault mutations were observed in isolated copies and restored before the successful checks.
+Astra reviewed same-read applicability, the Unestimated entry point and refusal retirement.
+The broader type-change preflight and settings-flow acceptance remain tracked in task 4.1.5.
