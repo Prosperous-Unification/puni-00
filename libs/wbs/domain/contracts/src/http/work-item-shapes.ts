@@ -14,7 +14,7 @@ import { planCommandsBody } from './plan-command-shapes';
 import { engineUnavailableRefusal } from './scheduler-shapes';
 import { requestSchema, responseSchema } from './schema-shape';
 import { stepBlockageInactiveRefusal } from './step-blockage-refusal';
-import { stepInUsePairSchema } from './step-usage-shapes';
+import { protectedUsage, stepInUsePairSchema } from './step-usage-shapes';
 import { treeResponseSchema } from './tree-response-schema';
 import { WORK_ITEM_OUTLINE } from './work-item-fields';
 import { mixedBases, numberedWorkItem, workItemSlice, workItemTree } from './work-item-response';
@@ -738,6 +738,45 @@ export const applyWorkPackageCommands = defineEndpointShape({
   ],
   refusals: [...batchRefusals, stepBlockageInactiveRefusal],
   document: { summary: 'Apply a batch of commands to a work package, all or none.' },
+});
+
+/** Exactly one selector, kept nested for the generated MCP tool. */
+// Proof: permitting typeName on the typeId branch accepted both with HTTP 200 in the mounted
+// `preview requires the actual write permissions and obscures foreign or missing targets` test.
+const typeChangeChoice = type({ typeId: type('string > 0').or('null') }).or({
+  typeName: 'string',
+});
+
+/** Evaluates the existing type-change commands with their write permissions and rolls them back. */
+export const previewWorkItemTypeChange = defineEndpointShape({
+  method: 'POST',
+  path: '/api/work-packages/:id/work-items/:workItemId/type-preview',
+  operationId: 'previewWorkItemTypeChange',
+  // Proof: classifying this as a read gave the missing-expectation browser request HTTP 404
+  // instead of 409 in the mounted `covers every mounted organization mutation` test.
+  policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
+  params: requestSchema(type({ id: 'string > 0', workItemId: 'string > 0' })),
+  // Proof: widening dryRun to boolean admitted false with HTTP 200 in the mounted
+  // `preview requires the actual write permissions and obscures foreign or missing targets` test.
+  body: requestSchema(type({ dryRun: 'true', choice: typeChangeChoice })),
+  responses: [
+    {
+      kind: 'json',
+      status: 200,
+      schema: responseSchema(
+        type({ wouldRefuse: 'null' }).or({
+          wouldRefuse: "'step_nodes_in_use'",
+          ...protectedUsage,
+        }),
+      ),
+    },
+  ],
+  refusals: applyWorkPackageCommands.refusals,
+  document: {
+    summary: 'Preview a work item type change without writing.',
+    description:
+      'Set dryRun to true. Choose an existing typeId, null to clear, or typeName to preview creating or reusing a directory entry and selecting it. Requires the permissions of the corresponding commands. Returns protected Step facts that would block the change.',
+  },
 });
 
 /** Directory requests retain plan kinds so work_package_required keeps its command index. */

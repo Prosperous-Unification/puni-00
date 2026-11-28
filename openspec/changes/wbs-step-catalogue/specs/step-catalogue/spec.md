@@ -225,6 +225,16 @@ An issued-attempt counter retained on a parent is an allocator reservation, not 
   `spike`; after `clearEstimate` the change succeeds and `research` is absent from the
   leaf's steps
 
+#### Scenario: The type picker previews before applying
+
+- **GIVEN** a leaf has a saved estimate on a Step that the proposed type would remove
+- **WHEN** the user selects the proposed type, clears the type, or proposes a new type
+- **THEN** the picker checks the actual candidate through the server with the same permissions
+  as the write and shows the protected Step and fact if it refuses
+- **AND** preview leaves the tree, directory, revisions, journal and announcements unchanged
+- **AND** a clean preview proceeds to the normal write, which checks current facts again
+- **AND** creating and applying a new type commit together
+
 #### Scenario: A blockage alone keeps its step node
 
 - **WHEN** the only fact on (leaf L, `research`) is a step blockage and the `research`

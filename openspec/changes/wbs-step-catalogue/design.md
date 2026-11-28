@@ -543,8 +543,11 @@ The binding DELETE body requires an explicit `{ dryRun: boolean }`. `true` answe
 
 ## Risks / Trade-offs
 
-- A type change on a leaf becomes a potentially refused write (SC17); fe-01 shows the count
-  and fetches the pairs to clear from `step-nodes-in-use`.
+- The type picker submits `dryRun: true` to `previewWorkItemTypeChange` with an existing
+  type ID, null to clear, or a proposed new type name. That request runs the normal change
+  commands with their own admission and returns the protected pairs from the writer before
+  rolling back. A clean preview proceeds to the ordinary write, which observes current facts
+  again. Creating a type in the picker and assigning it to the row share one command batch.
 - Divergent shared codes on dev need a survivor in the rules file; the report lists them,
   and the automatic identical merges, before anything is written.
 - History readers depend on `step_identity_history` for merged ids for as long as old

@@ -1481,13 +1481,14 @@ export function WbsTable({
     createTeamFor,
     createServiceFor,
     setTypesOf,
+    previewTypeChange,
     setExternalRefsOf,
     createTypeFor,
     createTagFor,
     assignTo,
     createPersonFor,
     chooseEstimateMethod,
-  } = useReferenceSets({ run, commands });
+  } = useReferenceSets({ run, commands, steps });
   const { enterFoldedCell, readFoldedCell, closeMention, leaveFoldedCell, mentionOptions } =
     useEstimateMentions({
       foldedBox,
@@ -1893,6 +1894,7 @@ export function WbsTable({
     setTagsOf,
     setServicesOf,
     setTypesOf,
+    previewTypeChange,
     createTeamFor,
     createServiceFor,
     createTagFor,

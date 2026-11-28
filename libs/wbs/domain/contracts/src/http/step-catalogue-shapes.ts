@@ -4,7 +4,7 @@ import { type } from 'arktype';
 import { defineEndpointShape } from './endpoint-shape';
 import { organizationContextRefusal, organizationRefusal } from './organization-refusal';
 import { requestSchema, responseSchema } from './schema-shape';
-import { stepInUsePairSchema } from './step-usage-shapes';
+import { protectedUsage, stepInUsePairSchema } from './step-usage-shapes';
 
 const scope = { scopeKind: "'organization' | 'space' | 'project'", scopeId: 'string > 0' } as const;
 const definition = type({
@@ -180,12 +180,6 @@ export const retireStepDefinition = defineEndpointShape({
   ],
   document: { summary: 'Retire an unbound step definition from the active catalogue.' },
 } as const);
-
-// Proof: omitting the200pair cap made the real browser oversized-preview decoder accept success; exact restore passed (verification-unbind-20261119.json).
-const protectedUsage = {
-  count: '1 <= number.integer <= 9007199254740991',
-  pairs: stepInUsePairSchema.array().atLeastLength(1).atMostLength(200),
-} as const;
 
 /** Preview and apply share one stored-scope admission; apply preserves definition/package/history records. */
 export const unbindCatalogueStep = defineEndpointShape({

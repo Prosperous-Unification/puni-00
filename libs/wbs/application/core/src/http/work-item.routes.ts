@@ -12,6 +12,7 @@ import {
   PLAN_COMMAND_KINDS,
   type PlanCommandKind,
   previewDirectoryCapacity,
+  previewWorkItemTypeChange,
   readBudgetHeadroom,
   readClaimHistory,
   readPersonWork,
@@ -788,6 +789,35 @@ export function workItemRoutes(
         };
       },
       { classifyRequestFailure: classifyCommand },
+    ),
+    bind(
+      previewWorkItemTypeChange,
+      async ({ params, body, principal }): Promise<HttpReply<typeof previewWorkItemTypeChange>> => {
+        const resolved = await organizations.resolve(principal);
+        if (!resolved.ok) return organizationRefusal(resolved);
+        const outcome = await commands.previewTypeChangeWithin(
+          params.id,
+          params.workItemId,
+          principal,
+          body.choice,
+          resolved.access,
+        );
+        if (outcome.ok) return { ok: true, status: 200, body: { wouldRefuse: null } };
+        if ('error' in outcome) return { ok: false, status: 403, body: { error: outcome.error } };
+        if ('refusal' in outcome) return answerWholeBatch(outcome);
+        // Proof: sending this protection through the batch refusal path returned
+        // HTTP 409 for `preview reports protected steps without writing and apply rechecks the current facts`.
+        if (outcome.reason !== 'step_nodes_in_use') return answerBatch(outcome);
+        return {
+          ok: true,
+          status: 200,
+          body: {
+            wouldRefuse: outcome.reason,
+            count: outcome.detail.count,
+            pairs: outcome.detail.pairs.map((pair) => ({ ...pair, facts: [...pair.facts] })),
+          },
+        };
+      },
     ),
     bind(
       undoWorkPackage,

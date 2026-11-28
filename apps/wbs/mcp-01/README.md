@@ -21,7 +21,7 @@ created by its ref. The directory has no work package, so its edits alone have
 `postApiDirectoryCommands`. Step edits may address a node with `stepNodeId` from
 a work-item read instead of the `workItemId`/`workItemRef` and `stepId` pair.
 
-100 tools in all:
+101 tools in all:
 
 - the five engagement-project tools (create, list, detail, rename and delete); creation accepts an optional first work package, written atomically with the project and creator grants;
 - the separate engagement-project settings read and write;
@@ -32,6 +32,7 @@ a work-item read instead of the `workItemId`/`workItemRef` and `stepId` pair.
 - project step usage (`readProjectStepUsage`): a required `stepId` query lists protected pairs even with redundant bindings; only readable child packages contribute to count and the first200pairs;
 - exact scoped binding order (`reorderCatalogueBindings`): `scopeKind`, `scopeId` and the complete `ids` across all types; stale lists refuse and inherited scopes retain their own order;
 - scoped binding removal (`unbindCatalogueStep`): `dryRun:true` previews protected pairs, and `dryRun:false` applies removal under that binding’s scope permission;
+- work item type preview (`previewWorkItemTypeChange`) requires `dryRun: true`. Set `choice.typeId` to an existing type ID, set it to `null` to clear the type, or set `choice.typeName` to preview creating and choosing a type. The tool reports protected Step facts and uses the same permissions as the corresponding commands. It changes nothing.
 - addressed work-package units and allowance basis points (`patchWorkPackageStepValues`); definition names and defaults use the catalogue tools;
 - the reads (the timezone list among them), the work-item page and single work-item reads;
 - bounded work package discovery, work-package-qualified dependency endpoint lookup and address resolution;

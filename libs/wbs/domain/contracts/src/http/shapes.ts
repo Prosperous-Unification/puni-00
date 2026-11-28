@@ -195,6 +195,7 @@ import {
   getWorkItem,
   getWorkItemRows,
   getWorkItems,
+  previewWorkItemTypeChange,
   redoWorkPackage,
   undoWorkPackage,
 } from './work-item-shapes';
@@ -352,6 +353,7 @@ const ordinaryHttpShapes = [
   readWorkPackageResources,
   listMeasures,
   applyWorkPackageCommands,
+  previewWorkItemTypeChange,
   applyDirectoryCommands,
   undoWorkPackage,
   redoWorkPackage,

@@ -49,9 +49,10 @@ export interface MemoryStepUsageTables {
 export function captureMemoryStepUsage(
   catalogue: MemoryStepCatalogueTables,
   context: MemoryStepCatalogueContext,
-  chains: readonly WorkPackageChain[],
+  scope: readonly WorkPackageChain[] | WorkPackageChain,
   definitions: ReadonlyMap<string, StepIdentity>,
 ) {
+  const chains = 'workPackageId' in scope ? [scope] : scope;
   const tables = context.usage;
   const packageIds = new Set(chains.map(({ workPackageId }) => workPackageId));
   const workItemRows = [...tables.workItems.byId].flatMap(([id, workItem]) => {
@@ -161,5 +162,14 @@ export function captureMemoryStepUsage(
         stepId: endpoint.scope === 'whole' ? null : endpoint.stepId,
       });
   }
-  return { packages, facts: readStepUsageFacts(packages, definitions, links, facts) };
+  return {
+    packages,
+    facts: readStepUsageFacts(
+      packages,
+      definitions,
+      links,
+      facts,
+      'workPackageId' in scope ? scope.workPackageId : undefined,
+    ),
+  };
 }

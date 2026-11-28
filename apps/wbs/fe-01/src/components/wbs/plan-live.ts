@@ -3,6 +3,7 @@ import type { IsoDate } from '@wbs/domain/workday';
 import type * as React from 'react';
 
 import type { RunPlanWrite } from '@/lib/local-write';
+import type { TypeChoice } from '@/lib/wbs-api';
 import type { DependencyLookup } from '@/modules/dependency-lookup/contract';
 import type { PlanCommands } from '@/modules/plan-commands/contract';
 
@@ -163,6 +164,7 @@ export interface PlanLiveValues {
   setTagsOf: (id: string, tagIds: readonly string[]) => Promise<CommitOutcome>;
   setServicesOf: (id: string, serviceIds: readonly string[]) => Promise<CommitOutcome>;
   setTypesOf: (id: string, typeIds: readonly string[]) => Promise<CommitOutcome>;
+  previewTypeChange: (id: string, choice: TypeChoice) => Promise<string | null>;
   createTeamFor: (id: string, name: string, current: readonly string[]) => Promise<CommitOutcome>;
   createServiceFor: (
     id: string,
@@ -170,7 +172,7 @@ export interface PlanLiveValues {
     current: readonly string[],
   ) => Promise<CommitOutcome>;
   createTagFor: (id: string, name: string, current: readonly string[]) => Promise<CommitOutcome>;
-  createTypeFor: (id: string, name: string, current: readonly string[]) => Promise<CommitOutcome>;
+  createTypeFor: (id: string, name: string) => Promise<CommitOutcome>;
   assignTo: (id: string, stepId: string, personId: string | null) => void;
   createPersonFor: (row: TreeRow, stepId: string, name: string) => void;
   toggleStep: (stepId: string) => void;

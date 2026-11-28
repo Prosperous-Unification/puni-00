@@ -167,6 +167,7 @@ export const REQUEST_BODIES: Readonly<Record<string, unknown>> = {
       },
     ],
   },
+  previewWorkItemTypeChange: { choice: { typeId: null }, dryRun: true },
   postApiDirectoryCommands: {
     commands: [{ kind: 'createPerson', name: 'Route probe', teamIds: [] }],
   },

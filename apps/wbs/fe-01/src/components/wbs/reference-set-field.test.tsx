@@ -31,6 +31,181 @@ function adapter(overrides: Partial<ReferenceSetAdapter> = {}): ReferenceSetAdap
 }
 
 describe('ReferenceSetStrip', () => {
+  itDom('checks a proposed type before saving and shows a blocked choice', async () => {
+    const preview = vi
+      .fn()
+      .mockResolvedValueOnce('Research has a saved estimate.')
+      .mockResolvedValue(null);
+    const model = adapter({
+      kind: 'type',
+      ownIds: ['spike'],
+      entries: [
+        { id: 'spike', name: 'Spike' },
+        { id: 'story', name: 'Story' },
+      ],
+      preview,
+    });
+    render(<ReferenceSetStrip label="Types" adapter={model} />);
+
+    const chooseStory = () => {
+      const box = screen.getByRole('combobox', { name: 'Types' });
+      fireEvent.focus(box);
+      fireEvent.change(box, { target: { value: 'Story' } });
+      fireEvent.keyDown(box, { key: 'Enter' });
+    };
+    chooseStory();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Research has a saved estimate.');
+    expect(preview).toHaveBeenCalledWith({ typeId: 'story' });
+    expect(model.replace).not.toHaveBeenCalled();
+    expect(screen.getByText('Spike')).toBeInTheDocument();
+
+    chooseStory();
+    await waitFor(() => {
+      expect(model.replace).toHaveBeenCalledExactlyOnceWith(['story']);
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  itDom('does not apply a preview after the editor unmounts', async () => {
+    let allow: (message: null) => void = () => {
+      throw new Error('Preview was not held');
+    };
+    const preview = vi.fn(
+      () =>
+        new Promise<null>((resolve) => {
+          allow = resolve;
+        }),
+    );
+    const model = adapter({
+      kind: 'type',
+      ownIds: ['spike'],
+      entries: [
+        { id: 'spike', name: 'Spike' },
+        { id: 'story', name: 'Story' },
+      ],
+      preview,
+    });
+    const view = render(<ReferenceSetStrip label="Types" adapter={model} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Spike type' }));
+    expect(preview).toHaveBeenCalledWith({ typeId: null });
+    view.unmount();
+    await act(async () => {
+      allow(null);
+      await Promise.resolve();
+    });
+    expect(model.replace).not.toHaveBeenCalled();
+  });
+
+  itDom.each(['focus', 'pointer', 'Escape', 'peer type change'])(
+    'dismisses a resting type removal warning on %s',
+    async (dismissal) => {
+      const model = adapter({
+        kind: 'type',
+        ownIds: ['spike'],
+        entries: [
+          { id: 'spike', name: 'Spike' },
+          { id: 'story', name: 'Story' },
+        ],
+        preview: vi.fn().mockResolvedValue('Research has a saved estimate.'),
+      });
+      const strip = (current: ReferenceSetAdapter) => (
+        <>
+          <ReferenceSetStrip label="Types" adapter={current} />
+          <button type="button">Other cell</button>
+        </>
+      );
+      const view = render(strip(model));
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Spike type' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Research has a saved estimate.');
+
+      const other = screen.getByRole('button', { name: 'Other cell' });
+      if (dismissal === 'focus') fireEvent.focusIn(other);
+      else if (dismissal === 'pointer') fireEvent.pointerDown(other);
+      else if (dismissal === 'Escape') fireEvent.keyDown(document.body, { key: 'Escape' });
+      else view.rerender(strip({ ...model, ownIds: ['story'] }));
+
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(model.replace).not.toHaveBeenCalled();
+    },
+  );
+
+  itDom('does not reopen a warning after the user leaves during a preview', async () => {
+    let refuse: (message: string) => void = () => {
+      throw new Error('Preview was not held');
+    };
+    const model = adapter({
+      kind: 'type',
+      ownIds: ['spike'],
+      entries: [{ id: 'spike', name: 'Spike' }],
+      preview: () =>
+        new Promise<string>((resolve) => {
+          refuse = resolve;
+        }),
+    });
+    render(
+      <>
+        <ReferenceSetStrip label="Types" adapter={model} />
+        <button type="button">Other cell</button>
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Spike type' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Checking type change');
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Other cell' }));
+    expect(screen.queryByRole('status')).toBeNull();
+    await act(async () => {
+      refuse('Research has a saved estimate.');
+      await Promise.resolve();
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(model.replace).not.toHaveBeenCalled();
+  });
+
+  itDom('does not apply a preview after a peer changes the type', async () => {
+    let allow: (message: null) => void = () => {
+      throw new Error('Preview was not held');
+    };
+    const model = adapter({
+      kind: 'type',
+      ownIds: ['spike'],
+      entries: [
+        { id: 'spike', name: 'Spike' },
+        { id: 'story', name: 'Story' },
+      ],
+      preview: () =>
+        new Promise<null>((resolve) => {
+          allow = resolve;
+        }),
+    });
+    const view = render(<ReferenceSetStrip label="Types" adapter={model} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Spike type' }));
+    view.rerender(<ReferenceSetStrip label="Types" adapter={{ ...model, ownIds: ['story'] }} />);
+    await act(async () => {
+      allow(null);
+      await Promise.resolve();
+    });
+    expect(model.replace).not.toHaveBeenCalled();
+    expect(screen.getByText('Story')).toBeInTheDocument();
+  });
+
+  itDom('asks the user to keep one type when removal would leave a conflict', async () => {
+    const preview = vi.fn().mockResolvedValue(null);
+    const model = adapter({
+      kind: 'type',
+      ownIds: ['spike', 'story', 'task'],
+      entries: [
+        { id: 'spike', name: 'Spike' },
+        { id: 'story', name: 'Story' },
+        { id: 'task', name: 'Task' },
+      ],
+      preview,
+    });
+    render(<ReferenceSetStrip label="Types" adapter={model} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Spike type' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Choose one work item type.');
+    expect(preview).not.toHaveBeenCalled();
+    expect(model.replace).not.toHaveBeenCalled();
+  });
+
   itDom('renders one leading add path and own chips, and no line of its own', () => {
     render(<ReferenceSetStrip label="Teams" adapter={adapter()} />);
 

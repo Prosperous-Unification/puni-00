@@ -1,5 +1,6 @@
 import type { Hold, IsoDate, LeafStepOrder, Readiness } from '@wbs/domain';
 
+import type { StepNodesInUse } from './step-catalogue';
 import type {
   LabelledWorkItem,
   Service,
@@ -295,6 +296,7 @@ interface ExternalRefWrite {
  * outgoing release mid-swap), so this transaction is the whole of the guarantee.
  */
 export type WorkItemPatched =
+  | ({ ok: false; reason: 'step_nodes_in_use' } & StepNodesInUse)
   | { ok: true; workItem: WorkItem }
   | {
       ok: false;

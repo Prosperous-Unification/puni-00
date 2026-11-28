@@ -317,32 +317,6 @@ export class StepCatalogueRepository implements StepCatalogue {
     }
   }
 
-  private typeExists(db: Drizzle, organizationId: string, typeId: string | null): boolean {
-    if (typeId === null) return true;
-    const mapping = db
-      .all<{ organizationId: unknown; actualOrganizationId: unknown }>(
-        sql`SELECT m.organization_id AS "organizationId", o.id AS "actualOrganizationId" FROM work_item_type_organization m LEFT JOIN organization o ON o.id=m.organization_id WHERE m.resource_id=${typeId}`,
-      )
-      .at(0);
-    if (mapping !== undefined) {
-      const owner = readCatalogueId(mapping.organizationId, 'type organization');
-      if (mapping.actualOrganizationId !== owner)
-        throw new Error('catalogue type organization is absent');
-      if (owner !== organizationId) return false;
-    }
-    const actual = db
-      .all<{ id: unknown }>(sql`SELECT id FROM work_item_type WHERE id=${typeId}`)
-      .at(0);
-    if (actual === undefined) {
-      if (mapping !== undefined) throw new Error('catalogue owned type header is absent');
-      return false;
-    }
-    if (mapping === undefined) throw new Error('catalogue type ownership is absent');
-    if (readCatalogueId(actual.id, 'type identity') !== typeId)
-      throw new Error('catalogue type identity differs');
-    return true;
-  }
-
   private ownedDefinition(
     db: Drizzle,
     organizationId: string,
@@ -738,7 +712,7 @@ export class StepCatalogueRepository implements StepCatalogue {
       if (
         !this.organizationExists(db, owner) ||
         !this.scopeExists(db, owner, boundDraft) ||
-        !this.typeExists(db, owner, boundDraft.workItemTypeId)
+        !catalogueTypeExistsIn(db, owner, boundDraft.workItemTypeId)
       )
         return { ok: false, reason: 'not_found' };
       for (const column of ['code', 'name'] as const) {
@@ -831,7 +805,7 @@ export class StepCatalogueRepository implements StepCatalogue {
       if (
         !this.organizationExists(db, owner) ||
         !this.scopeExists(db, owner, kept) ||
-        !this.typeExists(db, owner, kept.workItemTypeId)
+        !catalogueTypeExistsIn(db, owner, kept.workItemTypeId)
       )
         return { ok: false, reason: 'not_found' };
       if (this.ownedDefinition(db, owner, kept.stepId) === null)
@@ -888,4 +862,35 @@ export function captureFirstChildCatalogueIn(db: Drizzle, organizationId: string
     identities,
     chains,
   };
+}
+
+/** Validates a proposed direct type against its actual organization mapping on the same writer. */
+export function catalogueTypeExistsIn(
+  db: Drizzle,
+  organizationId: string,
+  typeId: string | null,
+): boolean {
+  if (typeId === null) return true;
+  const mapping = db
+    .all<{ organizationId: unknown; actualOrganizationId: unknown }>(
+      sql`SELECT m.organization_id AS "organizationId", o.id AS "actualOrganizationId" FROM work_item_type_organization m LEFT JOIN organization o ON o.id=m.organization_id WHERE m.resource_id=${typeId}`,
+    )
+    .at(0);
+  if (mapping !== undefined) {
+    const owner = readCatalogueId(mapping.organizationId, 'type organization');
+    if (mapping.actualOrganizationId !== owner)
+      throw new Error('catalogue type organization is absent');
+    if (owner !== organizationId) return false;
+  }
+  const actual = db
+    .all<{ id: unknown }>(sql`SELECT id FROM work_item_type WHERE id=${typeId}`)
+    .at(0);
+  if (actual === undefined) {
+    if (mapping !== undefined) throw new Error('catalogue owned type header is absent');
+    return false;
+  }
+  if (mapping === undefined) throw new Error('catalogue type ownership is absent');
+  if (readCatalogueId(actual.id, 'type identity') !== typeId)
+    throw new Error('catalogue type identity differs');
+  return true;
 }

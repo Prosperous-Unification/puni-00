@@ -3935,7 +3935,9 @@ export class WorkItemService {
     id: string,
     actorId: string,
     patch: WorkItemPatch,
-  ): Promise<WorkItemOutcome<WorkItem>> {
+  ): Promise<
+    WorkItemOutcome<WorkItem> | ({ ok: false; reason: 'step_nodes_in_use' } & StepNodesInUse)
+  > {
     const context = await this.contextFor(id, actorId);
     if (!context.ok) return context;
     // The row as the **plan read** gave it, not as `findById` did: the tag set
@@ -4018,7 +4020,7 @@ export class WorkItemService {
     }
     const stamp = this.clock.stampFor(actorId);
     const written = await this.opts.workItems.patch(id, patch, stamp);
-    if (!written.ok) return { ok: false, reason: written.reason };
+    if (!written.ok) return written;
     const updated = written.workItem;
     await this.announceTree(updated.workPackageId);
     // A patch naming no field wrote nothing — the store returns the row it
@@ -9697,6 +9699,13 @@ export class WorkItemService {
         // stale_undo`. Watched 2026-09-27.
         const written = await this.opts.workItems.patch(command.workItemId, command.patch, stamp);
         if (!written.ok) {
+          // Proof: removing this arm turns protected retype undo into stale_undo and discards its entry.
+          if (written.reason === 'step_nodes_in_use')
+            return {
+              ok: false,
+              detail: 'The prior type would remove steps that still hold facts.',
+              stepNodesInUse: { count: written.count, pairs: written.pairs },
+            };
           // The label's team or service was removed after the command ran, or
           // the row was. Either way the state this entry describes is gone, and
           // putting the dead id back is exactly what the guarded path exists to

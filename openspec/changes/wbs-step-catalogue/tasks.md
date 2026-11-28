@@ -364,6 +364,7 @@ open. Import still requires the complete SC24 code/permission/definition/binding
 
 - [ ] 4.1.5 Finish per-leaf resolved-step rendering, type-conflict states and actual preflight warnings, then exercise organization/space/project flows with Playwright, current generated contracts, product checks and requested review. Do not close parent4.1 from read-only settings or package-value tests.
 - [x] 4.1.5a Render each leaf's current tree Step resolution in the estimates editor. Exercise folded and unfolded controls, keyboard traversal, Unestimated focus, zero-step and conflict states, opposite orders, responsive cards and draft retirement. Verify malformed current metadata at the plan error boundary.
+- [x] 4.1.5b Preview selection, removal, conflict resolution and creation in the type picker before applying. Exercise the actual same-writer protected-pair decision on Memory and SQLite, mounted rollback and no announcement, caller permission, stale picker responses, and refusal at apply after a clean preview. Cover real Research estimate refusal and successful retry in Playwright. See [type-change preview evidence](verify.md#type-change-preview).
 
 ## 5. Verify
 

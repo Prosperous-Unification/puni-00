@@ -42,8 +42,9 @@ export function createTypeColumn({ live }: { live: PlanLive }) {
             kind: 'type',
             entries: row.original.readings.workItemTypes,
             ownIds: own,
+            preview: (choice) => live.current.previewTypeChange(row.original.id, choice),
             replace: (typeIds) => live.current.setTypesOf(row.original.id, typeIds),
-            create: (name, current) => live.current.createTypeFor(row.original.id, name, current),
+            create: (name) => live.current.createTypeFor(row.original.id, name),
           }}
           gridCell={{
             dataCell: cellKey(row.original.id, 'type'),

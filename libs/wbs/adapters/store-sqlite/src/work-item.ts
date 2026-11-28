@@ -19,7 +19,13 @@ import type {
   WorkItemStore,
   WriteStamp,
 } from '@wbs/core';
-import { retainFirstChildWrite, retainMoveWrite, retainSubtreeWrite } from '@wbs/core';
+import {
+  hasSameDirectTypes,
+  projectRetypeStepUsage,
+  retainFirstChildWrite,
+  retainMoveWrite,
+  retainSubtreeWrite,
+} from '@wbs/core';
 import { isOrphanedNotBeforeReason } from '@wbs/domain';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { SQLiteBunDatabase } from 'drizzle-orm/bun-sqlite';
@@ -50,9 +56,12 @@ import {
   workItemType,
   workItemWorkItemType,
 } from './schema';
+import { readSettingTargetIn } from './settings';
+import { captureCatalogueBindingsIn, catalogueTypeExistsIn } from './step-catalogue';
 import { basisColumns, factCondition, storedColumnsOf } from './step-measure';
 import { readSqliteStepOrderProjectionIn } from './step-order-projection';
 import { readSqliteStepTreeIn } from './step-tree-reads';
+import { captureSqliteStepUsage } from './step-usage';
 import { readSqliteStepWriteIn } from './step-write';
 import { writeSubtreeIn } from './subtree-write';
 
@@ -702,6 +711,42 @@ export class WorkItemRepository implements WorkItemStore {
             .where(inArray(externalSystem.id, wantedSystems))
             .all();
           if (held.length < wantedSystems.length) return { ok: false, reason: 'unknown_system' };
+        }
+        if (wantedTypes !== undefined) {
+          const row = tx
+            .select({ workPackageId: workItem.workPackageId })
+            .from(workItem)
+            .where(eq(workItem.id, id))
+            .get();
+          if (row === undefined) return { ok: false, reason: 'not_found' };
+          const target = readSettingTargetIn(
+            tx,
+            { level: 'work_package', id: row.workPackageId },
+            null,
+          );
+          if (target === null) throw new Error('retype package is absent');
+          const owner = target.chain.organizationId;
+          // Proof: removing the owned-type check changed the foreign-type refusal in the protected retype test.
+          if (wantedTypes.some((typeId) => !catalogueTypeExistsIn(tx, owner, typeId)))
+            return { ok: false, reason: 'unknown_type' };
+          const storedTypes = tx
+            .select({ typeId: workItemWorkItemType.typeId })
+            .from(workItemWorkItemType)
+            .where(eq(workItemWorkItemType.workItemId, id))
+            .all();
+          // Proof: the unchanged import fixture entered the usage scan without this equality. Its twelve label patches need zero scans.
+          if (
+            !hasSameDirectTypes(
+              storedTypes.map(({ typeId }) => typeId),
+              wantedTypes,
+            )
+          ) {
+            const { bindings, identities } = captureCatalogueBindingsIn(tx, owner, target.chain);
+            const captured = captureSqliteStepUsage(tx, owner, target.chain, identities);
+            const usage = projectRetypeStepUsage({ ...captured, bindings }, id, wantedTypes);
+            // Proof: the actual SQLite retype wrote the replacement name and removed both estimated steps before this check.
+            if (usage.count > 0) return { ok: false, reason: 'step_nodes_in_use', ...usage };
+          }
         }
         const rows = tx
           .update(workItem)

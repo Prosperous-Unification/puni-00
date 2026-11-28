@@ -5,8 +5,12 @@ import {
   withinClaimFixture,
 } from '@wbs/core/testing/current-claim-observation';
 import {
+  assertProtectedRetype,
+  assertProtectedRetypeEdges,
+  assertProtectedRetypeUndo,
   assertStepOrderLoanExpiry,
   assertStepOrderProjection,
+  assertUnchangedRetypes,
   STEP_ORDER_PROJECTION_CASES,
 } from '@wbs/core/testing/step-order-projection';
 import { expect, test } from 'bun:test';
@@ -68,6 +72,10 @@ test('actual Memory step projection rejects absent explicit package values', asy
         () => store.resolveStepOrders(seed.workPackageId, projection),
         'explicit',
       );
+      await expectClaimFailure(
+        () => store.patch('claim-empty', { typeIds: [seed.typeId] }, seed.stamp),
+        'explicit',
+      );
       expect(fixture.stepCatalogueEvidence()).toEqual(before);
     },
   );
@@ -124,5 +132,36 @@ test('candidate order guard rejects actual captured orders after borrowed return
         await pending;
       }
     },
+  );
+});
+
+test('actual memory refuses protected retyping of leaves and retained parent allocators', async () => {
+  const { fixture, seed } = await openMemoryStepCatalogueSourceFixture();
+  await withinClaimFixture(
+    () => fixture.source.close(),
+    () => assertProtectedRetype(fixture.source, seed),
+  );
+});
+
+test('actual memory retains protected retype undo entry', async () => {
+  const { fixture, seed } = await openMemoryStepCatalogueSourceFixture();
+  await withinClaimFixture(
+    () => fixture.source.close(),
+    () => assertProtectedRetypeUndo(fixture.source, seed),
+  );
+});
+test('actual memory protects both external retype endpoints', async () => {
+  const { fixture, seed } = await openMemoryStepCatalogueSourceFixture();
+  await withinClaimFixture(
+    () => fixture.source.close(),
+    () => assertProtectedRetypeEdges(fixture.source, seed),
+  );
+});
+
+test('actual Memory unchanged imported types need no protected fact scan', async () => {
+  const { fixture, seed } = await openMemoryStepCatalogueSourceFixture();
+  await withinClaimFixture(
+    () => fixture.source.close(),
+    () => assertUnchangedRetypes(fixture.source, seed),
   );
 });

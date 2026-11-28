@@ -155,6 +155,11 @@ test('covers every mounted organization mutation', async () => {
       status: 409,
       body: { error: 'organization_context_changed' },
     });
+    if (route.operationId === 'previewWorkItemTypeChange') {
+      const missing = await resourceRequest(route, cookie);
+      expect(missing.status).toBe(409);
+      expect(await missing.json()).toEqual({ error: 'organization_context_changed' });
+    }
     expect(effects()).toEqual(before);
     expect(shape.policies.filter((policy) => policy.kind.startsWith('organization-'))).toEqual([
       { kind: 'organization-resource', operation: route.kind },

@@ -3,11 +3,20 @@ import { effectiveTagsOf } from '@wbs/domain/effective-tag';
 import type { EffectiveTeams } from '@wbs/domain/effective-team';
 import { effectiveTeamsOf } from '@wbs/domain/effective-team';
 import { assignedOutsideTeam, builtByNonOwner } from '@wbs/domain/label-mismatch';
+import type { StepFactKind } from '@wbs/domain/step-fact';
 import { useCallback, useMemo } from 'react';
 
 import type { RunPlanWrite } from '@/lib/local-write';
-import type { PersonView, ServiceView, TagView, TeamView } from '@/lib/wbs-api';
-import { type EstimateMethod } from '@/lib/wbs-api';
+import {
+  type EstimateMethod,
+  type PersonView,
+  type ServiceView,
+  type StepView,
+  type TagView,
+  type TeamView,
+  type TypeChoice,
+  WbsRequestError,
+} from '@/lib/wbs-api';
 import type { PlanCommands } from '@/modules/plan-commands/contract';
 
 import { type ExternalRefDraft } from './external-refs-modal';
@@ -22,6 +31,7 @@ import { type CommitOutcome } from './live-editing';
 import { type CardAssignee } from './plan-cards';
 import { assignedSteps, indexById } from './plan-indexes';
 import { assigneesOf, listed, MISMATCH_TAIL } from './plan-mismatch';
+import { refusalSentence } from './plan-refusal';
 import { type TreeRow } from './wbs-rows';
 import { rowWords } from './work-item-words';
 
@@ -365,15 +375,32 @@ export function usePlanLabels({
   };
 }
 
-/**
- * Writing a row's label sets, and creating a label that does not exist yet from
- * inside the picker.
- *
- * `{ replace, create }` per vocabulary, because those are the two things a
- * reference cell does and they refuse differently — a replace can lose a race,
- * a create can collide on a name.
- */
-export function useReferenceSets({ run, commands }: { run: RunPlanWrite; commands: PlanCommands }) {
+const PROTECTED_FACT_LABELS: Record<StepFactKind, string> = {
+  estimate: 'saved estimate',
+  actual: 'recorded actual',
+  progress: 'recorded progress',
+  measure: 'recorded measure',
+  measure_estimate: 'measure estimate',
+  attempt: 'attempt',
+  attempt_issued: 'issued attempt number',
+  assignment: 'assignment',
+  claim: 'claim',
+  blockage: 'recorded blockage',
+  parallel: 'step parallelism',
+  typed_dependency: 'step dependency',
+  external_dependency: 'external dependency',
+};
+
+/** Writes a row's label sets and creates directory entries from the picker. */
+export function useReferenceSets({
+  run,
+  commands,
+  steps,
+}: {
+  run: RunPlanWrite;
+  commands: PlanCommands;
+  steps: readonly StepView[];
+}) {
   /** Replaces a work item's own team set, whole. */
   const setTeamOf = useCallback(
     (id: string, teamIds: readonly string[]): Promise<CommitOutcome> =>
@@ -487,30 +514,35 @@ export function useReferenceSets({ run, commands }: { run: RunPlanWrite; command
     [commands, run],
   );
 
-  /**
-   * Adds a type nobody had yet and labels the work item with it, in one go —
-   * `createTagFor`'s shape.
-   *
-   * The Type cell passes `current` as `[]`, so the new type is selected alone
-   * (WBS 010.4.10); the parameter keeps `createTagFor`'s shape.
-   *
-   * This is the **only** way a type vocabulary ever gets a first member: unlike a
-   * tag, which the directory page can create before any column shows it, a type's
-   * column is hidden by default and its cell is where naming happens.
-   */
+  /** Checks the server's candidate and names the protected Steps in the current plan. */
+  const previewTypeChange = useCallback(
+    async (id: string, choice: TypeChoice) => {
+      try {
+        const preview = await commands.previewTypeChange(id, choice);
+        if (preview.wouldRefuse === null) return null;
+        const affected = preview.pairs.map(({ name, stepId, facts }) => {
+          const step = steps.find(({ id }) => id === stepId)?.name ?? stepId;
+          return `${name} · ${step} — ${facts.map((fact) => PROTECTED_FACT_LABELS[fact]).join(', ')}`;
+        });
+        const cap =
+          preview.count > affected.length
+            ? ` Showing ${String(affected.length)} of ${String(preview.count)} affected Steps.`
+            : '';
+        return `Can’t change type. ${affected.join('. ')}.${cap}`;
+      } catch (cause) {
+        if (!(cause instanceof WbsRequestError)) throw cause;
+        return `Couldn’t check the type change. ${refusalSentence(cause)}`;
+      }
+    },
+    [commands, steps],
+  );
+
+  /** Creates and assigns one type in the same command batch. */
   const createTypeFor = useCallback(
-    (id: string, name: string, current: readonly string[]): Promise<CommitOutcome> =>
-      run(async (write) => {
-        // be-01 is idempotent by name, so two browsers typing `Bug` at once end
-        // up on one type rather than two.
-        // Proof: see the mounted five-family mutation at {@link createTeamFor}.
-        const workItemType = await write.perform(['tree', 'directory'], () =>
-          commands.addWorkItemType(name),
-        );
-        await write.perform(['tree'], () =>
-          commands.patchWorkItem(id, { typeIds: [...current, workItemType.id] }),
-        );
-      }),
+    (id: string, name: string): Promise<CommitOutcome> =>
+      run((write) =>
+        write.perform(['tree', 'directory'], () => commands.createTypeOnWorkItem(id, name)),
+      ),
     [commands, run],
   );
 
@@ -573,6 +605,7 @@ export function useReferenceSets({ run, commands }: { run: RunPlanWrite; command
     createServiceFor,
     setExternalRefsOf,
     setTypesOf,
+    previewTypeChange,
     createTypeFor,
     createTagFor,
     assignTo,
