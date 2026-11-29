@@ -212,6 +212,7 @@ test('pins the complete protected and exempt operation matrix', () => {
       'postInternalMcpMachineGrants',
       'postInternalMcpOrganizations',
       'postInternalResume',
+      'previewWorkItemMove',
       'previewWorkItemTypeChange',
       'putApiCompute-providersByProviderIdResourcesByResourceIdCapacity-report',
       // Proof: temporarily exempting this exact operation in dependency-claim.ts

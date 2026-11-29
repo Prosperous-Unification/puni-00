@@ -63,6 +63,7 @@ import type {
 import type {
   BudgetExhaustedOutcome,
   Collected,
+  MoveWorkItem,
   UndoOutcome,
   WorkItemOutcome,
 } from '../work-item/work-item.resource';
@@ -287,7 +288,7 @@ interface PreviewAccepted {
   preview: true;
 }
 
-type TypePreviewOutcome = PreviewAccepted | Exclude<ScopedBatchOutcome, { ok: true }>;
+export type PreviewOutcome = PreviewAccepted | Exclude<ScopedBatchOutcome, { ok: true }>;
 
 /**
  * A write that is not a command but must settle with a batch: a step rename
@@ -451,7 +452,7 @@ export class PlanCommandRunner {
     actor: AuthenticatedUser,
     choice: { typeId: string | null } | { typeName: string },
     expectedAccess: ResourceAccess,
-  ): Promise<TypePreviewOutcome> {
+  ): Promise<PreviewOutcome> {
     const selected: readonly PlanCommand[] =
       'typeId' in choice
         ? [
@@ -469,6 +470,23 @@ export class PlanCommandRunner {
       workPackageId,
       { kind: 'human', principal: actor, expectedAccess },
       selected,
+      undefined,
+      true,
+    );
+  }
+
+  /** Evaluates the actual move under its write permission and rolls back the whole candidate. */
+  previewMoveWithin(
+    workPackageId: string,
+    workItemId: string,
+    actor: AuthenticatedUser,
+    { parentId, afterId }: MoveWorkItem,
+    expectedAccess: ResourceAccess,
+  ): Promise<PreviewOutcome> {
+    return this.execute(
+      workPackageId,
+      { kind: 'human', principal: actor, expectedAccess },
+      [{ kind: 'moveWorkItem', workItemId, parentId, afterId }],
       undefined,
       true,
     );
@@ -677,7 +695,7 @@ export class PlanCommandRunner {
     commands: readonly PlanCommand[],
     prelude: undefined,
     dryRun: true,
-  ): Promise<TypePreviewOutcome>;
+  ): Promise<PreviewOutcome>;
   private async execute<R>(
     workPackageId: string | null,
     caller: CommandCaller | RuntimeCommandCaller,
@@ -840,6 +858,9 @@ export class PlanCommandRunner {
               } else {
                 // Proof: with commit:true, the mounted `preview rolls back the candidate
                 // type, including a proposed new directory entry` test detected changed rows.
+                // Proof: commit:true also changed placement and revisions in both
+                // `clean move preview rolls back placement, revisions, journal and events without publishing`
+                // and the Memory runner's last-child blockage hand-up test.
                 // Proof: returning before calendar preflight answered 200 instead of 422 in
                 // the mounted `preview applies the command calendar preflight` test.
                 if (dryRun === true) return { commit: false, value: { ok: true, preview: true } };

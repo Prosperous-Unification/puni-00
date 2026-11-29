@@ -171,6 +171,15 @@ set with `422 step_not_resolved`.
 
 An issued-attempt counter retained on a parent is an allocator reservation, not an active parent step node. Its applicability SHALL be evaluated against that work item’s own stated/direct type and current package chain, with the same definition identity, organization ownership, explicit package values and scalar validation as a current leaf counter. A configuration or structural change that would leave the retained reservation unresolved SHALL be refused with that parent’s identity and `attempt_issued`, using its actual tree rank in the same count/order/cap contract. Descendant types SHALL NOT replace the parent’s stated type. Other point facts SHALL remain leaf-only; this exception SHALL NOT hide, delete, reset or silently ignore any retained counter.
 
+#### Scenario: Preview a move that would make a destination leaf a parent
+
+- **GIVEN** a work-package contributor can move an existing work item under a destination leaf
+- **WHEN** the contributor posts `{ dryRun: true, parentId, afterId }` to `/api/work-packages/:id/work-items/:workItemId/move-preview`
+- **THEN** a clean candidate returns `200 { wouldRefuse: null }` and leaves placement, facts, revisions, journal, events and announcements unchanged
+- **AND** if a destination estimate would lose its step node, preview returns `200 { wouldRefuse: 'step_nodes_in_use', count, pairs }` with the same count and pairs as the move command's `409` refusal
+- **AND** any other refusal keeps the move command's status and details
+- **AND** applying the move after a clean preview rechecks the current facts under its own permission
+
 #### Scenario: Retained parent numbering survives child deletion and configuration preview
 
 - **GIVEN** a leaf has issued number 11 and lawful first-child transfer retains its allocator reservation while copying 11 to the child
