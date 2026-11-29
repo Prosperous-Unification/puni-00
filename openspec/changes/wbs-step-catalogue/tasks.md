@@ -93,7 +93,7 @@ producer guarantees, remaining Source owners and the entire PUNI/Bun scope stay 
       pair; drop the dry-run rollback and a retype persists after a preview; drop the
       `pairs` query and the refusal lists nothing with `count: 1`; watched.
 
-  [Work Item Type deletion writer](verify.md#protected-step-work-item-type-deletion) protects the actual Memory and SQLite deletion path and preserves the directory confirmation refusal. Its dry-run transport remains required.
+  [Work Item Type deletion writer](verify.md#protected-step-work-item-type-deletion) protects the actual Memory and SQLite deletion path and preserves the directory confirmation refusal. The [deletion preview](verify.md#work-item-type-deletion-preview) runs the same directory command and rolls it back. The other SC17 paths and remaining family coverage stay open.
 
 - [ ] 1.6.1 Current claim observations carry required per-leaf resolved order from the same actual Source observation. First test both actual adapters with two types whose bindings order the same definitions oppositely, nullable subtree claims, zero-step leaves and missing/corrupt metadata. Migrate existing claim-display fixtures to actual catalogue authoring. Implement synchronous metadata capture and core sorting without a package-union fallback; preserve access rechecks, snapshots, public payloads and stored claims. Observe separate order/fact/absence/lifetime negatives, run relevant products and Astra review before closure.
 

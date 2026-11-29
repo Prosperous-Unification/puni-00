@@ -157,6 +157,7 @@ test('covers every mounted organization mutation', async () => {
     });
     if (
       route.operationId === 'previewWorkItemTypeChange' ||
+      route.operationId === 'previewWorkItemTypeDeletion' ||
       route.operationId === 'previewWorkItemMove'
     ) {
       const missing = await resourceRequest(route, cookie);

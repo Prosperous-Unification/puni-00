@@ -475,6 +475,22 @@ export class PlanCommandRunner {
     );
   }
 
+  /** Evaluates the directory deletion with its current write authority and rolls it back. */
+  previewTypeDeletionWithin(
+    typeId: string,
+    actor: AuthenticatedUser,
+    cascade: boolean,
+    expectedAccess: ResourceAccess,
+  ): Promise<PreviewOutcome> {
+    return this.execute(
+      null,
+      { kind: 'human', principal: actor, expectedAccess },
+      [{ kind: 'deleteWorkItemType', typeId, cascade }],
+      undefined,
+      true,
+    );
+  }
+
   /** Evaluates the actual move under its write permission and rolls back the whole candidate. */
   previewMoveWithin(
     workPackageId: string,
@@ -690,7 +706,7 @@ export class PlanCommandRunner {
     commands: readonly PlanCommand[],
   ): Promise<BatchOutcome | WholeBatchRefusal | RuntimeExecutionReply>;
   private execute(
-    workPackageId: string,
+    workPackageId: string | null,
     caller: CommandCaller,
     commands: readonly PlanCommand[],
     prelude: undefined,
@@ -876,6 +892,9 @@ export class PlanCommandRunner {
                 applied = collected;
               }
             } else {
+              // Proof: deleting this branch in the mounted clean type deletion preview
+              // committed type, label and binding changes, advanced revisions and sent two pushes.
+              if (dryRun === true) return { commit: false, value: { ok: true, preview: true } };
               applied = collected;
             }
             // A committed batch by an agent renews its leases in this same

@@ -21,6 +21,15 @@ function remove({ harness }: PackageStepFixture, typeId: string, cascade: boolea
   });
 }
 
+function preview(
+  { harness }: PackageStepFixture,
+  typeId: string,
+  body: unknown,
+  actor = 'manager',
+) {
+  return harness.call(actor, 'POST', `/api/work-item-types/${typeId}/delete-preview`, body);
+}
+
 async function expectFailure(pending: Promise<unknown>, diagnostic: string) {
   const failure: unknown = await pending.then(
     () => null,
@@ -79,6 +88,7 @@ function snapshot({ harness: { sqlite }, pushes }: PackageStepFixture) {
     'work_package',
     'project',
     'estimate',
+    'claim',
     'command_journal',
     'plan_event',
     'event_log',
@@ -89,6 +99,100 @@ function snapshot({ harness: { sqlite }, pushes }: PackageStepFixture) {
     pushes: [...pushes],
   };
 }
+
+test('clean type deletion preview rolls back the used type, bindings, revisions, history and publication', async () => {
+  await withinPackageSteps(async (fixture) => {
+    const { typeId } = await seed(fixture);
+    const before = snapshot(fixture);
+    const body = { dryRun: true, cascade: true };
+    expect(await preview(fixture, typeId, body)).toEqual({
+      status: 200,
+      body: { wouldRefuse: null },
+    });
+    expect(snapshot(fixture)).toEqual(before);
+    expect(await remove(fixture, typeId, true)).toMatchObject({ status: 200 });
+    expect(
+      fixture.harness.sqlite.query('SELECT id FROM work_item_type WHERE id = ?').get(typeId),
+    ).toBeNull();
+    expect(fixture.pushes).toHaveLength(before.pushes.length + 2);
+  });
+});
+
+test('type deletion preview preserves confirmation and protected pairs and apply rechecks after a clean preview', async () => {
+  await withinPackageSteps(async (fixture) => {
+    const { leaf, typeId } = await seed(fixture);
+    const body = { dryRun: true, cascade: true };
+    const before = snapshot(fixture);
+    const confirmation = await remove(fixture, typeId, false);
+    expect(confirmation).toMatchObject({ status: 409, body: { error: 'in_use' } });
+    expect(await preview(fixture, typeId, { ...body, cascade: false })).toEqual(confirmation);
+    expect(await preview(fixture, typeId, body)).toEqual({
+      status: 200,
+      body: { wouldRefuse: null },
+    });
+    expect(snapshot(fixture)).toEqual(before);
+
+    expect(
+      await apply(fixture, {
+        kind: 'setEstimate',
+        workItemId: leaf,
+        stepId,
+        days: { optimistic: 1, realistic: 2, pessimistic: 3 },
+      }),
+    ).toMatchObject({ status: 200 });
+    const protectedBefore = snapshot(fixture);
+    const usage = {
+      count: 1,
+      pairs: [{ id: leaf, name: 'Investigate', stepId, workPackageId, facts: ['estimate'] }],
+    };
+    expect(await preview(fixture, typeId, body)).toEqual({
+      status: 200,
+      body: { wouldRefuse: 'step_nodes_in_use', ...usage },
+    });
+    expect(await remove(fixture, typeId, true)).toEqual({
+      status: 409,
+      body: { at: 0, kind: 'deleteWorkItemType', error: 'step_nodes_in_use', ...usage },
+    });
+    expect(await preview(fixture, typeId, { ...body, cascade: false })).toEqual(confirmation);
+    expect(snapshot(fixture)).toEqual(protectedBefore);
+  });
+});
+
+test('type deletion preview requires write authority, obscures foreign types and validates literal dryRun and cascade', async () => {
+  await withinPackageSteps(async (fixture) => {
+    const { typeId } = await seed(fixture);
+    const { harness } = fixture;
+    const foreign = 'foreign-type-preview';
+    harness.sqlite.run('INSERT INTO work_item_type(id,name) VALUES(?,?)', [foreign, foreign]);
+    harness.sqlite.run(
+      "INSERT INTO work_item_type_organization(resource_id,organization_id,name) VALUES(?,'org-b',?)",
+      [foreign, foreign],
+    );
+    const before = snapshot(fixture);
+    const body = { dryRun: true, cascade: true };
+    expect(await preview(fixture, typeId, body, 'viewer')).toEqual({
+      status: 403,
+      body: { error: 'forbidden', permission: 'organization.manage_directory' },
+    });
+    const missing = await remove(fixture, 'missing-type-preview', true);
+    expect(missing).toMatchObject({ status: 404, body: { error: 'not_found' } });
+    for (const id of [foreign, 'missing-type-preview'])
+      expect(await preview(fixture, id, body)).toEqual(missing);
+    for (const malformed of [
+      undefined,
+      { cascade: true },
+      { dryRun: false, cascade: true },
+      { dryRun: true },
+      { dryRun: true, cascade: 'true' },
+      { dryRun: true, cascade: true, typeId: foreign },
+    ])
+      expect(await preview(fixture, typeId, malformed)).toEqual({
+        status: 400,
+        body: { error: 'invalid_body' },
+      });
+    expect(snapshot(fixture)).toEqual(before);
+  });
+});
 
 test('type deletion refuses when a retained estimate would lose its Step', async () => {
   await withinPackageSteps(async (fixture) => {
@@ -226,11 +330,7 @@ test('type deletion requires authority on the stored binding scope before return
       }),
     ).toMatchObject({ status: 200 });
     const before = snapshot(fixture);
-    expect(
-      await harness.call('viewer', 'POST', directoryPath, {
-        commands: [{ kind: 'deleteWorkItemType', typeId, cascade: true }],
-      }),
-    ).toEqual({
+    const refused = {
       status: 403,
       body: {
         at: 0,
@@ -238,7 +338,15 @@ test('type deletion requires authority on the stored binding scope before return
         error: 'forbidden',
         permission: 'organization.manage_settings',
       },
-    });
+    };
+    expect(
+      await harness.call('viewer', 'POST', directoryPath, {
+        commands: [{ kind: 'deleteWorkItemType', typeId, cascade: true }],
+      }),
+    ).toEqual(refused);
+    expect(await preview(fixture, typeId, { dryRun: true, cascade: true }, 'viewer')).toEqual(
+      refused,
+    );
     expect(snapshot(fixture)).toEqual(before);
   });
 });
@@ -294,11 +402,7 @@ test('both directory owners authorize every project binding even for an unused t
         .publicDirectoryService()
         .removeWithin('workItemTypes', typeId, actorId, false, scoped),
     ).toEqual({ ok: false, reason: 'forbidden', permission: 'project.manage_settings' });
-    expect(
-      await harness.call('viewer', 'POST', directoryPath, {
-        commands: [{ kind: 'deleteWorkItemType', typeId, cascade: false }],
-      }),
-    ).toEqual({
+    const refused = {
       status: 403,
       body: {
         at: 0,
@@ -306,9 +410,20 @@ test('both directory owners authorize every project binding even for an unused t
         error: 'forbidden',
         permission: 'project.manage_settings',
       },
-    });
+    };
+    expect(
+      await harness.call('viewer', 'POST', directoryPath, {
+        commands: [{ kind: 'deleteWorkItemType', typeId, cascade: false }],
+      }),
+    ).toEqual(refused);
+    const body = { dryRun: true, cascade: false };
+    expect(await preview(fixture, typeId, body, 'viewer')).toEqual(refused);
     expect(snapshot(fixture)).toEqual(before);
     harness.grant('org-a', 'viewer', 'project-manager', 'project', 'current-http-project-b');
+    expect(await preview(fixture, typeId, body, 'viewer')).toEqual({
+      status: 200,
+      body: { wouldRefuse: null },
+    });
     expect(
       await harness.call('viewer', 'POST', directoryPath, {
         commands: [{ kind: 'deleteWorkItemType', typeId, cascade: false }],
@@ -333,6 +448,10 @@ for (const [table, diagnostic] of [
         await expectFailure(stores.directory.removeWorkItemType(typeId, true, stamp), diagnostic);
         expect(snapshot(fixture)).toEqual(before);
         return { commit: true, value: undefined };
+      });
+      expect(snapshot(fixture)).toEqual(before);
+      expect(await preview(fixture, typeId, { dryRun: true, cascade: true })).toMatchObject({
+        status: 500,
       });
       expect(snapshot(fixture)).toEqual(before);
       harness.sqlite.run('DROP TRIGGER block_type_delete');

@@ -181,6 +181,16 @@ An issued-attempt counter retained on a parent is an allocator reservation, not 
 - **AND** with `cascade: false`, an existing label keeps the directory's `409 in_use` response; a bound but unlabelled type can be deleted after the same binding authority and applicability checks
 - **AND** a caller lacking binding authority receives the binding scope refusal before seeing any protected pairs
 
+#### Scenario: Preview deletion of a Work Item Type
+
+- **GIVEN** a caller can manage the directory and the type's binding scopes
+- **WHEN** the caller posts `{ dryRun: true, cascade }` with a boolean `cascade` to `/api/work-item-types/:typeId/delete-preview`
+- **THEN** the deletion command runs under the same permissions and rolls back with no changes to labels, bindings, revisions, history, events or announcements
+- **AND** a clean preview returns `200 { wouldRefuse: null }`, and a protection refusal returns `200 { wouldRefuse: 'step_nodes_in_use', count, pairs }` with the same count and pairs as apply
+- **AND** other refusals, including `409 in_use` for a labelled type when `cascade: false`, retain their status and details
+- **AND** applying after a clean preview checks the current facts again
+- **AND** a missing or nonliteral `dryRun: true` or a missing or nonboolean `cascade` returns `400 invalid_body`
+
 #### Scenario: Preview a move that would make a destination leaf a parent
 
 - **GIVEN** a work-package contributor can move an existing work item under a destination leaf
