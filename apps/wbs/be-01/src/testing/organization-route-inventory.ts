@@ -780,6 +780,12 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     kind: 'mutation',
   },
   {
+    operationId: 'previewWorkItemTypeChange',
+    method: 'POST',
+    path: '/api/work-packages/:id/work-items/:workItemId/type-preview',
+    kind: 'mutation',
+  },
+  {
     operationId: 'postApiWorkPackagesByIdOpened',
     method: 'POST',
     path: '/api/work-packages/:id/opened',

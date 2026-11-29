@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   Modal,
@@ -74,6 +74,7 @@ export function ReferenceSetStrip({
   'data-fact': fact,
 }: ReferenceSetStripProps) {
   const sheet = face === 'sheet';
+  const noticeAnchor = useRef<HTMLSpanElement>(null);
   const root = useRef<HTMLSpanElement>(null);
   const chipLine = useRef<HTMLSpanElement>(null);
   const ownIds = unique(adapter.ownIds);
@@ -99,6 +100,12 @@ export function ReferenceSetStrip({
   const projectedIdsRef = useRef(ownIds);
   const pendingRef = useRef(false);
   const [pending, setPending] = useState(false);
+  const [preview, setPreview] = useState<
+    | { kind: 'checking'; source: readonly string[] }
+    | { kind: 'blocked'; source: readonly string[]; message: string }
+    | { kind: 'fault'; cause: unknown }
+    | null
+  >(null);
   /**
    * Whether the focus is anywhere in this strip — which is the same question as
    * "is the picker's list open", because the box opens its list on focus and
@@ -185,19 +192,82 @@ export function ReferenceSetStrip({
     sourceIdsRef.current = ownIds;
     projectedIdsRef.current = ownIds;
   }
+  // Proof: a peer type change left the prior type's warning visible without this identity check.
+  const notice =
+    preview?.kind !== 'fault' && preview?.source === sourceIdsRef.current ? preview : null;
+  const hasNotice = notice !== null;
+  useEffect(() => {
+    const anchor = noticeAnchor.current;
+    if (!hasNotice || anchor === null) return;
+    const owner = anchor.ownerDocument;
+    const dismiss = () => {
+      setPreview(null);
+    };
+    const leave = (event: Event) => {
+      if (event.target instanceof Node && !anchor.contains(event.target)) dismiss();
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') dismiss();
+    };
+    // Proof: removing any of these listeners left the warning in the corresponding mounted case.
+    owner.addEventListener('focusin', leave);
+    owner.addEventListener('pointerdown', leave);
+    owner.addEventListener('keydown', escape, true);
+    return () => {
+      owner.removeEventListener('focusin', leave);
+      owner.removeEventListener('pointerdown', leave);
+      owner.removeEventListener('keydown', escape, true);
+    };
+  }, [hasNotice]);
 
   const mutate = async (
-    workPackage: (current: string[]) => string[],
+    chooseIds: (current: string[]) => string[],
     commit: (current: string[], next: string[]) => Promise<CommitOutcome>,
+    typeName?: string,
   ): Promise<CommitOutcome> => {
     if (pendingRef.current) return 'unsent';
     pendingRef.current = true;
     setPending(true);
     const current = projectedIdsRef.current;
-    const next = unique(workPackage(current));
+    const next = unique(chooseIds(current));
+    const anchor = root.current;
+    const source = sourceIdsRef.current;
     try {
+      if (adapter.preview !== undefined) {
+        // Proof: without this check, removing one of three conflicting types showed no warning.
+        if (typeName === undefined && next.length > 1) {
+          setPreview({ kind: 'blocked', source, message: 'Choose one work item type.' });
+          return 'refused';
+        }
+        setPreview({ kind: 'checking', source });
+        const decision = await adapter
+          .preview(typeName === undefined ? { typeId: next[0] ?? null } : { typeName })
+          .then(
+            (message) => ({ kind: 'known' as const, message }),
+            (cause: unknown) => ({ kind: 'fault' as const, cause }),
+          );
+        // Proof: omitting either fence sent a write in the mounted unmount or peer-type-change case.
+        if (root.current !== anchor || sourceIdsRef.current !== source) {
+          setPreview(null);
+          return 'unsent';
+        }
+        if (decision.kind === 'fault') {
+          setPreview(decision);
+          return 'refused';
+        }
+        // Proof: ignoring a blocked preview removed the Research explanation in the mounted picker case.
+        if (decision.message !== null) {
+          const message = decision.message;
+          // Proof: dropping the dismissal check reopened the warning after a late response.
+          setPreview((visible) =>
+            visible?.kind === 'checking' ? { kind: 'blocked', source, message } : visible,
+          );
+          return 'refused';
+        }
+        setPreview(null);
+      }
       const outcome = await commit(current, next);
-      // Creation cannot work package the server-assigned id. Its unchanged `next`
+      // Creation does not know the server-assigned id. Its unchanged `next`
       // must not overwrite props that refreshed while the create was awaited.
       if (didLand(outcome) && current.join('\0') !== next.join('\0')) {
         projectedIdsRef.current = next;
@@ -224,6 +294,8 @@ export function ReferenceSetStrip({
     );
   };
 
+  if (preview?.kind === 'fault') throw preview.cause;
+
   return (
     /*
       The line the strip stands on, and goes on standing on while the strip is
@@ -243,6 +315,7 @@ export function ReferenceSetStrip({
       still opens under its own box wherever the panel has put it.
     */
     <span
+      ref={noticeAnchor}
       data-reference-anchor=""
       // The card's own mark, and the reason it is on the anchor rather than on
       // the strip inside it: the anchor is the element that keeps the cell's
@@ -630,6 +703,7 @@ export function ReferenceSetStrip({
                 // type and selects it alone` received ('Bug', ['type-story']).
                 // Watched 2026-09-27.
                 (current) => adapter.create(name, holdsOne ? [] : current),
+                name,
               )
             }
             closeWhen={(outcome) => outcome === 'landed' || outcome === 'landed-unread'}
@@ -655,6 +729,14 @@ export function ReferenceSetStrip({
           />
         </span>
       </span>
+      {notice !== null && (
+        <span
+          role={notice.kind === 'checking' ? 'status' : 'alert'}
+          className={`bg-popover border-border absolute bottom-full left-0 z-50 mb-1 block max-h-36 w-max max-w-80 overflow-y-auto rounded border px-2 py-1 text-sm whitespace-normal shadow-sm ${notice.kind === 'blocked' ? 'text-destructive' : 'text-popover-foreground'}`}
+        >
+          {notice.kind === 'checking' ? 'Checking type change…' : notice.message}
+        </span>
+      )}
       {/*
         The whole set, unclipped, for a reader who has not clicked into the
         cell — see {@link referenceSetLines}.

@@ -2616,3 +2616,64 @@ Prettier and whitespace checks passed for the edited files.
 Fault mutations were observed in isolated copies and restored before the successful checks.
 Astra reviewed same-read applicability, the Unestimated entry point and refusal retirement.
 The broader type-change preflight and settings-flow acceptance remain tracked in task 4.1.5.
+
+## Type-change preview
+
+The work-item type picker checks the proposed type with the mounted work-package
+command writer under rollback. The same writer checks again on apply. New types
+are created and attached in one command batch. The browser case chose Story on a
+Spike with a Research estimate, received the named refusal with no write, moved
+focus to clear the warning and estimate, then retried with a preview and one write.
+
+| Check                                                                                                       | Observed                          |
+| ----------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| Scoped Vitest View for reference-set-field, plan-read-and-write and gantt-panel                             | 446 passed                        |
+| Scoped Vitest Node for the plan-command and request tests                                                   | 52 passed                         |
+| Native Bun tests for mounted preview, app routes and organization routes                                    | 26 passed, 23,004 assertions      |
+| Native Bun tests for generated MCP tools and mounted transport                                              | 97 passed, 722 assertions         |
+| Native Bun tests for actual Memory and SQLite retype, legacy replay, external endpoints and unchanged types | 10 passed, 261 assertions         |
+| Current catalogue import on both adapters                                                                   | 38 passed, 19 per adapter         |
+| Playwright Chromium for type-change-preview, types-cell and reference-cell-panel                            | 12 passed on the actual WBS stack |
+
+The browser run used
+`E2E_PORT_SHIFT=4310 CLAUDECODE=0 AGENT=0 bunx playwright test type-change-preview.spec.ts types-cell.spec.ts reference-cell-panel.spec.ts --config apps/wbs/fe-01/playwright.config.ts --project=chromium`.
+TypeScript builds passed for the affected frontend, backend, API, stores and MCP
+owners. Astra reviewed rollback, permissions, response handling and the unchanged
+type scan. The review found stale warnings and repeated impact scans in import.
+Dismissal and source changes now retire warnings. Twelve equivalent-set writes
+performed zero SQLite protected-fact scans, with a real type change reaching the
+scanner. Repository-wide local validation and a deploy were outside this slice.
+
+| Injected fault                                                                                     | Observed failure                                                                                                          |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Commit an accepted preview, or return before the calendar check                                    | The mounted test detected persisted rows, or received 200 instead of the normal 422.                                      |
+| Accept false preview mode or both choice selectors                                                 | The mounted request received 200 instead of 400.                                                                          |
+| Use read organization policy, or ordinary protected status                                         | The mounted requests received 404 instead of 409, or 409 instead of preview 200.                                          |
+| Use the existing type as the candidate, omit owned-type validation or omit explicit package values | The actual adapters lost protected pairs, returned the wrong refusal, or let the replacement through with missing values. |
+| Scan facts for equivalent sets                                                                     | The unchanged import label tests failed on both adapters.                                                                 |
+| Drop a blocked outcome or allow a selection that leaves multiple types                             | The mounted picker lost the relevant warning in each case.                                                                |
+| Drop the unmount or peer-type apply fence                                                          | The mounted picker attempted a stale write.                                                                               |
+| Drop outside focus, outside pointer, Escape or peer-source warning invalidation                    | The corresponding mounted test kept the warning visible.                                                                  |
+| Publish a blocked response after dismissal                                                         | The mounted picker reopened the warning after the user left.                                                              |
+
+Faults ran in isolated copies. Task 4.1.5 still tracks the scoped settings flows.
+
+The first hosted WBS core check found that inserting the preview binding before
+undo and redo shifted the slots used by their typed direct-handler tests. All
+three tests also failed locally when they invoked preview with an undo request.
+The preview now follows the existing bindings. The four-file Bun rerun covering
+direct undo/redo, Elysia mounting, route inventory, and preview passed 34 tests
+with 22,588 assertions.
+
+The uncached WBS core Nx test and typecheck targets passed, including 2,142 tests
+across 171 files. The uncached Memory store target passed all 870 tests across
+53 files. Two existing blockage and parallelism reader cases now assert the
+normal retype refusal and then inject an unresolved type in a detached test
+snapshot. Each actual reader fails closed and leaves the snapshot unchanged.
+Bypassing either full or targeted reader validation independently made both
+cases fail. Both passed after restoring the owning read paths.
+
+The preview operation is pinned in the protected dependency-client inventory.
+The uncached WBS contracts target passed all 859 tests. Explicitly exempting
+the preview operation made the inventory test fail. Restoring the classifier
+passed both tests in that file.

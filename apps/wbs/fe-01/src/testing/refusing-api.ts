@@ -29,6 +29,7 @@ import {
   patchWorkPackage,
   patchWorkPackageStepValues,
   preflightRequest,
+  previewWorkItemTypeChange,
   readClaimHistory,
   readTimezones,
   readWorkPackage,
@@ -176,6 +177,8 @@ const WORK_PACKAGE_API_OPERATIONS = {
   setStepUnit: 'patchWorkPackageStepValues',
   createWorkItem: 'postApiWorkPackagesByIdCommands',
   patchWorkItem: 'postApiWorkPackagesByIdCommands',
+  previewTypeChange: 'previewWorkItemTypeChange',
+  createTypeOnWorkItem: 'postApiWorkPackagesByIdCommands',
   setStatus: 'postApiWorkPackagesByIdCommands',
   setProgress: 'postApiWorkPackagesByIdCommands',
   clearProgress: 'postApiWorkPackagesByIdCommands',
@@ -443,6 +446,44 @@ function checkedAnswers(
     return context.projectIdOf(workPackageId);
   };
   const checked: Partial<WorkPackageApi> = {};
+  const previewType = answers.previewTypeChange;
+  if (previewType !== undefined) {
+    checked.previewTypeChange = async (workItemId, choice) => {
+      const input = {
+        params: { id: FAKE_WORK_PACKAGE_ID, workItemId },
+        body: { dryRun: true as const, choice },
+      };
+      const prepared = await preflightFakeRequest(previewWorkItemTypeChange, input);
+      const client = clientFromShapes([previewWorkItemTypeChange], async () => ({
+        kind: 'json' as const,
+        status: 200,
+        body: await previewType(prepared.params.workItemId, prepared.body.choice),
+      }));
+      const reply = await client.previewWorkItemTypeChange(input);
+      if (reply.kind === 'failure') boundaryFailure(reply.failure);
+      if (reply.kind === 'refusal') throw new Error(reply.body.error);
+      return reply.body;
+    };
+  }
+  const createTypeOnWorkItem = answers.createTypeOnWorkItem;
+  if (createTypeOnWorkItem !== undefined) {
+    checked.createTypeOnWorkItem = async (workItemId, name) => {
+      const prepared = await preflightFakeRequest(applyWorkPackageCommands, {
+        params: { id: FAKE_WORK_PACKAGE_ID },
+        body: {
+          commands: [
+            { kind: 'createWorkItemType', name, ref: 'type' },
+            { kind: 'patchWorkItem', workItemId, patch: { typeRefs: ['type'] } },
+          ],
+        },
+      });
+      const created = prepared.body.commands.at(0);
+      const assigned = prepared.body.commands.at(1);
+      if (created?.kind !== 'createWorkItemType' || assigned?.kind !== 'patchWorkItem')
+        throw new Error('validated fake retype commands changed identity');
+      await createTypeOnWorkItem(workItemId, created.name);
+    };
+  }
   const listProjectsAnswer = answers.listProjects;
   if (listProjectsAnswer !== undefined) {
     checked.listProjects = async () => {

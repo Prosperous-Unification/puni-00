@@ -28,6 +28,29 @@ test('derives organization occupancy as a read tool with a resource path argumen
   });
 });
 
+test('derives the required dry run and nested type alternatives for a work item preview', () => {
+  const tool = toolsFromDocument(readDocument()).find(
+    (candidate) => candidate.name === 'previewWorkItemTypeChange',
+  );
+  expect(tool).toMatchObject({
+    method: 'post',
+    path: '/api/work-packages/{id}/work-items/{workItemId}/type-preview',
+    locations: { id: 'path', workItemId: 'path', dryRun: 'body', choice: 'body' },
+    inputSchema: {
+      required: ['id', 'workItemId', 'choice', 'dryRun'],
+      properties: {
+        dryRun: { const: true },
+        choice: {
+          anyOf: [
+            { required: ['typeId'], additionalProperties: false },
+            { required: ['typeName'], additionalProperties: false },
+          ],
+        },
+      },
+    },
+  });
+});
+
 test('generated work package command tool exposes addTypedDependency with endpoints', () => {
   const tool = toolsFromDocument(readDocument()).find(
     (candidate) => candidate.name === 'postApiWorkPackagesByIdCommands',
@@ -372,6 +395,7 @@ test('pins every generated MCP operation name independently of the registry', ()
     'postApiWorkPackagesByIdSaved-plans',
     'postApiWorkPackagesByIdUndo',
     'postApiWorkPackagesImport',
+    'previewWorkItemTypeChange',
     'putApiCompute-providersByProviderIdResourcesByResourceIdCapacity-report',
     'putApiOrganizationResourceAuthoritiesByAuthorityId',
     'putApiResourceAuthoritiesByAuthorityIdAdmissions',

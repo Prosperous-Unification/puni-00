@@ -59,6 +59,8 @@ function recordingRoutes(): {
       readResources: (...args) => answer('readResources', args),
       setDemands: (...args) => answer('setDemands', args),
       patchWorkItem: (...args) => answer('patchWorkItem', args),
+      previewTypeChange: (...args) => answer('previewTypeChange', args),
+      createTypeOnWorkItem: (...args) => answer('createTypeOnWorkItem', args),
       setStatus: (...args) => answer('setStatus', args),
       setProgress: (...args) => answer<undefined>('setProgress', args),
       clearProgress: (...args) => answer<undefined>('clearProgress', args),
@@ -185,6 +187,8 @@ describe('the plan commands of one work package', () => {
     const commands = createPlanCommands({ workPackageId: 'p1', routes });
     const sent = [
       commands.patchWorkItem('w1', { name: 'Paint the fence' }),
+      commands.previewTypeChange('w1', { typeId: null }),
+      commands.createTypeOnWorkItem('w1', 'Experiment'),
       commands.setStatus('w1', 'done', '2026-09-24'),
       commands.setProgress('w1', 'step-1', 'done'),
       commands.clearProgress('w1', 'step-1'),
@@ -226,6 +230,8 @@ describe('the plan commands of one work package', () => {
 
     expect(calls).toStrictEqual([
       ['patchWorkItem', 'w1', { name: 'Paint the fence' }],
+      ['previewTypeChange', 'w1', { typeId: null }],
+      ['createTypeOnWorkItem', 'w1', 'Experiment'],
       ['setStatus', 'w1', 'done', '2026-09-24'],
       ['setProgress', 'w1', 'step-1', 'done'],
       ['clearProgress', 'w1', 'step-1'],

@@ -9,6 +9,10 @@ import {
 import { retainSubtreeWrite, type SubtreeStore, type SubtreeWriteOutcome } from '@wbs/core';
 import {
   claimIdentityOf,
+  hasSameDirectTypes,
+  projectCatalogueBindings,
+  projectRetypeStepUsage,
+  readCatalogueId,
   readPackageStepValues,
   retainWorkPackageCreation,
   type StepUnitWritten,
@@ -132,11 +136,13 @@ import {
   type MemoryStepCatalogueTables,
   memoryStepCatalogueTables,
 } from './step-catalogue';
+import { captureMemoryCatalogueScope } from './step-catalogue-scope';
 import { inMemorySteps, type MemoryStepTable, memoryStepTable } from './step-fixture';
 import { readMemoryStepOrderProjectionIn } from './step-order-projection';
 import { readMemoryPackageStepsIn } from './step-package-reads';
 import { type MemoryStepParallelTable, memoryStepParallelTable } from './step-parallel-fixture';
 import { readMemoryTreeRowsIn } from './step-tree-reads';
+import { captureMemoryStepUsage } from './step-usage';
 import { inMemorySubtrees } from './subtree-fixture';
 import { applyMemorySubtreeIn } from './subtree-write';
 import {
@@ -1171,7 +1177,31 @@ export function bindStores(
       }),
     };
   };
-  workItems = inMemoryWorkItems(directory, state.tables.workItems);
+  workItems = inMemoryWorkItems(directory, state.tables.workItems, (row, typeIds) => {
+    const catalogue = state.tables.stepCatalogue;
+    const context = catalogueContextOf(state);
+    const owner = readCatalogueId(
+      context.packageOrganization.get(row.workPackageId),
+      'retype package organization',
+    );
+    const scope = captureMemoryCatalogueScope(catalogue, context);
+    // Proof: removing the owned-type check changed the foreign-type refusal in the protected retype test.
+    if (typeIds.some((typeId) => !scope.typeExists(owner, typeId)))
+      return { ok: false, reason: 'unknown_type' };
+    const chain = scope.packageChain(owner, row.workPackageId);
+    if (chain === null) throw new Error('retype package is absent');
+    // Proof: removing this equality made the unchanged imported type test read an unrelated unresolved reservation.
+    if (hasSameDirectTypes(state.tables.workItems.typesOf.get(row.id) ?? [], typeIds)) return null;
+    const { bindings, identities } = scope.bindingRows(catalogue, owner, chain);
+    const captured = captureMemoryStepUsage(catalogue, context, chain, identities);
+    const usage = projectRetypeStepUsage(
+      { ...captured, bindings: projectCatalogueBindings(owner, bindings, identities) },
+      row.id,
+      typeIds,
+    );
+    // Proof: the actual Memory retype wrote the replacement name and removed both estimated steps before this check.
+    return usage.count > 0 ? { ok: false, reason: 'step_nodes_in_use', ...usage } : null;
+  });
   const dependencies = inMemoryDependencies([], state.tables.dependencies, workItems);
   const typedFixture = inMemoryTypedDependencies([], state.tables.typedDependencies);
   const typedDependencies = {

@@ -1,4 +1,4 @@
-import { resolveSteps, type StepBinding, treeOrder } from '@wbs/domain';
+import { resolveSteps, type StepBinding, type StepTypeState, treeOrder } from '@wbs/domain';
 
 import {
   STEP_FACT_KINDS,
@@ -108,7 +108,40 @@ export function projectMoveStepUsage(
     snapshot.bindings,
     snapshot.facts,
     undefined,
-    new Map([[owner.chain.workPackageId, parents]]),
+    { parents: new Map([[owner.chain.workPackageId, parents]]) },
+  );
+}
+
+/** Membership is unordered. Proposed repetitions name one type while duplicate stored members cannot certify equality. */
+export function hasSameDirectTypes(
+  stored: readonly string[],
+  proposed: readonly string[],
+): boolean {
+  const remaining = new Set(proposed);
+  return stored.length === remaining.size && stored.every((typeId) => remaining.delete(typeId));
+}
+
+/** Compares one row's proposed direct type against the complete writer-owned prechange facts, including parent allocator reservations. */
+export function projectRetypeStepUsage(
+  snapshot: StepUsageSnapshot,
+  workItemId: string,
+  typeIds: readonly string[],
+): StepNodesInUse {
+  const distinct = [...new Set(typeIds)];
+  const first = distinct.at(0);
+  const typeState: StepTypeState =
+    first === undefined
+      ? { kind: 'untyped' }
+      : distinct.length === 1
+        ? { kind: 'typed', typeId: first }
+        : { kind: 'conflict', typeIds: distinct };
+  return projectProtectedStepUsage(
+    snapshot.packages,
+    snapshot.bindings,
+    snapshot.bindings,
+    snapshot.facts,
+    undefined,
+    { retype: { workItemId, typeState } },
   );
 }
 
@@ -159,7 +192,10 @@ function projectProtectedStepUsage(
   afterBindings: readonly StepBinding[],
   facts: readonly StepUsageFact[],
   selection: { readonly stepId: string; readonly workPackageIds: ReadonlySet<string> } | undefined,
-  candidateParents: ReadonlyMap<string, ReadonlySet<string>> | undefined,
+  candidate?: {
+    readonly parents?: ReadonlyMap<string, ReadonlySet<string>>;
+    readonly retype?: { readonly workItemId: string; readonly typeState: StepTypeState };
+  },
 ): StepNodesInUse {
   const captures = new Map<
     string,
@@ -195,10 +231,13 @@ function projectProtectedStepUsage(
       const original = resolveSteps(workPackage.chain, workItem.typeState, beforeBindings).map(
         ({ stepId }) => stepId,
       );
+      // Proof: comparing against the stored type let both actual adapter patches erase two protected leaf steps.
+      const nextType =
+        candidate?.retype?.workItemId === workItem.id
+          ? candidate.retype.typeState
+          : workItem.typeState;
       const after = new Set(
-        resolveSteps(workPackage.chain, workItem.typeState, afterBindings).map(
-          ({ stepId }) => stepId,
-        ),
+        resolveSteps(workPackage.chain, nextType, afterBindings).map(({ stepId }) => stepId),
       );
       before.set(workItem.id, original);
       vanished.set(workItem.id, new Set(original.filter((stepId) => !after.has(stepId))));
@@ -209,7 +248,7 @@ function projectProtectedStepUsage(
       rank,
       before,
       vanished,
-      candidateParents: candidateParents?.get(packageId),
+      candidateParents: candidate?.parents?.get(packageId),
     });
   }
   const protectedPairs = new Map<

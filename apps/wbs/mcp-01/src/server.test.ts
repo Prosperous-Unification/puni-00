@@ -823,7 +823,7 @@ describe('the tools derived from the real document', () => {
     // SHA-256 of sorted [name, full served description] pairs after the entity rename.
     // Proof: altering the generated getApiTeams summary changed this digest.
     expect(new Bun.CryptoHasher('sha256').update(JSON.stringify(untouched)).digest('hex')).toBe(
-      '0b67d1b900300893377fbc6e844c93db845c9a59ec72c6436e2704e39b339b02',
+      '8c563fa5a9a9b18df888f4e900be175ab241b35c1edf4fdb56e16663a118c094',
     );
   });
 

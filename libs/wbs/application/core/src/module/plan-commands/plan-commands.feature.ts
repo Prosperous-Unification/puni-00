@@ -282,6 +282,13 @@ export type ScopedUndoOutcome = UndoOutcome | AuthorityRefusal;
 /** A command batch outcome or its whole-request authority refusal. */
 export type ScopedBatchOutcome = BatchOutcome | WholeBatchRefusal | AuthorityRefusal;
 
+interface PreviewAccepted {
+  ok: true;
+  preview: true;
+}
+
+type TypePreviewOutcome = PreviewAccepted | Exclude<ScopedBatchOutcome, { ok: true }>;
+
 /**
  * A write that is not a command but must settle with a batch: a step rename
  * sent in the same edit as its allowance. It runs first, in the batch's unit
@@ -434,6 +441,36 @@ export class PlanCommandRunner {
       workPackageId,
       { kind: 'human', principal: actor, expectedAccess },
       commands,
+    );
+  }
+
+  /** Evaluates one retype using normal batch admission and discards the entire candidate. */
+  previewTypeChangeWithin(
+    workPackageId: string,
+    workItemId: string,
+    actor: AuthenticatedUser,
+    choice: { typeId: string | null } | { typeName: string },
+    expectedAccess: ResourceAccess,
+  ): Promise<TypePreviewOutcome> {
+    const selected: readonly PlanCommand[] =
+      'typeId' in choice
+        ? [
+            {
+              kind: 'patchWorkItem',
+              workItemId,
+              patch: { typeIds: choice.typeId === null ? [] : [choice.typeId] },
+            },
+          ]
+        : [
+            { kind: 'createWorkItemType', ref: 'type', name: choice.typeName },
+            { kind: 'patchWorkItem', workItemId, patch: { typeRefs: ['type'] } },
+          ];
+    return this.execute(
+      workPackageId,
+      { kind: 'human', principal: actor, expectedAccess },
+      selected,
+      undefined,
+      true,
     );
   }
 
@@ -634,12 +671,20 @@ export class PlanCommandRunner {
     caller: RuntimeCommandCaller,
     commands: readonly PlanCommand[],
   ): Promise<BatchOutcome | WholeBatchRefusal | RuntimeExecutionReply>;
+  private execute(
+    workPackageId: string,
+    caller: CommandCaller,
+    commands: readonly PlanCommand[],
+    prelude: undefined,
+    dryRun: true,
+  ): Promise<TypePreviewOutcome>;
   private async execute<R>(
     workPackageId: string | null,
     caller: CommandCaller | RuntimeCommandCaller,
     commands: readonly PlanCommand[],
     prelude?: BatchPrelude<R>,
-  ): Promise<ScopedBatchOutcome | PreludeRefusal<R> | RuntimeExecutionReply> {
+    dryRun?: true,
+  ): Promise<ScopedBatchOutcome | PreludeRefusal<R> | RuntimeExecutionReply | PreviewAccepted> {
     caller = retainCaller(caller);
     // Proof: replacing ordinary person derivation with null left Codex renamed after its undo; runtime null derivation wrote [null,null] for both machine and consent (R13, 2026-10-26).
     const actingPersonId =
@@ -667,6 +712,7 @@ export class PlanCommandRunner {
       | ScopedBatchOutcome
       | PreludeRefusal<R>
       | RuntimeExecutionReply
+      | PreviewAccepted
       | RuntimeApplied
       | Collected<AppliedCommand[]>;
     // Scoped writes are admitted only through this act's own grant; a
@@ -792,6 +838,11 @@ export class PlanCommandRunner {
                   reason: 'calendar_range',
                 };
               } else {
+                // Proof: with commit:true, the mounted `preview rolls back the candidate
+                // type, including a proposed new directory entry` test detected changed rows.
+                // Proof: returning before calendar preflight answered 200 instead of 422 in
+                // the mounted `preview applies the command calendar preflight` test.
+                if (dryRun === true) return { commit: false, value: { ok: true, preview: true } };
                 // Onto the stack of the person the credential acts as, so an
                 // agent's batch never lands on its human's own undo.
                 // Proof: with `null` for the person, every case of

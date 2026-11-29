@@ -13,3 +13,11 @@ export const stepInUsePairSchema = type({
   stepId: 'string',
   facts: type.enumerated(...STEP_FACT_KINDS).array(),
 });
+
+/** Bounded preview of the protected pairs, with the exact total even when truncated. */
+export const protectedUsage = {
+  count: '1 <= number.integer <= 9007199254740991',
+  // Proof: omitting the cap made the actual unbind browser preview accept 201 pairs;
+  // exact restoration passed (verification-unbind-20261119.json).
+  pairs: stepInUsePairSchema.array().atLeastLength(1).atMostLength(200),
+} as const;

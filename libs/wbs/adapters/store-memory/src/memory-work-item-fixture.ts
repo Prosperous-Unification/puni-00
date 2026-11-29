@@ -5,6 +5,7 @@ import type {
   LabelledWorkItem,
   Repositioned,
   WorkItem,
+  WorkItemPatched,
   WorkItemStore,
   WriteStamp,
 } from '@wbs/core';
@@ -77,6 +78,10 @@ export function inMemoryWorkItems(
    */
   teams?: Pick<DirectoryStore, 'listTeams' | 'listServices'>,
   tables: MemoryWorkItemTables = memoryWorkItemTables(),
+  inspectRetype?: (
+    workItem: WorkItem,
+    typeIds: readonly string[],
+  ) => Extract<WorkItemPatched, { ok: false }> | null,
 ): WorkItemStore {
   const { byId, teamsOf, tagsOf, servicesOf, typesOf, refsOf } = tables;
   /**
@@ -272,6 +277,10 @@ export function inMemoryWorkItems(
       // of fault this mirror exists to prevent. Watched 2026-08-18.
       if (isOrphanedNotBeforeReason(updated.startNoEarlierThan, updated.startNoEarlierThanReason)) {
         return { ok: false, reason: 'not_before_reason_needs_a_date' };
+      }
+      if (patch.typeIds !== undefined && inspectRetype !== undefined) {
+        const refusal = inspectRetype(existing, patch.typeIds);
+        if (refusal !== null) return refusal;
       }
       byId.set(id, updated);
       // Only where the patch names the label, as the repository's own

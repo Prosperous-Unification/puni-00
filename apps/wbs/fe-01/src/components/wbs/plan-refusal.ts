@@ -757,6 +757,7 @@ function refusalCode(problem: Extract<WbsProblem, { kind: 'refusal' }>): string 
       return treeReadCode(problem.refusal);
     case 'postApiWorkPackagesByIdCommands':
     case 'postApiDirectoryCommands':
+    case 'previewWorkItemTypeChange':
       return commandCode(problem.refusal);
     case 'postApiWorkPackagesByIdUndo':
     case 'postApiWorkPackagesByIdRedo':
