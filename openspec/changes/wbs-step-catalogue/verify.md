@@ -2785,5 +2785,13 @@ available, `app.routes.test.ts`, `organization-context.controller.db.test.ts`,
 and `move-step-parallel.controller.db.test.ts` passed 41 tests with 23178
 assertions.
 
-The full repository gate and browser checks were not run for this API slice.
-Task 1.6.3c remains open.
+Hosted workspace CI on `e43821f75` caught a missing served-description pin
+in `server.test.ts`. The same assertion failed locally on the generated
+document. Pinning the preview's complete served description preserves the
+digest of all other descriptions. The corrected server and discovery cohort
+passed 98 tests with 734 assertions. The same hosted workspace job timed out
+in the PUNI packaging test at 600 seconds and the deployment SQLite
+`nonempty-wal` observation test at 10 seconds.
+
+Local validation used scoped projects. The hosted browser shards passed on
+the original preview head. Task 1.6.3c remains open.
