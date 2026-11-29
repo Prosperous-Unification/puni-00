@@ -51,6 +51,26 @@ test('derives the required dry run and nested type alternatives for a work item 
   });
 });
 
+test('derives the required cascade and literal dry run for a directory type deletion preview', () => {
+  const tool = toolsFromDocument(readDocument()).find(
+    (candidate) => candidate.name === 'previewWorkItemTypeDeletion',
+  );
+  expect(tool).toMatchObject({
+    method: 'post',
+    path: '/api/work-item-types/{typeId}/delete-preview',
+    locations: { typeId: 'path', cascade: 'body', dryRun: 'body' },
+    inputSchema: {
+      required: ['typeId', 'cascade', 'dryRun'],
+      additionalProperties: false,
+      properties: {
+        typeId: { type: 'string' },
+        cascade: { type: 'boolean' },
+        dryRun: { const: true },
+      },
+    },
+  });
+});
+
 test('derives both nullable placement arguments and the required dry run for a move preview', () => {
   const tool = toolsFromDocument(readDocument()).find(
     (candidate) => candidate.name === 'previewWorkItemMove',
@@ -425,6 +445,7 @@ test('pins every generated MCP operation name independently of the registry', ()
     'postApiWorkPackagesImport',
     'previewWorkItemMove',
     'previewWorkItemTypeChange',
+    'previewWorkItemTypeDeletion',
     'putApiCompute-providersByProviderIdResourcesByResourceIdCapacity-report',
     'putApiOrganizationResourceAuthoritiesByAuthorityId',
     'putApiResourceAuthoritiesByAuthorityIdAdmissions',

@@ -815,6 +815,27 @@ export const applyDirectoryCommands = defineEndpointShape({
   refusals: [...batchRefusals, stepBlockageInactiveRefusal],
   document: { summary: 'Apply a batch of directory commands, all or none.' },
 });
+/** Evaluates removal of the type, its direct labels and its typed Step bindings in a rolled-back directory command. */
+export const previewWorkItemTypeDeletion = defineEndpointShape({
+  method: 'POST',
+  path: '/api/work-item-types/:typeId/delete-preview',
+  operationId: 'previewWorkItemTypeDeletion',
+  // Proof: a read scope reached body validation (400 instead of 403) in the mounted OIDC write matrix.
+  // A read operation omitted the expected organization and reached 404 instead of 409 in the mounted mutation matrix.
+  // Omitting origin protection admitted a cross-origin cookie as far as a 404 instead of 403 in the mounted policy inventory.
+  policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
+  params: requestSchema(type({ typeId: 'string > 0' })),
+  // Proof: optional or boolean dryRun admitted a missing flag or false with 200.
+  // Optional cascade reached 409 and string cascade returned 200, both instead of the mounted 400.
+  body: requestSchema(type({ dryRun: 'true', cascade: 'boolean' })),
+  responses: stepUsagePreviewResponses,
+  refusals: applyDirectoryCommands.refusals,
+  document: {
+    summary: 'Preview deleting a Work Item Type without writing.',
+    description:
+      'Set dryRun to true. Set cascade to true to allow removing direct labels, or false to keep the in_use refusal for a labelled type. Requires directory management and settings permission on every scope with a binding to the type. Returns protected Step facts that would block deletion. Re-read the Work Item Type directory and affected work packages after applying a deletion.',
+  },
+});
 const undoResponses = [
   {
     kind: 'json',

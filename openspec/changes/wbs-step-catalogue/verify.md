@@ -2987,3 +2987,66 @@ Hosted devsync on `9caf7ac68` reported the new Memory test missing from
 its module index. The production checker reproduced that failure locally
 and passed after the README named the test. The two devsync regression
 files passed 21 tests with 59 assertions.
+
+## Work Item Type deletion preview
+
+Base `0810946625abbe5a3b8ccc0bd7c7088238d0cf30`. The mounted RED against
+that writer had 12 passes and four failures. All four received route 404 for
+the newly expected preview behavior. The new organization mutation runs the
+actual `deleteWorkItemType` directory command, using the current permissions
+for the directory and each binding scope. A successful null-package candidate
+rolls back before journal, lease renewal or publication. The package preview
+still runs its calendar preflight before deciding to roll back. The shared
+response mapper converts only `step_nodes_in_use` to the 200 preview envelope.
+
+The mounted cases compare exact SQLite rows and gateway pushes across a clean
+used-type preview, then apply the same cascade successfully. With a newly
+authored estimate after a clean preview, preview lists the same pair as apply
+and apply refuses. The cases also cover the unconfirmed cascade, actual
+organization and both project settings grants, missing and foreign types, a
+read-only credential, absent or stale browser organization expectations, and
+invalid request bodies. A native trigger suppressing deletion of the binding
+or the type root produces a 500 and rolls back through the mounted preview,
+showing it attempts the actual write.
+
+Each fault below ran in a separate copy of the workspace against its
+production-path oracle.
+
+| Injected fault                                        | Observed failure                                                                                                                                               |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Remove the directory rollback branch                  | Clean preview still answered 200, but the exact snapshot showed deleted type, label and binding rows, advanced revisions, changed events and two extra pushes. |
+| Treat the preview organization policy as a read       | The mounted organization mutation test received 404 instead of 409 for an absent browser organization expectation.                                             |
+| Accept read scope at the route                        | The mounted OIDC write matrix received 400 from body validation instead of 403 before validation.                                                              |
+| Widen `dryRun` to boolean                             | The mounted literal body test received 200 instead of 400 for false.                                                                                           |
+| Make `dryRun` optional                                | The mounted literal body test received 200 instead of 400 for a missing flag.                                                                                  |
+| Make `cascade` optional                               | The mounted literal body test reached the writer and received 409 instead of 400.                                                                              |
+| Accept a string cascade                               | The mounted literal body test received 200 instead of 400.                                                                                                     |
+| Replace the preview command with immediate success    | The mounted trigger control received 200 instead of the writer's 500 for a suppressed binding deletion.                                                        |
+| Force the command to cascade                          | The mounted confirmation test received 200 instead of 409 `in_use`.                                                                                            |
+| Forward the protected refusal without preview mapping | The mounted pair parity test received 409 instead of 200.                                                                                                      |
+
+With the production code, the two focused OIDC controls passed with 177
+assertions. The deployment-independent cohort of 93 tests and 23,637
+assertions covered app route inventory, mounted organization and preview
+routes, and core plan commands. The initial sandbox run of the related tests
+blocked the existing health route's raw loopback listener with `EPERM`; the
+93-test run with loopback permission passed that same case. The complete Nx
+`wbs-contracts:test` passed 859 tests with 3,476 assertions. Nx
+`wbs-be-01:prepare-mcp-document` generated the document, and the generated
+document, OpenAPI tools and server tests passed 99 tests with 741 assertions.
+The tool inventory has 103 tools. The server pins the new description
+explicitly and retains the existing digest for the other descriptions.
+
+The initial core project-reference typecheck caught the mounted route tuple's
+existing undo and redo consumers at positions 3 and 4. Their three direct
+tests also failed because they reached the new handler with no body. Appending
+the new route preserved those positions. The core route, backend Elysia work
+item, mounted organization and type deletion suites then passed 40 tests with
+912 assertions. The final focused fault oracles, local policy and OIDC
+controls passed 11 tests with 1,115 assertions on the production code.
+Nx typecheck passed for `wbs-contracts`, `wbs-be-01`, `wbs-mcp-01` and,
+after the route ordering correction, `wbs-core` including its module check.
+Changed-file ESLint, Prettier and `git diff --check` passed. The selected
+OpenSpec change validated successfully with requirement-length warnings.
+
+Task 1.6 remains open for the other SC17 applicability paths and proofs.

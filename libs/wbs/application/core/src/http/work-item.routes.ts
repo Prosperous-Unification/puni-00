@@ -14,6 +14,7 @@ import {
   previewDirectoryCapacity,
   previewWorkItemMove,
   previewWorkItemTypeChange,
+  previewWorkItemTypeDeletion,
   readBudgetHeadroom,
   readClaimHistory,
   readPersonWork,
@@ -1157,6 +1158,27 @@ export function workItemRoutes(
           body,
           resolved.access,
         );
+        return answerStepUsagePreview(outcome);
+      },
+    ),
+    bind(
+      previewWorkItemTypeDeletion,
+      async ({
+        params,
+        body,
+        principal,
+      }): Promise<HttpReply<typeof previewWorkItemTypeDeletion>> => {
+        const resolved = await organizations.resolve(principal);
+        if (!resolved.ok) return organizationRefusal(resolved);
+        // Proof: skipping the command returned 200 while SQLite suppressed the typed binding deletion.
+        // Forcing cascade:true also returned 200 instead of 409 in the confirmation parity test.
+        const outcome = await commands.previewTypeDeletionWithin(
+          params.typeId,
+          principal,
+          body.cascade,
+          resolved.access,
+        );
+        // Proof: forwarding the protected refusal directly returned 409 in the mounted type deletion preview.
         return answerStepUsagePreview(outcome);
       },
     ),

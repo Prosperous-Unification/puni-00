@@ -371,6 +371,7 @@ describe('toolsFromDocument, on the generated document', () => {
     const names = tools.map((tool) => tool.name);
     expect(names).toContain('postApiWorkPackagesByIdCommands');
     expect(names).toContain('postApiDirectoryCommands');
+    expect(names).toContain('previewWorkItemTypeDeletion');
     expect(tools.filter((tool) => tool.path.startsWith('/api/work-items/'))).toHaveLength(0);
     for (const single of [
       'postApiWorkPackagesByIdWork-items',

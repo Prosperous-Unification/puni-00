@@ -624,6 +624,12 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     kind: 'mutation',
   },
   {
+    operationId: 'previewWorkItemTypeDeletion',
+    method: 'POST',
+    path: '/api/work-item-types/:typeId/delete-preview',
+    kind: 'mutation',
+  },
+  {
     operationId: 'postApiDirectoryCommands',
     method: 'POST',
     path: '/api/directory/commands',
