@@ -20,6 +20,7 @@ import type {
   TeamWithServices,
 } from './directory-values';
 import type { AuditedAct } from './organization-audit';
+import type { StepNodesInUse } from './step-catalogue';
 import type {
   AssignmentWritten,
   ExternalSystem,
@@ -226,7 +227,7 @@ export interface DirectoryUsageRows {
 export interface DirectoryRemoval {
   /** Every work item that lost an assignment or a label, and whose revision therefore moved. */
   workItemIds: readonly string[];
-  /** Every work package one of those work items sits in — who has to be told. */
+  /** Every work package affected by the removal, including one reached by a removed typed binding. */
   workPackageIds: readonly string[];
 }
 
@@ -242,6 +243,10 @@ export type DirectoryRemoved =
   | { ok: true; removal: DirectoryRemoval }
   | { ok: false; reason: 'not_found' }
   | { ok: false; reason: 'in_use'; usage: DirectoryUsageRows };
+
+/** A type can also be retained by applicable Step facts. */
+export type WorkItemTypeRemoved =
+  DirectoryRemoved | ({ ok: false; reason: 'step_nodes_in_use' } & StepNodesInUse);
 
 /**
  * A person removal: {@link DirectoryRemoved}, or `forbidden` when a cascade
@@ -504,15 +509,16 @@ export interface DirectoryStore {
    */
   usageOfWorkItemType(typeId: string): Promise<DirectoryUsageRows>;
   /**
-   * Counts what carries the type, refuses an unconfirmed removal that would
-   * unlabel anything, and otherwise deletes the type — letting the cascade take
-   * the labelling — all in one transaction, bumping every row that lost one.
+   * Requires consent to remove existing labels, and refuses removal when the
+   * simultaneous loss of labels and typed Step bindings would strand a fact.
+   * A successful removal releases those labels and bindings on the same writer;
+   * Step definitions, explicit package Step values and history are retained.
    */
   removeWorkItemType(
     typeId: string,
     cascade: boolean,
     stamp: WriteStamp,
-  ): Promise<DirectoryRemoved>;
+  ): Promise<WorkItemTypeRemoved>;
   /**
    * Every external system in the global directory, by name.
    *

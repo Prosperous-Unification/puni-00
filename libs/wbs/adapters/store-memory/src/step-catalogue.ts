@@ -120,6 +120,46 @@ async function writeCatalogue<T extends object>(
   return 'apply' in current ? current.apply() : current;
 }
 
+/** Captures all current protected facts and bindings on this Memory writer. */
+export function captureMemoryOrganizationStepUsage(
+  tables: MemoryStepCatalogueTables,
+  context: MemoryStepCatalogueContext,
+  organizationId: string,
+) {
+  const { bindingRows, packageChain } = captureMemoryCatalogueScope(tables, context);
+  const chains: WorkPackageChain[] = [];
+  for (const [id, workPackage] of context.packages) {
+    if (
+      context.packageOrganization.get(id) !== organizationId &&
+      context.projects.get(workPackage.projectId)?.organizationId !== organizationId
+    )
+      continue;
+    const chain = packageChain(organizationId, id);
+    if (chain === null) throw new Error('catalogue usage package disappeared');
+    chains.push(chain);
+  }
+  const identities = new Map<string, StepIdentity>();
+  for (const [id, row] of tables.definitions) {
+    if (row.organizationId !== organizationId) continue;
+    const identity = readStepIdentity(row);
+    if (identity.id !== id) throw new Error('catalogue definition identity is inconsistent');
+    identities.set(id, identity);
+  }
+  return {
+    ...captureMemoryStepUsage(
+      tables,
+      context,
+      chains.sort((left, right) => compareStepUsageIds(left.workPackageId, right.workPackageId)),
+      identities,
+    ),
+    bindings: projectCatalogueBindings(
+      organizationId,
+      bindingRows(tables, organizationId).bindings,
+      identities,
+    ),
+  };
+}
+
 /** Borrowed synchronous row operations: Source owns serialization/staging and the loan guard. */
 function catalogueOperations(
   tables: MemoryStepCatalogueTables,
@@ -429,19 +469,7 @@ function catalogueOperations(
       const owner = readCatalogueId(organizationId, 'usage organization');
       return settleCatalogue(() => {
         if (!organizationExists(owner)) return null;
-        const { bindings } = bindingRows(tables, owner);
-        const identities = new Map<string, StepIdentity>();
-        for (const [id, row] of tables.definitions) {
-          if (row.organizationId !== owner) continue;
-          const identity = readStepIdentity(row);
-          if (identity.id !== id) throw new Error('catalogue definition identity is inconsistent');
-          identities.set(id, identity);
-        }
-        const captured = captureMemoryStepUsage(tables, context, ownChains(owner), identities);
-        return structuredClone({
-          ...captured,
-          bindings: projectCatalogueBindings(owner, bindings, identities),
-        });
+        return structuredClone(captureMemoryOrganizationStepUsage(tables, context, owner));
       });
     },
     readRetiredCodes(organizationId) {

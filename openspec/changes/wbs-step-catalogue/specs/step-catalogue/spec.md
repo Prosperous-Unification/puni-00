@@ -171,6 +171,16 @@ set with `422 step_not_resolved`.
 
 An issued-attempt counter retained on a parent is an allocator reservation, not an active parent step node. Its applicability SHALL be evaluated against that work item’s own stated/direct type and current package chain, with the same definition identity, organization ownership, explicit package values and scalar validation as a current leaf counter. A configuration or structural change that would leave the retained reservation unresolved SHALL be refused with that parent’s identity and `attempt_issued`, using its actual tree rank in the same count/order/cap contract. Descendant types SHALL NOT replace the parent’s stated type. Other point facts SHALL remain leaf-only; this exception SHALL NOT hide, delete, reset or silently ignore any retained counter.
 
+#### Scenario: A Work Item Type with typed bindings is deleted safely
+
+- **GIVEN** a Work Item Type has typed Step bindings and a caller can manage the directory and all those binding scopes
+- **WHEN** the caller applies `deleteWorkItemType` with `cascade: true`
+- **THEN** the writer compares applicability before and after simultaneously removing the type's direct labels and its typed bindings
+- **AND** a protected fact on a vanishing node or allocator reservation returns `409 step_nodes_in_use` with the original count and pairs and changes no state
+- **AND** a clean deletion removes the type, its labels and only its typed bindings, advances affected package and project revisions and publishes package refreshes after commit, and retains Step definitions, explicit package values, protected facts that still resolve and history
+- **AND** with `cascade: false`, an existing label keeps the directory's `409 in_use` response; a bound but unlabelled type can be deleted after the same binding authority and applicability checks
+- **AND** a caller lacking binding authority receives the binding scope refusal before seeing any protected pairs
+
 #### Scenario: Preview a move that would make a destination leaf a parent
 
 - **GIVEN** a work-package contributor can move an existing work item under a destination leaf

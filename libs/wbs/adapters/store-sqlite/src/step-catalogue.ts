@@ -837,14 +837,13 @@ export class StepCatalogueRepository implements StepCatalogue {
 }
 
 /** Complete current organization scope on this exact writer; no old-step capture or public-port reread. */
-export function captureFirstChildCatalogueIn(db: Drizzle, organizationId: string) {
+export function captureOrganizationStepUsageIn(db: Drizzle, organizationId: string) {
   const identities = new Map<string, StepIdentity>();
   for (const row of db.all<StepDefinitionRecord>(
     sql`SELECT ${definitionColumns} FROM step_definition WHERE organization_id=${organizationId} ORDER BY id COLLATE BINARY`,
   )) {
     const identity = readStepIdentity(row);
-    if (identities.has(identity.id))
-      throw new Error('first child definition identity is duplicated');
+    if (identities.has(identity.id)) throw new Error('catalogue definition identity is duplicated');
     identities.set(identity.id, identity);
   }
   const bindings = projectCatalogueBindings(
