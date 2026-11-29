@@ -223,6 +223,7 @@ An issued-attempt counter retained on a parent is an allocator reservation, not 
 - **AND** the incoming work item's direct type cannot replace L's type when projecting that loss
 - **AND** an explicit retained allocator reservation is checked against its own direct type rather than treated as an ordinary parent point fact
 - **AND** an otherwise lawful move under an empty destination succeeds without inheriting unrelated sibling facts
+- **AND** an explicit move of existing work uses `SubtreeStore.writeMove`. The work-item port exposes no raw move method in public Source, ordinary transaction, repair or retained-plan scopes
 
 #### Scenario: Re-typing a leaf with an estimate on a type-bound step
 

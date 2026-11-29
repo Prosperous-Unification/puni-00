@@ -382,8 +382,6 @@ function faultedUnitOfWork(
           findById: (id) => stored.findById(id),
           insert: (workItem, respaced, stamp) => stored.insert(workItem, respaced, stamp),
           patch,
-          move: (id, parentId, position, respaced, stamp) =>
-            stored.move(id, parentId, position, respaced, stamp),
           setPositions: (placements, moved, stamp) => stored.setPositions(placements, moved, stamp),
           setFrozenNumbers: (updates, stamp) => stored.setFrozenNumbers(updates, stamp),
           remove: (ids, promoted, stamp) => stored.remove(ids, promoted, stamp),

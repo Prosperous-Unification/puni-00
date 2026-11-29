@@ -802,7 +802,12 @@ describe('WorkItemRepository', () => {
     await repo.insert(strip, [], wrote());
     await repo.insert(cable, [], wrote());
 
-    await repo.move(cable.id, strip.id, 10, [], wrote());
+    expect(
+      await subtrees.writeMove(
+        { workPackageId, workItemId: cable.id, parentId: strip.id, position: 10, respaced: [] },
+        wrote(),
+      ),
+    ).toMatchObject({ kind: 'written' });
 
     const moved = await repo.findById(cable.id);
     expect(moved?.parentId).toBe(strip.id);

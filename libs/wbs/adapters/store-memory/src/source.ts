@@ -316,7 +316,7 @@ function coordinatedStores(
     steps: coordinatedStore(stores.steps, ['add', 'rename', 'patchUnit', 'remove'], coordinator),
     workItems: coordinatedStore(
       stores.workItems,
-      ['insert', 'patch', 'move', 'setPositions', 'setFrozenNumbers', 'remove'],
+      ['insert', 'patch', 'setPositions', 'setFrozenNumbers', 'remove'],
       coordinator,
     ),
     estimates: coordinatedStore(stores.estimates, ['set', 'remove', 'moveAll'], coordinator),

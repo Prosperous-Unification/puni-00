@@ -2793,5 +2793,61 @@ passed 98 tests with 734 assertions. The same hosted workspace job timed out
 in the PUNI packaging test at 600 seconds and the deployment SQLite
 `nonempty-wal` observation test at 10 seconds.
 
-Local validation used scoped projects. The hosted browser shards passed on
-the original preview head. Task 1.6.3c remains open.
+The full local WBS MCP target passed 908 tests. Hosted `gate` and `pixels`
+passed on `bf24b35ec`, and PR #1003 merged the validated tree into
+`main` at `2a9ba45f9`. Task 1.6.3c remains open.
+
+## Protected Step raw move retirement
+
+At base `2a9ba45f92115a8737ec87216b6e8044e7f3b7c8`, both real Sources
+allowed a raw work-item row move that the protected subtree writer refused.
+With a resolved destination estimate, the raw call made its owner a parent and
+the next estimate read threw `stored estimate names a parent work item`.
+The work-item port now omits the raw method in the public Source, ordinary loan,
+rollback repair loan and retained plan. The explicit move path uses
+`SubtreeStore.writeMove`. Deletion owns promotion and subtree restoration owns
+historical child placement. The actual Memory and SQLite writers keep their
+native restore order. The fixture-local Memory copy places surviving children
+before restoring facts and preserves its missing-child failure.
+
+The certification case moved from `workItems.move:parent-position` to
+`subtrees.writeMove:parent-position`. Both real Sources check written placement,
+sibling respacing, exactly one moved-row revision bump, preserved junctions and
+equality of the other package's rows. Historical certificates retain their original case ID.
+
+The first six runtime scope probes against the base each failed at membership
+with expected `false` and observed `true`. On the candidate, independent faults
+ran in a separate checkout and were restored byte for byte.
+
+| Injected fault                                                           | Observed oracle                                                                             |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| Restore the Memory work-item object's raw method                         | Public, ordinary and repair runtime scope probes fail. The retained-plan probe stays green. |
+| Restore the SQLite repository prototype method                           | Public, ordinary and repair runtime scope probes fail. The retained-plan probe stays green. |
+| Restore the retained-plan raw wrapper                                    | Exactly the retained-plan runtime scope probe fails on each adapter.                        |
+| Omit the owned writer's sibling placement, independently in each adapter | The migrated Source certification sees position 11 where position 30 is required.           |
+| Omit the fixture-local Memory reattachment write                         | The surviving child keeps its original parent and position.                                 |
+| Omit the fixture-local Memory missing-child check                        | The expected rejection is missing.                                                          |
+
+Each isolated fault exited 1. The exact-restored run of all four probe scopes,
+both migrated subtree certification groups and the fixture-local restore checks
+passed 12 tests with 288 assertions. The move-write suites and Memory Source
+unit file passed 97 tests with 1808 assertions. The selected subtree and
+work-item certification groups passed 4 tests with 359 assertions, and the
+shared case manifest test passed with 2 assertions. Both current-status suites
+passed 40 tests with 1170 assertions. The SQLite repository, import-dependency
+and initial move suites passed 108 tests with 1490 assertions before the
+retained-plan probes were added. The backend respacing revision test passed
+with 4 assertions.
+
+`bunx nx run-many -t test --projects=wbs-store-memory,wbs-core --parallel=1`
+passed both projects. The two historical replay suites and two mounted move
+suites passed 72 tests with 1623 assertions.
+
+`bunx tsc -b` passed for the core, conformance, Memory, SQLite and backend
+project roots. Changed TypeScript passed ESLint with an Nx project graph.
+Changed-file formatting and `git diff --check` passed. The
+`wbs-step-catalogue` OpenSpec change validated with requirement-length warnings.
+The excluded `capture-capacity-oracle.ts` script had an incomplete copy-fixture
+composition at the base and was not executed. The host gate, all protected
+family coverage and broader replay and admission proofs are outside this record.
+Tasks 1.6.3b–d and parent 1.6.3 remain open.

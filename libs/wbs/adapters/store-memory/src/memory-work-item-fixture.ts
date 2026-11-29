@@ -54,10 +54,14 @@ export function readMemoryWorkItemRowsIn(
 /**
  * A WorkItemStore backed by a Map.
  *
- * `insert`, `move` and `remove` each apply their whole argument list before
+ * `insert`, `setPositions` and `remove` each apply their whole argument list before
  * returning, matching the single transaction the SQLite repository runs. A
  * fixture that applied only the primary write would let a test pass while the
  * respacing that keeps siblings distinct was silently dropped.
+ *
+ * Existing-work moves go through the Source's subtree writer.
+ * Proof: restoring the raw method failed the Memory work-item port absence
+ * case for the public Source and both ordinary and repair loans.
  */
 export function inMemoryWorkItems(
   /**
@@ -319,16 +323,8 @@ export function inMemoryWorkItems(
       }
       return { ok: true, workItem: updated };
     },
-    move(id, parentId, position, respaced, _stamp) {
-      const existing = byId.get(id);
-      if (existing === undefined) throw new Error(`cannot move unknown ${id}`);
-      reposition(respaced);
-      byId.set(id, { ...existing, parentId, position });
-      return Promise.resolve();
-    },
     setPositions(placements: readonly Repositioned[], _moved: readonly string[], _stamp) {
-      // `moved` decides revisions, and this fixture keeps none — `reposition`
-      // is the same helper `move` uses for its respaced siblings.
+      // `moved` decides revisions, and this fixture keeps none.
       reposition(placements);
       return Promise.resolve();
     },

@@ -215,7 +215,6 @@ export const CASE_MANIFEST = {
     'workItems.listPlacements:source-order',
     'workItems.insert:respace',
     'workItems.patch:refusal-atomic',
-    'workItems.move:parent-position',
     'workItems.remove:promotion',
     'workItems.setFrozenNumbers:clear',
   ],
@@ -293,7 +292,11 @@ export const CASE_MANIFEST = {
     'dependencies.removeAllFor:touching-set',
   ],
   typedDependencies: ['typedDependencies.write:identity-and-bulk'],
-  subtrees: ['subtrees.insertSubtree:complete-copy', 'subtrees.insertSubtree:late-failure'],
+  subtrees: [
+    'subtrees.writeMove:parent-position',
+    'subtrees.insertSubtree:complete-copy',
+    'subtrees.insertSubtree:late-failure',
+  ],
   journal: [
     'journal.append:history-atomic',
     'journal.append:account-redo-depth',

@@ -211,8 +211,6 @@ async function harness(fault: 'none' | 'relationship-throw' | 'label-refusal' = 
             insert: (...args: Parameters<typeof scope.stores.workItems.insert>) =>
               scope.stores.workItems.insert(...args),
             patch,
-            move: (...args: Parameters<typeof scope.stores.workItems.move>) =>
-              scope.stores.workItems.move(...args),
             setPositions: (...args: Parameters<typeof scope.stores.workItems.setPositions>) =>
               scope.stores.workItems.setPositions(...args),
             setFrozenNumbers: (

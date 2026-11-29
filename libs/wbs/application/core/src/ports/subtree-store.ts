@@ -156,7 +156,11 @@ export interface SubtreeStore {
    * detached evidence, never authority: writeFirstChild must recapture it.
    */
   inspectFirstChild(write: FirstChildWrite, stamp: WriteStamp): Promise<FirstChildDecision>;
-  /** Refuses lost protected step nodes before clearing a newly nonleaf destination's statements/demands and moving the existing row, atomically on its actual writer. */
+  /**
+   * The current writer for moving an existing subtree. Atomically refuses lost
+   * protected step nodes before changing placement, sibling positions or a newly
+   * nonleaf destination's statements and demands.
+   */
   writeMove(write: MoveWrite, stamp: WriteStamp): Promise<MoveWriteOutcome>;
   /**
    * Moves current protected work and allocator reservations in one method-local

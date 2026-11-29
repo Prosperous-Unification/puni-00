@@ -1,6 +1,7 @@
-import type { SubtreeStore } from '@wbs/core';
+import type { SubtreeStore, WorkItemStore } from '@wbs/core';
 import { createLocalDependencyContext } from '@wbs/core';
 import { servicesOver } from '@wbs/core/compose';
+import { createWorkingPlan } from '@wbs/core/module/plan-commands/working-plan.resource';
 import { LEGACY_EDIT_ADMISSION } from '@wbs/core/ports/edit-admission';
 import { recordingBroadcaster } from '@wbs/core/testing/broadcast-fixture';
 import { testClock } from '@wbs/core/testing/clock-fixture';
@@ -111,6 +112,48 @@ async function seedMove(fixture: StepCatalogueFixture) {
 
 /** Registers actual Source operations; the adapter opener retains DB, migration and close ownership. */
 export function registerMoveWriteCases(adapter: string, open: OpenMoveFixture): void {
+  for (const kind of ['public', 'ordinary', 'repair', 'retained-plan'] as const) {
+    test(adapter + ' work item port has no raw move in the ' + kind + ' scope', async () => {
+      await withinMoveFixture(open, async ({ source, seed }) => {
+        const expectNoMove = (workItems: WorkItemStore) => {
+          expect('move' in workItems).toBe(false);
+          expect(Reflect.get(workItems, 'move')).toBeUndefined();
+        };
+        if (kind === 'public') {
+          expectNoMove(source.stores.workItems);
+          return;
+        }
+        if (kind === 'ordinary' || kind === 'retained-plan') {
+          await source.uow.run((scope) => {
+            if (kind === 'ordinary') expectNoMove(scope.stores.workItems);
+            else {
+              const plan = createWorkingPlan(scope, seed.workPackageId);
+              try {
+                expectNoMove(plan.stores.workItems);
+              } finally {
+                plan.close();
+              }
+            }
+            return Promise.resolve({ commit: false, value: undefined });
+          });
+          return;
+        }
+        let inspected = false;
+        await source.uow.run<undefined>(() =>
+          Promise.resolve({
+            commit: false,
+            value: undefined,
+            afterRollback: ({ stores }) => {
+              expectNoMove(stores.workItems);
+              inspected = true;
+              return Promise.resolve();
+            },
+          }),
+        );
+        expect(inspected).toBe(true);
+      });
+    });
+  }
   for (const kind of [
     'estimate',
     'actual',
@@ -470,7 +513,9 @@ export function registerMoveWriteCases(adapter: string, open: OpenMoveFixture): 
         [],
         seed.stamp,
       );
-      await stores.workItems.move('move-existing', 'move-old-parent', 10, [], seed.stamp);
+      expect(
+        await stores.subtrees.writeMove({ ...write, parentId: 'move-old-parent' }, seed.stamp),
+      ).toMatchObject({ kind: 'written' });
       await stores.typedDependencies.add(
         {
           id: 'move-descendant-edge',
