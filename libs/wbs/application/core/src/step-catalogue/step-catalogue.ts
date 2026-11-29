@@ -1,5 +1,6 @@
 import {
   allowanceHundredthsOf,
+  compareStepBindingOrder,
   isEstimateUnit,
   isReservedStepCode,
   isStepCode,
@@ -273,11 +274,8 @@ export function planStepBindingOrder(
     } {
   const own = bindings
     .filter((binding) => binding.scopeKind === scope.scopeKind && binding.scopeId === scope.scopeId)
-    .sort(
-      (left, right) =>
-        left.position - right.position ||
-        (left.bindingId < right.bindingId ? -1 : left.bindingId > right.bindingId ? 1 : 0),
-    );
+    // Proof: a UTF-16 tie touched a package and project on the unchanged binary order in both Sources.
+    .sort(compareStepBindingOrder);
   const actual = new Set(own.map((binding) => binding.bindingId));
   // Proof: omitting census denial made the mounted project reorder accept[]as204instead of409; exact restore passed (verification-reorder-20261119.json).
   if (

@@ -101,6 +101,10 @@ export default defineConfig(({ command, mode }) => ({
         __dirname,
         '../../../libs/wbs/domain/domain/src/work-package-address.ts',
       ),
+      '@wbs/domain/resolve-steps': resolve(
+        __dirname,
+        '../../../libs/wbs/domain/domain/src/step-catalogue/resolve-steps.ts',
+      ),
       '@wbs/domain/step-node': resolve(
         __dirname,
         '../../../libs/wbs/domain/domain/src/step-node.ts',

@@ -38,7 +38,7 @@ import {
   retainStepDefinitionPatch,
   type StepRetirementRecord,
 } from '@wbs/core/step-catalogue/step-retirement';
-import type { WorkPackageChain } from '@wbs/domain';
+import { compareUtf8, type WorkPackageChain } from '@wbs/domain';
 
 import { captureMemoryCatalogueScope } from './step-catalogue-scope';
 import {
@@ -469,7 +469,8 @@ function catalogueOperations(
           })
           .filter((definition) => !retirements.has(definition.id));
         const { bindings } = bindingRows(tables, organizationId);
-        bindings.sort((left, right) => compareIds(left.bindingId, right.bindingId));
+        // Proof: JS string comparison reversed the persisted binding IDs in the binary-ties catalogue reread.
+        bindings.sort((left, right) => compareUtf8(left.bindingId, right.bindingId));
         return structuredClone({ definitions, bindings });
       });
     },

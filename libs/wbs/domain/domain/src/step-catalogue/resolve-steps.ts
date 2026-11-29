@@ -35,7 +35,7 @@ export interface ResolvedStep {
 const SCOPE_RANK = { organization: 0, space: 1, project: 2 } as const;
 
 /** Binary UTF8 ordering agrees with SQLite BINARY for the capture's decoded valid text. */
-function compareText(left: string, right: string): number {
+export function compareUtf8(left: string, right: string): number {
   const encoder = new TextEncoder(),
     bytes = encoder.encode(left).values();
   for (const byte of encoder.encode(right)) {
@@ -105,13 +105,17 @@ function selectBindings(
   return selected;
 }
 
+type RankedBinding = Pick<StepBinding, 'position' | 'bindingId'>;
+
+/** Orders bindings within one scope by position and SQLite BINARY identity. */
+export function compareStepBindingOrder(left: RankedBinding, right: RankedBinding): number {
+  // Proof: dropping the binary tie broke the resolver's provenance order under permutations.
+  return left.position - right.position || compareUtf8(left.bindingId, right.bindingId);
+}
+
 function compareBindings(left: StepBinding, right: StepBinding): number {
   return (
-    SCOPE_RANK[left.scopeKind] - SCOPE_RANK[right.scopeKind] ||
-    left.position - right.position ||
-    // Proof: S07 dropping this tie broke via order in 'orders provenance ties by
-    // binary UTF8 binding identity under every permutation'; restored GREEN (2026-11-13).
-    compareText(left.bindingId, right.bindingId)
+    SCOPE_RANK[left.scopeKind] - SCOPE_RANK[right.scopeKind] || compareStepBindingOrder(left, right)
   );
 }
 
@@ -167,8 +171,8 @@ function projectSelectedSteps(matching: StepBinding[]): readonly ResolvedStep[] 
       (left, right) =>
         SCOPE_RANK[left.ordering.scopeKind] - SCOPE_RANK[right.ordering.scopeKind] ||
         left.ordering.position - right.ordering.position ||
-        compareText(left.ordering.step.code, right.ordering.step.code) ||
-        compareText(left.ordering.step.id, right.ordering.step.id),
+        compareUtf8(left.ordering.step.code, right.ordering.step.code) ||
+        compareUtf8(left.ordering.step.id, right.ordering.step.id),
     )
     .map((group) => ({
       stepId: group.ordering.step.id,
