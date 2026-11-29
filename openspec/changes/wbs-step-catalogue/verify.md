@@ -2982,3 +2982,8 @@ changes. The affected project-reference compiler, changed-file ESLint,
 Prettier, `git diff --check` and `bunx openspec validate wbs-step-catalogue
 --json` passed after them. Type deletion preview transport, broader SC17
 family/admission coverage and release checks remain open.
+
+Hosted devsync on `9caf7ac68` reported the new Memory test missing from
+its module index. The production checker reproduced that failure locally
+and passed after the README named the test. The two devsync regression
+files passed 21 tests with 59 assertions.
