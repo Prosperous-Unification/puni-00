@@ -2851,3 +2851,47 @@ The excluded `capture-capacity-oracle.ts` script had an incomplete copy-fixture
 composition at the base and was not executed. The host gate, all protected
 family coverage and broader replay and admission proofs are outside this record.
 Tasks 1.6.3b–d and parent 1.6.3 remain open.
+
+## Genuine SQLite hand-up rollback
+
+Base `32d46b074f4341de4ec87ac3cdd48f1f7577a1fb`. The existing pinned
+`handup-new-progress` producer, old replay control and archived database still
+run through 110→116, catalogue report and backup, guarded migration 117 and
+118/119. The existing Runner and borrowed cases refuse at the parent's
+revision and observe no work-item, progress or blockage writes.
+
+The two added tests match the captured revisions (moving 2, destination 4,
+parent 1) by changing only the migrated fixture's parent revision from 2
+to 1. A complete schema and table comparison proves the setup keeps the
+recorded journal and events, the peer's `done` at 456 and the handed
+blockage at −10. Undo executes the archived inverse's parent blockage
+deletion and then returns `stale_undo` with the destination-leaf progress
+diagnostic. The physical row is absent before `commit: false` in the
+borrowed case. The raw query uses the SQLite Source's writer connection,
+which is the same connection as the open transaction. After rollback
+the full blockage row, work-item revisions, facts, events and all other
+tables match the pre-undo snapshot. The Runner discards only the stale
+journal entry. Both owners publish nothing.
+
+Each production fault ran independently in a copy with the same tests.
+Each focused run exited 1 with two failures. After restoring and comparing
+the mutated source file byte for byte, each copy passed both focused tests
+with 61 assertions.
+
+| Injected fault                                                          | First observed failure                                                                                                                         | Pass / fail / assertions |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| Skip the destination progress comparator in `WorkItemService.applyMove` | Both owners return `step_nodes_in_use` with the parent progress pair instead of the late stale diagnostic. The protected writer still refuses. | 0 / 2 / 53               |
+| Omit the SQL deletion in `StepBlockageRepository.remove`                | Runner records zero blockage deletes. The borrowed connection still reads the original blockage row at −10 before outer rollback.              | 0 / 2 / 53               |
+| Force `COMMIT` for the SQLite unit-of-work decision                     | Both owners return the late stale diagnostic, but the post-transaction query finds no parent blockage.                                         | 0 / 2 / 57               |
+
+The Bun 1.4.4 cohort command was
+`bun test libs/wbs/adapters/store-sqlite/src/historical-{replay,parent-undo,move-undo}.db.test.ts libs/wbs/adapters/store-memory/src/historical-memory-replay.test.ts --timeout=30000`.
+It passed 73 tests with 1863 assertions across four files. The first
+SQLite project-reference typecheck flagged two test snapshot index-signature
+accesses. After correcting them to bracket notation,
+`bunx tsc -b libs/wbs/adapters/store-sqlite/tsconfig.json` passed. Nx graph
+generation, ESLint on the changed test, Prettier on the three changed files
+and `git diff --check` also passed. `bunx openspec validate wbs-step-catalogue --json`
+passed with 22 existing requirement-length warnings. The full project and
+host gates, broader historical translation and admission, and remaining
+first-child audit were outside this slice. Keep tasks 1.6.2 and 1.6.2a–c open.
