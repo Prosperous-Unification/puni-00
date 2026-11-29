@@ -740,6 +740,19 @@ export const applyWorkPackageCommands = defineEndpointShape({
   document: { summary: 'Apply a batch of commands to a work package, all or none.' },
 });
 
+const stepUsagePreviewResponses = [
+  {
+    kind: 'json',
+    status: 200,
+    schema: responseSchema(
+      type({ wouldRefuse: 'null' }).or({
+        wouldRefuse: "'step_nodes_in_use'",
+        ...protectedUsage,
+      }),
+    ),
+  },
+] as const;
+
 /** Exactly one selector, kept nested for the generated MCP tool. */
 // Proof: permitting typeName on the typeId branch accepted both with HTTP 200 in the mounted
 // `preview requires the actual write permissions and obscures foreign or missing targets` test.
@@ -759,23 +772,35 @@ export const previewWorkItemTypeChange = defineEndpointShape({
   // Proof: widening dryRun to boolean admitted false with HTTP 200 in the mounted
   // `preview requires the actual write permissions and obscures foreign or missing targets` test.
   body: requestSchema(type({ dryRun: 'true', choice: typeChangeChoice })),
-  responses: [
-    {
-      kind: 'json',
-      status: 200,
-      schema: responseSchema(
-        type({ wouldRefuse: 'null' }).or({
-          wouldRefuse: "'step_nodes_in_use'",
-          ...protectedUsage,
-        }),
-      ),
-    },
-  ],
+  responses: stepUsagePreviewResponses,
   refusals: applyWorkPackageCommands.refusals,
   document: {
     summary: 'Preview a work item type change without writing.',
     description:
       'Set dryRun to true. Choose an existing typeId, null to clear, or typeName to preview creating or reusing a directory entry and selecting it. Requires the permissions of the corresponding commands. Returns protected Step facts that would block the change.',
+  },
+});
+
+/** Evaluates a work-item move with the normal write permission and rolls it back. */
+export const previewWorkItemMove = defineEndpointShape({
+  method: 'POST',
+  path: '/api/work-packages/:id/work-items/:workItemId/move-preview',
+  operationId: 'previewWorkItemMove',
+  // Proof: classifying this as a read returned 404 instead of 409 for a missing
+  // browser organization expectation in `covers every mounted organization mutation`.
+  policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
+  params: requestSchema(type({ id: 'string > 0', workItemId: 'string > 0' })),
+  // Proof: boolean dryRun admitted false, and making either placement field optional
+  // admitted its omission in the mounted move preview permission and precedence test.
+  body: requestSchema(
+    type({ dryRun: 'true', parentId: 'string | null', afterId: 'string | null' }),
+  ),
+  responses: stepUsagePreviewResponses,
+  refusals: applyWorkPackageCommands.refusals,
+  document: {
+    summary: 'Preview moving a work item without writing.',
+    description:
+      'Set dryRun to true. Set parentId to null for a root placement and afterId to null for first position. Requires the permission to move the work item. Returns protected Step facts that would block the move.',
   },
 });
 

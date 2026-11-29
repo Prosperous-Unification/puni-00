@@ -2729,3 +2729,69 @@ and OpenSpec validation also passed. The shared TypeScript alias is required
 for Nx to resolve the frontend import to the domain project. GitHub applies the
 repository's CI scope for that shared configuration. Task 4.1.4c's remaining
 retained-history verification stays open.
+
+## Protected Step move preview
+
+`POST /api/work-packages/:id/work-items/:workItemId/move-preview` runs one
+`moveWorkItem` through the normal scoped command batch and rolls back the
+candidate. The mounted SQLite tests use the actual contributor account, current
+catalogue and store. A clean candidate leaves placement, destination readiness,
+revisions, journal, plan events, event log, sequence and push notifications
+unchanged. Applying the same move clears the destination readiness and
+publishes. The Memory runner also rolls back last-child blockage hand-up.
+Adding a destination estimate after a clean preview makes apply refuse with
+the same pair and count a fresh preview reports. Viewer, foreign and
+wrong-package targets, missing parent, cycle and the specialized Step
+parallelism refusal exercise the normal command authority and error order.
+
+The first mounted run failed at the unregistered route with 404
+`NOT_FOUND` for the clean, protected and permission scenarios. The
+Memory runner's focused test reached a missing `previewMoveWithin` method.
+A separate apply probe also reproduced the existing HTTP 500 for an
+`afterId` outside the proposed sibling group. Placement error normalization
+and its existing rollback contracts remain outside this slice.
+
+The production faults below were applied individually to a detached checkout
+at `12edcbc94` with the preview patch and reverted byte for byte before
+each next fault. The restored preview, runner and organization-context
+after-control passed five tests with 400 assertions. Counts are passes,
+failures and assertions.
+
+| Injected fault                                                               | First observed failure                                                                                             | Counts      |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------- |
+| Return `commit: true` on a successful dry run in `PlanCommandRunner.execute` | Both clean snapshots detected new parent and revisions. SQLite also lost destination readiness.                    | 0 / 2 / 16  |
+| Route `step_nodes_in_use` through `answerBatch`                              | The mounted protected estimate preview answered 409 instead of 200.                                                | 0 / 1 / 15  |
+| Classify `previewWorkItemMove` as an organization read                       | The mounted request with no expected organization answered 404 instead of 409.                                     | 0 / 1 / 277 |
+| Widen `dryRun` to boolean                                                    | The mounted request with `false` reached the specialized Step parallelism refusal and answered 409 instead of 400. | 0 / 1 / 20  |
+| Make `parentId` optional                                                     | The mounted request omitting it answered 200 instead of 400.                                                       | 0 / 1 / 21  |
+| Make `afterId` optional                                                      | The mounted request omitting it reached the specialized Step parallelism refusal and answered 409 instead of 400.  | 0 / 1 / 22  |
+
+Verification used Bun 1.4.4. The two core runner and HTTP route files
+passed 51 tests with 240 assertions. After
+`bunx nx run wbs-be-01:prepare-mcp-document`, the generated document, MCP
+tool discovery and SDK protection matrix passed 67 tests with 582 assertions.
+`bunx nx run-many -t typecheck --projects=wbs-contracts,wbs-core,wbs-be-01,wbs-mcp-01 --parallel=1`
+passed all six tasks. ESLint passed the 13 changed TypeScript files,
+Prettier passed all changed files, and `git diff --check` was clean.
+`bunx openspec validate --all --json` passed all 364 items and reported warnings.
+
+The first sandboxed `bunx nx run wbs-contracts:test` run reported 857
+passes and two failures in child process I/O. The rerun with local
+subprocess permissions passed 859 tests with 3476 assertions. The first
+sandboxed mounted cohort passed 40 tests with one failure when the
+production health test attempted to listen on loopback. With loopback
+available, `app.routes.test.ts`, `organization-context.controller.db.test.ts`,
+`type-change-preview.controller.db.test.ts`, `move-preview.controller.db.test.ts`
+and `move-step-parallel.controller.db.test.ts` passed 41 tests with 23178
+assertions.
+
+Hosted workspace CI on `e43821f75` caught a missing served-description pin
+in `server.test.ts`. The same assertion failed locally on the generated
+document. Pinning the preview's complete served description preserves the
+digest of all other descriptions. The corrected server and discovery cohort
+passed 98 tests with 734 assertions. The same hosted workspace job timed out
+in the PUNI packaging test at 600 seconds and the deployment SQLite
+`nonempty-wal` observation test at 10 seconds.
+
+Local validation used scoped projects. The hosted browser shards passed on
+the original preview head. Task 1.6.3c remains open.

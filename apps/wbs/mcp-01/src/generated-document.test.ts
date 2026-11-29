@@ -51,6 +51,34 @@ test('derives the required dry run and nested type alternatives for a work item 
   });
 });
 
+test('derives both nullable placement arguments and the required dry run for a move preview', () => {
+  const tool = toolsFromDocument(readDocument()).find(
+    (candidate) => candidate.name === 'previewWorkItemMove',
+  );
+  expect(tool).toMatchObject({
+    method: 'post',
+    path: '/api/work-packages/{id}/work-items/{workItemId}/move-preview',
+    locations: {
+      id: 'path',
+      workItemId: 'path',
+      dryRun: 'body',
+      parentId: 'body',
+      afterId: 'body',
+    },
+    inputSchema: {
+      required: ['id', 'workItemId', 'afterId', 'dryRun', 'parentId'],
+      additionalProperties: false,
+      properties: { dryRun: { const: true } },
+    },
+  });
+  for (const field of ['parentId', 'afterId']) {
+    const placement = tool?.inputSchema.properties[field] as { anyOf?: unknown[] } | undefined;
+    expect(placement?.anyOf).toHaveLength(2);
+    expect(placement?.anyOf).toContainEqual({ type: 'string' });
+    expect(placement?.anyOf).toContainEqual({ type: 'null' });
+  }
+});
+
 test('generated work package command tool exposes addTypedDependency with endpoints', () => {
   const tool = toolsFromDocument(readDocument()).find(
     (candidate) => candidate.name === 'postApiWorkPackagesByIdCommands',
@@ -395,6 +423,7 @@ test('pins every generated MCP operation name independently of the registry', ()
     'postApiWorkPackagesByIdSaved-plans',
     'postApiWorkPackagesByIdUndo',
     'postApiWorkPackagesImport',
+    'previewWorkItemMove',
     'previewWorkItemTypeChange',
     'putApiCompute-providersByProviderIdResourcesByResourceIdCapacity-report',
     'putApiOrganizationResourceAuthoritiesByAuthorityId',

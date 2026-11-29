@@ -2573,6 +2573,42 @@ describe('transactional memory move blockage closure', () => {
     return { source, graph, workPackageId, stepId: step.id, snapshot };
   }
 
+  it('rolls back a successful move preview including last-child blockage hand-up', async () => {
+    const { source, graph, workPackageId, stepId, snapshot } = await seeded('empty');
+    try {
+      const runner = runnerOver(source, graph);
+      const stack = { workPackageId, userId: OWNER, personId: null };
+      const read = () =>
+        Promise.all([
+          snapshot(),
+          source.stores.workPackages.findById(workPackageId),
+          source.stores.journal.entriesFor(stack),
+        ]);
+      const before = await read();
+      const placement = { parentId: 'destination', afterId: null };
+      expect(
+        await runner.previewMoveWithin(
+          workPackageId,
+          'moving',
+          { id: OWNER, username: OWNER, scopes: ['write'] },
+          placement,
+          { kind: 'legacy' },
+        ),
+      ).toEqual({ ok: true, preview: true });
+      expect(await read()).toEqual(before);
+      expect(
+        await runner.run(workPackageId, OWNER, [
+          { kind: 'moveWorkItem', workItemId: 'moving', ...placement },
+        ]),
+      ).toMatchObject({ ok: true });
+      expect(await source.stores.blockages.listByWorkItems(workPackageId, ['parent'])).toEqual([
+        { workItemId: 'parent', stepId, blockedAt: -10 },
+      ]);
+    } finally {
+      await source.close();
+    }
+  });
+
   it('rolls back moved rows and hand-up facts when a later batch command refuses', async () => {
     const { source, graph, workPackageId, snapshot } = await seeded('empty');
     try {
