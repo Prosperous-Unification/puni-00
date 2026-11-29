@@ -22,7 +22,7 @@ import { moveResourceUseLocationsIn } from './resource-use-location';
 import { bumpWorkItems } from './revision';
 import { typedDependency, workItem, workItemTeam } from './schema';
 import { readSettingTargetIn } from './settings';
-import { captureFirstChildCatalogueIn } from './step-catalogue';
+import { captureOrganizationStepUsageIn } from './step-catalogue';
 import {
   readSqliteAttemptsIn,
   readSqliteIssuedIn,
@@ -159,7 +159,7 @@ export function writeFirstChildIn(
   if (actualParent === null) return { kind: 'not_found' };
   const target = readSettingTargetIn(db, { level: 'work_package', id: child.workPackageId }, null);
   if (target === null) throw new Error('first child package is absent');
-  const captured = captureFirstChildCatalogueIn(db, target.chain.organizationId);
+  const captured = captureOrganizationStepUsageIn(db, target.chain.organizationId);
   const local = db
     .select()
     .from(typedDependency)
@@ -333,7 +333,7 @@ export function writeFirstChildIn(
     stamp,
   );
   validateFirstChildPayloadsIn(db, target.chain.organizationId, child.workPackageId, to);
-  const after = captureFirstChildCatalogueIn(db, target.chain.organizationId);
+  const after = captureOrganizationStepUsageIn(db, target.chain.organizationId);
   const afterDetached = readStepUsageFacts(
     after.packages,
     after.identities,

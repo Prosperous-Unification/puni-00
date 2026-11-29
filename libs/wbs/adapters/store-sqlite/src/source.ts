@@ -43,6 +43,7 @@ import {
   openReadOnlyConnection,
   poolReadConnections,
 } from './db';
+import { DirectoryRepository } from './directory';
 import { ownEstimateReads } from './estimate-read-owner';
 import {
   authorizeImportIn,
@@ -230,6 +231,7 @@ function openSqliteSourceWithSeams(
   );
   const stores = {
     ...rawStores,
+    directory: new DirectoryRepository(process.db, publicWriteGate, assertSourceOpen),
     // Proof: using the writer repository here leaked staged memberships to both public Source modes (space-membership-fault-committed-reader-v1).
     spaces: guardSpaceStore(
       ownSpaceContents(new SpaceRepository(process.db, publicWriteGate), () => reads.acquire()),
@@ -302,6 +304,13 @@ function openSqliteSourceWithSeams(
       lifetime.assertOpen();
     },
   });
+  const createDirectoryLoan = (lifetime: ReadSnapshotLifetime) =>
+    new DirectoryRepository(process.db, OPEN, () => {
+      // Proof: dropping the Source assertion let all four still-live loans delete
+      // the type after close started (type-deletion-lifetime.db.test.ts).
+      assertSourceOpen();
+      lifetime.assertOpen();
+    });
   const createSubtreeLoan = (lifetime: ReadSnapshotLifetime) => {
     const assertOpen = (): void => {
       assertSourceOpen();
@@ -341,6 +350,7 @@ function openSqliteSourceWithSeams(
     createScope: (lifetime) => ({
       stores: {
         ...admitted,
+        directory: createDirectoryLoan(lifetime),
         // Proof: bypassing loan space guards answered retained plain/bound ordinary loans after settlement (space-membership-fault-sqlite-loans-v1).
         spaces: guardSpaceStore(
           new SpaceRepository(process.db, OPEN),
@@ -394,6 +404,7 @@ function openSqliteSourceWithSeams(
     createRepairScope: (lifetime) => ({
       stores: {
         ...admitted,
+        directory: createDirectoryLoan(lifetime),
         // Proof: bypassing only this binding answered the expired plain repair (space-membership-fault-sqlite-plain-repair-v2).
         spaces: guardSpaceStore(
           new SpaceRepository(process.db, OPEN),
@@ -494,6 +505,7 @@ function openSqliteSourceWithSeams(
         stores: guardPublicStores(
           {
             ...buildStores(process.db, publicWriteGate, lateWrite, publicPlans, claimObservation),
+            directory: stores.directory,
             spaces: stores.spaces,
             estimates: stores.estimates,
             measures: stores.measures,
@@ -527,6 +539,7 @@ function openSqliteSourceWithSeams(
               return {
                 stores: {
                   ...buildStores(process.db, OPEN, lateWrite, commandPlans, undefined, 'borrowed'),
+                  directory: createDirectoryLoan(lifetime),
                   // Proof: bypassing ordinary loan bindings answered retained bound loans after settlement (space-membership-fault-sqlite-loans-v1).
                   spaces: guardSpaceStore(
                     new SpaceRepository(process.db, OPEN),
@@ -633,6 +646,7 @@ function openSqliteSourceWithSeams(
             createRepairScope: (lifetime) => ({
               stores: {
                 ...admitted,
+                directory: createDirectoryLoan(lifetime),
                 // Proof: bypassing only this binding answered the expired bound repair (space-membership-fault-sqlite-bound-repair-v2).
                 spaces: guardSpaceStore(
                   new SpaceRepository(process.db, OPEN),

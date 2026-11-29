@@ -16,7 +16,6 @@ import type { DirectoryOutcome } from '../../ports/directory-outcome';
 import type {
   DirectoryCatalog,
   DirectoryCatalogRows,
-  DirectoryRemoved,
   DirectoryStore,
   DirectoryUsageRows,
   NamedCatalog,
@@ -30,6 +29,7 @@ import type {
   TeamPatch,
   TeamWithServices,
   TouchedWorkPackages,
+  WorkItemTypeRemoved,
 } from '../../ports/directory-store';
 import type {
   DirectoryWriteAddress,
@@ -37,6 +37,8 @@ import type {
 } from '../../ports/fanout-capture-store';
 import type { ResourceAccess } from '../../ports/organization-access';
 import type { OrganizationLimitGauge } from '../../ports/organization-limits';
+import type { StepNodesInUse } from '../../ports/step-catalogue';
+import type { PlanTransactionalStores } from '../../ports/stores';
 import type { ExternalSystem, Service, Tag, WorkItemType } from '../../ports/work-item-store';
 import type { Broadcaster } from '../../ports/work-package-event';
 import type { WriteStamp } from '../../ports/write-stamp';
@@ -51,6 +53,7 @@ import {
   directoryUsageOfWorkItemType,
   type ResourceUsageCounts,
 } from '../../service/directory-usage';
+import { authorizeStepBinding } from '../../service/step-catalogue-purpose';
 import { MeasureDefinitions } from './measure-definitions';
 
 export type { DirectoryOutcome, DirectoryRefusal } from '../../ports/directory-outcome';
@@ -62,6 +65,8 @@ const OPAQUE_NAME_ATTEMPTS = 3;
 export interface DirectoryServiceOptions {
   readonly accessDecisions?: AccessDecisions;
   directory: DirectoryStore;
+  /** Actual writer stores, required for scoped work item type deletion. */
+  bindingStores?: Pick<PlanTransactionalStores, 'stepCatalogue' | 'settings'>;
   /** Explicit per-invocation access for public standalone writes; borrowed graphs omit it. */
   standaloneWrite?: <T>(
     address: DirectoryWriteAddress,
@@ -139,7 +144,8 @@ export type RemoveDirectoryOutcome =
       reason: 'not_found' | 'forbidden' | 'last_super_admin';
       readonly permission?: Permission;
     }
-  | { ok: false; reason: 'in_use'; usage: DirectoryUsage };
+  | { ok: false; reason: 'in_use'; usage: DirectoryUsage }
+  | ({ ok: false; reason: 'step_nodes_in_use' } & StepNodesInUse);
 
 /**
  * How a scoped person patch answered: `in_use` when it would unbind or rebind
@@ -197,7 +203,7 @@ interface NamedVocabulary<T> {
   rename(id: string, name: string, stamp: WriteStamp): Promise<NamedRenamed<T>>;
   /** The fast path's read, before the store's own count inside its transaction. */
   usageOf(id: string): Promise<DirectoryUsageRows>;
-  remove(id: string, cascade: boolean, stamp: WriteStamp): Promise<DirectoryRemoved>;
+  remove(id: string, cascade: boolean, stamp: WriteStamp): Promise<WorkItemTypeRemoved>;
   /** Those rows as the refusal reports them, for this dimension. */
   usageIn(rows: DirectoryUsageRows, id: string): DirectoryUsage;
 }
@@ -321,7 +327,7 @@ export class DirectoryService {
     }
     const removed = await vocabulary.remove(id, cascade, this.clock.stampFor(actorId));
     if (!removed.ok) {
-      if (removed.reason === 'not_found') return { ok: false, reason: 'not_found' };
+      if (removed.reason !== 'in_use') return removed;
       return { ok: false, reason: 'in_use', usage: vocabulary.usageIn(removed.usage, id) };
     }
     await this.announce(removed.removal.workPackageIds);
@@ -1785,11 +1791,36 @@ export class DirectoryService {
         return { ok: false, reason: 'in_use', usage: seen };
       }
     }
+    if (catalog === 'workItemTypes') {
+      const bound = this.opts.bindingStores;
+      if (bound === undefined)
+        throw new Error('scoped work item type deletion lacks borrowed catalogue stores');
+      const catalogue = await bound.stepCatalogue.readCatalogue(scope.organizationId);
+      if (catalogue === null) throw new Error('admitted catalogue organization disappeared');
+      const checked = new Set<string>();
+      for (const binding of catalogue.bindings) {
+        if (binding.workItemTypeId !== id) continue;
+        const key = JSON.stringify([binding.scopeKind, binding.scopeId]);
+        // Proof: checking only the first scope admitted standalone deletion in the two-project authorization test.
+        if (checked.has(key)) continue;
+        const permission = await authorizeStepBinding(
+          { settings: bound.settings, accessDecisions: this.opts.accessDecisions },
+          access.principal,
+          scope.organizationId,
+          binding,
+        );
+        // Proof: bypassing this refusal returned protected pairs to the directory-only actor.
+        if (!permission.ok) return permission;
+        checked.add(key);
+      }
+    }
     const removed = await removal.remove(id, this.clock.stampFor(actorId));
     if (!removed.ok) {
       if (removed.reason === 'not_found') return { ok: false, reason: 'not_found' };
       if (removed.reason === 'forbidden') return { ok: false, reason: 'forbidden' };
       if (removed.reason === 'last_super_admin') return { ok: false, reason: 'last_super_admin' };
+      // Proof: mapping this to not_found made the mounted protected estimate return HTTP 404.
+      if (removed.reason === 'step_nodes_in_use') return removed;
       return { ok: false, reason: 'in_use', usage: await shown(removed.usage) };
     }
     // Proof: skipping this check made `fails closed on a directory entry a

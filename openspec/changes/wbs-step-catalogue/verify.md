@@ -2895,3 +2895,95 @@ and `git diff --check` also passed. `bunx openspec validate wbs-step-catalogue -
 passed with 22 existing requirement-length warnings. The full project and
 host gates, broader historical translation and admission, and remaining
 first-child audit were outside this slice. Keep tasks 1.6.2 and 1.6.2a–c open.
+
+## Protected Step Work Item Type deletion
+
+Base `6851503f55bfeb2ae334885a2fe47dda220ece43`. The mounted SQLite
+RED passed the actual typed estimate and the unconfirmed `in_use` assertion.
+Confirmed deletion returned HTTP 500 with `SQLITE_CONSTRAINT_FOREIGNKEY` at
+`DELETE FROM work_item_type`. The current junction cascades labels, while the
+typed Step binding has a restrictive reference. The actual Memory RED returned
+success after removing only the type root and retaining its labels and bindings.
+The first queued Memory stamp control wrote the caller's edited instant 900
+instead of the admitted 300.
+
+The same protected Step projector now compares the candidate direct labels and
+bindings on the actual writers. Mounted apply returns the exact 409 estimate pair
+and leaves directory, bindings, package values, revisions, journal, events, and
+pushes unchanged. Clean used and bound-unused deletion remove only the applicable
+labels and bindings, preserve definitions and explicit values, advance revisions
+and publish refreshes after commit. A redundant every-type binding preserves the
+estimate. The Memory case covers a parent allocator separately from the estimate.
+Directory-only authority cannot read protected pairs. With two actual project
+bindings, both the standalone and command owners require the second project's
+settings grant as well as the first.
+
+SQLite keeps the native check, binding release, label cascade and revisions in
+one savepoint. Native trigger suppression controls catch the error within an
+outer scope that commits and recheck persistence. Raw corruption controls check
+foreign labels for both cascade choices and a foreign SQLite typed binding.
+Memory retains queued and borrowed stamps. Retained ordinary commit, rollback
+and repair directory loans refuse deletion, as does a request queued before
+Source close. SQLite checks the public Source and plain or bound ordinary and
+repair loans on invocation and again after the write gate and yield, before the
+native transaction. The queued SQLite case checks the retained update timestamp
+on a work item that loses the type.
+
+The native writer distinguishes a missing root from a failed deletion of an
+existing root. It requires the matching root and binding DELETE receipts and
+each labelled work item's next revision. A legacy type without an organization
+mapping also retains that atomicity. Two tests suppress the legacy root DELETE
+or the work item revision UPDATE and commit an unrelated tag after catching the
+error. The external snapshot still contains the original type, label, binding,
+package values and revisions.
+
+Independent source faults ran in isolated copies. The matching test failed for
+each fault below and passed after byte-for-byte restoration.
+
+| Fault                                                        | First observed difference                                                                                  |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Skip the SQLite protected refusal                            | Mounted estimate case returns HTTP 200 instead of 409.                                                     |
+| Skip the Memory protected refusal                            | Both the leaf estimate and parent allocator cases return success.                                          |
+| Skip binding authority                                       | The directory-only caller receives protected pairs instead of HTTP 403.                                    |
+| Check only the first binding scope                           | Standalone deletion succeeds despite a missing second project grant.                                       |
+| Skip the native owned-label check in either adapter          | Unconfirmed raw deletion answers `in_use` for an invalid cross-organization or unowned package label.      |
+| Skip SQLite's complete type binding ownership check          | Native FK failure replaces the corruption diagnostic.                                                      |
+| Omit the Memory foreign or unowned binding check             | The malformed raw binding tests answer successfully.                                                       |
+| Omit the SQLite unowned binding check                        | The native error changes from the named missing ownership diagnostic.                                      |
+| Skip the typed binding deletion receipt                      | Native FK failure replaces the suppressed-binding diagnostic.                                              |
+| Skip the owned type deletion receipt                         | The suppression control gets an answer instead of a native rejection.                                      |
+| Return not found for a suppressed legacy root DELETE         | The row advances from revision 2 to 3 after the outer writer commits.                                      |
+| Skip the labelled work item revision receipt                 | The root, label and binding disappear after the outer writer commits despite a suppressed revision UPDATE. |
+| Forward the mutable SQLite audit stamp                       | The work item records instant 900 instead of the admitted 300.                                             |
+| Drop package revision targets from SQLite                    | Both package revisions stay at their original values after clean bound-unused deletion.                    |
+| Map protected deletion to not found                          | Mounted estimate case returns HTTP 404.                                                                    |
+| Forward the mutable Memory stamp or bypass native validation | Queued removal rejects the edited author, or the invalid borrowed stamp gets a successful answer.          |
+| Bypass ordinary or repair Memory loan binding                | Retained deletion answers successfully after its loan settles.                                             |
+| Omit the Memory queue-entry lifetime fence                   | Deletion queued before Source close answers successfully.                                                  |
+| Omit SQLite's invocation lifetime check                      | Four expired-handle calls read the stamp getter.                                                           |
+| Omit SQLite's lifetime check after the gate and yield        | Six expired pending removals complete and persist.                                                         |
+| Omit SQLite's Source check in borrowed guards                | Four pending borrow calls complete after Source closure.                                                   |
+
+The seven-file focused Bun cohort passed 62 tests with 605 assertions before
+the final two native receipt additions. It included the existing retype and
+move previews, the calendar preflight control, both current adapters' new
+deletion tests, SQLite directory type tests and catalogue type revision tests.
+The subsequent native receipt selection passed 3 tests with 53 assertions.
+The final integrated seven-file run passed 64 tests with 640 assertions.
+
+The existing mounted current global catalogue, directory organization and
+command permission suites passed 482 tests with 2707 assertions before the
+final native receipt changes. `bunx nx run-many -t test
+--projects=wbs-store-memory,wbs-core --parallel=1` passed both projects before
+the Memory lifetime additions. The full Memory suite then passed 888 tests
+with 25190 assertions. Full Nx lint for `wbs-core`, `wbs-store-memory`,
+`wbs-store-sqlite` and `wbs-be-01` passed before the final native receipt
+changes. The affected project-reference compiler, changed-file ESLint,
+Prettier, `git diff --check` and `bunx openspec validate wbs-step-catalogue
+--json` passed after them. Type deletion preview transport, broader SC17
+family/admission coverage and release checks remain open.
+
+Hosted devsync on `9caf7ac68` reported the new Memory test missing from
+its module index. The production checker reproduced that failure locally
+and passed after the README named the test. The two devsync regression
+files passed 21 tests with 59 assertions.

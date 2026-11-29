@@ -5,10 +5,11 @@ import { join } from 'node:path';
 import type { WorkItem, WriteStamp } from '@wbs/core';
 import { workPackageRow } from '@wbs/store-memory/work-package-fixture';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { sql } from 'drizzle-orm';
 
 import { openDrizzle } from './db';
 import { DirectoryRepository } from './directory';
-import { OPEN } from './gate';
+import { OPEN, WriteCoordinator } from './gate';
 import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
 import { seedLegacyPackageParent } from './testing/legacy-package-parent';
 import { UserRepository } from './user';
@@ -274,6 +275,35 @@ describe('the work item type vocabulary', () => {
     expect(after?.typeIds).toEqual([]);
     expect(after?.revision).toBeGreaterThan(before?.revision ?? 0);
     expect(await repo.listWorkItemTypes()).toEqual([]);
+  });
+
+  it('audits a queued type removal with the stamp retained before the writer turn', async () => {
+    const bug = await typed('Bug');
+    expect((await workItems.patch(itemId, { typeIds: [bug.id] }, wrote())).ok).toBe(true);
+
+    const db = openDrizzle(join(dir, 'test.db'));
+    const gate = new WriteCoordinator();
+    const entered = Promise.withResolvers<undefined>();
+    const release = Promise.withResolvers<undefined>();
+    const held = gate.enter(async () => {
+      entered.resolve(undefined);
+      await release.promise;
+    });
+    await entered.promise;
+    const stamp = { at: 300, by: ownerId };
+    try {
+      const removal = new DirectoryRepository(db, gate).removeWorkItemType(bug.id, true, stamp);
+      stamp.at = 900;
+      stamp.by = 'absent-account';
+      release.resolve(undefined);
+      expect(await removal).toMatchObject({ ok: true });
+    } finally {
+      release.resolve(undefined);
+      await held;
+    }
+    expect(db.all(sql`SELECT updated_at FROM work_item WHERE id=${itemId}`)).toEqual([
+      { updated_at: 300 },
+    ]);
   });
 
   it('refuses an unconfirmed removal that would unlabel a row, and writes nothing', async () => {

@@ -9,11 +9,14 @@ import {
 import { retainSubtreeWrite, type SubtreeStore, type SubtreeWriteOutcome } from '@wbs/core';
 import {
   claimIdentityOf,
+  type DirectoryUsageRows,
   hasSameDirectTypes,
   projectCatalogueBindings,
   projectRetypeStepUsage,
+  projectTypeDeletionUsage,
   readCatalogueId,
   readPackageStepValues,
+  retainCatalogueStamp,
   retainWorkPackageCreation,
   type StepUnitWritten,
   type TransactionalStores,
@@ -130,6 +133,7 @@ import { inMemorySpaces } from './space-fixture';
 import { createCurrentBlockageStore, createCurrentParallelStore } from './sparse-step-stores';
 import { type MemoryStepBlockageTable, memoryStepBlockageTable } from './step-blockage-fixture';
 import {
+  captureMemoryOrganizationStepUsage,
   inMemoryStepCatalogue,
   materializeMemoryPackageStepsIn,
   type MemoryStepCatalogueContext,
@@ -137,6 +141,11 @@ import {
   memoryStepCatalogueTables,
 } from './step-catalogue';
 import { captureMemoryCatalogueScope } from './step-catalogue-scope';
+import {
+  captureMemoryCatalogueTargets,
+  mergeMemoryCatalogueTargets,
+  prepareMemoryCatalogueTouches,
+} from './step-catalogue-touch';
 import { inMemorySteps, type MemoryStepTable, memoryStepTable } from './step-fixture';
 import { readMemoryStepOrderProjectionIn } from './step-order-projection';
 import { readMemoryPackageStepsIn } from './step-package-reads';
@@ -824,6 +833,31 @@ export function bindStores(
       const teamIds = state.tables.workItems.teamsOf.get(row.id);
       return teamIds?.includes(teamId) === true ? [{ ...row, teamIds: [...teamIds] }] : [];
     });
+  const typeLabels = (typeId: string) =>
+    [...state.tables.workItems.byId.values()].flatMap((row) => {
+      const typeIds = state.tables.workItems.typesOf.get(row.id);
+      return typeIds?.includes(typeId) === true ? [{ row, typeIds }] : [];
+    });
+  const typeUsage = (labelled: ReturnType<typeof typeLabels>): DirectoryUsageRows => {
+    const packageIds = new Set(labelled.map(({ row }) => row.workPackageId));
+    return {
+      workItems: [...packageIds].flatMap((id) =>
+        readMemoryWorkItemRowsIn(state.tables.workItems, id),
+      ),
+      workPackages: [...packageIds].map((id) => {
+        const found = state.tables.workPackages.workPackages.get(id);
+        if (found === undefined) throw new Error('type label names an absent work package');
+        return { id, name: found.name };
+      }),
+      assignments: [],
+      steps: [],
+      people: [],
+      members: [],
+      claims: [],
+      machineCredentials: 0,
+      capacityOf: new Map(),
+    };
+  };
   const directory: TransactionalStores['directory'] = {
     ...fixtureDirectory,
     /** Mirrors SQLite's pre-activation type root bridge on this actual Source state; idempotent adds do not remap an existing root. */
@@ -844,6 +878,86 @@ export function bindStores(
       if (activation === 'pre_activation' && legacy !== undefined)
         state.tables.directory.organizationOf.set(retained.id, legacy[0]);
       return pending;
+    },
+    async usageOfWorkItemType(typeId) {
+      return await Promise.resolve(typeUsage(typeLabels(typeId)));
+    },
+    /** Checks and prepares the entire type deletion synchronously before changing any map. */
+    async removeWorkItemType(typeId, cascade, stamp) {
+      // Proof: bypassing stamp validation let the borrowed invalid-stamp request answer successfully.
+      const act = retainCatalogueStamp(stamp);
+      const { directory, stepCatalogue, workItems } = state.tables;
+      const labelled = typeLabels(typeId);
+
+      const organizationId = directory.organizationOf.get(typeId);
+      const labelledPackages = [...new Set(labelled.map(({ row }) => row.workPackageId))];
+      // Proof: bypassing ownership returned native in_use in the raw unowned-package test.
+      if (
+        organizationId !== undefined &&
+        labelledPackages.some(
+          (id) =>
+            state.tables.organizationLimits.workPackageOrganization.get(id) !== organizationId,
+        )
+      )
+        throw new Error('catalogue work item type is carried by a foreign work package');
+      if (!cascade && labelled.length > 0)
+        return { ok: false, reason: 'in_use', usage: typeUsage(labelled) };
+      if (!directory.workItemTypes.has(typeId)) return { ok: false, reason: 'not_found' };
+      const bindings = [...stepCatalogue.bindings.values()].filter(
+        (binding) => binding.workItemTypeId === typeId,
+      );
+      const context = catalogueContextOf(state);
+      let targets: readonly string[] = [];
+      let touch: (() => void) | undefined;
+      if (organizationId !== undefined) {
+        const owner = readCatalogueId(organizationId, 'removed type organization');
+        if (bindings.length > 0) {
+          const captured = captureMemoryOrganizationStepUsage(stepCatalogue, context, owner);
+          const owned = captured.bindings.filter((binding) => binding.workItemTypeId === typeId);
+          // Proof: removing this comparison let the raw foreign binding test delete the type.
+          if (owned.length !== bindings.length)
+            throw new Error('catalogue work item type bindings are foreign');
+          const usage = projectTypeDeletionUsage(captured, typeId);
+          // Proof: skipping this refusal deleted the type in the leaf estimate and parent allocator tests.
+          if (usage.count > 0) return { ok: false, reason: 'step_nodes_in_use', ...usage };
+          targets = mergeMemoryCatalogueTargets(
+            owned.map((binding) =>
+              captureMemoryCatalogueTargets(stepCatalogue, context, owner, binding),
+            ),
+          ).workPackageIds;
+        }
+        const { projectIds } = captureMemoryCatalogueTargets(stepCatalogue, context, owner, {
+          scopeKind: 'organization',
+          scopeId: owner,
+        });
+        touch = prepareMemoryCatalogueTouches(
+          context,
+          { workPackageIds: targets, projectIds },
+          act,
+        );
+      } else if (bindings.length > 0) {
+        // Proof: removing this refusal let the raw unowned binding test delete the type.
+        throw new Error('catalogue binding has an unowned work item type');
+      }
+
+      for (const { row, typeIds } of labelled) {
+        workItems.typesOf.set(
+          row.id,
+          typeIds.filter((id) => id !== typeId),
+        );
+        workItems.byId.set(row.id, { ...row, revision: row.revision + 1 });
+      }
+      for (const binding of bindings) stepCatalogue.bindings.delete(binding.bindingId);
+      directory.workItemTypes.delete(typeId);
+      directory.organizationOf.delete(typeId);
+      touch?.();
+      return await Promise.resolve({
+        ok: true,
+        removal: {
+          workItemIds: labelled.map(({ row }) => row.id),
+          workPackageIds: [...new Set([...labelledPackages, ...targets])],
+        },
+      });
     },
     async renameTag(tagId, name, stamp) {
       const written = await fixtureDirectory.renameTag(tagId, name, stamp);

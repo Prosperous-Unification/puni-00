@@ -7,6 +7,7 @@ import type {
   DirectoryWriteResolution,
 } from '../../ports/fanout-capture-store';
 import type { ResourceAccess } from '../../ports/organization-access';
+import type { PlanTransactionalStores } from '../../ports/stores';
 import type { UnitOfWork } from '../../ports/unit-of-work';
 import type { Broadcaster } from '../../ports/work-package-event';
 import { type Authorization, authorize } from '../../service/authorize';
@@ -88,7 +89,11 @@ export function standaloneDirectoryService(options: {
     const recordMutation = async <Value>(
       writeAddress: DirectoryWriteAddress,
       refuse: (reason: Refusal) => Value,
-      mutate: (borrowed: DirectoryStore, decisions: AccessDecisions | undefined) => Promise<Value>,
+      mutate: (
+        borrowed: DirectoryStore,
+        decisions: AccessDecisions | undefined,
+        bindingStores: Pick<PlanTransactionalStores, 'stepCatalogue' | 'settings'>,
+      ) => Promise<Value>,
       accepted: (value: Value) => boolean,
     ): Promise<Value> => {
       const settled = await uow.run<
@@ -126,7 +131,11 @@ export function standaloneDirectoryService(options: {
         const before = await Promise.all(
           resolution.organizationIds.map((organizationId) => capture.capture(organizationId)),
         );
-        const value = await mutate(scope.stores.directory, scope.stores.accessDecisions);
+        const value = await mutate(
+          scope.stores.directory,
+          scope.stores.accessDecisions,
+          scope.stores,
+        );
         if (!accepted(value)) return { commit: false, value: { value, events: [] } };
         const events: CommittedWorkPackageEvent[] = [];
         for (const [index, organizationId] of resolution.organizationIds.entries()) {
@@ -161,11 +170,12 @@ export function standaloneDirectoryService(options: {
         const value = await recordMutation(
           address,
           (reason) => refuseInvocation({ ok: false, reason }),
-          (borrowed, decisions) =>
+          (borrowed, decisions, bindingStores) =>
             act(
               new DirectoryService({
                 directory: borrowed,
                 accessDecisions: decisions,
+                bindingStores,
                 broadcast: collector,
                 clock,
               }),

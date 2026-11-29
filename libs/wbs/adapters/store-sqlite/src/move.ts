@@ -14,7 +14,7 @@ import type { Drizzle } from './db';
 import { bumpedWorkItem } from './revision';
 import { workItem, workItemResourceDemand } from './schema';
 import { readSettingTargetIn } from './settings';
-import { captureFirstChildCatalogueIn } from './step-catalogue';
+import { captureOrganizationStepUsageIn } from './step-catalogue';
 
 /** Synchronous move under the caller's actual gate and method-local rollback owner. */
 export function writeMoveIn(
@@ -38,7 +38,7 @@ export function writeMoveIn(
     return { kind: 'not_found' };
   const target = readSettingTargetIn(db, { level: 'work_package', id: write.workPackageId }, null);
   if (target === null) throw new Error('move package is absent');
-  const captured = captureFirstChildCatalogueIn(db, target.chain.organizationId);
+  const captured = captureOrganizationStepUsageIn(db, target.chain.organizationId);
   const decision = decideMoveWrite(captured, rows, write);
   if (decision.kind !== 'ready') return decision;
   const destination = decision.record.destinationStatements;

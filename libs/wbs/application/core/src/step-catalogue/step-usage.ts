@@ -127,21 +127,45 @@ export function projectRetypeStepUsage(
   workItemId: string,
   typeIds: readonly string[],
 ): StepNodesInUse {
-  const distinct = [...new Set(typeIds)];
-  const first = distinct.at(0);
-  const typeState: StepTypeState =
-    first === undefined
-      ? { kind: 'untyped' }
-      : distinct.length === 1
-        ? { kind: 'typed', typeId: first }
-        : { kind: 'conflict', typeIds: distinct };
+  const typeState = stepTypeState([...new Set(typeIds)]);
   return projectProtectedStepUsage(
     snapshot.packages,
     snapshot.bindings,
     snapshot.bindings,
     snapshot.facts,
     undefined,
-    { retype: { workItemId, typeState } },
+    { typeOf: (row) => (row.id === workItemId ? typeState : row.typeState) },
+  );
+}
+
+function stepTypeState(typeIds: readonly string[]): StepTypeState {
+  const first = typeIds.at(0);
+  return first === undefined
+    ? { kind: 'untyped' }
+    : typeIds.length === 1
+      ? { kind: 'typed', typeId: first }
+      : { kind: 'conflict', typeIds };
+}
+
+/** Compares simultaneous loss of the type's labels and bindings against the complete writer capture. */
+export function projectTypeDeletionUsage(
+  snapshot: StepUsageSnapshot,
+  typeId: string,
+): StepNodesInUse {
+  return projectProtectedStepUsage(
+    snapshot.packages,
+    snapshot.bindings,
+    snapshot.bindings.filter((binding) => binding.workItemTypeId !== typeId),
+    snapshot.facts,
+    undefined,
+    {
+      typeOf: ({ typeState }) => {
+        if (typeState.kind === 'typed' && typeState.typeId === typeId) return { kind: 'untyped' };
+        if (typeState.kind === 'conflict')
+          return stepTypeState(typeState.typeIds.filter((id) => id !== typeId));
+        return typeState;
+      },
+    },
   );
 }
 
@@ -194,7 +218,7 @@ function projectProtectedStepUsage(
   selection: { readonly stepId: string; readonly workPackageIds: ReadonlySet<string> } | undefined,
   candidate?: {
     readonly parents?: ReadonlyMap<string, ReadonlySet<string>>;
-    readonly retype?: { readonly workItemId: string; readonly typeState: StepTypeState };
+    readonly typeOf?: (row: StepUsageWorkItem) => StepTypeState;
   },
 ): StepNodesInUse {
   const captures = new Map<
@@ -232,10 +256,7 @@ function projectProtectedStepUsage(
         ({ stepId }) => stepId,
       );
       // Proof: comparing against the stored type let both actual adapter patches erase two protected leaf steps.
-      const nextType =
-        candidate?.retype?.workItemId === workItem.id
-          ? candidate.retype.typeState
-          : workItem.typeState;
+      const nextType = candidate?.typeOf?.(workItem) ?? workItem.typeState;
       const after = new Set(
         resolveSteps(workPackage.chain, nextType, afterBindings).map(({ stepId }) => stepId),
       );
