@@ -41,7 +41,9 @@ function readState(db: Drizzle) {
       .all<{ name: string }>("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")
       .map(({ name }) => ({
         name,
-        rows: db.all('SELECT * FROM "' + name.replaceAll('"', '""') + '" ORDER BY rowid'),
+        rows: db.all<Record<string, unknown>>(
+          'SELECT * FROM "' + name.replaceAll('"', '""') + '" ORDER BY rowid',
+        ),
       })),
   };
 }
@@ -239,3 +241,90 @@ for (const kind of cases)
         }
       },
     );
+
+for (const boundary of ['runner', 'borrowed'] as const)
+  test(`genuine handup-new-progress rolls back the deleted blockage after the late ${boundary} refusal`, async () => {
+    const fixture = await openFixture('handup-new-progress');
+    try {
+      const { source } = fixture;
+      const { db } = source;
+      const entries = db.all<{ id: string; moving: number; destination: number; parent: number }>(
+        `SELECT id, json_extract(preconditions, '$.expected.moving') AS moving,
+          json_extract(preconditions, '$.expected.destination') AS destination,
+          json_extract(preconditions, '$.expected.parent') AS parent
+         FROM command_journal`,
+      );
+      expect(entries).toHaveLength(1);
+      const entry = entries.at(0);
+      if (entry === undefined) throw new Error('Genuine hand-up command is missing');
+      expect(entry).toMatchObject({ moving: 2, destination: 4, parent: 1 });
+      expect(db.all('SELECT id, revision FROM work_item ORDER BY id')).toEqual([
+        { id: 'destination', revision: 4 },
+        { id: 'moving', revision: 2 },
+        { id: 'parent', revision: 2 },
+      ]);
+      expect(db.all('SELECT work_item_id, step_id, state, stated_at FROM step_progress')).toEqual([
+        { work_item_id: 'parent', step_id: 'legacy-dev', state: 'done', stated_at: 456 },
+      ]);
+      const readParentBlockage = () =>
+        db.all("SELECT * FROM step_blockage WHERE work_item_id='parent' AND step_id='legacy-dev'");
+      const blockage = readParentBlockage();
+      expect(blockage).toEqual([expect.objectContaining({ blocked_at: -10 })]);
+      const admitted = readState(db);
+      // Match only the captured revision so the peer's original progress reaches the move comparator.
+      expect(
+        db.run(
+          "UPDATE work_item SET revision=1 WHERE id='parent' AND work_package_id='legacy-package' AND revision=2",
+        ).changes,
+      ).toBe(1);
+      const before = readState(db);
+      expect(before).toEqual({
+        schema: admitted.schema,
+        tables: admitted.tables.map((table) =>
+          table.name === 'work_item'
+            ? {
+                ...table,
+                rows: table.rows.map((row) =>
+                  row['id'] === 'parent' ? { ...row, revision: entry.parent } : row,
+                ),
+              }
+            : table,
+        ),
+      });
+
+      fixture.queries.length = 0;
+      const outcome =
+        boundary === 'runner'
+          ? await fixture.runner.undo(packageId, author)
+          : await source.uow.run(async ({ stores }) => {
+              const refused = await fixture.compose(stores).workItems.undo(packageId, author);
+              // Proof: omitting the SQLite DELETE left the original blockage visible in the loan.
+              expect(readParentBlockage()).toEqual([]);
+              return { commit: false, value: refused };
+            });
+      // Proof: bypassing the move comparator returned step_nodes_in_use on both paths.
+      expect(outcome).toEqual({
+        ok: false,
+        reason: 'stale_undo',
+        detail: 'the destination leaf progress changed since this move.',
+        entryId: entry.id,
+      });
+      // Proof: omitting the SQLite DELETE left zero runner deletion statements.
+      expect(
+        fixture.queries.filter((query) => /^delete from "step_blockage"/i.test(query)),
+      ).toHaveLength(1);
+      // Proof: forcing the outer SQLite COMMIT lost the exact blockage on both paths.
+      expect(readParentBlockage()).toEqual(blockage);
+      expect(readState(db)).toEqual({
+        schema: before.schema,
+        tables: before.tables.map((table) =>
+          boundary === 'runner' && table.name === 'command_journal'
+            ? { ...table, rows: table.rows.filter((row) => row['id'] !== entry.id) }
+            : table,
+        ),
+      });
+      expect(fixture.broadcast.published).toEqual([]);
+    } finally {
+      await fixture.close();
+    }
+  });
