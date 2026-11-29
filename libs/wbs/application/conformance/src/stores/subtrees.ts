@@ -14,6 +14,7 @@ import { expect } from 'bun:test';
 import type { CaseRegistration } from '../case-manifest';
 import type { SeededPlan, SourceReaders } from '../source-declaration';
 import { type OpenCase, storeCase } from './store-case';
+import { registerMovePlacement } from './work-items';
 
 export const SUBTREE_COPY_IDS = {
   root: 'subtree-copy-root',
@@ -532,6 +533,7 @@ export function assertSeedState(
 /** Shared whole-copy and terminal-rejection cases for {@link SubtreeStore}. */
 export function subtreeRegistrations(open: OpenCase<'subtrees'>): readonly CaseRegistration[] {
   return [
+    registerMovePlacement(open),
     storeCase(
       'subtrees',
       'subtrees.insertSubtree:complete-copy',

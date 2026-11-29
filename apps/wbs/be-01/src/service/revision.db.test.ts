@@ -67,6 +67,7 @@ let workPackages: WorkPackageService;
 let stepCatalogue: StepCatalogueRepository;
 let workPackageStore: WorkPackageRepository;
 let workItemStore: WorkItemRepository;
+let subtreeStore: SubtreeRepository;
 let estimateStore: EstimateRepository;
 let actualStore: ActualRepository;
 let measureStore: StepMeasureRepository;
@@ -101,6 +102,7 @@ beforeEach(async () => {
 
   workPackageStore = new WorkPackageRepository(db, OPEN);
   workItemStore = new WorkItemRepository(db, OPEN);
+  subtreeStore = new SubtreeRepository(db, OPEN);
   estimateStore = new EstimateRepository(db, OPEN);
   actualStore = new ActualRepository(db, OPEN);
   measureStore = new StepMeasureRepository(db, OPEN);
@@ -161,7 +163,7 @@ beforeEach(async () => {
     priorityBands: inMemoryPriorityBands(),
     dependencies,
     typedDependencies: new TypedDependencyRepository(db, OPEN),
-    subtrees: new SubtreeRepository(db, OPEN),
+    subtrees: subtreeStore,
     journal: inMemoryCommandJournal(),
     broadcast: recordingBroadcaster(),
   });
@@ -295,16 +297,21 @@ describe('what a work item write moves', () => {
     const cable = await root('Cable', strip);
     const survey = await root('Survey', cable);
 
-    await workItemStore.move(
-      survey,
-      null,
-      15,
-      [
-        { id: strip, position: 10 },
-        { id: cable, position: 30 },
-      ],
-      wrote(),
-    );
+    expect(
+      await subtreeStore.writeMove(
+        {
+          workPackageId,
+          workItemId: survey,
+          parentId: null,
+          position: 15,
+          respaced: [
+            { id: strip, position: 10 },
+            { id: cable, position: 30 },
+          ],
+        },
+        wrote(),
+      ),
+    ).toMatchObject({ kind: 'written' });
 
     expect(await revisionOf(survey)).toBe(1);
     expect(await revisionOf(strip)).toBe(0);

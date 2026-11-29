@@ -1681,6 +1681,7 @@ export function bindStores(
           directory,
           demands,
         },
+        state.tables.workItems.byId,
         (satelliteKeys) => {
           // Proof: omitting this forwarding failed `runs every subtree case` at
           // the expected late rollback outcome (2026-10-16).

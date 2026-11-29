@@ -126,6 +126,74 @@ async function seededRows(
   return rows.sort((left, right) => left.id.localeCompare(right.id));
 }
 
+/** Seeds the labelled moving row and its sibling for the owned SubtreeStore conformance case. */
+export async function seedMoveRows(port: WorkItemStore, seed: SeededPlan): Promise<void> {
+  const [workPackageA] = seed.workPackageIds;
+  const [parentId, movingId] = seed.workItemIds[0];
+  const parent = await port.findById(parentId);
+  if (parent === null) throw new Error('move parent is absent from conformance seed');
+  await port.insert(
+    {
+      ...parent,
+      id: 'work-a-child',
+      workPackageId: workPackageA,
+      parentId,
+      position: 11,
+      name: 'Existing child',
+      revision: 0,
+    },
+    [],
+    seed.stamps[0],
+  );
+  await addJunctionWitness(port, movingId, seed);
+  await addJunctionWitness(port, 'work-a-child', seed);
+}
+
+/** Checks owned placement and respacing while retaining junctions and unrelated rows. */
+export function registerMovePlacement(open: OpenCase<'subtrees'>): CaseRegistration {
+  return storeCase(
+    'subtrees',
+    'subtrees.writeMove:parent-position',
+    open,
+    async ({ port, readers, seed }) => {
+      const [workPackageA, workPackageB] = seed.workPackageIds;
+      const [parentId, movingId] = seed.workItemIds[0];
+      const beforeB = structuredClone(await seededRows(readers, workPackageB));
+      expect(beforeB.map(({ id }) => id)).toEqual([...seed.workItemIds[1]]);
+      const beforeA = structuredClone(await seededRows(readers, workPackageA));
+      expectJunctionWitness(beforeA, movingId, seed);
+      expectJunctionWitness(beforeA, 'work-a-child', seed);
+      expect(
+        await port.writeMove(
+          {
+            workPackageId: workPackageA,
+            workItemId: movingId,
+            parentId,
+            position: 20,
+            respaced: [{ id: 'work-a-child', position: 30 }],
+          },
+          seed.stamps[1],
+        ),
+      ).toMatchObject({ kind: 'written' });
+
+      const afterA = await seededRows(readers, workPackageA);
+      const movedRows = changed(beforeA, {
+        [movingId]: { parentId, position: 20 },
+        'work-a-child': { position: 30 },
+      });
+      // Proof: independently skipping the Memory or SQLite sibling write kept
+      // the respaced child at position 11 and failed this full row comparison.
+      expect(afterA).toEqual(bumped(movedRows, { [movingId]: 1 }));
+      expect(placed(afterA)).toEqual([
+        { id: 'work-a-child', workPackageId: workPackageA, parentId, position: 30 },
+        { id: parentId, workPackageId: workPackageA, parentId: null, position: 10 },
+        { id: movingId, workPackageId: workPackageA, parentId, position: 20 },
+      ]);
+      expect(await seededRows(readers, workPackageB)).toEqual(beforeB);
+    },
+  );
+}
+
 /** The shared work-row cases for transactional placement, refusal, promotion, and freezing. */
 export function workItemRegistrations(open: OpenCase<'workItems'>): readonly CaseRegistration[] {
   return [
@@ -283,62 +351,6 @@ export function workItemRegistrations(open: OpenCase<'workItems'>): readonly Cas
         // Proof: both late partial-write faults performed the scalar rename before
         // the real unknown-team refusal; this failed on name `Escaped rename`.
         expect(afterA).toEqual(beforeA);
-        expect(await seededRows(readers, workPackageB)).toEqual(beforeB);
-      },
-    ),
-    storeCase(
-      'workItems',
-      'workItems.move:parent-position',
-      open,
-      async ({ port, readers, seed }) => {
-        const [workPackageA, workPackageB] = seed.workPackageIds;
-        const [parentId, movingId] = seed.workItemIds[0];
-        const beforeB = structuredClone(await seededRows(readers, workPackageB));
-        const seededA = await seededRows(readers, workPackageA);
-        expect(seededA.map(({ id }) => id)).toEqual([parentId, movingId]);
-        expect(beforeB.map(({ id }) => id)).toEqual([...seed.workItemIds[1]]);
-
-        await port.insert(
-          rowFrom(seededA[0], {
-            id: 'work-a-child',
-            parentId,
-            position: 11,
-            name: 'Existing child',
-            revision: 0,
-          }),
-          [],
-          seed.stamps[0],
-        );
-        await addJunctionWitness(port, movingId, seed);
-        await addJunctionWitness(port, 'work-a-child', seed);
-        const beforeA = structuredClone(await seededRows(readers, workPackageA));
-        expectJunctionWitness(beforeA, movingId, seed);
-        expectJunctionWitness(beforeA, 'work-a-child', seed);
-        await port.move(
-          movingId,
-          parentId,
-          20,
-          [{ id: 'work-a-child', position: 30 }],
-          seed.stamps[1],
-        );
-
-        const afterA = await seededRows(readers, workPackageA);
-        const unchangedRevision = changed(beforeA, {
-          [movingId]: { parentId, position: 20 },
-          'work-a-child': { position: 30 },
-        });
-        const bumpedRevision = bumped(unchangedRevision, { [movingId]: 1 });
-
-        // The shared postcondition permits exactly the two revision policies
-        // exposed by its public sources: no structural bookkeeping bump, or one
-        // bump on the directly reparented row. No mixed or larger bump passes;
-        // every other field and all populated junctions remain exact.
-        expect([unchangedRevision, bumpedRevision]).toContainEqual(afterA);
-        expect(placed(afterA)).toEqual([
-          { id: 'work-a-child', workPackageId: workPackageA, parentId, position: 30 },
-          { id: parentId, workPackageId: workPackageA, parentId: null, position: 10 },
-          { id: movingId, workPackageId: workPackageA, parentId, position: 20 },
-        ]);
         expect(await seededRows(readers, workPackageB)).toEqual(beforeB);
       },
     ),

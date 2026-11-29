@@ -164,6 +164,10 @@ export const WORK_ITEM_COLUMNS = {
  * that does not move one: its `position` changed, and position is storage
  * detail — see the column's JSDoc in `schema.ts` for why the derived number is
  * deliberately outside what a revision covers.
+ *
+ * Existing-work moves are owned by {@link SubtreeRepository.writeMove}.
+ * Proof: restoring the raw method failed the SQLite work-item port absence
+ * case for the public Source and both ordinary and repair loans.
  */
 export class WorkItemRepository implements WorkItemStore {
   constructor(
@@ -927,30 +931,6 @@ export class WorkItemRepository implements WorkItemStore {
     });
   }
 
-  async move(
-    id: string,
-    parentId: string | null,
-    position: number,
-    respaced: readonly Repositioned[],
-    stamp: WriteStamp,
-  ): Promise<void> {
-    await this.gate.enter(async () => {
-      await Promise.resolve();
-      this.db.transaction((tx) => {
-        for (const moved of respaced) {
-          tx.update(workItem)
-            .set({ position: moved.position, ...auditOnUpdate(stamp) })
-            .where(eq(workItem.id, moved.id))
-            .run();
-        }
-        tx.update(workItem)
-          .set({ parentId, position, revision: bumpedWorkItem, ...auditOnUpdate(stamp) })
-          .where(eq(workItem.id, id))
-          .run();
-      });
-    });
-  }
-
   async setPositions(
     placements: readonly Repositioned[],
     moved: readonly string[],
@@ -965,8 +945,7 @@ export class WorkItemRepository implements WorkItemStore {
           tx.update(workItem)
             .set({
               position: placed.position,
-              // Only the rows whose place in their group changed. The rest are
-              // respaced storage detail, exactly as in `move`.
+              // Only the rows whose place in their group changed gain a revision.
               ...(bumping.has(placed.id) ? { revision: bumpedWorkItem } : {}),
               ...auditOnUpdate(stamp),
             })

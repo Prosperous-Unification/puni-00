@@ -57,6 +57,14 @@ export async function assertCurrentStatus(
           seed.stamp,
         ),
       ).toBe('written');
+  const move = async (workItemId: string, parentId: string | null, position: number) => {
+    expect(
+      await source.stores.subtrees.writeMove(
+        { workPackageId: seed.workPackageId, workItemId, parentId, position, respaced: [] },
+        seed.stamp,
+      ),
+    ).toMatchObject({ kind: 'written' });
+  };
   let sequence = 0;
   const options = {
     admission: LEGACY_EDIT_ADMISSION,
@@ -158,8 +166,7 @@ export async function assertCurrentStatus(
         )
       ).ok,
     ).toBe(true);
-    if (purpose === 'parent-conflict')
-      await source.stores.workItems.move('claim-empty', 'claim-parent', 5, [], seed.stamp);
+    if (purpose === 'parent-conflict') await move('claim-empty', 'claim-parent', 5);
     const id = purpose === 'conflict' ? 'claim-empty' : 'claim-parent';
     const before = await source.stores.workItems.listByWorkPackage(seed.workPackageId);
     for (const status of ['done', 'in_progress'] as const) {
@@ -173,9 +180,9 @@ export async function assertCurrentStatus(
   }
   if (purpose === 'empty' || purpose === 'empty-parent') {
     if (purpose === 'empty-parent') {
-      await source.stores.workItems.move('claim-empty', 'claim-parent', 5, [], seed.stamp);
-      await source.stores.workItems.move('claim-first', null, 30, [], seed.stamp);
-      await source.stores.workItems.move('claim-second', null, 40, [], seed.stamp);
+      await move('claim-empty', 'claim-parent', 5);
+      await move('claim-first', null, 30);
+      await move('claim-second', null, 40);
     }
     const id = purpose === 'empty' ? 'claim-empty' : 'claim-parent';
     const before = await source.stores.workItems.listByWorkPackage(seed.workPackageId);
@@ -191,7 +198,7 @@ export async function assertCurrentStatus(
     return;
   }
   if (purpose === 'parent-start' || purpose === 'parent-done' || purpose === 'replay')
-    await source.stores.workItems.move('claim-empty', 'claim-parent', 5, [], seed.stamp);
+    await move('claim-empty', 'claim-parent', 5);
   if (purpose === 'parent-start') {
     expect(
       (await source.stores.workItems.patch('claim-first', { hold: 'on_hold' }, seed.stamp)).ok,

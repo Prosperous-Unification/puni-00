@@ -12,6 +12,10 @@ interface RetainedWorkItemReads {
  * Successful row mutations refresh every directly or structurally affected
  * identity before resolving. Refused patches leave the retained rows exactly
  * as they were before the store call.
+ *
+ * Existing-work moves use the working plan's subtree facade.
+ * Proof: restoring the raw row wrapper failed the retained-plan work-item
+ * port absence case on both actual Sources.
  */
 export function createWorkingPlanRows(
   source: () => WorkItemStore,
@@ -55,16 +59,6 @@ export function createWorkingPlanRows(
       const written = await source().patch(id, patch, stamp);
       if (written.ok) await refreshRows([id]);
       return written;
-    }),
-    move: guarded(async (id, parentId, position, respaced, stamp) => {
-      const moving = (await reads.byIds([id])).at(0);
-      await source().move(id, parentId, position, respaced, stamp);
-      await refreshRows([
-        id,
-        ...(moving?.parentId === null || moving?.parentId === undefined ? [] : [moving.parentId]),
-        ...(parentId === null ? [] : [parentId]),
-        ...respaced.map(({ id: respacedId }) => respacedId),
-      ]);
     }),
     setPositions: guarded(async (placements, moved, stamp) => {
       await source().setPositions(placements, moved, stamp);
