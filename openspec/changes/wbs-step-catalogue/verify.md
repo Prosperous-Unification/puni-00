@@ -3050,3 +3050,63 @@ Changed-file ESLint, Prettier and `git diff --check` passed. The selected
 OpenSpec change validated successfully with requirement-length warnings.
 
 Task 1.6 remains open for the other SC17 applicability paths and proofs.
+
+## Protected Step Work Package project move
+
+Base `d3f16d7581dedc155b9252b7704bd9d6da0585c6`. Mounted RED returned
+200 with new placement and revisions after an actual estimate on a
+source-project Step. Both native REDs returned `moved` for protected Steps
+reached only through the source Project or Space. A clean native RED failed
+because no explicit values were created for a newly reached Step.
+
+The authenticated Project Administration and direct SQLite Project Store
+borrow the same immediate writer for the move. Admission retains the
+existing unreadable, foreign, no-op and dependency precedence. The new
+writer captures one actual Work Package with its current chain, direct
+Types and persisted facts. It projects the destination Project and Space
+under the same writer and reuses the common ordered and capped refusal.
+Protected refusals leave the complete SQLite snapshot and mounted pushes
+intact. An otherwise admissible external dependency is protected at the
+moving predecessor or successor when it names a Step that would vanish.
+A retained parent allocator reservation has an independent native control.
+A Step retained for one typed leaf can still vanish for another.
+
+A clean move keeps authored explicit package values, includes new values
+from the destination's complete any-type Step union, and retains values for
+Steps no longer reached. The native insertion receipt proves the new
+values were inserted, and a trigger suppressing insertion rolls back
+placement, revisions and audit. The Memory Project Store is a fixture
+without the live catalogue or protected-fact collections. It has no
+mounted or current Memory Source Work Package move writer.
+
+| Injection                                                                | Observed production-path failure                                                                        |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Omit the protected-pair count decision                                   | The estimated source Project case returns `moved` instead of `step_nodes_in_use`.                       |
+| Reuse the old Project or old Space in the candidate chain, independently | The clean destination-equivalence case refuses an estimate that still resolves.                         |
+| Reuse source bindings for the destination                                | The same clean case refuses with obsolete applicability.                                                |
+| Use the package Step union for leaf resolution                           | The mixed-Type case moves instead of listing the losing typed leaf.                                     |
+| Drop the missing scope guard                                             | Breaking the source or destination lookup produces an incidental error instead of the scope diagnostic. |
+| Drop the missing package capture guard                                   | The empty capture produces an incidental error instead of the facts owner diagnostic.                   |
+| Omit materialization or skip typed bindings, independently               | The clean move has no explicit default values for the newly reached typed Step.                         |
+| Ignore the native insertion count                                        | The trigger-suppressed write reports a successful move.                                                 |
+| Break the protected refusal schema                                       | The mounted route cannot return the typed protected 409.                                                |
+
+The five-file move cohort passed 128 tests with 1,113 assertions, covering the
+mounted route, core routes, contracts and both SQLite entry points. The
+independent rerun adding the common projector passed 178 tests with 1,170
+assertions. Nx typecheck passed for `wbs-store-sqlite`, `wbs-core`,
+`wbs-contracts` and `wbs-be-01` and their two module typecheck dependencies.
+The shared projector, SQLite protected-fact capture and existing Memory
+project fixture cohort passed 180 tests with 1,781 assertions. The scoped
+SQLite catalogue package-read, birth and materialization cohort passed 16
+tests with 757 assertions. Generating the MCP document with
+`bun apps/wbs/be-01/src/openapi/emit-openapi-cli.ts apps/wbs/mcp-01/src/openapi.json`
+then running the generated document, OpenAPI tools and MCP server suites
+passed 99 tests with 741 assertions. The existing MCP operation and tool
+count are unchanged. Changed-file ESLint, Prettier, `git diff --check` and
+`openspec validate wbs-step-catalogue --json` passed with requirement-length
+warnings. Optional strict validation reported the same 22 requirement-length
+warnings on the base and candidate.
+
+Task 1.6 remains open for Work Package move preview, the remaining SC17
+paths and broader fact-family, concurrency and response-capacity evidence.

@@ -5,6 +5,7 @@ import { defineEndpointShape } from './endpoint-shape';
 import { organizationContextRefusal, organizationRefusal } from './organization-refusal';
 import { requestSchema, responseSchema } from './schema-shape';
 import { stepShape } from './step-shapes';
+import { protectedUsage } from './step-usage-shapes';
 import { workPackage } from './work-package-response';
 
 const metadata = {
@@ -136,6 +137,11 @@ export const moveWorkPackage = defineEndpointShape({
           dependencyIds: type('string > 0').array(),
         }),
       ),
+    },
+    {
+      status: 409,
+      // Proof: breaking this discriminant made the mounted protected pair reply return 500 instead of 409.
+      schema: responseSchema(type({ error: "'step_nodes_in_use'", ...protectedUsage })),
     },
   ],
   document: { summary: 'Move a work package between projects of its current organization.' },

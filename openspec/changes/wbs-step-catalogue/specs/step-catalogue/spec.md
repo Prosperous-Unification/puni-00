@@ -191,6 +191,15 @@ An issued-attempt counter retained on a parent is an allocator reservation, not 
 - **AND** applying after a clean preview checks the current facts again
 - **AND** a missing or nonliteral `dryRun: true` or a missing or nonboolean `cascade` returns `400 invalid_body`
 
+#### Scenario: A Work Package changes projects without losing protected Step facts
+
+- **GIVEN** a Work Package and the destination Project belong to the same organization and the caller can move the package
+- **WHEN** the caller moves the package to the destination Project
+- **THEN** the writer compares the actual package's resolved Steps against the destination Project and its current Space
+- **AND** a protected fact on a vanishing node or allocator reservation returns `409 step_nodes_in_use` with the original count and pairs and changes no placement, revision, audit, fact, history, event or announcement
+- **AND** an incident dependency that would cross projects keeps its existing `409 dependency_crosses_project` response
+- **AND** a clean move retains all explicit Work Package Step values and materializes the defaults for newly reached Steps in the same transaction
+
 #### Scenario: Preview a move that would make a destination leaf a parent
 
 - **GIVEN** a work-package contributor can move an existing work item under a destination leaf

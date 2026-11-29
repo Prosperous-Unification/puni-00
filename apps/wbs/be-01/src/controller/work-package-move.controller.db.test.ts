@@ -2,9 +2,11 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { applyWorkPackageCommands, validateSchema } from '@wbs/contracts';
 import { expect, it } from 'bun:test';
 
 import { OrganizationHarness } from '../testing/organization-harness';
+import { PACKAGE_STEP_SEED, withinPackageSteps } from '../testing/package-step-values-fixture';
 
 /** Extracts only the real created identity from the actual HTTP fixture response. */
 function projectIdOf(body: unknown): string {
@@ -53,6 +55,78 @@ function snapshotTables(scope: OrganizationHarness) {
         .sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right))),
     }));
 }
+
+it('returns exact protected pairs when a work package move would lose an estimated Step', async () => {
+  await withinPackageSteps(async ({ harness, pushes }) => {
+    const { workPackageId, stepId } = PACKAGE_STEP_SEED;
+    const source = 'current-http-project-a',
+      target = 'current-http-project-b',
+      path = '/api/work-packages/' + workPackageId;
+    harness.grant('org-a', 'manager', 'org-admin');
+    expect(
+      await harness.call(
+        'manager',
+        'DELETE',
+        '/api/organization/step-bindings/' + stepId + ':binding',
+        {
+          dryRun: false,
+        },
+      ),
+    ).toEqual({ status: 204, body: null });
+    expect(
+      await harness.call('manager', 'POST', '/api/organization/step-bindings', {
+        stepId,
+        scopeKind: 'project',
+        scopeId: source,
+        workItemTypeId: null,
+        position: 10,
+      }),
+    ).toMatchObject({ status: 201 });
+    const created = await harness.call('manager', 'POST', path + '/commands', {
+      commands: [
+        { kind: 'createWorkItem', ref: 'leaf', name: 'Investigate', parentId: null, afterId: null },
+      ],
+    });
+    expect(created.status).toBe(200);
+    const decoded = await validateSchema(
+      applyWorkPackageCommands.responses[0].schema,
+      created.body,
+    );
+    if (decoded.issues !== undefined) throw new Error('Invalid work package move fixture reply');
+    const leafId = decoded.value.results[0]?.id;
+    if (leafId === undefined) throw new Error('Work package move fixture has no created leaf');
+    expect(
+      await harness.call('manager', 'POST', path + '/commands', {
+        commands: [
+          {
+            kind: 'setEstimate',
+            workItemId: leafId,
+            stepId,
+            days: { optimistic: 1, realistic: 2, pessimistic: 3 },
+          },
+        ],
+      }),
+    ).toMatchObject({ status: 200 });
+    const before = snapshotTables(harness);
+    const beforePushes = [...pushes];
+    expect(
+      await harness.call('contributor', 'POST', path + '/move', { projectId: target }),
+    ).toEqual({
+      status: 403,
+      body: { error: 'forbidden', permission: 'organization.create_project' },
+    });
+    expect(await harness.call('manager', 'POST', path + '/move', { projectId: target })).toEqual({
+      status: 409,
+      body: {
+        error: 'step_nodes_in_use',
+        count: 1,
+        pairs: [{ id: leafId, name: 'Investigate', workPackageId, stepId, facts: ['estimate'] }],
+      },
+    });
+    expect(snapshotTables(harness)).toEqual(before);
+    expect(pushes).toEqual(beforePushes);
+  });
+});
 
 function describeFailure(failure: unknown): unknown {
   return failure instanceof Error

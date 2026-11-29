@@ -30,7 +30,7 @@ interface PackageStepDefaultRecord {
  * Required119 metadata is captured on this supplied writer. No leaf/type assignment, connection, transaction or legacy path
  * is acquired here. A scope with no reaching binding legitimately inserts no rows.
  * @throws for corrupt reached metadata or defaults; the existing owner rolls back
- * the complete package birth together with mapping, grants, settings and allocator.
+ * the complete operation, including the package birth or move.
  */
 export function materializePackageStepsIn(db: Drizzle, chain: WorkPackageChain): void {
   const retirements = captureStepRetirementsIn(db, chain.organizationId);
@@ -120,5 +120,10 @@ export function materializePackageStepsIn(db: Drizzle, chain: WorkPackageChain):
     });
   }
   // A fixed-size insert per definition avoids a bind count proportional to the union.
-  for (const values of missing.values()) db.insert(workPackageStep).values(values).run();
+  for (const values of missing.values()) {
+    const written = db.insert(workPackageStep).values(values).run();
+    // Proof: omitting the native receipt let the trigger-suppressed insert report a successful package move.
+    if (written.changes !== 1)
+      throw new Error('package step materialization did not insert its explicit values');
+  }
 }

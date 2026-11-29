@@ -56,6 +56,16 @@ export function workPackageMoveRoutes(
             status: 409,
             body: { error: moved.kind, dependencyIds: [...moved.dependencyIds] },
           };
+        if (moved.kind === 'step_nodes_in_use')
+          return {
+            ok: false,
+            status: 409,
+            body: {
+              error: moved.kind,
+              count: moved.count,
+              pairs: moved.pairs.map((pair) => ({ ...pair, facts: [...pair.facts] })),
+            },
+          };
         return {
           ok: true,
           status: 200,
