@@ -275,6 +275,7 @@ describe('the app and the run resolve the same modules', () => {
       '@wbs/domain/access-role': resolve(APP_ROOT, domain, 'access-role.ts'),
       '@wbs/domain/typed-dependency': resolve(APP_ROOT, domain, 'typed-dependency.ts'),
       '@wbs/domain/work-package-address': resolve(APP_ROOT, domain, 'work-package-address.ts'),
+      '@wbs/domain/resolve-steps': resolve(APP_ROOT, domain, 'step-catalogue/resolve-steps.ts'),
       '@wbs/domain/step-node': resolve(APP_ROOT, domain, 'step-node.ts'),
       '@wbs/domain/step-reference': resolve(APP_ROOT, domain, 'step-reference.ts'),
       '@wbs/domain/step-fact': resolve(APP_ROOT, domain, 'step-fact.ts'),

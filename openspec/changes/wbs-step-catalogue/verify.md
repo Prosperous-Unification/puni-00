@@ -2677,3 +2677,55 @@ The preview operation is pinned in the protected dependency-client inventory.
 The uncached WBS contracts target passed all 859 tests. Explicitly exempting
 the preview operation made the inventory test fail. Restoring the classifier
 passed both tests in that file.
+
+## Scoped Step settings browser acceptance
+
+The real organization, space, and project pages author bindings at their
+observed owners. Chromium creates a typed organization definition, binds it in a
+named space, finds an empty project through the work-package picker, creates an
+every-type project definition, and adds a typed project binding. The project
+shows the untyped and typed resolutions. The typed row lists all three sources.
+A reorder from a one-row type filter persists the complete local census. A clean
+removal preview makes no write, and confirmation removes only the local binding
+while both inherited sources still resolve the Step.
+
+The protected project preview keeps the original estimate and offers no apply.
+Following the affected work-item link opens the actual package and focuses its
+name. In the mounted capped-refusal case, removing the work-item query field
+gave two different rows in one package identical hrefs. The test failed before
+the link repair and passed after it.
+
+The existing mounted catalogue/preview backend cohort passed 42 tests across
+two files. This cohort exercises actual scope permission, stale census,
+201 protected pairs with a 200-pair response cap, empty-project publication,
+and inherited coverage. The organization metadata tests also cover applying
+edited defaults to future packages while preserving current package values.
+The [per-leaf editor](#per-leaf-estimates-editor-2026-11-25) and
+[type-change preview](#type-change-preview) records cover the work-item editor.
+
+The browser editor, reorder no-op comparison, and project import compaction
+now use position followed by binary UTF-8 binding ID. Memory's direct
+catalogue read agrees with SQLite's binary ID order. Isolated fault runs
+restored UTF-16 comparison in the editor, shared backend sort and Memory read.
+The mounted editor reversed
+the two tied rows, both writers changed ranks and revisions for an unchanged
+order, both import adapters compacted the original tied rows in reverse, and
+the isolated Memory read returned reversed identities after a successful
+reorder. All six selected owner cases passed again after restoration.
+Astra also compared eight IDs and mixed ranks directly against SQLite BINARY.
+
+The clean full Chromium cohort passed eight cases across
+`scoped-step-settings.spec.ts` and `steps.spec.ts`. Its test-scoped fixture
+retires the exact definitions and bindings it claims, including after a failed
+assertion. Before teardown, the new organization binding left a third column
+in a later test's default package. The clean cohort passed that unchanged
+two-column assertion and the separate allowance editing cases.
+
+Other final checks passed: 72 scoped View tests, 18 Vite configuration tests,
+2,142 core tests, 1,916 domain tests, 56 real adapter cases, 55 generated OpenAPI/MCP cases after
+the Nx document preparation target, and the genuinely migrated SQLite
+retirement case with all 156 assertions. Scoped TypeScript, ESLint, formatting,
+and OpenSpec validation also passed. The shared TypeScript alias is required
+for Nx to resolve the frontend import to the domain project. GitHub applies the
+repository's CI scope for that shared configuration. Task 4.1.4c's remaining
+retained-history verification stays open.

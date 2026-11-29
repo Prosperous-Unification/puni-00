@@ -741,6 +741,8 @@ The catalogue binding DELETE operation SHALL require an explicit boolean dryRun.
 
 The binding reorder POST SHALL admit the actual same-organization scope under SC20 inside the current write loan. Its ids SHALL name exactly that scope's complete binding set across all types. Missing, extra, duplicate or inherited/foreign-scope identities SHALL refuse409 stale_order with exact state and announcements unchanged. Foreign/absent scopes SHALL answer404. Malformed scope/ids requests SHALL answer422. An empty or unchanged total order SHALL retain ranks and revisions. A changed order SHALL assign positions10,20,… and advance each reached package/project once, including empty projects. Definitions, facts, explicit values and other scopes SHALL remain unchanged; package refreshes SHALL publish only after commit.
 
+The existing total order SHALL compare position first and break ties by binary UTF-8 binding ID, consistently in the editor and writer.
+
 #### Scenario: Scoped managers preserve inherited bindings and exact values
 
 - **WHEN** an authorized organization, space or project manager reorders their complete own bindings, including typed and every-type bindings
@@ -923,6 +925,13 @@ Named spaces SHALL offer scoped step creation and binding management from their 
 - **THEN** settings reads current project resolution with the exact type query or no type query respectively
 - **AND** each resolved step shows every returned organization, space and project binding in order
 - **AND** inherited bindings are read-only in the lower scope; scope changes, lost credentials and later reads cannot publish an earlier owner's content
+
+#### Scenario: A protected removal identifies the affected work item
+
+- **GIVEN** a binding removal preview reports protected facts on distinct rows in the same work package
+- **WHEN** a reader follows a reported row's link
+- **THEN** the plan opens the addressed work package, reveals that work item, and focuses its name
+- **AND** the preview leaves all protected facts unchanged
 
 ### Requirement: Browser import requires an explicit single-attempt definition choice
 

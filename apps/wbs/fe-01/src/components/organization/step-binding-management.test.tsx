@@ -249,7 +249,10 @@ it('previews removal and names the actual capped protected pairs without offerin
   expect(within(panel).getByText('Protected leaf 199')).toBeDefined();
   expect(within(panel).getAllByText('estimate, attempt_issued')).toHaveLength(200);
   expect(within(panel).getByRole('link', { name: 'Protected leaf 0' }).getAttribute('href')).toBe(
-    '/?workPackage=package-a',
+    '/?workPackage=package-a&workItem=leaf-0',
+  );
+  expect(within(panel).getByRole('link', { name: 'Protected leaf 199' }).getAttribute('href')).toBe(
+    '/?workPackage=package-a&workItem=leaf-199',
   );
   expect(within(panel).queryByRole('button', { name: 'Confirm binding removal' })).toBeNull();
   expect(sent.filter(({ route }) => route.startsWith('DELETE '))).toEqual([
@@ -692,13 +695,17 @@ it.each([
   },
 );
 
-it('keeps binary binding-id order for tied positions independently of locale and response order', async () => {
-  serve({}, [
+it.each([
+  ['ASCII', 'Z', 'a'],
+  ['BMP and supplementary Unicode', '\uE000', '\u{10000}'],
+])('keeps binary binding-id order for tied positions in %s', async (_label, earlier, later) => {
+  const sent = serve({ 'POST /api/organization/step-bindings/reorder': [() => answerEmpty(204)] }, [
     {
       ...catalogue,
       bindings: [
-        { ...third, bindingId: 'a', position: 10 },
-        { ...first, bindingId: 'Z', position: 10 },
+        { ...third, bindingId: later, position: 10 },
+        second,
+        { ...first, bindingId: earlier, position: 10 },
       ],
     },
   ]);
@@ -710,5 +717,22 @@ it('keeps binary binding-id order for tied positions independently of locale and
     within(table)
       .getAllByRole('button', { name: /^Move .* earlier$/ })
       .map((button) => button.getAttribute('aria-label')),
-  ).toEqual(['Move Development for Story earlier', 'Move QA for Story earlier']);
+  ).toEqual([
+    'Move Development for Story earlier',
+    'Move QA for Story earlier',
+    'Move Review for Spike earlier',
+  ]);
+  fireEvent.click(within(table).getByRole('button', { name: 'Move Review for Spike earlier' }));
+  await waitFor(() => {
+    expect(sent.filter(({ route }) => route.startsWith('POST '))).toEqual([
+      {
+        route: 'POST /api/organization/step-bindings/reorder',
+        body: {
+          scopeKind: 'organization',
+          scopeId: 'org-a',
+          ids: [earlier, second.bindingId, later],
+        },
+      },
+    ]);
+  });
 });
