@@ -17,6 +17,7 @@ import type {
   EmailDelivery,
   EmailVerification,
   EnterpriseConnections,
+  GrantAdministration,
   HistoryService,
   ImportService,
   Invitation,
@@ -48,6 +49,7 @@ import type {
 import {
   clockOf,
   INACTIVE_AGENT_POOLS,
+  INACTIVE_GRANT_ADMINISTRATION,
   INACTIVE_MACHINE_CREDENTIAL_ADMINISTRATION,
   INACTIVE_TRUSTED_ISSUER_ADMINISTRATION,
   NO_COMPUTE_PROVIDERS,
@@ -59,6 +61,7 @@ import { computeProviderRoutes } from '@wbs/core/http/compute-provider.routes';
 import { deliveryRoutes } from '@wbs/core/http/delivery.routes';
 import { domainRoutes } from '@wbs/core/http/domain.routes';
 import { emailVerificationRoutes } from '@wbs/core/http/email-verification.routes';
+import { grantRoutes } from '@wbs/core/http/grant.routes';
 import { invitationRoutes } from '@wbs/core/http/invitation.routes';
 import { joinRequestRoutes } from '@wbs/core/http/join-request.routes';
 import { machineCredentialRoutes } from '@wbs/core/http/machine-credential.routes';
@@ -242,6 +245,12 @@ export interface AppOptions {
    * 404 on the membership routes, which reads as a release without them.
    */
   memberships: MembershipAdministration;
+  /**
+   * Access grant administration (`wbs-permissions` task 4.2). Absent, every
+   * grant route answers as before activation; production and the
+   * organization harnesses wire the SQLite store (`boot.db.test.ts`).
+   */
+  grants?: GrantAdministration;
   /** Required personal restore consent boundary; production wires the shared SQLite writer. */
   sharedPeopleRestoreApprovals: SharedPeopleRestoreApprovals;
   /** Checked policy and transactional challenge storage; omission is a composition error. */
@@ -661,6 +670,7 @@ export function mountedEndpoints(
     // receive 40 endpoints instead of 41 in app.routes.test.ts (2026-09-10).
     ...smokeRoutes(),
     ...organizationRoutes(opts.organizations, opts.memberships, opts.clock),
+    ...grantRoutes(opts.organizations, opts.grants ?? INACTIVE_GRANT_ADMINISTRATION, opts.clock),
     ...organizationSelectionRoutes(
       opts.organizationSelection ?? REFUSE_ORGANIZATION_SELECTION,
       opts.organizations,

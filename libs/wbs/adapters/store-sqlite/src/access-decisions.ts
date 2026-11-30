@@ -566,6 +566,40 @@ export function readGrantComparisonIn(
 }
 
 /**
+ * P11's grant-comparison set at `target`: the full permission sets of the
+ * principal's grants at that scope and its ancestors (a work package's
+ * project and organization, a project's organization), without P5's
+ * transformation or the cap, for the escalation rule of grant administration
+ * (`wbs-permissions` P11, `wbs-custom-permissions` CP5, CP13). Every selected
+ * grant's role rows are validated first, so a corrupt one throws.
+ */
+export function readGrantComparisonAtIn(
+  db: Pick<Drizzle, 'all'>,
+  principal: ScopedPrincipal,
+  target: AccessTarget,
+): ReadonlySet<Permission> {
+  const subject = accessSubjectOf(principal);
+  const organizationId = organizationOf(target);
+  const scope =
+    target.kind === 'organization'
+      ? sql`VALUES ('organization', ${organizationId})`
+      : scopeRows(target);
+  const records = db.all<JoinedGrantRoleRecord>(sql`WITH ${subjectRows(subject, organizationId)},
+    scope(kind, id) AS (${scope})
+    SELECT g.id AS grant_id,g.scope_kind,g.scope_id,g.subject_kind,g.subject_id,g.role_id,
+      r.id AS catalogue_id,r.object_kind,r.reaches_restricted,p.permission
+    FROM subject s JOIN access_grant g ON g.subject_kind=s.kind AND g.subject_id=s.id
+    JOIN scope c ON c.kind=g.scope_kind AND c.id=g.scope_id
+    LEFT JOIN access_role r ON r.id=g.role_id LEFT JOIN access_role_permission p ON p.role_id=g.role_id
+    WHERE g.organization_id=${organizationId} AND ${membershipHolds(subject, organizationId)}
+    ORDER BY g.id,p.permission`);
+  const permissions = new Set<Permission>();
+  for (const grant of reachingGrantsOf(records.map(readGrantRoleRow)))
+    for (const permission of grant.permissions) permissions.add(permission);
+  return permissions;
+}
+
+/**
  * Classifies only the target account's direct organization-scope user grants.
  * Every selected role and complete permission set is validated before checking
  * catalogue kind; an orphan or malformed role cannot disappear as no holder.

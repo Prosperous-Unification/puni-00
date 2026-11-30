@@ -187,6 +187,18 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     kind: 'mutation',
   },
   {
+    operationId: 'deleteApiOrganizationGrantsById',
+    method: 'DELETE',
+    path: '/api/organization/grants/:id',
+    kind: 'mutation',
+  },
+  {
+    operationId: 'postApiOrganizationGrants',
+    method: 'POST',
+    path: '/api/organization/grants',
+    kind: 'mutation',
+  },
+  {
     operationId: 'deleteApiOrganizationTrusted-issuersById',
     method: 'DELETE',
     path: '/api/organization/trusted-issuers/:id',
@@ -328,6 +340,12 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     operationId: 'getApiOrganizationMembers',
     method: 'GET',
     path: '/api/organization/members',
+    kind: 'read',
+  },
+  {
+    operationId: 'getApiOrganizationGrants',
+    method: 'GET',
+    path: '/api/organization/grants',
     kind: 'read',
   },
   {

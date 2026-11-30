@@ -54,6 +54,7 @@ import {
   verifyDomainClaim,
 } from './domain-shapes';
 import { gatewayDependencyAdmission } from './gateway-dependency-http-shapes';
+import { grantRole, listGrants, revokeRole } from './grant-shapes';
 import { readHistory } from './history-shapes';
 import { importWorkPackage } from './import-shapes';
 import { dependencyCapability, health, metrics } from './infrastructure-shapes';
@@ -259,6 +260,9 @@ const ordinaryHttpShapes = [
   readProjectStepManifest,
   listMembers,
   removeMember,
+  listGrants,
+  grantRole,
+  revokeRole,
   listOrganizationMemberships,
   selectActiveOrganization,
   readActiveOrganization,

@@ -22,6 +22,8 @@ test('derives all marker tools with work package id and markerId in separate loc
     '/metrics',
     '/api/smoke/echo',
     '/api/organization/active',
+    '/api/organization/grants',
+    '/api/organization/grants/fixture',
   ] as const;
   const document = documentFromShapes([
     listCalendarMarkers,

@@ -93,6 +93,7 @@ export * from './ports/credential-rules';
 export * from './ports/email-delivery';
 export * from './ports/email-verification';
 export * from './ports/enterprise-connections';
+export * from './ports/grant-administration';
 export * from './ports/invitation';
 export * from './ports/join-request';
 export * from './ports/machine-credentials';

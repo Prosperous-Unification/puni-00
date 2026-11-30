@@ -56,6 +56,7 @@ import {
   EmailVerificationRepository,
   EnterpriseConnectionRepository,
   ExternalIdentityRepository,
+  GrantAdministrationRepository,
   InvitationRepository,
   JoinRequestRepository,
   MachineCredentialAdministrationRepository,
@@ -687,6 +688,7 @@ export class OrganizationHarness {
             ),
           }),
       memberships: new OrganizationRepository(db, OPEN),
+      grants: new GrantAdministrationRepository(db, gate),
       sharedPeopleRestoreApprovals: new SharedPeopleRestoreApprovalRepository(db, OPEN),
       domains,
       sessionPolicies: new SessionPolicyRepository(db, gate),
@@ -1057,6 +1059,7 @@ export class OrganizationHarness {
               ),
             }),
         memberships: new OrganizationRepository(source.db, services.gate),
+        grants: new GrantAdministrationRepository(source.db, services.gate),
         sharedPeopleRestoreApprovals: new SharedPeopleRestoreApprovalRepository(
           source.db,
           services.gate,

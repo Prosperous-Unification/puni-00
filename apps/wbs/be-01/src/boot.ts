@@ -19,6 +19,7 @@ import {
   EmailVerificationRepository,
   EnterpriseConnectionRepository,
   ExternalIdentityRepository,
+  GrantAdministrationRepository,
   InvitationRepository,
   JoinRequestRepository,
   MachineCredentialAdministrationRepository,
@@ -757,6 +758,7 @@ export async function bootBe01(
               projects: services.projects,
               workPackages: services.workPackages,
               memberships: new OrganizationRepository(db, services.gate),
+              grants: new GrantAdministrationRepository(db, services.gate),
               sharedPeopleRestoreApprovals: new SharedPeopleRestoreApprovalRepository(
                 db,
                 services.gate,

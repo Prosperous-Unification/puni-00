@@ -279,6 +279,28 @@ export const GRANT_SUBJECT_KINDS = [
 export type GrantSubjectKind = (typeof GRANT_SUBJECT_KINDS)[number];
 
 /**
+ * The permission granting or revoking a role of `roleKind` at a scope of
+ * `scopeKind` to a subject of `subjectKind` needs (`wbs-permissions` P11,
+ * CP13): an organization role, or any grant to the organization-members
+ * subject, `organization.manage_organization_roles`; a project role, or a
+ * package role at organization scope, `organization.manage_access`; a package
+ * role at a project or work package, `project.grant` at that project, which
+ * `organization.manage_access` also satisfies. A machine credential subject
+ * needs what a person needs (P17). The escalation comparison is the caller's,
+ * beside this.
+ */
+export function grantPermissionOf(
+  roleKind: AccessObjectKind,
+  scopeKind: AccessObjectKind,
+  subjectKind: GrantSubjectKind,
+): 'organization.manage_organization_roles' | 'organization.manage_access' | 'project.grant' {
+  if (roleKind === 'organization' || subjectKind === 'organization_members')
+    return 'organization.manage_organization_roles';
+  if (roleKind === 'project' || scopeKind === 'organization') return 'organization.manage_access';
+  return 'project.grant';
+}
+
+/**
  * What wrote a grant: the `add_access_grants` backfill, a grant route, an
  * invitation's initial grant, a creation (P6), or the host operator's
  * `access-grant-cli` (P21). Only `backfill` rows let that migration roll back.
