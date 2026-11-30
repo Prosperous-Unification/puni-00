@@ -200,6 +200,17 @@ An issued-attempt counter retained on a parent is an allocator reservation, not 
 - **AND** an incident dependency that would cross projects keeps its existing `409 dependency_crosses_project` response
 - **AND** a clean move retains all explicit Work Package Step values and materializes the defaults for newly reached Steps in the same transaction
 
+#### Scenario: Preview a Work Package move to another Project
+
+- **GIVEN** a caller can move the Work Package and read its current placement
+- **WHEN** the caller posts `{ projectId, dryRun: true }` to `/api/work-packages/:id/move`
+- **THEN** the same authorized move runs in a transaction and rolls back before returning, preserving placement, revisions, audit, explicit Step values, facts, history, events and announcements
+- **AND** a clean move or same-parent preview returns `200 { wouldRefuse: null }`
+- **AND** a protection refusal returns `200 { wouldRefuse: 'step_nodes_in_use', count, pairs }` with the same count and pairs as apply
+- **AND** other refusals retain their status and details
+- **AND** omitting `dryRun` or supplying `false` applies the move, checking the current facts and permissions again
+- **AND** a nonboolean `dryRun` returns `422 invalid_body`
+
 #### Scenario: Preview a move that would make a destination leaf a parent
 
 - **GIVEN** a work-package contributor can move an existing work item under a destination leaf

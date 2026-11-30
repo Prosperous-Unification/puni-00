@@ -70,7 +70,12 @@ export class ProjectResource {
   }
 
   /** Captures the complete caller and one audit act; current authority and atomic move belong to the port. */
-  async moveWorkPackage(caller: ProjectCaller, workPackageId: string, targetProjectId: string) {
+  async moveWorkPackage(
+    caller: ProjectCaller,
+    workPackageId: string,
+    targetProjectId: string,
+    isPreview?: boolean,
+  ) {
     caller = structuredClone(caller);
     const act = { at: this.options.clock.now(), auditId: this.options.clock.newId() };
     return await this.options.administration.moveWorkPackage(
@@ -78,6 +83,7 @@ export class ProjectResource {
       workPackageId,
       targetProjectId,
       act,
+      isPreview,
     );
   }
 
