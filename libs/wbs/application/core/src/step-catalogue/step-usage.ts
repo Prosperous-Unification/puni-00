@@ -1,4 +1,11 @@
-import { resolveSteps, type StepBinding, type StepTypeState, treeOrder } from '@wbs/domain';
+import {
+  type ProjectChain,
+  resolveSteps,
+  type StepBinding,
+  type StepTypeState,
+  treeOrder,
+  type WorkPackageChain,
+} from '@wbs/domain';
 
 import {
   STEP_FACT_KINDS,
@@ -112,6 +119,27 @@ export function projectMoveStepUsage(
   );
 }
 
+/** Compares one package and its facts against a validated same-organization destination while retaining prechange ordering. */
+export function projectWorkPackageMoveStepUsage(
+  original: StepUsagePackage,
+  originalBindings: readonly StepBinding[],
+  destination: ProjectChain,
+  destinationBindings: readonly StepBinding[],
+  facts: readonly StepUsageFact[],
+): StepNodesInUse {
+  return projectProtectedStepUsage(
+    [original],
+    originalBindings,
+    destinationBindings,
+    facts,
+    undefined,
+    {
+      // Proof: keeping either the source Project or Space independently refused the native equivalent destination Steps move.
+      chain: { ...destination, level: 'work_package', workPackageId: original.chain.workPackageId },
+    },
+  );
+}
+
 /** Membership is unordered. Proposed repetitions name one type while duplicate stored members cannot certify equality. */
 export function hasSameDirectTypes(
   stored: readonly string[],
@@ -218,6 +246,7 @@ function projectProtectedStepUsage(
   selection: { readonly stepId: string; readonly workPackageIds: ReadonlySet<string> } | undefined,
   candidate?: {
     readonly parents?: ReadonlyMap<string, ReadonlySet<string>>;
+    readonly chain?: WorkPackageChain;
     readonly typeOf?: (row: StepUsageWorkItem) => StepTypeState;
   },
 ): StepNodesInUse {
@@ -249,6 +278,7 @@ function projectProtectedStepUsage(
       }
     }
     const rank = treeOrder(workPackage.workItems);
+    const nextChain = candidate?.chain ?? workPackage.chain;
     const before = new Map<string, readonly string[]>(),
       vanished = new Map<string, ReadonlySet<string>>();
     for (const workItem of workPackage.workItems) {
@@ -257,8 +287,9 @@ function projectProtectedStepUsage(
       );
       // Proof: comparing against the stored type let both actual adapter patches erase two protected leaf steps.
       const nextType = candidate?.typeOf?.(workItem) ?? workItem.typeState;
+      // Proof: substituting the package union let the mixed-Type native move lose one leaf estimate.
       const after = new Set(
-        resolveSteps(workPackage.chain, nextType, afterBindings).map(({ stepId }) => stepId),
+        resolveSteps(nextChain, nextType, afterBindings).map(({ stepId }) => stepId),
       );
       before.set(workItem.id, original);
       vanished.set(workItem.id, new Set(original.filter((stepId) => !after.has(stepId))));

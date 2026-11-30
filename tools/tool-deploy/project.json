@@ -52,6 +52,10 @@
     },
     "test": {
       "executor": "nx:run-commands",
+      "parallelism": false,
+      "metadata": {
+        "description": "Runs the SQLite deployment rehearsals without competing Nx tasks on the same runner."
+      },
       "inputs": [
         "default",
         "^production",

@@ -5,14 +5,18 @@ import { join } from 'node:path';
 import type { ProjectAct, StoredTypedDependency } from '@wbs/core';
 import { workItemRow } from '@wbs/core/testing/work-item-fixture';
 import { workPackageRow } from '@wbs/store-memory/work-package-fixture';
-import { afterEach, beforeEach, expect, it } from 'bun:test';
+import { afterEach, beforeEach, expect, it, spyOn } from 'bun:test';
 import { DrizzleQueryError } from 'drizzle-orm';
 
 import { type Connection, openConnection, openDatabase, SQLiteError } from './db';
+import { EstimateRepository } from './estimate';
 import { WriteCoordinator } from './gate';
 import { runMigrations } from './migrate';
 import { ProjectRepository } from './project';
+import * as settings from './settings';
 import { isSqliteCleanupUnknown } from './sqlite-cleanup';
+import { StepCatalogueRepository } from './step-catalogue';
+import * as stepUsage from './step-usage';
 import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
 import { seedDependencyAuthority } from './testing/dependency-activation';
 import { TypedDependencyRepository } from './typed-dependency';
@@ -348,6 +352,336 @@ for (const direction of ['outgoing', 'incoming'] as const)
     });
     expect(snapshot()).toEqual(before);
   });
+function placeProjectsInSpaces() {
+  for (const projectId of ['source', 'target']) {
+    const spaceId = projectId + '-space';
+    sqlite.run(
+      "INSERT INTO space(id,organization_id,name,revision,created_at,created_by) VALUES(?,'org',?,0,10,'creator')",
+      [spaceId, spaceId],
+    );
+    sqlite.run('UPDATE project SET space_id=?,space_position=10 WHERE id=?', [spaceId, projectId]);
+  }
+}
+
+const stepStamp = { at: 43, by: 'creator' };
+function seedMoveType(typeId: string) {
+  sqlite.run('INSERT INTO work_item_type(id,name) VALUES(?,?)', [typeId, typeId]);
+  sqlite.run(
+    "INSERT INTO work_item_type_organization(resource_id,organization_id,name) VALUES(?,'org',?)",
+    [typeId, typeId],
+  );
+}
+
+async function defineMoveStep(
+  stepId: string,
+  scopeKind: 'project' | 'space',
+  scopeId: string,
+  workItemTypeId: string | null = null,
+) {
+  expect(
+    await new StepCatalogueRepository(connection.db, gate, 'owned').defineAndBindStep(
+      'org',
+      {
+        id: stepId,
+        code: stepId,
+        name: stepId,
+        position: 10,
+        defaultEstimateUnit: 'workdays',
+        defaultAllowancePercent: 12,
+      },
+      { bindingId: stepId + ':binding', scopeKind, scopeId, workItemTypeId, position: 20 },
+      stepStamp,
+    ),
+  ).toMatchObject({ ok: true });
+}
+
+async function estimateMoveStep(stepId: string, workItemId = 'w-leaf') {
+  expect(
+    await new EstimateRepository(connection.db, gate).set(
+      { workItemId, stepId, optimistic: 1, realistic: 2, pessimistic: 3 },
+      stepStamp,
+    ),
+  ).toBe('written');
+}
+
+for (const scopeKind of ['project', 'space'] as const)
+  it('refuses a package move that loses an estimated source ' + scopeKind + ' Step', async () => {
+    placeProjectsInSpaces();
+    await defineMoveStep(
+      'source-only',
+      scopeKind,
+      scopeKind === 'project' ? 'source' : 'source-space',
+    );
+    await estimateMoveStep('source-only');
+    const before = snapshot();
+    expect(await store.moveWorkPackage('org', 'w', 'target', act())).toEqual({
+      kind: 'step_nodes_in_use',
+      count: 1,
+      pairs: [
+        {
+          id: 'w-leaf',
+          name: 'Rewire the shed',
+          workPackageId: 'w',
+          stepId: 'source-only',
+          facts: ['estimate'],
+        },
+      ],
+    });
+    expect(snapshot()).toEqual(before);
+  });
+
+it('lists only the typed leaf that loses the Step even when another leaf keeps it', async () => {
+  const retainedType = 'retained-type',
+    losingType = 'losing-type',
+    stepId = 'typed-estimate';
+  seedMoveType(retainedType);
+  seedMoveType(losingType);
+  const workItems = new WorkItemRepository(connection.db, gate);
+  await workItems.insert(
+    workItemRow({
+      id: 'w-typed-other',
+      workPackageId: 'w',
+      name: 'Retained estimate',
+      position: 200,
+    }),
+    [],
+    stepStamp,
+  );
+  for (const [workItemId, typeId] of [
+    ['w-leaf', losingType],
+    ['w-typed-other', retainedType],
+  ] as const)
+    expect(await workItems.patch(workItemId, { typeIds: [typeId] }, stepStamp)).toMatchObject({
+      ok: true,
+    });
+  await defineMoveStep(stepId, 'project', 'source', losingType);
+  const catalogue = new StepCatalogueRepository(connection.db, gate, 'owned');
+  for (const projectId of ['source', 'target'])
+    expect(
+      await catalogue.bindStep(
+        'org',
+        {
+          bindingId: 'retained:' + projectId,
+          scopeKind: 'project',
+          scopeId: projectId,
+          stepId,
+          workItemTypeId: retainedType,
+          position: 20,
+        },
+        stepStamp,
+      ),
+    ).toMatchObject({ ok: true });
+  await estimateMoveStep(stepId);
+  await estimateMoveStep(stepId, 'w-typed-other');
+  const before = snapshot();
+  expect(await store.moveWorkPackage('org', 'w', 'target', act())).toEqual({
+    kind: 'step_nodes_in_use',
+    count: 1,
+    pairs: [
+      { id: 'w-leaf', name: 'Rewire the shed', workPackageId: 'w', stepId, facts: ['estimate'] },
+    ],
+  });
+  expect(snapshot()).toEqual(before);
+});
+
+for (const direction of ['predecessor', 'successor'] as const)
+  it(
+    'protects a moving ' + direction + ' Step on a destination-counterpart dependency',
+    async () => {
+      await defineMoveStep('source-only', 'project', 'source');
+      const dependency =
+        direction === 'predecessor'
+          ? edge('incident', 'w', 'target-neighbor')
+          : edge('incident', 'target-neighbor', 'w');
+      await new TypedDependencyRepository(connection.db, gate).add(
+        {
+          ...dependency,
+          [direction]: {
+            scope: 'node',
+            workPackageId: 'w',
+            workItemId: 'w-leaf',
+            stepId: 'source-only',
+          },
+        },
+        stepStamp,
+      );
+      const before = snapshot();
+      expect(await store.moveWorkPackage('org', 'w', 'target', act())).toEqual({
+        kind: 'step_nodes_in_use',
+        count: 1,
+        pairs: [
+          {
+            id: 'w-leaf',
+            name: 'Rewire the shed',
+            workPackageId: 'w',
+            stepId: 'source-only',
+            facts: ['external_dependency'],
+          },
+        ],
+      });
+      expect(snapshot()).toEqual(before);
+    },
+  );
+
+it('keeps a retained parent allocator reservation when its source project Step would vanish', async () => {
+  await defineMoveStep('source-only', 'project', 'source');
+  await new WorkItemRepository(connection.db, gate).insert(
+    workItemRow({ id: 'w-child', workPackageId: 'w', parentId: 'w-leaf' }),
+    [],
+    stepStamp,
+  );
+  // Retained allocator-only history, with no attempt row to mask a missing allocator check.
+  sqlite.run(
+    "INSERT INTO step_node_attempt_issued(work_item_id,step_id,issued) VALUES('w-leaf','source-only',7)",
+  );
+  const before = snapshot();
+  expect(await store.moveWorkPackage('org', 'w', 'target', act())).toEqual({
+    kind: 'step_nodes_in_use',
+    count: 1,
+    pairs: [
+      {
+        id: 'w-leaf',
+        name: 'Rewire the shed',
+        workPackageId: 'w',
+        stepId: 'source-only',
+        facts: ['attempt_issued'],
+      },
+    ],
+  });
+  expect(snapshot()).toEqual(before);
+});
+
+for (const missing of ['source', 'destination'] as const)
+  it(
+    'refuses a move when the admitted ' + missing + ' Step setting scope cannot be captured',
+    async () => {
+      const before = snapshot();
+      const original = settings.readSettingTargetIn(
+        connection.db,
+        { level: 'work_package', id: 'w' },
+        'org',
+      );
+      if (original === null) throw new Error('Move fixture cannot capture its source');
+      const read = spyOn(settings, 'readSettingTargetIn');
+      if (missing === 'destination') read.mockReturnValueOnce(original);
+      read.mockReturnValueOnce(null);
+      try {
+        await expectFailure(
+          store.moveWorkPackage('org', 'w', 'target', act()),
+          'admitted work package move lost its Step setting scope',
+        );
+        expect(read).toHaveBeenCalledTimes(2);
+        expect(snapshot()).toEqual(before);
+      } finally {
+        read.mockRestore();
+      }
+    },
+  );
+
+it('refuses a move when the admitted Step capture omits the package', async () => {
+  const before = snapshot();
+  const capture = spyOn(stepUsage, 'captureSqliteStepUsage').mockReturnValueOnce({
+    packages: [],
+    facts: [],
+  });
+  try {
+    await expectFailure(
+      store.moveWorkPackage('org', 'w', 'target', act()),
+      'admitted work package move lost its Step facts owner',
+    );
+    expect(capture).toHaveBeenCalled();
+    expect(snapshot()).toEqual(before);
+  } finally {
+    capture.mockRestore();
+  }
+});
+
+it('preserves the dependency refusal before an estimated source Step conflict', async () => {
+  await defineMoveStep('source-only', 'project', 'source');
+  await estimateMoveStep('source-only');
+  await addEdge('blocked', 'w', 'source-neighbor');
+  const before = snapshot();
+  expect(await store.moveWorkPackage('org', 'w', 'target', act())).toEqual({
+    kind: 'dependency_crosses_project',
+    dependencyIds: ['blocked'],
+  });
+  expect(snapshot()).toEqual(before);
+});
+
+it('keeps equivalent destination project and space Steps and materializes newly reached Steps', async () => {
+  placeProjectsInSpaces();
+  const catalogue = new StepCatalogueRepository(connection.db, gate, 'owned');
+  for (const [scopeKind, sourceId, targetId] of [
+    ['project', 'source', 'target'],
+    ['space', 'source-space', 'target-space'],
+  ] as const) {
+    const continuity = scopeKind + '-continuity';
+    await defineMoveStep(continuity, scopeKind, sourceId);
+    await estimateMoveStep(continuity);
+    expect(
+      await catalogue.bindStep(
+        'org',
+        {
+          bindingId: continuity + ':destination',
+          scopeKind,
+          scopeId: targetId,
+          stepId: continuity,
+          workItemTypeId: null,
+          position: 20,
+        },
+        stepStamp,
+      ),
+    ).toMatchObject({ ok: true });
+  }
+  await defineMoveStep('unused-source', 'project', 'source');
+  seedMoveType('no-matching-leaf');
+  await defineMoveStep('destination-only', 'space', 'target-space', 'no-matching-leaf');
+  sqlite.run(
+    "UPDATE work_package_step SET allowance_bps=3456,allowance_revision=2 WHERE work_package_id='w' AND step_id='space-continuity'",
+  );
+  const values = (stepId: string) =>
+    sqlite
+      .query(
+        "SELECT estimate_unit,allowance_bps,allowance_revision FROM work_package_step WHERE work_package_id='w' AND step_id=?",
+      )
+      .get(stepId);
+  const estimates = sqlite.query('SELECT * FROM estimate ORDER BY step_id').all();
+  expect(values('destination-only')).toBeNull();
+  expect(await store.moveWorkPackage('org', 'w', 'target', act())).toMatchObject({ kind: 'moved' });
+  expect(sqlite.query('SELECT * FROM estimate ORDER BY step_id').all()).toEqual(estimates);
+  expect(values('space-continuity')).toEqual({
+    estimate_unit: 'workdays',
+    allowance_bps: 3456,
+    allowance_revision: 2,
+  });
+  for (const stepId of ['unused-source', 'destination-only'])
+    expect(values(stepId)).toEqual({
+      estimate_unit: 'workdays',
+      allowance_bps: 1200,
+      allowance_revision: 0,
+    });
+  expect(
+    (await new EstimateRepository(connection.db, gate).listByWorkPackage('w')).map(
+      ({ stepId }) => stepId,
+    ),
+  ).toEqual(['space-continuity', 'project-continuity']);
+});
+
+it('rolls back a move when SQLite suppresses the newly reached Step values insertion', async () => {
+  await defineMoveStep('destination-only', 'project', 'target');
+  sqlite.run(`
+    CREATE TRIGGER suppress_moved_package_step BEFORE INSERT ON work_package_step
+    WHEN NEW.work_package_id='w' AND NEW.step_id='destination-only'
+    BEGIN SELECT RAISE(IGNORE); END
+  `);
+  const before = snapshot();
+  await expectFailure(
+    store.moveWorkPackage('org', 'w', 'target', act()),
+    'package step materialization did not insert its explicit values',
+  );
+  expect(snapshot()).toEqual(before);
+});
+
 it('blocks authored held dependencies instead of dropping them from the move', async () => {
   await addEdge('held', 'w', 'source-neighbor');
   sqlite.run("UPDATE work_item SET hold='on_hold' WHERE id='w-leaf'");

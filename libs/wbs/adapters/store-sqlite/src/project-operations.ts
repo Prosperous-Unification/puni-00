@@ -16,6 +16,8 @@ import type {
   WorkPackageMoved,
   WorkPackageMoveRefusal,
 } from '@wbs/core/ports/project-store';
+import { projectWorkPackageMoveStepUsage } from '@wbs/core/step-catalogue/step-usage';
+import type { WorkPackageChain } from '@wbs/domain';
 import { and, asc, eq, getColumns, ne, sql } from 'drizzle-orm';
 
 import { appendGrantAudit } from './access-audit';
@@ -24,6 +26,10 @@ import { auditOnCreate, auditOnUpdate } from './audit';
 import type { Drizzle } from './db';
 import { appendOrganizationAudit } from './organization-audit-log';
 import { project, workPackage, workPackageOrganization } from './schema';
+import { readSettingTargetIn } from './settings';
+import { captureCatalogueBindingsIn } from './step-catalogue';
+import { materializePackageStepsIn } from './step-materialization';
+import { captureSqliteStepUsage } from './step-usage';
 import { requireSuperAdminIn } from './super-admin';
 import { readIncidentDependenciesIn } from './typed-dependency';
 import { createWorkPackageIn } from './work-package-creation';
@@ -353,7 +359,8 @@ export function createFirstWorkPackageIn(
 /**
  * Borrows one existing immediate writer. It validates actual parent and incident
  * state before writes, preserving the package identity and every descendant row.
- * Unknown decoder, write, audit or reply failures escape to that owner's rollback.
+ * Protected Step facts keep resolving after the move. Newly reached Steps acquire
+ * explicit package values on the same writer. Unknown failures escape to rollback.
  */
 export function moveWorkPackageIn(
   tx: Drizzle,
@@ -437,6 +444,31 @@ export function moveWorkPackageIn(
         Buffer.compare(Buffer.from(left), Buffer.from(right)),
       ),
     };
+  const original = readSettingTargetIn(
+    tx,
+    { level: 'work_package', id: workPackageId },
+    organizationId,
+  );
+  const destination = readSettingTargetIn(tx, { level: 'project', id: target.id }, organizationId);
+  // Proof: dropping this guard changed both missing Step setting scope tests to incidental errors.
+  if (original === null || destination === null)
+    throw new Error('admitted work package move lost its Step setting scope');
+  const { bindings, identities } = captureCatalogueBindingsIn(tx, organizationId, original.chain);
+  const captured = captureSqliteStepUsage(tx, organizationId, original.chain, identities);
+  const moving = captured.packages.at(0);
+  // Proof: dropping this guard changed the empty Step capture test to an incidental error.
+  if (moving === undefined) throw new Error('admitted work package move lost its Step facts owner');
+  // Proof: reusing source bindings refused the native equivalent destination Steps move.
+  const nextBindings = captureCatalogueBindingsIn(tx, organizationId, destination.chain).bindings;
+  const usage = projectWorkPackageMoveStepUsage(
+    moving,
+    bindings,
+    destination.chain,
+    nextBindings,
+    captured.facts,
+  );
+  // Proof: dropping the decision admitted the native estimated source Project Step move.
+  if (usage.count > 0) return { kind: 'step_nodes_in_use', ...usage };
   const revision = selected.revision + 1;
   if (!Number.isSafeInteger(revision)) throw new Error('work package revision overflow');
   const sourceRevision = nextProjectRevision(source),
@@ -484,5 +516,12 @@ export function moveWorkPackageIn(
     committedTarget.revision !== targetRevision
   )
     throw new Error('moved work package or parent revision differs inside its owner');
+  const nextChain: WorkPackageChain = {
+    ...destination.chain,
+    level: 'work_package',
+    workPackageId,
+  };
+  // Proof: omitting materialization left no values for the newly reached typed Step in the native clean move.
+  materializePackageStepsIn(tx, nextChain);
   return view('moved', committed.revision, committedSource, committedTarget);
 }

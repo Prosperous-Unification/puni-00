@@ -2,6 +2,7 @@ import { PERMISSIONS } from '@wbs/domain/access-role';
 import { Ajv2020 } from 'ajv/dist/2020';
 import { expect, it } from 'bun:test';
 
+import { documentFromShapes } from './document-from-shapes';
 import {
   createProject,
   deleteProject,
@@ -115,6 +116,29 @@ it('requires the committed move revisions and typed dependency identifiers', asy
       })
     ).issues,
   ).toBeDefined();
+});
+
+it('documents protected, dependency and organization context conflicts together for a package move', () => {
+  const document = documentFromShapes(httpShapes);
+  const operation = document.paths['/api/work-packages/{id}/move']?.['post'];
+  const response = operation?.responses['409']?.content?.['application/json']?.schema;
+  if (response === undefined) throw new Error('Move conflict response absent from OpenAPI');
+  const matches = new Ajv2020().compile(response);
+  const pair = {
+    id: 'leaf',
+    name: 'Estimate',
+    workPackageId: 'w',
+    stepId: 'dev',
+    facts: ['estimate'],
+  };
+  expect(matches({ error: 'step_nodes_in_use', count: 1, pairs: [pair] })).toBe(true);
+  expect(matches({ error: 'dependency_crosses_project', dependencyIds: ['edge'] })).toBe(true);
+  expect(matches({ error: 'organization_context_changed' })).toBe(true);
+  expect(matches({ error: 'step_nodes_in_use', count: 1, pairs: [] })).toBe(false);
+  expect(matches({ error: 'step_nodes_in_use', count: 0, pairs: [pair] })).toBe(false);
+  expect(matches({ error: 'step_nodes_in_use', count: 201, pairs: Array(201).fill(pair) })).toBe(
+    false,
+  );
 });
 
 it('registers exactly five ordinary project endpoints with distinct operation identities', () => {
