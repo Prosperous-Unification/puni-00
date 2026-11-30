@@ -5,6 +5,7 @@ import type {
   SettingWritten,
   WriteStamp,
 } from '@wbs/core';
+import { assertPackageTouchRevision } from '@wbs/core';
 import {
   type CapturedSetting,
   resolveSetting,
@@ -374,38 +375,47 @@ export class SettingRepository implements SettingStore {
     target = structuredClone(target);
     stamp = { ...stamp };
     return Promise.resolve().then(() =>
-      settingPackageIdsIn(this.db, target).map((id) => {
-        const row = this.db.get<
-          | {
-              optimization_enabled: unknown;
-              schedule_engine: unknown;
-              schedule_objective: unknown;
-            }
-          | undefined
-        >(sql`
-        SELECT optimization_enabled,schedule_engine,schedule_objective FROM work_package WHERE id = ${id}`);
-        if (
-          row === undefined ||
-          (row.optimization_enabled !== 0 && row.optimization_enabled !== 1) ||
-          typeof row.schedule_engine !== 'string' ||
-          !isScheduleEngine(row.schedule_engine) ||
-          typeof row.schedule_objective !== 'string' ||
-          !isSolverObjective(row.schedule_objective)
-        )
-          throw new Error('settings descendant optimizer state is absent or malformed');
-        this.db.run(
-          sql`UPDATE work_package SET revision = revision + 1, updated_at = ${stamp.at} WHERE id = ${id}`,
-        );
-        return {
-          workPackageId: id,
-          event: {
-            type: 'work_package_settings_changed' as const,
-            optimizationEnabled: row.optimization_enabled === 1,
-            scheduleEngine: row.schedule_engine,
-            scheduleObjective: row.schedule_objective,
-          },
-        };
-      }),
+      // Proof: removing this savepoint leaked the first package revision when the borrowed caller caught a late failure.
+      this.db.transaction((tx) =>
+        settingPackageIdsIn(tx, target).map((id) => {
+          const row = tx.get<
+            | {
+                optimization_enabled: unknown;
+                schedule_engine: unknown;
+                schedule_objective: unknown;
+                revision: unknown;
+              }
+            | undefined
+          >(sql`
+        SELECT optimization_enabled,schedule_engine,schedule_objective,revision FROM work_package WHERE id = ${id}`);
+          if (
+            row === undefined ||
+            (row.optimization_enabled !== 0 && row.optimization_enabled !== 1) ||
+            typeof row.schedule_engine !== 'string' ||
+            !isScheduleEngine(row.schedule_engine) ||
+            typeof row.schedule_objective !== 'string' ||
+            !isSolverObjective(row.schedule_objective)
+          )
+            throw new Error('settings descendant optimizer state is absent or malformed');
+          // Proof: omitting the revision guard returned 204 on the mounted exhausted last-package refresh.
+          assertPackageTouchRevision(row.revision);
+          const touched = tx.run(
+            sql`UPDATE work_package SET revision = revision + 1, updated_at = ${stamp.at} WHERE id = ${id}`,
+          ).changes;
+          // Proof: omitting the receipt returned 204 on a trigger-suppressed final package refresh.
+          if (touched !== 1)
+            throw new Error('settings descendant update did not affect exactly one row');
+          return {
+            workPackageId: id,
+            event: {
+              type: 'work_package_settings_changed' as const,
+              optimizationEnabled: row.optimization_enabled === 1,
+              scheduleEngine: row.schedule_engine,
+              scheduleObjective: row.schedule_objective,
+            },
+          };
+        }),
+      ),
     );
   }
   capture(target: SettingTarget): Promise<SettingsSnapshot> {

@@ -101,14 +101,14 @@ export function spaceRefusal(refusal: SpaceRefusal): SpaceRefusalOutcome {
         kind: 'message',
         text: 'That project already belongs to another space. Remove it there before adding it here.',
       };
-    // Proof: without this case the mounted SpacePage crosses its error boundary on the typed 409.
+    // Proof: without this case SpacePage entered its error boundary. The previous Project-only wording failed the SpacesPage deletion notice.
     case 'step_nodes_in_use': {
       const examples = refusal.pairs
         .slice(0, 1)
         .map(({ name, stepId }) => ` For example, “${name}” (Step ${stepId}).`);
       return {
         kind: 'message',
-        text: `Removing this project would make ${String(refusal.count)} Step ${refusal.count === 1 ? 'node' : 'nodes'} with protected data unavailable.${examples.join('')}`,
+        text: `This change would make ${String(refusal.count)} Step ${refusal.count === 1 ? 'node' : 'nodes'} with protected data unavailable.${examples.join('')}`,
       };
     }
     case 'virtual_space':

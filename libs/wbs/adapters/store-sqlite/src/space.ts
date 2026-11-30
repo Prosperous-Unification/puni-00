@@ -4,11 +4,16 @@ import type {
   Space,
   SpaceContents,
   SpaceMember,
+  SpaceRemoved,
   SpaceStore,
   SpaceWritten,
   WriteStamp,
 } from '@wbs/core';
-import { projectSpaceStepUsage } from '@wbs/core/step-catalogue/step-usage';
+import { assertProjectDetachRevision } from '@wbs/core';
+import {
+  projectSpaceRemovalUsage,
+  projectSpaceStepUsage,
+} from '@wbs/core/step-catalogue/step-usage';
 import { placeAfter } from '@wbs/domain';
 import { and, asc, eq, isNotNull, ne, sql } from 'drizzle-orm';
 
@@ -23,6 +28,7 @@ import {
   space,
   spacePerson,
   spaceTeam,
+  stepBinding,
 } from './schema';
 import { readSettingTargetIn } from './settings';
 import {
@@ -282,11 +288,39 @@ export class SpaceRepository implements SpaceStore {
     );
   }
 
-  remove(organizationId: string, spaceId: string, stamp: WriteStamp): Promise<boolean> {
+  /** Removes bindings and members from one admitted Space under its own savepoint. */
+  remove(organizationId: string, spaceId: string, stamp: WriteStamp): Promise<SpaceRemoved> {
     return this.write(() =>
-      this.db.transaction((tx) => {
-        if (findSpace(tx, organizationId, spaceId) === null) return false;
-        tx.update(project)
+      // Proof: bypassing the savepoint left a detached Project in the caught-and-committed turn.
+      this.db.transaction((tx): SpaceRemoved => {
+        if (findSpace(tx, organizationId, spaceId) === null)
+          return { ok: false, reason: 'not_found' };
+        const members = membersOf(tx, spaceId);
+        // Proof: the organization census made the mounted deletion fail on a different Space's old stranded estimate.
+        const chains = captureCatalogueChainsIn(tx, organizationId, {
+          scopeKind: 'space',
+          scopeId: spaceId,
+        });
+        const { bindings, identities } = captureCatalogueBindingsIn(tx, organizationId, {
+          level: 'space',
+          organizationId,
+          spaceId,
+        });
+        const captured = captureSqliteStepUsage(tx, organizationId, chains, identities, 'incident');
+        const usage = projectSpaceRemovalUsage({ ...captured, bindings }, spaceId);
+        // Proof: skipping this decision deleted the Space despite the second Project's stored estimate.
+        if (usage.count > 0) return { ok: false, reason: 'step_nodes_in_use', ...usage };
+
+        for (const { revision } of tx
+          .select({ revision: sql<unknown>`${project.revision}` })
+          .from(project)
+          .where(eq(project.spaceId, spaceId))
+          .all()) {
+          // Proof: omitting preflight returned 204 for the last empty Project at MAX_SAFE_INTEGER.
+          assertProjectDetachRevision(revision);
+        }
+        const detached = tx
+          .update(project)
           .set({
             spaceId: null,
             spacePosition: null,
@@ -294,8 +328,34 @@ export class SpaceRepository implements SpaceStore {
             ...auditOnUpdate(stamp),
           })
           .where(and(eq(project.organizationId, organizationId), eq(project.spaceId, spaceId)))
-          .run();
-        return tx.delete(space).where(inOrganization(organizationId, spaceId)).run().changes > 0;
+          .run().changes;
+        // Proof: ignoring a suppressed detach reached a later failed Space deletion statement instead of the detach receipt.
+        if (detached !== members.length)
+          throw new Error('space deletion did not detach every Project');
+        const owned = bindings.filter(
+          (binding) => binding.scopeKind === 'space' && binding.scopeId === spaceId,
+        );
+        const deleted = tx
+          .delete(stepBinding)
+          .where(
+            and(
+              eq(stepBinding.organizationId, organizationId),
+              // Proof: deleting by owner and ID alone made the same-ID Project binding break the mounted success.
+              eq(stepBinding.scopeKind, 'space'),
+              eq(stepBinding.scopeId, spaceId),
+            ),
+          )
+          .run().changes;
+        // Proof: ignoring RAISE(IGNORE) on the second binding let the mounted deletion return 204.
+        if (deleted !== owned.length)
+          throw new Error('space deletion did not remove every Step binding');
+        const removed = tx
+          .delete(space)
+          .where(inOrganization(organizationId, spaceId))
+          .run().changes;
+        // Proof: omitting the root receipt returned 204 after the actual Space DELETE was suppressed.
+        if (removed !== 1) throw new Error('space deletion did not remove the addressed Space');
+        return { ok: true, projectIds: members.map(({ projectId }) => projectId) };
       }, IMMEDIATE),
     );
   }

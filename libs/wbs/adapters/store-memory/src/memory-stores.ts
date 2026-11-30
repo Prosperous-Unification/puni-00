@@ -1,4 +1,5 @@
 import type { Space, SpaceStore } from '@wbs/core';
+import { assertPackageTouchRevision } from '@wbs/core';
 import { type MoveWriteOutcome, retainMoveWrite } from '@wbs/core';
 import {
   type FirstChildWrite,
@@ -27,7 +28,10 @@ import {
   type WorkPackageWithSteps,
 } from '@wbs/core';
 import { INACTIVE_EXTERNAL_DEPENDENCIES } from '@wbs/core/ports/external-dependency-authoring';
-import { projectSpaceStepUsage } from '@wbs/core/step-catalogue/step-usage';
+import {
+  projectSpaceRemovalUsage,
+  projectSpaceStepUsage,
+} from '@wbs/core/step-catalogue/step-usage';
 import type { OrganizationLimitValues } from '@wbs/domain';
 import { allowanceHundredthsOf, resolveSetting } from '@wbs/domain';
 
@@ -1634,18 +1638,24 @@ export function bindStores(
           };
     },
     packageIds: () => [...state.tables.workPackages.workPackages.keys()],
-    touchPackage: (id, _stamp) => {
+    prepareTouchPackage: (id, _stamp) => {
       const row = state.tables.workPackages.workPackages.get(id);
       if (row === undefined) throw new Error('settings descendant package is absent');
-      state.tables.workPackages.workPackages.set(id, { ...row, revision: row.revision + 1 });
-      return {
+      // Proof: omitting preflight let the borrowed settings touch publish an exhausted later package revision.
+      assertPackageTouchRevision(row.revision);
+      const next = { ...row, revision: row.revision + 1 };
+      const changed = {
         workPackageId: id,
         event: {
-          type: 'work_package_settings_changed',
+          type: 'work_package_settings_changed' as const,
           optimizationEnabled: row.optimizationEnabled,
           scheduleEngine: row.scheduleEngine,
           scheduleObjective: row.scheduleObjective,
         },
+      };
+      return () => {
+        state.tables.workPackages.workPackages.set(id, next);
+        return changed;
       };
     },
     readMarkers: () =>
@@ -1682,6 +1692,41 @@ export function bindStores(
         organizations: state.tables.directory.measureDefinitions.organizations,
       },
       {
+        prepareRemove: (organizationId, spaceId, projectIds) => {
+          const catalogue = state.tables.stepCatalogue;
+          const context = catalogueContextOf(state);
+          const { packageChains, bindingRows } = captureMemoryCatalogueScope(catalogue, context);
+          const { bindings, identities } = bindingRows(catalogue, organizationId, {
+            level: 'space',
+            organizationId,
+            spaceId,
+          });
+          const chains = packageChains(organizationId, projectIds);
+          const captured = captureMemoryStepUsage(
+            catalogue,
+            context,
+            chains,
+            identities,
+            'incident',
+          );
+          const usage = projectSpaceRemovalUsage(
+            {
+              ...captured,
+              bindings: projectCatalogueBindings(organizationId, bindings, identities),
+            },
+            spaceId,
+          );
+          // Proof: deleting by ID alone removed the valid same-ID member Project binding in the actual Memory Source.
+          const bindingIds = bindings
+            .filter((binding) => binding.scopeKind === 'space' && binding.scopeId === spaceId)
+            .map(({ bindingId }) => bindingId);
+          return {
+            usage,
+            removeBindings: () => {
+              for (const bindingId of bindingIds) catalogue.bindings.delete(bindingId);
+            },
+          };
+        },
         prepareAttach: (organizationId, spaceId, projectId) =>
           prepareMemoryProjectSpaceSteps(
             state.tables.stepCatalogue,

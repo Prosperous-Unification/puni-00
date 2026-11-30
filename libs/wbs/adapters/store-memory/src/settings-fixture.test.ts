@@ -188,7 +188,10 @@ it('clears only the deleted space live overrides and resolves its detached proje
     expect(await source.stores.workPackages.timezoneOf(packageId)).toBe('Europe/Paris');
     const spaces = source.stores.spaces;
     if (spaces === undefined) throw new Error('memory fixture omitted its actual spaces');
-    expect(await spaces.remove(ORGANIZATION, SPACE, STAMP)).toBe(true);
+    expect(await spaces.remove(ORGANIZATION, SPACE, STAMP)).toEqual({
+      ok: true,
+      projectIds: [PROJECT],
+    });
     expect(
       await source.stores.settings.readTarget({ level: 'space', id: SPACE }, ORGANIZATION),
     ).toBeNull();

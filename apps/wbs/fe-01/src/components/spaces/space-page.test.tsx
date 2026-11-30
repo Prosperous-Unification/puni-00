@@ -965,7 +965,7 @@ it('keeps Project membership visible when detaching would lose a protected Step'
   fireEvent.click(remove);
   expect(
     await screen.findByText(
-      'Removing this project would make 1 Step node with protected data unavailable. For example, “Estimate work” (Step scope-step).',
+      'This change would make 1 Step node with protected data unavailable. For example, “Estimate work” (Step scope-step).',
     ),
   ).toBeDefined();
   expect(screen.getByRole('heading', { name: 'Q3' })).toBeDefined();

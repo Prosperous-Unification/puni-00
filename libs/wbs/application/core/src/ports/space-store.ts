@@ -52,6 +52,14 @@ export type ProjectDetached =
       readonly workPackageIds: readonly string[];
     } & StepNodesInUse);
 
+/** The writer returns the actual detached Projects for refreshes, or uncapped protected owners. */
+export type SpaceRemoved =
+  | { ok: true; readonly projectIds: readonly string[] }
+  | { ok: false; reason: 'not_found' }
+  | (Extract<ProjectDetached, { reason: 'step_nodes_in_use' }> & {
+      readonly projectIds: readonly string[];
+    });
+
 /**
  * A membership write's decision: the member's position, or why nothing was
  * written. `not_found` covers the space, a work package the organization does not
@@ -97,8 +105,8 @@ export interface SpaceStore {
     name: string,
     stamp: WriteStamp,
   ): Promise<SpaceWritten>;
-  /** Deletes the space and its membership; no work package changes. False when absent. */
-  remove(organizationId: string, spaceId: string, stamp: WriteStamp): Promise<boolean>;
+  /** Deletes a Space, its membership and its Step bindings in the same protected write. */
+  remove(organizationId: string, spaceId: string, stamp: WriteStamp): Promise<SpaceRemoved>;
   /**
    * The members in display order: `position`, ties by `projectId` (ADR 0016's
    * rule, so two reads of unchanged rows agree). Null when the space is absent.
@@ -162,6 +170,17 @@ export interface SpaceStore {
     serviceTeamId: string,
     stamp: WriteStamp,
   ): Promise<boolean>;
+}
+
+/** Verifies a Project can retain its placement revision semantics when its Space is deleted. */
+export function assertProjectDetachRevision(revision: unknown): void {
+  if (
+    typeof revision !== 'number' ||
+    !Number.isSafeInteger(revision) ||
+    revision < 0 ||
+    revision === Number.MAX_SAFE_INTEGER
+  )
+    throw new Error('space deletion cannot advance Project revision');
 }
 
 /** Keeps every asynchronous space operation within its Source or borrowed loan, including continuations. */

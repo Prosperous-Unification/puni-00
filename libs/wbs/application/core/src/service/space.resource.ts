@@ -646,17 +646,25 @@ export class SpaceResource {
     access: ResourceAccess,
     spaceId: string,
   ): Promise<
-    SpaceAnswer<null, 'organization_required' | 'forbidden' | 'not_found' | 'virtual_space'>
+    | SpaceAnswer<null, 'organization_required' | 'forbidden' | 'not_found' | 'virtual_space'>
+    | ({ ok: false; refusal: 'step_nodes_in_use' } & StepNodesInUse)
   > {
     if (spaceId === ALL_WORK_PACKAGES) return { ok: false, refusal: 'virtual_space' };
     const owner = await this.writableOwner(access);
     if (!owner.ok) return owner;
-    const members = await this.opts.spaces.membersOf(owner.organizationId, spaceId);
-    if (members === null) return { ok: false, refusal: 'not_found' };
     const stamp = this.opts.clock.stampFor(actorId);
-    if (!(await this.opts.spaces.remove(owner.organizationId, spaceId, stamp)))
-      return { ok: false, refusal: 'not_found' };
-    for (const { projectId } of members) await this.changedProject(projectId, access, stamp);
+    const written = await this.opts.spaces.remove(owner.organizationId, spaceId, stamp);
+    if (!written.ok) {
+      // Proof: omitting Project or package read independently leaked the protected reply to the hidden Project or capped package caller.
+      if (
+        written.reason === 'not_found' ||
+        (access.kind === 'scoped' && !(await this.canOpenAll(access, written.projectIds))) ||
+        !(await this.canReadProtectedPackages(access, written.workPackageIds))
+      )
+        return { ok: false, refusal: 'not_found' };
+      return { ok: false, refusal: written.reason, count: written.count, pairs: written.pairs };
+    }
+    for (const projectId of written.projectIds) await this.changedProject(projectId, access, stamp);
     return { ok: true, value: null };
   }
 
@@ -687,7 +695,7 @@ export class SpaceResource {
     // it were not a member` received `{ ok: true, value: 25 }`. Over SQLite
     // today the store's ownership read refuses a foreign work package too; this is
     // the gate a future read restriction on work packages relies on.
-    if (!(await this.canOpenAll(access, projectId, afterProjectId))) {
+    if (!(await this.canOpenAll(access, [projectId, afterProjectId]))) {
       return { ok: false, refusal: 'not_found' };
     }
     const stamp = this.opts.clock.stampFor(actorId);
@@ -720,7 +728,7 @@ export class SpaceResource {
     if (!owner.ok) return owner;
     // Proof, observed 2026-09-29: with this gate removed, `refuses to remove
     // it` in `space.resource.test.ts` received `{ ok: true, value: null }`.
-    if (!(await this.canOpenAll(access, projectId))) return { ok: false, refusal: 'not_found' };
+    if (!(await this.canOpenAll(access, [projectId]))) return { ok: false, refusal: 'not_found' };
     const stamp = this.opts.clock.stampFor(actorId);
     const written = await this.opts.spaces.removeProject(
       owner.organizationId,
@@ -761,7 +769,7 @@ export class SpaceResource {
     // `refuses to move it, or to move another after it` in
     // `space.resource.test.ts` received `{ ok: true, value: 5 }`; with
     // `afterWorkPackageId` left out, the second move received `{ ok: true, value: 30 }`.
-    if (!(await this.canOpenAll(access, projectId, afterProjectId))) {
+    if (!(await this.canOpenAll(access, [projectId, afterProjectId]))) {
       return { ok: false, refusal: 'not_found' };
     }
     const written = await this.opts.spaces.moveProject(
@@ -806,16 +814,10 @@ export class SpaceResource {
     return isWritten ? { ok: true, value: null } : { ok: false, refusal: 'not_found' };
   }
 
-  /**
-   * Whether the caller can open every named work package through the work package
-   * routes' own read (`null` names none). A membership write addressing a
-   * work package the caller cannot open, as the member or as the anchor, answers
-   * that route's 404 exactly as if it were no member: the leak rule for
-   * writes, so a hidden member is neither movable, removable nor probeable.
-   */
+  /** Checks the actual Project read decision for every address. A null placement anchor names no Project. */
   private async canOpenAll(
     access: ResourceAccess,
-    ...projectIds: readonly (string | null)[]
+    projectIds: readonly (string | null)[],
   ): Promise<boolean> {
     for (const projectId of projectIds) {
       if (projectId === null) continue;

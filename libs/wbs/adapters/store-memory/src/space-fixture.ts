@@ -6,6 +6,8 @@ import type {
   StepNodesInUse,
   WriteStamp,
 } from '@wbs/core';
+import { assertProjectDetachRevision } from '@wbs/core';
+import type { projectSpaceRemovalUsage } from '@wbs/core/step-catalogue/step-usage';
 import { placeAfter } from '@wbs/domain';
 
 import {
@@ -64,6 +66,14 @@ export function memorySpaceTables<ProjectRow extends MemorySpaceProject>(
 export function inMemorySpaces<ProjectRow extends MemorySpaceProject>(
   tables: MemorySpaceTables<ProjectRow>,
   catalogue: {
+    prepareRemove: (
+      organizationId: string,
+      spaceId: string,
+      projectIds: readonly string[],
+    ) => {
+      readonly usage: ReturnType<typeof projectSpaceRemovalUsage>;
+      readonly removeBindings: () => void;
+    };
     prepareAttach: (organizationId: string, spaceId: string, projectId: string) => () => void;
     protectDetach: (
       organizationId: string,
@@ -245,14 +255,31 @@ export function inMemorySpaces<ProjectRow extends MemorySpaceProject>(
       return Promise.resolve({ ok: true, space: { ...renamed } });
     },
     remove(organizationId, spaceId, stamp) {
-      if (find(organizationId, spaceId) === undefined) return Promise.resolve(false);
+      if (find(organizationId, spaceId) === undefined)
+        return Promise.resolve({ ok: false, reason: 'not_found' });
+      const members = ordered(spaceId).map(({ projectId }) => {
+        const project = projects.get(projectId);
+        // Proof: bypassing this check deleted a Space with an injected foreign Project membership.
+        if (project?.organizationId !== organizationId)
+          throw new Error('space deletion found an absent or foreign Project');
+        return { projectId, project };
+      });
+      const projectIds = members.map(({ projectId }) => projectId);
+      const prepared = catalogue?.prepareRemove(organizationId, spaceId, projectIds);
+      // Proof: omitting this check made the actual Memory second-Project conflict return success.
+      if (prepared !== undefined && prepared.usage.count > 0)
+        return Promise.resolve({ ok: false, reason: 'step_nodes_in_use', ...prepared.usage });
+
+      // Proof: skipping preflight let the real Memory Source delete with the last Project revision exhausted.
+      for (const { project } of members) assertProjectDetachRevision(project.revision);
+      prepared?.removeBindings();
       spaces.delete(spaceId);
       clearMemorySettings(tables.settings, tables.markers, { level: 'space', id: spaceId });
-      for (const [id, row] of projects)
-        if (row.spaceId === spaceId) writeProject(id, row, null, null, stamp);
+      for (const { projectId, project } of members)
+        writeProject(projectId, project, null, null, stamp);
       tables.people.delete(spaceId);
       tables.teams.delete(spaceId);
-      return Promise.resolve(true);
+      return Promise.resolve({ ok: true, projectIds });
     },
     addProject(organizationId, spaceId, projectId, afterProjectId, stamp) {
       const found = find(organizationId, spaceId);

@@ -318,3 +318,302 @@ test('actual Memory Project attach materializes typed Space Steps and preserves 
     },
   );
 });
+
+test('actual Memory Space deletion refuses the second Project protected pair and preserves every stored fact', async () => {
+  const { fixture, seed } = await openMemoryStepCatalogueSourceFixture();
+  const { source } = fixture;
+  await withinClaimFixture(
+    () => source.close(),
+    async () => {
+      const { spaces, stepCatalogue, workItems, estimates } = source.stores;
+      if (spaces === undefined) throw new Error('Memory source must offer spaces');
+      expect(
+        await spaces.addProject(
+          seed.organizationId,
+          seed.spaceId,
+          seed.siblingProjectId,
+          seed.projectId,
+          seed.stamp,
+        ),
+      ).toEqual({ ok: true, position: 20 });
+      const stepId = 'deleted-space-exclusive';
+      const workItemId = 'second-project-estimate';
+      const name = 'Second Project estimate';
+      expect(
+        await stepCatalogue.defineAndBindStep(
+          seed.organizationId,
+          {
+            id: stepId,
+            name: 'Space Step',
+            code: stepId,
+            position: 10,
+            defaultAllowancePercent: 5,
+            defaultEstimateUnit: 'workdays',
+          },
+          {
+            bindingId: stepId + ':binding',
+            scopeKind: 'space',
+            scopeId: seed.spaceId,
+            workItemTypeId: null,
+            position: 10,
+          },
+          seed.stamp,
+        ),
+      ).toMatchObject({ ok: true });
+      await workItems.insert(
+        workItemRow({ id: workItemId, name, workPackageId: seed.siblingWorkPackageId }),
+        [],
+        seed.stamp,
+      );
+      expect(
+        await estimates.set(
+          { workItemId, stepId, optimistic: 1, realistic: 2, pessimistic: 3 },
+          seed.stamp,
+        ),
+      ).toBe('written');
+      const before = fixture.stepCatalogueEvidence();
+      const membership = await spaces.readContents(seed.organizationId, seed.spaceId);
+      expect(await spaces.remove(seed.organizationId, seed.spaceId, seed.stamp)).toEqual({
+        ok: false,
+        reason: 'step_nodes_in_use',
+        projectIds: [seed.siblingProjectId],
+        workPackageIds: [seed.siblingWorkPackageId],
+        count: 1,
+        pairs: [
+          {
+            id: workItemId,
+            name,
+            workPackageId: seed.siblingWorkPackageId,
+            stepId,
+            facts: ['estimate'],
+          },
+        ],
+      });
+      expect(await spaces.readContents(seed.organizationId, seed.spaceId)).toEqual(membership);
+      expect(fixture.stepCatalogueEvidence()).toEqual(before);
+
+      // Keep the estimate through the Project's own binding and keep a second Project with the same ID as the Space.
+      fixture.seedPackageParent({
+        id: seed.spaceId,
+        organizationId: seed.organizationId,
+        name: 'Same-ID Project',
+        revision: 0,
+        createdAt: seed.stamp.at,
+        createdBy: seed.stamp.by,
+        updatedAt: null,
+        spaceId: seed.spaceId,
+        spacePosition: 30,
+      });
+      for (const projectId of [seed.siblingProjectId, seed.spaceId]) {
+        expect(
+          await stepCatalogue.bindStep(
+            seed.organizationId,
+            {
+              bindingId: projectId + ':binding',
+              stepId,
+              scopeKind: 'project',
+              scopeId: projectId,
+              workItemTypeId: null,
+              position: 10,
+            },
+            seed.stamp,
+          ),
+        ).toMatchObject({ ok: true });
+      }
+      const retained = fixture.stepCatalogueEvidence();
+      expect(
+        await source.uow.run(async ({ stores }) => {
+          const borrowed = stores.spaces;
+          if (borrowed === undefined) throw new Error('Memory loan must offer spaces');
+          return {
+            commit: false,
+            value: await borrowed.remove(seed.organizationId, seed.spaceId, seed.stamp),
+          };
+        }),
+      ).toEqual({ ok: true, projectIds: [seed.projectId, seed.siblingProjectId, seed.spaceId] });
+      expect(fixture.stepCatalogueEvidence()).toEqual(retained);
+      expect(await spaces.remove(seed.organizationId, seed.spaceId, seed.stamp)).toEqual({
+        ok: true,
+        projectIds: [seed.projectId, seed.siblingProjectId, seed.spaceId],
+      });
+      expect(await spaces.findIn(seed.organizationId, seed.spaceId)).toBeNull();
+      const manifest = await stepCatalogue.readCatalogue(seed.organizationId);
+      expect(manifest?.definitions).toMatchObject([
+        {
+          id: stepId,
+          definedAt: { scopeKind: 'space', scopeId: seed.spaceId },
+        },
+      ]);
+      expect(manifest?.bindings.map(({ scopeKind, scopeId }) => ({ scopeKind, scopeId }))).toEqual([
+        { scopeKind: 'project', scopeId: seed.siblingProjectId },
+        { scopeKind: 'project', scopeId: seed.spaceId },
+      ]);
+      expect(fixture.stepCatalogueEvidence().estimates).toEqual(retained.estimates);
+      expect(fixture.stepCatalogueEvidence().packageValues).toEqual(retained.packageValues);
+    },
+  );
+});
+
+test('actual Memory Space deletion leaves original members when its last empty Project cannot advance its revision', async () => {
+  for (const revision of [Number.MAX_SAFE_INTEGER, -1]) {
+    const { fixture, seed } = await openMemoryStepCatalogueSourceFixture();
+    const { source } = fixture;
+    await withinClaimFixture(
+      () => source.close(),
+      async () => {
+        const { spaces } = source.stores;
+        if (spaces === undefined) throw new Error('Memory source must offer spaces');
+        fixture.seedPackageParent({
+          id: 'last-empty-project',
+          organizationId: seed.organizationId,
+          name: 'Last empty Project',
+          revision,
+          createdAt: seed.stamp.at,
+          createdBy: seed.stamp.by,
+          updatedAt: null,
+          spaceId: seed.spaceId,
+          spacePosition: 20,
+        });
+        const before = fixture.stepCatalogueEvidence();
+        const remove = (owner: typeof spaces) =>
+          owner.remove(seed.organizationId, seed.spaceId, seed.stamp);
+        await expectClaimFailure(
+          () => remove(spaces),
+          'space deletion cannot advance Project revision',
+        );
+        expect(fixture.stepCatalogueEvidence()).toEqual(before);
+        expect(
+          await source.uow.run(async ({ stores }) => {
+            const borrowed = stores.spaces;
+            if (borrowed === undefined) throw new Error('Memory loan must offer spaces');
+            await expectClaimFailure(
+              () => remove(borrowed),
+              'space deletion cannot advance Project revision',
+            );
+            const written = await borrowed.create(
+              {
+                id: 'unrelated-space',
+                organizationId: seed.organizationId,
+                name: 'Unrelated Space',
+              },
+              seed.stamp,
+            );
+            return { commit: true, value: written };
+          }),
+        ).toMatchObject({ ok: true });
+        expect(await spaces.remove(seed.organizationId, 'unrelated-space', seed.stamp)).toEqual({
+          ok: true,
+          projectIds: [],
+        });
+        expect(fixture.stepCatalogueEvidence()).toEqual(before);
+      },
+    );
+  }
+});
+
+test('actual Memory Space deletion rejects an impossible foreign Project membership without clearing anything', async () => {
+  const { fixture, seed } = await openMemoryStepCatalogueSourceFixture();
+  const { source } = fixture;
+  await withinClaimFixture(
+    () => source.close(),
+    async () => {
+      const { spaces } = source.stores;
+      if (spaces === undefined) throw new Error('Memory source must offer spaces');
+      fixture.seedPackageParent({
+        id: 'foreign-space-link',
+        organizationId: seed.foreignOrganizationId,
+        name: 'Foreign Project',
+        revision: 0,
+        createdAt: seed.stamp.at,
+        createdBy: seed.stamp.by,
+        updatedAt: null,
+        spaceId: seed.spaceId,
+        spacePosition: 20,
+      });
+      const before = fixture.stepCatalogueEvidence();
+      await expectClaimFailure(
+        () => spaces.remove(seed.organizationId, seed.spaceId, seed.stamp),
+        'space deletion found an absent or foreign Project',
+      );
+      expect(fixture.stepCatalogueEvidence()).toEqual(before);
+    },
+  );
+});
+
+test('actual Memory Space deletion and borrowed settings refresh roll back a last package revision failure', async () => {
+  const { fixture, seed } = await openMemoryStepCatalogueSourceFixture();
+  const { source } = fixture;
+  await withinClaimFixture(
+    () => source.close(),
+    async () => {
+      const { spaces, workPackages } = source.stores;
+      if (spaces === undefined) throw new Error('Memory source must offer spaces');
+      const last = 'space-delete-exhausted-package';
+      expect(
+        await workPackages.createInOrganization(
+          workPackageRow({
+            id: last,
+            projectId: seed.projectId,
+            name: 'Last package',
+            revision: Number.MAX_SAFE_INTEGER,
+          }),
+          [],
+          seed.stamp,
+          seed.organizationId,
+          { id: last + ':grant', auditId: last + ':audit' },
+        ),
+      ).toMatchObject({ id: last, revision: Number.MAX_SAFE_INTEGER });
+      const before = fixture.stepCatalogueEvidence();
+      const project = async (settings: typeof source.stores.settings) => {
+        const target = await settings.readTarget(
+          { level: 'project', id: seed.projectId },
+          seed.organizationId,
+        );
+        if (target === null) throw new Error('Memory Project settings absent');
+        return target;
+      };
+      expect(
+        await source.uow.run(async ({ stores }) => {
+          const loan = stores.spaces;
+          if (loan === undefined) throw new Error('Memory loan must offer spaces');
+          const target = await project(stores.settings);
+          await expectClaimFailure(
+            () => stores.settings.touchPackages(target, seed.stamp),
+            'settings descendant revision cannot advance',
+          );
+          const written = await loan.create(
+            {
+              id: 'settings-proof-space',
+              organizationId: seed.organizationId,
+              name: 'Proof Space',
+            },
+            seed.stamp,
+          );
+          return { commit: true, value: written };
+        }),
+      ).toMatchObject({ ok: true });
+      expect(await spaces.remove(seed.organizationId, 'settings-proof-space', seed.stamp)).toEqual({
+        ok: true,
+        projectIds: [],
+      });
+      expect(fixture.stepCatalogueEvidence()).toEqual(before);
+
+      await expectClaimFailure(
+        () =>
+          source.uow.run(async ({ stores }) => {
+            const loan = stores.spaces;
+            if (loan === undefined) throw new Error('Memory loan must offer spaces');
+            expect(await loan.remove(seed.organizationId, seed.spaceId, seed.stamp)).toEqual({
+              ok: true,
+              projectIds: [seed.projectId],
+            });
+            const target = await project(stores.settings);
+            await stores.settings.touchPackages(target, seed.stamp);
+            return { commit: true, value: undefined };
+          }),
+        'settings descendant revision cannot advance',
+      );
+      expect(fixture.stepCatalogueEvidence()).toEqual(before);
+    },
+  );
+});

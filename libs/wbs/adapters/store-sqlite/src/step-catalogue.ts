@@ -39,7 +39,7 @@ import {
   type WriteStamp,
 } from '@wbs/core';
 import { retainStepDefinitionPatch } from '@wbs/core/step-catalogue/step-retirement';
-import type { ProjectChain, WorkPackageChain } from '@wbs/domain';
+import type { ProjectChain, SpaceChain, WorkPackageChain } from '@wbs/domain';
 import { sql } from 'drizzle-orm';
 
 import type { Drizzle } from './db';
@@ -103,13 +103,14 @@ function decodeBinding(
 function readBindingRowsIn(
   db: Pick<Drizzle, 'all'>,
   organizationId: string,
-  chain?: ProjectChain | WorkPackageChain,
+  chain?: SpaceChain | ProjectChain | WorkPackageChain,
 ): JoinedBindingRecord[] {
   const retirements = captureStepRetirementsIn(db, organizationId);
+  // Proof: selecting global bindings for Space deletion failed on the unrelated retained orphan binding.
   const selection =
     chain === undefined
       ? sql`b.organization_id=${organizationId}`
-      : sql`((b.scope_kind='organization' AND b.scope_id=${chain.organizationId}) OR (b.scope_kind='space' AND b.scope_id=${chain.spaceId}) OR (b.scope_kind='project' AND b.scope_id=${chain.projectId}))`;
+      : sql`((b.scope_kind='organization' AND b.scope_id=${chain.organizationId}) OR (b.scope_kind='space' AND b.scope_id=${chain.spaceId}) OR (b.scope_kind='project' AND ${chain.level === 'space' ? sql`p.space_id=${chain.spaceId}` : sql`b.scope_id=${chain.projectId}`}))`;
   const rows =
     db.all<JoinedBindingRecord>(sql`SELECT b.id AS "bindingId", b.organization_id AS "organizationId", b.scope_kind AS "scopeKind", b.scope_id AS "scopeId", b.step_id AS "stepId", b.work_item_type_id AS "workItemTypeId", b.position, b.origin,
       d.id AS "definitionId", d.organization_id AS "definitionOrganizationId", d.code AS "definitionCode", d.name AS "definitionName",
@@ -126,11 +127,15 @@ function readBindingRowsIn(
   return rows;
 }
 
-/** Strict reached binding/definition/type/scope joins on the supplied current writer. */
+/**
+ * Strict binding/definition/type/scope joins on the supplied current writer.
+ * A Space deletion captures its own bindings and those of its current member
+ * Projects as one census. This branch does not resolve Space inheritance.
+ */
 export function captureCatalogueBindingsIn(
   db: Pick<Drizzle, 'all'>,
   organizationId: string,
-  chain: ProjectChain | WorkPackageChain,
+  chain: SpaceChain | ProjectChain | WorkPackageChain,
 ) {
   const bindings: CatalogueStepBinding[] = [],
     identities = new Map<string, StepIdentity>();
