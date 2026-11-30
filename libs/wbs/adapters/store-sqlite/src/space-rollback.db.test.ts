@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import type { WriteStamp } from '@wbs/core';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { sql } from 'drizzle-orm';
 
 import { type Drizzle, openExistingConnection } from './db';
 import { OPEN } from './gate';
@@ -280,19 +281,21 @@ describe('space rollback save, remove and restore', () => {
       expect(
         (await store.create({ id: 's-2', organizationId: 'org-b', name: 'Launch' }, wrote)).ok,
       ).toBe(true);
-      expect(await store.addProject('org-a', 's-1', SECOND_PROJECT, null, wrote)).toEqual({
-        ok: true,
-        position: 10,
-      });
-      expect(
-        await store.addProject('org-a', 's-1', FIRST_PROJECT, null, { at: 2, by: 'ada' }),
-      ).toEqual({
-        ok: true,
-        position: 5,
-      });
-      expect(await store.addProject('org-b', 's-2', OTHER_PROJECT, null, wrote)).toEqual({
-        ok: true,
-        position: 10,
+      withinStore((db) => {
+        // The historical rollback fixture only admits SPACE_WINDOW, before the current Step catalogue.
+        for (const [projectId, spaceId, position, updatedAt] of [
+          [SECOND_PROJECT, 's-1', 10, 1],
+          [FIRST_PROJECT, 's-1', 5, 2],
+          [OTHER_PROJECT, 's-2', 10, 1],
+        ] as const) {
+          expect(
+            db.run(
+              sql`UPDATE project SET space_id=${spaceId}, space_position=${position}, revision=1, updated_at=${updatedAt} WHERE id=${projectId}`,
+            ).changes,
+          ).toBe(1);
+        }
+        expect(db.run("UPDATE space SET revision=2, updated_at=2 WHERE id='s-1'").changes).toBe(1);
+        expect(db.run("UPDATE space SET revision=1, updated_at=1 WHERE id='s-2'").changes).toBe(1);
       });
       expect(await store.addPerson('org-a', 's-1', 'rollback-person', wrote)).toBe(true);
       expect(await store.addTeam('org-a', 's-1', 'rollback-team', wrote)).toBe(true);

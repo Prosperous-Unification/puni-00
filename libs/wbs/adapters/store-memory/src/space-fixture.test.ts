@@ -24,6 +24,7 @@ describe('inMemorySpaces', () => {
           ['org-b', { legacy: false }],
         ]),
       ),
+      null,
     ),
     organizations: { a: 'org-a', b: 'org-b' },
     projects: { a: ['a1', 'a2', 'a3', 'a4'], b: 'b1' },

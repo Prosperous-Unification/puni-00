@@ -932,3 +932,44 @@ it('offers one placement control set for a project with two package rows', async
     screen.getByRole('button', { name: 'Move Engagement p2 down' }).getAttribute('disabled'),
   ).not.toBeNull();
 });
+
+it('keeps Project membership visible when detaching would lose a protected Step', async () => {
+  stubServer({
+    'GET /api/spaces/s': [() => answer(200, read(['p2'], true))],
+    'GET /api/projects': [() => answer(200, { projects: [] })],
+    'GET /api/spaces/s/in-progress': [
+      () => answer(200, { items: [], truncated: false, unavailable: [] }),
+    ],
+    'GET /api/spaces/s/roll-ups': [() => answer(503, { error: 'fixture_figures_unavailable' })],
+    'DELETE /api/spaces/s/projects/project-p2': [
+      () =>
+        answer(409, {
+          error: 'step_nodes_in_use',
+          count: 1,
+          pairs: [
+            {
+              id: 'leaf',
+              name: 'Estimate work',
+              workPackageId: 'p2',
+              stepId: 'scope-step',
+              facts: ['estimate'],
+            },
+          ],
+        }),
+    ],
+  });
+  routed(<SpacePage spaceId="s" nav={null} account={null} />);
+  const remove = await screen.findByRole('button', {
+    name: 'Remove Engagement p2 from this space',
+  });
+  fireEvent.click(remove);
+  expect(
+    await screen.findByText(
+      'Removing this project would make 1 Step node with protected data unavailable. For example, “Estimate work” (Step scope-step).',
+    ),
+  ).toBeDefined();
+  expect(screen.getByRole('heading', { name: 'Q3' })).toBeDefined();
+  expect(
+    screen.getByRole('button', { name: 'Remove Engagement p2 from this space' }),
+  ).toBeDefined();
+});

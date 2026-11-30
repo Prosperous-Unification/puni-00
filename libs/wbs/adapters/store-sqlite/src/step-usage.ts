@@ -47,6 +47,7 @@ export function captureSqliteStepUsage(
   organizationId: string,
   scope: readonly WorkPackageChain[] | WorkPackageChain,
   definitions: ReadonlyMap<string, StepIdentity>,
+  boundary?: 'incident',
 ) {
   const chains = 'workPackageId' in scope ? [scope] : scope;
   const packageIds = JSON.stringify(chains.map(({ workPackageId }) => workPackageId));
@@ -121,6 +122,7 @@ export function captureSqliteStepUsage(
         ? sql.raw('f.successor_work_package_id')
         : sql.raw('f.work_package_id');
     const owner = entry.kind === 'external' ? sql.raw('f.organization_id') : sql`${organizationId}`;
+    // Proof: dropping either endpoint of the SQL selection removed the mounted Project detach's external fact kind.
     const selected = db.all<{
       organizationId: unknown;
       type: unknown;
@@ -164,6 +166,7 @@ export function captureSqliteStepUsage(
       links,
       facts,
       'workPackageId' in scope ? scope.workPackageId : undefined,
+      boundary,
     ),
   };
 }

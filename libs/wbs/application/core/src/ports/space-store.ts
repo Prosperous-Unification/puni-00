@@ -1,3 +1,4 @@
+import type { StepNodesInUse } from './step-catalogue';
 import type { WriteStamp } from './write-stamp';
 
 /**
@@ -40,6 +41,16 @@ export interface SpaceContents {
  */
 export type SpaceWritten =
   { ok: true; space: Space } | { ok: false; reason: 'not_found' | 'name_taken' };
+
+/** A detach refusal retains every protected package ID for disclosure checks, including pairs beyond the list cap. */
+export type ProjectDetached =
+  | { ok: true }
+  | { ok: false; reason: 'not_found' }
+  | ({
+      ok: false;
+      reason: 'step_nodes_in_use';
+      readonly workPackageIds: readonly string[];
+    } & StepNodesInUse);
 
 /**
  * A membership write's decision: the member's position, or why nothing was
@@ -110,13 +121,13 @@ export interface SpaceStore {
     afterProjectId: string | null,
     stamp: WriteStamp,
   ): Promise<MembershipWritten>;
-  /** False when the space or the member is absent. */
+  /** Detaches an actual member only if its current protected Step facts remain applicable. */
   removeProject(
     organizationId: string,
     spaceId: string,
     projectId: string,
     stamp: WriteStamp,
-  ): Promise<boolean>;
+  ): Promise<ProjectDetached>;
   /** Moves a member after `afterProjectId`, or first on null. */
   moveProject(
     organizationId: string,

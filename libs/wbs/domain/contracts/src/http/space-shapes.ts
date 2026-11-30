@@ -6,6 +6,7 @@ import { organizationContextRefusal, organizationRefusal } from './organization-
 import { projectShell } from './project-shapes';
 import { scheduleError } from './schedule-error-shape';
 import { requestSchema, responseSchema } from './schema-shape';
+import { protectedUsage } from './step-usage-shapes';
 import { workPackage } from './work-package-response';
 
 /**
@@ -226,7 +227,16 @@ export const removeSpaceProject = defineEndpointShape({
   policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
   params: memberParams,
   responses: [{ kind: 'empty', status: 204 }],
-  refusals: [...writing, notFound, virtualSpace],
+  refusals: [
+    ...writing,
+    notFound,
+    {
+      status: 409,
+      schema: responseSchema(
+        type({ error: "'virtual_space'" }).or({ error: "'step_nodes_in_use'", ...protectedUsage }),
+      ),
+    },
+  ],
   document: { summary: 'Remove a project from a space.' },
 });
 

@@ -109,7 +109,8 @@ export function readStepUsagePackages(
 /**
  * Validates package, work item, definition and value identities for every captured endpoint.
  * For a retype, definitions are the one package’s reached bindings. Both incident edge
- * directions protect their local end. Other endpoints retain their own applicability.
+ * directions protect their local end. A Project incident capture applies this endpoint
+ * boundary to all of its actual packages without requiring unused explicit rows.
  */
 export function readStepUsageFacts(
   packages: readonly StepUsagePackage[],
@@ -117,6 +118,7 @@ export function readStepUsageFacts(
   links: ReadonlySet<string>,
   rows: readonly StepUsageFactRecord[],
   retypePackageId?: string,
+  boundary?: 'incident',
 ): readonly StepUsageFact[] {
   // A package retype supplies precisely its reached binding definitions. Every one must have actual package values.
   // Proof: removing both values let the Memory and SQLite retype proceed in the absent-explicit-values cases.
@@ -129,12 +131,21 @@ export function readStepUsageFacts(
       workItems.map((workItem) => [workItem.id, { chain, workItem }] as const),
     ),
   );
+  // Proof: dropping the incident boundary returned HTTP500 for an actual external endpoint in the peer Project.
+  const incidentPackages =
+    boundary === 'incident' ? new Set(packages.map(({ chain }) => chain.workPackageId)) : undefined;
   const facts: StepUsageFact[] = [];
   for (const row of rows) {
     if (
       retypePackageId !== undefined &&
       row.kind === 'external_dependency' &&
       row.workPackageId !== retypePackageId
+    )
+      continue;
+    if (
+      incidentPackages !== undefined &&
+      row.kind === 'external_dependency' &&
+      !incidentPackages.has(readCatalogueId(row.workPackageId, 'incident fact package'))
     )
       continue;
     const workItemId = readCatalogueId(row.workItemId, 'fact work item');

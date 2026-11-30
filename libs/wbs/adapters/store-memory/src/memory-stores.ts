@@ -27,6 +27,7 @@ import {
   type WorkPackageWithSteps,
 } from '@wbs/core';
 import { INACTIVE_EXTERNAL_DEPENDENCIES } from '@wbs/core/ports/external-dependency-authoring';
+import { projectSpaceStepUsage } from '@wbs/core/step-catalogue/step-usage';
 import type { OrganizationLimitValues } from '@wbs/domain';
 import { allowanceHundredthsOf, resolveSetting } from '@wbs/domain';
 
@@ -147,6 +148,7 @@ import {
   prepareMemoryCatalogueTouches,
 } from './step-catalogue-touch';
 import { inMemorySteps, type MemoryStepTable, memoryStepTable } from './step-fixture';
+import { prepareMemoryProjectSpaceSteps } from './step-materialization';
 import { readMemoryStepOrderProjectionIn } from './step-order-projection';
 import { readMemoryPackageStepsIn } from './step-package-reads';
 import { type MemoryStepParallelTable, memoryStepParallelTable } from './step-parallel-fixture';
@@ -1655,29 +1657,71 @@ export function bindStores(
   const capacity = inMemoryCapacity({}, state.tables.capacity);
   const priorityBands = inMemoryPriorityBands({}, state.tables.priorityBands);
   const stores: TransactionalStores & { readonly spaces: SpaceStore } = {
-    spaces: inMemorySpaces({
-      spaces: state.tables.spaces,
-      settings: state.tables.settings,
-      markers: state.tables.calendarMarkers,
-      projects: state.tables.workPackages.creation.projects,
-      personOrganization: {
-        // Proof: replacing the kind predicate by true admitted a team as a person (space-membership-fault-person-kind-v1).
-        get: (id) =>
-          state.tables.directory.people.has(id)
-            ? state.tables.directory.organizationOf.get(id)
-            : undefined,
+    spaces: inMemorySpaces(
+      {
+        spaces: state.tables.spaces,
+        settings: state.tables.settings,
+        markers: state.tables.calendarMarkers,
+        projects: state.tables.workPackages.creation.projects,
+        personOrganization: {
+          // Proof: replacing the kind predicate by true admitted a team as a person (space-membership-fault-person-kind-v1).
+          get: (id) =>
+            state.tables.directory.people.has(id)
+              ? state.tables.directory.organizationOf.get(id)
+              : undefined,
+        },
+        teamOrganization: {
+          // Proof: replacing the kind predicate by true admitted a person as a team (space-membership-fault-team-kind-v1).
+          get: (id) =>
+            state.tables.directory.teams.has(id)
+              ? state.tables.directory.organizationOf.get(id)
+              : undefined,
+        },
+        people: state.tables.spacePeople,
+        teams: state.tables.spaceTeams,
+        organizations: state.tables.directory.measureDefinitions.organizations,
       },
-      teamOrganization: {
-        // Proof: replacing the kind predicate by true admitted a person as a team (space-membership-fault-team-kind-v1).
-        get: (id) =>
-          state.tables.directory.teams.has(id)
-            ? state.tables.directory.organizationOf.get(id)
-            : undefined,
+      {
+        prepareAttach: (organizationId, spaceId, projectId) =>
+          prepareMemoryProjectSpaceSteps(
+            state.tables.stepCatalogue,
+            catalogueContextOf(state),
+            organizationId,
+            spaceId,
+            projectId,
+          ),
+        protectDetach: (organizationId, spaceId, projectId) => {
+          const catalogue = state.tables.stepCatalogue;
+          const context = catalogueContextOf(state);
+          const { projectPackageChains, bindingRows } = captureMemoryCatalogueScope(
+            catalogue,
+            context,
+          );
+          const chains = projectPackageChains(organizationId, projectId);
+          const { bindings, identities } = bindingRows(catalogue, organizationId, {
+            level: 'project',
+            organizationId,
+            projectId,
+            spaceId,
+          });
+          const captured = captureMemoryStepUsage(
+            catalogue,
+            context,
+            chains,
+            identities,
+            'incident',
+          );
+          return projectSpaceStepUsage(
+            {
+              ...captured,
+              bindings: projectCatalogueBindings(organizationId, bindings, identities),
+            },
+            projectId,
+            null,
+          );
+        },
       },
-      people: state.tables.spacePeople,
-      teams: state.tables.spaceTeams,
-      organizations: state.tables.directory.measureDefinitions.organizations,
-    }),
+    ),
     settings,
     runtimeCommands: inMemoryRuntimeCommands(state.tables.runtime),
     users,

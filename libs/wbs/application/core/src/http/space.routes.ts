@@ -268,6 +268,16 @@ export function spaceRoutes(
         writer.removeProject(actorId, access, params.id, params.projectId),
       );
       if ('authority' in outcome) return organizationRefusal(outcome.authority);
+      if (!outcome.ok && outcome.refusal === 'step_nodes_in_use')
+        return {
+          ok: false,
+          status: 409,
+          body: {
+            error: outcome.refusal,
+            count: outcome.count,
+            pairs: outcome.pairs.map((pair) => ({ ...pair, facts: [...pair.facts] })),
+          },
+        };
       return outcome.ok
         ? { ok: true, status: 204, body: EMPTY }
         : refused(outcome.refusal, outcome.permission);

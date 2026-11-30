@@ -16,12 +16,13 @@ import type { ResourceAccess } from '../ports/organization-access';
 import type { SettingStore, SettingTarget } from '../ports/setting-store';
 import type { AccessRefused } from '../ports/shared-people-values';
 import type { Space, SpaceStore } from '../ports/space-store';
+import type { StepNodesInUse } from '../ports/step-catalogue';
 import type { TreeRead } from '../ports/tree-read';
 import type { Broadcaster } from '../ports/work-package-event';
 import type { WorkPackageRead } from '../ports/work-package-read';
 import type { WorkPackageWithAccess } from '../ports/work-package-store';
 import type { WriteStamp } from '../ports/write-stamp';
-import { authorize } from './authorize';
+import { authorize, requireAccessDecisions } from './authorize';
 
 /** The address of the virtual All work packages space (spec `space-read`). */
 export const ALL_WORK_PACKAGES = 'all';
@@ -711,7 +712,8 @@ export class SpaceResource {
     spaceId: string,
     projectId: string,
   ): Promise<
-    SpaceAnswer<null, 'organization_required' | 'forbidden' | 'not_found' | 'virtual_space'>
+    | SpaceAnswer<null, 'organization_required' | 'forbidden' | 'not_found' | 'virtual_space'>
+    | ({ ok: false; refusal: 'step_nodes_in_use' } & StepNodesInUse)
   > {
     if (spaceId === ALL_WORK_PACKAGES) return { ok: false, refusal: 'virtual_space' };
     const owner = await this.writableOwner(access);
@@ -720,8 +722,25 @@ export class SpaceResource {
     // it` in `space.resource.test.ts` received `{ ok: true, value: null }`.
     if (!(await this.canOpenAll(access, projectId))) return { ok: false, refusal: 'not_found' };
     const stamp = this.opts.clock.stampFor(actorId);
-    if (!(await this.opts.spaces.removeProject(owner.organizationId, spaceId, projectId, stamp)))
-      return { ok: false, refusal: 'not_found' };
+    const written = await this.opts.spaces.removeProject(
+      owner.organizationId,
+      spaceId,
+      projectId,
+      stamp,
+    );
+    if (!written.ok) {
+      if (
+        written.reason === 'not_found' ||
+        !(await this.canReadProtectedPackages(access, written.workPackageIds))
+      )
+        return { ok: false, refusal: 'not_found' };
+      return {
+        ok: false,
+        refusal: 'step_nodes_in_use',
+        count: written.count,
+        pairs: written.pairs,
+      };
+    }
     await this.changedProject(projectId, access, stamp);
     return { ok: true, value: null };
   }
@@ -812,6 +831,19 @@ export class SpaceResource {
         return false;
     }
     return true;
+  }
+
+  /** Complete contributing package visibility gates the protected details beyond the pair cap. */
+  private async canReadProtectedPackages(
+    access: ResourceAccess,
+    workPackageIds: readonly string[],
+  ): Promise<boolean> {
+    if (access.kind === 'legacy') return true;
+    const readable = await requireAccessDecisions(this.opts.accessDecisions).readablePackageIds(
+      access.principal,
+      access.scope.organizationId,
+    );
+    return workPackageIds.every((id) => readable.has(id));
   }
 
   private async changedProject(

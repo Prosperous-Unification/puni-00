@@ -698,7 +698,7 @@ for (const bound of [false, true])
                 'catalogue-project',
                 fixture.seed.stamp,
               ),
-            ).toBe(true);
+            ).toEqual({ ok: true });
             expect(await read(spaces)).toEqual(before);
             return { commit, value: undefined };
           });
