@@ -231,6 +231,16 @@ export function openConnection(
   };
 }
 
+/** Compares physical ownership even if another Drizzle wrapper aliases it. */
+export function sharesSqliteClient(left: Drizzle, right: Drizzle): boolean {
+  const first: unknown = Reflect.get(left, '$client');
+  const second: unknown = Reflect.get(right, '$client');
+  // Proof: omitting native identity validation admitted the opaque primary wrapper in the Space owner test.
+  if (!(first instanceof Database) || !(second instanceof Database))
+    throw new Error('Space preview native connection identity is unavailable');
+  return first === second;
+}
+
 /** Opens a configured recovery connection without inventing an absent database. */
 export function openExistingConnection(dbPath: string): Connection {
   // Proof: creation enabled here; missing-DB CLI negative observed a newly created file; watched 2026-10-13.

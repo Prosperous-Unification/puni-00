@@ -845,6 +845,10 @@ export class OrganizationHarness {
     spawn = () => new Promise<never>(() => undefined),
     solverVersion = '0.1.0',
     openReadOnlyConnection,
+    openConnection: openPrimary,
+    openSpacePreviewConnection,
+    omitSpacePreview,
+    onSpacePreviewQueued,
     captureRead,
     pushFetch = () => Promise.resolve(Response.json({ delivered_to_sockets: 0 })),
     internalAuthSecret,
@@ -876,6 +880,8 @@ export class OrganizationHarness {
       dbPath: path,
       organizationDefaultLimits: TEST_ORGANIZATION_DEFAULT_LIMITS,
       openReadOnlyConnection,
+      openConnection: openPrimary,
+      openSpacePreviewConnection,
       onFanoutCapture,
       onCapturedFanout,
       onBorrowedUnitOfWork,
@@ -1023,6 +1029,17 @@ export class OrganizationHarness {
           nodeDigest,
         ),
         spaceRead: services.spaceRead,
+        ...(omitSpacePreview === true
+          ? {}
+          : {
+              spacePreview: {
+                run(act) {
+                  const waiting = services.spacePreview.run(act);
+                  onSpacePreviewQueued?.();
+                  return waiting;
+                },
+              },
+            }),
         projects: services.projects,
         planExports: services.planExports,
         workPackageObservation: services.workPackageObservation,
@@ -1660,6 +1677,10 @@ export interface ComposedHarnessOptions {
   spawn?: ReservedSpawner;
   solverVersion?: string;
   openReadOnlyConnection?: (dbPath: string) => Connection;
+  openConnection?: (dbPath: string) => Connection;
+  openSpacePreviewConnection?: (dbPath: string) => Connection;
+  omitSpacePreview?: true;
+  onSpacePreviewQueued?: () => void;
   captureRead?: CaptureReadSeam;
   pushFetch?: Parameters<typeof buildServices>[0]['pushFetch'];
   onFanoutCapture?: (organizationId: string) => unknown;

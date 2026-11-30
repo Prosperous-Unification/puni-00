@@ -2,6 +2,7 @@ import {
   type DependencyRuntimeCapability,
   parseDependencyRuntimeCapability,
 } from '@wbs/contracts/dependency-runtime';
+import type { SpacePreview } from '@wbs/core';
 import { guardSpaceStore, guardTreeReads } from '@wbs/core';
 import { retainPackageUnitWrites } from '@wbs/core';
 import {
@@ -40,8 +41,10 @@ import { readDependencyAuthoring } from './cross-work-package-dependency-activat
 import {
   type Connection,
   openConnection as openDatabaseConnection,
+  openExistingConnection,
   openReadOnlyConnection,
   poolReadConnections,
+  sharesSqliteClient,
 } from './db';
 import { DirectoryRepository } from './directory';
 import { ownEstimateReads } from './estimate-read-owner';
@@ -65,7 +68,7 @@ import type { ReadSnapshotLifetime } from './read-snapshot-lifetime';
 import { createSavedCurrentCapture, refusingSavedCurrentCapture } from './saved-current-capture';
 import { SavedPlanRepository } from './saved-plan';
 import { SavedPlanCaptureRepository } from './saved-plan-capture';
-import { SpaceRepository } from './space';
+import { previewSpacesOver, SpaceRepository } from './space';
 import { SqliteSpaceRead, type SqliteSpaceReadOptions } from './space-read';
 import { ownSpaceContents } from './space-read-owner';
 import { ownSparseStepReads } from './sparse-read-owner';
@@ -91,6 +94,8 @@ export interface SqliteSource extends Source<TransactionalStores> {
   readonly db: Connection['db'];
   /** Public repository write turns use this source's existing coordinator and current writer recovery fence. */
   readonly gate: Gate;
+  /** Runs Space previews on an isolated connection under this Source's own write coordinator. */
+  readonly spacePreview: SpacePreview;
   /** Creates a lazy reader over this source's pool; active loans finish after close, new loans refuse. */
   createProjectRead(options: Omit<SqliteProjectReadOptions, 'openConnection'>): ProjectRead;
   /** Groups projects and readable children with current authority on this Source's committed read pool. */
@@ -117,6 +122,8 @@ export interface OpenSqliteSourceOptions {
   /** Exact immutable binary descriptor; schema, activation and configuration cannot grant support. */
   readonly dependencyCapability: DependencyRuntimeCapability;
   readonly openConnection?: (dbPath: string) => Connection;
+  /** Diagnostic connection factory for the isolated Space preview owner. */
+  readonly openSpacePreviewConnection?: (dbPath: string) => Connection;
   /** Read-only connection factory for owned live observations. */
   readonly openReadOnlyConnection?: (dbPath: string) => Connection;
   /** Optional Drizzle query observer for diagnostics such as statement-count tests. */
@@ -179,7 +186,9 @@ function openSqliteSourceWithSeams(
   );
   const connect =
     options.openConnection ?? ((dbPath: string) => openDatabaseConnection(dbPath, options.logger));
-  const process = connect(options.dbPath);
+  const dbPath = options.dbPath;
+  const openSpacePreview = options.openSpacePreviewConnection ?? openExistingConnection;
+  const process = connect(dbPath);
   const coordinator = new WriteCoordinator();
   let closed = false;
   let closing: Promise<void> | undefined;
@@ -219,7 +228,7 @@ function openSqliteSourceWithSeams(
   // every pooled one with the source` (claim-observation.db.test.ts) counted one connection
   // still open; watched 2026-10-28.
   const reads = poolReadConnections(() =>
-    (options.openReadOnlyConnection ?? openReadOnlyConnection)(options.dbPath),
+    (options.openReadOnlyConnection ?? openReadOnlyConnection)(dbPath),
   );
   const claimObservation = { openConnection: () => reads.acquire() };
   const rawStores = buildStores(
@@ -463,6 +472,14 @@ function openSqliteSourceWithSeams(
   return {
     db: process.db,
     gate: publicWriteGate,
+    // Proof: bypassing this gate acquired a preview connection before the held turn committed its grant revocation.
+    spacePreview: previewSpacesOver(publicWriteGate, () => {
+      const connection = openSpacePreview(dbPath);
+      // Proof: comparing wrappers alone admitted an alias to the primary client in the native owner test.
+      if (sharesSqliteClient(connection.db, process.db))
+        throw new Error('Space preview requires its own SQLite connection');
+      return connection;
+    }),
     stores: guardPublicStores(stores, assertSourceOpen),
     createProjectRead(options) {
       return new SqliteProjectRead({ ...options, openConnection: () => reads.acquire() });

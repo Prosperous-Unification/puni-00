@@ -6,6 +6,8 @@ import {
   createSpace,
   listSpaces,
   moveSpaceProject,
+  previewSpaceDeletion,
+  previewSpaceProjectRemoval,
   readSpace,
   readSpaceInProgress,
   readSpaceRollUps,
@@ -21,7 +23,9 @@ import { AnnouncementCollector } from '../ports/announcement-collector';
 import type { RefusedOrganizationAccess, ResourceAccess } from '../ports/organization-access';
 import type { OrganizationAccess } from '../ports/organization-access';
 import type { SpaceRead, SpaceRollUpRead } from '../ports/space-read';
+import type { SpacePreview, SpaceSettings } from '../ports/space-store';
 import type { StepNodesInUse } from '../ports/step-catalogue';
+import type { Scope } from '../ports/unit-of-work';
 import {
   IN_PROGRESS_LIMIT,
   ROLL_UPS_PER_REQUEST,
@@ -105,44 +109,94 @@ export function spaceRoutes(
   organizations: OrganizationAccess,
   boundary: Pick<RecoveryWriteBoundary, 'uow' | 'commandAccess' | 'announcements'>,
   spaceRead: SpaceRead & SpaceRollUpRead,
+  spacePreview?: SpacePreview,
 ) {
+  interface Authority {
+    readonly ok: false;
+    readonly authority: RefusedOrganizationAccess;
+  }
+  type SpaceAct<T> = (writer: SpaceResource, access: ResourceAccess, actorId: string) => Promise<T>;
+
+  const run = async <T extends { readonly ok: boolean }>(
+    actor: AuthenticatedUser,
+    expectedAccess: ResourceAccess,
+    stores: Pick<Scope['stores'], 'spaces' | 'accessDecisions'> & {
+      readonly settings: SpaceSettings;
+    },
+    announcements: AnnouncementCollector,
+    act: SpaceAct<T>,
+  ): Promise<T | Authority> => {
+    const resolved = await boundary.commandAccess.resolve({
+      kind: 'human',
+      principal: actor,
+      expectedAccess,
+    });
+    if (!resolved.ok) return { ok: false, authority: resolved };
+    // Proof: space-actor-coherence fault failed 'mismatched space.*before grant reads' (command-permission.controller.db.test.ts); restored GREEN, 2026-11-09.
+    if (
+      resolved.access.kind === 'scoped' &&
+      (resolved.access.scope.userId !== actor.id || resolved.access.principal.id !== actor.id)
+    )
+      throw new Error('space principal differs from its acting account');
+    const borrowed = stores.spaces;
+    // Proof: space-no-public-fallback fault failed 'real space route closed when the admitted spaces' (command-permission.controller.db.test.ts); restored GREEN, 2026-11-09.
+    if (borrowed === undefined) throw new Error('space writer lacks its borrowed store');
+    // Proof: space-no-default-grants fault failed 'real space route closed when the admitted accessDecisions' (command-permission.controller.db.test.ts); restored GREEN, 2026-11-09.
+    return await act(
+      spaces.over(borrowed, stores.accessDecisions, stores.settings, announcements),
+      resolved.access,
+      actor.id,
+    );
+  };
+
   const write = async <T extends { readonly ok: boolean }>(
     actor: AuthenticatedUser,
     expectedAccess: ResourceAccess,
-    act: (writer: SpaceResource, access: ResourceAccess, actorId: string) => Promise<T>,
-  ): Promise<T | { readonly ok: false; readonly authority: RefusedOrganizationAccess }> => {
+    act: SpaceAct<T>,
+  ): Promise<T | Authority> => {
     actor = structuredClone(actor);
     expectedAccess = structuredClone(expectedAccess);
     const announcements = new AnnouncementCollector(boundary.announcements);
-    const outcome = await boundary.uow.run<
-      T | { readonly ok: false; readonly authority: RefusedOrganizationAccess }
-    >(async (scope) => {
-      const resolved = await boundary.commandAccess.resolve({
-        kind: 'human',
-        principal: actor,
-        expectedAccess,
-      });
-      if (!resolved.ok) return { commit: false, value: { ok: false, authority: resolved } };
-      // Proof: space-actor-coherence fault failed 'mismatched space.*before grant reads' (command-permission.controller.db.test.ts); restored GREEN, 2026-11-09.
-      if (
-        resolved.access.kind === 'scoped' &&
-        (resolved.access.scope.userId !== actor.id || resolved.access.principal.id !== actor.id)
-      )
-        throw new Error('space principal differs from its acting account');
-      const borrowed = scope.stores.spaces;
-      // Proof: space-no-public-fallback fault failed 'real space route closed when the admitted spaces' (command-permission.controller.db.test.ts); restored GREEN, 2026-11-09.
-      if (borrowed === undefined) throw new Error('space writer lacks its borrowed store');
-      // Proof: space-no-default-grants fault failed 'real space route closed when the admitted accessDecisions' (command-permission.controller.db.test.ts); restored GREEN, 2026-11-09.
-      const outcome = await act(
-        spaces.over(borrowed, scope.stores.accessDecisions, scope.stores.settings, announcements),
-        resolved.access,
-        actor.id,
-      );
+    const outcome = await boundary.uow.run<T | Authority>(async ({ stores }) => {
+      const outcome = await run(actor, expectedAccess, stores, announcements, act);
       return { commit: outcome.ok, value: outcome };
     });
     if (outcome.ok) await announcements.send();
     return outcome;
   };
+
+  async function preview(
+    principal: AuthenticatedUser,
+    act: SpaceAct<Awaited<ReturnType<SpaceResource['remove']>>>,
+  ) {
+    const actor = structuredClone(principal);
+    const resolved = await organizations.resolve(actor);
+    if (!resolved.ok) return organizationRefusal(resolved);
+    // Proof: answering cleanly with no isolated owner made the mounted missing-owner test receive 200 instead of 500.
+    if (spacePreview === undefined) throw new Error('Space previews require their isolated writer');
+    const retained = structuredClone(resolved.access);
+    const announcements = new AnnouncementCollector(boundary.announcements);
+    // Proof: sending this collector after a successful preview changed committed tables in both mounted protection tests.
+    const outcome = await spacePreview.run((stores) =>
+      run(actor, retained, stores, announcements, act),
+    );
+    if ('authority' in outcome) return organizationRefusal(outcome.authority);
+    if (outcome.ok) return { ok: true, status: 200, body: { wouldRefuse: null } } as const;
+    // Proof: replacing actual protected usage with a clean reply failed both mounted exact protection tests.
+    if (outcome.refusal === 'step_nodes_in_use') {
+      const { count, pairs } = outcome;
+      return {
+        ok: true,
+        status: 200,
+        body: {
+          wouldRefuse: 'step_nodes_in_use',
+          count,
+          pairs: pairs.map((pair) => ({ ...pair, facts: [...pair.facts] })),
+        },
+      } as const;
+    }
+    return refused(outcome.refusal, outcome.permission);
+  }
   return [
     bind(listSpaces, async ({ principal }) => {
       const resolved = await organizations.resolve(principal);
@@ -258,6 +312,14 @@ export function spaceRoutes(
         ? { ok: true, status: 204, body: EMPTY }
         : refused(outcome.refusal, outcome.permission);
     }),
+    bind(previewSpaceDeletion, ({ params: { id }, principal }) =>
+      preview(principal, (writer, access, actorId) => writer.remove(actorId, access, id)),
+    ),
+    bind(previewSpaceProjectRemoval, ({ params: { id, projectId }, principal }) =>
+      preview(principal, (writer, access, actorId) =>
+        writer.removeProject(actorId, access, id, projectId),
+      ),
+    ),
     bind(addSpaceProject, async ({ params, body, principal }) => {
       const resolved = await organizations.resolve(principal);
       if (!resolved.ok) return organizationRefusal(resolved);

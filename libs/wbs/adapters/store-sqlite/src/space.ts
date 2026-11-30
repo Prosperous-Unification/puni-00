@@ -4,11 +4,14 @@ import type {
   Space,
   SpaceContents,
   SpaceMember,
+  SpacePreview,
+  SpacePreviewStores,
   SpaceRemoved,
   SpaceStore,
   SpaceWritten,
   WriteStamp,
 } from '@wbs/core';
+import { guardSpacePreviewStores } from '@wbs/core';
 import { assertProjectDetachRevision } from '@wbs/core';
 import {
   projectSpaceRemovalUsage,
@@ -17,9 +20,11 @@ import {
 import { placeAfter } from '@wbs/domain';
 import { and, asc, eq, isNotNull, ne, sql } from 'drizzle-orm';
 
+import { AccessDecisionRepository } from './access-decisions';
 import { auditOnCreate, auditOnUpdate } from './audit';
-import type { Drizzle } from './db';
-import type { Gate } from './gate';
+import { type Connection, type Drizzle, drizzleOuterTransaction } from './db';
+import { type Gate, OPEN } from './gate';
+import { createReadSnapshotLifetime } from './read-snapshot-lifetime';
 import {
   organization,
   personOrganization,
@@ -30,7 +35,7 @@ import {
   spaceTeam,
   stepBinding,
 } from './schema';
-import { readSettingTargetIn } from './settings';
+import { readSettingTargetIn, SettingRepository } from './settings';
 import {
   captureCatalogueBindingsIn,
   captureCatalogueChainsIn,
@@ -38,6 +43,80 @@ import {
 } from './step-catalogue';
 import { materializePackageStepsIn } from './step-materialization';
 import { captureSqliteStepUsage } from './step-usage';
+
+/**
+ * Runs the real Space writers and settings refresh while holding the Source's write
+ * turn on a private connection. The primary remains safe to read across awaits and
+ * even if explicit rollback fails. Every acquired connection is discarded.
+ */
+export function previewSpacesOver(gate: Gate, acquire: () => Connection): SpacePreview {
+  return {
+    run<T>(act: (stores: SpacePreviewStores) => Promise<T>): Promise<T> {
+      return gate.enter(async () => {
+        const connection = acquire();
+        const outcome = await observeSpacePreview(async () => {
+          const { db } = connection;
+          const transaction = drizzleOuterTransaction(db);
+          transaction.begin();
+          const lifetime = createReadSnapshotLifetime();
+          const observation = await observeSpacePreview(() =>
+            act(
+              guardSpacePreviewStores(
+                {
+                  spaces: new SpaceRepository(db, OPEN),
+                  settings: new SettingRepository(db),
+                  accessDecisions: new AccessDecisionRepository(db),
+                },
+                () => {
+                  lifetime.assertOpen();
+                },
+              ),
+            ),
+          );
+          // Proof: omitting expiry allowed all three escaped ports to act after an injected pre-close failure.
+          lifetime.expire();
+          try {
+            // Proof: omitting native rollback failed the count of rollback attempts in both mounted isolation tests.
+            transaction.rollback();
+          } catch (rollback: unknown) {
+            // Proof: dropping the original failure broke the native paired act/rollback cause assertion.
+            if (!observation.ok)
+              throw new AggregateError(
+                [observation.cause, rollback],
+                'Space preview and rollback failed',
+                { cause: rollback },
+              );
+            throw rollback;
+          }
+          if (!observation.ok) throw observation.cause;
+          return observation.value;
+        });
+        try {
+          // Proof: omitting native close failed the disposal assertion after injected BEGIN failure.
+          connection.close();
+        } catch (close: unknown) {
+          if (!outcome.ok)
+            throw new AggregateError(
+              [outcome.cause, close],
+              'Space preview and connection close failed',
+              { cause: close },
+            );
+          throw close;
+        }
+        if (!outcome.ok) throw outcome.cause;
+        return outcome.value;
+      });
+    },
+  };
+}
+
+async function observeSpacePreview<T>(act: () => Promise<T>) {
+  try {
+    return { ok: true, value: await act() } as const;
+  } catch (cause: unknown) {
+    return { ok: false, cause } as const;
+  }
+}
 
 type Transaction = Parameters<Parameters<Drizzle['transaction']>[0]>[0];
 type Reader = Pick<Drizzle, 'select'>;

@@ -228,6 +228,17 @@ An issued-attempt counter retained on a parent is an allocator reservation, not 
 - **AND** a clean deletion detaches every member, removes only the deleted Space's bindings, and retains definitions, provenance, explicit Work Package values, facts and history
 - **AND** each detached Project and Work Package advances its revision once, with Work Package settings announcements after commit
 
+#### Scenario: Preview deleting a Space or removing a Project from it
+
+- **GIVEN** a caller can perform the corresponding Space deletion or Project removal
+- **WHEN** the caller posts `{ dryRun: true }` to `/api/spaces/:id/delete-preview` or `/api/spaces/:id/projects/:projectId/remove-preview`
+- **THEN** the corresponding writer evaluates current permissions and protected facts in the serialized write turn, runs any eligible removal and settings refresh on an isolated transaction owner, and rolls it back before responding
+- **AND** a clean preview returns `200 { wouldRefuse: null }`, and an authorized protection refusal returns `200 { wouldRefuse: 'step_nodes_in_use', count, pairs }` with the apply count and ordered first 200 pairs
+- **AND** hidden contributors retain the apply operation's `404 not_found` without private identities or counts, including contributors outside the first 200
+- **AND** other refusals retain their status and details, and any missing or nonliteral `dryRun: true` returns `400 invalid_body`
+- **AND** committed readers keep seeing the original state during the preview, and it leaves placement, bindings, settings, grants, revisions, history, events and announcements unchanged
+- **AND** a subsequent apply checks the current permissions and facts again
+
 #### Scenario: Preview a Work Package move to another Project
 
 - **GIVEN** a caller can move the Work Package and read its current placement

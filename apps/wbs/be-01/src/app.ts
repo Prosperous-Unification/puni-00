@@ -30,6 +30,7 @@ import type {
   ScimUsers,
   SessionPolicies,
   SharedPeopleRestoreApprovals,
+  SpacePreview,
   SpaceRead,
   SpaceRollUpRead,
   SpaceStore,
@@ -394,6 +395,8 @@ export interface AppOptions {
   spaces: SpaceStore;
   /** Complete current caller and grouped project/package observations on the committed read owner. */
   spaceRead: SpaceRead & SpaceRollUpRead;
+  /** The isolated writer for Space previews. Lightweight app fixtures may omit it. */
+  spacePreview?: SpacePreview;
   /**
    * The organizations' work package rank and capacity mode
    * (`share-people-across-work-packages`, slices 3 and 8). Required, like
@@ -846,6 +849,7 @@ export function mountedEndpoints(
       opts.organizations,
       opts.writes,
       opts.spaceRead,
+      opts.spacePreview,
     ),
     ...savedPlanRoutes(
       opts.savedPlans,

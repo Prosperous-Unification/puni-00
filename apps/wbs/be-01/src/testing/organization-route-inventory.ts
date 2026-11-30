@@ -786,6 +786,18 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     kind: 'mutation',
   },
   {
+    operationId: 'previewSpaceDeletion',
+    method: 'POST',
+    path: '/api/spaces/:id/delete-preview',
+    kind: 'mutation',
+  },
+  {
+    operationId: 'previewSpaceProjectRemoval',
+    method: 'POST',
+    path: '/api/spaces/:id/projects/:projectId/remove-preview',
+    kind: 'mutation',
+  },
+  {
     operationId: 'previewWorkItemMove',
     method: 'POST',
     path: '/api/work-packages/:id/work-items/:workItemId/move-preview',

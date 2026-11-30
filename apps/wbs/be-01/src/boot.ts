@@ -754,6 +754,7 @@ export async function bootBe01(
                       ),
                     },
               spaceRead: services.spaceRead,
+              spacePreview: services.spacePreview,
               projects: services.projects,
               workPackages: services.workPackages,
               memberships: new OrganizationRepository(db, services.gate),

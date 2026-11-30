@@ -810,6 +810,30 @@ describe('the tools derived from the real document', () => {
     expect(preview.isError).toBeUndefined();
   });
 
+  it('forwards both Space previews through the MCP tools', async () => {
+    const seen: Seen[] = [];
+    const body = '{"wouldRefuse":null}';
+    const { client } = await connected(tools, stub(seen, body));
+
+    for (const [name, args, path] of [
+      ['previewSpaceDeletion', { id: 'space', dryRun: true }, '/api/spaces/space/delete-preview'],
+      [
+        'previewSpaceProjectRemoval',
+        { id: 'space', projectId: 'project', dryRun: true },
+        '/api/spaces/space/projects/project/remove-preview',
+      ],
+    ] as const) {
+      const preview = await client.callTool({ name, arguments: args });
+      const request = seen.at(-1);
+      expect(request?.method).toBe('POST');
+      expect(request?.url).toBe('https://dev.wbs.bulletpoints.club' + path);
+      expect(request?.body).toBe('{"dryRun":true}');
+      expect(preview.content).toEqual([{ type: 'text', text: body }]);
+      expect(preview.isError).toBeUndefined();
+    }
+    expect(seen).toHaveLength(2);
+  });
+
   it('every write tool tells the caller the result is not the new state', () => {
     const writes = tools.filter((tool) => tool.method !== 'get');
     const silent = writes.filter(
@@ -832,6 +856,10 @@ describe('the tools derived from the real document', () => {
         'Move a work package between projects of its current organization.\n\nSet dryRun to true to preview protected Step facts that would block the move. Omit dryRun or set it to false to apply. Re-read the work package after applying a move.',
       previewWorkItemTypeDeletion:
         'Preview deleting a Work Item Type without writing.\n\nSet dryRun to true. Set cascade to true to allow removing direct labels, or false to keep the in_use refusal for a labelled type. Requires directory management and settings permission on every scope with a binding to the type. Returns protected Step facts that would block deletion. Re-read the Work Item Type directory and affected work packages after applying a deletion.',
+      previewSpaceDeletion:
+        'Preview deleting a Space without writing.\n\nSet dryRun to true. Requires the permission to delete the Space. Returns protected Step facts that would block the deletion. Re-read the Space directory after applying a deletion.',
+      previewSpaceProjectRemoval:
+        'Preview removing a Project from a Space without writing.\n\nSet dryRun to true. Requires the permissions to remove the Project. Returns protected Step facts that would block removal. Re-read the Space and Project after applying a removal.',
       previewWorkItemMove:
         'Preview moving a work item without writing.\n\nSet dryRun to true. Set parentId to null for a root placement and afterId to null for first position. Requires the permission to move the work item. Returns protected Step facts that would block the move.\n\nNumbers, dates, floats and slices are derived from the tree and re-derived on every read, so this result is not the new state of the plan — one write can move dates it does not mention. Re-read the work package’s work items afterwards.',
     };
@@ -841,6 +869,8 @@ describe('the tools derived from the real document', () => {
         name === 'getApiWorkPackagesByIdStartable' ||
         name === 'getApiWorkPackagesByIdResources' ||
         name === 'postApiWorkPackagesByIdMove' ||
+        name === 'previewSpaceDeletion' ||
+        name === 'previewSpaceProjectRemoval' ||
         name === 'previewWorkItemMove' ||
         name === 'previewWorkItemTypeDeletion'
       )

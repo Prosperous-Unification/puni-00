@@ -212,6 +212,8 @@ test('pins the complete protected and exempt operation matrix', () => {
       'postInternalMcpMachineGrants',
       'postInternalMcpOrganizations',
       'postInternalResume',
+      'previewSpaceDeletion',
+      'previewSpaceProjectRemoval',
       'previewWorkItemMove',
       'previewWorkItemTypeChange',
       'previewWorkItemTypeDeletion',
