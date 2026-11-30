@@ -112,6 +112,13 @@ export const REQUEST_BODIES: Readonly<Record<string, unknown>> = {
   postApiOrganizationActive: { organizationId: ROUTE_ID },
   postApiOnboardingJoinRequests: { organizationId: ROUTE_ID },
   postApiOrganizationDomainsChallenges: { domain: 'example.org' },
+  postApiOrganizationGrants: {
+    scopeKind: 'organization',
+    scopeId: ROUTE_ID,
+    subjectKind: 'user',
+    subjectId: ROUTE_ID,
+    roleId: 'org-viewer',
+  },
   'postApiOrganizationSso-connections': {
     domainClaimId: ROUTE_ID,
     auth0Connection: 'route-probe',

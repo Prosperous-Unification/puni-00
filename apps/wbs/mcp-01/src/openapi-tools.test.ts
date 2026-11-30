@@ -43,6 +43,8 @@ const fixture = (): FixtureDocument => ({
     '/api/smoke/echo': { post: { operationId: 'postApiSmokeEcho' } },
     '/api/organization/memberships': { get: { operationId: 'getApiOrganizationMemberships' } },
     '/api/organization/active': { post: { operationId: 'postApiOrganizationActive' } },
+    '/api/organization/grants': { post: { operationId: 'postApiOrganizationGrants' } },
+    '/api/organization/grants/{id}': { delete: { operationId: 'deleteApiOrganizationGrantsById' } },
     '/api/auth/login': { post: { operationId: 'postApiAuthLogin' } },
     '/internal/forward': { post: { operationId: 'postInternalForward' } },
     '/api/work-packages/': {
@@ -130,6 +132,8 @@ describe('toolsFromDocument, on a fixture document', () => {
     expect(names).not.toContain('postInternalForward');
     expect(names).not.toContain('getApiOrganizationMemberships');
     expect(names).not.toContain('postApiOrganizationActive');
+    expect(names).not.toContain('postApiOrganizationGrants');
+    expect(names).not.toContain('deleteApiOrganizationGrantsById');
     expect([...names].sort()).toEqual(['getApiWorkPackages', 'getApiWorkPackagesById', 'putBand']);
   });
 
@@ -357,7 +361,7 @@ describe('toolsFromDocument, on the generated document', () => {
       'projectId',
     ]);
     expect(JSON.stringify(importDocument.inputSchema)).not.toContain('"$ref"');
-    expect(EXCLUDED_PATHS).toHaveLength(4);
+    expect(EXCLUDED_PATHS).toHaveLength(6);
   });
 
   it('never offers the sign-in method list as a tool', () => {

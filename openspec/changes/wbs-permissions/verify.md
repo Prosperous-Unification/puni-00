@@ -836,3 +836,31 @@ The reviewed borrowed project operations and required current-context ProjectAdm
 DesignF, open task6.4f and the organization-access delta now distinguish preselected ordinary additive reversal from explicitly reviewed snapshot-only entity-window restoration. Exact capture/down/full-baseline-ledger comparison and nonrepresentable-offer refusal remain required for reversible additions; failed additive down never chooses snapshot fallback. Snapshot-only recovery requires the verified pre-window snapshot, bound store family, pinned pre-window schema/full ledger and exact compatible code. Authenticated read continuity, live-store writer exclusion, prepared deadline and no automatic old-role restoration after possible/unknown exposure, unknown ownership/retirement or failed validation remain mandatory. Four finite scenarios state the planned distinctions. No transition permit or successful recovery is implied.
 
 The coordinated eight-document amendment, actual source/validation bindings and qualifications are recorded in [the WBS verification ledger](../wbs-work-packages/verify.md#entity-window-admission-recovery-and-child-privacy-contracts-aligned). Packet /tmp/puni-recovery-contract-amendment-v1/evidence.json (bef5aaa041ec39197cfa19ceda5d2641a50070021f785a3c9fe4aa9fe55f61ab); bounded Astra successor83c21c22deb98f5554974dbd008689b6f3f9ef6c3ce51cbcfd35b1964a276d5e is CLEAR. Target permissions OpenSpec0 with0errors/24long-requirement warnings, WBS0 with0errors/15warnings; changed-five formatting0 plus unchanged-three priorcheck0. Permissions33 and WBS43 task identifiers/states are preserved. These are contract checks without runtime/SQL/host/formal proof/parent6.4 completion.
+
+## 4.2 Grant routes (partial), 2026-11-30, branch `feat/wbs-grant-routes`
+
+Delivered: `listGrants`, `grantRole`, `revokeRole` in `@wbs/contracts` (`grant-shapes.ts`) on
+`forbiddenRefusal` (`forbidden-refusal.ts`); `grant.routes.ts` over the SQLite
+`GrantAdministrationRepository`, which decides membership, P11's permission (`grantPermissionOf`
+in `@wbs/domain`), visibility (P10), escalation at the scope and its ancestors
+(`readGrantComparisonAtIn`), the store's refusals, the write and its audit row in one security
+transaction; a `machine_credential` subject under a person's rule (P17); `subject=me`; mcp-01
+`EXCLUDED_PATHS` gains `/api/organization/grants` and `/api/organization/grants/*`. The OpenAPI
+document is generated (`emit-openapi-cli.ts`), not committed; mcp-01's generated-document tests
+read it.
+
+Open: 97 operations still declare their own 403 `permission` field, pinned by
+`forbidden-refusal.test.ts`; the 4.2 box stays unchecked until they move onto `forbiddenRefusal`.
+
+| Injected fault                                             | Watched failing                                                                                                             | `Proof:`                     |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| escalation comparison answers null                         | `no escalation: a holder of manage_access alone grants no project-manager`, `no escalation for a credential subject either` | `grant-administration.ts`    |
+| escalation skipped for a `machine_credential` subject only | `no escalation for a credential subject either`                                                                             | `grant-administration.ts`    |
+| organization-kind permission refusal removed               | `an org-admin grants project roles and not organization roles` and three more                                               | `grant-administration.ts`    |
+| scope visibility check removed                             | `a project-manager grants inside its project only`, the revoke case                                                         | `grant-administration.ts`    |
+| machine/delegation refusal removed                         | `refuses a machine principal before any grant row is read, writing nothing`                                                 | `grant-administration.ts`    |
+| list `organization.read` refusal removed                   | `lists grants under organization.read and refuses a plain member, who still lists their own`                                | `grant-administration.ts`    |
+| list visibility predicate made `true`                      | `omits grants on a work package the caller cannot read`                                                                     | `grant-administration.ts`    |
+| foreign organization scope/members subject accepted        | `answers not_found for another organization’s scope or members subject`                                                     | `grant.routes.ts`            |
+| per-route literal permission subset on the grant shapes    | both shared-constant cases of `forbidden-refusal.test.ts`                                                                   | `forbidden-refusal.test.ts`  |
+| grant entries dropped from `EXCLUDED_PATHS`                | `keeps grant administration out of the generated MCP tools`                                                                 | `generated-document.test.ts` |

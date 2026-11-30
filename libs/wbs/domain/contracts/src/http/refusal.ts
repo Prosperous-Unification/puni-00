@@ -701,6 +701,14 @@ type BareRefusalCode =
   // work package already in the space; a write addressed to the virtual All
   // work packages. `organization_required` is a shared command code below.
   | 'name_taken'
+  // Grant administration (`wbs-permissions` "Tables"): no role of that id, a
+  // role above its scope's kind, a duplicate grant, and an absent or foreign
+  // group or credential subject.
+  | 'unknown_role'
+  | 'role_scope_mismatch'
+  | 'already_granted'
+  | 'unknown_group'
+  | 'unknown_credential'
   | 'already_in_space'
   | 'virtual_space'
   // Work-item pages (`list-search-and-paging`): a cursor whose work item has

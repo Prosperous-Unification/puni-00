@@ -249,6 +249,13 @@ then adds an adjacent `Proof:` comment naming the injected fault and the observe
       for a credential subject and a project-manager grants its agent `org-admin`; remove
       the exclusion entry and the tool appears; declare a per-route literal subset on one
       shape and the shared-constant assertion fails; watched.
+      _Partial 2026-11-30 (verify.md 4.2): the three shapes and routes, P11/P17's
+      permission and escalation rule with the store's refusals in one transaction,
+      `subject=me`, `forbiddenRefusal` on the grant routes, the exclusion entries and
+      every listed test and negative. Open: 97 operations whose 403 still declares its
+      own `permission` field (pinned in `forbidden-refusal.test.ts`, several optional so
+      they also answer a bare `forbidden`); moving them onto `forbiddenRefusal` changes
+      their contracts._
 - [ ] 4.3 Check-inside-the-turn proofs: the two scenarios of "Every check runs inside the
       write's transaction" with a second connection revoking before the write gate (the
       `admitEditInOrganization` precedent) — test: `grant-race.controller.db.test.ts`;

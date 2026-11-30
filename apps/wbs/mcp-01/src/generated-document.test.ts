@@ -235,6 +235,19 @@ test('keeps browser organization selection out of the generated MCP tools', () =
   expect(names).not.toContain('getApiOrganizationActive');
 });
 
+test('keeps grant administration out of the generated MCP tools', () => {
+  // Proof: with `/api/organization/grants` and its `/*` dropped from
+  // `EXCLUDED_PATHS`, this failed with getApiOrganizationGrants offered as a
+  // tool; watched 2026-11-30.
+  const names = toolsFromDocument(readDocument()).map((tool) => tool.name);
+  for (const operation of [
+    'getApiOrganizationGrants',
+    'postApiOrganizationGrants',
+    'deleteApiOrganizationGrantsById',
+  ])
+    expect(names).not.toContain(operation);
+});
+
 test('keeps provisioning-token administration out of the generated MCP tools', () => {
   const names = toolsFromDocument(readDocument()).map((tool) => tool.name);
   for (const operation of [

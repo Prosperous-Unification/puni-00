@@ -14,6 +14,8 @@ function subset() {
       ['/internal/fixture', 'getInternal'],
       ['/api/smoke/echo', 'getSmoke'],
       ['/api/organization/active', 'getActive'],
+      ['/api/organization/grants', 'getGrants'],
+      ['/api/organization/grants/fixture', 'getGrant'],
       ['/api/organization/memberships', 'getMembers'],
       ['/api/fixture', 'getPublic'],
     ] as const
