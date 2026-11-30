@@ -150,13 +150,38 @@ export function projectSpaceStepUsage(
   projectId: string,
   spaceId: string | null,
 ): StepNodesInUse & { readonly workPackageIds: readonly string[] } {
+  return projectChainStepUsage(snapshot, (chain) =>
+    chain.projectId === projectId ? { ...chain, spaceId } : chain,
+  );
+}
+
+/** Compares every package of the deleted Space once and retains the uncapped package and Project identities for refusal disclosure. */
+export function projectSpaceRemovalUsage(snapshot: StepUsageSnapshot, spaceId: string) {
+  const usage = projectChainStepUsage(snapshot, (chain) =>
+    chain.spaceId === spaceId ? { ...chain, spaceId: null } : chain,
+  );
+  const contributors = new Set(usage.workPackageIds);
+  const projectIds = [
+    ...new Set(
+      snapshot.packages
+        .filter(({ chain }) => contributors.has(chain.workPackageId))
+        .map(({ chain }) => chain.projectId),
+    ),
+  ];
+  return { ...usage, projectIds };
+}
+
+function projectChainStepUsage(
+  snapshot: StepUsageSnapshot,
+  chainOf: (chain: WorkPackageChain) => WorkPackageChain,
+): StepNodesInUse & { readonly workPackageIds: readonly string[] } {
   const { usage, workPackageIds } = projectProtectedStepUsage(
     snapshot.packages,
     snapshot.bindings,
     snapshot.bindings,
     snapshot.facts,
     undefined,
-    { chainOf: (chain) => (chain.projectId === projectId ? { ...chain, spaceId } : chain) },
+    { chainOf },
   );
   return { ...usage, workPackageIds };
 }

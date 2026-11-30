@@ -217,6 +217,17 @@ An issued-attempt counter retained on a parent is an allocator reservation, not 
 - **AND** previously reached Steps require their existing explicit values, and all retained authored values and revisions stay intact
 - **AND** a failed attachment rolls back package values, project placement and sibling order together
 
+#### Scenario: A Space is deleted without losing protected Step facts
+
+- **GIVEN** a caller may manage Spaces in the active organization
+- **WHEN** the caller deletes an actual Space
+- **THEN** the same writer checks all current member Projects' Work Packages and their locally incident endpoints against the detached chains
+- **AND** a protected pair on a vanishing node or allocator reservation leaves all placement, revisions, bindings, facts, history, events and announcements unchanged
+- **AND** a caller who can read every contributing Project and Work Package receives `409 step_nodes_in_use` with the exact count and first 200 pairs
+- **AND** another caller receives `404 not_found` without protected identities or counts
+- **AND** a clean deletion detaches every member, removes only the deleted Space's bindings, and retains definitions, provenance, explicit Work Package values, facts and history
+- **AND** each detached Project and Work Package advances its revision once, with Work Package settings announcements after commit
+
 #### Scenario: Preview a Work Package move to another Project
 
 - **GIVEN** a caller can move the Work Package and read its current placement

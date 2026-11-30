@@ -88,6 +88,17 @@ export interface SettingStore {
   write(target: SettingTarget, change: SettingWrite, stamp: WriteStamp): Promise<SettingWritten>;
 }
 
+/** Refuses a package settings refresh whose next revision cannot be read safely. */
+export function assertPackageTouchRevision(revision: unknown): void {
+  if (
+    typeof revision !== 'number' ||
+    !Number.isSafeInteger(revision) ||
+    revision < 0 ||
+    revision === Number.MAX_SAFE_INTEGER
+  )
+    throw new Error('settings descendant revision cannot advance');
+}
+
 /** One retained act; unknown clocks and identity disagreement are trusted collaborator failures. */
 export function retainSettingStamp(stamp: WriteStamp, actorId: string): WriteStamp {
   const retained = { ...stamp };

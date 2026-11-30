@@ -75,6 +75,13 @@ const virtualSpace = {
   schema: responseSchema(type({ error: "'virtual_space'" })),
 } as const;
 
+const protectedSpace = {
+  status: 409,
+  schema: responseSchema(
+    type({ error: "'virtual_space'" }).or({ error: "'step_nodes_in_use'", ...protectedUsage }),
+  ),
+} as const;
+
 /**
  * The organization's named spaces by name then id; All projects is never
  * listed. `writable` says whether the caller may create, rename, delete and
@@ -178,7 +185,7 @@ export const renameSpace = defineEndpointShape({
   document: { summary: 'Rename a space.' },
 });
 
-/** Deletes a space and its membership; no work package changes. */
+/** Deletes a Space whose Project Step facts remain applicable on their detached chains. */
 export const removeSpace = defineEndpointShape({
   method: 'DELETE',
   path: '/api/spaces/:id',
@@ -186,7 +193,7 @@ export const removeSpace = defineEndpointShape({
   policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
   params: spaceParams,
   responses: [{ kind: 'empty', status: 204 }],
-  refusals: [...writing, notFound, virtualSpace],
+  refusals: [...writing, notFound, protectedSpace],
   document: { summary: 'Delete a space.' },
 });
 
@@ -227,16 +234,7 @@ export const removeSpaceProject = defineEndpointShape({
   policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
   params: memberParams,
   responses: [{ kind: 'empty', status: 204 }],
-  refusals: [
-    ...writing,
-    notFound,
-    {
-      status: 409,
-      schema: responseSchema(
-        type({ error: "'virtual_space'" }).or({ error: "'step_nodes_in_use'", ...protectedUsage }),
-      ),
-    },
-  ],
+  refusals: [...writing, notFound, protectedSpace],
   document: { summary: 'Remove a project from a space.' },
 });
 

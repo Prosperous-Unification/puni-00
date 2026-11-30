@@ -7,7 +7,7 @@ import {
   type StepIdentity,
   type StepScope,
 } from '@wbs/core';
-import type { ProjectChain, WorkPackageChain } from '@wbs/domain';
+import type { ProjectChain, SpaceChain, WorkPackageChain } from '@wbs/domain';
 
 import type { MemoryStepCatalogueScope, MemoryStepCatalogueTables } from './step-catalogue';
 import { captureMemoryStepRetirementsIn } from './step-retirement';
@@ -108,26 +108,38 @@ export function captureMemoryCatalogueScope(
       workPackageId,
     };
   };
-  const projectPackageChains = (organizationId: string, projectId: string): WorkPackageChain[] => {
+  const packageChains = (
+    organizationId: string,
+    projectIds: readonly string[],
+  ): WorkPackageChain[] => {
+    const owners = new Set(projectIds);
     const chains: WorkPackageChain[] = [];
     for (const [id, workPackage] of context.packages) {
-      if (workPackage.projectId !== projectId) continue;
+      if (!owners.has(workPackage.projectId)) continue;
       const chain = packageChain(organizationId, id);
       if (chain === null) throw new Error('catalogue project package is absent or foreign');
       chains.push(chain);
     }
     return chains;
   };
-  const reaches = (chain: ProjectChain | WorkPackageChain, scope: StepScope): boolean =>
+  const projectPackageChains = (organizationId: string, projectId: string) =>
+    packageChains(organizationId, [projectId]);
+  const reaches = (
+    chain: SpaceChain | ProjectChain | WorkPackageChain,
+    scope: StepScope,
+  ): boolean =>
     scope.scopeKind === 'organization'
       ? scope.scopeId === chain.organizationId
       : scope.scopeKind === 'space'
         ? scope.scopeId === chain.spaceId
-        : scope.scopeId === chain.projectId;
+        : chain.level === 'space'
+          ? context.projects.get(scope.scopeId)?.spaceId === chain.spaceId
+          : scope.scopeId === chain.projectId;
+  /** The Space deletion census includes its member Projects' bindings, even when they have no packages. */
   const bindingRows = (
     captured: MemoryStepCatalogueTables,
     organizationId: string,
-    chain?: ProjectChain | WorkPackageChain,
+    chain?: SpaceChain | ProjectChain | WorkPackageChain,
   ) => {
     const retirements = captureMemoryStepRetirementsIn(captured, context, organizationId);
     const bindings: CatalogueStepBinding[] = [];
@@ -160,6 +172,7 @@ export function captureMemoryCatalogueScope(
     scopeExists,
     typeExists,
     packageChain,
+    packageChains,
     projectPackageChains,
     bindingRows,
     reaches,

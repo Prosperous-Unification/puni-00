@@ -21,6 +21,7 @@ import { AnnouncementCollector } from '../ports/announcement-collector';
 import type { RefusedOrganizationAccess, ResourceAccess } from '../ports/organization-access';
 import type { OrganizationAccess } from '../ports/organization-access';
 import type { SpaceRead, SpaceRollUpRead } from '../ports/space-read';
+import type { StepNodesInUse } from '../ports/step-catalogue';
 import {
   IN_PROGRESS_LIMIT,
   ROLL_UPS_PER_REQUEST,
@@ -80,6 +81,18 @@ const refused = <R extends Exclude<SpaceRefusal, 'project_in_other_space'>>(
   ...REFUSED[refusal],
   body: { ...REFUSED[refusal].body, ...(permission === undefined ? {} : { permission }) },
 });
+
+function refuseProtected({ count, pairs }: StepNodesInUse) {
+  return {
+    ok: false,
+    status: 409,
+    body: {
+      error: 'step_nodes_in_use',
+      count,
+      pairs: pairs.map((pair) => ({ ...pair, facts: [...pair.facts] })),
+    },
+  } as const;
+}
 
 /**
  * The space routes (`add-spaces`, slice 2). Every route resolves organization
@@ -240,6 +253,7 @@ export function spaceRoutes(
         writer.remove(actorId, access, params.id),
       );
       if ('authority' in outcome) return organizationRefusal(outcome.authority);
+      if (!outcome.ok && outcome.refusal === 'step_nodes_in_use') return refuseProtected(outcome);
       return outcome.ok
         ? { ok: true, status: 204, body: EMPTY }
         : refused(outcome.refusal, outcome.permission);
@@ -268,16 +282,7 @@ export function spaceRoutes(
         writer.removeProject(actorId, access, params.id, params.projectId),
       );
       if ('authority' in outcome) return organizationRefusal(outcome.authority);
-      if (!outcome.ok && outcome.refusal === 'step_nodes_in_use')
-        return {
-          ok: false,
-          status: 409,
-          body: {
-            error: outcome.refusal,
-            count: outcome.count,
-            pairs: outcome.pairs.map((pair) => ({ ...pair, facts: [...pair.facts] })),
-          },
-        };
+      if (!outcome.ok && outcome.refusal === 'step_nodes_in_use') return refuseProtected(outcome);
       return outcome.ok
         ? { ok: true, status: 204, body: EMPTY }
         : refused(outcome.refusal, outcome.permission);

@@ -170,7 +170,7 @@ export function existingStoreRegistrations(
               expect(await port.findIn('other-org', 'conformance-space')).toBeNull();
               expect(
                 await port.remove('space-conformance-org', 'conformance-space', seed.stamps[1]),
-              ).toBe(true);
+              ).toEqual({ ok: true, projectIds: [] });
               expect(await port.findIn('space-conformance-org', 'conformance-space')).toBeNull();
             },
           ),

@@ -3219,3 +3219,67 @@ Standard OpenSpec validation passed with 22 requirement-length warnings.
 
 Task 1.6 remains open for Project Space preview, Space deletion, the remaining
 SC17 applicability paths and complete fact-family coverage.
+
+## Protected Step Space deletion
+
+Base `7885d57e692e7acd42fab3c380aa435933d28f14`. The mounted, borrowed
+SQLite and public Memory REDs deleted a Space despite an estimate in its
+second Project. The structural candidate now compares every current
+member's Work Packages in one locally incident capture. The capture lists
+owned Space bindings even when the Space has no Projects. The clean writer
+detaches every actual member and deletes only Space-scoped bindings.
+Definitions, their original provenance, archived explicit values, surviving
+Project and organization bindings, facts and history retain their original
+bytes. A member Project whose ID equals the Space ID keeps its Project
+binding. A separate old deletion left an unrelated orphan binding and
+stranded estimate. A clean current deletion preserves both independently.
+
+The Space authorization still admits clean deletion under
+`organization.manage_spaces`. For protected refusals, the resource checks
+the actual Project and Work Package read authorization for every contributing
+owner. A direct package reader without Project read receives 404. A caller
+who can read the first 200 pairs but has no access to the 201st package also
+receives 404. Granting its read access returns the same count and ordered
+prefix as the manager's reply. The Spaces and Space pages render the
+protected conflict with an example and retain the displayed Space.
+
+The native SQLite writer requires exact receipts for every Project detach,
+owned Step binding delete and the Space delete. The borrowed turn catches
+each injected failure, commits an unrelated Space creation, and retains
+the original membership and binding state. Both stores refuse a bad or
+exhausted Project revision even when the Project has no packages. The settings
+owner checks the final package's revision and native write receipt. SQLite
+uses a savepoint for each settings touch operation, and Memory stages all
+package writes before publishing any. The mounted outer turn rolls back
+earlier Project and package updates, and emits no events or gateway pushes
+on a late failure. Clean deletion advances each affected Project and
+package revision once and cleans up the old Space's settings and calendar
+markers.
+
+| Injection                                                                                            | Observed production-path failure                                                                                               |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Bypass either store's protection decision                                                            | The Space was deleted despite the second Project's estimate.                                                                   |
+| Replace the active Space binding census or package census with the whole organization, independently | A clean mounted deletion failed after a different old deletion left an orphan binding and stranded estimate.                   |
+| Omit Project or package read, independently, or select visibility after the pair cap                 | The protected reply reached the unauthorized caller.                                                                           |
+| Remove the Space scope-kind predicate in either store                                                | The same-ID member Project's binding was selected for deletion. SQLite failed its receipt and Memory lost the Project binding. |
+| Ignore the Project detach receipt                                                                    | A suppressed detach reached a later SQLite deletion statement and lost its precise failure.                                    |
+| Ignore the Step binding or Space row receipt, independently                                          | Trigger-suppressed writes returned mounted success.                                                                            |
+| Bypass the Space savepoint                                                                           | The caught failure left a detached Project in the outer commit.                                                                |
+| Skip either Project revision preflight or skip Memory's foreign Project check                        | A compromised member could be detached and its Space deleted.                                                                  |
+| Skip either package revision preflight or omit the SQLite package update receipt                     | The late refresh was accepted despite the exhausted revision or suppressed write.                                              |
+| Bypass the settings savepoint or publish Memory package writes during preparation                    | The earlier package revision leaked through the caught failure.                                                                |
+| Use the previous Project-only browser message                                                        | The Space list described the refusal as removing a Project.                                                                    |
+
+Twenty-one runtime mutations failed on their intended assertions. The selected
+18-file Bun cohort passed 285 tests with 3,762 assertions. The final focused
+owner cohort passed 19 tests with 895 assertions. The actual Memory Source
+Space round-trip conformance passed with 21 assertions. The Space view cohort
+passed 32 tests. Regenerating the MCP document and running the document, tools
+and server suites passed 100 tests with 749 assertions. Nx typecheck passed
+for eight affected projects and three task dependencies. The full monorepo
+gate and full SQLite terminal conformance were outside these checks.
+
+Project Space and Space deletion previews, the other SC17 paths and
+comprehensive original fact-family coverage remain open under task 1.6.
+The version-2 operator Space recovery save stores placement and headers.
+That separate writer still uses its existing historical restore contract.

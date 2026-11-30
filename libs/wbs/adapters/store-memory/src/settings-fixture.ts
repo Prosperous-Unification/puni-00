@@ -52,10 +52,10 @@ export interface MemorySettingEntities {
     readonly restricted: unknown;
   } | null;
   packageIds(): readonly string[];
-  touchPackage(
+  prepareTouchPackage(
     id: string,
     stamp: WriteStamp,
-  ): Awaited<ReturnType<SettingStore['touchPackages']>>[number];
+  ): () => Awaited<ReturnType<SettingStore['touchPackages']>>[number];
   readMarkers(): readonly { readonly scope: SettingScope; readonly marker: unknown }[];
 }
 
@@ -208,7 +208,9 @@ export function inMemorySettings(
       target = structuredClone(target);
       stamp = { ...stamp };
       const ids = await this.packageIds(target);
-      return ids.map((id) => entities.touchPackage(id, stamp));
+      // Proof: applying on the first pass leaked its package revision after a later failure caught in the loan.
+      const prepared = ids.map((id) => entities.prepareTouchPackage(id, stamp));
+      return prepared.map((apply) => apply());
     },
     async packageIds(target) {
       target = structuredClone(target);

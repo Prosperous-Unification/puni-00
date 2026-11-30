@@ -10,7 +10,11 @@ import { seedDependencyAuthority } from '@wbs/store-sqlite/testing/dependency-ac
 import { expect, test } from 'bun:test';
 
 import type { OrganizationHarness } from '../testing/organization-harness';
-import { PACKAGE_STEP_SEED, withinPackageSteps } from '../testing/package-step-values-fixture';
+import {
+  PACKAGE_STEP_SEED,
+  type PackageStepFixture,
+  withinPackageSteps,
+} from '../testing/package-step-values-fixture';
 
 const PROJECT = 'current-http-project-a';
 const SPACE = 'scope-space';
@@ -624,5 +628,643 @@ test('mounted detach only discloses the exact 200-pair prefix to an actor who ca
       status: 409,
       body: expected,
     });
+  });
+}, 60000);
+
+const SPACE_PATH = '/api/spaces/' + SPACE;
+const SIBLING = 'current-http-project-b';
+
+async function withSpaceDeletion(
+  exercise: (fixture: PackageStepFixture) => Promise<void>,
+): Promise<void> {
+  await withinPackageSteps(async (fixture) => {
+    const { harness, stamp } = fixture;
+    harness.grant('org-a', 'manager', 'org-admin');
+    harness.grantPermissions('org-a', 'hidden', [
+      'organization.navigate',
+      'organization.manage_spaces',
+    ]);
+    await harness.publicWrites().uow.run(async ({ stores }) => {
+      const spaces = stores.spaces;
+      if (spaces === undefined) throw new Error('SQLite must offer spaces');
+      expect(
+        await spaces.create({ id: SPACE, name: 'Protected Space', organizationId: 'org-a' }, stamp),
+      ).toMatchObject({ ok: true });
+      expect(await spaces.addProject('org-a', SPACE, PROJECT, null, stamp)).toEqual({
+        ok: true,
+        position: 10,
+      });
+      expect(await spaces.addProject('org-a', SPACE, SIBLING, PROJECT, stamp)).toEqual({
+        ok: true,
+        position: 20,
+      });
+      for (const [stepId, position] of [
+        [STEP, 20],
+        [UNUSED, 30],
+      ] as const) {
+        expect(
+          await stores.stepCatalogue.defineAndBindStep(
+            'org-a',
+            {
+              id: stepId,
+              name: 'Space Step ' + String(position),
+              code: 'space-step-' + String(position),
+              position,
+              defaultAllowancePercent: 5,
+              defaultEstimateUnit: 'workdays',
+            },
+            {
+              bindingId: stepId + ':binding',
+              scopeKind: 'space',
+              scopeId: SPACE,
+              workItemTypeId: null,
+              position,
+            },
+            stamp,
+          ),
+        ).toMatchObject({ ok: true });
+      }
+      return { commit: true, value: undefined };
+    });
+    await exercise(fixture);
+  });
+}
+
+const UNUSED = 'a2000000-0000-4000-8000-000000000171';
+const SECOND_LEAF = 'second-project-estimate';
+const SECOND_NAME = 'Second Project estimate';
+
+async function writeSpaceEstimate({ harness, stamp }: PackageStepFixture): Promise<void> {
+  await harness.publicWrites().uow.run(async ({ stores }) => {
+    await stores.workItems.insert(
+      workItemRow({
+        id: SECOND_LEAF,
+        name: SECOND_NAME,
+        workPackageId: PACKAGE_STEP_SEED.siblingWorkPackageId,
+      }),
+      [],
+      stamp,
+    );
+    expect(
+      await stores.estimates.set(
+        { workItemId: SECOND_LEAF, stepId: STEP, optimistic: 1, realistic: 2, pessimistic: 3 },
+        stamp,
+      ),
+    ).toBe('written');
+    return { commit: true, value: undefined };
+  });
+}
+
+const DELETION_USAGE: StepNodesInUseDetails = {
+  count: 1,
+  pairs: [
+    {
+      id: SECOND_LEAF,
+      name: SECOND_NAME,
+      workPackageId: PACKAGE_STEP_SEED.siblingWorkPackageId,
+      stepId: STEP,
+      facts: ['estimate'],
+    },
+  ],
+};
+
+test('mounted Space deletion refuses a protected estimate in its second Project without writes or pushes', async () => {
+  await withSpaceDeletion(async (fixture) => {
+    const { harness, pushes } = fixture;
+    await writeSpaceEstimate(fixture);
+    const before = snapshotTables(harness);
+    const priorPushes = [...pushes];
+    expect(await harness.call('manager', 'DELETE', '/api/spaces/all')).toEqual({
+      status: 409,
+      body: { error: 'virtual_space' },
+    });
+    expect(await harness.call('manager', 'DELETE', SPACE_PATH)).toEqual({
+      status: 409,
+      body: { error: 'step_nodes_in_use', ...DELETION_USAGE },
+    });
+    expect(await harness.call('viewer', 'DELETE', SPACE_PATH)).toEqual({
+      status: 403,
+      body: { error: 'forbidden', permission: 'organization.manage_spaces' },
+    });
+    expect(await harness.call('hidden', 'DELETE', SPACE_PATH)).toEqual({
+      status: 404,
+      body: { error: 'not_found' },
+    });
+    expect(snapshotTables(harness)).toEqual(before);
+    expect(pushes).toEqual(priorPushes);
+    const { siblingWorkPackageId } = PACKAGE_STEP_SEED;
+    harness.grant('org-a', 'hidden', 'package-viewer', 'work_package', siblingWorkPackageId);
+    expect(
+      (await harness.call('hidden', 'GET', '/api/work-packages/' + siblingWorkPackageId)).status,
+    ).toBe(200);
+    expect(await harness.call('hidden', 'DELETE', SPACE_PATH)).toEqual({
+      status: 404,
+      body: { error: 'not_found' },
+    });
+    harness.grantPermissions('org-a', 'hidden', ['project.read']);
+    expect((await harness.call('hidden', 'GET', '/api/projects/' + SIBLING)).status).toBe(200);
+    expect(await harness.call('hidden', 'DELETE', SPACE_PATH)).toEqual({
+      status: 409,
+      body: { error: 'step_nodes_in_use', ...DELETION_USAGE },
+    });
+    expect(pushes).toEqual(priorPushes);
+  });
+}, 60000);
+
+test('native borrowed Space deletion refuses the exact protected second-Project pair', async () => {
+  await withSpaceDeletion(async (fixture) => {
+    const { harness, stamp } = fixture;
+    await writeSpaceEstimate(fixture);
+    const before = snapshotTables(harness);
+    expect(
+      await harness.publicWrites().uow.run(async ({ stores }) => {
+        const spaces = stores.spaces;
+        if (spaces === undefined) throw new Error('SQLite must offer spaces');
+        return { commit: true, value: await spaces.remove('org-a', SPACE, stamp) };
+      }),
+    ).toEqual({
+      ok: false,
+      reason: 'step_nodes_in_use',
+      projectIds: [SIBLING],
+      workPackageIds: [PACKAGE_STEP_SEED.siblingWorkPackageId],
+      ...DELETION_USAGE,
+    });
+    expect(snapshotTables(harness)).toEqual(before);
+  });
+}, 60000);
+
+test('mounted clean Space deletion preserves Project Steps and refreshes every detached package exactly once', async () => {
+  await withSpaceDeletion(async (fixture) => {
+    const { harness, stamp, pushes } = fixture;
+    await writeSpaceEstimate(fixture);
+    expect(
+      await harness.call('manager', 'POST', '/api/organization/step-bindings', {
+        stepId: STEP,
+        scopeKind: 'project',
+        scopeId: SIBLING,
+        workItemTypeId: null,
+        position: 20,
+      }),
+    ).toMatchObject({ status: 201 });
+    // Scope IDs overlap across kinds, so a member Project's own binding with the Space's string ID survives.
+    expect(
+      harness.sqlite.run(
+        'INSERT INTO project(id,organization_id,name,created_by,created_at) VALUES(?,?,?,?,?)',
+        [SPACE, 'org-a', 'Unrelated Project', stamp.by, stamp.at],
+      ).changes,
+    ).toBe(1);
+    expect(
+      await harness.call('manager', 'POST', '/api/organization/step-bindings', {
+        stepId: UNUSED,
+        scopeKind: 'project',
+        scopeId: SPACE,
+        workItemTypeId: null,
+        position: 30,
+      }),
+    ).toMatchObject({ status: 201 });
+    await harness.publicWrites().uow.run(async ({ stores }) => {
+      const spaces = stores.spaces;
+      if (spaces === undefined) throw new Error('SQLite must offer spaces');
+      expect(await spaces.addProject('org-a', SPACE, SPACE, SIBLING, stamp)).toEqual({
+        ok: true,
+        position: 30,
+      });
+      return { commit: true, value: undefined };
+    });
+    await harness.publicWrites().uow.run(async ({ stores }) => {
+      const target = await stores.settings.readTarget({ level: 'space', id: SPACE }, 'org-a');
+      if (target === null) throw new Error('Space settings target is absent');
+      expect(
+        await stores.settings.write(target, { key: 'timezone', value: 'Europe/Paris' }, stamp),
+      ).toMatchObject({ ok: true });
+      return { commit: true, value: undefined };
+    });
+    expect(
+      harness.sqlite.run(
+        "INSERT INTO calendar_marker(id,scope_kind,scope_id,date,name,created_at) VALUES(?,'space',?,'2026-11-30','Review',?)",
+        ['deletion-marker', SPACE, stamp.at],
+      ).changes,
+    ).toBe(1);
+
+    const packages = () =>
+      harness.sqlite
+        .query<{ id: string; revision: number }, []>(
+          "SELECT id,revision FROM work_package WHERE project_id IN ('current-http-project-a','current-http-project-b') ORDER BY id",
+        )
+        .all();
+    const projects = () =>
+      harness.sqlite
+        .query<
+          {
+            id: string;
+            revision: number;
+            space_id: string | null;
+            space_position: number | null;
+          },
+          [string]
+        >(
+          "SELECT id,space_id,space_position,revision FROM project WHERE id IN ('current-http-project-a','current-http-project-b',?) ORDER BY id",
+        )
+        .all(SPACE);
+    const preserve = () =>
+      snapshotTables(harness).filter(({ name }) =>
+        [
+          'step_definition',
+          'work_package_step',
+          'estimate',
+          'command_journal',
+          'plan_event',
+        ].includes(name),
+      );
+    const priorProjects = projects();
+    const priorPackages = packages();
+    const retained = preserve();
+    const collision = () =>
+      harness.sqlite
+        .query(
+          "SELECT id,scope_kind,scope_id FROM step_binding WHERE scope_kind='project' AND scope_id=?",
+        )
+        .all(SPACE);
+    const keptCollision = collision();
+    expect(keptCollision).toHaveLength(1);
+    const priorPushes = [...pushes];
+    expect(await harness.call('hidden', 'DELETE', SPACE_PATH)).toEqual({ status: 204, body: null });
+    expect(projects()).toEqual(
+      priorProjects.map((project) => ({
+        ...project,
+        revision: project.revision + 1,
+        space_id: null,
+        space_position: null,
+      })),
+    );
+    expect(packages()).toEqual(priorPackages.map((wp) => ({ ...wp, revision: wp.revision + 1 })));
+    expect(pushes).toHaveLength(priorPushes.length + 2);
+    expect(preserve()).toEqual(retained);
+    expect(collision()).toEqual(keptCollision);
+    expect(
+      harness.sqlite
+        .query("SELECT id FROM step_binding WHERE scope_kind='space' AND scope_id=?")
+        .all(SPACE),
+    ).toEqual([]);
+    expect(
+      harness.sqlite
+        .query("SELECT id FROM step_binding WHERE scope_kind='project' AND scope_id=?")
+        .all(SIBLING),
+    ).toHaveLength(1);
+    expect(
+      harness.sqlite
+        .query(
+          "SELECT id FROM step_definition WHERE id=? AND defined_at_scope_kind='space' AND defined_at_scope_id=?",
+        )
+        .all(STEP, SPACE),
+    ).toEqual([{ id: STEP }]);
+    expect(
+      harness.sqlite
+        .query("SELECT scope_id FROM setting_value WHERE scope_kind='space' AND scope_id=?")
+        .all(SPACE),
+    ).toEqual([]);
+    expect(
+      harness.sqlite.query("SELECT id FROM calendar_marker WHERE id='deletion-marker'").all(),
+    ).toEqual([]);
+    expect(await harness.call('manager', 'GET', '/api/organization/steps')).toMatchObject({
+      status: 200,
+    });
+    expect(await harness.call('manager', 'DELETE', SPACE_PATH)).toEqual({
+      status: 404,
+      body: { error: 'not_found' },
+    });
+  });
+}, 60000);
+
+test('native Space deletion rolls back each suppressed write inside a borrowed turn that catches and commits', async () => {
+  await withSpaceDeletion(async ({ harness, stamp, pushes }) => {
+    const before = snapshotTables(harness);
+    const priorPushes = [...pushes];
+    for (const [match, diagnostic] of [
+      [
+        "BEFORE UPDATE OF space_id ON project WHEN OLD.id='current-http-project-b' AND NEW.space_id IS NULL",
+        'space deletion did not detach every Project',
+      ],
+      [
+        "BEFORE DELETE ON step_binding WHEN OLD.id='a2000000-0000-4000-8000-000000000171:binding'",
+        'space deletion did not remove every Step binding',
+      ],
+      [
+        "BEFORE DELETE ON space WHEN OLD.id='scope-space'",
+        'space deletion did not remove the addressed Space',
+      ],
+    ] as const) {
+      harness.sqlite.run(
+        'CREATE TRIGGER suppress_space_deletion ' + match + ' BEGIN SELECT RAISE(IGNORE); END',
+      );
+      try {
+        expect((await harness.call('manager', 'DELETE', SPACE_PATH)).status).toBe(500);
+        expect(snapshotTables(harness)).toEqual(before);
+        expect(pushes).toEqual(priorPushes);
+        expect(
+          await harness.publicWrites().uow.run(async ({ stores }) => {
+            const spaces = stores.spaces;
+            if (spaces === undefined) throw new Error('SQLite must offer spaces');
+            const failure: unknown = await spaces.remove('org-a', SPACE, stamp).then(
+              () => null,
+              (cause: unknown) => cause,
+            );
+            expect(failure).toBeInstanceOf(Error);
+            expect(failure).toHaveProperty('message', diagnostic);
+            const written = await spaces.create(
+              { id: 'unrelated-space', organizationId: 'org-a', name: 'Unrelated Space' },
+              stamp,
+            );
+            return { commit: true, value: written };
+          }),
+        ).toMatchObject({ ok: true });
+        expect(
+          harness.sqlite.query("SELECT id FROM space WHERE id='unrelated-space'").get(),
+        ).toEqual({ id: 'unrelated-space' });
+        expect(harness.sqlite.run("DELETE FROM space WHERE id='unrelated-space'").changes).toBe(1);
+        expect(snapshotTables(harness)).toEqual(before);
+      } finally {
+        harness.sqlite.run('DROP TRIGGER suppress_space_deletion');
+      }
+      expect(pushes).toEqual(priorPushes);
+    }
+  });
+}, 60000);
+
+test('mounted Space deletion ignores unrelated bindings and facts stranded by a prior Space deletion', async () => {
+  await withSpaceDeletion(async ({ harness, stamp }) => {
+    const oldSpace = 'old-space';
+    const oldBinding = 'old-orphaned-space-binding';
+    const workItemId = 'old-stranded-estimate';
+    const { workPackageId } = PACKAGE_STEP_SEED;
+    await harness.publicWrites().uow.run(async ({ stores }) => {
+      const spaces = stores.spaces;
+      if (spaces === undefined) throw new Error('SQLite must offer spaces');
+      expect(await spaces.removeProject('org-a', SPACE, PROJECT, stamp)).toEqual({ ok: true });
+      expect(
+        await spaces.create(
+          { id: oldSpace, organizationId: 'org-a', name: 'Previously Deleted' },
+          stamp,
+        ),
+      ).toMatchObject({ ok: true });
+      expect(await spaces.addProject('org-a', oldSpace, PROJECT, null, stamp)).toMatchObject({
+        ok: true,
+      });
+      expect(
+        await stores.stepCatalogue.bindStep(
+          'org-a',
+          {
+            bindingId: oldBinding,
+            stepId: STEP,
+            scopeKind: 'space',
+            scopeId: oldSpace,
+            workItemTypeId: null,
+            position: 20,
+          },
+          stamp,
+        ),
+      ).toMatchObject({ ok: true });
+      await stores.workItems.insert(workItemRow({ id: workItemId, workPackageId }), [], stamp);
+      expect(
+        await stores.estimates.set(
+          { workItemId, stepId: STEP, optimistic: 1, realistic: 2, pessimistic: 3 },
+          stamp,
+        ),
+      ).toBe('written');
+      return { commit: true, value: undefined };
+    });
+    expect(harness.sqlite.run('DELETE FROM space WHERE id=?', [oldSpace]).changes).toBe(1);
+    expect(await harness.call('manager', 'DELETE', SPACE_PATH)).toEqual({
+      status: 204,
+      body: null,
+    });
+    expect(harness.sqlite.query('SELECT id FROM step_binding WHERE id=?').all(oldBinding)).toEqual([
+      { id: oldBinding },
+    ]);
+    expect(
+      harness.sqlite
+        .query('SELECT work_item_id FROM estimate WHERE work_item_id=? AND step_id=?')
+        .all(workItemId, STEP),
+    ).toEqual([{ work_item_id: workItemId }]);
+  });
+}, 60000);
+
+test('mounted Space deletion conceals contributors beyond the cap across two Projects', async () => {
+  await withSpaceDeletion(async (fixture) => {
+    const { harness, stamp, pushes } = fixture;
+    const { workPackageId, siblingWorkPackageId } = PACKAGE_STEP_SEED;
+    harness.grantPermissions('org-a', 'hidden', ['project.read']);
+    harness.grant('org-a', 'hidden', 'package-viewer', 'work_package', workPackageId);
+    await writeSpaceEstimate(fixture);
+    const pairs = await harness.publicWrites().uow.run(async ({ stores }) => {
+      const pairs = [];
+      for (let position = 200; position >= 1; position--) {
+        const id = 'space-delete-prefix-' + String(position).padStart(3, '0');
+        const name = 'Prefix leaf ' + String(position);
+        await stores.workItems.insert(
+          workItemRow({ id, name, workPackageId, position }),
+          [],
+          stamp,
+        );
+        expect(
+          await stores.estimates.set(
+            { workItemId: id, stepId: STEP, optimistic: 1, realistic: 2, pessimistic: 3 },
+            stamp,
+          ),
+        ).toBe('written');
+        pairs.unshift({ id, name, workPackageId, stepId: STEP, facts: ['estimate'] });
+      }
+      return { commit: true, value: pairs };
+    });
+    expect((await harness.call('hidden', 'GET', '/api/projects/' + SIBLING)).status).toBe(200);
+    expect(
+      (await harness.call('hidden', 'GET', '/api/work-packages/' + siblingWorkPackageId)).status,
+    ).toBe(404);
+    const before = snapshotTables(harness);
+    const priorPushes = [...pushes];
+    expect(await harness.call('hidden', 'DELETE', SPACE_PATH)).toEqual({
+      status: 404,
+      body: { error: 'not_found' },
+    });
+    const refusal = { status: 409, body: { error: 'step_nodes_in_use', count: 201, pairs } };
+    expect(await harness.call('manager', 'DELETE', SPACE_PATH)).toEqual(refusal);
+    expect(snapshotTables(harness)).toEqual(before);
+    expect(pushes).toEqual(priorPushes);
+    harness.grant('org-a', 'hidden', 'package-viewer', 'work_package', siblingWorkPackageId);
+    expect(await harness.call('hidden', 'DELETE', SPACE_PATH)).toEqual(refusal);
+  });
+}, 60000);
+
+test('native Space deletion clears owned bindings even when the Space has no Projects', async () => {
+  await withSpaceDeletion(async ({ harness, stamp }) => {
+    const empty = 'empty-bound-space';
+    const bindingId = 'empty-scope-binding';
+    expect(
+      await harness.publicWrites().uow.run(async ({ stores }) => {
+        const spaces = stores.spaces;
+        if (spaces === undefined) throw new Error('SQLite must offer spaces');
+        expect(
+          await spaces.create(
+            { id: empty, organizationId: 'org-a', name: 'Empty Bound Space' },
+            stamp,
+          ),
+        ).toMatchObject({ ok: true });
+        expect(
+          await stores.stepCatalogue.bindStep(
+            'org-a',
+            {
+              bindingId,
+              stepId: UNUSED,
+              scopeKind: 'space',
+              scopeId: empty,
+              workItemTypeId: null,
+              position: 20,
+            },
+            stamp,
+          ),
+        ).toMatchObject({ ok: true });
+        return { commit: true, value: await spaces.remove('org-a', empty, stamp) };
+      }),
+    ).toEqual({ ok: true, projectIds: [] });
+    expect(harness.sqlite.query('SELECT id FROM step_binding WHERE id=?').all(bindingId)).toEqual(
+      [],
+    );
+    expect(harness.sqlite.query('SELECT id FROM step_definition WHERE id=?').all(UNUSED)).toEqual([
+      { id: UNUSED },
+    ]);
+  });
+}, 60000);
+
+test('native Space deletion preserves its earlier members when the last empty Project cannot advance its revision', async () => {
+  await withSpaceDeletion(async ({ harness, stamp, pushes }) => {
+    const last = 'space-deletion-last';
+    expect(
+      harness.sqlite.run(
+        'INSERT INTO project(id,organization_id,name,created_by,created_at) VALUES(?,?,?,?,?)',
+        [last, 'org-a', 'Last empty Project', stamp.by, stamp.at],
+      ).changes,
+    ).toBe(1);
+    expect(
+      await harness.publicWrites().uow.run(async ({ stores }) => {
+        const spaces = stores.spaces;
+        if (spaces === undefined) throw new Error('SQLite must offer spaces');
+        return {
+          commit: true,
+          value: await spaces.addProject('org-a', SPACE, last, SIBLING, stamp),
+        };
+      }),
+    ).toEqual({ ok: true, position: 30 });
+    for (const revision of [Number.MAX_SAFE_INTEGER, -1]) {
+      expect(
+        harness.sqlite.run('UPDATE project SET revision=? WHERE id=?', [revision, last]).changes,
+      ).toBe(1);
+      const before = snapshotTables(harness);
+      const priorPushes = [...pushes];
+      expect((await harness.call('manager', 'DELETE', SPACE_PATH)).status).toBe(500);
+      expect(snapshotTables(harness)).toEqual(before);
+      expect(pushes).toEqual(priorPushes);
+      expect(
+        await harness.publicWrites().uow.run(async ({ stores }) => {
+          const spaces = stores.spaces;
+          if (spaces === undefined) throw new Error('SQLite must offer spaces');
+          const failure: unknown = await spaces.remove('org-a', SPACE, stamp).then(
+            () => null,
+            (cause: unknown) => cause,
+          );
+          expect(failure).toBeInstanceOf(Error);
+          expect(failure).toHaveProperty(
+            'message',
+            'space deletion cannot advance Project revision',
+          );
+          const written = await spaces.create(
+            { id: 'unrelated-space', organizationId: 'org-a', name: 'Unrelated Space' },
+            stamp,
+          );
+          return { commit: true, value: written };
+        }),
+      ).toMatchObject({ ok: true });
+      expect(harness.sqlite.run("DELETE FROM space WHERE id='unrelated-space'").changes).toBe(1);
+      expect(snapshotTables(harness)).toEqual(before);
+    }
+  });
+}, 60000);
+
+test('mounted Space deletion rolls back when its final package refresh was suppressed or cannot advance', async () => {
+  await withSpaceDeletion(async ({ harness, pushes }) => {
+    const { siblingWorkPackageId } = PACKAGE_STEP_SEED;
+    const before = snapshotTables(harness);
+    const priorPushes = [...pushes];
+    harness.sqlite.run(
+      "CREATE TRIGGER suppress_space_package_touch BEFORE UPDATE OF revision ON work_package WHEN OLD.id='current-http-b' BEGIN SELECT RAISE(IGNORE); END",
+    );
+    try {
+      expect((await harness.call('manager', 'DELETE', SPACE_PATH)).status).toBe(500);
+      expect(snapshotTables(harness)).toEqual(before);
+      expect(pushes).toEqual(priorPushes);
+    } finally {
+      harness.sqlite.run('DROP TRIGGER suppress_space_package_touch');
+    }
+    expect(
+      harness.sqlite.run('UPDATE work_package SET revision=? WHERE id=?', [
+        Number.MAX_SAFE_INTEGER,
+        siblingWorkPackageId,
+      ]).changes,
+    ).toBe(1);
+    const exhausted = snapshotTables(harness);
+    expect((await harness.call('manager', 'DELETE', SPACE_PATH)).status).toBe(500);
+    expect(snapshotTables(harness)).toEqual(exhausted);
+    expect(pushes).toEqual(priorPushes);
+  });
+}, 60000);
+
+test('native settings refresh preserves earlier packages when its borrowed caller catches a late failure', async () => {
+  await withSpaceDeletion(async ({ harness, stamp }) => {
+    const last = 'current-http-z-last-refresh';
+    await harness.publicWrites().uow.run(async ({ stores }) => {
+      expect(
+        await stores.workPackages.createInOrganization(
+          workPackageRow({ id: last, projectId: PROJECT, name: 'Last package' }),
+          [],
+          stamp,
+          'org-a',
+          { id: last + ':creator', auditId: last + ':audit' },
+        ),
+      ).toMatchObject({ id: last });
+      return { commit: true, value: undefined };
+    });
+    const before = snapshotTables(harness);
+    harness.sqlite.run(
+      "CREATE TRIGGER suppress_late_descendant_touch BEFORE UPDATE OF revision ON work_package WHEN OLD.id='current-http-z-last-refresh' BEGIN SELECT RAISE(IGNORE); END",
+    );
+    try {
+      expect(
+        await harness.publicWrites().uow.run(async ({ stores }) => {
+          const spaces = stores.spaces;
+          if (spaces === undefined) throw new Error('SQLite loan must offer spaces');
+          const target = await stores.settings.readTarget(
+            { level: 'project', id: PROJECT },
+            'org-a',
+          );
+          if (target === null) throw new Error('SQLite Project settings absent');
+          const failure: unknown = await stores.settings.touchPackages(target, stamp).then(
+            () => null,
+            (cause: unknown) => cause,
+          );
+          expect(failure).toHaveProperty(
+            'message',
+            'settings descendant update did not affect exactly one row',
+          );
+          const written = await spaces.create(
+            { id: 'unrelated-space', organizationId: 'org-a', name: 'Unrelated Space' },
+            stamp,
+          );
+          return { commit: true, value: written };
+        }),
+      ).toMatchObject({ ok: true });
+      expect(harness.sqlite.run("DELETE FROM space WHERE id='unrelated-space'").changes).toBe(1);
+      expect(snapshotTables(harness)).toEqual(before);
+    } finally {
+      harness.sqlite.run('DROP TRIGGER suppress_late_descendant_touch');
+    }
   });
 }, 60000);
