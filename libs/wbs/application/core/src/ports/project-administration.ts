@@ -5,6 +5,7 @@ import type { ProjectView } from './project-read';
 import type { ProjectFirstWorkPackage, ProjectPackageRefusal } from './project-store';
 import type { WorkPackageMoved, WorkPackageMoveRefusal } from './project-store';
 import type { ProjectAct, ProjectCreationAct, ProjectDraft, ProjectStore } from './project-store';
+import type { StepNodesInUse } from './step-catalogue';
 import type { Step } from './step-store';
 import type { WorkPackage } from './work-package-store';
 
@@ -31,9 +32,18 @@ export type ProjectMoveRefusal =
   | ProjectWriteRefusal
   | { readonly ok: false; readonly error: 'forbidden'; readonly permission: 'package.write' };
 
+/** Outcome of the admitted move after its preview transaction rolls back. */
+export interface ProjectMovePreview {
+  readonly kind: 'preview';
+  readonly usage: StepNodesInUse | null;
+}
+
 /** Internal cross-organization storage refusal cannot cross the scoped admitted boundary. */
 export type ProjectMove =
-  WorkPackageMoved | Exclude<WorkPackageMoveRefusal, 'cross_organization'> | ProjectMoveRefusal;
+  | WorkPackageMoved
+  | ProjectMovePreview
+  | Exclude<WorkPackageMoveRefusal, 'cross_organization'>
+  | ProjectMoveRefusal;
 
 /** Closed empty/combined success; public count covers actual children readable inside the same owner. */
 export type ProjectCreatedView =
@@ -82,13 +92,15 @@ export interface ProjectAdministration {
    * Retains the caller, both IDs and act before one current-authority writer.
    * Readable scoped W precedes scoped target, then organization.create_project
    * and package.write precede borrowed content checks. Same-parent is an admitted
-   * state-preserving success; unknown trusted state/write/rollback failures throw.
+   * state-preserving success. A preview reports its outcome only after rollback.
+   * Unknown trusted state/write/rollback failures throw.
    */
   moveWorkPackage(
     caller: ProjectCaller,
     workPackageId: string,
     targetProjectId: string,
     act: ProjectChange,
+    isPreview?: boolean,
   ): Promise<ProjectMove>;
   delete(
     caller: ProjectCaller,

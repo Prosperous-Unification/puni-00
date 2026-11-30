@@ -108,7 +108,8 @@ export const moveWorkPackage = defineEndpointShape({
   operationId: 'postApiWorkPackagesByIdMove',
   policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
   params,
-  body: requestSchema(type({ projectId: 'string > 0' })),
+  // Proof: accepting string dryRun made the mounted invalid move body return 200 instead of 422.
+  body: requestSchema(type({ projectId: 'string > 0', 'dryRun?': 'boolean' })),
   bodyMedia,
   responses: [
     {
@@ -121,7 +122,11 @@ export const moveWorkPackage = defineEndpointShape({
           revision: 'number.integer >= 0',
           sourceProject: projectRevision,
           targetProject: projectRevision,
-        }),
+        })
+          // Proof: changing null to true made the mounted clean preview return 500 instead of 200.
+          .or({ wouldRefuse: 'null' })
+          // Proof: changing the protected discriminant made the mounted protected preview return 500.
+          .or({ wouldRefuse: "'step_nodes_in_use'", ...protectedUsage }),
       ),
     },
   ],
@@ -144,7 +149,11 @@ export const moveWorkPackage = defineEndpointShape({
       schema: responseSchema(type({ error: "'step_nodes_in_use'", ...protectedUsage })),
     },
   ],
-  document: { summary: 'Move a work package between projects of its current organization.' },
+  document: {
+    summary: 'Move a work package between projects of its current organization.',
+    description:
+      'Set dryRun to true to preview protected Step facts that would block the move. Omit dryRun or set it to false to apply. Re-read the work package after applying a move.',
+  },
 });
 
 /** Creates an empty project or its complete first package under one current E41 owner. */

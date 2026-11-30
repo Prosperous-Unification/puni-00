@@ -29,6 +29,9 @@ export function workPackageMoveRoutes(
         principal = structuredClone(principal);
         const workPackageId = params.id;
         const targetProjectId = body.projectId;
+        // Proof: reading after access resolution let the caller's changed mode reach the move.
+        // Proof: treating false as preview returned a preview for the mounted committed move.
+        const isPreview = body.dryRun === true;
         const resolved = await organizations.resolve(principal);
         if (!resolved.ok) return organizationRefusal(resolved);
         if (resolved.access.kind === 'legacy')
@@ -38,7 +41,12 @@ export function workPackageMoveRoutes(
           principal,
           expectedAccess: resolved.access,
         };
-        const moved = await projects.moveWorkPackage(caller, workPackageId, targetProjectId);
+        const moved = await projects.moveWorkPackage(
+          caller,
+          workPackageId,
+          targetProjectId,
+          isPreview,
+        );
         if (moved === 'not_found') return { ok: false, status: 404, body: { error: 'not_found' } };
         if ('ok' in moved) {
           if ('refusal' in moved) return organizationRefusal(moved);
@@ -56,6 +64,21 @@ export function workPackageMoveRoutes(
             status: 409,
             body: { error: moved.kind, dependencyIds: [...moved.dependencyIds] },
           };
+        if (moved.kind === 'preview') {
+          const { usage } = moved;
+          return {
+            ok: true,
+            status: 200,
+            body:
+              usage === null
+                ? { wouldRefuse: null }
+                : {
+                    wouldRefuse: 'step_nodes_in_use',
+                    count: usage.count,
+                    pairs: usage.pairs.map((pair) => ({ ...pair, facts: [...pair.facts] })),
+                  },
+          };
+        }
         if (moved.kind === 'step_nodes_in_use')
           return {
             ok: false,

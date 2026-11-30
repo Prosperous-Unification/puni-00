@@ -253,6 +253,7 @@ describe('toolsFromDocument, on the generated document', () => {
     expect(moved.inputSchema.properties).toEqual({
       id: { type: 'string', minLength: 1 },
       projectId: { type: 'string', minLength: 1 },
+      dryRun: { type: 'boolean' },
     });
     expect(moved.inputSchema.required).toEqual(['id', 'projectId']);
     expect(moved.inputSchema.additionalProperties).toBe(false);

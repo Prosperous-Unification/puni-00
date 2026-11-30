@@ -3108,5 +3108,57 @@ count are unchanged. Changed-file ESLint, Prettier, `git diff --check` and
 warnings. Optional strict validation reported the same 22 requirement-length
 warnings on the base and candidate.
 
-Task 1.6 remains open for Work Package move preview, the remaining SC17
-paths and broader fact-family, concurrency and response-capacity evidence.
+Task 1.6 remains open for the remaining SC17 paths and broader fact-family,
+concurrency and response-capacity evidence.
+
+## Work Package move preview
+
+The mounted move initially rejected `dryRun: true` with `422 invalid_body`.
+The native admission test initially committed the package placement, project
+revisions and move audit when invoked in preview mode.
+
+The existing POST and generated MCP tool accept an optional boolean.
+With an asynchronous outer rollback, a queued same-connection
+`AccessDecisionRepository.packageTargetOf` read observed the destination after
+both a successful native move and a late audit trigger abort. An attempted
+savepoint fix exposed the destination when its native rollback was suppressed
+before the outer owner could recover. The final security owner awaits admission,
+then invokes the native writer and rolls back in the same synchronous stack.
+Both queued-read tests see the source Project. The writer returns the preview
+only after rollback succeeds. When native rollback fails, the caller receives
+both the preview marker and the rollback failure in one aggregate error.
+
+The mounted route checks the committed database tables and gateway pushes for
+a clean preview and a protected preview. A destination-only Step exercises
+actual materialization. Suppressing its insert causes the preview to fail
+and preserves the committed state. Adding an estimate after the clean preview
+makes both preview and apply report the same protected pairs. A concurrent
+direct grant removal is enforced before preview, and an incident dependency
+still returns its original refusal. The generated MCP tool forwards the new
+boolean in the existing operation's request body.
+
+| Injection                                                | Observed production-path failure                                              |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Accept a string `dryRun`                                 | The mounted invalid request returned 200 instead of 422.                      |
+| Capture the mode after access resolution                 | The changed caller body reached the writer with preview disabled.             |
+| Select preview when `dryRun` is false                    | The mounted apply returned a preview instead of its committed revisions.      |
+| Omit the preview decision                                | The native snapshot gained the committed placement, revisions and move audit. |
+| Discard the incident refusal                             | The mounted incoming held blocker returned a clean preview.                   |
+| Discard protected usage                                  | The mounted protected estimate returned a clean preview.                      |
+| Await the native finalizer                               | Both queued same-connection reads saw the destination Project.                |
+| Omit the outer rollback                                  | The native owner returned without issuing `ROLLBACK`.                         |
+| Unwrap a marker inside an aggregate                      | The native rollback failure disappeared into a success result.                |
+| Drop direct marker recognition                           | The native preview rejected after a successful rollback.                      |
+| Break the clean or protected reply schema, independently | The corresponding mounted preview returned 500 instead of 200.                |
+| Invoke the prepared refusal                              | The mounted contributor received 500 instead of 403.                          |
+| Bypass the native preview writer                         | A suppressed destination Step-value insert returned 200 instead of 500.       |
+
+The nine-file mounted, SQLite, core and contract cohort passed 240 tests with
+1,986 assertions. It included the existing Project Store and the session
+policy cases on the ordinary security owner. An independent seven-file cohort
+passed 187 tests with 1,555 assertions. Regenerating the MCP document and
+running the generated-document, OpenAPI tools and MCP server suites passed
+100 tests with 749 assertions. Nx typecheck passed for `wbs-store-sqlite`,
+`wbs-core`, `wbs-contracts`, `wbs-be-01` and `wbs-mcp-01` plus the two module
+typecheck dependencies. Standard OpenSpec validation passed with the existing
+requirement-length warnings.
