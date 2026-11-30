@@ -239,6 +239,18 @@ An issued-attempt counter retained on a parent is an allocator reservation, not 
 - **AND** committed readers keep seeing the original state during the preview, and it leaves placement, bindings, settings, grants, revisions, history, events and announcements unchanged
 - **AND** a subsequent apply checks the current permissions and facts again
 
+#### Scenario: An operator saves or replays representable Space placement
+
+- **GIVEN** the operator has stopped the writers and uses a version-2 Space archive containing headers and ordered Project assignments
+- **WHEN** the operator saves, removes or restores those Spaces
+- **THEN** representable Project-membership archives round-trip their exact fields, including on the pre-catalogue schema
+- **AND** save and removal refuse a Space whose Step bindings, people or teams, settings or calendar markers cannot round-trip in version 2
+- **AND** current catalogue save and removal list the original count and first 200 protected pairs across the addressed Spaces when a protected fact would vanish
+- **AND** the earlier catalogue profiles still refuse Space bindings, directing the operator to a verified full SQLite snapshot
+- **AND** restoration refuses to adopt unrelated dangling Project assignments or pre-existing Space configuration at any archived ID
+- **AND** a stale archive, a malformed header, duplicate identities or a suppressed native write cannot publish a partial restore or partial removal
+- **AND** the CLI requires an existing database and creates a new private archive file
+
 #### Scenario: Preview a Work Package move to another Project
 
 - **GIVEN** a caller can move the Work Package and read its current placement

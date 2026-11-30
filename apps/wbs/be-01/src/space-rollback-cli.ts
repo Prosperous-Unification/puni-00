@@ -1,4 +1,6 @@
-import { openConnection } from '@wbs/store-sqlite/db';
+import { writeFile } from 'node:fs/promises';
+
+import { openExistingConnection } from '@wbs/store-sqlite/db';
 import { removeSavedSpaces, restoreSpaces, saveSpaces } from '@wbs/store-sqlite/space-rollback';
 
 const dbPath = process.env['DB_PATH'];
@@ -17,11 +19,13 @@ if (
   throw new Error('usage: space-rollback-cli.ts <save|remove|restore> <file>');
 }
 
-const connection = openConnection(dbPath);
+// Proof: allowing creation left a new SQLite file after the real CLI failed against a missing DB.
+const connection = openExistingConnection(dbPath);
 try {
   if (command === 'save') {
     const saved = saveSpaces(connection.db);
-    await Bun.write(file, JSON.stringify(saved));
+    // Proof: write mode overwrote the existing archive and DB in the CLI fixture. Mode 0644 exposed the fresh archive.
+    await writeFile(file, JSON.stringify(saved), { flag: 'wx', mode: 0o600 });
     console.log(`spaces saved: ${String(saved.spaces.length)}`);
   } else {
     const saved: unknown = await Bun.file(file).json();
