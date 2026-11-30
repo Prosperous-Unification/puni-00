@@ -51,6 +51,7 @@ export function captureMemoryStepUsage(
   context: MemoryStepCatalogueContext,
   scope: readonly WorkPackageChain[] | WorkPackageChain,
   definitions: ReadonlyMap<string, StepIdentity>,
+  boundary?: 'incident',
 ) {
   const chains = 'workPackageId' in scope ? [scope] : scope;
   const tables = context.usage;
@@ -170,6 +171,7 @@ export function captureMemoryStepUsage(
       links,
       facts,
       'workPackageId' in scope ? scope.workPackageId : undefined,
+      boundary,
     ),
   };
 }

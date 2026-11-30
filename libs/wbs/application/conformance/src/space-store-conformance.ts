@@ -104,7 +104,10 @@ export function spaceStoreConformance(open: () => SpaceStoreFixture): void {
       ok: false,
       reason: 'not_found',
     });
-    expect(await fixture.store.removeProject(b, 's-1', a1, fixture.stamp)).toBe(false);
+    expect(await fixture.store.removeProject(b, 's-1', a1, fixture.stamp)).toEqual({
+      ok: false,
+      reason: 'not_found',
+    });
     expect(await fixture.store.remove(b, 's-1', fixture.stamp)).toBe(false);
     expect(await order(fixture, 's-1')).toEqual([a1]);
   });

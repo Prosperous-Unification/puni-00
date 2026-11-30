@@ -1,5 +1,6 @@
 import type {
   MembershipWritten,
+  ProjectDetached,
   Space,
   SpaceContents,
   SpaceMember,
@@ -7,6 +8,7 @@ import type {
   SpaceWritten,
   WriteStamp,
 } from '@wbs/core';
+import { projectSpaceStepUsage } from '@wbs/core/step-catalogue/step-usage';
 import { placeAfter } from '@wbs/domain';
 import { and, asc, eq, isNotNull, ne, sql } from 'drizzle-orm';
 
@@ -23,6 +25,13 @@ import {
   spaceTeam,
 } from './schema';
 import { readSettingTargetIn } from './settings';
+import {
+  captureCatalogueBindingsIn,
+  captureCatalogueChainsIn,
+  readCataloguePackageIn,
+} from './step-catalogue';
+import { materializePackageStepsIn } from './step-materialization';
+import { captureSqliteStepUsage } from './step-usage';
 
 type Transaction = Parameters<Parameters<Drizzle['transaction']>[0]>[0];
 type Reader = Pick<Drizzle, 'select'>;
@@ -115,10 +124,13 @@ function place(
     afterProjectId,
   );
   for (const sibling of placement.renumbered) {
-    tx.update(project)
+    const changed = tx
+      .update(project)
       .set({ spacePosition: sibling.position, ...auditOnUpdate({ at }) })
       .where(and(eq(project.spaceId, spaceId), eq(project.id, sibling.id)))
-      .run();
+      .run().changes;
+    // Proof: the mounted attach returned 201 when RAISE(IGNORE) suppressed a sibling's actual respace.
+    if (changed !== 1) throw new Error('project respacing did not affect exactly one row');
   }
   return placement.position;
 }
@@ -296,6 +308,7 @@ export class SpaceRepository implements SpaceStore {
     stamp: WriteStamp,
   ): Promise<MembershipWritten> {
     return this.write(() =>
+      // Proof: removing this savepoint left project placement and the first new Step values in the outer commit.
       this.db.transaction((tx): MembershipWritten => {
         if (findSpace(tx, organizationId, spaceId) === null)
           return { ok: false, reason: 'not_found' };
@@ -310,7 +323,14 @@ export class SpaceRepository implements SpaceStore {
           return { ok: false, reason: 'project_in_other_space', spaceId: owned.chain.spaceId };
         const position = place(tx, spaceId, membersOf(tx, spaceId), afterProjectId, stamp.at);
         if (position === null) return { ok: false, reason: 'not_found' };
-        tx.update(project)
+        const chains = captureCatalogueChainsIn(tx, organizationId, {
+          scopeKind: 'project',
+          scopeId: projectId,
+        });
+        // Proof: omission let the mounted attach regenerate an existing organization value in its second child.
+        for (const chain of chains) readCataloguePackageIn(tx, chain);
+        const linked = tx
+          .update(project)
           .set({
             spaceId,
             spacePosition: position,
@@ -318,7 +338,15 @@ export class SpaceRepository implements SpaceStore {
             ...auditOnUpdate(stamp),
           })
           .where(and(eq(project.id, projectId), eq(project.organizationId, organizationId)))
-          .run();
+          .run().changes;
+        // Proof: the mounted attach returned 201 when RAISE(IGNORE) suppressed the addressed Project link.
+        if (linked !== 1) throw new Error('project attach did not affect exactly one row');
+        for (const chain of chains) {
+          const attached = { ...chain, spaceId };
+          materializePackageStepsIn(tx, attached);
+          // Proof: omission let the mounted attach return 201 with a dormant negative allowance revision.
+          readCataloguePackageIn(tx, attached);
+        }
         bumpSpaceRevision(tx, spaceId, stamp.at);
         return { ok: true, position };
       }, IMMEDIATE),
@@ -330,10 +358,26 @@ export class SpaceRepository implements SpaceStore {
     spaceId: string,
     projectId: string,
     stamp: WriteStamp,
-  ): Promise<boolean> {
+  ): Promise<ProjectDetached> {
     return this.write(() =>
-      this.db.transaction((tx) => {
-        if (findSpace(tx, organizationId, spaceId) === null) return false;
+      this.db.transaction((tx): ProjectDetached => {
+        if (findSpace(tx, organizationId, spaceId) === null)
+          return { ok: false, reason: 'not_found' };
+        const owned = readSettingTargetIn(tx, { level: 'project', id: projectId }, organizationId);
+        if (owned?.chain.spaceId !== spaceId) return { ok: false, reason: 'not_found' };
+        const chains = captureCatalogueChainsIn(tx, organizationId, {
+          scopeKind: 'project',
+          scopeId: projectId,
+        });
+        const { bindings, identities } = captureCatalogueBindingsIn(
+          tx,
+          organizationId,
+          owned.chain,
+        );
+        const captured = captureSqliteStepUsage(tx, organizationId, chains, identities, 'incident');
+        const usage = projectSpaceStepUsage({ ...captured, bindings }, projectId, null);
+        // Proof: omitting this decision detached a Project despite its second child's protected estimate.
+        if (usage.count > 0) return { ok: false, reason: 'step_nodes_in_use', ...usage };
         const changed = tx
           .update(project)
           .set({
@@ -350,9 +394,10 @@ export class SpaceRepository implements SpaceStore {
             ),
           )
           .run().changes;
-        if (changed === 0) return false;
+        // Proof: the mounted detach returned 204 when RAISE(IGNORE) suppressed the addressed Project unlink.
+        if (changed !== 1) throw new Error('project detach did not affect exactly one row');
         bumpSpaceRevision(tx, spaceId, stamp.at);
-        return true;
+        return { ok: true };
       }, IMMEDIATE),
     );
   }

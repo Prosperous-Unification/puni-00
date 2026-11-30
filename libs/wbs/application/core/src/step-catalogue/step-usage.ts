@@ -72,7 +72,7 @@ export function projectStepNodesInUse(
     facts,
     undefined,
     undefined,
-  );
+  ).usage;
 }
 
 /**
@@ -116,7 +116,7 @@ export function projectMoveStepUsage(
     snapshot.facts,
     undefined,
     { parents: new Map([[owner.chain.workPackageId, parents]]) },
-  );
+  ).usage;
 }
 
 /** Compares one package and its facts against a validated same-organization destination while retaining prechange ordering. */
@@ -135,9 +135,30 @@ export function projectWorkPackageMoveStepUsage(
     undefined,
     {
       // Proof: keeping either the source Project or Space independently refused the native equivalent destination Steps move.
-      chain: { ...destination, level: 'work_package', workPackageId: original.chain.workPackageId },
+      chainOf: (chain) => ({
+        ...destination,
+        level: 'work_package',
+        workPackageId: chain.workPackageId,
+      }),
     },
+  ).usage;
+}
+
+/** Compares a Project's proposed Space membership and preserves global before-state rank and pair limits. */
+export function projectSpaceStepUsage(
+  snapshot: StepUsageSnapshot,
+  projectId: string,
+  spaceId: string | null,
+): StepNodesInUse & { readonly workPackageIds: readonly string[] } {
+  const { usage, workPackageIds } = projectProtectedStepUsage(
+    snapshot.packages,
+    snapshot.bindings,
+    snapshot.bindings,
+    snapshot.facts,
+    undefined,
+    { chainOf: (chain) => (chain.projectId === projectId ? { ...chain, spaceId } : chain) },
   );
+  return { ...usage, workPackageIds };
 }
 
 /** Membership is unordered. Proposed repetitions name one type while duplicate stored members cannot certify equality. */
@@ -163,7 +184,7 @@ export function projectRetypeStepUsage(
     snapshot.facts,
     undefined,
     { typeOf: (row) => (row.id === workItemId ? typeState : row.typeState) },
-  );
+  ).usage;
 }
 
 function stepTypeState(typeIds: readonly string[]): StepTypeState {
@@ -194,7 +215,7 @@ export function projectTypeDeletionUsage(
         return typeState;
       },
     },
-  );
+  ).usage;
 }
 
 /**
@@ -234,7 +255,7 @@ export function projectReadableStepUsage(
     facts,
     { stepId, workPackageIds },
     undefined,
-  );
+  ).usage;
 }
 
 /** Complete protected-pair validation precedes the optional explicit response selection. */
@@ -246,10 +267,10 @@ function projectProtectedStepUsage(
   selection: { readonly stepId: string; readonly workPackageIds: ReadonlySet<string> } | undefined,
   candidate?: {
     readonly parents?: ReadonlyMap<string, ReadonlySet<string>>;
-    readonly chain?: WorkPackageChain;
+    readonly chainOf?: (chain: WorkPackageChain) => WorkPackageChain;
     readonly typeOf?: (row: StepUsageWorkItem) => StepTypeState;
   },
-): StepNodesInUse {
+) {
   const captures = new Map<
     string,
     {
@@ -278,7 +299,7 @@ function projectProtectedStepUsage(
       }
     }
     const rank = treeOrder(workPackage.workItems);
-    const nextChain = candidate?.chain ?? workPackage.chain;
+    const nextChain = candidate?.chainOf?.(workPackage.chain) ?? workPackage.chain;
     const before = new Map<string, readonly string[]>(),
       vanished = new Map<string, ReadonlySet<string>>();
     for (const workItem of workPackage.workItems) {
@@ -396,10 +417,14 @@ function projectProtectedStepUsage(
       return leftStep - rightStep;
     });
   return {
-    count: ordered.length,
-    pairs: ordered.slice(0, 200).map(({ pair, kinds }) => ({
-      ...pair,
-      facts: STEP_FACT_KINDS.filter((kind) => kinds.has(kind)),
-    })),
+    // Proof: taking the 200 listed pairs leaked the exact count and prefix when contributing package 201 was hidden.
+    workPackageIds: [...new Set(ordered.map(({ pair }) => pair.workPackageId))],
+    usage: {
+      count: ordered.length,
+      pairs: ordered.slice(0, 200).map(({ pair, kinds }) => ({
+        ...pair,
+        facts: STEP_FACT_KINDS.filter((kind) => kinds.has(kind)),
+      })),
+    },
   };
 }

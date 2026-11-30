@@ -108,6 +108,16 @@ export function captureMemoryCatalogueScope(
       workPackageId,
     };
   };
+  const projectPackageChains = (organizationId: string, projectId: string): WorkPackageChain[] => {
+    const chains: WorkPackageChain[] = [];
+    for (const [id, workPackage] of context.packages) {
+      if (workPackage.projectId !== projectId) continue;
+      const chain = packageChain(organizationId, id);
+      if (chain === null) throw new Error('catalogue project package is absent or foreign');
+      chains.push(chain);
+    }
+    return chains;
+  };
   const reaches = (chain: ProjectChain | WorkPackageChain, scope: StepScope): boolean =>
     scope.scopeKind === 'organization'
       ? scope.scopeId === chain.organizationId
@@ -150,6 +160,7 @@ export function captureMemoryCatalogueScope(
     scopeExists,
     typeExists,
     packageChain,
+    projectPackageChains,
     bindingRows,
     reaches,
     readProjectChain,

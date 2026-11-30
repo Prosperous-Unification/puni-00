@@ -1,4 +1,11 @@
-import type { MembershipWritten, Space, SpaceMember, SpaceStore, WriteStamp } from '@wbs/core';
+import type {
+  MembershipWritten,
+  Space,
+  SpaceMember,
+  SpaceStore,
+  StepNodesInUse,
+  WriteStamp,
+} from '@wbs/core';
 import { placeAfter } from '@wbs/domain';
 
 import {
@@ -49,9 +56,21 @@ export function memorySpaceTables<ProjectRow extends MemorySpaceProject>(
   };
 }
 
-/** Same project/space state as the enclosing staged memory catalog; no package-pair mirror. */
+/**
+ * Same project and Space state as the enclosing staged Memory catalogue.
+ * The actual Source supplies catalogue ownership. Placement-only fixtures pass null
+ * because their standalone tables contain no packages or Step facts.
+ */
 export function inMemorySpaces<ProjectRow extends MemorySpaceProject>(
   tables: MemorySpaceTables<ProjectRow>,
+  catalogue: {
+    prepareAttach: (organizationId: string, spaceId: string, projectId: string) => () => void;
+    protectDetach: (
+      organizationId: string,
+      spaceId: string,
+      projectId: string,
+    ) => StepNodesInUse & { readonly workPackageIds: readonly string[] };
+  } | null,
 ): SpaceStore {
   const { spaces, projects } = tables;
   const writeProject = (
@@ -95,27 +114,26 @@ export function inMemorySpaces<ProjectRow extends MemorySpaceProject>(
   const bump = (found: Space) => {
     spaces.set(found.id, { ...found, revision: found.revision + 1 });
   };
-  /** Mirrors `SpaceRepository`'s `place`: null when the anchor is a stranger. */
-  const place = (
-    spaceId: string,
-    group: readonly SpaceMember[],
-    afterProjectId: string | null,
-    stamp: WriteStamp,
-  ): number | null => {
+  /** Mirrors `SpaceRepository`'s placement: null when the anchor is a stranger. */
+  const placementOf = (group: readonly SpaceMember[], afterProjectId: string | null) => {
     if (afterProjectId !== null && !group.some(({ projectId }) => projectId === afterProjectId)) {
       return null;
     }
-    const placement = placeAfter(
+    return placeAfter(
       group.map(({ projectId, position }) => ({ id: projectId, position })),
       afterProjectId,
     );
-    const renumbered = new Map(placement.renumbered.map(({ id, position }) => [id, position]));
-    for (const [id, position] of renumbered) {
+  };
+  const placeSiblings = (
+    spaceId: string,
+    placement: ReturnType<typeof placeAfter>,
+    stamp: WriteStamp,
+  ) => {
+    for (const { id, position } of placement.renumbered) {
       const row = projects.get(id);
       if (row === undefined) throw new Error('memory space member disappeared');
       writeProject(id, row, spaceId, position, stamp);
     }
-    return placement.position;
   };
 
   const linkIds = (kind: 'people' | 'teams', spaceId: string) => {
@@ -255,23 +273,31 @@ export function inMemorySpaces<ProjectRow extends MemorySpaceProject>(
         });
       const group = ordered(spaceId);
       if (group.some((each) => each.projectId === projectId)) return refuse('already_in_space');
-      const position = place(spaceId, group, afterProjectId, stamp);
-      if (position === null) return refuse('not_found');
-      writeProject(projectId, project, spaceId, position, stamp);
+      const placement = placementOf(group, afterProjectId);
+      if (placement === null) return refuse('not_found');
+      const publishSteps = catalogue?.prepareAttach(organizationId, spaceId, projectId);
+      placeSiblings(spaceId, placement, stamp);
+      writeProject(projectId, project, spaceId, placement.position, stamp);
       bump(found);
-      return Promise.resolve({ ok: true, position });
+      publishSteps?.();
+      return Promise.resolve({ ok: true, position: placement.position });
     },
     removeProject(organizationId, spaceId, projectId, stamp) {
       const found = find(organizationId, spaceId);
       const held = ordered(spaceId);
       if (found === undefined || !held.some((each) => each.projectId === projectId)) {
-        return Promise.resolve(false);
+        return Promise.resolve({ ok: false, reason: 'not_found' });
       }
       const project = projects.get(projectId);
-      if (project === undefined) throw new Error('memory space member disappeared');
+      if (project?.organizationId !== organizationId)
+        return Promise.resolve({ ok: false, reason: 'not_found' });
+      const usage = catalogue?.protectDetach(organizationId, spaceId, projectId);
+      // Proof: bypassing the decision returned success for the real Memory Source's protected leaf.
+      if (usage !== undefined && usage.count > 0)
+        return Promise.resolve({ ok: false, reason: 'step_nodes_in_use', ...usage });
       writeProject(projectId, project, null, null, stamp);
       bump(found);
-      return Promise.resolve(true);
+      return Promise.resolve({ ok: true });
     },
     moveProject(organizationId, spaceId, projectId, afterProjectId, stamp) {
       const found = find(organizationId, spaceId);
@@ -280,13 +306,14 @@ export function inMemorySpaces<ProjectRow extends MemorySpaceProject>(
         return Promise.resolve({ ok: false, reason: 'not_found' });
       }
       const group = current.filter((each) => each.projectId !== projectId);
-      const position = place(spaceId, group, afterProjectId, stamp);
-      if (position === null) return Promise.resolve({ ok: false, reason: 'not_found' });
+      const placement = placementOf(group, afterProjectId);
+      if (placement === null) return Promise.resolve({ ok: false, reason: 'not_found' });
       const project = projects.get(projectId);
       if (project === undefined) throw new Error('memory space member disappeared');
-      writeProject(projectId, project, spaceId, position, stamp);
+      placeSiblings(spaceId, placement, stamp);
+      writeProject(projectId, project, spaceId, placement.position, stamp);
       bump(found);
-      return Promise.resolve({ ok: true, position });
+      return Promise.resolve({ ok: true, position: placement.position });
     },
   };
 }

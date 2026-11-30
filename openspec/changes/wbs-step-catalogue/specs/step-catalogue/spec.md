@@ -200,6 +200,23 @@ An issued-attempt counter retained on a parent is an allocator reservation, not 
 - **AND** an incident dependency that would cross projects keeps its existing `409 dependency_crosses_project` response
 - **AND** a clean move retains all explicit Work Package Step values and materializes the defaults for newly reached Steps in the same transaction
 
+#### Scenario: A Project detaches from its Space without losing protected Step facts
+
+- **GIVEN** a caller can change a Project's Space membership
+- **WHEN** the caller detaches the Project from its current Space
+- **THEN** the writer checks all of the Project's packages, including their incident dependency endpoints, against the chain without the Space
+- **AND** a protected fact on a vanishing node or allocator reservation leaves placement, explicit values, revisions, facts, history, events and announcements unchanged
+- **AND** a caller who may read every contributing Work Package receives `409 step_nodes_in_use` with the original count and first 200 pairs
+- **AND** a caller lacking read access to any contributing Work Package receives `404 not_found` without protected identities or counts
+
+#### Scenario: A Project attaches to a Space and gains explicit Step values
+
+- **GIVEN** a caller can change the Space membership of a Project that has no Space
+- **WHEN** the caller attaches the Project to a Space
+- **THEN** the same write creates explicit values for every newly reached Step across all its packages, including unused Work Item Type bindings and empty packages
+- **AND** previously reached Steps require their existing explicit values, and all retained authored values and revisions stay intact
+- **AND** a failed attachment rolls back package values, project placement and sibling order together
+
 #### Scenario: Preview a Work Package move to another Project
 
 - **GIVEN** a caller can move the Work Package and read its current placement

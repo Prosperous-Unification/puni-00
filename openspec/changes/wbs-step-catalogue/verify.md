@@ -3162,3 +3162,60 @@ running the generated-document, OpenAPI tools and MCP server suites passed
 `wbs-core`, `wbs-contracts`, `wbs-be-01` and `wbs-mcp-01` plus the two module
 typecheck dependencies. Standard OpenSpec validation passed with the existing
 requirement-length warnings.
+
+## Protected Step Project Space membership
+
+Base `e1bb34133d8a70a44c7e826191bf87d5047aee4a`. The mounted and Memory
+detach cases initially succeeded and stranded a current estimate. The attach
+cases initially created the membership without materializing the newly reached
+typed Step in the existing empty package.
+
+Both current stores compare the actual Project's child census and locally
+incident endpoints using the shared protected fact registry and projector.
+The mounted comparison refused an estimate in only the second child and
+retained the incoming and outgoing external dependency facts on that same
+node. An earlier detach could strand a sibling Project's estimate. The
+organization-wide candidate returned 500 on this historical arrangement.
+Capturing this Project's packages isolated the comparison and returned 204
+with both estimates intact where the target retains its own binding.
+
+The HTTP refusal discloses only the count and ordered prefix, after all
+contributing packages have passed the existing read decision in the same
+writer. A caller who could read all 200 displayed pairs, but lacked the
+package behind pair 201, received 404. Granting that package's read access
+returned the original 201 count and identical 200 pairs. A caller lacking
+package read could still detach when its Project retained the Step through its
+own binding. SpacePage renders the conflict and a returned example in place.
+
+Attaching uses the complete any-Type package union and preserves explicit
+authored values and allowance revisions, including values retained after an
+earlier detach. Both stores validate the prior reached values before writing.
+SQLite rolls back native placement, values and revisions to its savepoint if
+the outer unit of work catches an attachment failure and commits unrelated
+work. Memory validates new values on private maps before publishing anything
+on its serialized turn. The historical pre-catalogue Space rollback fixture
+authors its three historical placements directly and retains its full ledger
+and database snapshot checks.
+
+| Injection                                                                    | Observed production-path failure                                                                         |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Omit the SQLite or Memory protection decision, independently                 | The existing membership was removed despite its protected estimate.                                      |
+| Omit the predecessor or successor side of the external lookup, independently | A mounted refusal lost the external fact kind while retaining the estimate.                              |
+| Include out-of-scope external endpoints in the local projector               | The mounted route returned 500 for the legitimate peer Project endpoint.                                 |
+| Check visibility from the first 200 pairs only                               | The mounted caller received the count and capped pairs while the 201st package was hidden.               |
+| Ignore the SQLite attach, detach or sibling-respace receipt, independently   | Trigger-suppressed native writes returned 201 or 204.                                                    |
+| Skip existing-value validation on attach in either store                     | A missing previously reached value was regenerated from defaults.                                        |
+| Skip SQLite validation of the attached package                               | Reattach succeeded with an invalid dormant allowance revision in the second child.                       |
+| Materialize directly into the first Memory package map                       | A later child's invalid default leaked the first child's new value into the Source snapshot.             |
+| Bypass the SQLite attachment savepoint                                       | A borrowed turn caught the fault and then committed the partial placement, sibling order and new values. |
+| Omit the browser typed refusal case                                          | SpacePage reached its route error boundary when the API answered the protected 409.                      |
+
+The selected seventeen-file Bun cohort passed 268 tests with 3,189 assertions.
+SpacePage and SpacesPage passed 31 view tests. Regenerating the MCP document and
+running the generated-document, OpenAPI tools and server suites passed 100 tests
+with 749 assertions. Nx typecheck passed for eight affected projects and three
+task dependencies. Changed-file ESLint, Prettier and `git diff --check` passed.
+Standard OpenSpec validation passed with 22 requirement-length warnings.
+
+Task 1.6 remains open for Project Space preview, Space deletion, the remaining
+SC17 applicability paths and complete fact-family coverage.

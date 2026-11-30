@@ -152,7 +152,7 @@ function open(visible: readonly string[], legacy: string | null = null) {
   ]);
   const tables = projectTablesOf(owners, legacy);
   const targets = projectTargetsOf(tables);
-  const spaces = inMemorySpaces(tables);
+  const spaces = inMemorySpaces(tables, null);
   const service = new SpaceResource({
     accessDecisions: spaceDecisions(visible),
     settings: targets,
@@ -430,7 +430,7 @@ describe('SpaceResource roll-ups', () => {
         ['a2', 'org-a'],
       ]),
     );
-    const spaces = inMemorySpaces(tables);
+    const spaces = inMemorySpaces(tables, null);
     const targets = projectTargetsOf(tables);
     const trees = {
       sharedTreesWithin: () => Promise.resolve({ kind: 'isolated' as const }),

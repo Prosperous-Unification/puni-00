@@ -142,6 +142,27 @@ export function captureCatalogueBindingsIn(
   return { bindings: projectCatalogueBindings(organizationId, bindings, identities), identities };
 }
 
+/** Validates the reached explicit package values on the supplied ownership snapshot. */
+export function readCataloguePackageIn(db: Drizzle, chain: WorkPackageChain): PackageSteps {
+  const { workPackageId: id, organizationId: owner } = chain;
+  const bindings: CatalogueStepBinding[] = [],
+    identities = new Map<string, StepIdentity>(),
+    values = new Map<string, PackageStepValues>();
+  for (const row of readBindingRowsIn(db, owner, chain)) {
+    const decoded = decodeBinding(row, owner);
+    bindings.push(decoded.binding);
+    identities.set(decoded.identity.id, decoded.identity);
+  }
+  const explicit =
+    db.all<PackageStepRecord>(sql`SELECT v.work_package_id AS "workPackageId", v.step_id AS "stepId", v.estimate_unit AS "estimateUnit", v.allowance_bps AS "allowanceBps", v.allowance_revision AS "allowanceRevision" FROM work_package_step v WHERE v.work_package_id=${id}
+    AND EXISTS(SELECT 1 FROM step_binding b WHERE b.step_id=v.step_id AND ((b.scope_kind='organization' AND b.scope_id=${chain.organizationId}) OR (b.scope_kind='space' AND b.scope_id=${chain.spaceId}) OR (b.scope_kind='project' AND b.scope_id=${chain.projectId})))`);
+  for (const row of explicit) {
+    const stepId = readCatalogueId(row.stepId, 'explicit package step');
+    values.set(stepId, readPackageStepValues(row, id, stepId));
+  }
+  return projectPackageSteps(chain, bindings, identities, values);
+}
+
 export function captureCatalogueChainsIn(
   db: Drizzle,
   organizationId: string,
@@ -677,22 +698,7 @@ export class StepCatalogueRepository implements StepCatalogue {
     return await this.execute('read', (db) => {
       const target = readSettingTargetIn(db, { level: 'work_package', id }, owner);
       if (target === null) return null;
-      const bindings: CatalogueStepBinding[] = [],
-        identities = new Map<string, StepIdentity>(),
-        values = new Map<string, PackageStepValues>();
-      for (const row of this.bindingRows(db, owner, target.chain)) {
-        const decoded = decodeBinding(row, owner);
-        bindings.push(decoded.binding);
-        identities.set(decoded.identity.id, decoded.identity);
-      }
-      const explicit =
-        db.all<PackageStepRecord>(sql`SELECT v.work_package_id AS "workPackageId", v.step_id AS "stepId", v.estimate_unit AS "estimateUnit", v.allowance_bps AS "allowanceBps", v.allowance_revision AS "allowanceRevision" FROM work_package_step v WHERE v.work_package_id=${id}
-        AND EXISTS(SELECT 1 FROM step_binding b WHERE b.step_id=v.step_id AND ((b.scope_kind='organization' AND b.scope_id=${target.chain.organizationId}) OR (b.scope_kind='space' AND b.scope_id=${target.chain.spaceId}) OR (b.scope_kind='project' AND b.scope_id=${target.chain.projectId})))`);
-      for (const row of explicit) {
-        const stepId = readCatalogueId(row.stepId, 'explicit package step');
-        values.set(stepId, readPackageStepValues(row, id, stepId));
-      }
-      return projectPackageSteps(target.chain, bindings, identities, values);
+      return readCataloguePackageIn(db, target.chain);
     });
   }
 
