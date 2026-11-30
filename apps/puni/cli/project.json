@@ -7,6 +7,10 @@
   "targets": {
     "test": {
       "executor": "nx:run-commands",
+      "parallelism": false,
+      "metadata": {
+        "description": "Runs the native package rehearsal without competing Nx tasks on the same runner."
+      },
       "options": {
         "command": "bun test --preload ../../../tools/test/scratch/preload.ts ./src --timeout=30000",
         "cwd": "apps/puni/cli"
