@@ -1,3 +1,5 @@
+import type { AccessDecisions } from './access-decisions';
+import type { SettingStore, SettingTarget } from './setting-store';
 import type { StepNodesInUse } from './step-catalogue';
 import type { WriteStamp } from './write-stamp';
 
@@ -172,6 +174,27 @@ export interface SpaceStore {
   ): Promise<boolean>;
 }
 
+/** Project settings operations that a Space change requires. */
+export interface SpaceSettings {
+  readTarget(
+    scope: { readonly level: 'project'; readonly id: string },
+    organizationId: string | null,
+  ): Promise<Extract<SettingTarget, { readonly kind: 'project' }> | null>;
+  touchPackages: SettingStore['touchPackages'];
+}
+
+/** The catalogue and access decisions used by the actual Space resource on its preview owner. */
+export interface SpacePreviewStores {
+  readonly spaces: SpaceStore;
+  readonly settings: SpaceSettings;
+  readonly accessDecisions: AccessDecisions | undefined;
+}
+
+/** Runs the same Space resource on a private writer, returning only after rollback and release. */
+export interface SpacePreview {
+  run<T>(act: (stores: SpacePreviewStores) => Promise<T>): Promise<T>;
+}
+
 /** Verifies a Project can retain its placement revision semantics when its Space is deleted. */
 export function assertProjectDetachRevision(revision: unknown): void {
   if (
@@ -193,12 +216,34 @@ export function guardSpaceStore(
   store: SpaceStore | undefined,
   assertOpen: () => void,
 ): SpaceStore | undefined {
-  if (store === undefined) return undefined;
+  return store === undefined ? undefined : guardSpaceLoan(store, assertOpen);
+}
+
+/** Expires every borrowed Space preview capability independently of native connection cleanup. */
+export function guardSpacePreviewStores(
+  stores: SpacePreviewStores,
+  assertOpen: () => void,
+): SpacePreviewStores {
+  return {
+    // Proof: removing any one wrapper let its escaped port act after injected native close failure.
+    spaces: guardSpaceStore(stores.spaces, assertOpen),
+    settings: guardSpaceLoan(stores.settings, assertOpen),
+    accessDecisions:
+      stores.accessDecisions === undefined
+        ? undefined
+        : guardSpaceLoan(stores.accessDecisions, assertOpen),
+  };
+}
+
+function guardSpaceLoan<Store extends SpaceStore | SpaceSettings | AccessDecisions>(
+  store: Store,
+  assertOpen: () => void,
+): Store {
   return new Proxy(store, {
     get(target, key, receiver) {
       const operation: unknown = Reflect.get(target, key, receiver);
       if (typeof operation !== 'function') return operation;
-      // SpaceStore's protocol contains only Promise operations; preserve their repository receiver at this dynamic boundary.
+      // The borrowed ports contain only Promise operations. Preserve the repository receiver at this dynamic boundary.
       return async (...args: unknown[]): Promise<unknown> => {
         // Proof: omitting entry allowed a closed actual Memory Source to store a membership before rejecting (space-membership-fault-entry-v1).
         assertOpen();

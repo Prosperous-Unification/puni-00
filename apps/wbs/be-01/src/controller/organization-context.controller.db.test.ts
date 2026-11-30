@@ -156,6 +156,8 @@ test('covers every mounted organization mutation', async () => {
       body: { error: 'organization_context_changed' },
     });
     if (
+      route.operationId === 'previewSpaceDeletion' ||
+      route.operationId === 'previewSpaceProjectRemoval' ||
       route.operationId === 'previewWorkItemTypeChange' ||
       route.operationId === 'previewWorkItemTypeDeletion' ||
       route.operationId === 'previewWorkItemMove'

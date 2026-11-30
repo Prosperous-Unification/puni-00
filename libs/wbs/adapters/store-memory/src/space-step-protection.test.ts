@@ -617,3 +617,53 @@ test('actual Memory Space deletion and borrowed settings refresh roll back a las
     },
   );
 });
+
+for (const operation of ['delete', 'detach'] as const) {
+  test(
+    'actual Memory Space preview isolates staged ' + operation + ' and settings refresh',
+    async () => {
+      const { fixture, seed } = await openMemoryStepCatalogueSourceFixture();
+      const { source } = fixture;
+      await withinClaimFixture(
+        () => source.close(),
+        async () => {
+          const spaces = source.stores.spaces;
+          if (spaces === undefined)
+            throw new Error('Memory Source must offer the Space preview writer');
+          const before = fixture.stepCatalogueEvidence();
+          const prior = await spaces.readContents(seed.organizationId, seed.spaceId);
+          const beforePackage = await source.stores.workPackages.findById(seed.workPackageId);
+          if (beforePackage === null) throw new Error('Expected preview package');
+          const selected = { level: 'project', id: seed.projectId } as const;
+          const retained = await source.spacePreview.run(async ({ spaces: staged, settings }) => {
+            const removed =
+              operation === 'delete'
+                ? await staged.remove(seed.organizationId, seed.spaceId, seed.stamp)
+                : await staged.removeProject(
+                    seed.organizationId,
+                    seed.spaceId,
+                    seed.projectId,
+                    seed.stamp,
+                  );
+            expect(removed.ok).toBe(true);
+            expect(await staged.membersOf(seed.organizationId, seed.spaceId)).toEqual(
+              operation === 'delete' ? null : [],
+            );
+            const target = await settings.readTarget(selected, seed.organizationId);
+            if (target === null) throw new Error('Missing staged project');
+            expect(target.chain.spaceId).toBeNull();
+            expect(await settings.touchPackages(target, seed.stamp)).toHaveLength(1);
+            expect(await spaces.readContents(seed.organizationId, seed.spaceId)).toEqual(prior);
+            expect(await source.stores.workPackages.findById(seed.workPackageId)).toEqual(
+              beforePackage,
+            );
+            return () => staged.membersOf(seed.organizationId, seed.spaceId);
+          });
+          expect(await spaces.readContents(seed.organizationId, seed.spaceId)).toEqual(prior);
+          expect(fixture.stepCatalogueEvidence()).toEqual(before);
+          await expectClaimFailure(retained, 'memory Space preview loan is closed');
+        },
+      );
+    },
+  );
+}

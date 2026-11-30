@@ -6,6 +6,8 @@ import {
 } from '@wbs/contracts';
 import { workItemRow } from '@wbs/core/testing/work-item-fixture';
 import { workPackageRow } from '@wbs/store-memory/work-package-fixture';
+import { AccessDecisionRepository } from '@wbs/store-sqlite/access-decisions';
+import { type Connection, openConnection } from '@wbs/store-sqlite/db';
 import { seedDependencyAuthority } from '@wbs/store-sqlite/testing/dependency-activation';
 import { expect, test } from 'bun:test';
 
@@ -13,6 +15,7 @@ import type { OrganizationHarness } from '../testing/organization-harness';
 import {
   PACKAGE_STEP_SEED,
   type PackageStepFixture,
+  type PackageStepOwners,
   withinPackageSteps,
 } from '../testing/package-step-values-fixture';
 
@@ -636,6 +639,7 @@ const SIBLING = 'current-http-project-b';
 
 async function withSpaceDeletion(
   exercise: (fixture: PackageStepFixture) => Promise<void>,
+  owners?: PackageStepOwners,
 ): Promise<void> {
   await withinPackageSteps(async (fixture) => {
     const { harness, stamp } = fixture;
@@ -687,7 +691,7 @@ async function withSpaceDeletion(
       return { commit: true, value: undefined };
     });
     await exercise(fixture);
-  });
+  }, owners);
 }
 
 const UNUSED = 'a2000000-0000-4000-8000-000000000171';
@@ -1086,12 +1090,20 @@ test('mounted Space deletion conceals contributors beyond the cap across two Pro
       status: 404,
       body: { error: 'not_found' },
     });
+    const previewPath = SPACE_PATH + '/delete-preview';
+    expect(await harness.call('hidden', 'POST', previewPath, { dryRun: true })).toEqual({
+      status: 404,
+      body: { error: 'not_found' },
+    });
     const refusal = { status: 409, body: { error: 'step_nodes_in_use', count: 201, pairs } };
+    const preview = { status: 200, body: { wouldRefuse: 'step_nodes_in_use', count: 201, pairs } };
+    expect(await harness.call('manager', 'POST', previewPath, { dryRun: true })).toEqual(preview);
     expect(await harness.call('manager', 'DELETE', SPACE_PATH)).toEqual(refusal);
     expect(snapshotTables(harness)).toEqual(before);
     expect(pushes).toEqual(priorPushes);
     harness.grant('org-a', 'hidden', 'package-viewer', 'work_package', siblingWorkPackageId);
     expect(await harness.call('hidden', 'DELETE', SPACE_PATH)).toEqual(refusal);
+    expect(await harness.call('hidden', 'POST', previewPath, { dryRun: true })).toEqual(preview);
   });
 }, 60000);
 
@@ -1099,30 +1111,42 @@ test('native Space deletion clears owned bindings even when the Space has no Pro
   await withSpaceDeletion(async ({ harness, stamp }) => {
     const empty = 'empty-bound-space';
     const bindingId = 'empty-scope-binding';
+    await harness.publicWrites().uow.run(async ({ stores }) => {
+      const spaces = stores.spaces;
+      if (spaces === undefined) throw new Error('SQLite must offer spaces');
+      expect(
+        await spaces.create(
+          { id: empty, organizationId: 'org-a', name: 'Empty Bound Space' },
+          stamp,
+        ),
+      ).toMatchObject({ ok: true });
+      expect(
+        await stores.stepCatalogue.bindStep(
+          'org-a',
+          {
+            bindingId,
+            stepId: UNUSED,
+            scopeKind: 'space',
+            scopeId: empty,
+            workItemTypeId: null,
+            position: 20,
+          },
+          stamp,
+        ),
+      ).toMatchObject({ ok: true });
+      return { commit: true, value: undefined };
+    });
+    const before = snapshotTables(harness);
+    expect(
+      await harness.call('manager', 'POST', '/api/spaces/' + empty + '/delete-preview', {
+        dryRun: true,
+      }),
+    ).toEqual({ status: 200, body: { wouldRefuse: null } });
+    expect(snapshotTables(harness)).toEqual(before);
     expect(
       await harness.publicWrites().uow.run(async ({ stores }) => {
         const spaces = stores.spaces;
         if (spaces === undefined) throw new Error('SQLite must offer spaces');
-        expect(
-          await spaces.create(
-            { id: empty, organizationId: 'org-a', name: 'Empty Bound Space' },
-            stamp,
-          ),
-        ).toMatchObject({ ok: true });
-        expect(
-          await stores.stepCatalogue.bindStep(
-            'org-a',
-            {
-              bindingId,
-              stepId: UNUSED,
-              scopeKind: 'space',
-              scopeId: empty,
-              workItemTypeId: null,
-              position: 20,
-            },
-            stamp,
-          ),
-        ).toMatchObject({ ok: true });
         return { commit: true, value: await spaces.remove('org-a', empty, stamp) };
       }),
     ).toEqual({ ok: true, projectIds: [] });
@@ -1267,4 +1291,297 @@ test('native settings refresh preserves earlier packages when its borrowed calle
       harness.sqlite.run('DROP TRIGGER suppress_late_descendant_touch');
     }
   });
+}, 60000);
+
+for (const [label, previewPath, applyPath] of [
+  ['Space deletion', SPACE_PATH + '/delete-preview', SPACE_PATH],
+  [
+    'Project detach',
+    SPACE_PATH + '/projects/' + SIBLING + '/remove-preview',
+    SPACE_PATH + '/projects/' + SIBLING,
+  ],
+] as const) {
+  test(
+    'mounted ' + label + ' preview shares the exact protection decision without writes',
+    async () => {
+      await withSpaceDeletion(async (fixture) => {
+        const { harness, pushes } = fixture;
+        const before = snapshotTables(harness);
+        const priorPushes = [...pushes];
+        expect(await harness.call('hidden', 'POST', previewPath, { dryRun: true })).toEqual(
+          label === 'Space deletion'
+            ? { status: 200, body: { wouldRefuse: null } }
+            : { status: 404, body: { error: 'not_found' } },
+        );
+        expect(
+          (await harness.call('nonmember', 'POST', previewPath, { dryRun: true })).status,
+        ).toBe(403);
+        expect(await harness.call('manager', 'POST', previewPath, { dryRun: true })).toEqual({
+          status: 200,
+          body: { wouldRefuse: null },
+        });
+        expect(snapshotTables(harness)).toEqual(before);
+        expect(pushes).toEqual(priorPushes);
+        for (const malformed of [
+          undefined,
+          {},
+          { dryRun: false },
+          { dryRun: 'true' },
+          { dryRun: true, other: true },
+        ]) {
+          expect(await harness.call('manager', 'POST', previewPath, malformed)).toMatchObject({
+            status: 400,
+            body: { error: 'invalid_body' },
+          });
+        }
+        expect(await harness.call('viewer', 'POST', previewPath, { dryRun: true })).toEqual({
+          status: 403,
+          body: { error: 'forbidden', permission: 'organization.manage_spaces' },
+        });
+        expect(
+          await harness.call('manager', 'POST', previewPath.replace(SPACE, 'missing-space'), {
+            dryRun: true,
+          }),
+        ).toEqual({
+          status: 404,
+          body: { error: 'not_found' },
+        });
+        expect(
+          await harness.call('manager', 'POST', previewPath.replace(SPACE, 'all'), {
+            dryRun: true,
+          }),
+        ).toEqual({
+          status: 409,
+          body: { error: 'virtual_space' },
+        });
+        expect(snapshotTables(harness)).toEqual(before);
+        expect(pushes).toEqual(priorPushes);
+
+        harness.grantPermissions('org-a', 'hidden', ['project.read']);
+        await writeSpaceEstimate(fixture);
+        const protectedState = snapshotTables(harness);
+        const protectedPushes = [...pushes];
+        expect(await harness.call('hidden', 'POST', previewPath, { dryRun: true })).toEqual({
+          status: 404,
+          body: { error: 'not_found' },
+        });
+        expect(await harness.call('manager', 'POST', previewPath, { dryRun: true })).toEqual({
+          status: 200,
+          body: { wouldRefuse: 'step_nodes_in_use', ...DELETION_USAGE },
+        });
+        expect(await harness.call('manager', 'DELETE', applyPath)).toEqual({
+          status: 409,
+          body: { error: 'step_nodes_in_use', ...DELETION_USAGE },
+        });
+        expect(snapshotTables(harness)).toEqual(protectedState);
+        expect(pushes).toEqual(protectedPushes);
+      });
+    },
+    60000,
+  );
+
+  test(
+    'mounted ' + label + ' preview runs the real settings refresh and rolls back late failure',
+    async () => {
+      await withSpaceDeletion(async ({ harness, pushes }) => {
+        const before = snapshotTables(harness);
+        const priorPushes = [...pushes];
+        harness.sqlite.run(
+          "CREATE TRIGGER suppress_space_preview_refresh BEFORE UPDATE OF revision ON work_package WHEN OLD.id='current-http-b' BEGIN SELECT RAISE(IGNORE); END",
+        );
+        try {
+          expect(
+            (await harness.call('manager', 'POST', previewPath, { dryRun: true })).status,
+          ).toBe(500);
+          expect(snapshotTables(harness)).toEqual(before);
+          expect(pushes).toEqual(priorPushes);
+        } finally {
+          harness.sqlite.run('DROP TRIGGER suppress_space_preview_refresh');
+        }
+        expect(await harness.call('manager', 'POST', previewPath, { dryRun: true })).toEqual({
+          status: 200,
+          body: { wouldRefuse: null },
+        });
+        expect(snapshotTables(harness)).toEqual(before);
+        expect(pushes).toEqual(priorPushes);
+      });
+    },
+    60000,
+  );
+}
+
+for (const path of [
+  SPACE_PATH + '/delete-preview',
+  SPACE_PATH + '/projects/' + SIBLING + '/remove-preview',
+]) {
+  test(
+    'mounted preview isolates primary readers while settling ' + path,
+    async () => {
+      let primary: Connection | undefined;
+      let reads: ReturnType<AccessDecisionRepository['packageTargetOf']>[] = [];
+      let released = 0;
+      let acquired = 0;
+      let isRollbackBroken = false;
+      let rollbackAttempts = 0;
+      await withSpaceDeletion(
+        async ({ harness, pushes }) => {
+          const before = snapshotTables(harness);
+          const priorPushes = [...pushes];
+          for (const [isLate, isBroken] of [
+            [false, false],
+            [true, false],
+            [false, true],
+            [true, true],
+          ] as const) {
+            isRollbackBroken = isBroken;
+            reads = [];
+            const firstRelease = released;
+            const firstAcquisition = acquired;
+            const firstRollback = rollbackAttempts;
+            if (isLate)
+              harness.sqlite.run(
+                "CREATE TRIGGER suppress_preview_late_touch BEFORE UPDATE OF revision ON work_package WHEN OLD.id='current-http-b' BEGIN SELECT RAISE(IGNORE); END",
+              );
+            try {
+              const answer = await harness.call('manager', 'POST', path, { dryRun: true });
+              if (isLate || isBroken) expect(answer.status).toBe(500);
+              else expect(answer).toEqual({ status: 200, body: { wouldRefuse: null } });
+              expect(reads).toHaveLength(1);
+              expect((await reads[0])?.chain.spaceId).toBe(SPACE);
+              expect(acquired).toBe(firstAcquisition + 1);
+              expect(released).toBe(firstRelease + 1);
+              expect(rollbackAttempts).toBe(firstRollback + 1);
+              expect(snapshotTables(harness)).toEqual(before);
+              expect(pushes).toEqual(priorPushes);
+            } finally {
+              if (isLate) harness.sqlite.run('DROP TRIGGER suppress_preview_late_touch');
+            }
+          }
+          // An ordinary writer needs the native lock. This succeeds after the preview with failed rollback was discarded.
+          expect(
+            await harness.call('manager', 'PATCH', SPACE_PATH, { name: 'Lock released' }),
+          ).toMatchObject({ status: 200 });
+        },
+        {
+          openConnection(path) {
+            primary = openConnection(path);
+            return primary;
+          },
+          openSpacePreviewConnection(path) {
+            const held = primary;
+            if (held === undefined) throw new Error('Primary connection not installed');
+            acquired++;
+            const decisions = new AccessDecisionRepository(held.db);
+            const connection = openConnection(path, {
+              logQuery(query) {
+                if (query.startsWith('update "project"'))
+                  queueMicrotask(() =>
+                    reads.push(
+                      decisions.packageTargetOf(PACKAGE_STEP_SEED.siblingWorkPackageId, 'org-a'),
+                    ),
+                  );
+                if (query === 'ROLLBACK') {
+                  rollbackAttempts++;
+                  if (isRollbackBroken) throw new Error('injected preview rollback failure');
+                }
+              },
+            });
+            return {
+              db: connection.db,
+              close() {
+                connection.close();
+                released++;
+              },
+            };
+          },
+        },
+      );
+    },
+    60000,
+  );
+}
+
+test('mounted preview with no isolated owner fails closed', async () => {
+  await withSpaceDeletion(
+    async ({ harness, pushes }) => {
+      const before = snapshotTables(harness);
+      const priorPushes = [...pushes];
+      expect(
+        (await harness.call('manager', 'POST', SPACE_PATH + '/delete-preview', { dryRun: true }))
+          .status,
+      ).toBe(500);
+      expect(snapshotTables(harness)).toEqual(before);
+      expect(pushes).toEqual(priorPushes);
+      expect(await harness.call('manager', 'DELETE', SPACE_PATH)).toEqual({
+        status: 204,
+        body: null,
+      });
+    },
+    { omitSpacePreview: true },
+  );
+}, 60000);
+
+test('mounted Space preview rechecks a management grant revoked in its queued writer turn', async () => {
+  const entered = Promise.withResolvers<undefined>();
+  const queued = Promise.withResolvers<undefined>();
+  const release = Promise.withResolvers<undefined>();
+  let primary: Connection | undefined;
+  let acquisitions = 0;
+  await withSpaceDeletion(
+    async ({ harness, pushes }) => {
+      const connection = primary;
+      if (connection === undefined) throw new Error('Primary connection not installed');
+      const before = snapshotTables(harness);
+      const priorPushes = [...pushes];
+      const holding = harness.publicWrites().uow.run(async () => {
+        entered.resolve(undefined);
+        await release.promise;
+        const revocation = connection.db.run(
+          "DELETE FROM access_grant WHERE organization_id = 'org-a' AND role_id = 'org-admin' AND subject_id = (SELECT id FROM users WHERE username = 'manager')",
+        );
+        expect(revocation.changes).toBe(1);
+        return { commit: true, value: undefined };
+      });
+      await entered.promise;
+      const preview = harness.call('manager', 'POST', SPACE_PATH + '/delete-preview', {
+        dryRun: true,
+      });
+      try {
+        await Promise.race([
+          queued.promise,
+          preview.then(() => {
+            throw new Error('Preview resolved before entering its writer queue');
+          }),
+        ]);
+        expect(acquisitions).toBe(0);
+      } finally {
+        release.resolve(undefined);
+        await holding;
+      }
+      const answer = await preview;
+      expect(answer).toEqual(await harness.call('manager', 'DELETE', SPACE_PATH));
+      expect(answer).toEqual({
+        status: 403,
+        body: { error: 'forbidden', permission: 'organization.manage_spaces' },
+      });
+      expect(acquisitions).toBe(1);
+      expect(snapshotTables(harness).filter(({ name }) => name !== 'access_grant')).toEqual(
+        before.filter(({ name }) => name !== 'access_grant'),
+      );
+      expect(pushes).toEqual(priorPushes);
+    },
+    {
+      onSpacePreviewQueued() {
+        queued.resolve(undefined);
+      },
+      openConnection(path) {
+        primary = openConnection(path);
+        return primary;
+      },
+      openSpacePreviewConnection(path) {
+        acquisitions++;
+        return openConnection(path);
+      },
+    },
+  );
 }, 60000);

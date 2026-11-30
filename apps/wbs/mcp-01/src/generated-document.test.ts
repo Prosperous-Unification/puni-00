@@ -99,6 +99,38 @@ test('derives both nullable placement arguments and the required dry run for a m
   }
 });
 
+test('derives the required dry run for deleting a Space', () => {
+  const tool = toolsFromDocument(readDocument()).find(
+    (candidate) => candidate.name === 'previewSpaceDeletion',
+  );
+  expect(tool).toMatchObject({
+    method: 'post',
+    path: '/api/spaces/{id}/delete-preview',
+    locations: { id: 'path', dryRun: 'body' },
+    inputSchema: {
+      required: ['id', 'dryRun'],
+      additionalProperties: false,
+      properties: { dryRun: { const: true } },
+    },
+  });
+});
+
+test('derives the required dry run for removing a Project from a Space', () => {
+  const tool = toolsFromDocument(readDocument()).find(
+    (candidate) => candidate.name === 'previewSpaceProjectRemoval',
+  );
+  expect(tool).toMatchObject({
+    method: 'post',
+    path: '/api/spaces/{id}/projects/{projectId}/remove-preview',
+    locations: { id: 'path', projectId: 'path', dryRun: 'body' },
+    inputSchema: {
+      required: ['id', 'projectId', 'dryRun'],
+      additionalProperties: false,
+      properties: { dryRun: { const: true } },
+    },
+  });
+});
+
 test('generated work package command tool exposes addTypedDependency with endpoints', () => {
   const tool = toolsFromDocument(readDocument()).find(
     (candidate) => candidate.name === 'postApiWorkPackagesByIdCommands',
@@ -443,6 +475,8 @@ test('pins every generated MCP operation name independently of the registry', ()
     'postApiWorkPackagesByIdSaved-plans',
     'postApiWorkPackagesByIdUndo',
     'postApiWorkPackagesImport',
+    'previewSpaceDeletion',
+    'previewSpaceProjectRemoval',
     'previewWorkItemMove',
     'previewWorkItemTypeChange',
     'previewWorkItemTypeDeletion',

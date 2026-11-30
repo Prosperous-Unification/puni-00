@@ -21,7 +21,7 @@ created by its ref. The directory has no work package, so its edits alone have
 `postApiDirectoryCommands`. Step edits may address a node with `stepNodeId` from
 a work-item read instead of the `workItemId`/`workItemRef` and `stepId` pair.
 
-103 tools in all:
+105 tools in all:
 
 - the five engagement-project tools (create, list, detail, rename and delete); creation accepts an optional first work package, written atomically with the project and creator grants;
 - the separate engagement-project settings read and write;
@@ -34,6 +34,7 @@ a work-item read instead of the `workItemId`/`workItemRef` and `stepId` pair.
 - scoped binding removal (`unbindCatalogueStep`): `dryRun:true` previews protected pairs, and `dryRun:false` applies removal under that binding’s scope permission;
 - work item type preview (`previewWorkItemTypeChange`) requires `dryRun: true`. Set `choice.typeId` to an existing type ID, set it to `null` to clear the type, or set `choice.typeName` to preview creating and choosing a type. The tool reports protected Step facts and uses the same permissions as the corresponding commands. It changes nothing.
 - Work Item Type deletion preview (`previewWorkItemTypeDeletion`) takes the type ID, `dryRun: true` and a boolean `cascade`. It requires directory management and settings permission for every binding scope. A 200 response lists any protected Step facts that would block deletion. With `cascade: false`, a labelled type still returns the directory command’s `409 in_use` refusal.
+- Space deletion and Project removal previews (`previewSpaceDeletion` and `previewSpaceProjectRemoval`) use the same permissions as their apply operations. Set `dryRun` to `true`. A 200 response reports any protected Step facts that would block the change. Other refusals keep the apply status and details.
 - work item move preview (`previewWorkItemMove`) checks the proposed placement under the same permission as the move command. Set `dryRun` to `true`, `parentId` to the destination parent or `null` for the root, and `afterId` to the preceding sibling or `null` for the first position. A 200 response lists any protected Step facts that would block the move. Other refusals carry the move command’s status and details.
 - addressed work-package units and allowance basis points (`patchWorkPackageStepValues`); definition names and defaults use the catalogue tools;
 - the reads (the timezone list among them), the work-item page and single work-item reads;

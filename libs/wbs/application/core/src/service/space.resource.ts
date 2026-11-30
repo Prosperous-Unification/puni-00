@@ -13,9 +13,8 @@ import {
 import type { AccessDecisions } from '../ports/access-decisions';
 import type { Clock } from '../ports/clock';
 import type { ResourceAccess } from '../ports/organization-access';
-import type { SettingStore, SettingTarget } from '../ports/setting-store';
 import type { AccessRefused } from '../ports/shared-people-values';
-import type { Space, SpaceStore } from '../ports/space-store';
+import type { Space, SpaceSettings, SpaceStore } from '../ports/space-store';
 import type { StepNodesInUse } from '../ports/step-catalogue';
 import type { TreeRead } from '../ports/tree-read';
 import type { Broadcaster } from '../ports/work-package-event';
@@ -83,13 +82,7 @@ export interface SpaceRow {
 export interface SpaceResourceOptions {
   readonly accessDecisions?: AccessDecisions;
   spaces: SpaceStore;
-  settings: {
-    readTarget(
-      scope: { readonly level: 'project'; readonly id: string },
-      organizationId: string | null,
-    ): Promise<Extract<SettingTarget, { readonly kind: 'project' }> | null>;
-    touchPackages: SettingStore['touchPackages'];
-  };
+  settings: SpaceSettings;
   announcements: Broadcaster;
   /**
    * The work package routes' own predicate: `listWithin` is what `GET
@@ -221,7 +214,7 @@ export class SpaceResource {
   over(
     spaces: SpaceStore,
     accessDecisions: AccessDecisions | undefined,
-    settings: SettingStore,
+    settings: SpaceSettings,
     announcements: Broadcaster,
   ): SpaceResource {
     return new SpaceResource({ ...this.opts, spaces, accessDecisions, settings, announcements });
@@ -858,6 +851,7 @@ export class SpaceResource {
       access.kind === 'legacy' ? null : access.scope.organizationId,
     );
     if (target === null) throw new Error('space write lost its admitted project');
+    // Proof: bypassing the actual refresh returned 200 instead of 500 after suppressing a package update in both mounted previews.
     for (const changed of await this.opts.settings.touchPackages(target, stamp))
       await this.opts.announcements.publish(changed.workPackageId, changed.event);
   }

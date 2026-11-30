@@ -167,6 +167,8 @@ export const REQUEST_BODIES: Readonly<Record<string, unknown>> = {
       },
     ],
   },
+  previewSpaceDeletion: { dryRun: true },
+  previewSpaceProjectRemoval: { dryRun: true },
   previewWorkItemMove: { dryRun: true, parentId: null, afterId: null },
   previewWorkItemTypeChange: { choice: { typeId: null }, dryRun: true },
   previewWorkItemTypeDeletion: { dryRun: true, cascade: true },

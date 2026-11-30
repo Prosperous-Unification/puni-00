@@ -24,6 +24,7 @@ import type {
   UnitOfWork,
 } from '@wbs/core';
 import type { CapturedScheduler, LivePlanExportRead, ResourceAccess } from '@wbs/core';
+import { guardSpacePreviewStores, type SpacePreview } from '@wbs/core';
 import { guardSpaceStore, guardTreeReads } from '@wbs/core';
 import { retainPackageUnitWrites } from '@wbs/core';
 import { guardClaimObservation } from '@wbs/core';
@@ -394,6 +395,7 @@ function coordinatedStores(
 
 /** Concrete Source-owned export capability; generic Source/history capabilities remain unchanged. */
 export interface MemorySource extends Source<TransactionalStores> {
+  readonly spacePreview: SpacePreview;
   createPlanExports(scheduler: CapturedScheduler): PlanExportReader;
 }
 
@@ -1811,6 +1813,23 @@ function openMemorySourceWithSeams(
       );
     },
     source: {
+      spacePreview: {
+        run: (act) =>
+          uow.run(async ({ stores: { spaces, settings, accessDecisions } }) => {
+            if (spaces === undefined) throw new Error('Memory preview loan lacks its Space writer');
+            let open = true;
+            const preview = guardSpacePreviewStores({ spaces, settings, accessDecisions }, () => {
+              if (!open) throw new Error('memory Space preview loan is closed');
+              assertSourceOpen();
+            });
+            try {
+              // Proof: committing here published the actual membership and settings changes in both Memory preview tests.
+              return { commit: false, value: await act(preview) };
+            } finally {
+              open = false;
+            }
+          }),
+      },
       createPlanExports(scheduler) {
         return {
           async readExport(workPackageId, caller) {

@@ -3283,3 +3283,49 @@ Project Space and Space deletion previews, the other SC17 paths and
 comprehensive original fact-family coverage remain open under task 1.6.
 The version-2 operator Space recovery save stores placement and headers.
 That separate writer still uses its existing historical restore contract.
+
+## Space deletion and Project removal previews
+
+The mounted typed POST operations `previewSpaceDeletion` and
+`previewSpaceProjectRemoval` require `{ dryRun: true }` and share the current
+authorization, protected-use census, underlying writer and settings refresh
+with the corresponding DELETE. The authorized protected preview returns the
+same ordered prefix and count using `wouldRefuse`. A contributing Project or
+Work Package hidden to the caller still gives `404`, including a contributor
+outside the prefix. Empty Spaces and clean authorized placements preview
+successfully. The subsequent DELETE rechecks the facts and permissions.
+
+SQLite enters the Source coordinator before opening an independent physical
+connection. The transaction always rolls back, the loan expires before cleanup,
+and the Source discards the connection. Same-primary readers queued during
+actual provisional writes see the original membership. Faults in the final
+settings touch or explicit rollback return an unexpected failure without
+announcements, and an ordinary write can then acquire the database lock.
+The native owner tests preserve simultaneous act and cleanup failures.
+Memory uses its existing private staged Source with rollback. Both actual
+Memory preview motions exercise the settings refresh and leave public state
+unchanged.
+
+The initial mounted cases failed on both missing routes. Sixteen separate mutations
+then broke the named mounted, native or Memory assertions before restoration.
+
+| Injected fault                                                                                       | Observed failure                                                                                          |
+| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Accept boolean `dryRun`, return clean for protected usage, or return clean when the owner is missing | The mounted response used 200 in place of the required invalid-body, protected payload or trusted error.  |
+| Publish buffered announcements or omit the actual settings refresh                                   | The preview changed committed tables, or a suppressed SQLite settings update returned 200 instead of 500. |
+| Omit rollback, close or the second diagnostic cause                                                  | The native rollback count, close count after failed BEGIN, or paired error receipt was incomplete.        |
+| Compare Drizzle wrappers only or accept an unavailable native identity                               | The owner admitted an alias or opaque wrapper of the primary client.                                      |
+| Bypass the write coordinator                                                                         | The connection opened while the prior turn still held the grant revocation.                               |
+| Omit expiry, or leave any one of Space, settings or decisions unguarded                              | A borrowed port acted after the close fault left its native connection open.                              |
+| Commit the Memory preview                                                                            | The actual staged membership and revision became visible after return.                                    |
+
+The targeted Bun checks included 82 Space owner/service/mounted cases, all 14
+production app route cases with loopback enabled, eight organization-context
+cases, and seven existing Space permission cases. The generated MCP document,
+derived tools and SDK transport ran 103 cases. The selected Nx typecheck
+passed for eight projects and three task dependencies. The full monorepo
+gate was outside these checks.
+
+The existing browser confirmation and operator historical recovery are outside
+this slice. Task 1.6 remains open for the remaining SC17 paths and complete
+fact-family coverage.

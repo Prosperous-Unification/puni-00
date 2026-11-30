@@ -109,6 +109,7 @@ export interface BeServices extends AccountfulServices {
   readonly workPackageObservation: WorkPackageObservation;
   readonly projects: ProjectResource;
   readonly spaceRead: SpaceRead & SpaceRollUpRead;
+  readonly spacePreview: SqliteSource['spacePreview'];
   readonly accessDecisions: PlanTransactionalStores['accessDecisions'];
   readonly commandAccess: CommandAccess;
   readonly optimizer: OptimizationCoordinator | undefined;
@@ -348,6 +349,7 @@ export function buildServices(options: ServicesOptions): BeServices {
   return {
     ...graph,
     spaceRead: options.createSpaceRead(boundSource),
+    spacePreview: source.spacePreview,
     planExports: boundSource.planExports,
     workPackageObservation,
     projects: new ProjectResource({
