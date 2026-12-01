@@ -16,6 +16,7 @@ import {
   subjectOf,
   touchedBy,
 } from './compensating';
+import { projectReplayStepIdentity } from './replay-step-identity';
 
 const rename: CompensatingCommand = { do: 'patch', workItemId: 'w1', patch: { name: 'Strip' } };
 const estimate: CompensatingCommand = {
@@ -894,4 +895,76 @@ it('predicts only the selected first-child down node destination for local relat
     },
   ])
     expect([...restoredTypedAddressesOf(wrapped(selected), 'owner')]).toEqual([]);
+});
+
+describe('historical move identity meaning', () => {
+  const aliases = [
+    { oldStepId: 'prior-dev', stepId: 'current-dev' },
+    { oldStepId: 'other-package-dev', stepId: 'current-dev' },
+  ];
+  const progress = {
+    workItemId: 'prior-dev',
+    stepId: 'prior-dev',
+    state: 'done',
+    statedAt: 7,
+  } as const;
+  const setProgress = { do: 'set_progress', ...progress } as const;
+  const clearProgress = {
+    do: 'clear_progress',
+    workItemId: progress.workItemId,
+    stepId: progress.stepId,
+  } as const;
+
+  it('projects typed metadata, preserves work-item identity and encodes the recorded spelling', () => {
+    const patch = readCommand({
+      do: 'patch',
+      workItemId: 'prior-dev',
+      patch: { name: 'prior-dev' },
+    });
+    const forward = readCommand({ do: 'batch', steps: [setProgress, patch] });
+    const stored = readPreconditions({
+      expected: { 'prior-dev': 3, 'step:prior-dev': 4 },
+      from: { 'step:current-dev': 2 },
+      estimateUnits: { 'prior-dev': 'minutes' },
+      moveProgress: { 'prior-dev': [progress] },
+    });
+    const projected = projectReplayStepIdentity(forward, clearProgress, stored, aliases);
+    expect(projected.forward).toEqual({
+      do: 'batch',
+      steps: [{ ...setProgress, stepId: 'current-dev' }, patch],
+    });
+    expect(projected.inverse).toEqual({ ...clearProgress, stepId: 'current-dev' });
+    expect(projected.preconditions).toEqual({
+      expected: { 'prior-dev': 3, 'step:current-dev': 4 },
+      from: { 'step:current-dev': 2 },
+      estimateUnits: { 'current-dev': 'minutes' },
+      moveProgress: { 'prior-dev': [{ ...progress, stepId: 'current-dev' }] },
+    });
+    const next = { ...projected.preconditions, expected: { 'step:current-dev': 6 } };
+    expect(projected.encodePreconditions(next)).toEqual({
+      ...stored,
+      expected: { 'step:prior-dev': 6 },
+    });
+    expect(referencesOf(forward).steps).toEqual(['prior-dev']);
+  });
+
+  it('keeps metadata and both recipes captured when either direction has a deferred Step command', () => {
+    const forward = readCommand({
+      do: 'batch',
+      steps: [setProgress, { ...estimate, stepId: 'prior-dev' }],
+    });
+    const stored = readPreconditions({
+      expected: { 'step:prior-dev': 2 },
+      from: {},
+      estimateUnits: { 'prior-dev': 'minutes' },
+    });
+    const projected = projectReplayStepIdentity(forward, clearProgress, stored, aliases);
+    expect(projected.forward).toBe(forward);
+    expect(projected.inverse).toBe(clearProgress);
+    expect(projected.preconditions).toBe(stored);
+    expect(projected.encodePreconditions(stored)).toBe(stored);
+    expect(
+      boundEstimateUnits(projected.preconditions, [projected.forward, projected.inverse]),
+    ).toEqual({ 'prior-dev': 'minutes' });
+  });
 });

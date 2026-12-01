@@ -558,3 +558,32 @@ for (const kind of ['rename', 'progress', 'extra-qa', 'mixed-progress-patch'] as
         }
       },
     );
+
+test('genuine Memory journal resolves a captured progress Step on its current Source', async () => {
+  const prepared = await prepareLegacyMemoryHistory('progress', 'after-move', undefined, 'merged');
+  try {
+    const { fixture, source, checkpoint, author, workPackageId } = prepared;
+    await fixture.restoreCommandHistory(checkpoint);
+    const stack = { workPackageId, userId: author, personId: null };
+    const runner = makeRunner(source);
+    expect(await runner.undo(workPackageId, author)).toMatchObject({ ok: true });
+    expect(
+      await source.stores.progress.listByWorkItems(workPackageId, ['destination']),
+    ).toContainEqual({
+      workItemId: 'destination',
+      stepId: 'memory-merged-dev',
+      state: 'in_progress',
+      statedAt: 1000,
+    });
+    const entries = await source.stores.journal.entriesFor(stack);
+    expect(entries.map(({ payload, inverse }) => ({ payload, inverse }))).toEqual(
+      checkpoint.entries.map(({ payload, inverse }) => ({ payload, inverse })),
+    );
+    expect(JSON.stringify(entries.at(-1)?.preconditions)).toContain(
+      '"stepId":"legacy-memory-progress-dev"',
+    );
+    expect(await fixture.journalHistoryFor(workPackageId)).toEqual(checkpoint.events);
+  } finally {
+    await prepared.close();
+  }
+});

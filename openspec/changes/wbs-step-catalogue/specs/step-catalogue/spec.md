@@ -624,6 +624,15 @@ responsible for formerly uncoded predecessor steps. Existing migration, backup, 
 runtime and exposure checks SHALL retain their contracts; omission of the predecessor
 mutator SHALL NOT claim a new catalogue/profile certification.
 
+#### Scenario: Historical move replay checks merged Step identities
+
+- **GIVEN** an admitted historical local move or progress recipe records an original Step that the catalogue merged into a surviving definition
+- **WHEN** the current command reader runs the recipe through undo, redo or neighbor restamping
+- **THEN** it compares and applies resolved Step facts under the surviving identity through the current applicability checks
+- **AND** each persisted precondition for that historical identity keeps the entry's recorded Step spelling as its revisions or timestamps advance
+- **AND** the original payload, inverse and plan-event bytes are unchanged, and ordinary writes using the old identity still refuse
+- **AND** inconsistent historical identity evidence fails before the command mutates placement, progress, or history
+
 #### Scenario: Current backend plans omit predecessor code mutation
 
 - **WHEN** a current backend replacement or first-deployment plan is generated

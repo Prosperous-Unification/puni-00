@@ -6,6 +6,7 @@ import {
   type PlanEvent,
   type UndoStack,
 } from '@wbs/core';
+import type { StepIdentityAlias } from '@wbs/domain';
 
 /**
  * The undo stack in an array, for tests whose subject is not SQLite.
@@ -46,6 +47,7 @@ export function memoryCommandJournalTables(): MemoryCommandJournalTables {
 export function inMemoryCommandJournal(
   tables: MemoryCommandJournalTables = memoryCommandJournalTables(),
   afterHistoryInsert: (eventIds: readonly string[]) => void = () => undefined,
+  aliasesOf: (workPackageId: string) => readonly StepIdentityAlias[] = () => [],
 ): CommandJournalStore & {
   readonly entries: JournalEntry[];
   readonly events: PlanEvent[];
@@ -95,6 +97,9 @@ export function inMemoryCommandJournal(
     },
     entriesFor(stack) {
       return Promise.resolve(mine(stack).sort((a, b) => a.seq - b.seq));
+    },
+    async readReplayStepAliases(workPackageId) {
+      return await Promise.resolve(aliasesOf(workPackageId));
     },
     flip(stack, id, undone, preconditions) {
       const found = mine(stack).find((each) => each.id === id);

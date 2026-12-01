@@ -3409,3 +3409,43 @@ mutations. The four-file Bun cohort passed 54 cases with 976 assertions,
 including the SQLite audit suite. Nx typecheck passed for `wbs-store-sqlite`,
 `wbs-be-01` and the backend module task. Task 1.6.2c and broader SC13 alias
 translation remain open.
+
+## Historical move Step identities
+
+The two pinned SQLite move fixtures retain the original command and event bytes through
+110→116, actual report, backup, private 117, and 118/119. A separate legal pre-catalogue
+package supplies an equivalent earlier `dev` identity, so the actual report admits
+`legacy-dev` into `a-legacy-dev`. The live progress writer refuses the old id. Before the
+replay change both frozen move variants returned stale undo under both the command runner
+and an admitted borrowed writer. Afterward undo, redo, and undo again use the survivor for
+live progress, retain the original blockage times, and leave raw recipe and event bytes
+untouched. Flipping the initially empty destination snapshot writes the original id as the
+new comparison timestamp is sampled.
+
+The adjacent progress and move fixture comes from the actual pre-catalogue revision
+`c8018843e6ff6827f7d97b67ff986cc717656578` and its locked runtime. The independently
+replayed predecessor checkpoint restamps the old move from 102 to 104, then reapplies it.
+The pinned database and both producer receipts are checked before current migration. The
+current runner and borrowed replay both restamp the adjacent move from 102 to 1000 with the
+original Step spelling and matching owner revision, then successfully clear the survivor
+in the move redo. Gzip and underlying bytes, producer script, first 110 migration identities,
+facts, journal and events were independently cross-checked by Astra.
+
+The actual staged Memory Source also replays genuine historical move rows against a
+materialized survivor without changing their recipe fields or original event evidence.
+The Memory fixture uses the existing migration-alias injection seam. SQLite uses persisted
+migration evidence. Raw journal inspection still returns the recorded representation, and
+current live writer applicability and replay provenance checks keep their prior authority.
+Recipes that mix a deferred Step command with a progress command retain both commands and
+metadata in their original representation. Other command families and other history readers
+remain outside this slice.
+
+Native tests refuse colliding progress identities, colliding revision keys, two different
+loser spellings for one entry, and missing history storage before any replay mutation.
+Independent omission of each new collision or ambiguity check made its dedicated native
+oracle fail. Omitting SQLite aliases or leaving command ids captured failed all four merged
+undo controls. Dropping newly sampled spelling failed all four raw flip assertions.
+Bypassing the neighbor encoder wrote the survivor spelling, while comparing captured facts
+left the old timestamp. Each failed both actual neighbor controls. Bypassing Memory alias
+selection failed the real Memory undo. The mixed-recipe negative received partially
+projected metadata when its family check was removed. All mutated files were restored.

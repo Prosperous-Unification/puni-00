@@ -14,6 +14,7 @@ import type { Gate } from './gate';
 import { inertSqliteLateWriteSeam, type SqliteLateWriteSeam } from './late-write-seam';
 import { commandJournal, type CommandJournalRow, planEvent } from './schema';
 import { requireStepBlockageActivation } from './step-blockage-activation';
+import { readStepIdentityIn } from './step-identity';
 
 /**
  * The rows of one {@link UndoStack}. `person_id IS ?` rather than `=`, so the
@@ -168,6 +169,16 @@ export class CommandJournalRepository implements CommandJournalStore {
       .where(stackOf(stack))
       .orderBy(asc(commandJournal.seq));
     return rows.map(asEntry);
+  }
+
+  async readReplayStepAliases(workPackageId: string) {
+    return await Promise.resolve(
+      this.db.transaction((snapshot) => {
+        const identity = readStepIdentityIn(snapshot, workPackageId);
+        // Proof: returning no aliases made both archived moves refuse in both SQLite replay owners.
+        return identity.kind === 'catalogue' ? identity.aliases : [];
+      }),
+    );
   }
 
   async flip(stack: UndoStack, id: string, undone: boolean, preconditions: unknown): Promise<void> {

@@ -3,6 +3,7 @@ import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { expect } from 'bun:test';
+import { sql } from 'drizzle-orm';
 
 import { type Drizzle, openExistingConnection } from '../db';
 import { runMigrations } from '../migrate';
@@ -16,6 +17,51 @@ import { copyRecoveryPrefix } from './recovery-state';
 import { MIGRATIONS_FOLDER } from './space-database';
 
 export type LegacyMoveCase = keyof typeof provenance.cases;
+
+export const MERGED_LEGACY_MOVE_STEP = 'a-legacy-dev';
+
+/** Adds a matching Step on an independent package using the admitted pre-catalogue schema. */
+function addLegacyMergeCandidate(db: Drizzle): string {
+  const predecessorPackage = 'legacy-package',
+    competingPackage = 'legacy-merge-candidate',
+    competingProject = 'legacy-merge-project';
+  const owner = db.get<{ id: string } | undefined>(
+    sql`SELECT organization_id AS id FROM work_package_organization WHERE resource_id=${predecessorPackage}`,
+  );
+  if (owner === undefined) throw new Error('legacy move package lacks its organization');
+  return db.transaction((tx) => {
+    expect(
+      tx.run(sql`
+      INSERT INTO project(id,organization_id,name,created_at,created_by)
+      SELECT ${competingProject},p.organization_id,'Legacy merge project',p.created_at,p.created_by
+      FROM project p INNER JOIN work_package wp ON wp.project_id=p.id
+      WHERE wp.id=${predecessorPackage}
+    `).changes,
+    ).toBe(1);
+    expect(
+      tx.run(sql`
+      INSERT INTO work_package(id,project_id,name,created_at,created_by)
+      SELECT ${competingPackage},${competingProject},'Legacy merge candidate',created_at,created_by
+      FROM work_package WHERE id=${predecessorPackage}
+    `).changes,
+    ).toBe(1);
+    expect(
+      tx.run(sql`
+      INSERT INTO work_package_organization(resource_id,organization_id)
+      VALUES(${competingPackage},${owner.id})
+    `).changes,
+    ).toBe(1);
+    expect(
+      tx.run(sql`
+      INSERT INTO step(id,work_package_id,name,code,position,estimate_unit,allowance_bps,allowance_revision,created_at,created_by)
+      SELECT ${MERGED_LEGACY_MOVE_STEP},${competingPackage},name,code,position,estimate_unit,allowance_bps,allowance_revision,created_at,created_by
+      FROM step WHERE work_package_id=${predecessorPackage} AND id='legacy-dev'
+    `).changes,
+    ).toBe(1);
+    expect(tx.all('PRAGMA foreign_key_check')).toEqual([]);
+    return owner.id;
+  });
+}
 
 /** Verifies compressed and original archived bytes before any native database acquisition. */
 function readArchivedBytes(archive: {
@@ -41,6 +87,7 @@ export function prepareLegacyMoveDatabase(
   directory: string,
   kind: LegacyMoveCase,
   custody: CatalogueFixtureCustody,
+  stepIdentity: 'original' | 'merged' = 'original',
 ) {
   const selected = provenance.cases[kind];
   const bytes = readArchivedBytes(selected.database);
@@ -50,8 +97,12 @@ export function prepareLegacyMoveDatabase(
   const control: unknown = JSON.parse(
     new TextDecoder().decode(readArchivedBytes(selected.control)),
   );
-  const script = readFileSync(new URL('./fixtures/' + provenance.producerScript, import.meta.url));
-  expect(createHash('sha256').update(script).digest('hex')).toBe(provenance.producerScriptSha256);
+  const scriptPin =
+    kind === 'adjacent-progress'
+      ? provenance.adjacentProducer
+      : { file: provenance.producerScript, sha256: provenance.producerScriptSha256 };
+  const script = readFileSync(new URL('./fixtures/' + scriptPin.file, import.meta.url));
+  expect(createHash('sha256').update(script).digest('hex')).toBe(scriptPin.sha256);
   const path = join(directory, 'legacy.db');
   writeFileSync(path, bytes, { flag: 'wx', mode: 0o600 });
   function withinConnection<Value>(use: (db: Drizzle) => Value): Value {
@@ -116,8 +167,22 @@ export function prepareLegacyMoveDatabase(
   withinConnection((db) => {
     expect(readHistory(db, 'work_package_id')).toEqual(history);
   });
+  const mergedOwner =
+    stepIdentity === 'merged' ? withinConnection(addLegacyMergeCandidate) : undefined;
   const report = withinConnection((db) => reportStepCatalogue(db, 1));
-  expect(report.rows).toEqual([]);
+  expect(report.rows).toEqual(
+    mergedOwner === undefined
+      ? []
+      : [
+          {
+            kind: 'shared_code_identical',
+            organizationId: mergedOwner,
+            code: 'dev',
+            survivorStepId: MERGED_LEGACY_MOVE_STEP,
+            stepIds: [MERGED_LEGACY_MOVE_STEP, 'legacy-dev'],
+          },
+        ],
+  );
   const catalogue = '20261115130000_add_step_catalogue';
   cpSync(join(MIGRATIONS_FOLDER, catalogue), join(migrations, catalogue), { recursive: true });
   const window = {
@@ -155,12 +220,30 @@ export function prepareLegacyMoveDatabase(
       readMigrationFolders(migrations).map(({ name, hash }) => ({ name, hash })),
     );
     expect(readHistory(db, 'work_package_id')).toEqual(history);
-    expect(db.all('SELECT work_item_id,step_id,state,stated_at FROM step_progress')).toEqual([
-      { work_item_id: 'moving', step_id: 'legacy-dev', state: 'in_progress', stated_at: 11 },
+    const currentStepId = stepIdentity === 'merged' ? MERGED_LEGACY_MOVE_STEP : 'legacy-dev';
+    expect(db.all('SELECT old_step_id,step_id FROM step_identity_history')).toEqual(
+      stepIdentity === 'merged' ? [{ old_step_id: 'legacy-dev', step_id: currentStepId }] : [],
+    );
+    expect(
+      db.all(
+        'SELECT work_item_id,step_id,state,stated_at FROM step_progress ORDER BY work_item_id',
+      ),
+    ).toEqual([
+      ...(kind === 'adjacent-progress'
+        ? [
+            {
+              work_item_id: 'destination',
+              step_id: currentStepId,
+              state: 'in_progress',
+              stated_at: 103,
+            },
+          ]
+        : []),
+      { work_item_id: 'moving', step_id: currentStepId, state: 'in_progress', stated_at: 11 },
     ]);
     expect(db.all('SELECT work_item_id,step_id,blocked_at FROM step_blockage')).toEqual(
       selected.hasBlockage
-        ? [{ work_item_id: 'moving', step_id: 'legacy-dev', blocked_at: -10 }]
+        ? [{ work_item_id: 'moving', step_id: currentStepId, blocked_at: -10 }]
         : [],
     );
     expect(db.all('PRAGMA foreign_key_check')).toEqual([]);

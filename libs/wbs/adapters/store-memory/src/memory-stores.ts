@@ -152,6 +152,7 @@ import {
   prepareMemoryCatalogueTouches,
 } from './step-catalogue-touch';
 import { inMemorySteps, type MemoryStepTable, memoryStepTable } from './step-fixture';
+import { readMemoryStepIdentityIn } from './step-identity';
 import { prepareMemoryProjectSpaceSteps } from './step-materialization';
 import { readMemoryStepOrderProjectionIn } from './step-order-projection';
 import { readMemoryPackageStepsIn } from './step-package-reads';
@@ -1856,11 +1857,19 @@ export function bindStores(
     },
     planEvents: inMemoryPlanEvents([], { held: state.tables.journal.events }),
     eventLog: inMemoryEventLog(state.tables.eventLog),
-    journal: inMemoryCommandJournal(state.tables.journal, (journalEventIds) => {
-      // Proof: omitting this forwarding failed `runs every Task 5.1 journal case`
-      // when the expected late rollback case did not pass (2026-10-16).
-      lateWrite.reach('journal-history-insert', { journalEventIds });
-    }),
+    journal: inMemoryCommandJournal(
+      state.tables.journal,
+      (journalEventIds) => {
+        // Proof: omitting this forwarding failed `runs every Task 5.1 journal case`
+        // when the expected late rollback case did not pass (2026-10-16).
+        lateWrite.reach('journal-history-insert', { journalEventIds });
+      },
+      // Proof: returning an empty roster made genuine Memory move undo discard the merged Step as stale.
+      (workPackageId) =>
+        state.tables.stepCatalogue.identityHistory.size === 0
+          ? []
+          : readMemoryStepIdentityIn(state, workPackageId).aliases,
+    ),
     subtrees: {
       async inspectFirstChild(write, stamp) {
         const kept = retainFirstChildWrite(write, stamp);

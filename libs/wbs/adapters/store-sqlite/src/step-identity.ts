@@ -34,6 +34,7 @@ export function readStepStorageEpoch(snapshot: Drizzle): 'pre_catalogue' | 'cata
     return 'pre_catalogue';
   }
   const migration = applied.at(0);
+  const missing = CATALOGUE_TABLES.filter((name) => !tables.has(name));
   // Proof: H01 replaced this whole epoch condition with false. The timestamp-only
   // "refuses an admitted saved read when only the applied catalogue117 timestamp
   // differs from its folder identity" test received rejected=false; restored passed.
@@ -45,14 +46,18 @@ export function readStepStorageEpoch(snapshot: Drizzle): 'pre_catalogue' | 'cata
     !/^[0-9a-f]{64}$/.test(migration.hash) ||
     migration.created_at !== Date.UTC(2026, 10, 15, 13) ||
     tables.has('step') ||
-    CATALOGUE_TABLES.some((name) => !tables.has(name))
-  )
-    throw new Error('saved step identity schema disagrees with its catalogue ledger');
+    missing.length > 0
+  ) {
+    const missingTables = missing.length > 0 ? `; missing ${missing.join(', ')}` : '';
+    throw new Error(
+      `saved step identity schema disagrees with its catalogue ledger${missingTables}`,
+    );
+  }
   return 'catalogue';
 }
 
 /**
- * Capture organization-local historical aliases on the caller's existing saved-read loan.
+ * Capture organization-local historical aliases on the caller's existing historical read loan.
  * Schema and the actual117 ledger must agree; absence of expected state never means no aliases.
  * Coherent foreign definitions are excluded before history metadata decoding. A missing survivor
  * has no reliable organization attribution and refuses generically rather than disappearing.

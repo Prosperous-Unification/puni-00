@@ -191,6 +191,7 @@ export async function prepareLegacyMemoryHistory(
   kind: LegacyMemoryKind,
   phase: LegacyMemoryPhase,
   fixture: MemorySourceFixture = openMemorySourceFixture(),
+  stepIdentity: 'original' | 'merged' = 'original',
 ) {
   const source = fixture.source;
   try {
@@ -199,6 +200,11 @@ export async function prepareLegacyMemoryHistory(
     // Proof: omitting this throw lost source context but still rejected at destructuring; diagnostic only (memory-history-fault-missing-phase-v1).
     if (selected === undefined) throw new Error('Genuine Memory checkpoint is missing: ' + phase);
     const { metadata: capturedMetadata } = selected;
+    const dev = capturedMetadata.steps.find(({ code }) => code === 'dev');
+    if (dev === undefined) throw new Error('Genuine Memory checkpoint lacks its Dev Step');
+    const successor = 'memory-merged-dev';
+    const resolveStep = (stepId: string) =>
+      stepIdentity === 'merged' && stepId === dev.id ? successor : stepId;
     const { organizationId, account: creator } = capturedMetadata;
     const author = creator.id,
       stamp = { at: capturedMetadata.project.createdAt, by: author };
@@ -223,7 +229,7 @@ export async function prepareLegacyMemoryHistory(
       organizationId,
       capturedMetadata.steps.map((step) => ({
         definition: {
-          id: step.id,
+          id: resolveStep(step.id),
           code: step.code,
           name: step.name,
           position: step.position,
@@ -254,10 +260,14 @@ export async function prepareLegacyMemoryHistory(
       capturedMetadata.steps.map(({ projectId, ...step }) => ({
         workPackageId: projectId,
         ...step,
+        id: resolveStep(step.id),
       })),
     );
     expect([...(await source.stores.workPackages.stepAllowanceRevisions(workPackageId))]).toEqual(
-      capturedMetadata.allowanceRevisions,
+      capturedMetadata.allowanceRevisions.map(([stepId, revision]) => [
+        resolveStep(stepId),
+        revision,
+      ]),
     );
     expect(await source.stores.priorityBands.listFor(workPackageId)).toEqual(
       capturedMetadata.priorityBands,
@@ -271,17 +281,28 @@ export async function prepareLegacyMemoryHistory(
       expect([teamIds, tagIds, serviceIds, typeIds, externalRefs]).toEqual([[], [], [], [], []]);
       await source.stores.workItems.insert({ ...row, workPackageId: projectId }, [], stamp);
     }
-    for (const fact of selected.facts.progress)
+    const progress = selected.facts.progress.map((fact) => ({
+      ...fact,
+      stepId: resolveStep(fact.stepId),
+    }));
+    const blockages = selected.facts.blockages.map((fact) => ({
+      ...fact,
+      stepId: resolveStep(fact.stepId),
+    }));
+    for (const fact of progress)
       expect(await source.stores.progress.set(fact, stamp)).toBe('written');
-    for (const fact of selected.facts.blockages)
+    for (const fact of blockages)
       expect(await source.stores.blockages.set(fact, stamp)).toBe('written');
+    if (stepIdentity === 'merged')
+      fixture.injectStepAlias({ oldStepId: dev.id, stepId: successor, mergedAt: stamp.at });
     const snapshot = async () => ({
       rows: await source.stores.workItems.listByWorkPackage(workPackageId),
       progress: await source.stores.progress.listByWorkPackage(workPackageId),
       blockages: await source.stores.blockages.listByWorkPackage(workPackageId),
     });
     expect(await snapshot()).toEqual({
-      ...selected.facts,
+      progress,
+      blockages,
       rows: selected.facts.rows.map(({ projectId, ...row }) => ({
         ...row,
         workPackageId: projectId,

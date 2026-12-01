@@ -19,7 +19,7 @@ export interface MemoryStepAlias {
 export function readMemoryStepIdentityIn(
   state: MemoryState,
   workPackageId: string,
-): StepIdentityRead {
+): Extract<StepIdentityRead, { kind: 'catalogue' }> {
   const { stepCatalogue, workPackages, organizationLimits, directory } = state.tables;
   const organizationId = organizationLimits.workPackageOrganization.get(workPackageId);
   // Proof: disabling this whole admission lets the actual missing-map Source
