@@ -5424,6 +5424,33 @@
         }
       },
       {
+        "path": "libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-adjacent-progress.control.json.gz",
+        "format": "application/gzip",
+        "consumer": "libs/wbs/adapters/store-sqlite/src/testing/legacy-move-database.ts",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-move.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-adjacent-progress.producer.ts.txt uses Source c8018843e6ff6827f7d97b67ff986cc717656578. Repeating that workflow creates a new capture."
+        }
+      },
+      {
+        "path": "libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-adjacent-progress.producer.json.gz",
+        "format": "application/gzip",
+        "consumer": "libs/wbs/adapters/store-sqlite/src/testing/legacy-move-database.ts",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-move.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-adjacent-progress.producer.ts.txt uses Source c8018843e6ff6827f7d97b67ff986cc717656578. Repeating that workflow creates a new capture."
+        }
+      },
+      {
+        "path": "libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-adjacent-progress.sqlite.gz",
+        "format": "application/gzip",
+        "consumer": "libs/wbs/adapters/store-sqlite/src/testing/legacy-move-database.ts",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-move.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-adjacent-progress.producer.ts.txt uses Source c8018843e6ff6827f7d97b67ff986cc717656578. Repeating that workflow creates a new capture."
+        }
+      },
+      {
         "path": "libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-delete-leaf-only.sqlite.gz",
         "format": "application/gzip",
         "consumer": "libs/wbs/adapters/store-sqlite/src/testing/legacy-delete-database.ts",

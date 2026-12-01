@@ -1648,9 +1648,20 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
   // controls passed108 literal metadata oracles and24 strict unlisted-byte/ordinary-text
   // counterexamples (one representative per four manifest groups and three policies).
   // Historical bytes stay unchanged; opaque classification grants no replay authority.
+  // Proof: all nine adjacent-move archive/policy pairs failed with undeclared binary
+  // before the exact entries; admitting an unlisted neighbor failed all three refusal
+  // controls. The restored declarations accepted the archive bytes and refused text.
   const workspace = join(import.meta.dir, '../../../../../..');
   const fixtureRoot = 'libs/wbs/adapters/store-sqlite/src/testing/fixtures/';
   const groups = {
+    adjacent: {
+      consumer: 'libs/wbs/adapters/store-sqlite/src/testing/legacy-move-database.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-move.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-adjacent-progress.producer.ts.txt uses Source c8018843e6ff6827f7d97b67ff986cc717656578. Repeating that workflow creates a new capture.',
+      },
+    },
     delete: {
       consumer: 'libs/wbs/adapters/store-sqlite/src/testing/legacy-delete-database.ts',
       regenerationAuthority: {
@@ -1685,6 +1696,9 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
     },
   };
   const archives = [
+    ['legacy-adjacent-progress.control.json.gz', 'adjacent'],
+    ['legacy-adjacent-progress.producer.json.gz', 'adjacent'],
+    ['legacy-adjacent-progress.sqlite.gz', 'adjacent'],
     ['legacy-delete-leaf-only.sqlite.gz', 'delete'],
     ['legacy-delete-parent-progress.sqlite.gz', 'delete'],
     ['legacy-destination-redo-missing.control.json.gz', 'replay'],
@@ -1723,6 +1737,7 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
     ['legacy-restore-progress.sqlite.gz', 'move'],
   ] as const;
   const representatives = [
+    'legacy-adjacent-progress.control.json.gz',
     'legacy-delete-leaf-only.sqlite.gz',
     'legacy-restore-progress.control.json.gz',
     'legacy-parent-last-child.producer.json.gz',
