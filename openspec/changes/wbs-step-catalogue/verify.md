@@ -3457,6 +3457,12 @@ passed all four projects and their two module tasks. The new helper is registere
 support in the service inventory. Its production inventory test failed for the missing
 registration and passed after adding it.
 
+Saved-plan readers retain their exact catalogue epoch mismatch diagnostic. Journal
+replay reports the specific missing tables and keeps the original failure as its
+cause. Appending the table to the shared diagnostic made the saved-plan fixture
+retain its database and affected later cases in the same file. After restoring the
+saved message, its missing-table test and both journal missing-table cases passed.
+
 ### Space preview permission contract
 
 The wider workspace gate found both Space preview descriptors using the older optional

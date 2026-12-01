@@ -11,6 +11,13 @@ const CATALOGUE_TABLES = [
   'step_identity_history',
 ];
 
+/** Keeps the saved-read diagnostic stable while retaining the unavailable catalogue inventory. */
+export class CatalogueEpochMismatch extends Error {
+  constructor(readonly missingTables: readonly string[]) {
+    super('saved step identity schema disagrees with its catalogue ledger');
+  }
+}
+
 /** Resolves the actual catalogue epoch only when its ledger and required table inventory agree. */
 export function readStepStorageEpoch(snapshot: Drizzle): 'pre_catalogue' | 'catalogue' {
   const tables = new Set(
@@ -47,12 +54,9 @@ export function readStepStorageEpoch(snapshot: Drizzle): 'pre_catalogue' | 'cata
     migration.created_at !== Date.UTC(2026, 10, 15, 13) ||
     tables.has('step') ||
     missing.length > 0
-  ) {
-    const missingTables = missing.length > 0 ? `; missing ${missing.join(', ')}` : '';
-    throw new Error(
-      `saved step identity schema disagrees with its catalogue ledger${missingTables}`,
-    );
-  }
+  )
+    // Proof: appending table details here failed the genuine saved-plan custody check.
+    throw new CatalogueEpochMismatch(missing);
   return 'catalogue';
 }
 
