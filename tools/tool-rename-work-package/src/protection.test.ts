@@ -122,3 +122,44 @@ for (const executable of [
     );
   });
 }
+
+const grantKindCheck =
+  "if (roleKind === 'project' || scopeKind === 'organization') return 'organization.manage_access';";
+
+it('protects the Project role test without protecting unrelated legacy tokens in the permission function', () => {
+  expect(MODEL).toContain(grantKindCheck);
+  const changed = MODEL.replace(
+    grantKindCheck,
+    grantKindCheck + " legacy('project', captured.chain.projectId);",
+  );
+  expect(renameText(changed, MODEL_PATH)).toBe(
+    MODEL.replace(
+      grantKindCheck,
+      grantKindCheck + " legacy('work_package', captured.chain.workPackageId);",
+    ),
+  );
+});
+
+for (const [variant, guard] of [
+  ['missing', grantKindCheck.replace("'project'", "'work_package'")],
+  ['duplicated', grantKindCheck + ' ' + grantKindCheck],
+] as const)
+  it('refuses a ' + variant + ' Project role test in the permission function', () => {
+    expect(MODEL).toContain(grantKindCheck);
+    expect(() => renameText(MODEL.replace(grantKindCheck, guard), MODEL_PATH)).toThrow(
+      'protected witness changed: ' + MODEL_PATH + ':grantPermissionOf-project-role',
+    );
+  });
+
+it('refuses a grant-permission declaration of the wrong kind', () => {
+  const start = MODEL.indexOf('export function grantPermissionOf(');
+  const close = MODEL.indexOf('\n}', start);
+  if (start < 0 || close < 0) throw new Error('actual grant-permission function is absent');
+  const changed =
+    MODEL.slice(0, start) +
+    "export const grantPermissionOf = () => 'organization.manage_access';" +
+    MODEL.slice(close + 2);
+  expect(() => renameText(changed, MODEL_PATH)).toThrow(
+    'protected declaration kind changed: ' + MODEL_PATH + ':grantPermissionOf',
+  );
+});
