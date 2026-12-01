@@ -3449,3 +3449,10 @@ Bypassing the neighbor encoder wrote the survivor spelling, while comparing capt
 left the old timestamp. Each failed both actual neighbor controls. Bypassing Memory alias
 selection failed the real Memory undo. The mixed-recipe negative received partially
 projected metadata when its family check was removed. All mutated files were restored.
+
+Selected Bun historical, journal, Source lifetime and codec suites passed 173 tests and
+2,861 assertions. The mounted command permission and organization suites passed 436 tests
+and 1,221 assertions. `bun nx run-many -t typecheck -p wbs-core,wbs-store-memory,wbs-store-sqlite,wbs-be-01 --skip-nx-cache`
+passed all four projects and their two module tasks. The new helper is registered as
+support in the service inventory. Its production inventory test failed for the missing
+registration and passed after adding it.

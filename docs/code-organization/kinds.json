@@ -182,6 +182,12 @@
       "rationale": "compensating.ts uses the step-blockage command kinds and be-01/step-blockage-replay-kinds-cli.ts exposes the supported persisted replay semantics without loading application dependencies"
     },
     {
+      "path": "libs/wbs/application/core/src/service/replay-step-identity.ts",
+      "kind": "support",
+      "disposition": "private member of the Work Item resource's journal replay",
+      "rationale": "Projects historical Step identities for replay and encodes updated preconditions using each entry's recorded Step spelling. It owns no store or transaction."
+    },
+    {
       "path": "libs/wbs/application/core/src/service/saved-plan-schedule.ts",
       "kind": "support",
       "disposition": "compatibility adapter for direct store-based capture scheduling; delete when callers use the saved-plans module",
