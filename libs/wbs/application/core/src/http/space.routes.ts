@@ -195,7 +195,14 @@ export function spaceRoutes(
         },
       } as const;
     }
-    return refused(outcome.refusal, outcome.permission);
+    // Proof: omitting the permission made both mounted preview refusals fail response validation with 500.
+    if (outcome.refusal === 'forbidden')
+      return {
+        ok: false,
+        status: 403,
+        body: { error: outcome.refusal, permission: outcome.permission },
+      } as const;
+    return refused(outcome.refusal);
   }
   return [
     bind(listSpaces, async ({ principal }) => {

@@ -1,4 +1,3 @@
-import type { Permission } from '@wbs/domain';
 import {
   type InProgressLeaf,
   inProgressLeavesOf,
@@ -42,10 +41,21 @@ export type SpaceRefusal =
   | 'virtual_space'
   | 'malformed_name';
 
+interface SpaceManagementRefusal {
+  ok: false;
+  refusal: 'forbidden';
+  readonly permission: 'organization.manage_spaces';
+}
+
 /** A decision, or the refusals that method can answer and no others. */
 export type SpaceAnswer<T, R extends SpaceRefusal> =
   | { ok: true; value: T }
-  | { ok: false; refusal: Exclude<R, 'project_in_other_space'>; readonly permission?: Permission }
+  | {
+      ok: false;
+      refusal: Exclude<R, 'project_in_other_space' | 'forbidden'>;
+      readonly permission?: never;
+    }
+  | ('forbidden' extends R ? SpaceManagementRefusal : never)
   | ('project_in_other_space' extends R
       ? {
           ok: false;
@@ -874,9 +884,7 @@ export class SpaceResource {
    * the viewer's create, and `refuses a viewer every write` in
    * `space.resource.test.ts` received the writes' answers instead of `forbidden`.
    */
-  private async writableOwner(
-    access: ResourceAccess,
-  ): Promise<Owner | { ok: false; refusal: 'forbidden'; readonly permission?: Permission }> {
+  private async writableOwner(access: ResourceAccess): Promise<Owner | SpaceManagementRefusal> {
     if (!(await this.mayWrite(access)))
       return { ok: false, refusal: 'forbidden', permission: 'organization.manage_spaces' };
     return this.ownerOf(access);

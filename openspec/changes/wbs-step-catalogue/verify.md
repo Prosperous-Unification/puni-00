@@ -3456,3 +3456,13 @@ and 1,221 assertions. `bun nx run-many -t typecheck -p wbs-core,wbs-store-memory
 passed all four projects and their two module tasks. The new helper is registered as
 support in the service inventory. Its production inventory test failed for the missing
 registration and passed after adding it.
+
+### Space preview permission contract
+
+The wider workspace gate found both Space preview descriptors using the older optional
+permission response. They now reference the shared P10 refusal, and the permission is
+required by the resource's forbidden outcome. The mounted viewer and queued revocation
+responses still name `organization.manage_spaces`. The two existing DELETE descriptors
+retain their published shapes. Omitting the permission in the mounted preview response
+made response validation return 500 for each route. The actual contract registry test,
+three mounted preview cases with 94 assertions, and the four project Nx typechecks passed.

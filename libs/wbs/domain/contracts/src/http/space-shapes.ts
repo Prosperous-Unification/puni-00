@@ -2,6 +2,7 @@ import { PERMISSIONS } from '@wbs/domain/access-role';
 import { type } from 'arktype';
 
 import { defineEndpointShape } from './endpoint-shape';
+import { forbiddenRefusal } from './forbidden-refusal';
 import { organizationContextRefusal, organizationRefusal } from './organization-refusal';
 import { projectShell } from './project-shapes';
 import { scheduleError } from './schedule-error-shape';
@@ -50,12 +51,15 @@ const common = [
   { status: 409, schema: responseSchema(type({ error: "'organization_required'" })) },
 ] as const;
 const notFound = { status: 404, schema: responseSchema(type({ error: "'not_found'" })) } as const;
-const writing = [
+const writeAdmission = [
   ...common,
   {
     status: 403,
     schema: responseSchema(type({ error: "'invalid_origin' | 'insufficient_scope'" })),
   },
+] as const;
+const writing = [
+  ...writeAdmission,
   {
     status: 403,
     schema: responseSchema(
@@ -221,7 +225,7 @@ export const previewSpaceDeletion = defineEndpointShape({
   params: spaceParams,
   body: previewBody,
   responses: previewReplies,
-  refusals: [...writing, notFound, virtualSpace],
+  refusals: [...writeAdmission, forbiddenRefusal, notFound, virtualSpace],
   document: {
     summary: 'Preview deleting a Space without writing.',
     description:
@@ -238,7 +242,7 @@ export const previewSpaceProjectRemoval = defineEndpointShape({
   params: memberParams,
   body: previewBody,
   responses: previewReplies,
-  refusals: [...writing, notFound, virtualSpace],
+  refusals: [...writeAdmission, forbiddenRefusal, notFound, virtualSpace],
   document: {
     summary: 'Preview removing a Project from a Space without writing.',
     description:
