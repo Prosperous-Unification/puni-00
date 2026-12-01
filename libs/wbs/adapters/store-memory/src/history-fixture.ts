@@ -1,4 +1,6 @@
 import { checkPlanEventLimit, holdsCommand, type PlanEvent, type PlanEventStore } from '@wbs/core';
+import { projectPlanEvents } from '@wbs/core/ports/plan-event-values';
+import type { StepIdentityAlias } from '@wbs/domain';
 
 /**
  * A {@link PlanEventStore} backed by an array, for service and controller tests
@@ -25,6 +27,7 @@ export function memoryPlanEventTable(seed: readonly PlanEvent[] = []): MemoryPla
 export function inMemoryPlanEvents(
   seed: readonly PlanEvent[] = [],
   table: MemoryPlanEventTable = memoryPlanEventTable(seed),
+  aliasesOf?: (workPackageId: string) => readonly StepIdentityAlias[],
 ): PlanEventStore & {
   readonly held: PlanEvent[];
 } {
@@ -43,17 +46,18 @@ export function inMemoryPlanEvents(
       const kept = (each: PlanEvent): boolean =>
         kinds.includes(each.kind) ||
         (holding.length > 0 && each.kind === 'batch' && holdsCommand(each.after, holding));
+      const events = held
+        .filter((each) => each.workPackageId === workPackageId)
+        .filter((each) => filter.workItemId === undefined || each.workItemId === filter.workItemId)
+        .filter((each) => kinds.length === 0 || kept(each))
+        .sort((a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id))
+        // Proof: with the limit ignored, `answers the newest events up to the
+        // limit` (claim-history.test.ts) read all 120; watched 2026-10-24.
+        .slice(0, filter.limit);
       return Promise.resolve(
-        held
-          .filter((each) => each.workPackageId === workPackageId)
-          .filter(
-            (each) => filter.workItemId === undefined || each.workItemId === filter.workItemId,
-          )
-          .filter((each) => kinds.length === 0 || kept(each))
-          .sort((a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id))
-          // Proof: with the limit ignored, `answers the newest events up to the
-          // limit` (claim-history.test.ts) read all 120; watched 2026-10-24.
-          .slice(0, filter.limit),
+        events.length === 0 || aliasesOf === undefined
+          ? events
+          : projectPlanEvents(events, aliasesOf(workPackageId)),
       );
     },
     pruneOlderThan(cutoff) {

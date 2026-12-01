@@ -808,6 +808,10 @@ export function bindStores(
   lateWrite: MemoryLateWriteSeam = inertMemoryLateWriteSeam,
   organizationDefaultLimits?: OrganizationLimitValues,
 ): TransactionalStores & { readonly spaces: SpaceStore } {
+  const stepAliasesOf = (workPackageId: string) =>
+    state.tables.stepCatalogue.identityHistory.size === 0
+      ? []
+      : readMemoryStepIdentityIn(state, workPackageId).aliases;
   const users = inMemoryUsers(state.tables.users);
   let workItems: TransactionalStores['workItems'] | null = null;
   const fixtureDirectory = inMemoryDirectory(
@@ -1855,7 +1859,8 @@ export function bindStores(
         );
       },
     },
-    planEvents: inMemoryPlanEvents([], { held: state.tables.journal.events }),
+    // Proof: the genuine archived Memory observation returned ten old Step references before this binding.
+    planEvents: inMemoryPlanEvents([], { held: state.tables.journal.events }, stepAliasesOf),
     eventLog: inMemoryEventLog(state.tables.eventLog),
     journal: inMemoryCommandJournal(
       state.tables.journal,
@@ -1865,10 +1870,7 @@ export function bindStores(
         lateWrite.reach('journal-history-insert', { journalEventIds });
       },
       // Proof: returning an empty roster made genuine Memory move undo discard the merged Step as stale.
-      (workPackageId) =>
-        state.tables.stepCatalogue.identityHistory.size === 0
-          ? []
-          : readMemoryStepIdentityIn(state, workPackageId).aliases,
+      stepAliasesOf,
     ),
     subtrees: {
       async inspectFirstChild(write, stamp) {

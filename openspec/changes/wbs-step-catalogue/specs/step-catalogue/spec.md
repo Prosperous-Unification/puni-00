@@ -721,6 +721,27 @@ leaving current rows and the complete ledger unchanged.
 - **WHEN** a step row changes between `report` and `apply`
 - **THEN** `apply` refuses on the fingerprint and writes nothing
 
+### Requirement: Plan Event reads resolve recorded Step identities
+
+Plan Event readers SHALL resolve the subject Step and only typed Step sites in the
+stored before and after commands. They SHALL preserve labels, unknown fields,
+recorded field spellings including `roleId`, and absent optional collections.
+SQLite SHALL read the selected rows and organization-local aliases in one snapshot.
+Claim history SHALL preserve whole-item claims and recorded lease-expiry reasons.
+
+#### Scenario: Read an archived event after a Step merge
+
+- **GIVEN** an admitted reader and an archived event whose subject and command address a merged Step
+- **WHEN** the reader asks for the Work Package's history
+- **THEN** the typed subject and command sites name the survivor
+- **AND** the recorded event and both command bodies remain byte-identical
+- **AND** the reader's filter, ordering and limit operate on the selected events
+
+#### Scenario: Read a pre-catalogue archive
+
+- **WHEN** an admitted reader selects Plan Events from a pre-catalogue epoch
+- **THEN** the reader returns the parsed archived commands from that epoch without alias lookup
+
 ### Requirement: Workflow bindings validate offline over a manifest
 
 WBS SHALL serve a revision-bound step manifest per project; Burokrat SHALL validate every type
