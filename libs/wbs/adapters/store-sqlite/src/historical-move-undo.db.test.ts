@@ -41,6 +41,7 @@ async function openFixture(kind: LegacyMoveCase) {
   try {
     const archived = prepareLegacyMoveDatabase(directory, kind, custody),
       queries: string[] = [];
+    let observeQuery: ((query: string) => void) | undefined;
     try {
       source = openSqliteSource({
         dbPath: archived.path,
@@ -48,6 +49,7 @@ async function openFixture(kind: LegacyMoveCase) {
         logger: {
           logQuery(query) {
             queries.push(query);
+            observeQuery?.(query);
           },
         },
       });
@@ -102,6 +104,9 @@ async function openFixture(kind: LegacyMoveCase) {
       compose,
       queries,
       broadcast,
+      observeQueries(observe: ((query: string) => void) | undefined) {
+        observeQuery = observe;
+      },
       setTime(value: number) {
         now = value;
       },
@@ -263,3 +268,91 @@ for (const kind of cases) {
       }
     });
 }
+
+for (const [statement, diagnostic, trigger] of [
+  [
+    'progress',
+    'step progress write did not affect exactly one row',
+    "CREATE TRIGGER suppress_replay_progress BEFORE INSERT ON step_progress WHEN NEW.work_item_id='destination' AND NEW.step_id='legacy-dev' BEGIN SELECT RAISE(IGNORE); END",
+  ],
+  [
+    'revision',
+    'step progress write did not advance its work item revision',
+    "CREATE TRIGGER suppress_replay_progress BEFORE UPDATE OF revision ON work_item WHEN OLD.id='destination' AND EXISTS(SELECT 1 FROM step_progress WHERE work_item_id='destination' AND step_id='legacy-dev' AND stated_at=1000) BEGIN SELECT RAISE(IGNORE); END",
+  ],
+] as const)
+  for (const boundary of ['runner', 'borrowed'] as const)
+    test(`genuine move undo rolls back its earlier placement after suppressed native ${statement} in ${boundary}`, async () => {
+      const fixture = await openFixture('restore-progress');
+      try {
+        const { source } = fixture;
+        const placement = () =>
+          source.db.get<{ parent_id: string | null }>(
+            "SELECT parent_id FROM work_item WHERE id='moving'",
+          );
+        const statementOfDestination = () =>
+          source.db.all<{ stated_at: number }>(
+            "SELECT stated_at FROM step_progress WHERE work_item_id='destination' AND step_id='legacy-dev'",
+          );
+        const undo = () =>
+          boundary === 'runner'
+            ? fixture.runner.undo(packageId, author)
+            : source.uow.run(async ({ stores }) => {
+                const outcome = await fixture.compose(stores).workItems.undo(packageId, author);
+                return { commit: outcome.ok, value: outcome };
+              });
+        expect(placement()).toEqual({ parent_id: 'destination' });
+        expect(statementOfDestination()).toEqual([]);
+        const cursor = () =>
+          source.db.all<{ id: string; undone: number }>(
+            'SELECT id,undone FROM command_journal ORDER BY seq',
+          );
+        const originalCursor = cursor();
+        expect(originalCursor).toHaveLength(1);
+        expect(originalCursor.at(0)?.undone).toBe(0);
+        const original = readState(source.db);
+        source.db.run(trigger);
+        const before = readState(source.db);
+        const placementsAtWrite: ReturnType<typeof placement>[] = [];
+        const factsAtRevision: { stated_at: number }[][] = [];
+        fixture.observeQueries((query) => {
+          if (/^insert into "step_progress"/i.test(query)) placementsAtWrite.push(placement());
+          if (statement === 'revision' && /^update "work_item" set "revision"/i.test(query)) {
+            const pending = statementOfDestination();
+            if (pending.length !== 0) factsAtRevision.push(pending);
+          }
+        });
+        let failure: unknown;
+        let completed = false;
+        try {
+          completed = (await undo()).ok;
+        } catch (cause: unknown) {
+          failure = cause;
+        }
+        fixture.observeQueries(undefined);
+        expect(placementsAtWrite).toEqual([{ parent_id: null }]);
+        expect(factsAtRevision).toEqual(statement === 'revision' ? [[{ stated_at: 1000 }]] : []);
+        expect({
+          completed,
+          placement: placement(),
+          cursor: cursor(),
+          publications: fixture.broadcast.published.length,
+        }).toEqual({
+          completed: false,
+          placement: { parent_id: 'destination' },
+          cursor: originalCursor,
+          publications: 0,
+        });
+        expect(failure).toHaveProperty('message', diagnostic);
+        expect(statementOfDestination()).toEqual([]);
+        expect(readState(source.db)).toEqual(before);
+        source.db.run('DROP TRIGGER suppress_replay_progress');
+        expect(readState(source.db)).toEqual(original);
+        expect(await undo()).toMatchObject({ ok: true });
+        expect(cursor()).toEqual(originalCursor.map((entry) => ({ ...entry, undone: 1 })));
+        expect(placement()).toEqual({ parent_id: null });
+        expect(statementOfDestination()).toEqual([{ stated_at: 1000 }]);
+      } finally {
+        await fixture.close();
+      }
+    }, 60000);

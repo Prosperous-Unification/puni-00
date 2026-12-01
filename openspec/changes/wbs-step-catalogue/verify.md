@@ -3374,3 +3374,38 @@ SQLite audit suite passed six tests. Nx typecheck passed for
 `wbs-store-sqlite`, `wbs-be-01` and the backend module dependency. The full
 monorepo gate was outside this slice. Other SC17 transitions and comprehensive
 fact-family coverage remain open under task 1.6.
+
+## Genuine move undo progress receipts
+
+The pinned `restore-progress` database is the actual predecessor's SQLite
+output. Its producer and healthy undo control pass the existing digest,
+migration, and untouched journal and event checks. The current inverse first
+moves `moving` back to root and then states `legacy-dev` progress on
+`destination`. The command runner and borrowed service both use the
+actual SQLite Source and its transaction.
+
+With a native `RAISE(IGNORE)` on the destination progress UPSERT or following
+owner revision UPDATE, both old paths returned success, committed the move,
+changed the journal cursor to undone and published. The SQL observation sees
+the returned placement before the attempt and, for revision suppression,
+the actual pending statement stamped at 1000. Both direct native statement
+counts must now equal one before the setter can report success. The revision
+helper exposes its own UPDATE receipt without an additional query.
+
+The current failure preserves every schema and table row, the original
+cursor and history, and an empty announcement stream. Removing the fault then
+runs the same undo successfully with the established statement time. The
+standalone adapter tests cover a fresh insert, a replacement and suppression
+after the statement but before its revision advances. An actual borrowed
+setter caller also catches that late error and commits independent progress
+on another work item. Only the independent statement and its revision
+survive.
+
+Three independent mutations reproduce the failure: dropping the UPSERT
+receipt fails four checks, dropping the revision receipt fails four checks,
+and bypassing the setter savepoint allows the failed 42-stamped statement to
+commit with the independent write. The exact source is restored between
+mutations. The four-file Bun cohort passed 54 cases with 976 assertions,
+including the SQLite audit suite. Nx typecheck passed for `wbs-store-sqlite`,
+`wbs-be-01` and the backend module task. Task 1.6.2c and broader SC13 alias
+translation remain open.

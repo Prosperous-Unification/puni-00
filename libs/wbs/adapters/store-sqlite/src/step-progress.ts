@@ -80,20 +80,27 @@ export class StepProgressRepository implements StepProgressStore {
       act = { ...stamp };
     return await this.gate.enter(() =>
       Promise.resolve(
+        // Proof: bypassing this savepoint committed a failed statement beside the independent borrowed write.
         this.db.transaction((tx): StepWriteOutcome => {
           const decision = readSqliteStepWriteIn(tx, kept.workItemId, kept.stepId);
           // Proof: removing this refusal made sqlite stepCatalogue.pointWrite:progress-untyped
           // return written for an unresolved step after its healthy typed write/read/remove.
           // Restoring the guard returned the same isolated owner to passing.
           if (decision.kind !== 'resolved') return decision.kind;
-          tx.insert(stepProgress)
+          const changed = tx
+            .insert(stepProgress)
             .values({ ...kept, ...auditOnCreate(act) })
             .onConflictDoUpdate({
               target: [stepProgress.workItemId, stepProgress.stepId],
               set: { state: kept.state, statedAt: kept.statedAt, ...auditOnUpdate(act) },
             })
-            .run();
-          bumpWorkItems(tx, [kept.workItemId], act);
+            .run().changes;
+          // Proof: omitting this receipt let both genuine undo owners advance the cursor after suppressed progress.
+          if (changed !== 1) throw new Error('step progress write did not affect exactly one row');
+          const advanced = bumpWorkItems(tx, [kept.workItemId], act);
+          // Proof: omitting this receipt let both undo owners commit progress after the owner update was suppressed.
+          if (advanced !== 1)
+            throw new Error('step progress write did not advance its work item revision');
           return 'written';
         }),
       ),
