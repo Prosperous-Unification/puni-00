@@ -614,10 +614,17 @@ docker exec be-01-<colour> bun run src/<cli> restore <file>
   leaf a child the status read then refuses (ADR 0032). Only holds guard the down migration;
   readiness is dropped without a guard, as fact dates are. Restore refuses if a saved work item is
   gone or has become a parent.
-- **Space.** Dropping the `space` and `space_project` tables would lose every space and its order.
-  Remove compares every stored space and member. Restore refuses, naming the space, when a saved
-  organization is gone, a saved project is no longer owned by its space's organization, the
-  organization already holds a space of that name, or an author is no longer a user.
+- **Space.** The v2 archive captures Space headers and ordered Project assignments on
+  the Project-membership schema. Use a fresh filename for `save`. The command creates a
+  private file and refuses to overwrite an existing path. Remove checks the complete
+  current header and assignment set again, including changes made after the archive.
+  A Space with Step bindings, person or team engagements, Space settings or calendar
+  markers requires a verified full SQLite snapshot. Current catalogue save and removal
+  show the count and first 200 protected Step pairs if detaching the Projects would
+  strand them. Restore refuses unknown owners or authors, conflicting names or
+  memberships, and dangling state that the archive cannot attribute. The guarded
+  Project-membership migration reversal still requires its verified window snapshot.
+
 - **Project rank.** Dropping `project_rank` would lose every organization's project order. Restore
   refuses, naming the project, when a saved project is no longer owned by its organization or an
   author is no longer a user.

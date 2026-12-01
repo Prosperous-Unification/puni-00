@@ -3329,3 +3329,48 @@ gate was outside these checks.
 The existing browser confirmation and operator historical recovery are outside
 this slice. Task 1.6 remains open for the remaining SC17 paths and complete
 fact-family coverage.
+
+## Operator Space rollback
+
+The file-backed `space-rollback-cli.ts` retains version-2 Space headers and exact
+ordered Project assignments. The real pre-catalogue CLI round trip and current
+SQLite metadata round trip retain the original audit rows and migration ledger.
+A save reads one SQLite snapshot and checks the selected rows against the v2
+decoder. The CLI requires an existing database and creates a private archive
+at a fresh path.
+
+Save and removal refuse unsupported Space configuration. The actual current
+owner compares all addressed member packages and locally incident endpoints.
+The protected estimate fixture authored after the archive still matches its
+saved headers and placements, and removal reports the original blocking pair.
+The cross-organization control reports 201 total and the exact first 200,
+including native ordering of supplementary and high-BMP package IDs. Exact
+pre-retirement catalogue profiles 117 and 118 refuse bindings and direct the
+operator to the verified whole SQLite snapshot. Missing expected catalogue
+or retirement tables fail their recorded profile checks. The historical
+Project-membership down migration still requires its verified window snapshot.
+
+Restore rejects duplicate identities, existing unarchived Space configuration
+and dangling Projects that the saved headers would otherwise acquire.
+Remove and restore check each native write receipt and roll back earlier work
+after a late suppressed statement. Neither operation rewrites Project audit
+or revisions.
+
+| Injected fault                                                                                                            | Observed failure                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Skip protected applicability, the unused binding refusal, the restore binding preflight or the dangling Project preflight | A genuine estimate lost its precise refusal, an unused binding was accepted, or restore adopted unarchived ownership.       |
+| Use only physical catalogue or retirement evidence                                                                        | A claimed missing table was treated as absence or as an earlier profile.                                                    |
+| Drop either archive uniqueness guard, allow a foreign Project, or use positional UTF-16 comparison                        | Valid non-BMP archive IDs failed, or invalid owner or duplicate archive validation was bypassed.                            |
+| Sort combined protected pairs in UTF-16                                                                                   | The exact earliest package dropped out of the 200-pair response.                                                            |
+| Omit any engagement, setting or calendar marker census branch                                                             | The named late Space configuration survived preflight without a v2 representation.                                          |
+| Ignore any of the four native row receipts                                                                                | One suppressed write was hidden or reported by a later dependent statement.                                                 |
+| Remove the save transaction or skip the shared v2 parser                                                                  | The archive combined two epochs or reached the file writer with a fractional stored revision.                               |
+| Create a missing SQLite path, overwrite existing output, or expose archive permissions                                    | The real CLI left a database artifact, accepted overwrites of both the archive and database, or granted group/other access. |
+
+All 24 independent faults failed their named checks, followed by restoration.
+The selected file-backed `space-rollback.db.test.ts` and Space portions of
+`migration-cli.db.test.ts` passed 34 tests with 595 assertions under Bun. The
+SQLite audit suite passed six tests. Nx typecheck passed for
+`wbs-store-sqlite`, `wbs-be-01` and the backend module dependency. The full
+monorepo gate was outside this slice. Other SC17 transitions and comprehensive
+fact-family coverage remain open under task 1.6.
