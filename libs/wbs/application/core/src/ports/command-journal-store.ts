@@ -1,3 +1,5 @@
+import type { StepIdentityAlias } from '@wbs/domain';
+
 import type { UndoStack, UndoState } from './command-journal-values';
 import type { PlanEvent } from './plan-event-store';
 export type { UndoStack, UndoState } from './command-journal-values';
@@ -94,6 +96,8 @@ export interface CommandJournalStore {
    * bounded by {@link JOURNAL_DEPTH}, so this is fifty rows at worst.
    */
   entriesFor(stack: UndoStack): Promise<JournalEntry[]>;
+  /** Organization-local migration evidence, read inside the admitted replay transaction. */
+  readReplayStepAliases(workPackageId: string): Promise<readonly StepIdentityAlias[]>;
   /**
    * Moves one entry between the two halves of the stack, and records the
    * revisions the direction just applied left behind.

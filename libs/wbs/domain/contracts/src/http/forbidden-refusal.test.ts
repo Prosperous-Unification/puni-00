@@ -150,10 +150,13 @@ describe('the shared forbidden refusal (wbs-permissions P10)', () => {
       )
         own.add(operationId);
     expect([...own].sort()).toEqual(OWN_PERMISSION_FIELD);
+    // Proof: the previous Space preview declarations added both operations to the pinned legacy exception set.
     for (const operationId of [
       'getApiOrganizationGrants',
       'postApiOrganizationGrants',
       'deleteApiOrganizationGrantsById',
+      'previewSpaceDeletion',
+      'previewSpaceProjectRemoval',
     ])
       expect(
         forbiddenDeclarations.some(

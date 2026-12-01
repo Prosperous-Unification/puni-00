@@ -998,6 +998,8 @@ function transactionalJournal(source: MemorySource): CommandJournalStore {
     append: (entry, event) => commit((journal) => journal.append(entry, event)),
     appendEvent: (event) => commit((journal) => journal.appendEvent(event)),
     entriesFor: (stack) => source.stores.journal.entriesFor(stack),
+    readReplayStepAliases: (workPackageId) =>
+      source.stores.journal.readReplayStepAliases(workPackageId),
     flip: (stack, id, undone, preconditions) =>
       commit((journal) => journal.flip(stack, id, undone, preconditions)),
     restamp: (id, preconditions) => commit((journal) => journal.restamp(id, preconditions)),

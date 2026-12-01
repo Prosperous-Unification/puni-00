@@ -58,7 +58,35 @@
       },
       "destinationStatement": "Replay says done again at its own current stamp; the old recipe intentionally carries no statedAt.",
       "qualification": "Original immutable old SQLite Source writes and copied old replay control; no raw fact or journal recipe was authored for this package."
+    },
+    "adjacent-progress": {
+      "database": {
+        "file": "legacy-adjacent-progress.sqlite.gz",
+        "sha256": "62d3411c8f3424a81d34ae64292788e24f406c322b052b051b96765030de6cc7",
+        "gzipSha256": "c24e21c5767bb61c6a88e06122777cc603eef8fda3f8edbfcf411fcb6129ee39"
+      },
+      "producer": {
+        "file": "legacy-adjacent-progress.producer.json.gz",
+        "sha256": "f4606ce142adbe09c36e8c63439f82cd4e077ad0fdaf57f5ef54cce9202dc72f",
+        "gzipSha256": "40875ebb044a501c6e733790592dec609d7c68833fb6df8049b1d3c7d400f832"
+      },
+      "control": {
+        "file": "legacy-adjacent-progress.control.json.gz",
+        "sha256": "864d55cfe55e94cd6e39a227cef2400475808cae8d945d43e1fdfadab628dd27",
+        "gzipSha256": "9cbdeed899dc21bb04f3a29dd7adcf1c8f2f75f4eeb72192a73138a3af8f7f00"
+      },
+      "hasBlockage": false,
+      "movingProgress": {
+        "state": "in_progress",
+        "statedAt": 11
+      },
+      "destinationStatement": "The previous progress redo restamps its undone move neighbor from legacy-dev done at 102 to legacy-dev done at 104.",
+      "qualification": "Actual old SQLite progress and move commands, undone onto one redo stack and independently replayed on a byte-for-byte checkpoint copy."
     }
   },
-  "qualification": "These two genuine standalone old move variants preserve the original recipe strings. Current admission must use ordinary110→116, real report/backup/private117 apply and ordinary118/119, with complete original journal/history equality. Other original13 scenarios and requested review remain separate."
+  "qualification": "These two genuine standalone old move variants preserve the original recipe strings. Current admission must use ordinary110→116, real report/backup/private117 apply and ordinary118/119, with complete original journal/history equality. Other original13 scenarios and requested review remain separate.",
+  "adjacentProducer": {
+    "file": "legacy-adjacent-progress.producer.ts.txt",
+    "sha256": "2e227fe15d9ceca69bdcc1a6bf26b052b857936e64418d4c878600de8a5fd8ce"
+  }
 }

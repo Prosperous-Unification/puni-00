@@ -107,6 +107,7 @@ import {
   type SolverObjectiveName,
   type Span,
   spanOfAttempts,
+  type StepIdentityAlias,
   type StepNodeCycle,
   type StepNodeRef,
   type StepState,
@@ -286,6 +287,7 @@ import {
   type ReplayAuthorization,
   type ReplayPermission,
 } from '../../service/replay-authorization';
+import { projectReplayStepIdentity } from '../../service/replay-step-identity';
 import { prepareCapturedScheduleParts, prepareScheduleParts } from '../../service/schedule-parts';
 import { workItemStatusesOf } from '../../service/work-item-statuses';
 import type { FirstChildWrite } from '../../step-catalogue/first-child';
@@ -1607,6 +1609,7 @@ interface BatchCollector {
 interface ReplayNeighbor {
   entry: JournalEntry;
   preconditions: Preconditions;
+  encodePreconditions: (checks: Preconditions) => Preconditions;
   progress: { owner: string; expected: StoredProgress[]; before: StoredProgress[] }[];
 }
 
@@ -9123,9 +9126,15 @@ export class WorkItemService {
             if (!authority.ok) return { ...authority, detail: null };
           }
         }
-        const command = direction === 'undo' ? readCommand(entry.inverse) : payload.forward;
-        const preconditions = readPreconditions(entry.preconditions);
-        const bothDirections = [payload.forward, readCommand(entry.inverse)];
+        const aliases = await this.opts.journal.readReplayStepAliases(workPackageId);
+        const { forward, inverse, preconditions, encodePreconditions } = projectReplayStepIdentity(
+          payload.forward,
+          readCommand(entry.inverse),
+          readPreconditions(entry.preconditions),
+          aliases,
+        );
+        const command = direction === 'undo' ? inverse : forward;
+        const bothDirections = [forward, inverse];
         const external = requireExternalRevisions(preconditions, workPackageId, bothDirections);
         const endpointKeys = new Set<string>();
         // Proof: scanning both directions changed the SQLite other-direction
@@ -9200,13 +9209,10 @@ export class WorkItemService {
             };
           }
         }
-        const bindings = boundEstimateUnits(preconditions, [
-          payload.forward,
-          readCommand(entry.inverse),
-        ]);
+        const bindings = boundEstimateUnits(preconditions, bothDirections);
 
         // Proof: removing required metadata validation accepted a deletion whose progress snapshot was removed (200 vs 500); watched 2026-10-14.
-        for (const owner of deletionParentsOf([payload.forward, readCommand(entry.inverse)])) {
+        for (const owner of deletionParentsOf(bothDirections)) {
           if (
             preconditions.moveProgress === undefined ||
             !Object.hasOwn(preconditions.moveProgress, owner)
@@ -9291,6 +9297,7 @@ export class WorkItemService {
           entry,
           direction,
           workPackageId,
+          aliases,
         );
         // Proof: broadening these pairs to all owner facts accepted stale mounted/memory replay; watched 2026-10-14.
         const written = new Set(
@@ -9351,8 +9358,8 @@ export class WorkItemService {
           ...Object.keys(preconditions.expected),
           ...touchedBy(command),
           // Proof: omitting both direction owners let the second undo ignore a changed parent revision; watched 2026-10-14.
-          ...expectedProgressOwnersOf(payload.forward),
-          ...expectedProgressOwnersOf(readCommand(entry.inverse)),
+          ...expectedProgressOwnersOf(forward),
+          ...expectedProgressOwnersOf(inverse),
         ]);
         let externalNow: readonly ScopedRevision[] = [];
         if (external !== null) {
@@ -9361,25 +9368,30 @@ export class WorkItemService {
           externalNow = current.revisions;
         }
         dependencyContext.assertUsable(workPackageId, actorId);
-        await this.opts.journal.flip(stack, entry.id, direction === 'undo', {
-          ...(external === null
-            ? {}
-            : { externalRevisions: { expected: externalNow, from: external.expected } }),
-          expected: now,
-          from: preconditions.expected,
-          // Proof: dropping flip snapshots made changed known-step redo succeed; watched 2026-10-14.
-          ...(preconditions.moveProgress === undefined
-            ? {}
-            : {
-                moveProgress: await this.captureMoveProgress(
-                  workPackageId,
-                  Object.keys(preconditions.moveProgress),
-                ),
-              }),
-          // Proof: dropping this binding made chained minute redo refuse 409 instead of 200 (mounted unit replay, 2026-10-12).
-          // Proof: omitting repair retention broke chained current minute replay (409 versus200, 2026-11-20).
-          estimateUnits: bindings,
-        });
+        await this.opts.journal.flip(
+          stack,
+          entry.id,
+          direction === 'undo',
+          encodePreconditions({
+            ...(external === null
+              ? {}
+              : { externalRevisions: { expected: externalNow, from: external.expected } }),
+            expected: now,
+            from: preconditions.expected,
+            // Proof: dropping flip snapshots made changed known-step redo succeed; watched 2026-10-14.
+            ...(preconditions.moveProgress === undefined
+              ? {}
+              : {
+                  moveProgress: await this.captureMoveProgress(
+                    workPackageId,
+                    Object.keys(preconditions.moveProgress),
+                  ),
+                }),
+            // Proof: dropping this binding made chained minute redo refuse 409 instead of 200 (mounted unit replay, 2026-10-12).
+            // Proof: omitting repair retention broke chained current minute replay (409 versus200, 2026-11-20).
+            estimateUnits: bindings,
+          }),
+        );
         await this.rebase(
           neighbors,
           entry,
@@ -9401,20 +9413,25 @@ export class WorkItemService {
     selected: JournalEntry,
     direction: 'undo' | 'redo',
     workPackageId: string,
+    aliases: readonly StepIdentityAlias[],
   ): Promise<ReplayNeighbor[]> {
     const neighbors: ReplayNeighbor[] = [];
     for (const entry of stack) {
       if (entry.id === selected.id) continue;
       const ahead = direction === 'undo' ? entry.seq < selected.seq : entry.seq > selected.seq;
       if (!ahead) continue;
-      const preconditions = readPreconditions(entry.preconditions);
-      requireExternalRevisions(preconditions, workPackageId, [
+      // Proof: comparing the captured neighbor with live Step IDs kept its old progress time (102) instead of restamping to 1000.
+      const { forward, inverse, preconditions, encodePreconditions } = projectReplayStepIdentity(
         readPayload(entry.payload).forward,
         readCommand(entry.inverse),
-      ]);
+        readPreconditions(entry.preconditions),
+        aliases,
+      );
+      requireExternalRevisions(preconditions, workPackageId, [forward, inverse]);
       neighbors.push({
         entry,
         preconditions,
+        encodePreconditions,
         progress: await Promise.all(
           Object.entries(preconditions.moveProgress ?? {}).map(async ([owner, expected]) => ({
             owner,
@@ -9462,7 +9479,7 @@ export class WorkItemService {
     externalNow: readonly ScopedRevision[],
   ): Promise<void> {
     for (const neighbor of neighbors) {
-      const { entry: other, preconditions: their } = neighbor;
+      const { entry: other, preconditions: their, encodePreconditions } = neighbor;
       let changed = false;
       const expected: Revisions = { ...their.expected };
       const moveProgress = their.moveProgress === undefined ? undefined : { ...their.moveProgress };
@@ -9518,13 +9535,17 @@ export class WorkItemService {
         });
         externalRevisions = { ...externalRevisions, expected: revised };
       }
+      // Proof: omitting the neighbor encoder wrote a-legacy-dev in both genuine adjacency cases.
       if (changed)
-        await this.opts.journal.restamp(other.id, {
-          ...their,
-          ...(externalRevisions === undefined ? {} : { externalRevisions }),
-          expected,
-          ...(moveProgress === undefined ? {} : { moveProgress }),
-        });
+        await this.opts.journal.restamp(
+          other.id,
+          encodePreconditions({
+            ...their,
+            ...(externalRevisions === undefined ? {} : { externalRevisions }),
+            expected,
+            ...(moveProgress === undefined ? {} : { moveProgress }),
+          }),
+        );
     }
   }
 

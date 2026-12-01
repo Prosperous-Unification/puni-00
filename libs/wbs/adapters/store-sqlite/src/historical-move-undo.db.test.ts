@@ -16,7 +16,11 @@ import { sql } from 'drizzle-orm';
 import type { Drizzle } from './db';
 import { openSqliteSource } from './source';
 import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
-import { type LegacyMoveCase, prepareLegacyMoveDatabase } from './testing/legacy-move-database';
+import {
+  type LegacyMoveCase,
+  MERGED_LEGACY_MOVE_STEP,
+  prepareLegacyMoveDatabase,
+} from './testing/legacy-move-database';
 
 const packageId = 'legacy-package',
   author = 'legacy-author';
@@ -34,12 +38,12 @@ function readState(db: Drizzle) {
   };
 }
 
-async function openFixture(kind: LegacyMoveCase) {
+async function openFixture(kind: LegacyMoveCase, stepIdentity: 'original' | 'merged' = 'original') {
   const directory = mkdtempSync(join(tmpdir(), 'puni-historical-move-')),
     custody = { hasUnknownOwner: false };
   let source: ReturnType<typeof openSqliteSource> | undefined;
   try {
-    const archived = prepareLegacyMoveDatabase(directory, kind, custody),
+    const archived = prepareLegacyMoveDatabase(directory, kind, custody, stepIdentity),
       queries: string[] = [];
     let observeQuery: ((query: string) => void) | undefined;
     try {
@@ -79,25 +83,60 @@ async function openFixture(kind: LegacyMoveCase) {
       publicServices: compose(opened.stores),
       batchServices: (scope, announcements) => compose(scope.stores, announcements),
     });
-    expect(archived.producer).toMatchObject({
-      schema: 'puni-genuine-history-producer-v1',
-      scenario: kind,
-      sourceCommit: 'c8018843e6ff6827f7d97b67ff986cc717656578',
-      expected: true,
-      replay: 'undo',
-      setupRefusal: null,
-    });
-    expect(archived.control).toMatchObject({
-      scenario: kind,
-      replay: 'undo',
-      expected: true,
-      outcome: { ok: true },
-      before: {
-        progress: [
-          { work_item_id: 'moving', step_id: 'legacy-dev', state: 'in_progress', stated_at: 11 },
-        ],
-      },
-    });
+    if (kind === 'adjacent-progress') {
+      expect(archived.producer).toMatchObject({
+        schema: 'puni-genuine-adjacent-progress-v1',
+        scenario: kind,
+        sourceCommit: 'c8018843e6ff6827f7d97b67ff986cc717656578',
+        before: {
+          progress: [
+            {
+              work_item_id: 'destination',
+              step_id: 'legacy-dev',
+              state: 'in_progress',
+              stated_at: 103,
+            },
+            { work_item_id: 'moving', step_id: 'legacy-dev', state: 'in_progress', stated_at: 11 },
+          ],
+        },
+      });
+      expect(archived.control).toMatchObject({
+        scenario: kind,
+        progress: { ok: true },
+        move: { ok: true },
+        afterProgress: {
+          progress: [
+            { work_item_id: 'destination', step_id: 'legacy-dev', state: 'done', stated_at: 104 },
+            { work_item_id: 'moving', step_id: 'legacy-dev', state: 'in_progress', stated_at: 11 },
+          ],
+        },
+        afterMove: {
+          progress: [
+            { work_item_id: 'moving', step_id: 'legacy-dev', state: 'in_progress', stated_at: 11 },
+          ],
+        },
+      });
+    } else {
+      expect(archived.producer).toMatchObject({
+        schema: 'puni-genuine-history-producer-v1',
+        scenario: kind,
+        sourceCommit: 'c8018843e6ff6827f7d97b67ff986cc717656578',
+        expected: true,
+        replay: 'undo',
+        setupRefusal: null,
+      });
+      expect(archived.control).toMatchObject({
+        scenario: kind,
+        replay: 'undo',
+        expected: true,
+        outcome: { ok: true },
+        before: {
+          progress: [
+            { work_item_id: 'moving', step_id: 'legacy-dev', state: 'in_progress', stated_at: 11 },
+          ],
+        },
+      });
+    }
     return {
       source: opened,
       runner,
@@ -356,3 +395,264 @@ for (const [statement, diagnostic, trigger] of [
         await fixture.close();
       }
     }, 60000);
+
+for (const kind of cases)
+  for (const boundary of ['runner', 'borrowed'] as const)
+    test(`genuine archived ${kind} resolves a merged Step with unchanged journal recipes through ${boundary}`, async () => {
+      const fixture = await openFixture(kind, 'merged');
+      try {
+        const { source } = fixture;
+        const progress = () =>
+          source.db.all(
+            'SELECT work_item_id,step_id,state,stated_at FROM step_progress ORDER BY work_item_id,step_id',
+          );
+        const blockages = () =>
+          source.db.all(
+            'SELECT work_item_id,step_id,blocked_at FROM step_blockage ORDER BY work_item_id,step_id',
+          );
+        const journal = () =>
+          source.db.all<{
+            id: string;
+            payload: string;
+            inverse: string;
+            preconditions: string;
+            undone: number;
+          }>('SELECT id,payload,inverse,preconditions,undone FROM command_journal ORDER BY seq');
+        const original = journal().at(0);
+        if (original === undefined) throw new Error('archived move journal entry is absent');
+        const events = source.db.all('SELECT * FROM plan_event ORDER BY rowid');
+        expect(original.payload).toContain('"stepId":"legacy-dev"');
+        expect(original.inverse).toContain('"stepId":"legacy-dev"');
+        expect(original.undone).toBe(0);
+        expect(
+          source.db.all("SELECT id FROM step_definition WHERE id IN ('legacy-dev','a-legacy-dev')"),
+        ).toEqual([{ id: MERGED_LEGACY_MOVE_STEP }]);
+        const before = readState(source.db);
+        expect(
+          await source.stores.progress.set(
+            { workItemId: 'moving', stepId: 'legacy-dev', state: 'done', statedAt: 444 },
+            { by: author, at: 444 },
+          ),
+        ).toBe('unknown_step');
+        expect(readState(source.db)).toEqual(before);
+        const replay = (direction: 'undo' | 'redo') =>
+          boundary === 'runner'
+            ? fixture.runner[direction](packageId, author)
+            : source.uow.run(async ({ stores }) => {
+                const outcome = await fixture
+                  .compose(stores)
+                  .workItems[direction](packageId, author);
+                return { commit: outcome.ok, value: outcome };
+              });
+        const preservedRecipe = {
+          id: original.id,
+          payload: original.payload,
+          inverse: original.inverse,
+        };
+        const moving = {
+          work_item_id: 'moving',
+          step_id: MERGED_LEGACY_MOVE_STEP,
+          state: 'in_progress',
+          stated_at: 11,
+        };
+        for (const [direction, at] of [
+          ['undo', 1000],
+          ['redo', 1001],
+          ['undo', 1002],
+        ] as const) {
+          fixture.setTime(at);
+          expect(await replay(direction)).toMatchObject({ ok: true });
+          expect(await source.stores.workItems.findById('moving')).toMatchObject({
+            parentId: direction === 'undo' ? null : 'destination',
+          });
+          expect(progress()).toEqual(
+            direction === 'undo'
+              ? [
+                  {
+                    work_item_id: 'destination',
+                    step_id: MERGED_LEGACY_MOVE_STEP,
+                    state: 'done',
+                    stated_at: at,
+                  },
+                  moving,
+                ]
+              : [moving],
+          );
+          expect(blockages()).toEqual(
+            kind === 'restore-progress-blockage'
+              ? [
+                  ...(direction === 'undo'
+                    ? [
+                        {
+                          work_item_id: 'destination',
+                          step_id: MERGED_LEGACY_MOVE_STEP,
+                          blocked_at: -20,
+                        },
+                      ]
+                    : []),
+                  { work_item_id: 'moving', step_id: MERGED_LEGACY_MOVE_STEP, blocked_at: -10 },
+                ]
+              : [],
+          );
+          const entries = journal();
+          expect(entries).toHaveLength(1);
+          expect(entries.at(0)).toMatchObject({
+            ...preservedRecipe,
+            undone: direction === 'undo' ? 1 : 0,
+          });
+          const rawProgress = source.db.get<{ stepId: string | null }>(
+            "SELECT json_extract(preconditions, '$.moveProgress.destination[0].stepId') AS stepId FROM command_journal",
+          );
+          expect(rawProgress).toEqual({ stepId: direction === 'undo' ? 'legacy-dev' : null });
+          expect(source.db.all('SELECT * FROM plan_event ORDER BY rowid')).toEqual(events);
+        }
+      } finally {
+        await fixture.close();
+      }
+    }, 60000);
+
+for (const [fault, diagnostic, inject] of [
+  [
+    'colliding progress facts',
+    'journal progress repeats a resolved Step',
+    (db: Drizzle) =>
+      db.run(`UPDATE command_journal SET preconditions=json_set(preconditions, '$.moveProgress.destination', json_array(
+        json_object('workItemId','destination','stepId','legacy-dev','state','done','statedAt',10),
+        json_object('workItemId','destination','stepId','a-legacy-dev','state','done','statedAt',10)
+      ))`),
+  ],
+  [
+    'colliding revision keys',
+    'journal metadata repeats a resolved Step key',
+    (db: Drizzle) =>
+      db.run(`UPDATE command_journal SET preconditions=json_set(preconditions,
+        '$.expected."step:legacy-dev"',1,'$.expected."step:a-legacy-dev"',2
+      )`),
+  ],
+  [
+    'ambiguous original spellings',
+    'journal entry has ambiguous historical Step identities',
+    (db: Drizzle) => {
+      db.run(
+        "INSERT INTO step_identity_history(old_step_id,step_id,merged_at) VALUES('other-old-dev','a-legacy-dev',7)",
+      );
+      db.run(`UPDATE command_journal SET preconditions=json_set(preconditions, '$.moveProgress.destination', json_array(
+        json_object('workItemId','destination','stepId','other-old-dev','state','done','statedAt',10)
+      ))`);
+    },
+  ],
+  [
+    'missing identity history',
+    'missing step_identity_history',
+    (db: Drizzle) => db.run('DROP TABLE step_identity_history'),
+  ],
+] as const)
+  test(`genuine merged move history refuses ${fault} before mutation`, async () => {
+    const fixture = await openFixture('restore-progress', 'merged');
+    try {
+      inject(fixture.source.db);
+      const before = readState(fixture.source.db);
+      fixture.queries.length = 0;
+      const refusal = await fixture.runner.undo(packageId, author).then(
+        () => null,
+        (cause: unknown) => cause,
+      );
+      expect(refusal).toHaveProperty('message', expect.stringContaining(diagnostic));
+      expect(
+        fixture.queries.filter((query) => /^(insert into|update|delete from) "/i.test(query)),
+      ).toEqual([]);
+      expect(readState(fixture.source.db)).toEqual(before);
+      expect(fixture.broadcast.published).toEqual([]);
+    } finally {
+      await fixture.close();
+    }
+  }, 60000);
+
+for (const boundary of ['runner', 'borrowed'] as const)
+  test(`genuine older redo restamps its adjacent merged-Step move in the recorded spelling through ${boundary}`, async () => {
+    const fixture = await openFixture('adjacent-progress', 'merged');
+    try {
+      const { source } = fixture;
+      const recipes = () =>
+        source.db.all('SELECT id,kind,payload,inverse FROM command_journal ORDER BY seq');
+      const cursors = () => source.db.all('SELECT kind,undone FROM command_journal ORDER BY seq');
+      const moveGuard = () =>
+        source.db.all<{ stepId: string; state: string; statedAt: number; revision: number }>(
+          `SELECT json_extract(preconditions, '$.moveProgress.destination[0].stepId') AS stepId,
+          json_extract(preconditions, '$.moveProgress.destination[0].state') AS state,
+          json_extract(preconditions, '$.moveProgress.destination[0].statedAt') AS statedAt,
+          json_extract(preconditions, '$.expected.destination') AS revision
+          FROM command_journal WHERE kind='move'`,
+        );
+      const statement = () =>
+        source.db.all(
+          "SELECT work_item_id,step_id,state,stated_at FROM step_progress WHERE work_item_id='destination'",
+        );
+      const originalRecipes = recipes();
+      const originalEvents = source.db.all('SELECT * FROM plan_event ORDER BY rowid');
+      const originalMoveGuard = moveGuard().at(0);
+      if (originalMoveGuard === undefined)
+        throw new Error('adjacent predecessor move guard is absent');
+      expect(originalMoveGuard).toMatchObject({
+        stepId: 'legacy-dev',
+        state: 'done',
+        statedAt: 102,
+      });
+      expect(cursors()).toEqual([
+        { kind: 'progress', undone: 1 },
+        { kind: 'move', undone: 1 },
+      ]);
+      expect(statement()).toEqual([
+        {
+          work_item_id: 'destination',
+          step_id: MERGED_LEGACY_MOVE_STEP,
+          state: 'in_progress',
+          stated_at: 103,
+        },
+      ]);
+      const redo = () =>
+        boundary === 'runner'
+          ? fixture.runner.redo(packageId, author)
+          : source.uow.run(async ({ stores }) => {
+              const outcome = await fixture.compose(stores).workItems.redo(packageId, author);
+              return { commit: outcome.ok, value: outcome };
+            });
+
+      fixture.setTime(1000);
+      expect(await redo()).toMatchObject({ ok: true });
+      expect(cursors()).toEqual([
+        { kind: 'progress', undone: 0 },
+        { kind: 'move', undone: 1 },
+      ]);
+      expect(statement()).toEqual([
+        {
+          work_item_id: 'destination',
+          step_id: MERGED_LEGACY_MOVE_STEP,
+          state: 'done',
+          stated_at: 1000,
+        },
+      ]);
+      const destination = await source.stores.workItems.findById('destination');
+      if (destination === null) throw new Error('historical destination is absent');
+      expect(destination.revision).toBeGreaterThan(originalMoveGuard.revision);
+      expect(moveGuard()).toEqual([
+        { stepId: 'legacy-dev', state: 'done', statedAt: 1000, revision: destination.revision },
+      ]);
+      expect(recipes()).toEqual(originalRecipes);
+
+      fixture.setTime(1001);
+      expect(await redo()).toMatchObject({ ok: true });
+      expect(cursors()).toEqual([
+        { kind: 'progress', undone: 0 },
+        { kind: 'move', undone: 0 },
+      ]);
+      expect(await source.stores.workItems.findById('moving')).toMatchObject({
+        parentId: 'destination',
+      });
+      expect(statement()).toEqual([]);
+      expect(recipes()).toEqual(originalRecipes);
+      expect(source.db.all('SELECT * FROM plan_event ORDER BY rowid')).toEqual(originalEvents);
+    } finally {
+      await fixture.close();
+    }
+  }, 60000);

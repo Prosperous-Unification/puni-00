@@ -39,6 +39,9 @@ remain concrete operator inputs, never inferred from implementation authorizatio
       fixture, plus a tampered body that still fails its hash; negatives: drop translation
       and the saved plan read throws naming the loser; write translated bytes back and the
       byte-identity assertion fails; a live write naming the loser is `404`; watched.
+      [Historical move and progress replay](verify.md#historical-move-step-identities) resolves genuine
+      local recipes and keeps the captured identity through flip and neighbor restamp.
+      Other command families, Plan Event, cache and reconnect projections remain open.
 - [x] 1.4 `@wbs/domain` `resolveSteps(chain, typeState, bindings)` (SC2, SC3, SC18, SC19)
       — test: property over random chains and bindings (union, dedupe, every-type reaches
       every type, typed only its type, conflict resolves nothing, order total and stable
