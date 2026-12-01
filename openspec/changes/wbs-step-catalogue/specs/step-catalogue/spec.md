@@ -297,6 +297,13 @@ An issued-attempt counter retained on a parent is an allocator reservation, not 
 - **AND** a predecessor deletion carrying only lawful leaf progress still supports undo, redo and another undo with its recorded progress timestamp intact
 - **AND** unreadable required current state still throws and preserves the undo entry rather than being converted to a stale refusal
 
+#### Scenario: A failed recorded progress restoration rolls back an earlier undo placement
+
+- **GIVEN** an admitted predecessor move inverse returns a work item and states progress on the resulting leaf
+- **WHEN** the admitted statement or its owner revision fails to write during that undo
+- **THEN** the writer reports an unexpected storage failure and rolls back the earlier placement and any provisional progress
+- **AND** the journal cursor, raw history and publication stay unchanged so the same undo can succeed when storage recovers
+
 #### Scenario: First-child transfer is one applicability-checked write
 
 - **GIVEN** a leaf has protected facts and an explicitly untyped first child is proposed

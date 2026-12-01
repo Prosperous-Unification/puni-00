@@ -58,9 +58,9 @@ export function bumpedWorkItemOnReparent(parentId: string | null): SQL {
  * For the satellite writes — estimates, assignments, dependencies — where the
  * row being written lives in another table and the entity whose meaning changed
  * is the work item it hangs off. Duplicates are collapsed so a caller naming an
- * item twice moves it once.
+ * item twice moves it once. Returns the native count of changed rows.
  *
- * An empty list is a no-op rather than an error: `removeAllFor` on a work item
+ * An empty list returns zero: `removeAllFor` on a work item
  * nothing depends on genuinely has nothing to bump, and drizzle would otherwise
  * emit `IN ()`, which SQLite refuses.
  *
@@ -76,14 +76,14 @@ export function bumpWorkItems(
   writer: RevisionWriter,
   ids: readonly string[],
   stamp: WriteStamp,
-): void {
+): number {
   const distinct = [...new Set(ids)];
-  if (distinct.length === 0) return;
-  writer
+  if (distinct.length === 0) return 0;
+  return writer
     .update(workItem)
     .set({ revision: bumpedWorkItem, ...auditOnUpdate(stamp) })
     .where(inArray(workItem.id, distinct))
-    .run();
+    .run().changes;
 }
 
 /**
