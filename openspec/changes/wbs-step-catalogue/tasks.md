@@ -42,8 +42,8 @@ remain concrete operator inputs, never inferred from implementation authorizatio
       [Historical move and progress replay](verify.md#historical-move-step-identities) resolves genuine
       local recipes and keeps the captured identity through flip and neighbor restamp.
       [Plan Event Step read projection](verify.md#plan-event-step-identities) covers the
-      current history and claim-history owners. Other journal command families, cache
-      and reconnect projections remain open.
+      current history and claim-history owners.
+- [x] 1.3.1 [Replay genuine historical time estimates](verify.md#historical-estimate-batch-replay), actual time and measure estimates mixed with a budget after a real Step merge. Exercise current scoped undo and redo and protect immutable recipes and captured unit spelling. Prove budget authorization precedes historical identity inspection, unit mismatch refuses atomically, and live writes still reject the losing Step. Other journal families, cache and reconnect projections remain in 1.3.
 - [x] 1.4 `@wbs/domain` `resolveSteps(chain, typeState, bindings)` (SC2, SC3, SC18, SC19)
       — test: property over random chains and bindings (union, dedupe, every-type reaches
       every type, typed only its type, conflict resolves nothing, order total and stable

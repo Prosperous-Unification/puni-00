@@ -3548,3 +3548,51 @@ tests. The standard OpenSpec validation command
 `bun node_modules/@fission-ai/openspec/bin/openspec.js validate --all --json`
 accepted all 364 entries. Astra reviewed the production and historical-read
 boundaries.
+
+## Historical estimate-batch replay
+
+The pre-catalogue SQLite Source at `c8018843e6ff6827f7d97b67ff986cc717656578`
+recorded a single batch containing a time estimate, actual time, a measure
+estimate, and a work item budget. Its copy could undo all four changes and redo
+them. The current test applied the real rename and catalogue migrations from
+ledger 110 through 119 to two copies. The unmerged control could undo the batch.
+Before the fix, the merged copy kept all four facts and refused the original
+Step as stale through the legacy runner. The mounted scoped route returned
+404 after granting access to the budget owner.
+
+The projection gives both command directions and the estimate unit check the
+surviving Step ID. A budget has no Step address. Its admission, key and values
+still use the recorded recipe. The current runner can undo and redo the batch
+in both SQLite copies. The redo installs the three Step facts under the
+survivor and the original budget, preserves the original payload, inverse and
+Plan Events, and stores the recorded unit spelling in restamped preconditions.
+
+| Injected omission                                              | Observed production-path failure                                                                                  |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Either eligible budget direction                               | Native merged undo answered stale against the original unit key                                                   |
+| Either projected time-estimate direction                       | Native merged replay refused incomplete captured unit coverage                                                    |
+| Projected set of actual time or measure estimate, separately   | Native merged redo answered stale because its Step was absent                                                     |
+| Projected clear of actual time or measure estimate, separately | Native merged undo left a row in the corresponding table                                                          |
+| Whole-recipe eligibility for unsupported commands              | A mixed progress and actual-measure recipe was partially projected in the existing compensating reader regression |
+
+The mounted tests use a separate capture of the same predecessor recipe with current
+browser authentication and scoped authorization. Without the budget-owner grant,
+undo returns the named 403 even with malformed alias evidence. With the grant,
+the same evidence returns 500. A changed estimate unit returns stale without
+applying any part of the batch. The old live Step address returns 404. A trigger
+raises a budget constraint only after the other three writes have landed in the
+redo transaction. The response is 500, the four fact tables, cursor and events
+match their pre-redo state, and retry succeeds after dropping the trigger.
+
+The archived SQLite fixture and its producer are pinned by the fixture manifest.
+Removing the three exact binary declarations failed the three real classification
+command cases. The restored rules accepted the archive and refused its bytes at
+an unlisted sibling and ordinary text at the listed path.
+
+The compensating reader and historical move cohorts passed 76 tests and 1,111
+assertions. The mounted estimate replay suite passed five tests and 71 assertions.
+The archive classification selection passed nine tests and 75 assertions. Nx
+lint and typecheck passed for `wbs-core` and `wbs-be-01`; Burokrat source lint
+and typecheck passed. Step Catalogue OpenSpec validation passed. Pending SC13 work
+includes allowances, other journal families, the optimization cache and reconnect
+replay.
