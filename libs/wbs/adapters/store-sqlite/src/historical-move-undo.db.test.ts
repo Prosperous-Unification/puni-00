@@ -568,6 +568,206 @@ for (const [fault, diagnostic, inject] of [
     }
   }, 60000);
 
+test('validates recorded Plan Event Step fields and JSON before resolving aliases', async () => {
+  const fixture = await openFixture('adjacent-progress', 'merged');
+  try {
+    const { source } = fixture;
+    const original = source.db.get<{ before: string } | undefined>(
+      sql`SELECT before FROM plan_event WHERE kind = 'progress'`,
+    );
+    if (original === undefined) throw new Error('archived progress Plan Event is absent');
+    const observation = source.createWorkPackageObservation({
+      activeOrganizationOf: () => () => Promise.resolve(null),
+      now: () => 1000,
+    });
+    const read = () =>
+      observation.readHistory({ kind: 'legacy', actorId: author }, packageId, {
+        kinds: ['progress'],
+      });
+    const readFailure = () =>
+      read().then(
+        () => null,
+        (cause: unknown) => cause,
+      );
+    const beforeBody = (before: string) => {
+      source.db.run(sql`UPDATE plan_event SET before = ${before} WHERE kind = 'progress'`);
+    };
+    const corrupt = [
+      [{ do: 'set_progress', stepId: '' }, 'malformed Step identity'],
+      [{ do: 'batch', steps: 1 }, 'Step collection is malformed'],
+      [{ do: 'restore_attempt', attempt: null }, 'Step facts are malformed'],
+      [
+        {
+          do: 'transition_first_child',
+          record: { version: 3, stepIds: [] },
+          localDependencies: [],
+        },
+        'unrecognized first-child history version',
+      ],
+      [
+        {
+          do: 'add_typed_dependency',
+          dependency: { predecessor: { scope: 'other' }, successor: { scope: 'whole' } },
+        },
+        'malformed dependency endpoint',
+      ],
+      [
+        {
+          do: 'restore_subtree',
+          estimates: [],
+          actuals: [],
+          progress: [],
+          measures: [],
+          assignments: [],
+          removedEstimates: [],
+          removedActuals: [],
+          removedProgress: [],
+          removedMeasures: [],
+          stepNodeMapping: [{ from: 'broken-node', to: 'unused' }],
+        },
+        'malformed Step Node identity',
+      ],
+    ] as const;
+    for (const [command, diagnostic] of corrupt) {
+      const malformed = JSON.stringify(command);
+      beforeBody(malformed);
+      expect(await readFailure()).toHaveProperty('message', expect.stringContaining(diagnostic));
+      expect(
+        source.db.get<{ before: string }>("SELECT before FROM plan_event WHERE kind = 'progress'"),
+      ).toEqual({
+        before: malformed,
+      });
+    }
+
+    const alias = source.db.get<{ merged_at: number } | undefined>(
+      sql`SELECT merged_at FROM step_identity_history WHERE old_step_id = 'legacy-dev'`,
+    );
+    if (alias === undefined) throw new Error('archived Step alias is absent');
+    beforeBody('{');
+    source.db.run(
+      sql`UPDATE step_identity_history SET merged_at = 9007199254740992 WHERE old_step_id = 'legacy-dev'`,
+    );
+    expect(await readFailure()).toBeInstanceOf(SyntaxError);
+    beforeBody(original.before);
+    expect(await readFailure()).toHaveProperty(
+      'message',
+      expect.stringContaining('step identity history is inconsistent'),
+    );
+    source.db.run(
+      sql`UPDATE step_identity_history SET merged_at = ${alias.merged_at} WHERE old_step_id = 'legacy-dev'`,
+    );
+    expect(await read()).toMatchObject({ ok: true, value: [{ stepId: MERGED_LEGACY_MOVE_STEP }] });
+
+    // The selected archive's survivor is a non-UUID Step, which cannot be represented as a wire Step Node.
+    const uuid = '84de071d-60ad-4141-962e-b5d5f08c9529';
+    source.db.run(sql`
+      INSERT INTO step_identity_history(old_step_id, step_id, merged_at)
+      VALUES (${uuid}, ${MERGED_LEGACY_MOVE_STEP}, 1)
+    `);
+    beforeBody(
+      JSON.stringify({
+        do: 'restore_subtree',
+        estimates: [],
+        assignments: [],
+        removedEstimates: [],
+        stepNodeMapping: [
+          {
+            from: 'sn1.29d87f51-7d66-4a8c-afcc-96f86a6c1074.' + uuid,
+            to: 'sn1.29d87f51-7d66-4a8c-afcc-96f86a6c1074.' + uuid,
+          },
+        ],
+      }),
+    );
+    expect(await readFailure()).toHaveProperty(
+      'message',
+      expect.stringContaining('resolved Step Node identity cannot be represented'),
+    );
+  } finally {
+    await fixture.close();
+  }
+}, 60000);
+
+test('projects merged Steps in genuine Plan Events without changing the recorded bytes', async () => {
+  const fixture = await openFixture('adjacent-progress', 'merged');
+  try {
+    const { source } = fixture;
+    const recorded = () =>
+      source.db.all<{
+        kind: string;
+        label: string;
+        step_id: string;
+        before: string;
+        after: string;
+      }>(
+        'SELECT *, hex(before) AS before_bytes, hex(after) AS after_bytes FROM plan_event ORDER BY created_at DESC, id DESC',
+      );
+    const eventsWithStep = (stepId: string) => [
+      {
+        kind: 'move',
+        label: 'move “moving”',
+        stepId,
+        before: {
+          do: 'batch',
+          steps: [
+            { do: 'move', workItemId: 'moving', parentId: null, afterId: 'destination' },
+            { do: 'set_progress', workItemId: 'destination', stepId, state: 'done' },
+          ],
+        },
+        after: {
+          do: 'batch',
+          steps: [
+            { do: 'clear_progress', workItemId: 'destination', stepId },
+            { do: 'move', workItemId: 'moving', parentId: 'destination', afterId: null },
+          ],
+        },
+      },
+      {
+        kind: 'progress',
+        label: 'finish work on “destination”',
+        stepId,
+        before: {
+          do: 'set_progress',
+          workItemId: 'destination',
+          stepId,
+          state: 'in_progress',
+        },
+        after: {
+          do: 'set_progress',
+          workItemId: 'destination',
+          stepId,
+          state: 'done',
+        },
+      },
+    ];
+    const original = recorded();
+    expect(
+      original.map(({ kind, label, step_id, before, after }) => ({
+        kind,
+        label,
+        stepId: step_id,
+        before: JSON.parse(before) as unknown,
+        after: JSON.parse(after) as unknown,
+      })),
+    ).toEqual(eventsWithStep('legacy-dev'));
+    const observation = source.createWorkPackageObservation({
+      activeOrganizationOf: () => () => Promise.resolve(null),
+      now: () => 1000,
+    });
+    const observed = await observation.readHistory(
+      { kind: 'legacy', actorId: author },
+      packageId,
+      {},
+    );
+    expect(recorded()).toEqual(original);
+    expect(observed).toMatchObject({
+      ok: true,
+      value: eventsWithStep(MERGED_LEGACY_MOVE_STEP),
+    });
+  } finally {
+    await fixture.close();
+  }
+}, 60000);
+
 for (const boundary of ['runner', 'borrowed'] as const)
   test(`genuine older redo restamps its adjacent merged-Step move in the recorded spelling through ${boundary}`, async () => {
     const fixture = await openFixture('adjacent-progress', 'merged');

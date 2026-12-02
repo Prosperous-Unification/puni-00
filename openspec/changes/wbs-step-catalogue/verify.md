@@ -3472,3 +3472,79 @@ responses still name `organization.manage_spaces`. The two existing DELETE descr
 retain their published shapes. Omitting the permission in the mounted preview response
 made response validation return 500 for each route. The actual contract registry test,
 three mounted preview cases with 94 assertions, and the four project Nx typechecks passed.
+
+### Plan Event Step identities
+
+SQLite projects selected history rows from the same synchronous snapshot as their
+organization-local Step aliases. The production Memory Source uses its current
+captured state and retains detached returned events. History reads keep the recorded
+kind, label, field spelling, optional absence, filter, ordering and limit. The two
+command directions resolve typed Step subjects, nested facts, claim keys, relationship
+endpoints and encoded Step Node addresses. Older `roleId` commands keep their recorded
+field name. A recognized typed location that is malformed or cannot represent its
+resolved Step refuses the read with the event ID and cause.
+
+The `legacy-adjacent-progress` SQLite archive recorded by
+`c8018843e6ff6827f7d97b67ff986cc717656578` supplies the actual progress and nested move
+events. The archive is copied through the real catalogue report and migration. The
+tests read both directions and the event subject, then compare stored row fields and
+raw before and after hex. A copy of the actual epoch-116 rollback backup returns the
+captured values. A current observed read denies a local ungranted caller and a foreign
+caller before any event or alias SQL, then returns the survivor under the real local
+grant. A separate direct repository test commits a rival alias change after event
+selection and detects the new alias state only on the following read.
+
+The actual Memory predecessor records direct progress and nested move, blockage and
+clear-progress commands. The Source test uses persisted scoped admission and compares
+its raw journal checkpoint before and after projection. Opaque values are retained
+when the alias roster is empty or populated. Mutation attempts against public returns
+and returns used inside a committing borrowed loan leave the recorded event intact.
+
+The mounted claim-history fixture uses a real SQLite Step definition and alias, a
+whole-item claim and the `remove_claims` shape written by the predecessor's lease
+sweep. The viewer receives the survivor, the null whole-item Step and
+`lease_expired`. The fixture compares the stored row and both body byte strings.
+The role-era tests use the command spellings in
+`ff65d56d4:apps/be-01/src/service/compensating.ts` and
+`3e4dc276b^:apps/be-01/src/service/compensating.ts`. The
+`20260831120000_rename_role_to_step` migration renamed the subject column.
+
+| Injected fault                                                               | Observed failure                                                                                          |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Baseline SQLite and Memory readers with no projection                        | The actual archived responses retained six and ten old Step IDs                                           |
+| Open the alias query ahead of JSON decoding                                  | A corrupt alias masked a selected malformed JSON cell                                                     |
+| Query aliases outside the event selection transaction                        | The direct repository answered the rival alias state in the first read                                    |
+| Enter alias lookup for an empty selection                                    | An absent package entered attribution                                                                     |
+| Skip epoch-116 passthrough                                                   | The actual backup reader tried to read the missing alias table                                            |
+| Drop organization filtering or the existing scoped grant check               | A valid unrelated foreign alias broke the local read, or the ungranted caller received the archived event |
+| Drop the typed record, Step value, array, endpoint, or node guard separately | Each malformed native fixture lost its expected refusal                                                   |
+| Accept a projected Step Node with an unrepresentable survivor                | The recorded UUID node returned an invalid encoded ID                                                     |
+| Read an unknown first-child record version                                   | The outdated projector resolved an admitted version-3 row                                                 |
+| Visit absent optional fields                                                 | The role-era command fixture threw on a field its producer did not write                                  |
+| Omit claim-row projection                                                    | The actual viewer response retained the old Step in the lease-expiry event                                |
+
+Journal command-family expansion, optimized cache and reconnect replay remain separate
+SC13 work.
+
+Local verification used Bun 1.4.4. The focused history cohort ran 324 tests with
+4,121 assertions across 13 files.
+
+```sh
+bun test \
+  libs/wbs/application/core/src/module/plan-event/module.test.ts \
+  libs/wbs/application/core/src/module/work-item/claim-history.test.ts \
+  libs/wbs/adapters/store-memory/src/{historical-memory-replay,memory-source}.test.ts \
+  libs/wbs/adapters/store-sqlite/src/{plan-event,historical-move-undo,historical-plan-event-observation,work-package-observation}.db.test.ts \
+  apps/wbs/be-01/src/controller/history.controller.test.ts \
+  apps/wbs/be-01/src/controller/{claim-history-organization,claim-history-batch,cross-work-package-dependency-history,package-step-history}.controller.db.test.ts
+bun test libs/wbs/adapters/store-memory/src/testing/source-conformance.test.ts \
+  libs/wbs/adapters/store-sqlite/src/testing/source-conformance.db.test.ts \
+  --test-name-pattern 'runs every Task 5.1 journal case'
+```
+
+Both Source journal conformance tests passed with 112 assertions. Focused reruns
+after lint cleanup passed the three archived Memory tests and four native SQLite
+tests. The standard OpenSpec validation command
+`bun node_modules/@fission-ai/openspec/bin/openspec.js validate --all --json`
+accepted all 364 entries. Astra reviewed the production and historical-read
+boundaries.
