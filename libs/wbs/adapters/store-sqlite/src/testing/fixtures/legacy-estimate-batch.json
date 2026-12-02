@@ -1,0 +1,32 @@
+{
+  "sourceCommit": "c8018843e6ff6827f7d97b67ff986cc717656578",
+  "runtime": {
+    "version": "1.4.4",
+    "revision": "38afee6c84fcf48c0edb2466aa4b27d287a59c30"
+  },
+  "ledgerEntries": 110,
+  "database": {
+    "file": "legacy-estimate-batch.sqlite.gz",
+    "sha256": "5b9868d33db27fcab58580fea15cb2e743005866018a333fe8266c53ee890ed1",
+    "gzipSha256": "095aee4c462e4f37ebd32f81127029bb08742d6ad23cfcac52571334d758e3bd"
+  },
+  "producer": {
+    "file": "legacy-estimate-batch.producer.ts.txt",
+    "sha256": "e908972b255fb3e73e96c0c6e2a300bf04b902d58d3e109f77777d52431e99f2",
+    "commandId": "7ac63018-6e00-4b4e-881c-c5315cf21f46"
+  },
+  "control": {
+    "undo": {
+      "estimates": 0,
+      "actuals": 0,
+      "measureEstimates": 0,
+      "budgets": 0
+    },
+    "redo": {
+      "estimates": 1,
+      "actuals": 1,
+      "measureEstimates": 1,
+      "budgets": 1
+    }
+  }
+}

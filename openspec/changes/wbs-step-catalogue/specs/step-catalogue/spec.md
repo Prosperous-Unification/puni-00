@@ -633,6 +633,14 @@ mutator SHALL NOT claim a new catalogue/profile certification.
 - **AND** the original payload, inverse and plan-event bytes are unchanged, and ordinary writes using the old identity still refuse
 - **AND** inconsistent historical identity evidence fails before the command mutates placement, progress, or history
 
+#### Scenario: An archived estimate batch replays through a merged Step
+
+- **GIVEN** a historical local batch records time estimates, actual time, or measure estimates under a Step that has since merged, and may carry an accompanying work item budget
+- **WHEN** the author undoes or redoes the batch through current Work Package and budget-owner admission
+- **THEN** the replay uses the surviving Step for the bound unit, addressed facts and revision checks, applying all authorized commands atomically
+- **AND** a missing permission, changed unit or stale revision retains the corresponding current refusal and commits none of the fact changes
+- **AND** successful replay preserves the original command, inverse, historical events and recorded unit-key spelling, and ordinary writes still require the current Step ID
+
 #### Scenario: Current backend plans omit predecessor code mutation
 
 - **WHEN** a current backend replacement or first-deployment plan is generated

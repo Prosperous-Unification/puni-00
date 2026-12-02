@@ -10,7 +10,16 @@ import {
 
 /** A local sparse recipe is projected together with its metadata, or kept entirely captured. */
 function supportsProjection(command: CompensatingCommand): boolean {
+  // Proof: dropping either budget direction left the genuine merged four-command undo stale.
   switch (command.do) {
+    case 'set_estimate':
+    case 'clear_estimate':
+    case 'set_actual':
+    case 'clear_actual':
+    case 'set_measure_estimate':
+    case 'clear_measure_estimate':
+    case 'set_budget':
+    case 'clear_budget':
     case 'set_progress':
     case 'clear_progress':
     case 'replace_blockage':
@@ -27,15 +36,22 @@ function supportsProjection(command: CompensatingCommand): boolean {
   }
 }
 
-/** Projects only typed Step sites in a move's sparse point recipes. */
+/** Projects the Step addresses in admitted local recipes. */
 function projectCommand(
   command: CompensatingCommand,
   resolve: (stepId: string) => string,
 ): CompensatingCommand {
   switch (command.do) {
+    case 'set_estimate':
+    case 'clear_estimate':
+    case 'set_actual':
+    case 'clear_actual':
+    case 'set_measure_estimate':
+    case 'clear_measure_estimate':
     case 'set_progress':
     case 'clear_progress':
     case 'replace_blockage':
+      // Proof: dropping each estimate, actual, or measure-estimate arm independently broke native replay.
       // Proof: keeping the captured command id made all four merged SQLite replays refuse.
       return { ...command, stepId: resolve(command.stepId) };
     case 'move':
@@ -115,7 +131,7 @@ function projectPreconditions(
 }
 
 /**
- * Resolves a journal entry's local move/progress recipe without changing its raw command.
+ * Resolves a journal entry's admitted local recipe without changing its raw command.
  * Capture spelling per entry so newly sampled replay preconditions can keep the old identity
  * they describe. One survivor may have multiple aliases in the organization, while a
  * historical Work Package had only one identity for that Step.
@@ -126,7 +142,7 @@ export function projectReplayStepIdentity(
   stored: Preconditions,
   aliases: readonly StepIdentityAlias[],
 ) {
-  // Proof: projecting metadata alone made the mixed estimate and progress test receive projected commands and unit keys.
+  // Proof: bypassing both recipe checks projected a mixed progress and deferred measure batch.
   if (aliases.length === 0 || !supportsProjection(forward) || !supportsProjection(inverse))
     return {
       forward,

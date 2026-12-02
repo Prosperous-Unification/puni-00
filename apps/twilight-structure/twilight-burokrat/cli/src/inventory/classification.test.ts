@@ -1651,6 +1651,7 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
   // Proof: all nine adjacent-move archive/policy pairs failed with undeclared binary
   // before the exact entries; admitting an unlisted neighbor failed all three refusal
   // controls. The restored declarations accepted the archive bytes and refused text.
+  // Proof: removing the three estimate archive declarations failed the exact archive cases.
   const workspace = join(import.meta.dir, '../../../../../..');
   const fixtureRoot = 'libs/wbs/adapters/store-sqlite/src/testing/fixtures/';
   const groups = {
@@ -1660,6 +1661,14 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
         kind: 'external',
         authority:
           'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-move.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-adjacent-progress.producer.ts.txt uses Source c8018843e6ff6827f7d97b67ff986cc717656578. Repeating that workflow creates a new capture.',
+      },
+    },
+    estimate: {
+      consumer: 'apps/wbs/be-01/src/controller/estimate-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-estimate-batch.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-estimate-batch.producer.ts.txt uses Source c8018843e6ff6827f7d97b67ff986cc717656578. Repeating that workflow creates a new capture.',
       },
     },
     delete: {
@@ -1710,6 +1719,7 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
     ['legacy-destination-redo-time.control.json.gz', 'replay'],
     ['legacy-destination-redo-time.producer.json.gz', 'replay'],
     ['legacy-destination-redo-time.sqlite.gz', 'replay'],
+    ['legacy-estimate-batch.sqlite.gz', 'estimate'],
     ['legacy-handup-new-progress.control.json.gz', 'replay'],
     ['legacy-handup-new-progress.producer.json.gz', 'replay'],
     ['legacy-handup-new-progress.sqlite.gz', 'replay'],
@@ -1739,6 +1749,7 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
   const representatives = [
     'legacy-adjacent-progress.control.json.gz',
     'legacy-delete-leaf-only.sqlite.gz',
+    'legacy-estimate-batch.sqlite.gz',
     'legacy-restore-progress.control.json.gz',
     'legacy-parent-last-child.producer.json.gz',
     'legacy-parent-progress.sqlite.gz',

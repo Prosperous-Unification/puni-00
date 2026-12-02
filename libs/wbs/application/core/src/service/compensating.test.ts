@@ -951,7 +951,16 @@ describe('historical move identity meaning', () => {
   it('keeps metadata and both recipes captured when either direction has a deferred Step command', () => {
     const forward = readCommand({
       do: 'batch',
-      steps: [setProgress, { ...estimate, stepId: 'prior-dev' }],
+      steps: [
+        setProgress,
+        {
+          do: 'set_measure',
+          workItemId: progress.workItemId,
+          stepId: 'prior-dev',
+          metric: 'tokens',
+          value: 7,
+        },
+      ],
     });
     const stored = readPreconditions({
       expected: { 'step:prior-dev': 2 },

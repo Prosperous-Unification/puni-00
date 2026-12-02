@@ -5378,6 +5378,15 @@
         }
       },
       {
+        "path": "libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-estimate-batch.sqlite.gz",
+        "format": "application/gzip",
+        "consumer": "apps/wbs/be-01/src/controller/estimate-step-replay.controller.db.test.ts",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-estimate-batch.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-estimate-batch.producer.ts.txt uses Source c8018843e6ff6827f7d97b67ff986cc717656578. Repeating that workflow creates a new capture."
+        }
+      },
+      {
         "path": "libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-handup-new-progress.control.json.gz",
         "format": "application/gzip",
         "consumer": "libs/wbs/adapters/store-sqlite/src/testing/legacy-replay-database.ts",
