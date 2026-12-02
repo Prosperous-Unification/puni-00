@@ -977,3 +977,45 @@ describe('historical move identity meaning', () => {
     ).toEqual({ 'prior-dev': 'minutes' });
   });
 });
+
+it('refuses missing allowance revisions inside a decoded incident transition', () => {
+  const predecessor = {
+    scope: 'node',
+    workPackageId: 'owner',
+    workItemId: 'parent',
+    stepId: 'dev',
+  };
+  const dependency = {
+    id: 'external-link',
+    workPackageId: 'peer',
+    predecessor,
+    successor: { scope: 'whole', workPackageId: 'peer', workItemId: 'peer-item' },
+    type: 'FS',
+  };
+  const from = { dependency, createdAt: null, createdBy: null };
+  const to = {
+    ...from,
+    dependency: { ...dependency, predecessor: { ...predecessor, workItemId: 'child' } },
+  };
+  const transition = {
+    do: 'transition_incident_nodes',
+    workPackageId: 'owner',
+    fromWorkItemId: 'parent',
+    toWorkItemId: 'child',
+    receipts: [{ from, to }],
+    structural: { do: 'set_step_allowance', stepId: 'dev', allowancePercent: 15 },
+  };
+  const forward = readCommand(transition);
+  const inverse = readCommand({
+    ...transition,
+    fromWorkItemId: 'child',
+    toWorkItemId: 'parent',
+    receipts: [{ from: to, to: from }],
+    structural: { ...transition.structural, allowancePercent: 0 },
+  });
+
+  const preconditions = { expected: { 'step:dev': 1 }, from: {} };
+  expect(() => projectReplayStepIdentity(forward, inverse, preconditions, [])).toThrow(
+    'journal allowance from revisions do not match the recorded Steps',
+  );
+});

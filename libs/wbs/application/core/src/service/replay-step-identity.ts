@@ -10,8 +10,10 @@ import {
 
 /** A local sparse recipe is projected together with its metadata, or kept entirely captured. */
 function supportsProjection(command: CompensatingCommand): boolean {
+  // Proof: omitting allowance eligibility made the mounted merged undo stale, 409 instead of 200.
   // Proof: dropping either budget direction left the genuine merged four-command undo stale.
   switch (command.do) {
+    case 'set_step_allowance':
     case 'set_estimate':
     case 'clear_estimate':
     case 'set_actual':
@@ -41,7 +43,9 @@ function projectCommand(
   command: CompensatingCommand,
   resolve: (stepId: string) => string,
 ): CompensatingCommand {
+  // Proof: omitting allowance address projection made the mounted merged undo stale, 409 instead of 200.
   switch (command.do) {
+    case 'set_step_allowance':
     case 'set_estimate':
     case 'clear_estimate':
     case 'set_actual':
@@ -130,6 +134,61 @@ function projectPreconditions(
   };
 }
 
+/** Reads the captured allowance operands in command order. */
+function listAllowanceSteps(command: CompensatingCommand): string[] {
+  switch (command.do) {
+    case 'set_step_allowance':
+      // Proof: omitting the subject check let mounted replay discard corrupt empty or missing Steps as stale.
+      if (typeof command.stepId !== 'string' || command.stepId.length === 0)
+        throw new Error('journal allowance command has no recorded Step');
+      return [command.stepId];
+    case 'batch':
+      // Proof: omitting batch descent let mounted undo accept wrapped commands with missing revisions.
+      return command.steps.flatMap(listAllowanceSteps);
+    case 'transition_incident_nodes':
+      // Proof: without this descent, a decoded incident with missing allowance revisions reached projection.
+      return listAllowanceSteps(command.structural);
+    default:
+      return [];
+  }
+}
+
+/**
+ * Validate the raw allowance subjects before aliases can collapse distinct Step IDs.
+ * Apply and neighbor restamping rely on both captured package-local revision maps.
+ */
+function checkAllowanceReplay(
+  forward: CompensatingCommand,
+  inverse: CompensatingCommand,
+  stored: Preconditions,
+): void {
+  const steps = listAllowanceSteps(forward);
+  // Proof: omitting inverse reversal refused the mounted repeated-Step batch with 500.
+  const reversed = listAllowanceSteps(inverse).toReversed();
+  // Proof: omitting either the count or the raw Step match admitted a malformed mounted undo with 200.
+  if (steps.length !== reversed.length || steps.some((step, index) => step !== reversed[index]))
+    throw new Error('journal allowance commands disagree on their recorded Steps');
+  if (steps.length === 0) return;
+
+  const touched = new Set(steps.map(stepRevisionKey));
+  // Proof: skipping from let mounted undo restamp a malformed neighbor with 200.
+  for (const [section, revisions] of [
+    ['expected', stored.expected],
+    ['from', stored.from],
+  ] as const) {
+    const recorded = Object.entries(revisions).filter(([key]) => stepOfRevisionKey(key) !== null);
+    // Proof: omitting the count, raw key match, integer check or nonnegative check admitted
+    // mounted undo with 200 for, respectively, missing, survivor-spelled, fractional or negative evidence.
+    if (
+      recorded.length !== touched.size ||
+      recorded.some(
+        ([key, revision]) => !touched.has(key) || !Number.isSafeInteger(revision) || revision < 0,
+      )
+    )
+      throw new Error(`journal allowance ${section} revisions do not match the recorded Steps`);
+  }
+}
+
 /**
  * Resolves a journal entry's admitted local recipe without changing its raw command.
  * Capture spelling per entry so newly sampled replay preconditions can keep the old identity
@@ -142,6 +201,7 @@ export function projectReplayStepIdentity(
   stored: Preconditions,
   aliases: readonly StepIdentityAlias[],
 ) {
+  checkAllowanceReplay(forward, inverse, stored);
   // Proof: bypassing both recipe checks projected a mixed progress and deferred measure batch.
   if (aliases.length === 0 || !supportsProjection(forward) || !supportsProjection(inverse))
     return {
