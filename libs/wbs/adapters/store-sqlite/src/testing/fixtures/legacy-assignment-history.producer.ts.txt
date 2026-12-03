@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import { copyFileSync } from 'node:fs';
+
+import { OrganizationHarness } from './apps/wbs/be-01/src/testing/organization-harness';
+
+const [basePath, output] = Bun.argv.slice(2);
+assert(basePath && output, 'usage: producer.ts <legacy reconnect capture.db> <new capture.db>');
+const actor = 'resume-capture';
+const organization = 'org-reconnect';
+const workPackageId = '32a06672-331e-429b-b59f-78d597338f08';
+const workItemId = '5edcab3e-7e45-4b85-bbb5-f3c7315bf563';
+const stepId = '0f269414-e68d-4e77-a34f-5930b925e47d';
+const route = '/api/work-packages/' + workPackageId;
+const app = OrganizationHarness.openComposedWith({ migrate: (fresh) => copyFileSync(basePath, fresh) });
+try {
+  assert.equal(app.sqlite.query('SELECT count(*) AS count FROM __drizzle_migrations').get()?.count, 116);
+  await app.signIn(actor);
+  app.bind(actor, organization);
+  app.grant(organization, actor, 'org-admin');
+  const cleared = await app.call(actor, 'POST', route + '/commands', {
+    commands: [{ kind: 'clearEstimate', workItemId, stepId }],
+  });
+  assert.equal(cleared.status, 200, JSON.stringify(cleared));
+  const directory = await app.call(actor, 'POST', '/api/directory/commands', {
+    commands: [
+      { kind: 'createPerson', name: 'Archived first assignee', teamIds: [] },
+      { kind: 'createPerson', name: 'Archived second assignee', teamIds: [] },
+    ],
+  });
+  assert.equal(directory.status, 200, JSON.stringify(directory));
+  const [first, second] = directory.body.results.map(({ id }: { id: string }) => id);
+  assert(first && second && first !== second);
+  for (const personId of [first, second]) {
+    const reply = await app.call(actor, 'POST', route + '/commands', {
+      commands: [{ kind: 'setAssignee', workItemId, stepId, personId }],
+    });
+    assert.equal(reply.status, 200, JSON.stringify(reply));
+  }
+  app.sqlite.run('VACUUM INTO ?', [output]);
+  for (const [direction, personId] of [
+    ['undo', first],
+    ['undo', null],
+    ['redo', first],
+    ['redo', second],
+  ]) {
+    const reply = await app.call(actor, 'POST', route + '/' + direction);
+    assert.equal(reply.status, 200, JSON.stringify(reply));
+    assert.deepEqual(
+      app.sqlite.query('SELECT step_id,person_id FROM assignment WHERE work_item_id=?').all(workItemId),
+      personId === null ? [] : [{ step_id: stepId, person_id: personId }],
+    );
+  }
+} finally {
+  await app.closeComposed();
+}

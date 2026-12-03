@@ -10142,8 +10142,22 @@ export class WorkItemService {
           : { ok: false, detail: 'that step is no longer in this work package.' };
       }
       case 'assign':
-        if (command.personId !== null && !(await this.holdsStep(workPackageId, command.stepId))) {
-          return { ok: false, detail: 'that step is no longer in this work package.' };
+        if (command.personId !== null) {
+          if (!(await this.holdsStep(workPackageId, command.stepId))) {
+            return { ok: false, detail: 'that step is no longer in this work package.' };
+          }
+          if (access !== undefined) {
+            const refusal = await this.validateStepNode(
+              workPackageId,
+              command.workItemId,
+              command.stepId,
+            );
+            // Proof: skipping the current leaf check let mounted historical redo return 200
+            // and restore an assignment after a real binding change made its Step inapplicable.
+            if (refusal !== null && refusal !== 'rolled_up') {
+              return { ok: false, detail: 'that step no longer applies to this work item.' };
+            }
+          }
         }
         {
           const reassigned = await this.opts.directory.assign(
