@@ -5559,6 +5559,15 @@
         }
       },
       {
+        "path": "libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-reconnect-history.sqlite.gz",
+        "format": "application/gzip",
+        "consumer": "apps/wbs/be-01/src/controller/historical-reconnect.controller.db.test.ts",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-reconnect-history.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-reconnect-history.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture."
+        }
+      },
+      {
         "path": "libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-estimate-batch.sqlite.gz",
         "format": "application/gzip",
         "consumer": "apps/wbs/be-01/src/controller/estimate-step-replay.controller.db.test.ts",

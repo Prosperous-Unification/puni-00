@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { join } from 'node:path';
+import { OrganizationHarness } from './apps/wbs/be-01/src/testing/organization-harness';
+
+const directory = mkdtempSync('/tmp/puni-reconnect-canonical116-');
+const account = 'resume-capture';
+const organization = 'org-reconnect';
+const secret = 'local-reconnect-probe-credential';
+const app = OrganizationHarness.openComposedWith({ internalAuthSecret: secret });
+try {
+  const ledger = app.sqlite.query('SELECT name FROM __drizzle_migrations ORDER BY name').all();
+  assert.equal(ledger.length, 116);
+  assert.deepEqual(ledger.at(-1), { name: '20261115120000_add_step_migration_report' });
+  await app.register(account);
+  app.organization(organization);
+  app.member(organization, account, 'member', ['project-contributor', 'org-viewer']);
+  app.grantPermissions(organization, account, ['organization.create_project', 'package.manage_settings']);
+  app.bind(account, organization);
+  app.activate();
+  const created = await app.call(account, 'POST', '/api/projects', { name: 'Reconnect capture', workPackage: { name: 'Reconnect package' } });
+  assert.equal(created.status, 201, JSON.stringify(created));
+  const packageId = created.body.workPackage.id;
+  const step = created.body.steps.find(({ name }) => name === 'QA');
+  assert(step);
+  const route = '/api/work-packages/' + packageId;
+  const authored = await app.call(account, 'POST', route + '/commands', { commands: [
+    { kind: 'createWorkItem', ref: 'leaf', parentId: null, afterId: null, name: 'keep opaque ' + step.id },
+    { kind: 'setEstimate', workItemRef: 'leaf', stepId: step.id, days: { optimistic: 2, realistic: 3, pessimistic: 4 } },
+  ] });
+  assert.equal(authored.status, 200, JSON.stringify(authored));
+  const subscription = 'work-package:' + packageId;
+  const cursor = app.sqlite.query<{ seq: number }, [string]>('SELECT MAX(seq) AS seq FROM event_log WHERE subscription=?').get(subscription)?.seq;
+  assert(Number.isSafeInteger(cursor));
+  const patch = await app.call(account, 'PATCH', route + '/steps/' + step.id, { allowancePercent: 45 });
+  assert.equal(patch.status, 200, JSON.stringify(patch));
+  const response = await app.request('/internal/resume', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-internal-auth': secret, cookie: '__Host-wbs_access=' + app.token(account) },
+    body: JSON.stringify({ resume_points: { [subscription]: cursor }, trace_id: 'canonical-resume-probe' }),
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  const events = body[subscription]?.events;
+  assert.equal(body[subscription]?.status, 'replaying', JSON.stringify(body));
+  assert.deepEqual(events.map(({ message }) => message.type), ['step_updated', 'tree_replaced']);
+  assert.equal(events[0].message.step.id, step.id);
+  const leaf = events[1].message.workItems[0];
+  assert(leaf.estimates[step.id]);
+  assert(leaf.nodeResources[step.id].nodeId.includes(step.id));
+  const path = join(directory, 'capture.db');
+  app.sqlite.run('VACUUM INTO ?', [path]);
+  const receipt = { path, packageId, stepId: step.id, leafId: leaf.id, cursor, finalSeq: events.at(-1).seq, organization, account, accountId: app.userId(account) };
+  await Bun.write(join(directory, 'capture.json'), JSON.stringify(receipt));
+  console.log(JSON.stringify(receipt));
+} finally {
+  await app.closeComposed();
+}

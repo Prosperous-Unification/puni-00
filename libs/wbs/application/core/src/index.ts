@@ -223,6 +223,7 @@ export * from './module/priority-band/priority-band.resource';
 export * from './module/realtime/realtime.feature';
 export * from './module/realtime/replay-buffer';
 export * from './module/realtime/replay-orchestrator';
+export { replayStepIdentities } from './module/realtime/replay-step-identities';
 export * from './module/saved-plans/save-plan';
 export * from './module/saved-plans/saved-plan-integrity';
 export * from './module/step/step.resource';

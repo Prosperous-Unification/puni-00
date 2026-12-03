@@ -1,6 +1,7 @@
-import { EventLogService } from '@wbs/core';
+import { EventLogService, replayStepIdentities } from '@wbs/core';
 import { ReplayBuffer } from '@wbs/core/module/realtime/replay-buffer';
 import { ReplayOrchestrator } from '@wbs/core/module/realtime/replay-orchestrator';
+import { formatStepNodeId } from '@wbs/domain';
 import { makeTestDb } from '@wbs/validation/fixtures';
 import type { Database } from 'bun:sqlite';
 import { afterEach, describe, expect, it } from 'bun:test';
@@ -216,5 +217,230 @@ describe('ReplayOrchestrator — cross-review findings', () => {
     expect(await orchestrator.replay({ 'work-package:a': 0 })).toEqual({
       'work-package:a': { status: 'replaying', events: [{ seq: 1, message: { n: 1 } }] },
     });
+  });
+});
+
+describe('historical Step identities on reconnect', () => {
+  const subscription = 'work-package:historical';
+  const oldStep = 'a1000000-0000-4000-8000-000000000001';
+  const survivor = 'b1000000-0000-4000-8000-000000000001';
+  const workItemId = 'c1000000-0000-4000-8000-000000000001';
+  const otherRootId = 'd1000000-0000-4000-8000-000000000001';
+  const nodeId = (stepId: string) => formatStepNodeId({ workItemId, stepId });
+  const identity = {
+    kind: 'catalogue' as const,
+    aliases: [{ oldStepId: oldStep, stepId: survivor }],
+  };
+  const stepKeys = [
+    'estimates',
+    'actuals',
+    'progress',
+    'charged',
+    'finalDays',
+    'assignees',
+    'attempts',
+    'spans',
+    'nodeReadings',
+    'blockages',
+  ];
+  const marks = (stepId: string) =>
+    Object.fromEntries(stepKeys.map((key) => [key, { [stepId]: { label: oldStep } }]));
+  const tree = (stepId: string) => ({
+    type: 'tree_replaced',
+    workItems: [
+      {
+        id: workItemId,
+        name: oldStep,
+        ...marks(stepId),
+        measures: { [oldStep]: { [stepId]: 1 } },
+        measureEstimates: { [oldStep]: { [stepId]: { expected: 2 } } },
+        steps: [{ stepId, name: oldStep }],
+        nodeResources: {
+          [stepId]: {
+            nodeId: nodeId(stepId),
+            assignment: { kind: 'assumed', personId: oldStep, fromStepId: stepId },
+          },
+        },
+        blockageCauses: {
+          [stepId]: [
+            { kind: 'work-item', workItemId: oldStep },
+            { kind: 'step', nodeId: nodeId(stepId) },
+            { kind: 'step', nodeId: formatStepNodeId({ workItemId: otherRootId, stepId }) },
+          ],
+        },
+        budgets: { [oldStep]: { label: oldStep } },
+        mixedRateCards: { [oldStep]: { label: oldStep } },
+      },
+    ],
+  });
+  const messages = (stepId: string) => [
+    tree(stepId),
+    { type: 'step_added', step: { id: stepId, name: oldStep } },
+    { type: 'step_renamed', step: { id: stepId, name: oldStep } },
+    { type: 'step_updated', step: { id: stepId, name: oldStep } },
+    { type: 'step_removed', stepId },
+    { type: 'schedule_optimized', inputHash: oldStep, stepId: oldStep },
+  ];
+
+  it.each(['buffer', 'log'] as const)(
+    'translates typed fields from the %s after assembling one complete window',
+    async (from) => {
+      const { orchestrator, record, recordUnbuffered, log, buffer } = await bootstrap();
+      const authored = messages(oldStep);
+      for (const message of authored) {
+        await (from === 'buffer' ? record : recordUnbuffered)(subscription, message);
+      }
+      const consulted: string[] = [];
+      const outcome = await replayStepIdentities(
+        orchestrator,
+        (workPackageId) => {
+          consulted.push(workPackageId);
+          return Promise.resolve(identity);
+        },
+        { [subscription]: -1 },
+      );
+
+      expect(outcome[subscription]).toEqual({
+        status: 'replaying',
+        events: messages(survivor).map((message, seq) => ({ seq, message })),
+      });
+      expect(consulted).toEqual(['historical']);
+      expect((await log.rangeSince(subscription, -1)).map(({ message }) => message)).toEqual(
+        messages(oldStep),
+      );
+      if (from === 'buffer')
+        expect(buffer.since(subscription, -1).map(({ message }) => message)).toEqual(
+          messages(oldStep),
+        );
+      expect(authored).toEqual(messages(oldStep));
+    },
+  );
+
+  it('requires no identity read for current or noncontiguous ranges', async () => {
+    const { orchestrator, recordUnbuffered, log } = await bootstrap();
+    await recordUnbuffered(subscription, tree(oldStep));
+    await recordUnbuffered(subscription, tree(oldStep));
+    await log.pruneBeyond(1);
+    const readIdentity = () => {
+      throw new Error('replay requested an unneeded alias read');
+    };
+    expect(await replayStepIdentities(orchestrator, readIdentity, { [subscription]: 1 })).toEqual({
+      [subscription]: { status: 'replaying', events: [] },
+    });
+    expect(await replayStepIdentities(orchestrator, readIdentity, { [subscription]: -1 })).toEqual({
+      [subscription]: { status: 'denied', reason: 'out_of_range' },
+    });
+  });
+
+  it('keeps the pre-catalogue event dialect with its original identity', async () => {
+    const { orchestrator, recordUnbuffered } = await bootstrap();
+    const message = tree(oldStep);
+    await recordUnbuffered(subscription, message);
+    expect(
+      await replayStepIdentities(orchestrator, () => Promise.resolve({ kind: 'pre_catalogue' }), {
+        [subscription]: -1,
+      }),
+    ).toEqual({
+      [subscription]: { status: 'replaying', events: [{ seq: 0, message }] },
+    });
+  });
+
+  it('refuses a returned non-Work Package window before reading its aliases', async () => {
+    const { orchestrator, recordUnbuffered } = await bootstrap();
+    const retired = 'project:historical';
+    await recordUnbuffered(retired, tree(oldStep));
+    const failure = await replayStepIdentities(orchestrator, () => Promise.resolve(identity), {
+      [retired]: -1,
+    }).catch((cause: unknown) => cause);
+    if (!(failure instanceof Error)) throw new Error('replay accepted corrupt history');
+    expect(failure.message).toContain('no Work Package subscription');
+  });
+
+  it.each([
+    [
+      'two recorded Step keys',
+      { estimates: { [oldStep]: 1, [survivor]: 2 } },
+      'repeats a resolved Step',
+    ],
+    [
+      'two recorded resolved Steps',
+      { steps: [{ stepId: oldStep }, { stepId: survivor }] },
+      'repeats a resolved Step',
+    ],
+    [
+      'two blockage roots that resolve to the same Step node',
+      {
+        blockageCauses: {
+          [oldStep]: [
+            { kind: 'step', nodeId: nodeId(oldStep) },
+            { kind: 'step', nodeId: nodeId(survivor) },
+          ],
+        },
+      },
+      'repeats a resolved Step',
+    ],
+    ['a malformed Step map', { actuals: null }, 'Step fields are malformed'],
+    ['a malformed Step list', { steps: {} }, 'Step collection is malformed'],
+    ['a malformed Step identity', { steps: [{ stepId: '' }] }, 'malformed Step identity'],
+    [
+      'a node resource whose embedded Step disagrees with its raw key',
+      {
+        id: workItemId,
+        nodeResources: {
+          [oldStep]: { nodeId: nodeId(survivor), assignment: { kind: 'unassigned' } },
+        },
+      },
+      'node address disagrees with its recorded owner',
+    ],
+    [
+      'a node resource whose address names another Work Item',
+      {
+        id: workItemId,
+        nodeResources: {
+          [oldStep]: {
+            nodeId: formatStepNodeId({ workItemId: survivor, stepId: oldStep }),
+            assignment: { kind: 'unassigned' },
+          },
+        },
+      },
+      'node address disagrees with its recorded owner',
+    ],
+    [
+      'a malformed node address',
+      {
+        nodeResources: {
+          [oldStep]: { nodeId: 'sn1.bad.address', assignment: { kind: 'unassigned' } },
+        },
+      },
+      'malformed Step Node identity',
+    ],
+  ] as const)(
+    'refuses %s before delivering a replay window',
+    async (_description, workItem, diagnostic) => {
+      const { orchestrator, recordUnbuffered } = await bootstrap();
+      await recordUnbuffered(subscription, tree(oldStep));
+      await recordUnbuffered(subscription, { type: 'tree_replaced', workItems: [workItem] });
+      const failure = await replayStepIdentities(orchestrator, () => Promise.resolve(identity), {
+        [subscription]: -1,
+      }).catch((cause: unknown) => cause);
+      if (!(failure instanceof Error)) throw new Error('replay accepted corrupt history');
+      expect(failure.message).toContain(diagnostic);
+    },
+  );
+
+  it('refuses a projected Step node address that cannot be represented', async () => {
+    const { orchestrator, recordUnbuffered } = await bootstrap();
+    await recordUnbuffered(subscription, tree(oldStep));
+    const failure = await replayStepIdentities(
+      orchestrator,
+      () =>
+        Promise.resolve({
+          kind: 'catalogue',
+          aliases: [{ oldStepId: oldStep, stepId: 'not-encodable' }],
+        }),
+      { [subscription]: -1 },
+    ).catch((cause: unknown) => cause);
+    if (!(failure instanceof Error)) throw new Error('replay accepted corrupt history');
+    expect(failure.message).toContain('cannot be represented');
   });
 });
