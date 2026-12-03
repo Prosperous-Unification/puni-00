@@ -456,7 +456,7 @@ export interface AppOptions {
    * could distinguish from "you missed nothing". An optional service would let
    * that answer come back by accident.
    */
-  replay: ReplayOrchestrator;
+  replay: Pick<ReplayOrchestrator, 'replay'>;
   /**
    * Asks the database whether it is the one this process was built for.
    *

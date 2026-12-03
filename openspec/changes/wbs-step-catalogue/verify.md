@@ -3633,3 +3633,54 @@ six production classification cases. The restored policies accept the pinned
 archive at its declared path and reject the same bytes or ordinary text in the
 wrong placement. Astra independently checked the three hashes, the captured
 revisions, and authorization and restamp order.
+
+## Historical reconnect Step identities
+
+The actual pre-catalogue backend snapshot
+`8c9b223a226b12ef62c5f47ff35b3d47ab15e012` published events under the canonical
+Work Package subscription. A mounted combined birth, estimate batch and allowance
+edit produced a durable event range. The pinned fixture retains the original
+database, producer and both archive hashes. The native report, backup and
+catalogue merge upgrade a copy through ledger 119. Before the fix, the
+authorized resume replied with the original Step ID inside the allowance Step,
+the tree estimate key and its encoded node address.
+
+The mounted replay now returns the survivor at sequences 1 and 2. The Step ID
+spelled in the original work item name stays as authored. The SQLite message
+bytes and sequencer remain unchanged. A subsequent current edit publishes
+sequences 3 and 4 and resumes from the same canonical subscription. A scratch
+loopback WebSocket confirmed both translated frames, the two package access
+checks and the exact acknowledgement count. The retired project namespace
+keeps its existing refusal. In a separate actual predecessor capture, that
+retired namespace and the current one could both issue sequence 0, so their
+range identities stay distinct.
+
+The projector runs after the orchestrator’s complete range decision, for
+warm buffered and cold durable messages alike. The SQLite Source captures the
+admitted package’s roster on its committed read pool. Mounted cases refuse
+an admitted range with invalid alias evidence, an estimate key collision or an
+unsupported node encoding. An empty, out-of-range or unauthorized request
+still returns its original outcome while the alias data is corrupt.
+
+| Injected omission                                                   | Observed production-path failure                                                                                                                          |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reconnect projection                                                | Current mounted resume returned the retired Step from the genuine archive                                                                                 |
+| Empty or denied window cutoff, independently                        | Current or pruned cursor requested an alias read                                                                                                          |
+| Canonical subscription check                                        | A recorded retired project stream reached identity replay                                                                                                 |
+| Use the admitted package address                                    | The durable window consulted a different identity owner                                                                                                   |
+| Handle the pre-catalogue epoch                                      | Replaying its event tried to read an absent alias roster                                                                                                  |
+| Resolve Step map keys                                               | Buffered replay exposed retired fact keys                                                                                                                 |
+| Reject map-key collision                                            | Mounted replay returned 200 instead of 500 for an overwritten estimate                                                                                    |
+| Reject resolved-Step list collision                                 | Replay accepted a list with duplicate survivor identities                                                                                                 |
+| Validate a Step identity                                            | Replay accepted an empty recorded Step ID                                                                                                                 |
+| Validate the object, collection or encoded node input independently | The focused window tests observed incidental runtime errors in place of the corresponding named refusals                                                  |
+| Reject duplicates by full Step node address                         | An admitted cause list returned two roots at one survivor when the check was omitted, and comparing bare Step IDs wrongly refused two distinct Work Items |
+| Check both raw node resource owner components independently         | Replay accepted a resource identifying the wrong Step or the wrong Work Item                                                                              |
+| Validate the encoded output                                         | Replay returned a Step node address containing an unencodable survivor                                                                                    |
+
+The combined tier, archived HTTP and replay orchestrator suites passed 33
+tests and 132 assertions. The neighboring Gateway and replay cohort passed 63
+tests across eight files. All nine archive classifiers passed. Removing the
+exact declarations caused six expected failures and the unrelated-path
+refusals continued to pass. Astra reviewed the producer, committed read and
+wire custody, and confirmed the node ownership and root-set fixes.

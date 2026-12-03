@@ -28,7 +28,7 @@ import type { PlanExportReader } from '@wbs/core/ports/plan-export-reader';
 import type { ProjectRead } from '@wbs/core/ports/project-read';
 import type { SpaceRead, SpaceRollUpRead } from '@wbs/core/ports/space-read';
 import type { WorkPackageObservation } from '@wbs/core/ports/work-package-observation';
-import type { OrganizationLimitValues } from '@wbs/domain';
+import type { OrganizationLimitValues, StepIdentityRead } from '@wbs/domain';
 import type { Logger } from 'drizzle-orm';
 
 import { ActualRepository } from './actual';
@@ -40,6 +40,7 @@ import { type ChainSnapshotOptions, createLivePlanStore } from './chain-snapshot
 import { readDependencyAuthoring } from './cross-work-package-dependency-activation';
 import {
   type Connection,
+  observeCommitted,
   openConnection as openDatabaseConnection,
   openExistingConnection,
   openReadOnlyConnection,
@@ -77,6 +78,7 @@ import { assertSqliteWriteUsable } from './sqlite-write-state';
 import { StepBlockageRepository } from './step-blockage';
 import { StepCatalogueRepository } from './step-catalogue';
 import { ownStepCatalogue } from './step-catalogue-owner';
+import { readStepIdentityIn } from './step-identity';
 import { StepMeasureRepository } from './step-measure';
 import { StepParallelRepository } from './step-parallel';
 import { StepProgressRepository } from './step-progress';
@@ -106,6 +108,8 @@ export interface SqliteSource extends Source<TransactionalStores> {
   createWorkPackageObservation(
     options: Omit<SqliteWorkPackageObservationOptions, 'openConnection' | 'currentCapture'>,
   ): WorkPackageObservation;
+  /** Reads the admitted Work Package's historical identities from one committed snapshot. */
+  readReplayStepIdentity(workPackageId: string): Promise<StepIdentityRead>;
   /** Installs public and command readers together over this source's two transaction owners. */
   bindLivePlans(
     options: Pick<ChainSnapshotOptions, 'schedulerOf' | 'optimization'> & {
@@ -493,6 +497,12 @@ function openSqliteSourceWithSeams(
         openConnection: () => reads.acquire(),
         currentCapture: refusingSavedCurrentCapture,
       });
+    },
+    readReplayStepIdentity(workPackageId) {
+      return observeCommitted(
+        () => reads.acquire(),
+        (snapshot) => readStepIdentityIn(snapshot, workPackageId),
+      );
     },
     bindLivePlans(scheduling) {
       const publicPlans = createLivePlanStore({

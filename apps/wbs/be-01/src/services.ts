@@ -9,6 +9,7 @@ import {
   composeServices,
   type OidcVerifier,
   type PlanTransactionalStores,
+  replayStepIdentities,
   servicesOver as coreServicesOver,
   type WorkPackageRankStore,
 } from '@wbs/core';
@@ -104,7 +105,8 @@ export interface ServicesOptions {
   now?: () => number;
 }
 
-export interface BeServices extends AccountfulServices {
+export interface BeServices extends Omit<AccountfulServices, 'replay'> {
+  readonly replay: Pick<AccountfulServices['replay'], 'replay'>;
   readonly planExports: PlanExportReader;
   readonly workPackageObservation: WorkPackageObservation;
   readonly projects: ProjectResource;
@@ -348,6 +350,14 @@ export function buildServices(options: ServicesOptions): BeServices {
   if (publicRanks === undefined) throw new Error('SQLite source omitted its public rank store');
   return {
     ...graph,
+    replay: {
+      replay: (points) =>
+        replayStepIdentities(
+          graph.replay,
+          (workPackageId) => source.readReplayStepIdentity(workPackageId),
+          points,
+        ),
+    },
     spaceRead: options.createSpaceRead(boundSource),
     spacePreview: source.spacePreview,
     planExports: boundSource.planExports,
