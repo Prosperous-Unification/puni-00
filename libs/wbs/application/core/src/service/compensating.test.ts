@@ -954,11 +954,10 @@ describe('historical move identity meaning', () => {
       steps: [
         setProgress,
         {
-          do: 'set_measure',
+          do: 'assign',
           workItemId: progress.workItemId,
           stepId: 'prior-dev',
-          metric: 'tokens',
-          value: 7,
+          personId: null,
         },
       ],
     });
@@ -967,14 +966,24 @@ describe('historical move identity meaning', () => {
       from: {},
       estimateUnits: { 'prior-dev': 'minutes' },
     });
-    const projected = projectReplayStepIdentity(forward, clearProgress, stored, aliases);
-    expect(projected.forward).toBe(forward);
-    expect(projected.inverse).toBe(clearProgress);
-    expect(projected.preconditions).toBe(stored);
-    expect(projected.encodePreconditions(stored)).toBe(stored);
-    expect(
-      boundEstimateUnits(projected.preconditions, [projected.forward, projected.inverse]),
-    ).toEqual({ 'prior-dev': 'minutes' });
+    for (const [capturedForward, capturedInverse] of [
+      [forward, clearProgress],
+      [clearProgress, forward],
+    ] as const) {
+      const projected = projectReplayStepIdentity(
+        capturedForward,
+        capturedInverse,
+        stored,
+        aliases,
+      );
+      expect(projected.forward).toBe(capturedForward);
+      expect(projected.inverse).toBe(capturedInverse);
+      expect(projected.preconditions).toBe(stored);
+      expect(projected.encodePreconditions(stored)).toBe(stored);
+      expect(
+        boundEstimateUnits(projected.preconditions, [projected.forward, projected.inverse]),
+      ).toEqual({ 'prior-dev': 'minutes' });
+    }
   });
 });
 

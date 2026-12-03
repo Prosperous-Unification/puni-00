@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { copyFileSync, mkdtempSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { OrganizationHarness } from './apps/wbs/be-01/src/testing/organization-harness';
+
+const [basePath, output] = Bun.argv.slice(2);
+assert(basePath && output, 'usage: producer.ts <legacy reconnect capture.db> <new capture.db>');
+const directory = mkdtempSync('/tmp/puni-historical-measure-');
+const tokenCapture = join(directory, 'token.db');
+const actor = 'resume-capture';
+const organization = 'org-reconnect';
+const workPackageId = '32a06672-331e-429b-b59f-78d597338f08';
+const workItemId = '5edcab3e-7e45-4b85-bbb5-f3c7315bf563';
+const stepId = '0f269414-e68d-4e77-a34f-5930b925e47d';
+const route = '/api/work-packages/' + workPackageId + '/commands';
+const address = { workItemId, stepId };
+
+async function capture(
+  from: string,
+  to: string,
+  writes: readonly (readonly unknown[])[],
+): Promise<void> {
+  const app = OrganizationHarness.openComposedWith({ migrate: (fresh) => copyFileSync(from, fresh) });
+  try {
+    assert.equal(app.sqlite.query('SELECT count(*) AS count FROM __drizzle_migrations').get()?.count, 116);
+    await app.signIn(actor);
+    app.bind(actor, organization);
+    for (const commands of writes) {
+      const reply = await app.call(actor, 'POST', route, { commands });
+      assert.equal(reply.status, 200, JSON.stringify(reply));
+    }
+    app.sqlite.run('VACUUM INTO ?', [to]);
+  } finally {
+    await app.closeComposed();
+  }
+}
+
+const price = (value: number, rateCardDigest: string) => ({
+  ...address,
+  kind: 'setMeasure',
+  metric: 'cost',
+  value,
+  rateCardDigest,
+});
+await capture(basePath, tokenCapture, [[{ ...address, kind: 'setMeasure', metric: 'tokens', value: 7 }]]);
+await capture(tokenCapture, output, [
+  [price(11, 'captured-card-a')],
+  [price(17, 'captured-card-b'), { ...address, kind: 'clearMeasure', metric: 'tokens' }],
+]);

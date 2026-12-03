@@ -5,7 +5,10 @@ import { dirname } from 'node:path';
 import { formatStepNodeId, parseStepNodeId } from '@wbs/domain';
 import { openDatabase } from '@wbs/store-sqlite/db';
 import { runMigrations } from '@wbs/store-sqlite/migrate';
-import { applyHistoricalCatalogueFixture } from '@wbs/store-sqlite/testing/historical-catalogue';
+import {
+  applyHistoricalCatalogueFixture,
+  seedHistoricalStepSurvivor,
+} from '@wbs/store-sqlite/testing/historical-catalogue';
 import { expect, test } from 'bun:test';
 
 import { OrganizationHarness } from '../testing/organization-harness';
@@ -49,7 +52,7 @@ const archivedEvents =
   'SELECT id, subscription, seq, hex(message) AS message, created_at FROM event_log ORDER BY id';
 const archivedCursors = 'SELECT subscription, next_seq FROM event_sequencer ORDER BY subscription';
 
-function seedSurvivor(path: string) {
+function readArchiveHistory(path: string) {
   const db = openDatabase(path);
   try {
     expect(db.query('SELECT name FROM __drizzle_migrations').all()).toHaveLength(
@@ -61,38 +64,6 @@ function seedSurvivor(path: string) {
     };
     expect(history.events).toHaveLength(3);
     expect(history.cursors).toEqual([{ subscription, next_seq: 3 }]);
-    db.transaction(() => {
-      db.run(
-        `INSERT INTO project(id, organization_id, name, created_at, created_by)
-        SELECT 'merge-project', p.organization_id, 'Merge project', p.created_at, p.created_by
-        FROM project p INNER JOIN work_package wp ON wp.project_id = p.id
-        WHERE wp.id = ?`,
-        [workPackageId],
-      );
-      db.run(
-        `INSERT INTO work_package(id, project_id, name, created_at, created_by)
-        SELECT 'merge-package', 'merge-project', 'Merge package', created_at, created_by
-        FROM work_package WHERE id = ?`,
-        [workPackageId],
-      );
-      db.run(
-        `INSERT INTO work_package_organization(resource_id, organization_id)
-        SELECT 'merge-package', organization_id
-        FROM work_package_organization WHERE resource_id = ?`,
-        [workPackageId],
-      );
-      const inserted = db.run(
-        `
-        INSERT INTO step(id, work_package_id, name, code, position, estimate_unit,
-                         allowance_bps, allowance_revision, created_at, created_by)
-        SELECT ?, 'merge-package', name, code, position, estimate_unit,
-               allowance_bps, allowance_revision, created_at, created_by
-        FROM step WHERE id = ?`,
-        [survivingStepId, recordedStepId],
-      );
-      expect(inserted.changes).toBe(1);
-      expect(db.query('PRAGMA foreign_key_check').all()).toEqual([]);
-    })();
     return history;
   } finally {
     db.close();
@@ -109,7 +80,8 @@ function migrateArchive(path: string): void {
     manifest.producer.sha256,
   );
   writeFileSync(path, bytes, { flag: 'wx', mode: 0o600 });
-  const history = seedSurvivor(path);
+  const history = readArchiveHistory(path);
+  seedHistoricalStepSurvivor(path, workPackageId, recordedStepId, survivingStepId);
   expect(applyHistoricalCatalogueFixture(path, dirname(path), {}).rows).toEqual([
     {
       kind: 'shared_code_identical',
