@@ -37,7 +37,8 @@ function readOriginal(db: ReturnType<typeof openExistingConnection>['db']) {
   };
 }
 
-function prepareArchive(path: string, capture: Capture): void {
+/** Verifies the pinned predecessor producer and database before restoring a fresh file. */
+export function prepareArchive(path: string, capture: Capture): void {
   const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
   const compressed = readFileSync(new URL(capture.database.file, legacyStepFixtures));
   expect(digest(compressed)).toBe(capture.database.gzipSha256);

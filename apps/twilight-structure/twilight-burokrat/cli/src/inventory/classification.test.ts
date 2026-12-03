@@ -1683,6 +1683,14 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
           'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-reconnect-history.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-reconnect-history.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
       },
     },
+    measure: {
+      consumer: 'apps/wbs/be-01/src/controller/measure-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-measure-history.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-measure-history.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
     estimate: {
       consumer: 'apps/wbs/be-01/src/controller/estimate-step-replay.controller.db.test.ts',
       regenerationAuthority: {
@@ -1741,6 +1749,7 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
     ['legacy-destination-redo-time.sqlite.gz', 'replay'],
     ['legacy-allowance-history.sqlite.gz', 'allowance'],
     ['legacy-reconnect-history.sqlite.gz', 'reconnect'],
+    ['legacy-measure-history.sqlite.gz', 'measure'],
     ['legacy-estimate-batch.sqlite.gz', 'estimate'],
     ['legacy-handup-new-progress.control.json.gz', 'replay'],
     ['legacy-handup-new-progress.producer.json.gz', 'replay'],
@@ -1773,6 +1782,7 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
     'legacy-delete-leaf-only.sqlite.gz',
     'legacy-allowance-history.sqlite.gz',
     'legacy-reconnect-history.sqlite.gz',
+    'legacy-measure-history.sqlite.gz',
     'legacy-estimate-batch.sqlite.gz',
     'legacy-restore-progress.control.json.gz',
     'legacy-parent-last-child.producer.json.gz',

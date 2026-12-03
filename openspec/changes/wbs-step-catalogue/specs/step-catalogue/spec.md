@@ -641,6 +641,13 @@ mutator SHALL NOT claim a new catalogue/profile certification.
 - **AND** a missing permission, changed unit or stale revision retains the corresponding current refusal and commits none of the fact changes
 - **AND** successful replay preserves the original command, inverse, historical events and recorded unit-key spelling, and ordinary writes still require the current Step ID
 
+#### Scenario: Historical measure replay keeps the recorded pricing basis
+
+- **GIVEN** a historical local recipe sets or clears a measure under a Step that has since merged
+- **WHEN** the author with current Work Package write authority undoes or redoes the recipe
+- **THEN** the measure operations address the surviving Step and restore the recorded metric, value and any original currency and rate card
+- **AND** replay preserves the journal command and inverse bytes and the original events, while ordinary writes using the losing Step still refuse
+
 #### Scenario: A historical allowance replay checks the selected Work Package’s Step revision
 
 - **GIVEN** a Work Package's historical recipe records an allowance change under a Step later merged into a surviving definition
