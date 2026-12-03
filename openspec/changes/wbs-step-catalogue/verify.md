@@ -3596,3 +3596,40 @@ lint and typecheck passed for `wbs-core` and `wbs-be-01`; Burokrat source lint
 and typecheck passed. Step Catalogue OpenSpec validation passed. Pending SC13 work
 includes allowances, other journal families, the optimization cache and reconnect
 replay.
+
+## Historical Work Package allowance replay
+
+The predecessor at `c8018843e6ff6827f7d97b67ff986cc717656578` recorded two
+allowance writes on one Work Package at 15% and 30%. The manifest pins its
+Bun runtime, producer, archive and command IDs. The archive carries ledger
+110 and both recorded allowance revisions. The predecessor and unmerged
+control completed two undos and two redos. After applying the real rename and
+catalogue migrations through ledger 119 and merging the original Step,
+the same authorized mounted undo returned stale before the fix.
+
+The mounted production sequence now restores 15%, 0%, 15%, and 30% at
+revisions 3 through 6. The original forward and inverse recipes and Plan Events
+are byte-identical, and both restamped revision sections retain the original
+Step ID. A sibling settings grant gives no permission on the selected Work
+Package. A peer can edit the sibling without moving
+the selected revision. A peer edit of the selected allowance away and back
+returns the existing named stale refusal without replacing the allowance.
+The current batch path also accepts repeated Steps in reversed inverse order.
+
+| Injected omission                                                                   | Observed production-path failure                                                                 |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Allowance eligibility or address projection, independently                          | Mounted merged undo returned stale instead of 200                                                |
+| Inverse reversal                                                                    | Mounted undo of the repeated-Step batch returned 500                                             |
+| Operand count or exact original Step comparison, independently                      | Mounted undo accepted the corrupt inverse with 200                                               |
+| Batch descent                                                                       | Mounted undo accepted two wrapped operands with a missing expected revision                      |
+| Incident descent                                                                    | The production projector accepted a decoded incident command with incomplete allowance revisions |
+| Nonempty string Step validation                                                     | Mounted undo discarded two corrupt matching subjects as stale, 409 instead of 500                |
+| Revision-key count, raw key membership, integer or nonnegative check, independently | Mounted undo accepted missing, survivor-spelled, fractional or negative evidence, respectively   |
+| Validation of the recorded from map                                                 | Mounted undo accepted and restamped a corrupt neighbor                                           |
+
+Malformed historical cases leave the recorded recipes, cursor, allowance facts
+and events unchanged. Removing exact binary allowlist declarations failed the
+six production classification cases. The restored policies accept the pinned
+archive at its declared path and reject the same bytes or ordinary text in the
+wrong placement. Astra independently checked the three hashes, the captured
+revisions, and authorization and restamp order.

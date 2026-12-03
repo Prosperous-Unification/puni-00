@@ -641,6 +641,15 @@ mutator SHALL NOT claim a new catalogue/profile certification.
 - **AND** a missing permission, changed unit or stale revision retains the corresponding current refusal and commits none of the fact changes
 - **AND** successful replay preserves the original command, inverse, historical events and recorded unit-key spelling, and ordinary writes still require the current Step ID
 
+#### Scenario: A historical allowance replay checks the selected Work Package’s Step revision
+
+- **GIVEN** a Work Package's historical recipe records an allowance change under a Step later merged into a surviving definition
+- **WHEN** its author with current settings authority undoes or redoes the recipe
+- **THEN** replay checks the surviving Step's allowance revision on that Work Package and writes the allowance there
+- **AND** a newer edit on that Work Package stays stale even when the allowance was changed back, while revisions on another Work Package sharing the Step do not block replay
+- **AND** mismatched forward and inverse allowance subjects or incomplete or invalid recorded Step revisions refuse before mutation
+- **AND** undo, redo and neighbor restamping use the recorded Step spelling in the journal and preserve the original command and Plan Event bytes
+
 #### Scenario: Current backend plans omit predecessor code mutation
 
 - **WHEN** a current backend replacement or first-deployment plan is generated
