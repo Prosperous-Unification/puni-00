@@ -520,9 +520,12 @@ describe('production CI plan and execution', () => {
     }
   }, 20000);
 
-  test('fixed remote leaves retain one logical owner and explicit static/dependency execution', () => {
-    const candidate = history('tools/tool-remote-scripts/source.ts');
-    for (const mode of ['affected', 'full']) {
+  // The hosted full workspace exceeded one 20-second deadline for both modes.
+  // Each mode owns all eight leaf assertions within its separate deadline.
+  test.each(['affected', 'full'])(
+    'fixed remote leaves retain one logical owner and explicit static/dependency execution in %s mode',
+    (mode) => {
+      const candidate = history('tools/tool-remote-scripts/source.ts');
       for (const part of [
         'remote-rest',
         'remote-model',
@@ -552,8 +555,9 @@ describe('production CI plan and execution', () => {
           );
         else expect(commands).not.toContain('run-many');
       }
-    }
-  }, 20000);
+    },
+    20000,
+  );
 
   test.each([
     'remote-rest',
