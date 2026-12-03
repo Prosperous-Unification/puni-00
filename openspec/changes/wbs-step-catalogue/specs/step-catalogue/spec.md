@@ -650,6 +650,15 @@ mutator SHALL NOT claim a new catalogue/profile certification.
 - **AND** mismatched forward and inverse allowance subjects or incomplete or invalid recorded Step revisions refuse before mutation
 - **AND** undo, redo and neighbor restamping use the recorded Step spelling in the journal and preserve the original command and Plan Event bytes
 
+#### Scenario: Reconnect replays the surviving Step in the admitted Work Package stream
+
+- **GIVEN** a browser may read a Work Package whose retained events use the canonical Work Package subscription and contain Step identities from before a Step merge
+- **WHEN** the browser resumes after its last delivered sequence and the full retained range is available
+- **THEN** the replay resolves the surviving Step in the typed event fields, Step-keyed maps and encoded Step node addresses
+- **AND** the original event order, sequence numbers, stored message bytes, sequencer and opaque authored values remain intact
+- **AND** subsequent live events continue the same sequence, while the retired project subscription keeps its existing refusal
+- **AND** denied, empty and out-of-range windows require no Step identity read, and malformed evidence, conflicting raw node owners or duplicate resolved root addresses in an admitted range refuse the entire range
+
 #### Scenario: Current backend plans omit predecessor code mutation
 
 - **WHEN** a current backend replacement or first-deployment plan is generated
