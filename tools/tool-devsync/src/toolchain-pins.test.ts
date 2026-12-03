@@ -334,8 +334,7 @@ describe('the CI gate scope', () => {
     //    fault left every case green, because the `type == "array"` guard in the same script
     //    supplies a second `exit 1` for a bare `toContain('exit 1')` to find.
     //
-    // The set equality is the other half: adding a trigger to `on:` without a case arm
-    // fails on the two sets rather than choosing a scope by accident.
+    // The set equality covers every workflow trigger and the internal affected dispatch event.
     const workflow = await readCiWorkflow();
     const script = gateStep(workflow, 'gate_mode', 'Gate mode').run ?? '';
     const arms = caseArmEvents(script);
@@ -343,7 +342,9 @@ describe('the CI gate scope', () => {
     // Exactly one `*`, sorted rather than positional — the `on:` key order is not the arm
     // order and neither is a contract.
     expect(arms.filter((event) => event === '*')).toEqual(['*']);
-    expect(arms.filter((event) => event !== '*').sort()).toEqual(subscribedEvents(workflow).sort());
+    expect(arms.filter((event) => event !== '*').sort()).toEqual(
+      [...subscribedEvents(workflow), 'affected_dispatch'].sort(),
+    );
     expect(oneLine(commandsOf(script))).toContain(
       `printf 'no gate mode for event %s\\n' "$EVENT_NAME" >&2 exit 1`,
     );
@@ -358,10 +359,10 @@ describe('the CI gate scope', () => {
     });
     const commands = oneLine(commandsOf(step.run ?? ''));
     expect(commands).toContain(
-      'pull_request) base="$(bun run tools/tool-git-hooks/src/hooks/pr-merge-base.ts)" bun run tools/tool-git-hooks/src/hooks/ci-plan.ts "$base" "$GITHUB_SHA" . > ci-selection.json',
+      'pull_request | affected_dispatch) base="$(bun run tools/tool-git-hooks/src/hooks/pr-merge-base.ts)" bun run tools/tool-git-hooks/src/hooks/ci-plan.ts "$base" "$GITHUB_SHA" . > ci-selection.json',
     );
     expect(commands).toContain(
-      'push | merge_group | workflow_dispatch) printf \'mode=full\\n\' >> "$GITHUB_OUTPUT" printf \'twilight=run\\n\' >> "$GITHUB_OUTPUT"',
+      'push | merge_group | schedule | workflow_dispatch) printf \'mode=full\\n\' >> "$GITHUB_OUTPUT" printf \'twilight=run\\n\' >> "$GITHUB_OUTPUT"',
     );
     expect(commands).not.toContain('grep');
   });
