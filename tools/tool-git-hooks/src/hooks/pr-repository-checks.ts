@@ -16,8 +16,12 @@ const migrationSpecimens = new Set(
 );
 const specSummary = type({ summary: { totals: { failed: '0', passed: 'number > 0' } } });
 
-async function run(command: string[], capture = false): Promise<string> {
-  const child = Bun.spawn(command, { stdout: capture ? 'pipe' : 'inherit', stderr: 'inherit' });
+async function run(command: string[], capture = false, env = process.env): Promise<string> {
+  const child = Bun.spawn(command, {
+    env,
+    stdout: capture ? 'pipe' : 'inherit',
+    stderr: 'inherit',
+  });
   const [output, status] = await Promise.all([
     child.stdout ? new Response(child.stdout).text() : '',
     child.exited,
@@ -71,7 +75,16 @@ async function checkRepository(): Promise<void> {
     `Format scope ${base}..${head} has ${String(regularChanges.length)} changed tracked files.`,
   );
   await run([process.execPath, 'run', 'tools/tool-git-hooks/src/hooks/doc-caps.ts']);
-  await run([process.execPath, 'x', 'nx', 'run', 'tool-devsync:check:docs', '--skip-nx-cache']);
+  // Proof: an inherited clean/process filter failed document validation before this scoped override and passed with it.
+  await run(
+    [process.execPath, 'x', 'nx', 'run', 'tool-devsync:check:docs', '--skip-nx-cache'],
+    false,
+    {
+      ...process.env,
+      GIT_CONFIG_GLOBAL: '/dev/null',
+      GIT_CONFIG_NOSYSTEM: '1',
+    },
+  );
   const summary = await run(['./node_modules/.bin/openspec', 'validate', '--all', '--json'], true);
   const verified = specSummary.assert(JSON.parse(summary));
   console.log(

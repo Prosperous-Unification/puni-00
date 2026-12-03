@@ -17,3 +17,5 @@
 ## Hosted rollout
 
 Astra reviewed boundary routing, coverage and branch requirements. The branch keeps full main push checks because the Kubernetes selector requires evidence from the exact successful main push. Hosted p10, p20 and p30 evidence and the required-context cutover are pending.
+
+The first hosted p10 job on run 47108293404 passed all six functional cases. Chromium took 47.1 seconds. Its subsequent document check refused inherited Git clean/process filters. A local inherited-filter injection reproduced that refusal and the corrected p10 repository check passed with the same injected configuration. Both document checks now ignore runner system and global Git configuration for the validator only. Checkout-local filters retain the validator refusal.

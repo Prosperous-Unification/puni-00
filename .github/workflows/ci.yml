@@ -2850,6 +2850,9 @@ jobs:
         run: bunx nx format:check --all
 
       - name: Current documents
+        env:
+          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_CONFIG_NOSYSTEM: '1'
         run: |
           set -euo pipefail
           started=$SECONDS
