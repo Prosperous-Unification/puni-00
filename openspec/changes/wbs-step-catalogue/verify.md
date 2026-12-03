@@ -3684,3 +3684,13 @@ tests across eight files. All nine archive classifiers passed. Removing the
 exact declarations caused six expected failures and the unrelated-path
 refusals continued to pass. Astra reviewed the producer, committed read and
 wire custody, and confirmed the node ownership and root-set fixes.
+
+### Historical local measure replay
+
+The pinned historical measure SQLite archive has 116 applied migrations. Its producer uses the actual pre-catalogue Source revision 8c9b223a226b12ef62c5f47ff35b3d47ab15e012 and writes through mounted Work Package commands. The capture contains a token fact, a USD cost on captured-card-a, and a later batch that writes the cost on captured-card-b and clears the token fact. The catalogue runner merges the captured QA Step with a twin on a separate Work Package.
+
+- Mounted undo failed with 404 before projection. With both commands projected, two undos and two redos preserved both rate cards, the token restoration, all captured recipe bytes and the prefixes of saved and published events. A current viewer without package.write received 403 without fact, journal or event changes. A live write on the losing Step received unknown_step.
+- The focused mounted measure, reconnect, estimate, allowance and compensating tests passed 76 cases. The classifier passed nine cases across the three policy owners.
+- Four single omissions independently produced the observed 404 in the mounted regression. Removing eligibility or address projection for either set_measure or clear_measure was sufficient. The restored tests passed.
+- A separate reproduction ran the retained producer on its declared predecessor and emitted the same mixed command and inverse shapes. Astra checked the raw and compressed fixture and producer digests. Removing the remaining deferred-assignment eligibility check in either recipe direction failed its focused guard control.
+- The standard OpenSpec gate validator passed 364 entries. Standalone strict validation reported existing long-requirement warnings in the active catalogue packet.

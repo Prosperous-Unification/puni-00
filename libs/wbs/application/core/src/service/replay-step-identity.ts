@@ -12,12 +12,15 @@ import {
 function supportsProjection(command: CompensatingCommand): boolean {
   // Proof: omitting allowance eligibility made the mounted merged undo stale, 409 instead of 200.
   // Proof: dropping either budget direction left the genuine merged four-command undo stale.
+  // Proof: removing either measure eligibility made the mounted archived undo return 404.
   switch (command.do) {
     case 'set_step_allowance':
     case 'set_estimate':
     case 'clear_estimate':
     case 'set_actual':
     case 'clear_actual':
+    case 'set_measure':
+    case 'clear_measure':
     case 'set_measure_estimate':
     case 'clear_measure_estimate':
     case 'set_budget':
@@ -44,12 +47,15 @@ function projectCommand(
   resolve: (stepId: string) => string,
 ): CompensatingCommand {
   // Proof: omitting allowance address projection made the mounted merged undo stale, 409 instead of 200.
+  // Proof: leaving either old measure operand made the mounted replay return 404.
   switch (command.do) {
     case 'set_step_allowance':
     case 'set_estimate':
     case 'clear_estimate':
     case 'set_actual':
     case 'clear_actual':
+    case 'set_measure':
+    case 'clear_measure':
     case 'set_measure_estimate':
     case 'clear_measure_estimate':
     case 'set_progress':
@@ -202,7 +208,7 @@ export function projectReplayStepIdentity(
   aliases: readonly StepIdentityAlias[],
 ) {
   checkAllowanceReplay(forward, inverse, stored);
-  // Proof: bypassing both recipe checks projected a mixed progress and deferred measure batch.
+  // Proof: removing either direction check projected its mixed progress and deferred assignment batch.
   if (aliases.length === 0 || !supportsProjection(forward) || !supportsProjection(inverse))
     return {
       forward,
