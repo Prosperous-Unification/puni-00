@@ -21,7 +21,9 @@ test('the CI lint command includes both shared scratch helpers', () => {
   const paths = reports.map(({ filePath }) => filePath);
   expect(paths).toContain(resolve(root, 'tools/test/scratch/index.ts'));
   expect(paths).toContain(resolve(root, 'tools/test/scratch/preload.ts'));
-}, 30_000);
+  // Proof: delaying the actual ESLint launch by 31 seconds exhausted the former
+  // 30-second budget. The same command and path assertions pass with 60 seconds.
+}, 60_000);
 
 for (const name of ['index.ts', 'preload.ts']) {
   // Proof: without tools/test/tsconfig.json, both clean-source assertions failed
