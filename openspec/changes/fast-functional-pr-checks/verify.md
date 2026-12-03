@@ -1,0 +1,19 @@
+# Verification
+
+## Local
+
+- Bun 1.4.4 executed the p10 functional runner. Three mounted HTTP and SQLite cases passed. The real WBS stack passed three Chromium journeys covering Work Package open, import, and scoped Step editing. Chromium took 45.8 seconds with a separately shifted stack.
+- The p10 repository validator passed secrets, migration, scoped formatting and documents. OpenSpec accepted 365 entries. The isolated validation range used its checked-out first parent.
+- The related workflow suites passed 187 tests. Focused Nx lint and typecheck passed for tool-git-hooks.
+- The native p20 fixture crosses two commits, retains the global-input Burokrat project selected by Nx, and records full module tests in the production runtime command ledger.
+
+## Faults observed
+
+- Replacing the p10 case-outcome comparison with a title-only check admitted a skipped case. Removing the smoke step or daily trigger failed the parsed production workflow test.
+- Removing the p10 result requirement admitted a failed smoke cohort in the production full gate reducer.
+- Omitting the p20 argument from the runtime plan emitted a partial test command. Omitting Git ancestry admitted an unrelated commit. Allowing unknown dispatch input published a full plan for a typo.
+- Omitting scheduled checkout identity admitted a stale dispatch SHA in the corpus boundary test.
+
+## Hosted rollout
+
+Astra reviewed boundary routing, coverage and branch requirements. The branch keeps full main push checks because the Kubernetes selector requires evidence from the exact successful main push. Hosted p10, p20 and p30 evidence and the required-context cutover are pending.

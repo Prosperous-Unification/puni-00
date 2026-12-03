@@ -6,6 +6,7 @@ export const CORPUS_BOUNDARY_EVENTS = [
   'pull_request',
   'push',
   'merge_group',
+  'schedule',
   'workflow_dispatch',
 ] as const;
 
@@ -68,6 +69,13 @@ export function chooseCorpusBase(environment: Environment): string {
       return requireEnv(environment, 'PUSH_BEFORE');
     case 'merge_group':
       return mergeBase(requireSha(environment, 'MERGE_GROUP_BASE_SHA'));
+    case 'schedule': {
+      const head = requireSha(environment, 'GITHUB_SHA');
+      // Proof: omitting checkout equality admitted the stale SHA in the scheduled corpus test.
+      if (readGit(['rev-parse', '--verify', 'HEAD']) !== head)
+        throw new Error('Scheduled checkout does not match GITHUB_SHA');
+      return readGit(['rev-parse', '--verify', 'HEAD^']);
+    }
     case 'workflow_dispatch':
       return mergeBase(requireEnv(environment, 'DISPATCH_BASE_REF'));
   }

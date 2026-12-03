@@ -27,3 +27,19 @@ Keep frozen installation, source formatting, all declared private Nx checks, Ope
 ## Repository integration
 
 Full `bin/h2puni-gate.sh <sha>` and CI integration behavior remain available. Shared changes that alter a product's actual dependency closure must be included in that product's scope. Unrelated application suites do not become release prerequisites merely because they share a Git repository.
+
+## CI test priorities
+
+`p10` is the highest priority. The `p10 smoke` job runs on every CI event and includes named functional WBS tests against mounted HTTP and SQLite and a real Chromium stack. Its repository and critical Step contract checks run in the same job. Superseded PR checks are cancelled and have to pass on the updated candidate.
+
+`p20` runs all standard targets of the projects selected by Nx for a complete, immutable range. From a checkout that has the workflow on the default branch, dispatch the workflow on the candidate ref with the last validated ancestor SHA.
+
+```sh
+gh workflow run ci.yml --ref "$candidate_ref" -f scope=p20 -f base_ref="$validated_base_sha"
+```
+
+Check the run's candidate SHA and the `ci-selection` artifact before using `gate` and `pixels` as evidence for that range. Advance the baseline only after both pass on the intended candidate. The `p20` selection retains Burokrat's established `lint:source` CI lane. External authority lint has a separate provisioning contract.
+
+`p30` runs the full workspace and browser gate at 03:27 UTC daily. A manual run defaults to `p30`. The scheduled corpus version comparison checks the candidate's first parent, while every PR checks the full synthetic merge delta. The scheduled suite runs all projects regardless of that comparison.
+
+During rollout, `gate` and `pixels` remain required alongside the new check. Enable `PUNI_CI_P10_ONLY=true` only after verifying the hosted `p10 smoke` context and updating the exact required checks on `main`. The variable limits ordinary PRs to `p10`. Main pushes retain full validation because the Kubernetes release descriptor requires successful `gate` and `pixels` checks from the exact main push. Manual runs, scheduled runs, and merge groups also keep their integration gates. To roll back, clear the variable so integration jobs resume, then restore the approved `gate` and `pixels` required contexts without removing other rules.

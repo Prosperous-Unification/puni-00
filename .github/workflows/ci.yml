@@ -51,6 +51,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Proof: removing the trigger failed pr-fast-workflow.test.ts's daily p30 assertion.
+  schedule:
+    - cron: '27 3 * * *'
   # Subscribed BEFORE a merge queue exists, on purpose. Measured 2026-09-08:
   # `GET /repos/…/rulesets` is `[]` and `GET /branches/main/protection` is 404,
   # so no queue can form here today and this trigger fires never. That is the
@@ -76,8 +79,13 @@ on:
     # is either a false red or a silent skip — the boundary is an input, and the
     # step fails closed when it is empty.
     inputs:
+      scope:
+        description: 'Full repository or complete Nx affected validation'
+        type: choice
+        options: [p30, p20]
+        default: p30
       base_ref:
-        description: 'Revision to compare golden corpora against (branch, tag or SHA)'
+        description: 'Comparison base (full commit SHA required for affected validation)'
         required: false
         default: 'origin/main'
 
@@ -220,11 +228,64 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  CI_DISPATCH_SCOPE: ${{ inputs.scope }}
+  DISPATCH_BASE_REF: ${{ inputs.base_ref }}
+
 jobs:
+  p10:
+    name: p10 smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+      - name: Validate PR comparison
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: bun run tools/tool-git-hooks/src/hooks/pr-merge-base.ts
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Install Chromium
+        run: bunx playwright install --with-deps chromium
+      # Proof: omitting this step failed the every-event smoke workflow test.
+      - name: Functional smoke
+        run: bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts
+      - name: Repository checks
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: bun run tools/tool-git-hooks/src/hooks/pr-repository-checks.ts
+      - name: Critical Step identity contracts
+        run: >-
+          bun test
+          libs/wbs/domain/domain/src/step-catalogue/resolve-steps.test.ts
+          apps/wbs/be-01/src/service/replay-orchestrator.test.ts
+      - name: PR corpus version
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          base="$(bun run tools/tool-git-hooks/src/hooks/pr-merge-base.ts)"
+          bun run tools/tool-git-hooks/src/hooks/corpus-version-lint.ts "$base" HEAD
+
   # The stable gate reducer requires one scope job, four whole-project runtime jobs,
   # a non-Nx checks job, the Twilight runner and the docs alternative. Each runtime
   # runner retains Nx --parallel=2 and an independent finite budget.
   gate_mode:
+    if: ${{ (vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -269,8 +330,17 @@ jobs:
           # ci-runtime-partitions.ts; gate-workflow.test.ts holds them equal.
           # Run 45041067883 reached 45 minutes during SQLite conformance with no resource-limit events.
           heavy_budgets='{"tool-fleet":[90,75],"tool-devsync":[60,45],"wbs-store-sqlite":[90,75],"wbs-core":[45,30]}'
-          case "$EVENT_NAME" in
-            pull_request)
+          event="$EVENT_NAME"
+          if [ "$event" = workflow_dispatch ]; then
+            case "${CI_DISPATCH_SCOPE:-p30}" in
+              p20) event=affected_dispatch ;;
+              p30) ;;
+              # Proof: accepting an unknown value made the production gate scope test pass its typo.
+              *) printf 'unknown dispatch scope: %s\n' "$CI_DISPATCH_SCOPE" >&2; exit 1 ;;
+            esac
+          fi
+          case "$event" in
+            pull_request | affected_dispatch)
               base="$(bun run tools/tool-git-hooks/src/hooks/pr-merge-base.ts)"
               bun run tools/tool-git-hooks/src/hooks/ci-plan.ts "$base" "$GITHUB_SHA" . > ci-selection.json
               # A single versioned plan must explain both job membership and immutable revisions.
@@ -307,7 +377,7 @@ jobs:
               printf 'heavy_leaves=%s\n' "$heavy_leaves" >> "$GITHUB_OUTPUT"
               cat ci-selection.json
               ;;
-            push | merge_group | workflow_dispatch)
+            push | merge_group | schedule | workflow_dispatch)
               printf 'mode=full\n' >> "$GITHUB_OUTPUT"
               printf 'twilight=run\n' >> "$GITHUB_OUTPUT"
               heavy_leaves="$(jq -cn --argjson budgets "$heavy_budgets" \
@@ -323,7 +393,7 @@ jobs:
           esac
 
       - name: Upload CI selection
-        if: ${{ github.event_name == 'pull_request' && steps.gate_mode.outcome == 'success' }}
+        if: ${{ steps.gate_mode.outcome == 'success' && (github.event_name == 'pull_request' || inputs.scope == 'p20') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ci-selection-${{ github.run_attempt }}
@@ -2942,9 +3012,10 @@ jobs:
   # `failure` exiting 0; with the then Tool Wiki arm weakened to `!= failure`, its twin failed
   # on `cancelled` exiting 0 (2026-09-28).
   gate:
-    if: ${{ always() }}
+    if: ${{ always() && (vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') }}
     needs:
       [
+        p10,
         gate_mode,
         gate_docs,
         gate_workspace,
@@ -2961,6 +3032,7 @@ jobs:
     steps:
       - name: Require every gate shard
         env:
+          P10_RESULT: ${{ needs.p10.result }}
           MODE_RESULT: ${{ needs.gate_mode.result }}
           MODE: ${{ needs.gate_mode.outputs.mode }}
           DOCS_RESULT: ${{ needs.gate_docs.result }}
@@ -2979,6 +3051,8 @@ jobs:
           TWILIGHT_RESULT: ${{ needs.gate_twilight.result }}
         run: |
           set -euo pipefail
+          # Proof: deleting this check admitted a failed p10 result in the full-run reducer test.
+          test "$P10_RESULT" = success
           test "$MODE_RESULT" = success
           # Proof: gate-workflow.test.ts runs failed/cancelled/absent/unexplained
           # skipped jobs through this reducer; removing each assertion admits its fault.
@@ -3166,8 +3240,16 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          case "$EVENT_NAME" in
-            pull_request)
+          event="$EVENT_NAME"
+          if [ "$event" = workflow_dispatch ]; then
+            case "${CI_DISPATCH_SCOPE:-p30}" in
+              p20) event=affected_dispatch ;;
+              p30) ;;
+              *) printf 'unknown dispatch scope: %s\n' "$CI_DISPATCH_SCOPE" >&2; exit 1 ;;
+            esac
+          fi
+          case "$event" in
+            pull_request | affected_dispatch)
               # Proof: stale payload substitution or swallowed resolution failure made
               # this production-step test accept the wrong boundary (29 pass / 1 fail).
               base="$(bun run tools/tool-git-hooks/src/hooks/pr-merge-base.ts)"
@@ -3208,7 +3290,7 @@ jobs:
                   ;;
               esac
               ;;
-            push | merge_group | workflow_dispatch)
+            push | merge_group | schedule | workflow_dispatch)
               printf 'stack=affected\n' >> "$GITHUB_OUTPUT"
               ;;
             *)
@@ -3333,7 +3415,7 @@ jobs:
   # `the required check refuses a skip it cannot explain` failed on the exact
   # environment and script (2026-09-16).
   pixels:
-    if: ${{ always() }}
+    if: ${{ always() && (vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') }}
     needs: [pixels_mode, pixels_shard]
     runs-on: ubuntu-latest
     timeout-minutes: 1

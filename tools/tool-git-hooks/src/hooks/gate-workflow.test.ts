@@ -28,6 +28,7 @@ interface Workflow {
 type JobResult = 'success' | 'failure' | 'cancelled' | 'skipped' | 'unknown';
 
 interface GateNeeds {
+  p10Result: JobResult | '';
   modeResult: JobResult | '';
   mode: string;
   docsResult: JobResult | '';
@@ -77,6 +78,7 @@ const reduceGate = (needs: GateNeeds): number => {
   return Bun.spawnSync(['bash', '-c', run], {
     env: {
       PATH: process.env['PATH'] ?? '',
+      P10_RESULT: needs.p10Result,
       MODE_RESULT: needs.modeResult,
       MODE: needs.mode,
       DOCS_RESULT: needs.docsResult,
@@ -100,6 +102,7 @@ const reduceGate = (needs: GateNeeds): number => {
 };
 
 const green: GateNeeds = {
+  p10Result: 'success',
   modeResult: 'success',
   mode: 'affected',
   docsResult: 'skipped',
@@ -129,6 +132,7 @@ describe('the CI gate check', () => {
     const gate = readWorkflow().jobs?.['gate'];
 
     expect(gate?.needs).toEqual([
+      'p10',
       'gate_mode',
       'gate_docs',
       'gate_workspace',
@@ -140,8 +144,11 @@ describe('the CI gate check', () => {
       'gate_checks',
       'gate_twilight',
     ]);
-    expect(gate?.if).toBe('${{ always() }}');
+    expect(gate?.if).toBe(
+      "${{ always() && (vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') }}",
+    );
     expect(requireStep().env).toEqual({
+      P10_RESULT: '${{ needs.p10.result }}',
       MODE_RESULT: '${{ needs.gate_mode.result }}',
       MODE: '${{ needs.gate_mode.outputs.mode }}',
       DOCS_RESULT: '${{ needs.gate_docs.result }}',
@@ -159,6 +166,11 @@ describe('the CI gate check', () => {
       HEAVY_RESULT: '${{ needs.gate_heavy.result }}',
       TWILIGHT_RESULT: '${{ needs.gate_twilight.result }}',
     });
+  });
+
+  test('will not certify a full run with failed, cancelled or absent p10 smoke', () => {
+    for (const p10Result of notSuccess)
+      expect(reduceGate({ ...green, mode: 'full', p10Result })).not.toBe(0);
   });
 
   test('passes when every shard in scope succeeded', () => {
@@ -579,8 +591,21 @@ describe('the validated CI selection step', () => {
     }
   });
 
+  test('routes a requested affected dispatch through the validated plan', () => {
+    const options = { CI_DISPATCH_SCOPE: 'p20' };
+    const success = selectGate(affectedPlan, 'workflow_dispatch', options);
+    expect(success.execution.exitCode).toBe(0);
+    expect(success.output).toContain('mode=affected\n');
+    const refusal = selectGate(affectedPlan, 'workflow_dispatch', {
+      ...options,
+      RESOLVER_STATUS: '9',
+    });
+    expect(refusal.execution.exitCode).toBe(9);
+    expect(refusal.output).toBe('');
+  });
+
   test('retains full event scope and refuses unknown events', () => {
-    for (const event of ['push', 'merge_group', 'workflow_dispatch']) {
+    for (const event of ['push', 'merge_group', 'schedule', 'workflow_dispatch']) {
       const selection = selectGate({}, event, { RESOLVER_STATUS: '9', PLANNER_STATUS: '9' });
       expect(selection.execution.exitCode).toBe(0);
       expect(selection.output).toBe(
@@ -588,6 +613,9 @@ describe('the validated CI selection step', () => {
       );
     }
     expect(selectGate(affectedPlan, 'unknown').execution.exitCode).not.toBe(0);
+    const invalid = selectGate({}, 'workflow_dispatch', { CI_DISPATCH_SCOPE: 'typo' });
+    expect(invalid.execution.exitCode).not.toBe(0);
+    expect(invalid.output).toBe('');
   });
 
   test('routes prose to focused validation and retains mandatory security checks', () => {

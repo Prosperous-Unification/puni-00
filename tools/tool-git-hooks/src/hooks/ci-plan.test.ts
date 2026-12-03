@@ -119,10 +119,11 @@ function history(path: string, content?: string) {
   return { root, base, head: git(root, 'rev-parse', 'HEAD') };
 }
 
-function invokePlan(candidate: ReturnType<typeof history>) {
+function invokePlan(candidate: ReturnType<typeof history>, env = {}) {
   return Bun.spawnSync(
     [process.execPath, planCli, candidate.base, candidate.head, candidate.root],
     {
+      env: { ...process.env, ...env },
       stdout: 'pipe',
       stderr: 'pipe',
       timeout: 20000,
@@ -162,6 +163,7 @@ function invokeRuntime(
     'wbs-core',
     'new-runtime',
   ],
+  env = {},
 ) {
   const harness = scratchSync('ci-nx-execution-');
   const calls = join(harness, 'calls');
@@ -181,6 +183,7 @@ function invokeRuntime(
         NX_CALLS: calls,
         NX_FAULT: fault,
         NX_PROJECTS: JSON.stringify(projects),
+        ...env,
       },
       stdout: 'pipe',
       stderr: 'pipe',
@@ -191,6 +194,38 @@ function invokeRuntime(
 }
 
 describe('production CI plan and execution', () => {
+  test('manual affected validation covers both commits with complete module targets', () => {
+    const candidate = history('libs/website/domain/contracts/src/source.ts');
+    write(candidate.root, 'modules/wbs-be-01/source.ts', 'export const secondChange = 2;\n');
+    git(candidate.root, 'add', '.');
+    git(candidate.root, 'commit', '--quiet', '-m', 'second candidate');
+    const head = git(candidate.root, 'rev-parse', 'HEAD');
+    const invocation = invokePlan(
+      { ...candidate, head },
+      { EVENT_NAME: 'workflow_dispatch', CI_DISPATCH_SCOPE: 'p20' },
+    );
+    expect(invocation.exitCode, invocation.stderr.toString()).toBe(0);
+    expect(JSON.parse(invocation.stdout.toString()) as unknown).toMatchObject({
+      base: candidate.base,
+      head,
+      projects: ['twilight-burokrat', 'wbs-be-01', 'website-contracts'],
+      tests: [
+        { mode: 'module', project: 'twilight-burokrat' },
+        { mode: 'module', project: 'wbs-be-01' },
+        { mode: 'module', project: 'website-contracts' },
+      ],
+    });
+    const reviewed = history('libs/website/domain/contracts/src/source.ts');
+    const runtime = invokeRuntime(reviewed, 'workspace', '0', 'affected', undefined, {
+      EVENT_NAME: 'workflow_dispatch',
+      CI_DISPATCH_SCOPE: 'p20',
+    });
+    expect(runtime.invocation.exitCode, runtime.invocation.stderr.toString()).toBe(0);
+    const commands = readFileSync(runtime.calls, 'utf8');
+    expect(commands).toContain('run-many -t test typecheck build -p website-contracts');
+    expect(commands).not.toContain('test:selected');
+  }, 20000);
+
   test('plans only documentation checks for reviewed prose', () => {
     const candidate = history('docs/findings/report.md');
     const invocation = invokePlan(candidate);
