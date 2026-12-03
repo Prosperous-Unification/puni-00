@@ -51,10 +51,12 @@ afterEach(() => {
 // Proof: hosted Twilight 45081960543 removed relocation and installed toolkit trees in 73.22s and
 // failed the inherited 60s hook. Copying this callback and delaying the first removal
 // by 62s reproduced the hook timeout with the named case still passing.
+// Proof: a 135-second delay in the copied cleanup reproduced the 120-second hook
+// timeout. With 180 seconds, the named case passed and the fixture roots were removed.
 afterAll(() => {
   disposeRelocationFixtures();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
-}, 120_000);
+}, 180_000);
 function bind(fixture: ReturnType<typeof createFixture>, path = validator) {
   const binding = JSON.parse(readFileSync(fixture.bindingPath, 'utf8')) as {
     validator: { artifacts: { path: string; sha256: string }[] };
