@@ -12,14 +12,14 @@ import { workPackageConnectedTree } from '@wbs/core/service/connected-tree';
 import type { RollUpCache } from '@wbs/core/service/space.resource';
 import { rollUpProject, rollUpWorkPackage, type WorkPackageRollUp } from '@wbs/domain';
 
-import { readLiveMetadataIn } from './chain-snapshot';
 import type { Drizzle } from './db';
 import { createReadSnapshotLifetime } from './read-snapshot-lifetime';
 import type { SavedCurrentReader } from './saved-current-capture';
+import type { SpaceRollUpMetadataMemo } from './space-roll-up-metadata';
 
 interface PreparedChild {
   readonly workPackage: WorkPackageWithAccess;
-  readonly metadata: Awaited<ReturnType<typeof readLiveMetadataIn>>;
+  readonly metadata: Awaited<ReturnType<SpaceRollUpMetadataMemo['read']>>;
   readonly captured: NonNullable<Awaited<ReturnType<SavedCurrentReader['captureIn']>>>;
 }
 
@@ -41,6 +41,7 @@ export async function captureSpaceRollUpsIn(
   view: SpaceView,
   projectIds: readonly string[],
   current: SavedCurrentReader,
+  metadata: SpaceRollUpMetadataMemo,
 ): Promise<readonly PreparedProject[] | null> {
   const admitted = new Set(view.projects.map((group) => group.project.id));
   // Proof: omitting whole-query project admission returned a partial projection for an out-of-space project (space-project-rollup-fault-admission-v1).
@@ -70,7 +71,7 @@ export async function captureSpaceRollUpsIn(
         workPackages.push({
           workPackage,
           captured,
-          metadata: await readLiveMetadataIn(snapshot, workPackage.id, lifetime),
+          metadata: await metadata.read(snapshot, workPackage.id, lifetime),
         });
       }
       projects.push({ project: group.project, position: group.position, workPackages });
@@ -115,17 +116,18 @@ function finishChild(
 ): WorkPackageRollUp | { readonly kind: 'unavailable' } {
   // Proof: hashing only the child DTO kept the old 20-day total after an estimate changed without a revision (project-rollup-fault-cache-evidence-v1; memoizes canonical child test).
   const captured = child.captured;
+  const witnessed = { ...child, metadata: child.metadata.fingerprint };
   const evidence =
     captured.kind === 'local' && captured.inputEvidence !== undefined
       ? {
-          ...child,
+          ...witnessed,
           captured: {
             ...captured,
             reads: captured.inputEvidence,
             ask: { ...captured.ask, input: captured.inputEvidence },
           },
         }
-      : child;
+      : witnessed;
   const key = new Bun.CryptoHasher('sha256').update(serialize(evidence)).digest('hex');
   // Proof: bypassing lookup recomputed four canonical presentations instead of two (project-rollup-fault-cache-bypass-v1).
   const held = cache.get(key);
@@ -139,7 +141,7 @@ function finishChild(
           kind: 'local',
           chain,
           workPackage: child.workPackage,
-          ...child.metadata,
+          ...child.metadata.value,
         });
   // Proof: omitting unavailable-engine forwarding lost modeled child/project unavailable output (space-project-rollup-fault-engine-refusal-v1; availability only).
   if ('kind' in tree) return { kind: 'unavailable' };
