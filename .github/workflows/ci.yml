@@ -1982,7 +1982,7 @@ jobs:
     needs: gate_mode
     if: ${{ needs.gate_mode.outputs.mode == 'full' || needs.gate_mode.outputs.backend == 'run' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 165
+    timeout-minutes: 195
     steps:
       # Full history: with the default depth of 1 the `main` ref is absent, and
       # nx falls back to a different file scope rather than failing. Since
@@ -2074,8 +2074,9 @@ jobs:
           set +e
           # Run 45092559956 reached 120m with 99.39% of test time spent in completed cases.
           # Matching cases to the earlier run projects about 141m for the loaded suite.
-          # The job allows 15m for setup and diagnostics.
-          timeout --signal=TERM --kill-after=30s 150m \
+          # Run 47421567743 reached 150m after 6,601 reported passes, versus about
+          # 7,100 in a complete backend run. The job reserves 15m for setup and diagnostics.
+          timeout --signal=TERM --kill-after=30s 180m \
             bun run tools/tool-git-hooks/src/hooks/ci-run-runtime.ts backend "$GATE_BASE" "$GITHUB_SHA" . "$GATE_MODE" \
             >> nx-gate.log 2>&1
           gate_status=$?

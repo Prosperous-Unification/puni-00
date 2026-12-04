@@ -297,7 +297,10 @@ describe('current import authority on the process writer', () => {
             harness.sqlite.run(
               "INSERT INTO organization_session_policy (organization_id,max_session_seconds,reauthenticate_after_seconds,created_at,updated_at) VALUES ('org-a',300,NULL,1,1)",
             );
-            instant += 301_000;
+            if (principal.authentication?.kind !== 'first_party')
+              throw new Error('The session-age case requires the admitted first-party credential');
+            // Proof: measuring from before registration let a slower issue time produce HTTP 201.
+            instant = principal.authentication.issuedAt + 300_001;
             error = 'reauthentication_required';
           }
           const before = snapshotTables();
