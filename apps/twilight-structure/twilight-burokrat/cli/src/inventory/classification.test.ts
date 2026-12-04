@@ -1656,6 +1656,7 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
   // failures and three failures to refuse ordinary UTF-8 at the declared path.
   // Proof: removing the three reconnect archive declarations caused three undeclared-binary
   // failures and three failures to refuse ordinary UTF-8 at the declared path.
+  // Proof: removing the assignment rows failed three archive admissions and three text refusals.
   const workspace = join(import.meta.dir, '../../../../../..');
   const fixtureRoot = 'libs/wbs/adapters/store-sqlite/src/testing/fixtures/';
   const groups = {
@@ -1689,6 +1690,14 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
         kind: 'external',
         authority:
           'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-measure-history.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-measure-history.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    assignment: {
+      consumer: 'apps/wbs/be-01/src/controller/assignment-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-assignment-history.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-assignment-history.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
       },
     },
     estimate: {
@@ -1750,6 +1759,7 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
     ['legacy-allowance-history.sqlite.gz', 'allowance'],
     ['legacy-reconnect-history.sqlite.gz', 'reconnect'],
     ['legacy-measure-history.sqlite.gz', 'measure'],
+    ['legacy-assignment-history.sqlite.gz', 'assignment'],
     ['legacy-estimate-batch.sqlite.gz', 'estimate'],
     ['legacy-handup-new-progress.control.json.gz', 'replay'],
     ['legacy-handup-new-progress.producer.json.gz', 'replay'],
@@ -1783,6 +1793,7 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
     'legacy-allowance-history.sqlite.gz',
     'legacy-reconnect-history.sqlite.gz',
     'legacy-measure-history.sqlite.gz',
+    'legacy-assignment-history.sqlite.gz',
     'legacy-estimate-batch.sqlite.gz',
     'legacy-restore-progress.control.json.gz',
     'legacy-parent-last-child.producer.json.gz',

@@ -1,5 +1,3 @@
-import { serialize } from 'node:v8';
-
 import {
   presentConnectedTree,
   workPackageCapturedTree,
@@ -15,6 +13,7 @@ import { rollUpProject, rollUpWorkPackage, type WorkPackageRollUp } from '@wbs/d
 import type { Drizzle } from './db';
 import { createReadSnapshotLifetime } from './read-snapshot-lifetime';
 import type { SavedCurrentReader } from './saved-current-capture';
+import { fingerprintEvidence } from './snapshot-fingerprint';
 import type { SpaceRollUpMetadataMemo } from './space-roll-up-metadata';
 
 interface PreparedChild {
@@ -88,7 +87,7 @@ export async function captureSpaceRollUpsIn(
  * Memoization follows admitted current capture, never authority or membership admission. Row
  * reuse requires matching native snapshot evidence. The key includes every independent input,
  * fresh settings, selected optimization, metadata and child DTO; derived scheduling inputs may
- * share their factory fingerprint. Native serialization preserves Maps/Sets. Entries hold figures only.
+ * share their factory fingerprint. Fingerprints preserve typed collections and captured order. Entries hold figures only.
  */
 export function finishSpaceRollUps(
   prepared: readonly PreparedProject[],
@@ -128,7 +127,7 @@ function finishChild(
           },
         }
       : witnessed;
-  const key = new Bun.CryptoHasher('sha256').update(serialize(evidence)).digest('hex');
+  const key = fingerprintEvidence(evidence);
   // Proof: bypassing lookup recomputed four canonical presentations instead of two (project-rollup-fault-cache-bypass-v1).
   const held = cache.get(key);
   // Proof: returning the held reference let a mutated warm reply change the next leaf count to 999 (project-rollup-fault-cache-read-alias-v1).

@@ -1068,6 +1068,14 @@ test(
       await prepare(fixture);
       const spaces = reader(fixture),
         presented = spyOn(treePresentation, 'workPackageCapturedTree');
+      let widenUnchangedSequence = false;
+      const sequence = interceptMetadataSequence(
+        () => undefined,
+        (seq, subscription) =>
+          widenUnchangedSequence && subscription === 'work-package:catalogue-empty-package'
+            ? new Float64Array([seq])[0]
+            : seq,
+      );
       try {
         const first = await spaces.rollUps(caller(), 'catalogue-space', ['catalogue-project']);
         expect(first).toMatchObject({ ok: true, value: [{ rollUp: { finalTotal: 20 } }] });
@@ -1107,6 +1115,9 @@ test(
             sql`SELECT revision FROM work_package WHERE id='catalogue-sibling-package'`,
           ),
         ).toEqual(revision);
+        // Proof: hashing native numeric representations recaptured the untouched child
+        // as well, four presentations instead of three under this equivalent Float64 value.
+        widenUnchangedSequence = true;
         expect(
           await spaces.rollUps(caller(), 'catalogue-space', ['catalogue-project']),
         ).toMatchObject({ ok: true, value: [{ rollUp: { finalTotal: 21 } }] });
@@ -1119,13 +1130,17 @@ test(
           refusal: 'not_a_member',
         });
       } finally {
+        sequence.mockRestore();
         presented.mockRestore();
       }
     }),
   60000,
 );
 
-function interceptMetadataSequence(afterRead: () => void) {
+function interceptMetadataSequence(
+  afterRead: () => void,
+  projectSequence: (seq: number, subscription: string) => number = (seq) => seq,
+) {
   // eslint-disable-next-line @typescript-eslint/unbound-method -- the spy invokes the saved method with its original receiver.
   const latestSeq = DrizzleEventLogStore.prototype.latestSeq;
   return spyOn(DrizzleEventLogStore.prototype, 'latestSeq').mockImplementation(async function (
@@ -1134,7 +1149,7 @@ function interceptMetadataSequence(afterRead: () => void) {
   ) {
     const seq = await latestSeq.call(this, subscription);
     afterRead();
-    return seq;
+    return projectSequence(seq, subscription);
   });
 }
 

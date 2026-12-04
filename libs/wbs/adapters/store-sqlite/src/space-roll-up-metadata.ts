@@ -3,6 +3,7 @@ import { deserialize, serialize } from 'node:v8';
 import { readLiveMetadataIn } from './chain-snapshot';
 import { captureReadEpoch, type Drizzle, type ReadEpoch } from './db';
 import type { ReadSnapshotLifetime } from './read-snapshot-lifetime';
+import { fingerprintEvidence } from './snapshot-fingerprint';
 
 type LiveMetadata = Awaited<ReturnType<typeof readLiveMetadataIn>>;
 type AvailableEpoch = Extract<ReadEpoch, { kind: 'available' }>;
@@ -53,7 +54,7 @@ export class SpaceRollUpMetadataMemo {
     lifetime.assertOpen();
     const bytes = serialize(value);
     // Proof: replacing this digest with a constant hid a broadcast cursor change at the same revision.
-    const fingerprint = new Bun.CryptoHasher('sha256').update(bytes).digest('hex');
+    const fingerprint = fingerprintEvidence(value);
     if (before !== undefined && retained !== undefined) {
       const after = reusableEpoch(db);
       // Proof: removing the publication check admitted an injected TEMP view instead of rolling back.
