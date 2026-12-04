@@ -954,10 +954,10 @@ describe('historical move identity meaning', () => {
       steps: [
         setProgress,
         {
-          do: 'assign',
+          do: 'remove_attempt',
           workItemId: progress.workItemId,
           stepId: 'prior-dev',
-          personId: null,
+          attemptNumber: 1,
         },
       ],
     });

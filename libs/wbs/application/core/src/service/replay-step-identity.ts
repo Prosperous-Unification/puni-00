@@ -13,6 +13,7 @@ function supportsProjection(command: CompensatingCommand): boolean {
   // Proof: omitting allowance eligibility made the mounted merged undo stale, 409 instead of 200.
   // Proof: dropping either budget direction left the genuine merged four-command undo stale.
   // Proof: removing either measure eligibility made the mounted archived undo return 404.
+  // Proof: dropping assignment eligibility made the mounted archived undo return 404.
   switch (command.do) {
     case 'set_step_allowance':
     case 'set_estimate':
@@ -21,6 +22,7 @@ function supportsProjection(command: CompensatingCommand): boolean {
     case 'clear_actual':
     case 'set_measure':
     case 'clear_measure':
+    case 'assign':
     case 'set_measure_estimate':
     case 'clear_measure_estimate':
     case 'set_budget':
@@ -48,6 +50,7 @@ function projectCommand(
 ): CompensatingCommand {
   // Proof: omitting allowance address projection made the mounted merged undo stale, 409 instead of 200.
   // Proof: leaving either old measure operand made the mounted replay return 404.
+  // Proof: leaving the captured assignment address made the mounted archived undo return 404.
   switch (command.do) {
     case 'set_step_allowance':
     case 'set_estimate':
@@ -56,6 +59,7 @@ function projectCommand(
     case 'clear_actual':
     case 'set_measure':
     case 'clear_measure':
+    case 'assign':
     case 'set_measure_estimate':
     case 'clear_measure_estimate':
     case 'set_progress':
@@ -208,7 +212,7 @@ export function projectReplayStepIdentity(
   aliases: readonly StepIdentityAlias[],
 ) {
   checkAllowanceReplay(forward, inverse, stored);
-  // Proof: removing either direction check projected its mixed progress and deferred assignment batch.
+  // Proof: removing either direction check projected its mixed progress and deferred attempt batch.
   if (aliases.length === 0 || !supportsProjection(forward) || !supportsProjection(inverse))
     return {
       forward,

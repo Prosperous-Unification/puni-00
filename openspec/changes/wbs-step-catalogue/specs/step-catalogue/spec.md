@@ -648,6 +648,15 @@ mutator SHALL NOT claim a new catalogue/profile certification.
 - **THEN** the measure operations address the surviving Step and restore the recorded metric, value and any original currency and rate card
 - **AND** replay preserves the journal command and inverse bytes and the original events, while ordinary writes using the losing Step still refuse
 
+#### Scenario: Historical assignment replay preserves the selected person
+
+- **GIVEN** a historical local assignment names a person or clears the assignee under a Step that has since merged
+- **WHEN** its author undoes or redoes the assignment through current Work Package write and directory admission
+- **THEN** replay applies the recorded person or unassigned state on the surviving Step
+- **AND** a missing permission or missing recorded person refuses without changing assignments, journal or events
+- **AND** an attempt to restore a person on a leaf where the surviving Step no longer resolves returns the existing stale replay result and publishes no assignment or event
+- **AND** the original recipe and event bytes are preserved, and ordinary writes using the losing Step still refuse
+
 #### Scenario: A historical allowance replay checks the selected Work Package’s Step revision
 
 - **GIVEN** a Work Package's historical recipe records an allowance change under a Step later merged into a surviving definition

@@ -3,6 +3,7 @@ import * as treePresentation from '@wbs/core/module/work-item/work-item.resource
 import type { CommandCaller } from '@wbs/core/ports/command-access';
 import { fastScheduler } from '@wbs/core/testing/scheduler-fixture';
 import { workItemRow } from '@wbs/core/testing/work-item-fixture';
+import { workPackageRow } from '@wbs/store-memory/work-package-fixture';
 import { expect, spyOn, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 
@@ -15,10 +16,13 @@ import {
   poolReadConnections,
 } from '../db';
 import { DirectoryRepository } from '../directory';
+import { DrizzleEventLogStore } from '../event-log';
 import type { ReadSnapshotLifetime } from '../read-snapshot-lifetime';
 import { createReadSnapshotLifetime } from '../read-snapshot-lifetime';
 import { createSavedCurrentCapture, type SavedCurrentReader } from '../saved-current-capture';
 import { SqliteSpaceRead } from '../space-read';
+import { SpaceRollUpMetadataMemo } from '../space-roll-up-metadata';
+import { WorkItemRepository } from '../work-item';
 import { openSqliteStepCatalogueCase } from './step-catalogue-fixture';
 
 type Fixture = Awaited<ReturnType<typeof openSqliteStepCatalogueCase>>;
@@ -1064,6 +1068,14 @@ test(
       await prepare(fixture);
       const spaces = reader(fixture),
         presented = spyOn(treePresentation, 'workPackageCapturedTree');
+      let widenUnchangedSequence = false;
+      const sequence = interceptMetadataSequence(
+        () => undefined,
+        (seq, subscription) =>
+          widenUnchangedSequence && subscription === 'work-package:catalogue-empty-package'
+            ? new Float64Array([seq])[0]
+            : seq,
+      );
       try {
         const first = await spaces.rollUps(caller(), 'catalogue-space', ['catalogue-project']);
         expect(first).toMatchObject({ ok: true, value: [{ rollUp: { finalTotal: 20 } }] });
@@ -1103,6 +1115,9 @@ test(
             sql`SELECT revision FROM work_package WHERE id='catalogue-sibling-package'`,
           ),
         ).toEqual(revision);
+        // Proof: hashing native numeric representations recaptured the untouched child
+        // as well, four presentations instead of three under this equivalent Float64 value.
+        widenUnchangedSequence = true;
         expect(
           await spaces.rollUps(caller(), 'catalogue-space', ['catalogue-project']),
         ).toMatchObject({ ok: true, value: [{ rollUp: { finalTotal: 21 } }] });
@@ -1115,8 +1130,301 @@ test(
           refusal: 'not_a_member',
         });
       } finally {
+        sequence.mockRestore();
         presented.mockRestore();
       }
+    }),
+  60000,
+);
+
+function interceptMetadataSequence(
+  afterRead: () => void,
+  projectSequence: (seq: number, subscription: string) => number = (seq) => seq,
+) {
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- the spy invokes the saved method with its original receiver.
+  const latestSeq = DrizzleEventLogStore.prototype.latestSeq;
+  return spyOn(DrizzleEventLogStore.prototype, 'latestSeq').mockImplementation(async function (
+    this: DrizzleEventLogStore,
+    subscription: string,
+  ) {
+    const seq = await latestSeq.call(this, subscription);
+    afterRead();
+    return projectSequence(seq, subscription);
+  });
+}
+
+test(
+  'reuses only metadata from the same native snapshot and refreshes a changed event cursor',
+  () =>
+    withinSpace(async (fixture) => {
+      grant(fixture);
+      await prepare(fixture);
+      await withReadOwner(fixture, async (spaces, owner) => {
+        const packageId = 'catalogue-empty-package';
+        const subscription = 'work-package:' + packageId;
+        const read = () => spaces.rollUps(caller(), 'catalogue-space', ['catalogue-project']);
+        const expectSeq = async (seq: number) => {
+          expect(await read()).toMatchObject({
+            ok: true,
+            value: [
+              {
+                workPackages: [
+                  { workPackage: { id: packageId }, rollUp: { seq } },
+                  expect.anything(),
+                ],
+              },
+            ],
+          });
+        };
+        const treeReads = spyOn(WorkItemRepository.prototype, 'listTreeByWorkPackage');
+        try {
+          await expectSeq(-1);
+          expect(treeReads).toHaveBeenCalledTimes(2);
+          await expectSeq(-1);
+          expect(treeReads).toHaveBeenCalledTimes(2);
+
+          // The rival commit advances only the event cursor. Its package revision and plan input stay unchanged.
+          fixture.source.db.run(
+            sql`INSERT INTO event_sequencer(subscription,next_seq) VALUES(${subscription},1)`,
+          );
+          await expectSeq(0);
+          expect(treeReads).toHaveBeenCalledTimes(4);
+          await expectSeq(0);
+          expect(treeReads).toHaveBeenCalledTimes(4);
+
+          owner().run(
+            'CREATE TEMP VIEW event_sequencer AS SELECT subscription, next_seq + 10 AS next_seq FROM main.event_sequencer',
+          );
+          try {
+            await expectSeq(10);
+            expect(treeReads).toHaveBeenCalledTimes(6);
+          } finally {
+            owner().run('DROP VIEW temp.event_sequencer');
+          }
+          await expectSeq(0);
+          expect(treeReads).toHaveBeenCalledTimes(8);
+
+          owner().run('CREATE TEMP TABLE event_sequencer AS SELECT * FROM main.event_sequencer');
+          try {
+            await expectSeq(0);
+            expect(treeReads).toHaveBeenCalledTimes(10);
+            owner().run(
+              sql`UPDATE temp.event_sequencer SET next_seq=21 WHERE subscription=${subscription}`,
+            );
+            await expectSeq(20);
+            expect(treeReads).toHaveBeenCalledTimes(12);
+          } finally {
+            owner().run('DROP TABLE temp.event_sequencer');
+          }
+        } finally {
+          treeReads.mockRestore();
+        }
+      });
+    }),
+  60000,
+);
+
+test(
+  'refuses publication if the read connection changes while capturing Space metadata',
+  () =>
+    withinSpace(async (fixture) => {
+      grant(fixture);
+      await prepare(fixture);
+      await withReadOwner(fixture, async (spaces, owner) => {
+        const read = () => spaces.rollUps(caller(), 'catalogue-space', ['catalogue-project']);
+        let changed = false;
+        const intercepted = interceptMetadataSequence(() => {
+          if (changed) return;
+          owner().run('CREATE TEMP VIEW event_sequencer AS SELECT * FROM main.event_sequencer');
+          changed = true;
+        });
+        try {
+          expect(await failureOf(read())).toMatchObject({
+            message: 'Space roll-up metadata snapshot changed during capture',
+          });
+          expect(changed).toBe(true);
+        } finally {
+          intercepted.mockRestore();
+        }
+        expect(
+          owner().all("SELECT name FROM temp.sqlite_schema WHERE name='event_sequencer'"),
+        ).toEqual([]);
+        expect(await read()).toMatchObject({ ok: true, value: [{ rollUp: { finalTotal: 20 } }] });
+      });
+    }),
+  60000,
+);
+
+test(
+  'Space metadata retains at most 32 packages and 8 MiB on one native snapshot',
+  () =>
+    withinSpace(async (fixture) => {
+      const { source, seed } = fixture;
+      const ids = Array.from({ length: 34 }, (_, index) => 'metadata-budget-' + String(index));
+      for (const id of ids) {
+        const created = await source.stores.workPackages.createInOrganization(
+          workPackageRow({ id, projectId: seed.projectId, name: id }),
+          [],
+          seed.stamp,
+          seed.organizationId,
+          { id: id + ':grant', auditId: id + ':audit' },
+        );
+        if (typeof created === 'string') throw new Error('metadata package refused: ' + created);
+      }
+      for (const [id, size] of [
+        [seed.workPackageId, 4_500_000],
+        [seed.siblingWorkPackageId, 4_500_000],
+        ['metadata-budget-0', 9_000_000],
+      ] as const) {
+        await source.stores.workItems.insert(
+          workItemRow({
+            id: id + ':wide',
+            name: 'x'.repeat(size),
+            workPackageId: id,
+            position: 10,
+          }),
+          [],
+          seed.stamp,
+        );
+      }
+      await withReadOwner(fixture, async (_spaces, owner, capture) => {
+        await capture();
+        await observeCommitted(
+          () => ({ db: owner(), close: () => undefined }),
+          async (db) => {
+            const lifetime = createReadSnapshotLifetime();
+            const memo = new SpaceRollUpMetadataMemo();
+            const treeReads = spyOn(WorkItemRepository.prototype, 'listTreeByWorkPackage');
+            const read = (id: string) => memo.read(db, id, lifetime);
+            try {
+              for (const id of ids) await read(id);
+              expect(treeReads).toHaveBeenCalledTimes(34);
+              const latest = ids.at(-1);
+              if (latest === undefined) throw new Error('missing newest metadata package');
+              await read(latest);
+              expect(treeReads).toHaveBeenCalledTimes(34);
+              await read('metadata-budget-1');
+              expect(treeReads).toHaveBeenCalledTimes(35);
+              await read(seed.workPackageId);
+              await read(seed.siblingWorkPackageId);
+              await read(seed.workPackageId);
+              expect(treeReads).toHaveBeenCalledTimes(38);
+              await read('metadata-budget-0');
+              await read('metadata-budget-0');
+              await read(seed.workPackageId);
+              expect(treeReads).toHaveBeenCalledTimes(40);
+            } finally {
+              treeReads.mockRestore();
+              lifetime.expire();
+            }
+          },
+        );
+      });
+    }),
+  60000,
+);
+
+test(
+  'Space metadata never reads or publishes through an expired observation lifetime',
+  () =>
+    withinSpace(async (fixture) => {
+      grant(fixture);
+      await prepare(fixture);
+      await withReadOwner(fixture, async (_spaces, owner, capture) => {
+        await capture();
+        await observeCommitted(
+          () => ({ db: owner(), close: () => undefined }),
+          async (db) => {
+            const memo = new SpaceRollUpMetadataMemo();
+            const id = 'catalogue-empty-package';
+            const closed = createReadSnapshotLifetime();
+            closed.expire();
+            const treeReads = spyOn(WorkItemRepository.prototype, 'listTreeByWorkPackage');
+            const nativeReads = spyOn(db, 'all');
+            try {
+              expect(await failureOf(memo.read(db, id, closed))).toMatchObject({
+                message: 'read snapshot is closed',
+              });
+              expect(treeReads).toHaveBeenCalledTimes(0);
+              expect(nativeReads).not.toHaveBeenCalled();
+              const active = createReadSnapshotLifetime();
+              const intercepted = interceptMetadataSequence(() => {
+                active.expire();
+              });
+              try {
+                expect(await failureOf(memo.read(db, id, active))).toMatchObject({
+                  message: 'read snapshot is closed',
+                });
+              } finally {
+                intercepted.mockRestore();
+              }
+              const fresh = createReadSnapshotLifetime();
+              try {
+                expect((await memo.read(db, id, fresh)).value.seq).toBe(-1);
+                expect(treeReads).toHaveBeenCalledTimes(2);
+              } finally {
+                fresh.expire();
+              }
+            } finally {
+              nativeReads.mockRestore();
+              treeReads.mockRestore();
+            }
+          },
+        );
+      });
+    }),
+  60000,
+);
+
+test(
+  'never reuses Space metadata captured from a rolled-back TEMP row',
+  () =>
+    withinSpace(async (fixture) => {
+      grant(fixture);
+      await prepare(fixture);
+      await withReadOwner(fixture, async (_spaces, owner, capture) => {
+        await capture();
+        const db = owner();
+        const id = 'catalogue-empty-package';
+        const subscription = 'work-package:' + id;
+        db.run('CREATE TEMP TABLE event_sequencer(subscription TEXT, next_seq INTEGER)');
+        db.run(
+          sql`INSERT INTO temp.event_sequencer(subscription,next_seq) VALUES(${subscription},1)`,
+        );
+        const memo = new SpaceRollUpMetadataMemo();
+        const observe = (before: () => void, abort?: Error) =>
+          observeCommitted(
+            () => ({ db, close: () => undefined }),
+            async (loan) => {
+              const lifetime = createReadSnapshotLifetime();
+              try {
+                before();
+                const metadata = await memo.read(loan, id, lifetime);
+                if (abort !== undefined) {
+                  expect(metadata.value.seq).toBe(40);
+                  throw abort;
+                }
+                return metadata.value.seq;
+              } finally {
+                lifetime.expire();
+              }
+            },
+          );
+        const abort = new Error('discard fixture TEMP row');
+        expect(
+          await failureOf(
+            observe(() => {
+              db.run(
+                sql`UPDATE temp.event_sequencer SET next_seq=41 WHERE subscription=${subscription}`,
+              );
+            }, abort),
+          ),
+        ).toBe(abort);
+        expect(db.get<{ next_seq: number }>('SELECT next_seq FROM temp.event_sequencer')).toEqual({
+          next_seq: 1,
+        });
+        expect(await observe(() => undefined)).toBe(0);
+      });
     }),
   60000,
 );

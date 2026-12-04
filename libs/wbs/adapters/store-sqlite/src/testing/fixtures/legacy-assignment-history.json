@@ -1,0 +1,28 @@
+{
+  "sourceCommit": "8c9b223a226b12ef62c5f47ff35b3d47ab15e012",
+  "runtime": {
+    "version": "1.4.6",
+    "revision": "d457f5d0df75328b9c0d848863135ad97887732b"
+  },
+  "ledgerEntries": 116,
+  "database": {
+    "file": "legacy-assignment-history.sqlite.gz",
+    "sha256": "b0c93682df24e564cb76a7890db2d0ecb6a59663857f89ef768b7aa4881057a3",
+    "gzipSha256": "d7fa35a28752203099788fd0f540c8f83c8e3868d4a672c03ac1e051aca5be69"
+  },
+  "producer": {
+    "file": "legacy-assignment-history.producer.ts.txt",
+    "sha256": "0beac8889e92b91738b69e0b29ca8ecdd0f46430d2fac36d7d628e98a06716d3"
+  },
+  "capture": {
+    "workPackageId": "32a06672-331e-429b-b59f-78d597338f08",
+    "stepId": "0f269414-e68d-4e77-a34f-5930b925e47d",
+    "workItemId": "5edcab3e-7e45-4b85-bbb5-f3c7315bf563",
+    "organizationId": "org-reconnect",
+    "username": "resume-capture",
+    "userId": "cee6c07e-ae32-43ce-a8b8-8e826e35b090",
+    "commandId": "c8018fef-4af6-4058-81ec-f5c4334d9743",
+    "firstPersonId": "1cb18e14-69b4-4cda-bb89-a566a73d5725",
+    "secondPersonId": "1afdeda9-f575-410f-80b4-9ca607536fdc"
+  }
+}
