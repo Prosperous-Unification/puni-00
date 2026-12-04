@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { copyFileSync } from 'node:fs';
+
+import { OrganizationHarness } from './apps/wbs/be-01/src/testing/organization-harness';
+
+const [input, output] = Bun.argv.slice(2);
+assert(input && output);
+const author = 'resume-capture';
+const editor = 'attempt-pre-catalogue-mover';
+const organization = 'org-reconnect';
+const workPackageId = '32a06672-331e-429b-b59f-78d597338f08';
+const workItemId = '5edcab3e-7e45-4b85-bbb5-f3c7315bf563';
+const stepId = '0f269414-e68d-4e77-a34f-5930b925e47d';
+const route = '/api/work-packages/' + workPackageId;
+const app = OrganizationHarness.openComposedWith({ migrate: (path) => copyFileSync(input, path) });
+
+try {
+  assert.equal(app.sqlite.query('SELECT count(*) AS count FROM __drizzle_migrations').get()?.count, 116);
+  const oldestAttempt = app.sqlite.query<{ id: string }, [string]>(
+    "SELECT id FROM command_journal WHERE kind='start_attempt' AND work_package_id=? ORDER BY seq LIMIT 1",
+  ).get(workPackageId);
+  assert(oldestAttempt);
+  await app.signIn(author);
+  app.bind(author, organization);
+  for (let count = 0; count < 5; count += 1) {
+    const undone = await app.call(author, 'POST', route + '/undo');
+    assert.equal(undone.status, 200, JSON.stringify(undone));
+  }
+  const readRow = () => app.sqlite.query(
+    'SELECT id,revision,parent_id FROM work_item WHERE id=?',
+  ).get(workItemId);
+  const readRedo = () => app.sqlite.query<{ undone: number; preconditions: string }, [string]>(
+    'SELECT undone,preconditions FROM command_journal WHERE id=?',
+  ).get(oldestAttempt.id);
+  const owner = readRow();
+  const pending = readRedo();
+  assert(owner && pending);
+  assert.equal(pending.undone, 1);
+  assert.equal(JSON.parse(pending.preconditions).expected[workItemId], owner.revision);
+  const readIssued = () => app.sqlite.query(
+    'SELECT step_id,issued FROM step_node_attempt_issued WHERE work_item_id=?',
+  ).all(workItemId);
+  assert.deepEqual(readIssued(), [{ step_id: stepId, issued: 2 }]);
+
+  await app.register(editor);
+  app.member(organization, editor, 'member');
+  app.grant(organization, editor, 'package-contributor', 'work_package', workPackageId);
+  app.bind(editor, organization);
+  const created = await app.call(editor, 'POST', route + '/commands', {
+    commands: [{ kind: 'createWorkItem', name: 'Existing peer root' }],
+  });
+  assert.equal(created.status, 200, JSON.stringify(created));
+  const childId = (created.body as { results: { id: string }[] }).results.at(0)?.id;
+  assert(childId);
+  const moved = await app.call(editor, 'POST', route + '/commands', {
+    commands: [{ kind: 'moveWorkItem', workItemId: childId, parentId: workItemId, afterId: null }],
+  });
+  assert.equal(moved.status, 200, JSON.stringify(moved));
+  assert.deepEqual(readRow(), owner);
+  assert.deepEqual(readRedo(), pending);
+  assert.deepEqual(app.sqlite.query('SELECT id FROM work_item WHERE parent_id=?').all(workItemId), [{ id: childId }]);
+  assert.deepEqual(readIssued(), [{ step_id: stepId, issued: 2 }]);
+  assert.deepEqual(app.sqlite.query('SELECT attempt_number FROM step_node_attempt WHERE work_item_id=?').all(workItemId), []);
+  app.sqlite.run('VACUUM INTO ?', [output]);
+  console.log(JSON.stringify({ output, childId, ownerRevision: owner.revision, redoId: oldestAttempt.id }));
+} finally {
+  await app.closeComposed();
+}

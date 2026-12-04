@@ -14,6 +14,7 @@ function supportsProjection(command: CompensatingCommand): boolean {
   // Proof: dropping either budget direction left the genuine merged four-command undo stale.
   // Proof: removing either measure eligibility made the mounted archived undo return 404.
   // Proof: dropping assignment eligibility made the mounted archived undo return 404.
+  // Proof: making either attempt recipe ineligible kept archived merged undo at 404.
   switch (command.do) {
     case 'set_step_allowance':
     case 'set_estimate':
@@ -22,6 +23,8 @@ function supportsProjection(command: CompensatingCommand): boolean {
     case 'clear_actual':
     case 'set_measure':
     case 'clear_measure':
+    case 'restore_attempt':
+    case 'remove_attempt':
     case 'assign':
     case 'set_measure_estimate':
     case 'clear_measure_estimate':
@@ -59,6 +62,7 @@ function projectCommand(
     case 'clear_actual':
     case 'set_measure':
     case 'clear_measure':
+    case 'remove_attempt':
     case 'assign':
     case 'set_measure_estimate':
     case 'clear_measure_estimate':
@@ -68,6 +72,12 @@ function projectCommand(
       // Proof: dropping each estimate, actual, or measure-estimate arm independently broke native replay.
       // Proof: keeping the captured command id made all four merged SQLite replays refuse.
       return { ...command, stepId: resolve(command.stepId) };
+    // Proof: omitting either attempt Step projection left mounted archived undo at 404.
+    case 'restore_attempt':
+      return {
+        ...command,
+        attempt: { ...command.attempt, stepId: resolve(command.attempt.stepId) },
+      };
     case 'move':
       return command.expectedProgress === undefined
         ? command
@@ -212,7 +222,7 @@ export function projectReplayStepIdentity(
   aliases: readonly StepIdentityAlias[],
 ) {
   checkAllowanceReplay(forward, inverse, stored);
-  // Proof: removing either direction check projected its mixed progress and deferred attempt batch.
+  // Proof: removing either direction check projected its mixed progress and deferred claim batch.
   if (aliases.length === 0 || !supportsProjection(forward) || !supportsProjection(inverse))
     return {
       forward,

@@ -657,6 +657,16 @@ mutator SHALL NOT claim a new catalogue/profile certification.
 - **AND** an attempt to restore a person on a leaf where the surviving Step no longer resolves returns the existing stale replay result and publishes no assignment or event
 - **AND** the original recipe and event bytes are preserved, and ordinary writes using the losing Step still refuse
 
+#### Scenario: Historical attempt replay preserves the original attempt and its number
+
+- **GIVEN** a historical local command starts, ends or removes a numbered attempt under a Step that has since merged
+- **WHEN** the author with current Work Package write authority undoes or redoes that command
+- **THEN** replay addresses the surviving Step and retains the numbered attempt's original executor, timestamps, reference, note and outcome
+- **AND** the issued number remains reserved even if undo removes all active attempts
+- **AND** a missing executor or current authority refuses before mutation, and an ordinary write using the losing Step still refuses
+- **AND** if the recorded Work Item now has children or the surviving Step no longer applies, restoration uses the current stale replay outcome and cannot create a fact on that Work Item
+- **AND** replay preserves the recorded command, inverse and historical event bytes
+
 #### Scenario: A historical allowance replay checks the selected Work Package’s Step revision
 
 - **GIVEN** a Work Package's historical recipe records an allowance change under a Step later merged into a surviving definition

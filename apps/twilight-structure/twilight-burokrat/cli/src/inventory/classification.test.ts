@@ -1657,6 +1657,7 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
   // Proof: removing the three reconnect archive declarations caused three undeclared-binary
   // failures and three failures to refuse ordinary UTF-8 at the declared path.
   // Proof: removing the assignment rows failed three archive admissions and three text refusals.
+  // Proof: removing both attempt archive rows failed six archive admissions and six text refusals.
   const workspace = join(import.meta.dir, '../../../../../..');
   const fixtureRoot = 'libs/wbs/adapters/store-sqlite/src/testing/fixtures/';
   const groups = {
@@ -1690,6 +1691,22 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
         kind: 'external',
         authority:
           'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-measure-history.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-measure-history.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    attempt: {
+      consumer: 'apps/wbs/be-01/src/controller/attempt-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-attempt-history.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-attempt-history.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    attemptParent: {
+      consumer: 'apps/wbs/be-01/src/controller/attempt-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-attempt-parent.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-attempt-parent.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
       },
     },
     assignment: {
@@ -1759,6 +1776,8 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
     ['legacy-allowance-history.sqlite.gz', 'allowance'],
     ['legacy-reconnect-history.sqlite.gz', 'reconnect'],
     ['legacy-measure-history.sqlite.gz', 'measure'],
+    ['legacy-attempt-history.sqlite.gz', 'attempt'],
+    ['legacy-attempt-parent.sqlite.gz', 'attemptParent'],
     ['legacy-assignment-history.sqlite.gz', 'assignment'],
     ['legacy-estimate-batch.sqlite.gz', 'estimate'],
     ['legacy-handup-new-progress.control.json.gz', 'replay'],
@@ -1793,6 +1812,8 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
     'legacy-allowance-history.sqlite.gz',
     'legacy-reconnect-history.sqlite.gz',
     'legacy-measure-history.sqlite.gz',
+    'legacy-attempt-history.sqlite.gz',
+    'legacy-attempt-parent.sqlite.gz',
     'legacy-assignment-history.sqlite.gz',
     'legacy-estimate-batch.sqlite.gz',
     'legacy-restore-progress.control.json.gz',

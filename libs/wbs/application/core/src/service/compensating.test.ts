@@ -954,10 +954,19 @@ describe('historical move identity meaning', () => {
       steps: [
         setProgress,
         {
-          do: 'remove_attempt',
-          workItemId: progress.workItemId,
-          stepId: 'prior-dev',
-          attemptNumber: 1,
+          do: 'remove_claims',
+          claims: [
+            {
+              id: 'claim',
+              workItemId: progress.workItemId,
+              stepId: 'prior-dev',
+              personId: 'person',
+              runId: null,
+              parentClaimId: null,
+              accountId: 'account',
+            },
+          ],
+          cleared: [],
         },
       ],
     });
