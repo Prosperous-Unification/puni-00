@@ -1,0 +1,198 @@
+import assert from "node:assert/strict";
+import { copyFileSync } from "node:fs";
+import { mkdir } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { serialize } from "node:v8";
+
+import { createLocalSolverSpawner } from "./apps/wbs/be-01/src/dev/local-solver-spawner";
+import { scheduleInputHash } from "./apps/wbs/be-01/src/repository/schedule-input-hash";
+import { OrganizationHarness } from "./apps/wbs/be-01/src/testing/organization-harness";
+
+const [variant, source, solverBin, output] = Bun.argv.slice(2);
+assert(
+  (variant === "person" || variant === "capacity") &&
+    source &&
+    solverBin &&
+    output,
+);
+const seedDigest =
+  "d851ce9aba5f8961544780c0f219671cb7bb24fbdb5394c0d21fa770e365178b";
+assert.equal(
+  new Bun.CryptoHasher("sha256")
+    .update(await Bun.file(source).bytes())
+    .digest("hex"),
+  seedDigest,
+);
+const actor = "resume-capture";
+const organization = "org-reconnect";
+const packageId = "32a06672-331e-429b-b59f-78d597338f08";
+const stepId = "0f269414-e68d-4e77-a34f-5930b925e47d";
+const workItemId = "5edcab3e-7e45-4b85-bbb5-f3c7315bf563";
+const route = "/api/work-packages/" + packageId;
+const folder = resolve(output);
+await mkdir(folder);
+
+const app = OrganizationHarness.openComposedWith({
+  withOptimizer: true,
+  solverVersion: "0.4.0",
+  spawn: createLocalSolverSpawner({
+    binDirectory: resolve(solverBin),
+    searchWorkers: 1,
+    memoryLimitMb: 1024,
+  }),
+  migrate: (path) => copyFileSync(source, path),
+});
+
+async function commands(endpoint: string, commands: unknown[]) {
+  const reply = await app.call(actor, "POST", endpoint, { commands });
+  assert.equal(reply.status, 200, JSON.stringify(reply.body));
+  return reply.body.results;
+}
+
+function id(entry: { id?: unknown } | undefined) {
+  assert(typeof entry?.id === "string");
+  return entry.id;
+}
+
+try {
+  assert.equal(
+    app.sqlite.query("SELECT count(*) AS count FROM __drizzle_migrations").get()
+      ?.count,
+    116,
+  );
+  await app.signIn(actor);
+  app.bind(actor, organization);
+  app.grant(organization, actor, "org-admin");
+  await commands(route + "/commands", [
+    {
+      kind: "setEstimate",
+      workItemId,
+      stepId,
+      days: { optimistic: 1, realistic: 2, pessimistic: 3 },
+    },
+  ]);
+  const target = (
+    await commands("/api/directory/commands", [
+      variant === "person"
+        ? {
+            kind: "createPerson",
+            name: "Historical optimization owner",
+            teamIds: [],
+          }
+        : { kind: "createTeam", name: "Historical optimization capacity" },
+    ])
+  )[0];
+  const targetId = id(target);
+  const second = id(
+    (
+      await commands(route + "/commands", [
+        {
+          kind: "createWorkItem",
+          parentId: null,
+          name: "Second scheduled leaf",
+        },
+      ])
+    )[0],
+  );
+  await commands(route + "/commands", [
+    {
+      kind: "setEstimate",
+      workItemId: second,
+      stepId,
+      days: { optimistic: 2, realistic: 3, pessimistic: 4 },
+    },
+    ...(variant === "person"
+      ? [workItemId, second].map((workItemId) => ({
+          kind: "setAssignee",
+          workItemId,
+          stepId,
+          personId: targetId,
+        }))
+      : [
+          ...[workItemId, second].map((workItemId) => ({
+            kind: "patchWorkItem",
+            workItemId,
+            patch: { serviceTeamId: targetId },
+          })),
+          { kind: "setCapacity", teamId: targetId, size: 1 },
+        ]),
+  ]);
+  const settings = await app.call(actor, "PATCH", route, {
+    optimizationEnabled: true,
+    scheduleEngine: "optimized",
+  });
+  assert.equal(settings.status, 200, JSON.stringify(settings.body));
+
+  const coordinator = app.publicOptimizer();
+  const read = coordinator.readPlan.bind(coordinator);
+  const asks: Parameters<typeof read>[0][] = [];
+  coordinator.readPlan = (ask) => {
+    asks.push(structuredClone(ask));
+    return read(ask);
+  };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await app.call(
+      actor,
+      "GET",
+      route + "/work-items?full=true",
+    );
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    await app.drainOptimization();
+  }
+  const rows = app.sqlite
+    .query<
+      {
+        objective: string;
+        input_hash: string;
+        contract_version: string;
+        budget_ms: number;
+        generation: number;
+        status: string;
+        result_json: string | null;
+      },
+      [string]
+    >(
+      "SELECT objective,input_hash,contract_version,budget_ms,generation,status,result_json FROM optimized_schedule_cache WHERE work_package_id=? ORDER BY objective",
+    )
+    .all(packageId);
+  assert.equal(rows.length, 2);
+  const inputHash = rows[0]?.input_hash;
+  assert(
+    inputHash &&
+      rows.every(
+        (row) =>
+          row.input_hash === inputHash &&
+          row.status === "ok" &&
+          row.result_json?.includes(stepId),
+      ),
+  );
+  const exact = asks.find(
+    (ask) =>
+      ask.workPackageId === packageId &&
+      scheduleInputHash(ask.input) === inputHash,
+  );
+  assert(exact, "mounted Source never requested the published identity");
+  await Bun.write(join(folder, "captured-optimizer-ask.v8"), serialize(exact));
+  await Bun.write(
+    join(folder, "source-rows.json"),
+    JSON.stringify(rows, null, 2),
+  );
+  app.sqlite.run("VACUUM INTO ?", [join(folder, "source116.db")]);
+  console.log(
+    JSON.stringify({
+      variant,
+      inputHash,
+      asks: asks.length,
+      objectives: rows.map(
+        ({ objective, contract_version, budget_ms, generation }) => ({
+          objective,
+          contract_version,
+          budget_ms,
+          generation,
+        }),
+      ),
+    }),
+  );
+} finally {
+  await app.closeComposed();
+}

@@ -1,3 +1,4 @@
+import type { Schedule } from '../schedule';
 import type { ComparablePlanInput } from './comparison-input';
 import {
   projectDependencyMeaning,
@@ -20,15 +21,8 @@ export type StepIdentityRead =
   | { readonly kind: 'pre_catalogue' }
   | { readonly kind: 'catalogue'; readonly aliases: readonly StepIdentityAlias[] };
 
-/**
- * Resolve verified historical meaning into a detached comparison value.
- * Original body bytes, labels, hashes and recorded parent evidence are unchanged.
- * Whole endpoints and stepless slices retain null; projected identity collisions refuse.
- * Captured inputs, connected packets and summary evidence remain separate from resolved meaning.
- * @throws {SavedHistoryError} on identity collisions or incoherent typed references.
- */
-export function projectSavedStepIdentity(side: PlanSide, identity: StepIdentityRead): PlanSide {
-  if (identity.kind === 'pre_catalogue') return side;
+function resolveStepIdentity(identity: StepIdentityRead): ((id: string) => string) | null {
+  if (identity.kind === 'pre_catalogue') return null;
   const aliases = new Map<string, string>();
   for (const alias of identity.aliases) {
     if (aliases.has(alias.oldStepId) || alias.oldStepId === alias.stepId)
@@ -37,8 +31,42 @@ export function projectSavedStepIdentity(side: PlanSide, identity: StepIdentityR
   }
   for (const stepId of aliases.values())
     if (aliases.has(stepId)) throw new SavedHistoryError('step_identity_roster', '$.stepIdentity');
-  if (aliases.size === 0) return side;
-  const resolve = (id: string): string => aliases.get(id) ?? id;
+  if (aliases.size === 0) return null;
+  return (id: string) => aliases.get(id) ?? id;
+}
+
+/**
+ * Projects decoded local schedule slices and their predecessor keys for historical display.
+ * @throws {SavedHistoryError} if recorded Step aliases or slice keys cannot be projected injectively.
+ */
+export function projectScheduleStepIdentity(
+  schedule: Schedule,
+  identity: StepIdentityRead,
+): Schedule {
+  const resolve = resolveStepIdentity(identity);
+  if (resolve === null) return schedule;
+  // Proof: without this check, a missing archived person or capacity key became a real edge after aliasing.
+  for (const { resourcePredecessorId, capacityPredecessorIds } of schedule.slices.values()) {
+    if (
+      (resourcePredecessorId !== null && !schedule.slices.has(resourcePredecessorId)) ||
+      capacityPredecessorIds.some((id) => !schedule.slices.has(id))
+    )
+      throw new SavedHistoryError('step_identity_slice_predecessor', '$.schedule.slices');
+  }
+  const slices = projectMeaningSlices(Object.fromEntries(schedule.slices), resolve);
+  return { ...schedule, slices: new Map(Object.entries(slices)) };
+}
+
+/**
+ * Resolve verified historical meaning into a detached comparison value.
+ * Original body bytes, labels, hashes and recorded parent evidence are unchanged.
+ * Whole endpoints and stepless slices retain null; projected identity collisions refuse.
+ * Captured inputs, connected packets and summary evidence remain separate from resolved meaning.
+ * @throws {SavedHistoryError} on identity collisions or incoherent typed references.
+ */
+export function projectSavedStepIdentity(side: PlanSide, identity: StepIdentityRead): PlanSide {
+  const resolve = resolveStepIdentity(identity);
+  if (resolve === null) return side;
   const input = side.input;
   const endpoint = (selected: ComparablePlanInput['typedDependencies'][number]['predecessor']) =>
     selected.scope === 'whole' ? selected : { ...selected, stepId: resolve(selected.stepId) };
