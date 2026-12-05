@@ -22,6 +22,7 @@ export function guardSubtreeWrites(store: SubtreeStore, assertOpen: () => void):
       assertOpen();
       const kept = retainMoveWrite(write, stamp);
       const written = await store.writeMove(kept.write, kept.stamp);
+      // Proof: omitting this assertion let Memory and SQLite return refusals after ordinary and repair loans expired.
       assertOpen();
       return structuredClone(written);
     },

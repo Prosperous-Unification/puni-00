@@ -707,6 +707,55 @@ export function registerMoveWriteCases(
     );
   }
 
+  for (const kind of adapter === 'memory' ? (['ordinary', 'repair'] as const) : []) {
+    test(
+      adapter + ' cannot return an in-flight move refusal after its ' + kind + ' loan expires',
+      async () => {
+        await withinMoveFixture(open, async (fixture) => {
+          const { source, stores, seed, write, stepId } = await seedMove(fixture);
+          expect(
+            await stores.estimates.set(
+              { workItemId: write.parentId, stepId, optimistic: 1, realistic: 2, pessimistic: 3 },
+              seed.stamp,
+            ),
+          ).toBe('written');
+          const before = fixture.readEvidence();
+          const retained: { move?: Promise<{ cause: unknown } | null> } = {};
+          const start = (subtrees: SubtreeStore) => {
+            retained.move = subtrees.writeMove(write, seed.stamp).then(
+              () => null,
+              (cause: unknown) => ({ cause }),
+            );
+          };
+          let result: { cause: unknown } | null | undefined;
+          try {
+            await source.uow.run<undefined>(({ stores: admitted }) => {
+              const rollback = { commit: false, value: undefined };
+              if (kind === 'ordinary') {
+                start(admitted.subtrees);
+                return Promise.resolve(rollback);
+              }
+              return Promise.resolve({
+                ...rollback,
+                afterRollback: ({ stores: repair }) => {
+                  start(repair.subtrees);
+                  return Promise.resolve();
+                },
+              });
+            });
+          } finally {
+            result = await retained.move;
+          }
+          expect(result?.cause).toBeInstanceOf(Error);
+          if (!(result?.cause instanceof Error))
+            throw Error('The in-flight move refusal escaped its loan');
+          expect(result.cause.message).toContain('closed');
+          expect(fixture.readEvidence()).toEqual(before);
+        });
+      },
+    );
+  }
+
   for (const kind of ['ordinary', 'repair'] as const) {
     test(adapter + ' owned move expires with its ' + kind + ' loan', async () => {
       await withinMoveFixture(open, async (fixture) => {

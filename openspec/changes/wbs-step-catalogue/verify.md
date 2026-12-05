@@ -3817,3 +3817,7 @@ The native SQLite move fixture aborts the final row update after earlier writes 
 ### Owned moves during Source close
 
 An actual ordinary or repair loan holds the write turn when a public move queues and Source close begins. The live loan refuses with unchanged local evidence, and the queued and subsequent public moves also refuse. The test settles the queued move and Source retirement before comparing committed Memory tables or reopening SQLite read-only. Withholding close revocation made both held loans resolve on each adapter. Bypassing only Memory's queued admission still yielded the closed error but changed both independently observed snapshots. The restored actual lifetime cohort passed eight cases with 215 assertions. Astra reviewed settlement and the separate evidence ownership.
+
+### Move results after loan expiry
+
+Memory starts a real protected-destination move before its ordinary or repair callback returns. SQLite holds the concrete repository's already computed missing-row refusal until the admitting callback has settled. All four calls refuse with a closed loan and preserve the snapshot. Omitting just the post-write loan assertion exposed all four modeled move refusals. No production behavior changed.
