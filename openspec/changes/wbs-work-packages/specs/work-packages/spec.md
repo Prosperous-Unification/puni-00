@@ -1105,6 +1105,14 @@ type_not_allowed_in_project { typeIds }`. The slice 3a migration SHALL write no 
 - **THEN** replay refuses with `409 type_not_allowed_in_project { typeIds }`, writes nothing and leaves the entry available
 - **AND** a retry restores its exact prior type assignment when the Project allows it again
 
+#### Scenario: Copying or replaying a subtree uses the current Project policy
+
+- **GIVEN** a copy or history entry that would insert Work Items carrying types the destination Project now excludes
+- **WHEN** a caller duplicates the subtree, undoes its deletion, or redoes its duplication
+- **THEN** the operation refuses with `409 type_not_allowed_in_project { typeIds }` listing each surviving excluded type once
+- **AND** it preserves the rows, placement, revisions, journal and persisted events, emits no notification, and leaves a blocked replay available to retry
+- **AND** after the Project allows the types, replay restores the recorded Work Items and their exact type links, including the removed parent when a deletion promoted its children
+
 ### Requirement: A project sits in one space or none
 
 After slice 3a a project SHALL sit in at most one space (`spaceId`, null for an

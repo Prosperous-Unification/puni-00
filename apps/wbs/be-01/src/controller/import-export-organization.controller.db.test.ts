@@ -725,7 +725,7 @@ describe('the import', () => {
     expect(pushes).toBe(0);
   });
 
-  it('rolls back an import that preinserts a type excluded by the destination Project', async () => {
+  it('refuses the first excluded type in file order even when its parent is inserted first', async () => {
     const typeId = 'allowed-import-type';
     entry('work_item_type', 'work_item_type_organization', typeId, 'a', 'Story');
     await h.publicWrites().uow.run(async ({ stores }) => {
@@ -744,7 +744,19 @@ describe('the import', () => {
       return { commit: true, value: undefined };
     });
     const before = sqliteState();
-    expect(await importDocument('ada', planDocumentFixture())).toEqual({
+    const document = planDocumentFixture();
+    const original = document.workItems.at(0);
+    if (original === undefined) throw new Error('Missing fixture Work Item');
+    const parent = {
+      ...original,
+      estimates: {},
+      actuals: {},
+      progress: {},
+      measures: {},
+      assignees: {},
+    };
+    const child = { ...original, id: 'typed-child', parentId: parent.id, externalRefs: [] };
+    expect(await importDocument('ada', { ...document, workItems: [child, parent] })).toEqual({
       status: 409,
       body: {
         error: 'source_refused',

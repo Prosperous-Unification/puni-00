@@ -5743,6 +5743,7 @@ export class WorkItemService {
   ): Promise<
     | WorkItemOutcome<{ id: string }>
     | { ok: false; reason: 'referenced_by_step_parallel'; nodes: readonly StepNodeRef[] }
+    | { ok: false; reason: 'type_not_allowed_in_project'; typeIds: string[] }
   > {
     const context = await this.contextFor(id, actorId);
     if (!context.ok) return context;
@@ -5973,7 +5974,10 @@ export class WorkItemService {
       },
       stamp,
     );
-    if (inserted !== 'written') return { ok: false, reason: inserted.reason };
+    if (inserted !== 'written')
+      return inserted.kind === 'type_not_allowed_in_project'
+        ? { ok: false, reason: inserted.kind, typeIds: inserted.typeIds }
+        : { ok: false, reason: inserted.reason };
     for (const dependency of copiedTyped) {
       await this.opts.typedDependencies.add(dependency, stamp);
     }
@@ -6846,7 +6850,8 @@ export class WorkItemService {
           {
             do: 'restore_subtree',
             deletionState,
-            rows: [workItem],
+            // Proof: the bare row omitted the type, so promoted-delete undo succeeded without restoring it.
+            rows: [{ ...workItem, typeIds: rowOf(rows, id).typeIds }],
             rootPosition: workItem.position,
             // Everyone the promotion rewrote, back where they were: the children
             // under the row coming back, and the former siblings at the positions
@@ -11190,6 +11195,13 @@ export class WorkItemService {
       },
       stamp,
     );
+    // Proof: suppressing this conversion made mounted duplicate redo return stale_undo.
+    if (inserted !== 'written' && inserted.kind === 'type_not_allowed_in_project')
+      return {
+        ok: false,
+        detail: 'The Project excludes a type this subtree would restore.',
+        excludedTypeIds: inserted.typeIds,
+      };
     if (inserted !== 'written')
       return {
         ok: false,

@@ -761,6 +761,23 @@ export class ImportService {
           },
           stamp,
         );
+        if (inserted !== 'written' && inserted.kind === 'type_not_allowed_in_project') {
+          // Proof: projection in insertion order reported workItems[1] for the child-first import.
+          const refusedRows = new Set(inserted.workItemIds);
+          const rowIndex = prepared.workItems.findIndex((row) =>
+            refusedRows.has(resolvedId(rowsByFileId, row.fileId, 'work item')),
+          );
+          if (rowIndex < 0) throw new Error('Refused imported type has no prepared row');
+          return {
+            commit: false,
+            value: {
+              ok: false,
+              code: 'source_refused',
+              path: 'workItems[' + String(rowIndex) + ']',
+              detail: inserted.kind,
+            },
+          };
+        }
         if (inserted !== 'written') {
           const rowIndex = prepared.workItems.findIndex(
             (row) => rowsByFileId.get(row.fileId) === inserted.workItemId,
