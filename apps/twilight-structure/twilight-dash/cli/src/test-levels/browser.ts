@@ -15,6 +15,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 
+import { createOrdinaryFixture, type OrdinaryFixture } from '@shared/browser-fixture';
 import { digestEvidenceBytes } from '@shared/test-evidence';
 
 import {
@@ -585,7 +586,23 @@ export function createBrowserRuntime(selection: TestLevelContext) {
     let hasExecutionFailure = false;
     let executionFailure: unknown;
     let hasUnknownCustody = false;
+    let fixture: OrdinaryFixture | undefined;
+    async function releaseFixture(): Promise<void> {
+      if (fixture === undefined) return;
+      const owned = fixture;
+      fixture = undefined;
+      try {
+        await owned.release();
+      } catch (cause) {
+        hasUnknownCustody = true;
+        throw cause;
+      }
+    }
     try {
+      if (mode === 'ordinary') {
+        fixture = await createOrdinaryFixture();
+        environment['E2E_TEST_DATABASE'] = fixture.database;
+      }
       git(root, ['worktree', 'add', '--detach', checkout, revision]);
       checkoutAdded = true;
       await symlink(context.assets.nodeModules, join(checkout, 'node_modules'), 'dir');
@@ -731,7 +748,22 @@ export function createBrowserRuntime(selection: TestLevelContext) {
         reportDigest: digestEvidenceBytes(reportSource),
         report: `${bundlePath}/report.xml`,
       };
+      // Proof: the real portable run exited 1 for a Chromium sandbox failure and wrote failing JUnit.
+      const caseFailure =
+        executedRun.exitCode === 0 ? undefined : new Error(`Browser ${mode} cases failed`);
       await execution.stop();
+      try {
+        await releaseFixture();
+      } catch (cause) {
+        // Proof: both retained-state cases in ordinary-browser-custody.test.ts published
+        // evidence before this release gate, and a failed case lost its retained state.
+        if (caseFailure === undefined) throw cause;
+        throw new AggregateError(
+          [caseFailure, cause],
+          'Browser cases failed and fixture custody is unconfirmed; retained ' + scratch,
+          { cause },
+        );
+      }
       execution.assertPublicationAllowed();
       await publish(invocationId, {
         discovery: listBytes,
@@ -740,16 +772,16 @@ export function createBrowserRuntime(selection: TestLevelContext) {
         report: reportSource,
         manifest: binding,
       });
-      // Proof: the real portable run exited 1 for a Chromium sandbox failure and wrote failing JUnit.
-      if (executedRun.exitCode !== 0) throw new Error(`Browser ${mode} cases failed`);
+      if (caseFailure !== undefined) throw caseFailure;
     } catch (cause) {
       execution.observeOperationFailure(cause);
       hasExecutionFailure = true;
       executionFailure = cause;
-      hasUnknownCustody = cause instanceof BrowserCommandCustodyFailure;
+      hasUnknownCustody ||= cause instanceof BrowserCommandCustodyFailure;
     }
     try {
       await execution.stop();
+      if (!hasUnknownCustody) await releaseFixture();
     } catch (cleanup) {
       executionFailure = hasExecutionFailure
         ? new AggregateError(
@@ -759,6 +791,18 @@ export function createBrowserRuntime(selection: TestLevelContext) {
         : cleanup;
       hasExecutionFailure = true;
       hasUnknownCustody = true;
+    }
+    if (fixture !== undefined) {
+      const retained = 'Browser fixture retained at ' + fixture.database;
+      try {
+        await fixture.retain();
+        executionFailure = new Error(retained, { cause: executionFailure });
+      } catch (cleanup) {
+        executionFailure = new AggregateError([executionFailure, cleanup], retained, {
+          cause: executionFailure,
+        });
+      }
+      hasExecutionFailure = true;
     }
     if (!hasUnknownCustody) {
       try {
