@@ -981,6 +981,7 @@ function openMemorySourceWithSeams(
       async writeMove(write, stamp) {
         assertSourceOpen();
         // Proof: retaining references instead failed the actual public queued-input case after caller mutation.
+        // Proof: skipping admission inside the queued writer preserved a closed response but changed both committed close-case snapshots.
         const kept = retainMoveWrite(write, stamp);
         const written = await coordinator.run(() =>
           createMemorySubtreeStore(committed, assertSourceOpen, lateWrite).writeMove(

@@ -17,7 +17,7 @@ import { expect } from 'bun:test';
 import { type Logger, sql } from 'drizzle-orm';
 
 import { rowsChanged } from '../changes';
-import { type Drizzle, openExistingConnection } from '../db';
+import { type Drizzle, openExistingConnection, openReadOnlyConnection } from '../db';
 import { openSqliteSource, type SqliteSource } from '../source';
 import { migrateEmptyCatalogueFixture } from './catalogue-database';
 import { CAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './dependency-capability';
@@ -44,7 +44,7 @@ function readTupleEvidence(db: Drizzle): StepTupleEvidence {
   };
 }
 
-/** Reads the actual exclusively fixture-owned writer; no legacy step join, fabricated fact or extra connection. */
+/** Reads the fixture’s raw schema and persisted rows without a legacy Step join. */
 function readCatalogueEvidence(db: Drizzle) {
   const schema = db.all<Record<string, unknown>>(
     sql`SELECT type, name, tbl_name, rootpage, sql FROM sqlite_master ORDER BY type COLLATE BINARY, name COLLATE BINARY`,
@@ -135,7 +135,11 @@ export async function openSqliteStepCatalogueCase(
   emptyProjectId?: string,
   organizationDefaultLimits?: OrganizationLimitValues,
   isActivated = true,
-): Promise<StepCatalogueFixture<SqliteSource>> {
+): Promise<
+  StepCatalogueFixture<SqliteSource> & {
+    readCommittedEvidence(): ReturnType<typeof readCatalogueEvidence>;
+  }
+> {
   const directory = mkdtempSync(join(tmpdir(), 'wbs-catalogue-conformance-'));
   const path = join(directory, 'source.db'),
     seed = STEP_CATALOGUE_SEED;
@@ -233,7 +237,7 @@ export async function openSqliteStepCatalogueCase(
       if (typeof created === 'string')
         throw new Error('Catalogue fixture empty package refused: ' + created);
     }
-    return await stepCatalogueFixtureFromSource(
+    const fixture = await stepCatalogueFixtureFromSource(
       'sqlite:' + caseId,
       opened,
       seed,
@@ -249,6 +253,17 @@ export async function openSqliteStepCatalogueCase(
       () => readCatalogueEvidence(opened.db),
       (corruption) => corruptStepFact(opened.db, corruption),
     );
+    return {
+      ...fixture,
+      readCommittedEvidence() {
+        const observer = openReadOnlyConnection(path);
+        try {
+          return readCatalogueEvidence(observer.db);
+        } finally {
+          observer.close();
+        }
+      },
+    };
   } catch (primary: unknown) {
     if (source !== undefined) {
       try {

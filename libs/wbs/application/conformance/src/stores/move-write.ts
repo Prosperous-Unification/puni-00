@@ -9,7 +9,7 @@ import { fastScheduler } from '@wbs/core/testing/scheduler-fixture';
 import { workItemRow } from '@wbs/core/testing/work-item-fixture';
 import { expect, test } from 'bun:test';
 
-import type { StepCatalogueFixture } from '../step-catalogue-fixture';
+import type { StepCatalogueEvidence, StepCatalogueFixture } from '../step-catalogue-fixture';
 
 /** Awaits the actual operation's terminal rejection before any persistence assertion. */
 export async function observeMoveFailure(call: Promise<unknown>): Promise<unknown> {
@@ -32,11 +32,14 @@ export async function expectMoveError(call: Promise<unknown>, message: string): 
 
 export const MOVE_PERSON = 'move-person';
 
-type OpenMoveFixture = () => Promise<StepCatalogueFixture>;
+type OpenMoveFixture<Fixture extends StepCatalogueFixture = StepCatalogueFixture> =
+  () => Promise<Fixture>;
 
-async function withinMoveFixture(
-  open: OpenMoveFixture,
-  act: (fixture: StepCatalogueFixture) => Promise<void>,
+type CloseMoveFixture = StepCatalogueFixture & { readCommittedEvidence(): StepCatalogueEvidence };
+
+async function withinMoveFixture<Fixture extends StepCatalogueFixture>(
+  open: OpenMoveFixture<Fixture>,
+  act: (fixture: Fixture) => Promise<void>,
 ): Promise<void> {
   const fixture = await open();
   const execution = await act(fixture).then(
@@ -125,7 +128,7 @@ async function seedMove(fixture: StepCatalogueFixture, reach: 'all' | 'destinati
 /** Registers actual Source operations; the adapter opener retains DB, migration and close ownership. */
 export function registerMoveWriteCases(
   adapter: string,
-  open: OpenMoveFixture,
+  open: OpenMoveFixture<CloseMoveFixture>,
   openExternal: OpenMoveFixture,
 ): void {
   for (const kind of ['public', 'ordinary', 'repair', 'retained-plan'] as const) {
@@ -651,6 +654,58 @@ export function registerMoveWriteCases(
       });
     },
   );
+
+  for (const kind of ['ordinary', 'repair'] as const) {
+    test(
+      adapter + ' Source close revokes a queued move and its live ' + kind + ' loan',
+      async () => {
+        await withinMoveFixture(open, async (fixture) => {
+          const { source, seed, write } = await seedMove(fixture);
+          const before = fixture.readEvidence();
+          const retained: { close?: Promise<void>; queued?: Promise<{ cause: unknown } | null> } =
+            {};
+          const closeWithLoan = async (subtrees: SubtreeStore) => {
+            retained.queued = source.stores.subtrees.writeMove(write, seed.stamp).then(
+              () => null,
+              (cause: unknown) => ({ cause }),
+            );
+            // SQLite retires the native writer behind this admitted turn. Do not await close here.
+            retained.close = source.close();
+            await expectMoveError(subtrees.writeMove(write, seed.stamp), 'closed');
+            expect(fixture.readEvidence()).toEqual(before);
+          };
+          const owner = source.uow.run<undefined>(async ({ stores }) => {
+            if (kind === 'ordinary') {
+              await closeWithLoan(stores.subtrees);
+              return { commit: false, value: undefined };
+            }
+            return {
+              commit: false,
+              value: undefined,
+              afterRollback: ({ stores: repair }) => closeWithLoan(repair.subtrees),
+            };
+          });
+          let queued: { cause: unknown } | null | undefined;
+          try {
+            // Memory rechecks Source admission before settling its ordinary callback.
+            if (adapter === 'memory' && kind === 'ordinary')
+              await expectMoveError(owner, 'memory source is closed');
+            else await owner;
+          } finally {
+            queued = await retained.queued;
+          }
+          if (retained.close === undefined || queued === undefined)
+            throw new Error('Source close and queued writer were not both admitted');
+          await retained.close;
+          expect(queued?.cause).toBeInstanceOf(Error);
+          if (!(queued?.cause instanceof Error)) throw Error('The queued move did not refuse');
+          expect(queued.cause.message).toContain('closed');
+          await expectMoveError(source.stores.subtrees.writeMove(write, seed.stamp), 'closed');
+          expect(fixture.readCommittedEvidence()).toEqual(before);
+        });
+      },
+    );
+  }
 
   for (const kind of ['ordinary', 'repair'] as const) {
     test(adapter + ' owned move expires with its ' + kind + ' loan', async () => {

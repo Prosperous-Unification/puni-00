@@ -3813,3 +3813,7 @@ Mounted undo and redo return the precise stale detail and discard only the selec
 ### Owned move savepoint recovery
 
 The native SQLite move fixture aborts the final row update after earlier writes and refuses its rollback-to-savepoint statement. The outer callback catches the two ordered causes and requests commit. The Source executes a full rollback, never issues COMMIT, and keeps its original rows and facts. A later ordinary write commits through the same Source. Removing only the local rollback failure record lets the outer transaction issue COMMIT and fails the SQL control assertion. Restored SQLite move tests passed 46 cases with 1,027 assertions.
+
+### Owned moves during Source close
+
+An actual ordinary or repair loan holds the write turn when a public move queues and Source close begins. The live loan refuses with unchanged local evidence, and the queued and subsequent public moves also refuse. The test settles the queued move and Source retirement before comparing committed Memory tables or reopening SQLite read-only. Withholding close revocation made both held loans resolve on each adapter. Bypassing only Memory's queued admission still yielded the closed error but changed both independently observed snapshots. The restored actual lifetime cohort passed eight cases with 215 assertions. Astra reviewed settlement and the separate evidence ownership.
