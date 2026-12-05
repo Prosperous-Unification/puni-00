@@ -145,7 +145,7 @@ describe('the CI gate check', () => {
       'gate_twilight',
     ]);
     expect(gate?.if).toBe(
-      "${{ always() && (vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') }}",
+      "${{ always() && (vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') && (vars.PUNI_CI_MAIN_P10_ONLY != 'true' || github.event_name != 'push') }}",
     );
     expect(requireStep().env).toEqual({
       P10_RESULT: '${{ needs.p10.result }}',

@@ -135,7 +135,7 @@ describe('the CI pixels gate', () => {
     );
     expect(summaryJob?.needs).toEqual(['pixels_mode', 'pixels_shard']);
     expect(summaryJob?.if).toBe(
-      "${{ always() && (vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') }}",
+      "${{ always() && (vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') && (vars.PUNI_CI_MAIN_P10_ONLY != 'true' || github.event_name != 'push') }}",
     );
   });
 });

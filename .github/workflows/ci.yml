@@ -284,8 +284,10 @@ jobs:
   # The stable gate reducer requires one scope job, four whole-project runtime jobs,
   # a non-Nx checks job, the Twilight runner and the docs alternative. Each runtime
   # runner retains Nx --parallel=2 and an independent finite budget.
+  # The main-push flag affects only automatic integration. Push corpus lint and smoke still run.
+  # Proof: dropping any of the three matching rollout predicates failed the main-routing workflow test.
   gate_mode:
-    if: ${{ (vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') }}
+    if: ${{ (vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') && (vars.PUNI_CI_MAIN_P10_ONLY != 'true' || github.event_name != 'push') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -3018,7 +3020,7 @@ jobs:
   # `failure` exiting 0; with the then Tool Wiki arm weakened to `!= failure`, its twin failed
   # on `cancelled` exiting 0 (2026-09-28).
   gate:
-    if: ${{ always() && (vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') }}
+    if: ${{ always() && (vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') && (vars.PUNI_CI_MAIN_P10_ONLY != 'true' || github.event_name != 'push') }}
     needs:
       [
         p10,
@@ -3421,7 +3423,7 @@ jobs:
   # `the required check refuses a skip it cannot explain` failed on the exact
   # environment and script (2026-09-16).
   pixels:
-    if: ${{ always() && (vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') }}
+    if: ${{ always() && (vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') && (vars.PUNI_CI_MAIN_P10_ONLY != 'true' || github.event_name != 'push') }}
     needs: [pixels_mode, pixels_shard]
     runs-on: ubuntu-latest
     timeout-minutes: 1

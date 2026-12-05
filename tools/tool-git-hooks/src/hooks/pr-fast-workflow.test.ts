@@ -42,6 +42,24 @@ test('the fast workflow runs functional smoke for every CI event and schedules p
   expect(corpus?.run).toContain('bun run tools/tool-git-hooks/src/hooks/corpus-version-base.ts');
 });
 
+test('routine main smoke routing preserves dispatches, schedules, and merge groups', async () => {
+  const workflow = Bun.YAML.parse(
+    await Bun.file(new URL('../../../../.github/workflows/ci.yml', import.meta.url)).text(),
+  ) as {
+    on: { push: { branches: string[] } };
+    jobs: Partial<Record<'p10' | 'gate_mode' | 'gate' | 'pixels', { if?: string }>>;
+  };
+  const integration =
+    "(vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') && " +
+    "(vars.PUNI_CI_MAIN_P10_ONLY != 'true' || github.event_name != 'push')";
+  expect(workflow.on.push.branches).toEqual(['main']);
+  expect(workflow.jobs.p10?.if).toBeUndefined();
+  expect(workflow.jobs.gate_mode?.if).toBe('${{ ' + integration + ' }}');
+  for (const name of ['gate', 'pixels'] as const) {
+    expect(workflow.jobs[name]?.if, name).toBe('${{ always() && ' + integration + ' }}');
+  }
+});
+
 test('only a complete main p30 execution can publish full release evidence', async () => {
   const workflow = Bun.YAML.parse(
     await Bun.file(new URL('../../../../.github/workflows/ci.yml', import.meta.url)).text(),
