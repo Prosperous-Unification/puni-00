@@ -3781,3 +3781,11 @@ The current mount uses the native report, backup and catalogue migration. It mer
 The mounted regression passed 36 assertions and Astra approved the tightened identity and comparison checks. Omitting Step projection added input differences. Omitting schedule digest validation admitted the tampered body. Independently removing the archive declaration from each of the three policy owners broke its admission and UTF-8 refusal. Nine canonical classifier cases passed, including unlisted siblings. The independent connected cache and history cohort passed 79 tests with 345 assertions before the new archive test.
 
 The predecessor exercised the old exact cache key. The current production cache remains bound to its deployed contract, and its direct decoder rejects the old identity under the current contract. This mounted test exercises the old candidate through saved-plan custody and comparison. Broader SC13 replay and full repository validation remain open.
+
+### Queued Project Step-settings permission on import
+
+A mounted SQLite import entered the actual writer queue with separate package-import and Project Step-settings grants. Revoking only the destination settings grant produced a 403 naming `project.manage_settings`. All persisted application rows stayed exact after the revocation. The admitted import took one read-only baseline capture and produced no post-write capture or push. Reusing already bound Steps succeeded under the retained package authority. Restoring the same narrow Project grant admitted the original import and created the new binding in the selected Project.
+
+Temporarily bypassing the current Step-settings decision admitted that same queued import as 201. Exact restoration passed. Astra verified the queue, retained capability, cleanup and failure proof by inspection. This covers the queued settings-only refusal in SC24. Broader import matrices and repository-wide validation remain open.
+
+The affected mounted authority and catalogue suites passed 71 tests with 761 assertions. The final linted case passed independently with 15 assertions. The WBS backend and its module type checks, targeted ESLint, formatting, and all 365 OpenSpec entries passed.
