@@ -624,6 +624,14 @@ responsible for formerly uncoded predecessor steps. Existing migration, backup, 
 runtime and exposure checks SHALL retain their contracts; omission of the predecessor
 mutator SHALL NOT claim a new catalogue/profile certification.
 
+#### Scenario: A captured local optimized schedule resolves its recorded Step keys
+
+- **GIVEN** an exact successful result for a captured local input, solver contract and budget that names a Step merged into a surviving definition
+- **WHEN** the captured optimizer reader admits that result
+- **THEN** it projects the schedule's slice keys, person predecessor and team capacity predecessors from the same SQLite snapshot as the publication
+- **AND** it preserves original cache rows, input hashes, solver contract and budget, and an exact-key miss remains a miss
+- **AND** a repeated projected slice key or a predecessor absent from the original local slices refuses without modifying the publication
+
 #### Scenario: Historical move replay checks merged Step identities
 
 - **GIVEN** an admitted historical local move or progress recipe records an original Step that the catalogue merged into a surviving definition

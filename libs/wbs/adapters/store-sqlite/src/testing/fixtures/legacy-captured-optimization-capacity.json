@@ -1,0 +1,55 @@
+{
+  "sourceCommit": "8c9b223a226b12ef62c5f47ff35b3d47ab15e012",
+  "ledgerEntries": 116,
+  "database": {
+    "file": "legacy-captured-optimization-capacity.sqlite.gz",
+    "sha256": "b9a2e6f0a114f7fb2c827c701c540431b066eca046730089689117dcd9b92f51",
+    "gzipSha256": "b4fed9cf2eeab2fc252554dbb4408ff7dcc2de71e784f160b62bc61fc0982458"
+  },
+  "originalProducerSha256": "9057d742e6204d17a52b1d209149c3eeccc9f5b5a37cd740386ee0bcf4f6419e",
+  "ask": {
+    "encoding": "v8.base64",
+    "sha256": "e6d82fa49c1a705f486fd200a4b987b0482525b35328ba4d52521d99a9d4d13b",
+    "inputHash": "ea8ffca8bb23142144d0bd9f9052a765c1da6ca7e24fbf6fab7e8185120b4600",
+    "bytes": "DgAAAAINAACAd29ya1BhY2thZ2VJZBAkAACAMzJhMDY2NzItMzMxZS00MjliLWI1OWYtNzhkNTk3MzM4ZjA4CQAAgG9iamVjdGl2ZRADAACAcHJpBQAAgGlucHV0AgQAAIByb3dzAQIAAAAAAAAAAgIAAIBpZBAkAACANWVkY2FiM2UtN2U0NS00Yjg1LWJiYjUtZjNjNzMxNWJmNTYz/v///wAQ/v///wEIAACAcGFyZW50SWQECAAAgHBvc2l0aW9uBQoAAAAEAACAbmFtZRAwAACAa2VlcCBvcGFxdWUgMGYyNjk0MTQtZTY4ZC00ZTc3LWEzNGYtNTkzMGI5MjVlNDdkBQAAgG5vdGVzEQwAAIBmcm96ZW5OdW1iZXIEEgAAgHN0YXJ0Tm9FYXJsaWVyVGhhbgQYAACAc3RhcnROb0VhcmxpZXJUaGFuUmVhc29uBAgAAIBkZWFkbGluZQQJAACAZmFjdFN0YXJ0BAcAAIBmYWN0RW5kBAkAAIByZWFkaW5lc3MEBAAAgGhvbGQECAAAgHByaW9yaXR5BTIAAAANAACAc2VydmljZVRlYW1JZBAkAACAODIyNWZjYWUtYWI1My00N2E1LTkzODUtMmMzNmYwMTU4MDYxCQAAgHNlcnZpY2VJZAQLAACAbWF4UGFyYWxsZWwHCAAAgHJldmlzaW9uBQMAAAAHAACAdGVhbUlkcwEBAAAAAAAAABD+////F/////8GAACAdGFnSWRzAQAAAAD/////CgAAgHNlcnZpY2VJZHMBAAAAAP////8HAACAdHlwZUlkcwEAAAAA/////wwAAIBleHRlcm5hbFJlZnMBAAAAAP//////////AQAAAAL+////BhAkAACANmIzNDIzZWYtNDBiOC00NGE3LThhMWItZTE4YjE5ZGYwZmE3/v///wAQ/v///wH+////CAT+////CQUFAAAA/v///woQFQAAgFNlY29uZCBzY2hlZHVsZWQgbGVhZv7///8MEf7///8NBP7///8OBP7///8PBP7///8QBP7///8RBP7///8SBP7///8TBP7///8UBP7///8VBTIAAAD+////FhD+////F/7///8YBP7///8ZB/7///8aBQIAAAD+////GwEBAAAAAAAAABD+////F//////+////HAEAAAAA//////7///8dAQAAAAD//////v///x4BAAAAAP/////+////HwEAAAAA////////////////BQAAgGVkZ2VzAQAAAAD/////BgAAgHNsaWNlcwEEAAAAAAAAAAIKAACAd29ya0l0ZW1JZBD+////BwYAAIBzdGVwSWQQJAAAgGRjZTU3NjgwLTM1YWQtNDAzOS04NDkwLTAyYjJmODYzNGI4NwQAAIBkYXlzBAgAAIBwZXJzb25JZAQFAACAd2lkdGgHBwAAgHBvb2xJZHMBAQAAAAAAAAAQ/v///xf//////////wEAAAAC/v///yQQ/v///wf+////JRAkAACAMGYyNjk0MTQtZTY4ZC00ZTc3LWEzNGYtNTkzMGI5MjVlNDdk/v///ycFAwAAAP7///8oBP7///8pB/7///8qAQEAAAAAAAAAEP7///8X//////////8CAAAAAv7///8kEP7///8g/v///yUQ/v///yb+////JwT+////KAT+////KQf+////KgEBAAAAAAAAABD+////F///////////AwAAAAL+////JBD+////IP7///8lEP7///8r/v///ycFBQAAAP7///8oBP7///8pB/7///8qAQEAAAAAAAAAEP7///8X////////////////CQAAgG5vdEJlZm9yZR4f/////wkAAIBwb29sU2l6ZXMeEP7///8XBx//////BQAAgHJlYWNoEAoAAIB3aG9sZS1pdGVtCQAAgGRlYWRsaW5lcx4f/////wUAAIB0eXBlZAEAAAAA//////////8HAACAZW5hYmxlZAn/////"
+  },
+  "capture": {
+    "workPackageId": "32a06672-331e-429b-b59f-78d597338f08",
+    "workItemId": "5edcab3e-7e45-4b85-bbb5-f3c7315bf563",
+    "stepId": "0f269414-e68d-4e77-a34f-5930b925e47d",
+    "organizationId": "org-reconnect",
+    "published": [
+      {
+        "input_hash": "ea8ffca8bb23142144d0bd9f9052a765c1da6ca7e24fbf6fab7e8185120b4600",
+        "objective": "pri",
+        "contract_version": "19+0.4.0",
+        "budget_ms": 60000,
+        "generation": 1,
+        "status": "ok",
+        "failure_reason": null,
+        "sha256": "da0a6c417e150502c2bd96aafdec22245f8271791448ff92b879c02b524cf1ec"
+      },
+      {
+        "input_hash": "ea8ffca8bb23142144d0bd9f9052a765c1da6ca7e24fbf6fab7e8185120b4600",
+        "objective": "time",
+        "contract_version": "19+0.4.0",
+        "budget_ms": 60000,
+        "generation": 1,
+        "status": "ok",
+        "failure_reason": null,
+        "sha256": "da0a6c417e150502c2bd96aafdec22245f8271791448ff92b879c02b524cf1ec"
+      }
+    ]
+  },
+  "runtime": {
+    "version": "1.4.4",
+    "revision": "38afee6c84fcf48c0edb2466aa4b27d287a59c30",
+    "solver": "0.4.0"
+  },
+  "inputSha256": "d851ce9aba5f8961544780c0f219671cb7bb24fbdb5394c0d21fa770e365178b",
+  "producer": {
+    "file": "legacy-captured-optimization.producer.ts.txt",
+    "sha256": "6986618c116d3c56e20c21247ff0bdd585a965f2803858989f16e18441eae0ed",
+    "variant": "capacity"
+  }
+}
