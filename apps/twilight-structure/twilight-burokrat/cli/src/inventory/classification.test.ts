@@ -1717,6 +1717,14 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
           'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-captured-optimization-person.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-captured-optimization.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
       },
     },
+    connectedCapturedSchedule: {
+      consumer: 'apps/wbs/be-01/src/controller/genuine-connected-history.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-connected-captured-schedule.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-connected-captured-schedule.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
     capturedScheduleCapacity: {
       consumer: 'libs/wbs/adapters/store-sqlite/src/captured-optimization-history.db.test.ts',
       regenerationAuthority: {
@@ -1854,6 +1862,7 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
     ['legacy-attempt-history.sqlite.gz', 'attempt'],
     ['legacy-attempt-parent.sqlite.gz', 'attemptParent'],
     ['legacy-captured-optimization-person.sqlite.gz', 'capturedSchedulePerson'],
+    ['legacy-connected-captured-schedule.sqlite.gz', 'connectedCapturedSchedule'],
     ['legacy-captured-optimization-capacity.sqlite.gz', 'capturedScheduleCapacity'],
     ['legacy-claimed-first-child-rich.sqlite.gz', 'claimedChildRich'],
     ['legacy-claimed-first-child-typed.sqlite.gz', 'claimedChildTyped'],
@@ -1899,6 +1908,7 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
     'legacy-attempt-history.sqlite.gz',
     'legacy-attempt-parent.sqlite.gz',
     'legacy-captured-optimization-person.sqlite.gz',
+    'legacy-connected-captured-schedule.sqlite.gz',
     'legacy-captured-optimization-capacity.sqlite.gz',
     'legacy-claimed-first-child-rich.sqlite.gz',
     'legacy-claimed-first-child-typed.sqlite.gz',
