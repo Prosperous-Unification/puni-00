@@ -1,9 +1,14 @@
 import { registerMoveWriteCases } from '@wbs/conformance';
 import { registerMoveServiceCases } from '@wbs/conformance/stores/move-write';
-import { expectMoveError, MOVE_PERSON } from '@wbs/conformance/stores/move-write';
+import {
+  expectMoveError,
+  MOVE_PERSON,
+  observeMoveFailure,
+} from '@wbs/conformance/stores/move-write';
 import { workItemRow } from '@wbs/core/testing/work-item-fixture';
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
+import { SQLiteDialect } from 'drizzle-orm/sqlite-core';
 
 import { readStepBlockageActivation } from '../step-blockage-activation';
 import { seedExternalStorage } from './external-dependency-storage-fixture';
@@ -62,29 +67,33 @@ async function openMoveFixture(external = false) {
   }
 }
 
+async function seedLateMoveFailure({ source, seed }: Awaited<ReturnType<typeof openMoveFixture>>) {
+  for (const row of [
+    workItemRow({
+      id: 'move-destination',
+      workPackageId: seed.workPackageId,
+      readiness: 'ready',
+      hold: 'on_hold',
+    }),
+    workItemRow({ id: 'move-existing', workPackageId: seed.workPackageId, position: 20 }),
+    workItemRow({ id: 'move-sibling', workPackageId: seed.workPackageId, position: 30 }),
+  ])
+    await source.stores.workItems.insert(row, [], seed.stamp);
+  expect(await source.stores.demands.set('move-destination', 'move-resource', 2, seed.stamp)).toBe(
+    'written',
+  );
+  source.db.run(
+    sql`CREATE TRIGGER owned_move_late_failure BEFORE UPDATE OF parent_id ON work_item WHEN NEW.id='move-existing' BEGIN SELECT RAISE(ABORT,'owned-move-late-failure'); END`,
+  );
+}
+
 registerMoveWriteCases('sqlite', openMoveFixture, () => openMoveFixture(true));
 
 test('sqlite owned move late native failure preserves its actual loan while unrelated work commits', async () => {
   const fixture = await openMoveFixture();
   const execution = await (async () => {
     const { source, seed } = fixture;
-    for (const row of [
-      workItemRow({
-        id: 'move-destination',
-        workPackageId: seed.workPackageId,
-        readiness: 'ready',
-        hold: 'on_hold',
-      }),
-      workItemRow({ id: 'move-existing', workPackageId: seed.workPackageId, position: 20 }),
-      workItemRow({ id: 'move-sibling', workPackageId: seed.workPackageId, position: 30 }),
-    ])
-      await source.stores.workItems.insert(row, [], seed.stamp);
-    expect(
-      await source.stores.demands.set('move-destination', 'move-resource', 2, seed.stamp),
-    ).toBe('written');
-    source.db.run(
-      sql`CREATE TRIGGER owned_move_late_failure BEFORE UPDATE OF parent_id ON work_item WHEN NEW.id='move-existing' BEGIN SELECT RAISE(ABORT,'owned-move-late-failure'); END`,
-    );
+    await seedLateMoveFailure(fixture);
     await source.uow.run(async ({ stores }) => {
       expect(
         await stores.workItems.patch('move-sibling', { name: 'Unrelated survives' }, seed.stamp),
@@ -196,6 +205,85 @@ test('sqlite claimed source parent cannot mask a malformed destination statement
       kind: 'source_parent_claimed',
     });
     expect(fixture.readEvidence()).toEqual(repaired);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('sqlite owned move fences outer commit after a failed savepoint rollback', async () => {
+  const fixture = await openMoveFixture();
+  try {
+    const { source, seed } = fixture;
+    const { db } = source;
+    await seedLateMoveFailure(fixture);
+    const before = fixture.readEvidence();
+    const dialect = new SQLiteDialect();
+    const runNative = db.run.bind(db);
+    const cleanup = Error('owned move savepoint rollback failed');
+    const controls: string[] = [];
+    const run = spyOn(db, 'run').mockImplementation((query) => {
+      const statement = typeof query === 'string' ? query : dialect.sqlToQuery(query.getSQL()).sql;
+      controls.push(statement);
+      if (statement === 'ROLLBACK TO SAVEPOINT subtree_write') throw cleanup;
+      return runNative(query);
+    });
+    try {
+      let caught: unknown;
+      const settlement = await source.uow
+        .run(async ({ stores }) => {
+          expect(
+            await stores.workItems.patch(
+              'move-sibling',
+              { name: 'Uncommitted sibling' },
+              seed.stamp,
+            ),
+          ).toMatchObject({ ok: true });
+          caught = await observeMoveFailure(
+            stores.subtrees.writeMove(
+              {
+                workPackageId: seed.workPackageId,
+                workItemId: 'move-existing',
+                parentId: 'move-destination',
+                position: 10,
+                respaced: [],
+              },
+              seed.stamp,
+            ),
+          );
+          if (!(caught instanceof AggregateError))
+            throw new Error('Move did not retain both failures', { cause: caught });
+          const causes: unknown[] = caught.errors;
+          expect(causes).toHaveLength(2);
+          expect(causes[0]).toBeInstanceOf(Error);
+          if (!(causes[0] instanceof Error)) throw causes[0];
+          expect(causes[0].cause).toMatchObject({ message: 'owned-move-late-failure' });
+          expect(causes[1]).toBe(cleanup);
+          expect(caught.cause).toBe(cleanup);
+          return { commit: true, value: undefined };
+        })
+        .then(
+          () => ({ committed: true }),
+          (cause: unknown) => ({ committed: false, cause }),
+        );
+      expect(
+        controls.filter((statement) =>
+          ['ROLLBACK TO SAVEPOINT subtree_write', 'ROLLBACK', 'COMMIT'].includes(statement),
+        ),
+      ).toEqual(['ROLLBACK TO SAVEPOINT subtree_write', 'ROLLBACK']);
+      expect(settlement).toEqual({ committed: false, cause: caught });
+      expect(fixture.readEvidence()).toEqual(before);
+    } finally {
+      run.mockRestore();
+    }
+    await source.uow.run(async ({ stores }) => {
+      expect(
+        await stores.workItems.patch('move-sibling', { name: 'Recovered sibling' }, seed.stamp),
+      ).toMatchObject({ ok: true });
+      return { commit: true, value: undefined };
+    });
+    expect(await source.stores.workItems.findById('move-sibling')).toMatchObject({
+      name: 'Recovered sibling',
+    });
   } finally {
     await fixture.close();
   }

@@ -37,6 +37,7 @@ export function writeSubtreeIn<Value>(db: Drizzle, write: () => Value): Value {
           'subtree method and savepoint rollback failed',
           { cause: cleanup },
         );
+        // Proof: omitting this record let the actual move recovery fixture attempt COMMIT after failed local rollback.
         recordSqliteWriteFailure(db, failure);
         throw failure;
       }
