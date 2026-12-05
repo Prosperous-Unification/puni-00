@@ -3,7 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { scratchAsync } from '@tools/test-scratch';
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 
 import type { RegistryAlertSnapshot } from './registry-alert-store';
 import { executeRegistryCommand } from './registry-managed-journal';
@@ -897,24 +897,30 @@ test('remaining durable horizon bounds the final actual request deadline', async
       return new Response('ok');
     },
   });
-  const start = Date.now();
+  const schedule = spyOn(globalThis, 'setTimeout');
+  let requestSignal: AbortSignal | undefined;
   try {
-    await requireRejection(
+    const failure = await requireRejection(
       sendRegistryAlert(prepared.context, {
         now: () => '2026-11-01T00:09:59.980Z',
         requestMilliseconds: 1000,
         transport: {
-          post: (payload, signal) =>
-            fetch(`http://127.0.0.1:${String(receiver.port)}`, {
+          post: (payload, signal) => {
+            requestSignal = signal;
+            return fetch(`http://127.0.0.1:${String(receiver.port)}`, {
               method: 'POST',
               body: payload,
               signal,
-            }),
+            });
+          },
         },
       }),
     );
-    expect(Date.now() - start).toBeLessThan(250);
+    expect(schedule).toHaveBeenCalledWith(expect.any(Function), 20);
+    expect(requestSignal?.reason).toEqual(new Error('Alert request deadline exceeded'));
+    expect(failure.throwCause).toThrow('uncertain');
   } finally {
+    schedule.mockRestore();
     await receiver.stop(true);
   }
 });
