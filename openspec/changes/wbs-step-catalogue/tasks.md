@@ -154,6 +154,8 @@ producer guarantees, remaining Source owners and the entire PUNI/Bun scope stay 
 
 - [ ] 1.6.4 Current command admission must distinguish owned unresolved/type-conflict leaves from absent/foreign identities after real configuration edits. Regress pair and encoded-node forms, lawful resolved writes and parent clears, and atomic rollback of earlier commands. Use the actual Source target and retained package values; each new dispatch/refusal guard needs an independent negative. All 15 pair/node point kinds plus leaf assignSubtree now share structural current-target dispatch; package allowance remains package-scoped and parent aggregation is preserved. [Current evidence](verification-all-point-command-admission-20261120.json) records 170 API/MCP tests, a final 103-case after-control, four runtime faults and a typed complete fixture omission. Keep this slice open for direct service/native writer closure, aggregate mixed-type and other caller/replay paths, full all-family proofs and unavailable Astra review; no full SC17 closure is inferred.
 
+- [x] 1.6.5 Historical connected saved-plan custody and comparison. Exercise a genuine predecessor saved plan with both published solver objectives through native catalogue migration and mounted saved-versus-current comparison. Recheck the original raw bytes, modeled corruption, and exact optimizer differences. See [connected history verification](verify.md#genuine-historical-connected-saved-plan).
+
 - [ ] 1.7a SC25 retirement tests first: actual current Source in both adapters defines one
       organization step, materializes two packages, authors distinct units/allowances and
       revisions, safely unbinds and retires. Observe active catalogue absence while the

@@ -1,0 +1,51 @@
+{
+  "predecessor": "8c9b223a226b12ef62c5f47ff35b3d47ab15e012",
+  "migrations": 116,
+  "producer": {
+    "file": "legacy-connected-captured-schedule.producer.ts.txt",
+    "sha256": "7c63a826d2f2cf2f7d2431dfd459665f8125c1b23fa92f97a036c12249ac3150"
+  },
+  "archive": {
+    "file": "legacy-connected-captured-schedule.sqlite.gz",
+    "gzipSha256": "5ba51b47a40d8cf41c4b9bfcdaef24e8618384b4d8ab9f2de8aa52848b7d282c",
+    "sha256": "fdeb1d2b1ec4bc7a6a2878df48371d526f33c44bc3ecdd7d617ee4eb58392a88"
+  },
+  "capture": {
+    "actor": "connected-capture",
+    "organization": "org-connected-archive",
+    "workPackageId": "17eb031d-ef98-48be-a5fe-2480e34ff8e2",
+    "savedPlanId": "ea796aab-b571-413a-b78c-c49a65a863de",
+    "upstreamStepId": "9d597246-8404-459a-b17f-952146e80648",
+    "downstreamStepId": "7e89de3b-d722-4663-9ab4-2227a5f834d9",
+    "input": {
+      "version": 12,
+      "sha256": "eaf7e180358a452e1b6ecdee8ec12cfb3577a6da37081f957911d5023d85ebd5"
+    },
+    "schedule": {
+      "version": 4,
+      "sha256": "b65d39d8d39e6c3e82284b08a29f4315908d61d29014a0c7ae9c03d2d9fd1b15"
+    },
+    "outcomes": [
+      {
+        "objective": "pri",
+        "input_hash": "3cf7aca449d7982f91e05878704a96b5ca0af5c0ddd4a78c8af2d393de3e4190",
+        "contract_version": "19+0.4.0",
+        "budget_ms": 60000,
+        "generation": 1,
+        "status": "ok",
+        "failure_reason": null,
+        "sha256": "e1fbd01a21aa63e5a188fc41c06cfd998c39ea9039dcee4ab1ba7d700c2ae987"
+      },
+      {
+        "objective": "time",
+        "input_hash": "3cf7aca449d7982f91e05878704a96b5ca0af5c0ddd4a78c8af2d393de3e4190",
+        "contract_version": "19+0.4.0",
+        "budget_ms": 60000,
+        "generation": 1,
+        "status": "ok",
+        "failure_reason": null,
+        "sha256": "b70e7a5efe35a893143cf0fcfcfb2e6467f5a22f97bedf87e49d23730319b262"
+      }
+    ]
+  }
+}
