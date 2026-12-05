@@ -3813,3 +3813,21 @@ Mounted undo and redo return the precise stale detail and discard only the selec
 ### Owned move savepoint recovery
 
 The native SQLite move fixture aborts the final row update after earlier writes and refuses its rollback-to-savepoint statement. The outer callback catches the two ordered causes and requests commit. The Source executes a full rollback, never issues COMMIT, and keeps its original rows and facts. A later ordinary write commits through the same Source. Removing only the local rollback failure record lets the outer transaction issue COMMIT and fails the SQL control assertion. Restored SQLite move tests passed 46 cases with 1,027 assertions.
+
+### Owned moves during Source close
+
+An actual ordinary or repair loan holds the write turn when a public move queues and Source close begins. The live loan refuses with unchanged local evidence, and the queued and subsequent public moves also refuse. The test settles the queued move and Source retirement before comparing committed Memory tables or reopening SQLite read-only. Withholding close revocation made both held loans resolve on each adapter. Bypassing only Memory's queued admission still yielded the closed error but changed both independently observed snapshots. The restored actual lifetime cohort passed eight cases with 215 assertions. Astra reviewed settlement and the separate evidence ownership.
+
+### Move results after loan expiry
+
+Memory starts a real protected-destination move before its ordinary or repair callback returns. SQLite holds the concrete repository's already computed missing-row refusal until the admitting callback has settled. All four calls refuse with a closed loan and preserve the snapshot. Omitting just the post-write loan assertion exposed all four modeled move refusals. No production behavior changed.
+
+### Corrupt Step and claim ownership during a move
+
+A real captured actual is repointed at an existing Step from a foreign organization. Each move writer rejects the foreign fact address before changing the snapshot. Restoration returns the original fact byte-for-byte and recovers the ordinary protected-pair refusal. A separate fixture retains a claim whose person has no organization mapping. Both writers reject that malformed holder and preserve storage. Skipping definition/link validation changes the foreign-Step diagnostic at the later projection. Skipping both holder organization comparisons returns a modeled protected-pair response instead of exposing the corrupt holder. Both mutations independently failed the matching two adapter oracles. The four restored controls passed with 100 assertions.
+
+### Queued binding, estimate, and move writers
+
+A held ordinary turn queues three genuine public calls with separate binding and estimate writer identities. When binding removal wins, the stale estimate refuses and the move commits under the now-empty destination. When the estimate wins, the binding removal and move refuse with the same exact destination and protected estimate pair. Direct catalogue and estimate reads confirm which writes reached storage. Neither adapter changes its snapshot while the ordinary turn is held.
+
+Both Memory cases failed when the public move bypassed its queue and moved before the estimate. Both SQLite cases failed when replacing the public coordinator with immediate admission exposed provisional writes inside the held transaction. The restored four cases passed with 104 assertions.

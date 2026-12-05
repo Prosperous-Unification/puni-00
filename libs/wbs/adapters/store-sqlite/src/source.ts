@@ -206,7 +206,10 @@ function openSqliteSourceWithSeams(
         return work();
       }),
   };
-  /** Public repository turns recheck this writer after queueing; physical close and pooled reads retain their existing owners. */
+  /**
+   * Public repository turns recheck this writer after queueing; physical close and pooled reads retain their existing owners.
+   * Proof: bypassing the coordinator changed native storage during the held turn in both independent Step writer cases.
+   */
   const publicWriteGate: Gate = {
     enter: (work) =>
       coordinator.enter(() => {

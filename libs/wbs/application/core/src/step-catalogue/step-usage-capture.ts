@@ -162,6 +162,7 @@ export function readStepUsageFacts(
         throw new Error('step usage endpoint scope is malformed');
       const stepId = readCatalogueId(row.stepId, 'fact step');
       const definition = definitions.get(stepId);
+      // Proof: skipping the definition/link check changed the diagnostic for a foreign Step on both actual move writers.
       if (
         definition?.organizationId !== workItemCapture.chain.organizationId ||
         !links.has(encodeStepUsageLink(workPackageId, stepId))
@@ -254,6 +255,7 @@ export function readStepUsageClaims(
       throw new Error('step usage claim work item/package is inconsistent');
     const personId = readCatalogueId(row.personId, 'claim holder'),
       accountId = readCatalogueId(row.accountId, 'claim writing account');
+    // Proof: dropping both organization checks returned an ordinary protected-pair refusal for an unmapped holder on both move writers.
     if (
       row.actualPersonId !== personId ||
       row.actualAccountId !== accountId ||

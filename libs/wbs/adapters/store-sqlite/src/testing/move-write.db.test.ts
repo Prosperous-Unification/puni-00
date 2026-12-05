@@ -5,12 +5,14 @@ import {
   MOVE_PERSON,
   observeMoveFailure,
 } from '@wbs/conformance/stores/move-write';
+import type { SubtreeStore } from '@wbs/core';
 import { workItemRow } from '@wbs/core/testing/work-item-fixture';
 import { expect, spyOn, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { SQLiteDialect } from 'drizzle-orm/sqlite-core';
 
 import { readStepBlockageActivation } from '../step-blockage-activation';
+import { SubtreeRepository } from '../work-item';
 import { seedExternalStorage } from './external-dependency-storage-fixture';
 import { openSqliteStepCatalogueCase } from './step-catalogue-fixture';
 
@@ -288,5 +290,69 @@ test('sqlite owned move fences outer commit after a failed savepoint rollback', 
     await fixture.close();
   }
 });
+
+for (const kind of ['ordinary', 'repair'] as const) {
+  test('sqlite refuses a move result held past its ' + kind + ' loan', async () => {
+    const fixture = await openMoveFixture();
+    const { source, seed } = fixture;
+    const before = fixture.readEvidence();
+    const held = Promise.withResolvers<undefined>();
+    const reached = Promise.withResolvers<Awaited<ReturnType<SubtreeRepository['writeMove']>>>();
+    const observed = spyOn(SubtreeRepository.prototype, 'writeMove');
+    const original = observed.getMockImplementation();
+    let pending: Promise<{ cause: unknown } | null> | undefined;
+    try {
+      if (original === undefined) throw Error('Missing actual SQLite move method');
+      observed.mockImplementation(async function (this: SubtreeRepository, write, stamp) {
+        const refusal = await original.call(this, write, stamp);
+        reached.resolve(refusal);
+        await held.promise;
+        return refusal;
+      });
+      const observe = async (subtrees: SubtreeStore) => {
+        pending = subtrees
+          .writeMove(
+            {
+              workPackageId: seed.workPackageId,
+              workItemId: 'absent',
+              parentId: null,
+              position: 1,
+              respaced: [],
+            },
+            seed.stamp,
+          )
+          .then(
+            () => null,
+            (cause: unknown) => ({ cause }),
+          );
+        const outcome = await Promise.race([reached.promise, pending]);
+        expect(outcome).toEqual({ kind: 'not_found' });
+      };
+      await source.uow.run<undefined>(async ({ stores }) => {
+        if (kind === 'ordinary') {
+          await observe(stores.subtrees);
+          return { commit: false, value: undefined };
+        }
+        return {
+          commit: false,
+          value: undefined,
+          afterRollback: ({ stores: repair }) => observe(repair.subtrees),
+        };
+      });
+      held.resolve(undefined);
+      const outcome = await pending;
+      expect(outcome?.cause).toBeInstanceOf(Error);
+      if (!(outcome?.cause instanceof Error))
+        throw Error('SQLite move result escaped the expired loan');
+      expect(outcome.cause.message).toContain('closed');
+      expect(fixture.readEvidence()).toEqual(before);
+    } finally {
+      held.resolve(undefined);
+      await pending;
+      observed.mockRestore();
+      await fixture.close();
+    }
+  });
+}
 
 registerMoveServiceCases('sqlite', openMoveFixture);

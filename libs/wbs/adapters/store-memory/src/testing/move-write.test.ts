@@ -29,7 +29,7 @@ async function openMoveFixture(lateWrite?: MemoryLateWriteSeam) {
       ),
     ).toMatchObject({ ok: true });
     fixture.ownPersonInOrganization(MOVE_PERSON, seed.organizationId, [seed.stamp.by]);
-    return await stepCatalogueFixtureFromSource(
+    const catalogue = await stepCatalogueFixtureFromSource(
       'memory:owned-move',
       fixture.source,
       seed,
@@ -37,6 +37,7 @@ async function openMoveFixture(lateWrite?: MemoryLateWriteSeam) {
       () => fixture.stepCatalogueEvidence(),
       (corruption) => fixture.corruptStepFact(corruption),
     );
+    return { ...catalogue, readCommittedEvidence: () => catalogue.readEvidence() };
   } catch (primary: unknown) {
     try {
       await fixture.source.close();

@@ -9,7 +9,7 @@ import { fastScheduler } from '@wbs/core/testing/scheduler-fixture';
 import { workItemRow } from '@wbs/core/testing/work-item-fixture';
 import { expect, test } from 'bun:test';
 
-import type { StepCatalogueFixture } from '../step-catalogue-fixture';
+import type { StepCatalogueEvidence, StepCatalogueFixture } from '../step-catalogue-fixture';
 
 /** Awaits the actual operation's terminal rejection before any persistence assertion. */
 export async function observeMoveFailure(call: Promise<unknown>): Promise<unknown> {
@@ -32,11 +32,14 @@ export async function expectMoveError(call: Promise<unknown>, message: string): 
 
 export const MOVE_PERSON = 'move-person';
 
-type OpenMoveFixture = () => Promise<StepCatalogueFixture>;
+type OpenMoveFixture<Fixture extends StepCatalogueFixture = StepCatalogueFixture> =
+  () => Promise<Fixture>;
 
-async function withinMoveFixture(
-  open: OpenMoveFixture,
-  act: (fixture: StepCatalogueFixture) => Promise<void>,
+type CloseMoveFixture = StepCatalogueFixture & { readCommittedEvidence(): StepCatalogueEvidence };
+
+async function withinMoveFixture<Fixture extends StepCatalogueFixture>(
+  open: OpenMoveFixture<Fixture>,
+  act: (fixture: Fixture) => Promise<void>,
 ): Promise<void> {
   const fixture = await open();
   const execution = await act(fixture).then(
@@ -125,7 +128,7 @@ async function seedMove(fixture: StepCatalogueFixture, reach: 'all' | 'destinati
 /** Registers actual Source operations; the adapter opener retains DB, migration and close ownership. */
 export function registerMoveWriteCases(
   adapter: string,
-  open: OpenMoveFixture,
+  open: OpenMoveFixture<CloseMoveFixture>,
   openExternal: OpenMoveFixture,
 ): void {
   for (const kind of ['public', 'ordinary', 'repair', 'retained-plan'] as const) {
@@ -653,6 +656,107 @@ export function registerMoveWriteCases(
   );
 
   for (const kind of ['ordinary', 'repair'] as const) {
+    test(
+      adapter + ' Source close revokes a queued move and its live ' + kind + ' loan',
+      async () => {
+        await withinMoveFixture(open, async (fixture) => {
+          const { source, seed, write } = await seedMove(fixture);
+          const before = fixture.readEvidence();
+          const retained: { close?: Promise<void>; queued?: Promise<{ cause: unknown } | null> } =
+            {};
+          const closeWithLoan = async (subtrees: SubtreeStore) => {
+            retained.queued = source.stores.subtrees.writeMove(write, seed.stamp).then(
+              () => null,
+              (cause: unknown) => ({ cause }),
+            );
+            // SQLite retires the native writer behind this admitted turn. Do not await close here.
+            retained.close = source.close();
+            await expectMoveError(subtrees.writeMove(write, seed.stamp), 'closed');
+            expect(fixture.readEvidence()).toEqual(before);
+          };
+          const owner = source.uow.run<undefined>(async ({ stores }) => {
+            if (kind === 'ordinary') {
+              await closeWithLoan(stores.subtrees);
+              return { commit: false, value: undefined };
+            }
+            return {
+              commit: false,
+              value: undefined,
+              afterRollback: ({ stores: repair }) => closeWithLoan(repair.subtrees),
+            };
+          });
+          let queued: { cause: unknown } | null | undefined;
+          try {
+            // Memory rechecks Source admission before settling its ordinary callback.
+            if (adapter === 'memory' && kind === 'ordinary')
+              await expectMoveError(owner, 'memory source is closed');
+            else await owner;
+          } finally {
+            queued = await retained.queued;
+          }
+          if (retained.close === undefined || queued === undefined)
+            throw new Error('Source close and queued writer were not both admitted');
+          await retained.close;
+          expect(queued?.cause).toBeInstanceOf(Error);
+          if (!(queued?.cause instanceof Error)) throw Error('The queued move did not refuse');
+          expect(queued.cause.message).toContain('closed');
+          await expectMoveError(source.stores.subtrees.writeMove(write, seed.stamp), 'closed');
+          expect(fixture.readCommittedEvidence()).toEqual(before);
+        });
+      },
+    );
+  }
+
+  for (const kind of adapter === 'memory' ? (['ordinary', 'repair'] as const) : []) {
+    test(
+      adapter + ' cannot return an in-flight move refusal after its ' + kind + ' loan expires',
+      async () => {
+        await withinMoveFixture(open, async (fixture) => {
+          const { source, stores, seed, write, stepId } = await seedMove(fixture);
+          expect(
+            await stores.estimates.set(
+              { workItemId: write.parentId, stepId, optimistic: 1, realistic: 2, pessimistic: 3 },
+              seed.stamp,
+            ),
+          ).toBe('written');
+          const before = fixture.readEvidence();
+          const retained: { move?: Promise<{ cause: unknown } | null> } = {};
+          const start = (subtrees: SubtreeStore) => {
+            retained.move = subtrees.writeMove(write, seed.stamp).then(
+              () => null,
+              (cause: unknown) => ({ cause }),
+            );
+          };
+          let result: { cause: unknown } | null | undefined;
+          try {
+            await source.uow.run<undefined>(({ stores: admitted }) => {
+              const rollback = { commit: false, value: undefined };
+              if (kind === 'ordinary') {
+                start(admitted.subtrees);
+                return Promise.resolve(rollback);
+              }
+              return Promise.resolve({
+                ...rollback,
+                afterRollback: ({ stores: repair }) => {
+                  start(repair.subtrees);
+                  return Promise.resolve();
+                },
+              });
+            });
+          } finally {
+            result = await retained.move;
+          }
+          expect(result?.cause).toBeInstanceOf(Error);
+          if (!(result?.cause instanceof Error))
+            throw Error('The in-flight move refusal escaped its loan');
+          expect(result.cause.message).toContain('closed');
+          expect(fixture.readEvidence()).toEqual(before);
+        });
+      },
+    );
+  }
+
+  for (const kind of ['ordinary', 'repair'] as const) {
     test(adapter + ' owned move expires with its ' + kind + ' loan', async () => {
       await withinMoveFixture(open, async (fixture) => {
         const { source, seed, write } = await seedMove(fixture);
@@ -751,6 +855,194 @@ export function registerMoveWriteCases(
       });
     });
   }
+  test(
+    adapter + ' owned move refuses a fact whose Step belongs to a different organization',
+    async () => {
+      await withinMoveFixture(open, async (fixture) => {
+        const { source, stores, seed, write, stepId } = await seedMove(fixture);
+        const foreignStep = 'foreign-move-step';
+        expect(
+          await stores.stepCatalogue.defineAndBindStep(
+            seed.foreignOrganizationId,
+            {
+              id: foreignStep,
+              code: foreignStep,
+              name: 'Foreign Step',
+              position: 10,
+              defaultEstimateUnit: 'workdays',
+              defaultAllowancePercent: 0,
+            },
+            {
+              bindingId: 'foreign-move-binding',
+              scopeKind: 'organization',
+              scopeId: seed.foreignOrganizationId,
+              workItemTypeId: null,
+              position: 10,
+            },
+            seed.stamp,
+          ),
+        ).toMatchObject({ ok: true });
+        const actual = { workItemId: write.parentId, stepId, days: 3, recordedAt: 100 };
+        expect(await stores.actuals.set(actual, seed.stamp)).toBe('written');
+        const healthy = fixture.readEvidence();
+        const restore = fixture.corruptStepFact({
+          kind: 'actual_step',
+          workItemId: write.parentId,
+          stepId,
+          value: foreignStep,
+        });
+        try {
+          const corrupt = fixture.readEvidence();
+          expect(corrupt.actuals).toContainEqual({ ...actual, stepId: foreignStep });
+          await expectMoveError(
+            source.stores.subtrees.writeMove(write, seed.stamp),
+            'step usage fact definition/package link is absent or foreign',
+          );
+          expect(fixture.readEvidence()).toEqual(corrupt);
+        } finally {
+          restore();
+        }
+        expect(fixture.readEvidence()).toEqual(healthy);
+        expect(await source.stores.subtrees.writeMove(write, seed.stamp)).toMatchObject({
+          kind: 'step_nodes_in_use',
+          count: 1,
+          pairs: [{ id: write.parentId, stepId, facts: ['actual'] }],
+        });
+        expect(fixture.readEvidence()).toEqual(healthy);
+      });
+    },
+  );
+
+  test(
+    adapter + ' owned move cannot interpret a claim whose holder has no organization mapping',
+    async () => {
+      await withinMoveFixture(open, async (fixture) => {
+        const { source, stores, seed, write, stepId } = await seedMove(fixture);
+        const personId = 'move-unmapped-claimant';
+        // The raw fixture writer stores the holder beside a missing directory ownership row.
+        expect(
+          await stores.directory.addPerson(
+            { id: personId, name: 'Unmapped fixture claimant' },
+            [],
+            seed.stamp,
+          ),
+        ).toMatchObject({ ok: true });
+        const claim = {
+          id: 'move-unmapped-claim',
+          workItemId: write.parentId,
+          stepId,
+          personId,
+          runId: null,
+          parentClaimId: null,
+          accountId: seed.stamp.by,
+        };
+        expect(await stores.claims.add([claim], [], seed.stamp, [])).toBe('written');
+        const corrupt = fixture.readEvidence();
+        await expectMoveError(
+          source.stores.subtrees.writeMove(write, seed.stamp),
+          'step usage claim holder/account is absent or foreign',
+        );
+        expect(fixture.readEvidence()).toEqual(corrupt);
+      });
+    },
+  );
+
+  for (const first of ['binding', 'estimate'] as const) {
+    test(
+      adapter + ' queues independent Step writers and move with ' + first + ' first',
+      async () => {
+        await withinMoveFixture(open, async (fixture) => {
+          const { source, stores, seed, write, stepId } = await seedMove(fixture);
+          const author = { ...seed.stamp, by: 'competing-estimator' };
+          expect(
+            await stores.users.create(
+              { id: author.by, username: author.by, passwordHash: 'fixture', createdAt: author.at },
+              seed.stamp,
+            ),
+          ).toMatchObject({ id: author.by });
+          const estimate = {
+            workItemId: write.parentId,
+            stepId,
+            optimistic: 1,
+            realistic: 2,
+            pessimistic: 3,
+          };
+          const removeBinding = () =>
+            stores.stepCatalogue.unbindStep(
+              seed.organizationId,
+              'owned-move-binding',
+              { dryRun: false },
+              seed.stamp,
+            );
+          const setEstimate = () => stores.estimates.set(estimate, author);
+          const before = fixture.readEvidence();
+          const catalogueBefore = await stores.stepCatalogue.readCatalogue(seed.organizationId);
+          expect(catalogueBefore?.bindings).toMatchObject([{ bindingId: 'owned-move-binding' }]);
+          const submit = () => {
+            const calls =
+              first === 'binding'
+                ? ([removeBinding(), setEstimate()] as const)
+                : ([setEstimate(), removeBinding()] as const);
+            return Promise.allSettled([
+              calls[0],
+              calls[1],
+              stores.subtrees.writeMove(write, seed.stamp),
+            ]);
+          };
+          let queued: ReturnType<typeof submit> | undefined;
+          let settled: Awaited<ReturnType<typeof submit>> | undefined;
+          try {
+            await source.uow.run(() => {
+              queued = submit();
+              expect(fixture.readEvidence()).toEqual(before);
+              return Promise.resolve({ commit: false, value: undefined });
+            });
+          } finally {
+            settled = await queued;
+          }
+          if (settled === undefined) throw Error('Independent writers were not queued');
+          const [opening, closing, moved] = settled;
+          const catalogueAfter = await stores.stepCatalogue.readCatalogue(seed.organizationId);
+          if (first === 'binding') {
+            expect(opening).toMatchObject({ status: 'fulfilled', value: { kind: 'unbound' } });
+            expect(closing).toEqual({ status: 'fulfilled', value: 'step_not_resolved' });
+            expect(moved).toMatchObject({ status: 'fulfilled', value: { kind: 'written' } });
+            expect(catalogueAfter?.bindings).toEqual([]);
+            expect(await stores.estimates.listByWorkPackage(seed.workPackageId)).toEqual([]);
+            expect(await stores.workItems.findById(write.workItemId)).toMatchObject({
+              parentId: write.parentId,
+            });
+          } else {
+            const refusal = {
+              kind: 'step_nodes_in_use',
+              count: 1,
+              pairs: [
+                {
+                  id: write.parentId,
+                  name: 'Destination',
+                  stepId,
+                  workPackageId: seed.workPackageId,
+                  facts: ['estimate'],
+                },
+              ],
+            } as const;
+            expect(opening).toEqual({ status: 'fulfilled', value: 'written' });
+            expect(closing).toEqual({ status: 'fulfilled', value: refusal });
+            expect(moved).toEqual({ status: 'fulfilled', value: refusal });
+            expect(catalogueAfter).toEqual(catalogueBefore);
+            expect(await stores.estimates.listByWorkPackage(seed.workPackageId)).toEqual([
+              estimate,
+            ]);
+            expect(await stores.workItems.findById(write.workItemId)).toMatchObject({
+              parentId: null,
+              position: 20,
+            });
+          }
+        });
+      },
+    );
+  }
+
   test(adapter + ' owned move rejects a candidate that strands a descendant endpoint', async () => {
     await withinMoveFixture(open, async (fixture) => {
       const { source, stores, seed, write, stepId } = await seedMove(fixture);

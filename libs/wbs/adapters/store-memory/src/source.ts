@@ -980,7 +980,9 @@ function openMemorySourceWithSeams(
       },
       async writeMove(write, stamp) {
         assertSourceOpen();
+        // Proof: bypassing the coordinator reparented before either pending estimate could write in both independent Step writer cases.
         // Proof: retaining references instead failed the actual public queued-input case after caller mutation.
+        // Proof: skipping admission inside the queued writer preserved a closed response but changed both committed close-case snapshots.
         const kept = retainMoveWrite(write, stamp);
         const written = await coordinator.run(() =>
           createMemorySubtreeStore(committed, assertSourceOpen, lateWrite).writeMove(
