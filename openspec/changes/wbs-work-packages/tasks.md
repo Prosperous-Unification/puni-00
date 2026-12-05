@@ -408,6 +408,11 @@ executed on dev.
 
 - [x] 3.6g Verify the named Project and first Work Package are created together in the ordinary browser, the committed package is selected and retained after reload, and standalone creation requires an explicit destination.
 
+- [x] 3.6h Verify quiet initial loads of the plan, Organization, Spaces and Project settings
+      in the current authenticated Chromium cohort. Require the real selected account,
+      organization, captured Project and each screen’s ready surface. See
+      [current Chromium quiet loads](verify.md#current-chromium-quiet-loads).
+
 - [x] 3.7 mcp-01: the Work Package create and import tools require an explicit Project
       in their generated schema. The README explains Project discovery and current permissions.
       `openapi-tools.test.ts` checks both generated inputs. `connected-command-parity.test.ts`
