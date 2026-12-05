@@ -947,6 +947,102 @@ export function registerMoveWriteCases(
     },
   );
 
+  for (const first of ['binding', 'estimate'] as const) {
+    test(
+      adapter + ' queues independent Step writers and move with ' + first + ' first',
+      async () => {
+        await withinMoveFixture(open, async (fixture) => {
+          const { source, stores, seed, write, stepId } = await seedMove(fixture);
+          const author = { ...seed.stamp, by: 'competing-estimator' };
+          expect(
+            await stores.users.create(
+              { id: author.by, username: author.by, passwordHash: 'fixture', createdAt: author.at },
+              seed.stamp,
+            ),
+          ).toMatchObject({ id: author.by });
+          const estimate = {
+            workItemId: write.parentId,
+            stepId,
+            optimistic: 1,
+            realistic: 2,
+            pessimistic: 3,
+          };
+          const removeBinding = () =>
+            stores.stepCatalogue.unbindStep(
+              seed.organizationId,
+              'owned-move-binding',
+              { dryRun: false },
+              seed.stamp,
+            );
+          const setEstimate = () => stores.estimates.set(estimate, author);
+          const before = fixture.readEvidence();
+          const catalogueBefore = await stores.stepCatalogue.readCatalogue(seed.organizationId);
+          expect(catalogueBefore?.bindings).toMatchObject([{ bindingId: 'owned-move-binding' }]);
+          const submit = () => {
+            const calls =
+              first === 'binding'
+                ? ([removeBinding(), setEstimate()] as const)
+                : ([setEstimate(), removeBinding()] as const);
+            return Promise.allSettled([
+              calls[0],
+              calls[1],
+              stores.subtrees.writeMove(write, seed.stamp),
+            ]);
+          };
+          let queued: ReturnType<typeof submit> | undefined;
+          let settled: Awaited<ReturnType<typeof submit>> | undefined;
+          try {
+            await source.uow.run(() => {
+              queued = submit();
+              expect(fixture.readEvidence()).toEqual(before);
+              return Promise.resolve({ commit: false, value: undefined });
+            });
+          } finally {
+            settled = await queued;
+          }
+          if (settled === undefined) throw Error('Independent writers were not queued');
+          const [opening, closing, moved] = settled;
+          const catalogueAfter = await stores.stepCatalogue.readCatalogue(seed.organizationId);
+          if (first === 'binding') {
+            expect(opening).toMatchObject({ status: 'fulfilled', value: { kind: 'unbound' } });
+            expect(closing).toEqual({ status: 'fulfilled', value: 'step_not_resolved' });
+            expect(moved).toMatchObject({ status: 'fulfilled', value: { kind: 'written' } });
+            expect(catalogueAfter?.bindings).toEqual([]);
+            expect(await stores.estimates.listByWorkPackage(seed.workPackageId)).toEqual([]);
+            expect(await stores.workItems.findById(write.workItemId)).toMatchObject({
+              parentId: write.parentId,
+            });
+          } else {
+            const refusal = {
+              kind: 'step_nodes_in_use',
+              count: 1,
+              pairs: [
+                {
+                  id: write.parentId,
+                  name: 'Destination',
+                  stepId,
+                  workPackageId: seed.workPackageId,
+                  facts: ['estimate'],
+                },
+              ],
+            } as const;
+            expect(opening).toEqual({ status: 'fulfilled', value: 'written' });
+            expect(closing).toEqual({ status: 'fulfilled', value: refusal });
+            expect(moved).toEqual({ status: 'fulfilled', value: refusal });
+            expect(catalogueAfter).toEqual(catalogueBefore);
+            expect(await stores.estimates.listByWorkPackage(seed.workPackageId)).toEqual([
+              estimate,
+            ]);
+            expect(await stores.workItems.findById(write.workItemId)).toMatchObject({
+              parentId: null,
+              position: 20,
+            });
+          }
+        });
+      },
+    );
+  }
+
   test(adapter + ' owned move rejects a candidate that strands a descendant endpoint', async () => {
     await withinMoveFixture(open, async (fixture) => {
       const { source, stores, seed, write, stepId } = await seedMove(fixture);

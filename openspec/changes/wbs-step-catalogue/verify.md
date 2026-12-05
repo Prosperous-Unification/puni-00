@@ -3825,3 +3825,9 @@ Memory starts a real protected-destination move before its ordinary or repair ca
 ### Corrupt Step and claim ownership during a move
 
 A real captured actual is repointed at an existing Step from a foreign organization. Each move writer rejects the foreign fact address before changing the snapshot. Restoration returns the original fact byte-for-byte and recovers the ordinary protected-pair refusal. A separate fixture retains a claim whose person has no organization mapping. Both writers reject that malformed holder and preserve storage. Skipping definition/link validation changes the foreign-Step diagnostic at the later projection. Skipping both holder organization comparisons returns a modeled protected-pair response instead of exposing the corrupt holder. Both mutations independently failed the matching two adapter oracles. The four restored controls passed with 100 assertions.
+
+### Queued binding, estimate, and move writers
+
+A held ordinary turn queues three genuine public calls with separate binding and estimate writer identities. When binding removal wins, the stale estimate refuses and the move commits under the now-empty destination. When the estimate wins, the binding removal and move refuse with the same exact destination and protected estimate pair. Direct catalogue and estimate reads confirm which writes reached storage. Neither adapter changes its snapshot while the ordinary turn is held.
+
+Both Memory cases failed when the public move bypassed its queue and moved before the estimate. Both SQLite cases failed when replacing the public coordinator with immediate admission exposed provisional writes inside the held transaction. The restored four cases passed with 104 assertions.
