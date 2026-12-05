@@ -155,8 +155,30 @@ const typed = {
   ],
 };
 
+const defaultProvenance = { level: 'default' };
+const projectProvenance = { level: 'project', id: 'project-a' };
+const factorRoute = '/api/projects/project-a/settings';
+const factorResponse = (
+  value: number,
+  provenance: { level: string; id?: string } = defaultProvenance,
+) =>
+  answerJson(200, {
+    settings: {
+      budgetFactor: { value, provenance },
+      timezone: { value: 'UTC', provenance: defaultProvenance },
+      pertWeights: {
+        value: { optimistic: 1, realistic: 4, pessimistic: 1 },
+        provenance: defaultProvenance,
+      },
+      allowedWorkItemTypes: { value: [], provenance: defaultProvenance },
+      calendarMarkers: [],
+    },
+  });
+
 function serve(overrides: Parameters<typeof stubServer>[0] = {}) {
   return stubServer({
+    'GET /api/projects/project-a/settings': [() => factorResponse(1)],
+    'GET /api/projects/project-b/settings': [() => factorResponse(1)],
     'GET /api/projects/project-a': [() => answerJson(200, { project })],
     'GET /api/projects/project-b': [
       () => answerJson(200, { project: { ...project, id: 'project-b', name: 'Venus' } }),
@@ -1421,4 +1443,331 @@ it('opens the legacy Projects address without a Project read or an unavailable o
   await screen.findByText('Projects are unavailable in this mode.');
   expect(screen.queryByRole('button', { name: 'New project' })).toBeNull();
   expect(sent.filter(({ route }) => route === 'GET /api/projects')).toEqual([]);
+});
+
+async function factorEditor() {
+  const panel = await screen.findByRole('region', { name: /^Budget factor$/ });
+  const input = await within(panel).findByRole('spinbutton', {
+    name: /^Budget factor$/,
+  });
+  return { panel, input, save: within(panel).getByRole('button', { name: 'Save budget factor' }) };
+}
+
+it('clears an explicit Project budget factor of one and retains the default after saving', async () => {
+  const sent = serve({
+    [`GET ${factorRoute}`]: [() => factorResponse(1, projectProvenance)],
+    [`PATCH ${factorRoute}`]: [() => factorResponse(1)],
+  });
+  mount('/projects/project-a/settings');
+  const { panel, input } = await factorEditor();
+  expect(input).toHaveProperty('value', '1');
+  expect(within(panel).getByText('Project override', { exact: true })).toBeDefined();
+  const clear = within(panel).getByRole('button', { name: 'Clear override' });
+  expect(clear).toHaveProperty('disabled', false);
+  fireEvent.click(clear);
+  await within(panel).findByText('Default', { exact: true });
+  expect(clear).toHaveProperty('disabled', true);
+  expect(sent.filter(({ route }) => route === `PATCH ${factorRoute}`)).toEqual([
+    { route: `PATCH ${factorRoute}`, body: { budgetFactor: null } },
+  ]);
+});
+
+it('withdraws the Project settings on a budget-factor read authority refusal', async () => {
+  serve({
+    [`PATCH ${factorRoute}`]: [
+      () => answerJson(403, { error: 'forbidden', permission: 'project.read' }),
+    ],
+  });
+  mount('/projects/project-a/settings');
+  const { input, save } = await factorEditor();
+  fireEvent.change(input, { target: { value: '2.5' } });
+  fireEvent.click(save);
+  await screen.findByText('You do not have permission to view this project.');
+  expect(screen.queryByRole('heading', { name: 'Mars', level: 1 })).toBeNull();
+  expect(screen.queryByRole('region', { name: /^Budget factor$/ })).toBeNull();
+});
+
+it('keeps the current budget factor readable after a write authority refusal', async () => {
+  serve({
+    [`GET ${factorRoute}`]: [() => factorResponse(1.5, projectProvenance)],
+    [`PATCH ${factorRoute}`]: [
+      () => answerJson(403, { error: 'forbidden', permission: 'project.manage_settings' }),
+    ],
+  });
+  mount('/projects/project-a/settings');
+  const { input, save, panel } = await factorEditor();
+  fireEvent.change(input, { target: { value: '8' } });
+  fireEvent.click(save);
+  await within(panel).findByText('You do not have permission to change the budget factor.');
+  expect(screen.getByRole('heading', { name: 'Mars', level: 1 })).toBeDefined();
+  expect(input).toHaveProperty('value', '1.5');
+  expect(input).toHaveProperty('readOnly', true);
+});
+
+it('reports a fault for foreign Project budget-factor provenance before showing it', async () => {
+  serve({
+    [`GET ${factorRoute}`]: [() => factorResponse(12, { level: 'project', id: 'project-b' })],
+  });
+  mount('/projects/project-a/settings', 'Budget factor provenance does not match the Project');
+  await screen.findByText('Expected owner fault.');
+  expect(screen.queryByRole('spinbutton', { name: /^Budget factor$/ })).toBeNull();
+});
+
+it('admits one budget-factor save when the form submits twice before the first response', async () => {
+  const sent = serve({
+    [`PATCH ${factorRoute}`]: [() => factorResponse(2.5, projectProvenance)],
+  });
+  const forwarded = globalThis.fetch;
+  const delivery = holdFactorPatch();
+  const { held, release } = delivery;
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const reply = forwarded(input, init);
+    if (init?.method === 'PATCH') await held;
+    return reply;
+  });
+  mount('/projects/project-a/settings');
+  const { input, panel } = await factorEditor();
+  fireEvent.change(input, { target: { value: '2.5' } });
+  const form = input.closest('form');
+  if (form === null) throw Error('Budget factor has no form');
+  act(() => {
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+  });
+  expect(sent.filter(({ route }) => route === `PATCH ${factorRoute}`)).toHaveLength(1);
+  await act(async () => {
+    release();
+    await held;
+  });
+  await within(panel).findByText('Project override', { exact: true });
+});
+
+function holdFactorPatch() {
+  let resume: (() => void) | undefined;
+  const held = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  return {
+    held,
+    release: () => {
+      if (resume === undefined) throw new Error('Budget-factor delivery is absent');
+      resume();
+    },
+  };
+}
+
+it('settles the pending budget-factor write before refreshing the same Project', async () => {
+  let stored = 1;
+  const sent = serve({
+    [`GET ${factorRoute}`]: [
+      () => (stored === 1 ? factorResponse(stored) : factorResponse(stored, projectProvenance)),
+    ],
+    [`PATCH ${factorRoute}`]: [
+      () => {
+        stored = 2.5;
+        return factorResponse(stored, projectProvenance);
+      },
+    ],
+  });
+  const forwarded = globalThis.fetch;
+  const { held, release } = holdFactorPatch();
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'PATCH') await held;
+    return forwarded(input, init);
+  });
+  mount('/projects/project-a/settings');
+  const { input, save } = await factorEditor();
+  fireEvent.change(input, { target: { value: '2.5' } });
+  fireEvent.click(save);
+  act(() => {
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh project' }));
+  });
+  await waitFor(() => {
+    expect(sent.filter(({ route }) => route === 'GET /api/projects/project-a')).toHaveLength(2);
+  });
+  expect(sent.filter(({ route }) => route === `GET ${factorRoute}`)).toHaveLength(1);
+  await act(async () => {
+    release();
+    await held;
+  });
+  await waitFor(() => {
+    expect(sent.filter(({ route }) => route === `GET ${factorRoute}`)).toHaveLength(2);
+  });
+  const editor = await factorEditor();
+  await waitFor(() => {
+    expect(editor.panel.textContent).toContain('Project override');
+  });
+  expect(editor.input).toHaveProperty('value', '2.5');
+  expect(sent.filter(({ route }) => route === `PATCH ${factorRoute}`)).toHaveLength(1);
+});
+
+it('keeps the next Project when a held budget-factor write returns an older read refusal', async () => {
+  serve({
+    [`PATCH ${factorRoute}`]: [
+      () => answerJson(403, { error: 'forbidden', permission: 'project.read' }),
+    ],
+  });
+  const forwarded = globalThis.fetch;
+  const { held, release } = holdFactorPatch();
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const reply = forwarded(input, init);
+    if (init?.method === 'PATCH') await held;
+    return reply;
+  });
+  const { history } = mount('/projects/project-a/settings');
+  const { input, save } = await factorEditor();
+  fireEvent.change(input, { target: { value: '2.5' } });
+  fireEvent.click(save);
+  act(() => {
+    history.push('/projects/project-b/settings');
+  });
+  await screen.findByRole('heading', { name: 'Venus', level: 1 });
+  await act(async () => {
+    release();
+    await held;
+  });
+  expect(screen.getByRole('heading', { name: 'Venus', level: 1 })).toBeDefined();
+  expect(screen.queryByText('You do not have permission to view this project.')).toBeNull();
+});
+
+it('reports a fault when a budget-factor save returns a different owned value', async () => {
+  serve({
+    [`PATCH ${factorRoute}`]: [() => factorResponse(7, projectProvenance)],
+  });
+  mount('/projects/project-a/settings', 'Project budget factor write returned a different setting');
+  const { input, save } = await factorEditor();
+  fireEvent.change(input, { target: { value: '2.5' } });
+  fireEvent.click(save);
+  await screen.findByText('Expected owner fault.');
+});
+
+it('withdraws the previous move notice when the budget factor loses Project read access', async () => {
+  serve({
+    'GET /api/projects/project-a': [
+      () => answerJson(200, { project: occupiedProject }),
+      () => answerJson(200, { project }),
+    ],
+    'GET /api/projects': [() => answerJson(200, { projects: visibleProjects })],
+    'GET /api/work-packages/moving': [
+      () => answerJson(200, { workPackage: movedPackage, steps: [] }),
+    ],
+    'GET /api/projects/project-b': [
+      () => answerJson(200, { project: { ...occupiedProject, id: 'project-b', name: 'Venus' } }),
+    ],
+    [moveRoute]: [
+      () => answerJson(200, { wouldRefuse: null }),
+      () => answerJson(200, movedReceipt),
+    ],
+    [`PATCH ${factorRoute}`]: [
+      () => answerJson(403, { error: 'forbidden', permission: 'project.read' }),
+    ],
+  });
+  const { choose, preview, confirm } = await openMove();
+  choose('project-b');
+  fireEvent.click(preview);
+  await waitFor(() => {
+    expect(confirm).toHaveProperty('disabled', false);
+  });
+  fireEvent.click(confirm);
+  await screen.findByText('Moved Delivery to Venus.');
+  const { input, save } = await factorEditor();
+  fireEvent.change(input, { target: { value: '2.5' } });
+  fireEvent.click(save);
+  await screen.findByText('You do not have permission to view this project.');
+  expect(screen.queryByText('Moved Delivery to Venus.')).toBeNull();
+});
+
+it('does not revive Project settings when a held owner read predates a budget-factor authority refusal', async () => {
+  const sent = serve({
+    [`PATCH ${factorRoute}`]: [
+      () => answerJson(403, { error: 'forbidden', permission: 'project.read' }),
+    ],
+  });
+  const forwarded = globalThis.fetch;
+  const write = holdFactorPatch();
+  const read = holdFactorPatch();
+  let projectReads = 0;
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const reply = forwarded(input, init);
+    if (init?.method === 'PATCH') await write.held;
+    if (
+      input === '/api/projects/project-a' &&
+      (init?.method ?? 'GET') === 'GET' &&
+      ++projectReads === 2
+    )
+      await read.held;
+    return reply;
+  });
+  mount('/projects/project-a/settings');
+  const { input, save } = await factorEditor();
+  fireEvent.change(input, { target: { value: '2.5' } });
+  fireEvent.click(save);
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh project' }));
+  await waitFor(() => {
+    expect(sent.filter(({ route }) => route === 'GET /api/projects/project-a')).toHaveLength(2);
+  });
+  await act(async () => {
+    write.release();
+    await write.held;
+  });
+  await screen.findByText('You do not have permission to view this project.');
+  await act(async () => {
+    read.release();
+    await read.held;
+  });
+  expect(screen.queryByRole('heading', { name: 'Mars', level: 1 })).toBeNull();
+  expect(screen.queryByRole('region', { name: /^Budget factor$/ })).toBeNull();
+});
+
+it.each([
+  [3, defaultProvenance],
+  [1001, projectProvenance],
+] as const)('rejects malformed budget-factor read value %s', async (value, provenance) => {
+  serve({
+    [`GET ${factorRoute}`]: [() => factorResponse(value, provenance)],
+  });
+  mount('/projects/project-a/settings', 'Project budget factor is invalid');
+  await screen.findByText('Expected owner fault.');
+  expect(screen.queryByRole('spinbutton', { name: /^Budget factor$/ })).toBeNull();
+});
+
+it('reloads the Step panels and withholds rename and deletion during a held Project refresh', async () => {
+  const sent = serve();
+  const forwarded = globalThis.fetch;
+  const { held, release } = holdFactorPatch();
+  let projectReads = 0;
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const reply = forwarded(input, init);
+    if (
+      input === '/api/projects/project-a' &&
+      (init?.method ?? 'GET') === 'GET' &&
+      ++projectReads === 2
+    )
+      await held;
+    return reply;
+  });
+  mount('/projects/project-a/settings');
+  await screen.findByRole('heading', { name: 'Mars', level: 1 });
+  await waitFor(() => {
+    expect(sent.filter(({ route }) => route === 'GET /api/projects/project-a/steps')).toHaveLength(
+      1,
+    );
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh project' }));
+  await waitFor(() => {
+    expect(sent.filter(({ route }) => route === 'GET /api/projects/project-a')).toHaveLength(2);
+  });
+  expect(screen.queryByRole('textbox', { name: 'Project name' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Delete project' })).toBeNull();
+  expect(screen.getByRole('region', { name: /^Budget factor$/ })).toBeDefined();
+  await act(async () => {
+    release();
+    await held;
+  });
+  await screen.findByRole('heading', { name: 'Mars', level: 1 });
+  await waitFor(() => {
+    expect(sent.filter(({ route }) => route === 'GET /api/projects/project-a/steps')).toHaveLength(
+      2,
+    );
+  });
 });

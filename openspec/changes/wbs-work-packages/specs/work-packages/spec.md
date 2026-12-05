@@ -902,6 +902,16 @@ budgetFactor: 1.5 }`
 - **THEN** it answers `200`, and every work package W of P reads both values with
   provenance `{ project, P }`
 
+#### Scenario: A Project budget factor is edited and cleared in the browser
+
+- **GIVEN** the user has opened the actual Project settings and can change its budget factor
+- **WHEN** the user saves a factor or clears its Project override
+- **THEN** the editor shows the confirmed Project value or catalogue default with its provenance
+- **AND** the Work Package shows the inherited amount as Project-managed
+- **AND** an explicit Project override equal to the default remains distinguishable and clearable
+- **AND** a refresh waits for a budget write to settle and refreshes the other Project settings
+- **AND** losing edit authority leaves the readable factor available while losing read authority withdraws the Project content
+
 #### Scenario: A fixed setting refuses the work package
 
 - **WHEN** `PATCH /api/work-packages/W/settings { allowedWorkItemTypes: [...] }`

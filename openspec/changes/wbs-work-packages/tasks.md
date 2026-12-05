@@ -548,6 +548,10 @@ Precondition (design "Dependency graph"): 3.8 executed and `wbs-permissions` 3.4
       that renders `409 types_in_use` with its work item list as a state removed; the dry-run
       preview shown before a narrowing or a space change skipped; the browser tests naming those
       refusals fail; each watched. UI reviewed by eye.
+- [x] 4.8.1 Edit and clear the Project budget factor using the admitted Project settings
+      endpoints. Preserve current-Project write settlement, independent Step refreshes,
+      provenance and read-authority withdrawal. Verify the inherited value in the mounted
+      Work Package UI and read. See [Project budget-factor editor](verify.md#project-budget-factor-editor).
 - [ ] 4.9 Runbook window executed on dev (E36–E38 and 1.9, including admitted stopped transition and post-validation; precondition: one budget factor per
       project, E20); `verify.md`.
 

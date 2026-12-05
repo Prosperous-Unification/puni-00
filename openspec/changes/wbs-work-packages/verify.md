@@ -3037,3 +3037,11 @@ Ordinary Chromium cases separately exercised the existing Plan creation, Project
 management, Work Package move and quiet loads with the real gateway. Whole
 ordinary Browser and Performance acceptance remains open. No live data or schema
 changed from this slice.
+
+### Project budget-factor editor
+
+The browser opened the Project-owned settings and distinguished the catalogue default from an explicit override. Saving 2.5 and clearing the override used the actual scoped endpoint. The exact Work Package read and its General panel both showed 2.5 after the save and 1 after the clear. The Work Package value remained read-only. The View case also cleared a Project override whose value was already 1.
+
+A held factor write followed by Project refresh initially left the editor showing the old default after the write committed. The Project now refreshes its other controls and Step settings while the budget editor retains the unsettled write. Its follow-up read starts after settlement. A held parent read cannot restore Project content after factor-read authority is withdrawn. Project withdrawal also hides a previous Work Package move notice. A write-only refusal retains the readable amount and disables edits.
+
+The focused fault controls proved the guards for foreign provenance, malformed factor values, different committed values, duplicate submit, premature refresh and post-withdrawal parent reads. All injected source changes were restored. Astra reviewed the lifecycle and helped reproduce the refresh and withdrawal cases. Eight ordinary Chromium cases verified the restored browser behavior. The complete ordinary Browser and Performance suites remain open.
