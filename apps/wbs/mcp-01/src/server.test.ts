@@ -853,7 +853,7 @@ describe('the tools derived from the real document', () => {
       getApiWorkPackagesByIdResources:
         'List the resources, this work package’s resource capacities, and its demands.\n\nresources: every resource the caller’s directory holds, with its kind (exclusive: identical units demanded one at a time; divisible: demanded k at a time), unit label, and providerId (the compute provider instance that fulfils it, or null); one with a providerId also carries provider (that instance’s kind and name, never its locator), its latest capacity report, if any, and measurement (declared units of this work package, measured units, measuredAt, and state no_report, measured, unreachable or stale past three report cadences), and hostJobs (the host jobs that instance’s resource authority published and has not seen returned: label, type, host and reservations per dimension, beside the report’s reservedUnits), shown only, never used to plan. capacities: the stated pairs of this work package, in resource-id order; an absent work package capacity constrains nothing only when the resource also has no directory capacity, and a stated 0 means the plan may use none. Each resource carries `directoryCapacity` and `directory`, both null when unstated; otherwise `directory` gives the organization’s capacity, occupied and free units without naming holders. demands: what each work item needs of each resource while any of its steps runs, never inherited down the tree. Write them with postApiDirectoryCommands kinds createResource, patchResource, deleteResource and postApiWorkPackagesByIdCommands kinds setResourceCapacity, setDemand.',
       postApiWorkPackagesByIdMove:
-        'Move a work package between projects of its current organization.\n\nSet dryRun to true to preview protected Step facts that would block the move. Omit dryRun or set it to false to apply. Supply expectedSourceProjectId in both calls to refuse if the current parent differs. Re-read the work package after applying a move.',
+        'Move a work package between projects of its current organization.\n\nSet dryRun to true to preview protected Step facts that would block the move. If the destination Project excludes types used in this work package, either call refuses with the excluded type IDs. Omit dryRun or set it to false to apply. Supply expectedSourceProjectId in both calls to refuse if the current parent differs. Re-read the work package after applying a move.',
       previewWorkItemTypeDeletion:
         'Preview deleting a Work Item Type without writing.\n\nSet dryRun to true. Set cascade to true to allow removing direct labels, or false to keep the in_use refusal for a labelled type. Requires directory management and settings permission on every scope with a binding to the type. Returns protected Step facts that would block deletion. Re-read the Work Item Type directory and affected work packages after applying a deletion.',
       previewSpaceDeletion:
@@ -880,10 +880,10 @@ describe('the tools derived from the real document', () => {
     for (const name of Object.keys(changed))
       expect(listed.tools.filter((tool) => tool.name === name)).toHaveLength(1);
     untouched.sort(([left], [right]) => (left < right ? -1 : left === right ? 0 : 1));
-    // SHA-256 of sorted [name, full served description] pairs after the entity rename.
+    // SHA-256 of sorted [name, full served description] pairs for the remaining public tools.
     // Proof: altering the generated getApiTeams summary changed this digest.
     expect(new Bun.CryptoHasher('sha256').update(JSON.stringify(untouched)).digest('hex')).toBe(
-      '3a67a75a74ac7153cd63ad0ac52d940b5d5cd01b46dff343dfc6b93c8926ee2a',
+      '7023a41c066fc736e89cdf337ead6a318f1e93105c505e96a6bd3d101604b5c1',
     );
   });
 
