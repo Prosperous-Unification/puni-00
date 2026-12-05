@@ -168,10 +168,11 @@ export async function captureWorkingSource(
         }
         if (status.isSymbolicLink()) {
           entries.push({ path, mode: '120000' });
-          files.set(path, Uint8Array.from(readlinkSync(native, { encoding: 'buffer' })));
+          // The typed-array constructor copies Buffer bytes without iterating each byte on Bun.
+          files.set(path, new Uint8Array(readlinkSync(native, { encoding: 'buffer' })));
         } else if (status.isFile()) {
           entries.push({ path, mode: (status.mode & 0o111) === 0 ? '100644' : '100755' });
-          files.set(path, Uint8Array.from(readOperatorFile(native)));
+          files.set(path, new Uint8Array(readOperatorFile(native)));
         } else throw new Error('working source requires a regular file or symlink: ' + path);
       }
       for (const path of tracked) retain(path, true);
@@ -227,7 +228,7 @@ export async function captureWorkingSource(
           const bytes = second.files.get(path);
           if (bytes === undefined)
             throw new Error('captured working source path is absent: ' + path);
-          return Uint8Array.from(bytes);
+          return new Uint8Array(bytes);
         },
       },
     };
