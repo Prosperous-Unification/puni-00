@@ -25,4 +25,4 @@
 
 - [x] Reproduce retained SQLite state through the native p10 and Nx commands and the Dash Browser collector. Preserve the clean failure control.
 - [x] Deliver bounded graceful backend shutdown in ordinary Playwright only. Assign a fresh fixture namespace at all three runner entry points and reject retained or unreadable paths before result acceptance.
-- [ ] Finish focused and installed CLI verification and merge the reviewed cleanup scope.
+- [x] Finish focused and installed CLI verification and merge the reviewed cleanup scope.
