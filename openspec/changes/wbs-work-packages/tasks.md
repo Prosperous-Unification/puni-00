@@ -495,6 +495,11 @@ Precondition (design "Dependency graph"): 3.8 executed and `wbs-permissions` 3.4
       evidence, history retry, import refusal paths, and rollback within a borrowed writer.
       See [subtree type policy](verify.md#subtree-type-policy-on-copy-and-replay).
 
+- [x] 4.4.4 Apply Project marker additions, removals and clear through the admitted
+      Project settings patch. Prove scope isolation, atomic mixed settings and marker edits,
+      the generated MCP input, and the lifetime of the borrowed storage writers.
+      See [Project calendar marker edits](verify.md#project-calendar-marker-edits).
+
 - [ ] 4.5 Inherited changes (E48, settled 2026-10-25): a write at organization, space or project, a
       project entering or leaving a space and a space deletion announce
       `work_package_settings_changed` for each affected work package after the commit, and

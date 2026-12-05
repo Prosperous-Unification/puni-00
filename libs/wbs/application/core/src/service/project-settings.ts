@@ -7,6 +7,7 @@ import {
 } from '@wbs/domain';
 
 import { AnnouncementCollector } from '../ports/announcement-collector';
+import type { CalendarMarker } from '../ports/calendar-marker-store';
 import type { Clock } from '../ports/clock';
 import type { CommandAccess } from '../ports/command-access';
 import type { RefusedOrganizationAccess } from '../ports/organization-access';
@@ -26,10 +27,25 @@ export interface ProjectSettings {
   readonly calendarMarkers: readonly ResolvedSettingMarker[];
 }
 
+/** Only keys named by the caller are edited. */
+export interface ProjectSettingsEdit {
+  readonly budgetFactor?: number | null;
+  readonly calendarMarkers?: null | {
+    readonly add: readonly {
+      readonly markerId?: string;
+      readonly date: CalendarMarker['date'];
+      readonly name: string;
+      readonly color?: string | null;
+    }[];
+    readonly remove: readonly string[];
+  };
+}
+
 export type ProjectSettingsOutcome =
   | { readonly ok: true; readonly settings: ProjectSettings }
   | RefusedOrganizationAccess
   | { readonly ok: false; readonly reason: 'not_found' }
+  | { readonly ok: false; readonly reason: 'taken' }
   | { readonly ok: false; readonly reason: 'forbidden'; readonly permission: Permission }
   | { readonly ok: false; readonly reason: 'insufficient_scope' }
   | { readonly ok: false; readonly reason: 'invalid_value'; readonly key: 'budgetFactor' }
@@ -83,12 +99,13 @@ export class ProjectSettingsPurpose {
     });
   }
 
-  async writeBudget(
+  async write(
     caller: ProjectCaller,
     projectId: string,
-    budgetFactor: number | null,
+    edit: ProjectSettingsEdit,
   ): Promise<ProjectSettingsOutcome> {
     caller = structuredClone(caller);
+    edit = structuredClone(edit);
     if (!caller.principal.scopes.includes('write'))
       return { ok: false, reason: 'insufficient_scope' };
     const stamp = retainSettingStamp(
@@ -115,26 +132,46 @@ export class ProjectSettingsPurpose {
         'project.manage_settings',
       );
       if (!permitted.ok) return { commit: false, value: permitted };
-      const written = await scope.stores.settings.write(
-        target,
-        { key: 'budgetFactor', value: budgetFactor },
-        stamp,
-      );
-      if (!written.ok) {
-        if (written.reason === 'invalid_value')
+      if (edit.budgetFactor !== undefined) {
+        const written = await scope.stores.settings.write(
+          target,
+          { key: 'budgetFactor', value: edit.budgetFactor },
+          stamp,
+        );
+        if (!written.ok) {
+          if (written.reason === 'invalid_value')
+            return {
+              commit: false,
+              value: { ok: false, reason: 'invalid_value', key: 'budgetFactor' },
+            };
           return {
             commit: false,
-            value: { ok: false, reason: 'invalid_value', key: 'budgetFactor' },
+            value: {
+              ok: false,
+              reason: 'not_overridable_here',
+              key: 'budgetFactor',
+              level: 'project',
+            },
           };
-        return {
-          commit: false,
-          value: {
-            ok: false,
-            reason: 'not_overridable_here',
-            key: 'budgetFactor',
-            level: 'project',
-          },
-        };
+        }
+      }
+      if (edit.calendarMarkers !== undefined) {
+        const edited = await scope.stores.calendarMarkers.editScope(
+          { level: 'project', id: target.chain.projectId },
+          edit.calendarMarkers === null
+            ? null
+            : {
+                add: edit.calendarMarkers.add.map(({ markerId, date, name, color }) => ({
+                  id: markerId ?? this.options.clock.newId(),
+                  date,
+                  name,
+                  color: color ?? null,
+                  createdAt: stamp.at,
+                })),
+                remove: edit.calendarMarkers.remove,
+              },
+        );
+        if (!edited.ok) return { commit: false, value: edited };
       }
       const settings = await this.project(scope.stores, target);
       for (const changed of await scope.stores.settings.touchPackages(target, stamp))

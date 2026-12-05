@@ -2,13 +2,13 @@ import { prepareWorkPackageBirth } from '../module/work-package/work-package-bir
 import type { Clock } from '../ports/clock';
 import type { ProjectAdministration, ProjectCaller } from '../ports/project-administration';
 import type { ProjectRead } from '../ports/project-read';
-import type { ProjectSettingsPurpose } from './project-settings';
+import type { ProjectSettingsEdit, ProjectSettingsPurpose } from './project-settings';
 
 export interface ProjectResourceOptions {
   readonly administration: ProjectAdministration;
   readonly read: ProjectRead;
   readonly clock: Clock;
-  readonly settings: Pick<ProjectSettingsPurpose, 'read' | 'writeBudget'>;
+  readonly settings: Pick<ProjectSettingsPurpose, 'read' | 'write'>;
 }
 
 /**
@@ -24,8 +24,8 @@ export class ProjectResource {
     return await this.options.settings.read(caller, projectId);
   }
 
-  async writeSettings(caller: ProjectCaller, projectId: string, budgetFactor: number | null) {
-    return await this.options.settings.writeBudget(caller, projectId, budgetFactor);
+  async writeSettings(caller: ProjectCaller, projectId: string, edit: ProjectSettingsEdit) {
+    return await this.options.settings.write(caller, projectId, edit);
   }
 
   async create(caller: ProjectCaller, name: string, workPackage?: { readonly name: string }) {

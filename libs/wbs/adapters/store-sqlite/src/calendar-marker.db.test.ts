@@ -2,16 +2,21 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { WriteStamp } from '@wbs/core';
+import type { CalendarMarkerStore, WriteStamp } from '@wbs/core';
+import { expectClaimFailure } from '@wbs/core/testing/current-claim-observation';
+import { fastScheduler } from '@wbs/core/testing/scheduler-fixture';
 import { workPackageRow } from '@wbs/store-memory/work-package-fixture';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { asc } from 'drizzle-orm';
+import { asc, sql } from 'drizzle-orm';
 
+import { CalendarMarkerRepository } from './calendar-marker';
 import type { Connection } from './db';
 import { openConnection } from './db';
 import { OPEN } from './gate';
 import { calendarMarker } from './schema';
+import { openSqliteSource } from './source';
 import { seedCurrentProjectFixture } from './testing/current-project-fixture';
+import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 import { WorkPackageRepository } from './work-package';
 
 const wrote: WriteStamp = { at: 1, by: 'owner' };
@@ -76,6 +81,131 @@ describe('calendar_marker', () => {
   afterEach(() => {
     custody.connection?.close();
     if (!custody.hasUnknownOwner) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('rolls back a borrowed scope edit when a trigger suppresses the final addition', async () => {
+    const owned = {
+      id: 'owned-marker',
+      date: PAST_THE_WEEKEND,
+      name: 'Original',
+      color: null,
+      createdAt: 1,
+    };
+    const scope = { level: 'work_package', id: 'p1' } as const;
+    const store = new CalendarMarkerRepository(conn.db, OPEN);
+    await store.create({ ...owned, workPackageId: scope.id });
+    conn.db.run(sql`CREATE TRIGGER refuse_marker_add BEFORE INSERT ON calendar_marker
+      WHEN NEW.id = 'refused-marker' BEGIN SELECT RAISE(IGNORE); END`);
+
+    conn.db.run(sql`BEGIN IMMEDIATE`);
+    try {
+      await expectClaimFailure(
+        () =>
+          store.editScope(scope, { remove: [owned.id], add: [{ ...owned, id: 'refused-marker' }] }),
+        'Calendar marker addition did not write its own set',
+      );
+      await store.create({ ...owned, id: 'unrelated-marker', workPackageId: scope.id });
+      conn.db.run(sql`COMMIT`);
+    } catch (cause) {
+      conn.db.run(sql`ROLLBACK`);
+      throw cause;
+    }
+    expect((await store.listFor(scope.id)).map(({ id }) => id)).toEqual([
+      'owned-marker',
+      'unrelated-marker',
+    ]);
+  });
+
+  it('rejects a clear or list edit whose deletes were suppressed by SQLite', async () => {
+    const store = new CalendarMarkerRepository(conn.db, OPEN);
+    const scope = { level: 'work_package', id: 'p1' } as const;
+    const marker = {
+      id: 'kept-marker',
+      date: PAST_THE_WEEKEND,
+      name: 'Keep',
+      color: null,
+      createdAt: 1,
+    };
+    await store.create({ ...marker, workPackageId: scope.id });
+    conn.db.run(sql`CREATE TRIGGER refuse_marker_remove BEFORE DELETE ON calendar_marker
+      WHEN OLD.id = 'kept-marker' BEGIN SELECT RAISE(IGNORE); END`);
+    for (const edit of [null, { add: [{ ...marker, id: 'unrelated' }], remove: [marker.id] }]) {
+      await expectClaimFailure(
+        () => store.editScope(scope, edit),
+        'Calendar marker removal did not remove its own set',
+      );
+      expect(await store.listFor(scope.id)).toEqual([{ ...marker, workPackageId: scope.id }]);
+    }
+  });
+
+  for (const mode of ['plain', 'bound'] as const) {
+    for (const owner of ['ordinary', 'repair'] as const) {
+      it('expires the ' + mode + ' ' + owner + ' borrowed marker writer', async () => {
+        const sqlite = openSqliteSource({
+          dbPath: path,
+          dependencyCapability: INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY,
+        });
+        try {
+          const source =
+            mode === 'plain' ? sqlite : sqlite.bindLivePlans({ schedulerOf: () => fastScheduler });
+          const scope = { level: 'work_package', id: 'p1' } as const;
+          const marker = {
+            id: 'kept-marker',
+            date: PAST_THE_WEEKEND,
+            name: 'Keep',
+            color: null,
+            createdAt: 1,
+            workPackageId: scope.id,
+          };
+          await source.stores.calendarMarkers.create(marker);
+          const retained = Promise.withResolvers<CalendarMarkerStore>();
+          await source.uow.run<undefined>(({ stores }) => {
+            if (owner === 'ordinary') {
+              retained.resolve(stores.calendarMarkers);
+              return Promise.resolve({ commit: true, value: undefined });
+            }
+            return Promise.resolve({
+              commit: false,
+              value: undefined,
+              afterRollback: ({ stores: repair }) => {
+                retained.resolve(repair.calendarMarkers);
+                return Promise.resolve();
+              },
+            });
+          });
+          const borrowed = await retained.promise;
+          await expectClaimFailure(
+            () => borrowed.editScope(scope, null),
+            'read snapshot is closed',
+          );
+          expect(await source.stores.calendarMarkers.listFor(scope.id)).toEqual([marker]);
+        } finally {
+          await sqlite.close();
+        }
+      });
+    }
+  }
+
+  it('writes a scoped marker set beyond SQLite’s single-statement binding capacity', async () => {
+    const store = new CalendarMarkerRepository(conn.db, OPEN);
+    const scope = { level: 'work_package', id: 'p1' } as const;
+    const add = Array.from({ length: 36_000 }, (_, index) => ({
+      id: 'bulk-' + String(index),
+      date: PAST_THE_WEEKEND,
+      name: 'Scheduled point',
+      color: null,
+      createdAt: 1,
+    }));
+    expect(await store.editScope(scope, { add, remove: [] })).toEqual({ ok: true });
+    expect(
+      conn.db.all<{ amount: number }>(sql`SELECT count(*) AS amount FROM calendar_marker`),
+    ).toEqual([{ amount: add.length }]);
+    expect(await store.editScope(scope, { add: [], remove: add.map(({ id }) => id) })).toEqual({
+      ok: true,
+    });
+    expect(
+      conn.db.all<{ amount: number }>(sql`SELECT count(*) AS amount FROM calendar_marker`),
+    ).toEqual([{ amount: 0 }]);
   });
 
   it('round-trips a marker', async () => {

@@ -252,11 +252,16 @@ function toTool(method: HttpMethod, path: string, operation: OpenApiOperation): 
     for (const [property, propertySchema] of inputs.properties) {
       claim(property, propertySchema, 'body');
     }
-    // Whole-body constraints apply before URL fields are stripped for transport.
-    // Refuse opaque projection rather than advertise a weaker or impossible schema.
-    if (hasUrlInputs && Object.keys(inputs.constraints).length > 0)
-      throw new Error(`${where} cannot preserve body constraints alongside URL inputs.`);
-    bodyConstraints = inputs.constraints;
+    // Proof: refusing all composition with URL inputs prevented registration of
+    // the generated Project settings tool; its composed-inputs truth table covers
+    // the projected requirements and the independent required path ID.
+    if (hasUrlInputs && Object.keys(inputs.constraints).length > 0) {
+      if (inputs.urlConstraints === undefined)
+        throw new Error(`${where} cannot preserve body constraints alongside URL inputs.`);
+      bodyConstraints = inputs.urlConstraints;
+    } else {
+      bodyConstraints = inputs.constraints;
+    }
     for (const property of inputs.required) {
       if (locations.get(property) !== 'body') {
         throw new Error(

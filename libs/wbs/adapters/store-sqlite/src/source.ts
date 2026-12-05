@@ -33,7 +33,7 @@ import type { Logger } from 'drizzle-orm';
 
 import { ActualRepository } from './actual';
 import { buildStores } from './build-stores';
-import { ownCalendarMarkerReads } from './calendar-marker';
+import { CalendarMarkerRepository, ownCalendarMarkerReads } from './calendar-marker';
 import { type CaptureReadSeam, inertSqliteCaptureReadSeam } from './capture-read-seam';
 import type { ConnectedCaptureOptions } from './captured-scheduler';
 import { type ChainSnapshotOptions, createLivePlanStore } from './chain-snapshot';
@@ -327,6 +327,17 @@ function openSqliteSourceWithSeams(
       assertSourceOpen();
       lifetime.assertOpen();
     });
+  const createCalendarMarkerLoan = (lifetime: ReadSnapshotLifetime) =>
+    new CalendarMarkerRepository(process.db, {
+      enter: (write) =>
+        OPEN.enter(() => {
+          // Proof: every plain/bound ordinary/repair marker writer answered
+          // after expiry in calendar-marker.db.test.ts without the loan fence.
+          assertSourceOpen();
+          lifetime.assertOpen();
+          return write();
+        }),
+    });
   const createSubtreeLoan = (lifetime: ReadSnapshotLifetime) => {
     const assertOpen = (): void => {
       assertSourceOpen();
@@ -367,6 +378,7 @@ function openSqliteSourceWithSeams(
       stores: {
         ...admitted,
         directory: createDirectoryLoan(lifetime),
+        calendarMarkers: createCalendarMarkerLoan(lifetime),
         // Proof: bypassing loan space guards answered retained plain/bound ordinary loans after settlement (space-membership-fault-sqlite-loans-v1).
         spaces: guardSpaceStore(
           new SpaceRepository(process.db, OPEN),
@@ -421,6 +433,7 @@ function openSqliteSourceWithSeams(
       stores: {
         ...admitted,
         directory: createDirectoryLoan(lifetime),
+        calendarMarkers: createCalendarMarkerLoan(lifetime),
         // Proof: bypassing only this binding answered the expired plain repair (space-membership-fault-sqlite-plain-repair-v2).
         spaces: guardSpaceStore(
           new SpaceRepository(process.db, OPEN),
@@ -570,6 +583,7 @@ function openSqliteSourceWithSeams(
                 stores: {
                   ...buildStores(process.db, OPEN, lateWrite, commandPlans, undefined, 'borrowed'),
                   directory: createDirectoryLoan(lifetime),
+                  calendarMarkers: createCalendarMarkerLoan(lifetime),
                   // Proof: bypassing ordinary loan bindings answered retained bound loans after settlement (space-membership-fault-sqlite-loans-v1).
                   spaces: guardSpaceStore(
                     new SpaceRepository(process.db, OPEN),
@@ -677,6 +691,7 @@ function openSqliteSourceWithSeams(
               stores: {
                 ...admitted,
                 directory: createDirectoryLoan(lifetime),
+                calendarMarkers: createCalendarMarkerLoan(lifetime),
                 // Proof: bypassing only this binding answered the expired bound repair (space-membership-fault-sqlite-bound-repair-v2).
                 spaces: guardSpaceStore(
                   new SpaceRepository(process.db, OPEN),

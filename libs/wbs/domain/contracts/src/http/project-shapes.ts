@@ -290,20 +290,48 @@ export const readProjectSettings = defineEndpointShape({
   document: { summary: 'Read resolved project settings and actual provenance.' },
 });
 
-/** Writes or clears only this project budget override under project.manage_settings. */
+const projectMarkerEdit = type({
+  '+': 'reject',
+  'add?': type({
+    '+': 'reject',
+    'markerId?': 'string',
+    date: 'string',
+    name: 'string',
+    'color?': 'string | null',
+  }).array(),
+  'remove?': type('string').array(),
+}).or('null');
+
+/** Writes selected Project settings under project.manage_settings. */
 export const patchProjectSettings = defineEndpointShape({
   method: 'PATCH',
   path: '/api/projects/:id/settings',
   operationId: 'patchApiProjectsByIdSettings',
   policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
   params,
-  body: requestSchema(type({ '+': 'reject', budgetFactor: 'number | null' })),
+  body: requestSchema(
+    type.or(
+      type({ '+': 'reject', budgetFactor: 'number | null', 'calendarMarkers?': projectMarkerEdit }),
+      type({ '+': 'reject', 'budgetFactor?': 'number | null', calendarMarkers: projectMarkerEdit }),
+    ),
+  ),
   bodyMedia,
   responses: [{ kind: 'json', status: 200, schema: settingsReply }],
   refusals: [
     ...writing,
     invalidBody,
     notFound,
+    { status: 409, schema: responseSchema(type({ error: "'taken'" })) },
+    {
+      status: 422,
+      schema: responseSchema(
+        type({ error: "'malformed'", field: "'body' | 'markerId' | 'date' | 'name' | 'color'" }),
+      ),
+    },
+    {
+      status: 422,
+      schema: responseSchema(type({ error: "'contrast'", field: "'color'" })),
+    },
     {
       status: 422,
       schema: responseSchema(type({ error: "'invalid_value'", key: "'budgetFactor'" })),
@@ -315,5 +343,5 @@ export const patchProjectSettings = defineEndpointShape({
       ),
     },
   ],
-  document: { summary: 'Write the admitted project budget factor without a package-level alias.' },
+  document: { summary: 'Edit the Project budget factor and its own calendar markers.' },
 });
