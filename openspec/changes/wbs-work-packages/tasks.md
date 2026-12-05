@@ -531,9 +531,10 @@ Precondition (design "Dependency graph"): 3.8 executed and `wbs-permissions` 3.4
 - [x] 4.6.3 Expose the specified people/team membership paths through shared descriptors,
       current Source-admitted space writes and the current read; retain virtual, permission,
       organization opacity and closed body/query boundaries. Link changes do not touch packages.
-- [ ] 4.6.4 Generate and verify OpenAPI/MCP tools and count, then integrate actual named space
-      people/team management and project-folded reads in the browser. Preserve loaded-owner
-      lifetimes and server authority; raw membership supplies no access or scheduling authority.
+- [x] 4.6.4 Verify generated OpenAPI/MCP tools and count and exercise actual named-space
+      people/team management and project-folded reads in Chromium. The browser checks
+      committed member identities, read-only authority, reload, and sibling isolation.
+      See [live Space membership](verify.md#live-space-membership).
 - [ ] 4.6.5 Observe independent faults for every changed safety guard, restore exactly, and
       run compiler/format/lint/related products and actual Source checks. Complete directory
       deletion/cascade membership and revision invariants and Astra review before parent closure.
