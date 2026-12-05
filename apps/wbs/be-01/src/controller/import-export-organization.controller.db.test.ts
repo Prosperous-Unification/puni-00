@@ -725,6 +725,36 @@ describe('the import', () => {
     expect(pushes).toBe(0);
   });
 
+  it('rolls back an import that preinserts a type excluded by the destination Project', async () => {
+    const typeId = 'allowed-import-type';
+    entry('work_item_type', 'work_item_type_organization', typeId, 'a', 'Story');
+    await h.publicWrites().uow.run(async ({ stores }) => {
+      const project = await stores.settings.readTarget(
+        { level: 'project', id: 'import-parent-a' },
+        'org-a',
+      );
+      if (project === null) throw new Error('Missing fixture Project');
+      expect(
+        await stores.settings.write(
+          project,
+          { key: 'allowedWorkItemTypes', value: [typeId] },
+          { at: 10, by: h.userId('ada') },
+        ),
+      ).toEqual({ ok: true });
+      return { commit: true, value: undefined };
+    });
+    const before = sqliteState();
+    expect(await importDocument('ada', planDocumentFixture())).toEqual({
+      status: 409,
+      body: {
+        error: 'source_refused',
+        path: 'workItems[0]',
+        detail: 'type_not_allowed_in_project',
+      },
+    });
+    expect(sqliteState()).toEqual(before);
+  });
+
   it('keeps committed import and event rows when the downstream push refuses delivery', async () => {
     h.close();
     let eventPushes = 0;

@@ -280,6 +280,8 @@ export class CommandContext {
         detail: { dependencyIds: outcome.dependencyIds },
       });
     }
+    if (outcome.reason === 'type_not_allowed_in_project')
+      return this.refuse({ reason: outcome.reason, detail: { typeIds: outcome.typeIds } });
     if (outcome.reason === 'step_nodes_in_use')
       return this.refuse({
         reason: outcome.reason,

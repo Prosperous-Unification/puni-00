@@ -296,6 +296,7 @@ interface ExternalRefWrite {
  * outgoing release mid-swap), so this transaction is the whole of the guarantee.
  */
 export type WorkItemPatched =
+  | { ok: false; reason: 'type_not_allowed_in_project'; typeIds: string[] }
   | ({ ok: false; reason: 'step_nodes_in_use' } & StepNodesInUse)
   | { ok: true; workItem: WorkItem }
   | {

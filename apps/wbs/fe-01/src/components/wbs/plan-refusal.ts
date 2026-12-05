@@ -231,6 +231,8 @@ function historyCode(refusal: RefusalOf<'postApiWorkPackagesByIdUndo'>): string 
     case 'nothing_to_undo':
     case 'replay_provenance_unavailable':
     case 'stale_undo':
+    // Proof: omitting this case threw in the typed history refusal test. Grouped codes fall through.
+    case 'type_not_allowed_in_project':
     // Proof: omitting this arm failed both real undo/redo client writer tests at the code projection (verification-step-definition-ui-20261120.json). Grouped codes fall through.
     case 'step_nodes_in_use':
     case 'organization_context_changed':
@@ -477,6 +479,8 @@ function commandCode(refusal: RefusalOf<'postApiWorkPackagesByIdCommands'>): str
     case 'step_not_resolved':
     case 'step_nodes_in_use':
     case 'type_conflict':
+    // Proof: omitting this case threw in the typed edit refusal test. Grouped codes fall through.
+    case 'type_not_allowed_in_project':
     case 'unknown_dependency':
     case 'unknown_metric':
     case 'unknown_measure':
@@ -903,6 +907,7 @@ export const PLAN_REFUSALS: RefusalWords = {
       'That change could not be completed: its target is no longer here — someone may have deleted it.',
     forbidden: 'That change could not be completed: this plan is not yours to change.',
     step_not_resolved: 'That step does not apply to this row. Nothing was changed.',
+    type_not_allowed_in_project: 'This Project does not allow that Work Item type.',
     type_conflict:
       'This row has conflicting types. Choose one type before changing its step values.',
     // Reachable bare — the dependency **picker** takes one entry through `run`,

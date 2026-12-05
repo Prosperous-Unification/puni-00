@@ -483,6 +483,7 @@ const batchRefusals = [
           count: 'number.integer >= 1',
           pairs: stepInUsePairSchema.array(),
         }),
+        type({ ...context, error: "'type_not_allowed_in_project'", typeIds: 'string[]' }),
         type({ ...context, error: "'node_on_parent'", dependencyIds: 'string[]' }),
         type({ ...context, error: "'descendant_step_on_leaf'", dependencyIds: 'string[]' }),
         type({
@@ -845,6 +846,10 @@ const undoResponses = [
   },
 ] as const;
 const undoRefusals = [
+  {
+    status: 409,
+    schema: responseSchema(type({ error: "'type_not_allowed_in_project'", typeIds: 'string[]' })),
+  },
   stepBlockageInactiveRefusal,
   // Proof (schema validators): omitting this arm failed both undo/redo positive conflict payloads. Accepting count0 or dropping integer validation failed their independent malformed-count negatives.
   {

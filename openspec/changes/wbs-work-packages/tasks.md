@@ -487,6 +487,9 @@ Precondition (design "Dependency graph"): 3.8 executed and `wbs-permissions` 3.4
       Verify the mounted refusal and stale-preview recheck, historical multi-type rows,
       explicit unrestricted override, preserved ownership and browser feedback.
       See [destination work item types](verify.md#destination-work-item-types-on-work-package-moves).
+- [x] 4.4.2 Enforce the resolved allow-list on direct Work Item type assignment, including
+      a typed creation batch and replay of a type patch. Prove typed conflict details,
+      atomic rollback, an unrestricted Project override, and retryable history.
 
 - [ ] 4.5 Inherited changes (E48, settled 2026-10-25): a write at organization, space or project, a
       project entering or leaving a space and a space deletion announce

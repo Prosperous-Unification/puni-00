@@ -1163,6 +1163,13 @@ export type UndoOutcome =
   | ({ ok: false; reason: 'step_nodes_in_use'; detail: null; entryId?: never } & StepNodesInUse)
   | {
       ok: false;
+      reason: 'type_not_allowed_in_project';
+      typeIds: string[];
+      detail: null;
+      entryId?: never;
+    }
+  | {
+      ok: false;
       reason: UndoRefusal;
       permission?: Permission;
       detail: string | null;
@@ -1183,6 +1190,7 @@ type ApplyOutcome =
       detail: string;
       readonly authorization?: TypedWriteRefusal;
       readonly stepNodesInUse?: StepNodesInUse;
+      readonly excludedTypeIds?: string[];
     };
 
 /**
@@ -4010,7 +4018,9 @@ export class WorkItemService {
     actorId: string,
     patch: WorkItemPatch,
   ): Promise<
-    WorkItemOutcome<WorkItem> | ({ ok: false; reason: 'step_nodes_in_use' } & StepNodesInUse)
+    | WorkItemOutcome<WorkItem>
+    | ({ ok: false; reason: 'step_nodes_in_use' } & StepNodesInUse)
+    | { ok: false; reason: 'type_not_allowed_in_project'; typeIds: string[] }
   > {
     const context = await this.contextFor(id, actorId);
     if (!context.ok) return context;
@@ -9401,6 +9411,14 @@ export class WorkItemService {
               detail: null,
               ...applied.stepNodesInUse,
             };
+          // Proof: bypassing this refusal made the mounted undo return stale_undo and discard its entry.
+          if (applied.excludedTypeIds !== undefined)
+            return {
+              ok: false,
+              reason: 'type_not_allowed_in_project',
+              typeIds: applied.excludedTypeIds,
+              detail: null,
+            };
           if (applied.authorization !== undefined)
             return { ...applied.authorization, detail: null };
           await this.opts.journal.discard(entry.id);
@@ -9809,6 +9827,12 @@ export class WorkItemService {
               ok: false,
               detail: 'The prior type would remove steps that still hold facts.',
               stepNodesInUse: { count: written.count, pairs: written.pairs },
+            };
+          if (written.reason === 'type_not_allowed_in_project')
+            return {
+              ok: false,
+              detail: 'The Project no longer allows the type this entry would restore.',
+              excludedTypeIds: written.typeIds,
             };
           // The label's team or service was removed after the command ran, or
           // the row was. Either way the state this entry describes is gone, and

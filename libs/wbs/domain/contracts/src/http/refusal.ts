@@ -121,6 +121,7 @@ export type ParserRefusalCode =
 
 /** Service/runner refusals after a command kind has been recognized. */
 export type CommandRefusalCode =
+  | 'type_not_allowed_in_project'
   | 'step_nodes_in_use'
   // Proof: omission failed the closed command compiler fixture (mutation-closed-command-registry.txt).
   | 'referenced_by_step_parallel'
@@ -566,7 +567,9 @@ export type CommandRefusalDetail = {
                                           // and TS2578 for missing-bases negatives in assertMixedRateCardRefusalTypes.
                                           C extends 'mixed_rate_cards'
                                           ? { bases: typeof mixedBases.infer }
-                                          : Record<never, never>);
+                                          : C extends 'type_not_allowed_in_project'
+                                            ? { typeIds: string[] }
+                                            : Record<never, never>);
 };
 
 type BareRefusalCode =
@@ -784,6 +787,7 @@ type BareRefusalCode =
   | 'delivery_busy';
 
 type SharedCommandCode =
+  | 'type_not_allowed_in_project'
   | 'step_nodes_in_use'
   | 'external_dependencies_inactive'
   | 'person_not_bound'
@@ -829,7 +833,8 @@ export type RefusalDetail = Record<BareRefusalCode, undefined> &
     not_empty: { workPackageIds: string[] };
     /** A readable admitted move names only its actual incident dependency blockers. */
     dependency_crosses_project: { dependencyIds: string[] };
-    type_not_allowed_in_project: { typeIds: string[] };
+    type_not_allowed_in_project:
+      { typeIds: string[] } | CommandRefusalDetail['type_not_allowed_in_project'];
     /** Import compares the admitted project's factor without disclosing either value. */
     import_settings_conflict: { key: 'budgetFactor' };
     /** Import codes absent from the active catalogue, in semantic file order. */

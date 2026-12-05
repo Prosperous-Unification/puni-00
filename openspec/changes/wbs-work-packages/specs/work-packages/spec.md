@@ -1096,6 +1096,14 @@ type_not_allowed_in_project { typeIds }`. The slice 3a migration SHALL write no 
 - **WHEN** project P allows `{epic, story}` and a work item of W in P is given type `spike`
 - **THEN** `409 type_not_allowed_in_project { typeIds: [<spike id>] }`; and in a project with
   no allow-list the same write succeeds
+- **AND** a batch identifies the refused command and rolls back all writes in that batch
+
+#### Scenario: The Project narrows before a type assignment is replayed
+
+- **GIVEN** a history entry that would restore a type removed from a Work Item
+- **WHEN** the Project excludes that type before the entry is replayed
+- **THEN** replay refuses with `409 type_not_allowed_in_project { typeIds }`, writes nothing and leaves the entry available
+- **AND** a retry restores its exact prior type assignment when the Project allows it again
 
 ### Requirement: A project sits in one space or none
 
