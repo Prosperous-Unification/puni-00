@@ -117,7 +117,7 @@ producer guarantees, remaining Source owners and the entire PUNI/Bun scope stay 
   The [genuine SQLite hand-up proof](verify.md#genuine-sqlite-hand-up-rollback) now isolates
   late progress comparison from the existing early revision refusal. Both replay owners roll
   back an executed blockage deletion, with independent faults for the comparator, deletion
-  and outer rollback. The remaining historical guarantees and first-child audit stay open.
+  and outer rollback. The [late parent progress drift matrix](verify.md#late-parent-progress-drift-in-genuine-move-records) extends that proof to archived state, time, extra and missing variants. The remaining historical guarantees and first-child audit stay open.
 
 - [ ] 1.6.2a Genuine parent-progress producer/admission: retain all original7scenarios (3work-item,4command-runner); execute an immutable actual pre-catalogue producer and its real report/apply acceptance or precise refusal before choosing current history read/restore policy. Current leaf-only writers remain unchanged.
 - [ ] 1.6.2b Genuine legacy move-journal producer/admission: the actual application cutover exposes6more command scenarios whose setup moves under retained destination progress/blockage. Produce their original frozen journal/input bytes through the actual older producer, preserve state/time/missing snapshot drift, preceding hand-up rollback and rename/progress laundering guards, then test accepted replay on the current actual writer. Current SC17 success is not a valid producer for these histories; do not fake their rows or add a current point-write exception.

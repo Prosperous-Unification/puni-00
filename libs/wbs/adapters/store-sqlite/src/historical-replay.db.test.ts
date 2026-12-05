@@ -11,6 +11,7 @@ import { recordingBroadcaster } from '@wbs/core/testing/broadcast-fixture';
 import { localCommandAccess } from '@wbs/core/testing/organization-access-fixture';
 import { fastScheduler } from '@wbs/core/testing/scheduler-fixture';
 import { expect, test } from 'bun:test';
+import { sql } from 'drizzle-orm';
 
 import type { Drizzle } from './db';
 import { openSqliteSource } from './source';
@@ -242,89 +243,240 @@ for (const kind of cases)
       },
     );
 
-for (const boundary of ['runner', 'borrowed'] as const)
-  test(`genuine handup-new-progress rolls back the deleted blockage after the late ${boundary} refusal`, async () => {
-    const fixture = await openFixture('handup-new-progress');
-    try {
-      const { source } = fixture;
-      const { db } = source;
-      const entries = db.all<{ id: string; moving: number; destination: number; parent: number }>(
-        `SELECT id, json_extract(preconditions, '$.expected.moving') AS moving,
+const lateParentCases = [
+  {
+    kind: 'handup-new-progress',
+    expectedRevision: 1,
+    progress: [{ stepId: 'legacy-dev', state: 'done', statedAt: 456 }],
+  },
+  {
+    kind: 'parent-drift-state',
+    expectedRevision: 2,
+    progress: [{ stepId: 'legacy-dev', state: 'in_progress', statedAt: 123 }],
+  },
+  {
+    kind: 'parent-drift-time',
+    expectedRevision: 2,
+    progress: [{ stepId: 'legacy-dev', state: 'done', statedAt: 456 }],
+  },
+  {
+    kind: 'parent-drift-extra',
+    expectedRevision: 2,
+    progress: [
+      { stepId: 'legacy-dev', state: 'done', statedAt: 123 },
+      { stepId: 'legacy-qa', state: 'done', statedAt: 456 },
+    ],
+  },
+  { kind: 'parent-drift-missing', expectedRevision: 2, progress: [] },
+] as const;
+
+for (const { kind, expectedRevision, progress } of lateParentCases)
+  for (const boundary of ['runner', 'borrowed'] as const)
+    test(`genuine ${kind} rolls back the deleted blockage after the late ${boundary} refusal`, async () => {
+      const fixture = await openFixture(kind);
+      try {
+        const { source } = fixture;
+        const { db } = source;
+        const entries = db.all<{ id: string; moving: number; destination: number; parent: number }>(
+          `SELECT id, json_extract(preconditions, '$.expected.moving') AS moving,
           json_extract(preconditions, '$.expected.destination') AS destination,
           json_extract(preconditions, '$.expected.parent') AS parent
          FROM command_journal`,
-      );
-      expect(entries).toHaveLength(1);
-      const entry = entries.at(0);
-      if (entry === undefined) throw new Error('Genuine hand-up command is missing');
-      expect(entry).toMatchObject({ moving: 2, destination: 4, parent: 1 });
-      expect(db.all('SELECT id, revision FROM work_item ORDER BY id')).toEqual([
-        { id: 'destination', revision: 4 },
-        { id: 'moving', revision: 2 },
-        { id: 'parent', revision: 2 },
-      ]);
-      expect(db.all('SELECT work_item_id, step_id, state, stated_at FROM step_progress')).toEqual([
-        { work_item_id: 'parent', step_id: 'legacy-dev', state: 'done', stated_at: 456 },
-      ]);
-      const readParentBlockage = () =>
-        db.all("SELECT * FROM step_blockage WHERE work_item_id='parent' AND step_id='legacy-dev'");
-      const blockage = readParentBlockage();
-      expect(blockage).toEqual([expect.objectContaining({ blocked_at: -10 })]);
-      const admitted = readState(db);
-      // Match only the captured revision so the peer's original progress reaches the move comparator.
-      expect(
-        db.run(
-          "UPDATE work_item SET revision=1 WHERE id='parent' AND work_package_id='legacy-package' AND revision=2",
-        ).changes,
-      ).toBe(1);
-      const before = readState(db);
-      expect(before).toEqual({
-        schema: admitted.schema,
-        tables: admitted.tables.map((table) =>
-          table.name === 'work_item'
-            ? {
-                ...table,
-                rows: table.rows.map((row) =>
-                  row['id'] === 'parent' ? { ...row, revision: entry.parent } : row,
-                ),
-              }
-            : table,
-        ),
-      });
+        );
+        expect(entries).toHaveLength(1);
+        const entry = entries.at(0);
+        if (entry === undefined) throw new Error('Genuine hand-up command is missing');
+        expect(entry).toMatchObject({ moving: 2, destination: 4, parent: expectedRevision });
+        expect(db.all('SELECT id, revision FROM work_item ORDER BY id')).toEqual([
+          { id: 'destination', revision: 4 },
+          { id: 'moving', revision: 2 },
+          { id: 'parent', revision: expectedRevision + 1 },
+        ]);
+        expect(
+          db.all(
+            'SELECT work_item_id, step_id, state, stated_at FROM step_progress ORDER BY work_item_id,step_id',
+          ),
+        ).toEqual(
+          progress.map(({ stepId, state, statedAt }) => ({
+            work_item_id: 'parent',
+            step_id: stepId,
+            state,
+            stated_at: statedAt,
+          })),
+        );
+        const readParentBlockage = () =>
+          db.all(
+            "SELECT * FROM step_blockage WHERE work_item_id='parent' AND step_id='legacy-dev'",
+          );
+        const blockage = readParentBlockage();
+        expect(blockage).toEqual([expect.objectContaining({ blocked_at: -10 })]);
+        const admitted = readState(db);
+        // Match only the captured revision so the peer's original progress reaches the move comparator.
+        expect(
+          db.run(sql`UPDATE work_item SET revision=${entry.parent}
+          WHERE id='parent' AND work_package_id=${packageId} AND revision=${expectedRevision + 1}`)
+            .changes,
+        ).toBe(1);
+        const before = readState(db);
+        expect(before).toEqual({
+          schema: admitted.schema,
+          tables: admitted.tables.map((table) =>
+            table.name === 'work_item'
+              ? {
+                  ...table,
+                  rows: table.rows.map((row) =>
+                    row['id'] === 'parent' ? { ...row, revision: entry.parent } : row,
+                  ),
+                }
+              : table,
+          ),
+        });
 
-      fixture.queries.length = 0;
-      const outcome =
-        boundary === 'runner'
-          ? await fixture.runner.undo(packageId, author)
-          : await source.uow.run(async ({ stores }) => {
-              const refused = await fixture.compose(stores).workItems.undo(packageId, author);
-              // Proof: omitting the SQLite DELETE left the original blockage visible in the loan.
-              expect(readParentBlockage()).toEqual([]);
-              return { commit: false, value: refused };
-            });
-      // Proof: bypassing the move comparator returned step_nodes_in_use on both paths.
-      expect(outcome).toEqual({
-        ok: false,
-        reason: 'stale_undo',
-        detail: 'the destination leaf progress changed since this move.',
-        entryId: entry.id,
-      });
-      // Proof: omitting the SQLite DELETE left zero runner deletion statements.
-      expect(
-        fixture.queries.filter((query) => /^delete from "step_blockage"/i.test(query)),
-      ).toHaveLength(1);
-      // Proof: forcing the outer SQLite COMMIT lost the exact blockage on both paths.
-      expect(readParentBlockage()).toEqual(blockage);
-      expect(readState(db)).toEqual({
-        schema: before.schema,
-        tables: before.tables.map((table) =>
-          boundary === 'runner' && table.name === 'command_journal'
-            ? { ...table, rows: table.rows.filter((row) => row['id'] !== entry.id) }
-            : table,
-        ),
-      });
-      expect(fixture.broadcast.published).toEqual([]);
-    } finally {
-      await fixture.close();
-    }
-  });
+        fixture.queries.length = 0;
+        const outcome =
+          boundary === 'runner'
+            ? await fixture.runner.undo(packageId, author)
+            : await source.uow.run(async ({ stores }) => {
+                const refused = await fixture.compose(stores).workItems.undo(packageId, author);
+                // Proof: omitting the SQLite DELETE left the original blockage visible in the loan.
+                expect(readParentBlockage()).toEqual([]);
+                return { commit: false, value: refused };
+              });
+        // Proof: bypassing the move comparator returned step_nodes_in_use on both paths.
+        expect(outcome).toEqual({
+          ok: false,
+          reason: 'stale_undo',
+          detail: 'the destination leaf progress changed since this move.',
+          entryId: entry.id,
+        });
+        // Proof: omitting the SQLite DELETE left zero runner deletion statements.
+        expect(
+          fixture.queries.filter((query) => /^delete from "step_blockage"/i.test(query)),
+        ).toHaveLength(1);
+        // Proof: forcing the outer SQLite COMMIT lost the exact blockage on both paths.
+        expect(readParentBlockage()).toEqual(blockage);
+        expect(readState(db)).toEqual({
+          schema: before.schema,
+          tables: before.tables.map((table) =>
+            boundary === 'runner' && table.name === 'command_journal'
+              ? { ...table, rows: table.rows.filter((row) => row['id'] !== entry.id) }
+              : table,
+          ),
+        });
+        expect(fixture.broadcast.published).toEqual([]);
+      } finally {
+        await fixture.close();
+      }
+    });
+
+for (const drift of ['state', 'time', 'missing'] as const)
+  for (const boundary of ['runner', 'borrowed'] as const)
+    test(`genuine destination-redo-${drift} refuses before placement or fact writes with matching revisions through ${boundary}`, async () => {
+      const fixture = await openFixture(`destination-redo-${drift}`);
+      try {
+        const { source } = fixture;
+        const { db } = source;
+        const entries = db.all<{
+          id: string;
+          destination: number;
+          statedAt: number;
+          capturedProgress: string;
+          undone: number;
+        }>(
+          `SELECT id, undone, json_extract(preconditions, '$.expected.destination') AS destination,
+            json_extract(preconditions, '$.moveProgress.destination[0].statedAt') AS statedAt,
+            json_extract(preconditions, '$.moveProgress.destination') AS capturedProgress
+           FROM command_journal`,
+        );
+        expect(entries).toHaveLength(1);
+        const entry = entries.at(0);
+        if (entry === undefined) throw Error('Genuine redo journal entry is missing');
+        expect(entry).toMatchObject({ destination: 6, undone: 1 });
+        expect(Number.isSafeInteger(entry.statedAt)).toBe(true);
+        const capturedProgress: unknown = JSON.parse(entry.capturedProgress);
+        expect(capturedProgress).toEqual([
+          {
+            workItemId: 'destination',
+            stepId: 'legacy-dev',
+            state: 'done',
+            statedAt: entry.statedAt,
+          },
+        ]);
+        expect(db.all('SELECT id, revision FROM work_item ORDER BY id')).toEqual([
+          { id: 'destination', revision: 7 },
+          { id: 'moving', revision: 3 },
+          { id: 'parent', revision: 2 },
+        ]);
+        const progress = db.all(
+          'SELECT work_item_id, step_id, state, stated_at FROM step_progress',
+        );
+        expect(progress).toEqual(
+          drift === 'missing'
+            ? []
+            : [
+                {
+                  work_item_id: 'destination',
+                  step_id: 'legacy-dev',
+                  state: drift === 'state' ? 'in_progress' : 'done',
+                  stated_at: drift === 'time' ? 456 : entry.statedAt,
+                },
+              ],
+        );
+        if (drift === 'time') expect(entry.statedAt).not.toBe(456);
+        const admitted = readState(db);
+        expect(
+          db.run(sql`UPDATE work_item SET revision=${entry.destination}
+          WHERE id='destination' AND work_package_id=${packageId} AND revision=7`).changes,
+        ).toBe(1);
+        const before = readState(db);
+        expect(before).toEqual({
+          schema: admitted.schema,
+          tables: admitted.tables.map((table) =>
+            table.name === 'work_item'
+              ? {
+                  ...table,
+                  rows: table.rows.map((row) =>
+                    row['id'] === 'destination' ? { ...row, revision: entry.destination } : row,
+                  ),
+                }
+              : table,
+          ),
+        });
+
+        fixture.queries.length = 0;
+        const outcome =
+          boundary === 'runner'
+            ? await fixture.runner.redo(packageId, author)
+            : await source.uow.run(async ({ stores }) => ({
+                commit: false,
+                value: await fixture.compose(stores).workItems.redo(packageId, author),
+              }));
+        expect(outcome).toEqual({
+          ok: false,
+          reason: 'stale_undo',
+          detail: 'progress on a guarded work item changed since this command.',
+          entryId: entry.id,
+        });
+        expect(
+          fixture.queries.filter((query) =>
+            /^(insert into|update|delete from) "(work_item|step_progress|step_blockage)"/i.test(
+              query,
+            ),
+          ),
+        ).toEqual([]);
+        expect(readState(db)).toEqual({
+          schema: before.schema,
+          tables: before.tables.map((table) =>
+            boundary === 'runner' && table.name === 'command_journal'
+              ? {
+                  ...table,
+                  rows: table.rows.filter((row) => row['id'] !== entry.id),
+                }
+              : table,
+          ),
+        });
+        expect(fixture.broadcast.published).toEqual([]);
+      } finally {
+        await fixture.close();
+      }
+    });
