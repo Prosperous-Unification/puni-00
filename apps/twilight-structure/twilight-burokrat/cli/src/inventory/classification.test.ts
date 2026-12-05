@@ -1709,6 +1709,38 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
           'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-attempt-parent.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-attempt-parent.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
       },
     },
+    claimNestedDelegates: {
+      consumer: 'apps/wbs/be-01/src/controller/claim-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claim-nested-delegates.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claim-nested-delegates.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    claimHistory: {
+      consumer: 'apps/wbs/be-01/src/controller/claim-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claim-history.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claim-history.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    claimDelegated: {
+      consumer: 'apps/wbs/be-01/src/controller/claim-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claim-delegated.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claim-delegated.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    claimLeased: {
+      consumer: 'apps/wbs/be-01/src/controller/claim-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claim-leased.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claim-leased.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
     assignment: {
       consumer: 'apps/wbs/be-01/src/controller/assignment-step-replay.controller.db.test.ts',
       regenerationAuthority: {
@@ -1778,6 +1810,10 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
     ['legacy-measure-history.sqlite.gz', 'measure'],
     ['legacy-attempt-history.sqlite.gz', 'attempt'],
     ['legacy-attempt-parent.sqlite.gz', 'attemptParent'],
+    ['legacy-claim-nested-delegates.sqlite.gz', 'claimNestedDelegates'],
+    ['legacy-claim-history.sqlite.gz', 'claimHistory'],
+    ['legacy-claim-delegated.sqlite.gz', 'claimDelegated'],
+    ['legacy-claim-leased.sqlite.gz', 'claimLeased'],
     ['legacy-assignment-history.sqlite.gz', 'assignment'],
     ['legacy-estimate-batch.sqlite.gz', 'estimate'],
     ['legacy-handup-new-progress.control.json.gz', 'replay'],
@@ -1814,6 +1850,10 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
     'legacy-measure-history.sqlite.gz',
     'legacy-attempt-history.sqlite.gz',
     'legacy-attempt-parent.sqlite.gz',
+    'legacy-claim-nested-delegates.sqlite.gz',
+    'legacy-claim-history.sqlite.gz',
+    'legacy-claim-delegated.sqlite.gz',
+    'legacy-claim-leased.sqlite.gz',
     'legacy-assignment-history.sqlite.gz',
     'legacy-estimate-batch.sqlite.gz',
     'legacy-restore-progress.control.json.gz',

@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { copyFileSync } from 'node:fs';
+import { OrganizationHarness } from './apps/wbs/be-01/src/testing/organization-harness';
+
+const [basePath, output] = Bun.argv.slice(2);
+assert(basePath && output);
+const actor = 'resume-capture';
+const organization = 'org-reconnect';
+const workPackageId = '32a06672-331e-429b-b59f-78d597338f08';
+const stepId = 'dce57680-35ad-4039-8490-02b2f8634b87';
+const route = '/api/work-packages/' + workPackageId;
+const app = OrganizationHarness.openComposedWith({ migrate: (path) => copyFileSync(basePath, path) });
+try {
+  assert.equal(app.sqlite.query('SELECT count(*) AS count FROM __drizzle_migrations').get()?.count, 116);
+  await app.signIn(actor);
+  app.bind(actor, organization);
+  app.grant(organization, actor, 'org-admin');
+  const created = await app.call(actor, 'POST', route + '/commands', {
+    commands: [
+      { kind: 'createWorkItem', ref: 'P', parentId: null, name: 'Historical claim ancestor' },
+      { kind: 'createWorkItem', parentId: null, parentRef: 'P', name: 'Historical claim leaf' },
+    ],
+  });
+  assert.equal(created.status, 200, JSON.stringify(created));
+  const parentId = created.body.results[0]?.id;
+  const workItemId = created.body.results[1]?.id;
+  assert(typeof parentId === 'string');
+  assert(typeof workItemId === 'string');
+  const directory = await app.call(actor, 'POST', '/api/directory/commands', {
+    commands: [{ kind: 'createPerson', name: 'Recorded claim holder', teamIds: [] }],
+  });
+  assert.equal(directory.status, 200, JSON.stringify(directory));
+  const personId = directory.body.results[0]?.id;
+  assert(typeof personId === 'string');
+  const address = { workItemId, personId, steps: [stepId] };
+  const read = () => app.sqlite.query('SELECT * FROM claim WHERE work_item_id=?').all(workItemId);
+  const claim = await app.call(actor, 'POST', route + '/commands', {
+    commands: [{ kind: 'claimWorkItem', ...address, runId: 'historical-claim-run', assign: true }],
+  });
+  assert.equal(claim.status, 200, JSON.stringify(claim));
+  assert.equal(read().length, 1);
+  const release = await app.call(actor, 'POST', route + '/commands', {
+    commands: [{ kind: 'releaseWorkItem', ...address }],
+  });
+  assert.equal(release.status, 200, JSON.stringify(release));
+  assert.deepEqual(read(), []);
+  app.sqlite.run('VACUUM INTO ?', [output]);
+  for (const [action, count] of [['undo', 1], ['undo', 0], ['redo', 1], ['redo', 0]] as const) {
+    const reply = await app.call(actor, 'POST', route + '/' + action);
+    assert.equal(reply.status, 200, JSON.stringify(reply));
+    assert.equal(read().length, count);
+  }
+  const recipes = app.sqlite.query('SELECT kind,payload,inverse FROM command_journal ORDER BY seq DESC LIMIT 2').all();
+  console.log(JSON.stringify({ output, actor, organization, workPackageId, workItemId, parentId, stepId, personId, recipes }));
+} finally {
+  await app.closeComposed();
+}

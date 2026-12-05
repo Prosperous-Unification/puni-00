@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { copyFileSync } from 'node:fs';
+import { OrganizationHarness } from './apps/wbs/be-01/src/testing/organization-harness';
+
+const [basePath, output] = Bun.argv.slice(2);
+assert(basePath && output);
+const actor = 'resume-capture';
+const organization = 'org-reconnect';
+const workPackageId = '32a06672-331e-429b-b59f-78d597338f08';
+const stepId = 'dce57680-35ad-4039-8490-02b2f8634b87';
+const route = '/api/work-packages/' + workPackageId;
+const app = OrganizationHarness.openComposedWith({ migrate: (path) => copyFileSync(basePath, path) });
+async function run(path: string, commands: unknown[]) {
+  const reply = await app.call(actor, 'POST', path, { commands });
+  assert.equal(reply.status, 200, JSON.stringify(reply));
+  return reply.body.results;
+}
+function id(entry: { id?: unknown } | undefined) {
+  assert(typeof entry?.id === 'string');
+  return entry.id;
+}
+
+try {
+  assert.equal(app.sqlite.query('SELECT count(*) AS count FROM __drizzle_migrations').get()?.count, 116);
+  await app.signIn(actor);
+  app.bind(actor, organization);
+  app.grant(organization, actor, 'org-admin');
+  const tree = await run(route + '/commands', [
+    { kind: 'createWorkItem', ref: 'Root', name: 'Historical delegation root', parentId: null },
+    { kind: 'createWorkItem', ref: 'A', name: 'Historical first delegate subtree', parentId: null, parentRef: 'Root' },
+    { kind: 'createWorkItem', name: 'Existing leaf of first delegate', parentId: null, parentRef: 'A' },
+    { kind: 'createWorkItem', ref: 'Path', name: 'Intermediate parent for second delegate', parentId: null, parentRef: 'Root' },
+    { kind: 'createWorkItem', ref: 'B', name: 'Historical second delegate subtree', parentId: null, parentRef: 'Path' },
+    { kind: 'createWorkItem', name: 'Existing leaf of second delegate', parentId: null, parentRef: 'B' },
+  ]);
+  const [parentId, destinationId, moveId, secondId] = [id(tree[0]), id(tree[1]), id(tree[3]), id(tree[4])];
+  const people = await run('/api/directory/commands', [
+    { kind: 'createPerson', name: 'Historical delegator', teamIds: [] },
+    { kind: 'createPerson', name: 'Historical first subtree delegate', teamIds: [] },
+    { kind: 'createPerson', name: 'Historical second subtree delegate', teamIds: [] },
+  ]);
+  const [holder, delegateA, delegateB] = [id(people[0]), id(people[1]), id(people[2])];
+  const rootClaim = await run(route + '/commands', [
+    { kind: 'claimWorkItem', workItemId: parentId, personId: holder },
+  ]);
+  const parentClaim = rootClaim[0]?.claimIds[0];
+  assert(typeof parentClaim === 'string');
+  await run(route + '/commands', [
+    { kind: 'claimWorkItem', workItemId: destinationId, personId: delegateA, parentClaim },
+    { kind: 'claimWorkItem', workItemId: secondId, personId: delegateB, parentClaim },
+  ]);
+  const claimRows = () => app.sqlite.query('SELECT id,work_item_id,step_id,person_id,parent_claim_id FROM claim ORDER BY id').all();
+  const held = claimRows();
+  assert.equal(held.length, 3);
+  await run(route + '/commands', [{ kind: 'releaseWorkItem', workItemId: parentId, personId: holder }]);
+  assert.deepEqual(claimRows(), []);
+  app.sqlite.run('VACUUM INTO ?', [output]);
+  for (const [action, expected] of [['undo', held], ['redo', []], ['undo', held], ['redo', []]] as const) {
+    const reply = await app.call(actor, 'POST', route + '/' + action);
+    assert.equal(reply.status, 200, JSON.stringify(reply));
+    assert.deepEqual(claimRows(), expected);
+  }
+  console.log(JSON.stringify({ output, actor, organization, workPackageId, workItemId: secondId, stepId, parentId, moveId, destinationId }));
+} finally {
+  await app.closeComposed();
+}

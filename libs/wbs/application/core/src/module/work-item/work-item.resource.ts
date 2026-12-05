@@ -20,6 +20,7 @@ import {
   type Claim,
   CLAIM_LEASE_MS,
   type ClaimCaller,
+  claimChainOf,
   type ClaimRefusal,
   claimRunOf,
   type Days,
@@ -78,6 +79,7 @@ import {
   type PriorityBand,
   readBudgets,
   type Readiness,
+  refuseClaimSubtree,
   refuseDemand,
   refuseLimit,
   refuseOccupancy,
@@ -9971,15 +9973,51 @@ export class WorkItemService {
         // Watched 2026-10-20.
         const stepGone = await this.stepRemovedSince(workPackageId, command);
         if (stepGone !== null) return stepGone;
-        const replayed = new Set(command.claims.map(({ id }) => id));
-        const held = new Set((await claims.listByWorkPackage(workPackageId)).map(({ id }) => id));
-        if (
-          command.claims.some(
-            ({ parentClaimId }) =>
-              parentClaimId !== null && !replayed.has(parentClaimId) && !held.has(parentClaimId),
-          )
-        )
-          return { ok: false, detail: 'the claim it was delegated under has been released since.' };
+        for (const { workItemId, stepId } of command.claims) {
+          if (stepId === null) continue;
+          const refusal = await this.validateStepNode(workPackageId, workItemId, stepId);
+          // Proof: omitting this check made archived claim redo return 500 after real binding narrowing.
+          if (refusal !== null)
+            return {
+              ok: false,
+              detail: 'that Step is no longer applicable to the claimed Work Item.',
+            };
+        }
+        const held = await claims.listByWorkPackage(workPackageId);
+        const available = [...held, ...command.claims];
+        const stagedSubtrees = held.filter(({ stepId }) => stepId === null);
+        const claimsById = new Map(available.map((claim) => [claim.id, claim]));
+        const tree = await this.opts.workItems.listTreeByWorkPackage(workPackageId);
+        for (const claim of command.claims) {
+          const lineage = lineageOf(tree, claim.workItemId);
+          // Proof: omitting this check restored a null-Step claim after its subtree lost all children.
+          if (claim.stepId === null && lineage.isLeaf)
+            return { ok: false, detail: 'the claimed Work Item no longer has a subtree.' };
+          const parent = claim.parentClaimId === null ? null : claimsById.get(claim.parentClaimId);
+          if (parent === undefined)
+            return {
+              ok: false,
+              detail: 'the claim it was delegated under has been released since.',
+            };
+          // Proof: omitting this guard restored a delegation after its intermediate branch moved.
+          if (parent !== null && !lineage.ancestorIds.includes(parent.workItemId))
+            return {
+              ok: false,
+              detail: 'the claim it was delegated under is no longer on an ancestor.',
+            };
+          const custody = refuseClaimSubtree(
+            lineage,
+            claim.personId,
+            claimChainOf(parent, available),
+            claim.stepId === null ? stagedSubtrees : held,
+          );
+          // Proof: removing this check restored claims across a peer's later ancestor and descendant subtrees.
+          if (custody !== null) return { ok: false, detail: custody.reason };
+          // Restored subtrees constrain one another in the captured parent-first order.
+          // Point claims can legitimately predate a later subtree on one of their ancestors.
+          // Proof: omitting staged custody admitted both formerly independent delegates after nesting.
+          if (claim.stepId === null) stagedSubtrees.push(claim);
+        }
         // Proof: with this refusal removed, `refuses an undo of a delete once the
         // claimant was removed from the directory` (resource-occupancy.db.test.ts)
         // threw a foreign key failure on SQLite and answered ok on memory;

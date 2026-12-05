@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import { copyFileSync } from 'node:fs';
+import { OrganizationHarness } from './apps/wbs/be-01/src/testing/organization-harness';
+
+const [basePath, output] = Bun.argv.slice(2);
+assert(basePath && output);
+const actor = 'resume-capture';
+const organization = 'org-reconnect';
+const workPackageId = '32a06672-331e-429b-b59f-78d597338f08';
+const stepId = 'dce57680-35ad-4039-8490-02b2f8634b87';
+const route = '/api/work-packages/' + workPackageId;
+const app = OrganizationHarness.openComposedWith({ migrate: (path) => copyFileSync(basePath, path) });
+
+async function commands(path: string, commands: unknown[]) {
+  const reply = await app.call(actor, 'POST', path, { commands });
+  assert.equal(reply.status, 200, JSON.stringify(reply));
+  return reply.body.results;
+}
+
+function id(operation: { id?: unknown } | undefined): string {
+  assert(typeof operation?.id === 'string');
+  return operation.id;
+}
+
+try {
+  assert.equal(app.sqlite.query('SELECT count(*) AS count FROM __drizzle_migrations').get()?.count, 116);
+  await app.signIn(actor);
+  app.bind(actor, organization);
+  app.grant(organization, actor, 'org-admin');
+  const directory = await commands('/api/directory/commands', [
+    { kind: 'createPerson', name: 'Historical subtree holder', teamIds: [] },
+    { kind: 'createPerson', name: 'Historical delegated holder', teamIds: [] },
+    { kind: 'createResource', name: 'Historical occupancy resource', resourceKind: 'divisible', unitLabel: 'GB' },
+  ]);
+  const [subtreePersonId, leafPersonId, resourceId] = [id(directory[0]), id(directory[1]), id(directory[2])];
+  const tree = await commands(route + '/commands', [
+    { kind: 'createWorkItem', ref: 'P', name: 'Historical claim parent', parentId: null },
+    { kind: 'createWorkItem', ref: 'M', name: 'Historical delegated branch', parentId: null, parentRef: 'P' },
+    { kind: 'createWorkItem', name: 'Historical delegated leaf', parentId: null, parentRef: 'M' },
+    { kind: 'createWorkItem', ref: 'B', name: 'Historical descendant branch', parentId: null, parentRef: 'P' },
+    { kind: 'createWorkItem', name: 'Historical descendant leaf', parentId: null, parentRef: 'B' },
+  ]);
+  const [parentId, middleId, workItemId, descendantId] = [id(tree[0]), id(tree[1]), id(tree[2]), id(tree[3])];
+  await commands(route + '/commands', [
+    { kind: 'setResourceCapacity', resourceId, units: 8 },
+    { kind: 'setDemand', workItemId, resourceId, units: 4 },
+  ]);
+  const claimed = await commands(route + '/commands', [
+    { kind: 'claimWorkItem', workItemId: parentId, personId: subtreePersonId },
+  ]);
+  const parentClaim = claimed[0]?.claimIds[0];
+  assert(typeof parentClaim === 'string');
+  await commands(route + '/commands', [
+    { kind: 'claimWorkItem', workItemId, personId: leafPersonId, steps: [stepId], parentClaim, runId: 'historical-delegated-run' },
+  ]);
+  await commands(route + '/commands', [
+    { kind: 'releaseWorkItem', workItemId: parentId, personId: subtreePersonId },
+  ]);
+  const readClaims = () => app.sqlite.query('SELECT step_id, parent_claim_id FROM claim ORDER BY step_id').all();
+  const readOccupancy = () => app.sqlite.query('SELECT resource_id, units FROM claim_occupancy').all();
+  assert.deepEqual(readClaims(), []);
+  assert.deepEqual(readOccupancy(), []);
+  app.sqlite.run('VACUUM INTO ?', [output]);
+  const subtree = { step_id: null, parent_claim_id: null };
+  const leaf = { step_id: stepId, parent_claim_id: parentClaim };
+  const controls = [
+    ['undo', [subtree, leaf]], ['undo', [subtree]], ['undo', []],
+    ['redo', [subtree]], ['redo', [subtree, leaf]], ['redo', []],
+  ] as const;
+  for (const [action, expected] of controls) {
+    const reply = await app.call(actor, 'POST', route + '/' + action);
+    assert.equal(reply.status, 200, JSON.stringify(reply));
+    assert.deepEqual(readClaims(), expected);
+    assert.deepEqual(readOccupancy(), expected.length === 2 ? [{ resource_id: resourceId, units: 4 }] : []);
+  }
+  const recipes = app.sqlite.query('SELECT kind,payload,inverse FROM command_journal ORDER BY seq DESC LIMIT 3').all();
+  console.log(JSON.stringify({ output, actor, organization, workPackageId, workItemId, parentId, middleId, descendantId, stepId, resourceId, parentClaim, recipes }));
+} finally {
+  await app.closeComposed();
+}
