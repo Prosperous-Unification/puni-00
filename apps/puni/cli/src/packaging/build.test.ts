@@ -366,6 +366,97 @@ it('packs and installs the captured PUNI package outside its checkout with prote
   } finally {
     await backend.stop(true);
   }
+  const mcpPaths = [
+    '/.well-known/oauth-protected-resource',
+    '/.well-known/oauth-protected-resource/mcp',
+    '/.well-known/oauth-authorization-server/mcp/oauth',
+    '/mcp',
+  ] as const;
+  const mcpCalls: string[] = [];
+  let challengeCorrect = true;
+  const mcp = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch(request) {
+      const { origin, pathname } = new URL(request.url);
+      if (request.headers.has('authorization') || request.headers.has('cookie'))
+        return new Response(null, { status: 500 });
+      mcpCalls.push(request.method + ' ' + pathname);
+      const resource = origin + '/mcp';
+      const issuer = resource + '/oauth';
+      if (pathname === mcpPaths[0] || pathname === mcpPaths[1])
+        return Response.json({ resource, authorization_servers: [issuer] });
+      if (pathname === mcpPaths[2])
+        return Response.json({
+          issuer,
+          authorization_endpoint: issuer + '/authorize',
+          token_endpoint: issuer + '/token',
+          registration_endpoint: issuer + '/register',
+          jwks_uri: issuer + '/jwks',
+          grant_types_supported: [
+            'authorization_code',
+            'refresh_token',
+            'client_credentials',
+            'urn:ietf:params:oauth:grant-type:jwt-bearer',
+          ],
+          token_endpoint_auth_methods_supported: [
+            'none',
+            'client_secret_basic',
+            'client_secret_post',
+          ],
+          code_challenge_methods_supported: ['S256'],
+        });
+      return new Response(null, {
+        status: 401,
+        headers: {
+          'WWW-Authenticate': `Bearer resource_metadata="${origin}${challengeCorrect ? mcpPaths[0] : mcpPaths[1]}"`,
+        },
+      });
+    },
+  });
+  try {
+    for (const namespace of ['dash', 'd']) {
+      const args = [
+        namespace,
+        'dev-probe',
+        'mcp',
+        mcp.url.origin,
+        '--deadline-seconds',
+        '0',
+        '--exposure',
+      ];
+      const previous = mcpCalls.length;
+      expect(invoke([...args, '0'])).toContain('MCP exposure not expected');
+      expect(mcpCalls).toHaveLength(previous);
+      for (const shouldPass of [true, false]) {
+        challengeCorrect = shouldPass;
+        const count = mcpCalls.length;
+        const child = Bun.spawn([executable, ...args, '1'], {
+          cwd: candidate,
+          env: { ...environment, AUTHORIZATION: 'must-not-be-sent', COOKIE: 'must-not-be-sent' },
+          stdin: 'ignore',
+          stdout: 'pipe',
+          stderr: 'pipe',
+          timeout: 20000,
+        });
+        const [status, stdout, stderr] = await Promise.all([
+          child.exited,
+          new Response(child.stdout).text(),
+          new Response(child.stderr).text(),
+        ]);
+        expect(child.signalCode, stderr).toBeNull();
+        expect(status, stderr).toBe(shouldPass ? 0 : 1);
+        if (shouldPass) expect(stdout).toContain('MCP discovery and challenge');
+        else expect(stderr).toContain('unexpected WWW-Authenticate');
+        expect(mcpCalls.slice(count)).toEqual(
+          mcpPaths.map((path, index) => (index === 3 ? 'POST ' : 'GET ') + path),
+        );
+        expect(existsSync(sentinel)).toBe(false);
+      }
+    }
+  } finally {
+    await mcp.stop(true);
+  }
   const backendCaller = join(workspace, 'bin/dev-be-probe.ts');
   const backendCallerEnvironment = {
     ...environment,

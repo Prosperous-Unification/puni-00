@@ -21,6 +21,10 @@ checks the backend-probe grammar before deployment work, then uses the same sele
 entrypoint for health. Remaining deployment and MCP script conversion is tracked in
 the `bun-scripts` change.
 
+`puni dash dev-probe mcp ORIGIN --exposure 0|1` checks discovery and the anonymous challenge.
+Use `--deadline-seconds` to override the 60-second retry deadline. A deadline of `0`
+makes one bounded pass. Exposure `0` skips HTTP requests. The `puni d` spelling is equivalent.
+
 `puni dash dev-preflight mcp --environment FILE --exposure-state FILE` verifies the
 private deployment environment and prints its MCP exposure state. `d` is an alias for `dash`.
 They print `0` for an absent marker and `1` for an enabled marker. They refuse an

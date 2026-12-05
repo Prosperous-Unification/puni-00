@@ -5,6 +5,7 @@ import {
   constant,
   flag,
   type InferValue,
+  integer,
   message,
   multiple,
   object,
@@ -70,15 +71,30 @@ const devPorts = command(
  */
 const devProbe = command(
   'dev-probe',
-  command(
-    'be',
-    object({
-      command: constant('dev-probe'),
-      service: constant('be'),
-      origin: argument(string({ metavar: 'ORIGIN', pattern: /^(?!--)(?=[\s\S]*\S)[\s\S]+$/u })),
-    }),
+  or(
+    command(
+      'be',
+      object({
+        command: constant('dev-probe'),
+        service: constant('be'),
+        origin: argument(string({ metavar: 'ORIGIN', pattern: /^(?!--)(?=[\s\S]*\S)[\s\S]+$/u })),
+      }),
+    ),
+    command(
+      'mcp',
+      object({
+        command: constant('dev-probe'),
+        service: constant('mcp'),
+        origin: argument(string({ metavar: 'ORIGIN', pattern: /^(?!--)(?=[\s\S]*\S)[\s\S]+$/u })),
+        exposure: option('--exposure', choice(['0', '1'] as const)),
+        deadlineSeconds: withDefault(
+          option('--deadline-seconds', integer({ min: 0, metavar: 'SECONDS' })),
+          60,
+        ),
+      }),
+    ),
   ),
-  { brief: message`Verify the backend's mounted anonymous authentication response.` },
+  { brief: message`Verify the mounted backend or MCP discovery.` },
 );
 
 /** Explicit MCP deployment preflight for the installed PUNI root. */
