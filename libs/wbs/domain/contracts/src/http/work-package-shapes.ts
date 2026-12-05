@@ -5,7 +5,13 @@ import { defineEndpointShape } from './endpoint-shape';
 import { organizationContextRefusal, organizationRefusal } from './organization-refusal';
 import { planDocumentResponse } from './plan-document-shapes';
 import { requestSchema, responseSchema } from './schema-shape';
-import { markerEdit, settingsReply } from './settings-shapes';
+import {
+  factorEdit,
+  markerEdit,
+  settingsReply,
+  timezoneEdit,
+  weightsEdit,
+} from './settings-shapes';
 import { workPackage, workPackageWithSteps } from './work-package-response';
 
 const params = requestSchema(type({ id: 'string' }));
@@ -238,12 +244,7 @@ export const readWorkPackageSettings = defineEndpointShape({
   document: { summary: 'Read resolved work package settings and their provenance.' },
 });
 
-const timezoneEdit = type('string | null');
-const weightsEdit = type({ optimistic: 'number', realistic: 'number', pessimistic: 'number' }).or(
-  'null',
-);
 const typesEdit = type('string[] | null');
-const factorEdit = type('number | null');
 const optionalSettings = {
   'timezone?': timezoneEdit,
   'pertWeights?': weightsEdit,

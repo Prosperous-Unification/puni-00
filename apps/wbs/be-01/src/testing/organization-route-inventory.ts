@@ -337,6 +337,12 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     kind: 'read',
   },
   {
+    operationId: 'getApiOrganizationSettings',
+    method: 'GET',
+    path: '/api/organization/settings',
+    kind: 'read',
+  },
+  {
     operationId: 'getApiOrganizationMembers',
     method: 'GET',
     path: '/api/organization/members',
@@ -591,6 +597,12 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     operationId: 'patchApiOrganization',
     method: 'PATCH',
     path: '/api/organization',
+    kind: 'mutation',
+  },
+  {
+    operationId: 'patchApiOrganizationSettings',
+    method: 'PATCH',
+    path: '/api/organization/settings',
     kind: 'mutation',
   },
   {

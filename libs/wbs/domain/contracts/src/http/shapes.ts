@@ -98,6 +98,10 @@ import {
 } from './onboarding-shapes';
 import { readOrganizationLimits } from './organization-limits-shapes';
 import {
+  patchOrganizationSettings,
+  readOrganizationSettings,
+} from './organization-settings-shapes';
+import {
   listMembers,
   listOrganizationMemberships,
   readActiveOrganization,
@@ -298,6 +302,8 @@ const ordinaryHttpShapes = [
   readSessionPolicy,
   setSessionPolicy,
   readOrganizationLimits,
+  readOrganizationSettings,
+  patchOrganizationSettings,
   previewDirectoryCapacity,
   readResourceOccupancy,
   listSsoConnections,
