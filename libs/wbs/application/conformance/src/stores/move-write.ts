@@ -30,6 +30,8 @@ export async function expectMoveError(call: Promise<unknown>, message: string): 
   expect(cause.message).toContain(message);
 }
 
+export const MOVE_PERSON = 'move-person';
+
 type OpenMoveFixture = () => Promise<StepCatalogueFixture>;
 
 async function withinMoveFixture(
@@ -55,7 +57,7 @@ async function withinMoveFixture(
   if (!closing.ok) throw closing.cause;
 }
 
-async function seedMove(fixture: StepCatalogueFixture) {
+async function seedMove(fixture: StepCatalogueFixture, reach: 'all' | 'destination' = 'all') {
   const { source, seed } = fixture,
     { stores } = source;
   expect(
@@ -73,7 +75,7 @@ async function seedMove(fixture: StepCatalogueFixture) {
         bindingId: 'owned-move-binding',
         scopeKind: 'organization',
         scopeId: seed.organizationId,
-        workItemTypeId: null,
+        workItemTypeId: reach === 'destination' ? seed.typeId : null,
         position: 10,
       },
       seed.stamp,
@@ -97,6 +99,16 @@ async function seedMove(fixture: StepCatalogueFixture) {
     workItemRow({ id: 'move-sibling', workPackageId: seed.workPackageId, position: 30 }),
   ])
     await stores.workItems.insert(row, [], seed.stamp);
+  if (reach === 'destination') {
+    for (const [workItemId, typeId] of [
+      ['move-destination', seed.typeId],
+      ['move-existing', seed.secondTypeId],
+    ] as const) {
+      expect(
+        await stores.workItems.patch(workItemId, { typeIds: [typeId] }, seed.stamp),
+      ).toMatchObject({ ok: true });
+    }
+  }
   expect(await stores.demands.set('move-destination', 'move-resource', 2, seed.stamp)).toBe(
     'written',
   );
@@ -111,7 +123,11 @@ async function seedMove(fixture: StepCatalogueFixture) {
 }
 
 /** Registers actual Source operations; the adapter opener retains DB, migration and close ownership. */
-export function registerMoveWriteCases(adapter: string, open: OpenMoveFixture): void {
+export function registerMoveWriteCases(
+  adapter: string,
+  open: OpenMoveFixture,
+  openExternal: OpenMoveFixture,
+): void {
   for (const kind of ['public', 'ordinary', 'repair', 'retained-plan'] as const) {
     test(adapter + ' work item port has no raw move in the ' + kind + ' scope', async () => {
       await withinMoveFixture(open, async ({ source, seed }) => {
@@ -154,11 +170,158 @@ export function registerMoveWriteCases(adapter: string, open: OpenMoveFixture): 
       });
     });
   }
+  for (const family of ['typed_dependency', 'external_dependency'] as const) {
+    for (const predecessor of [true, false]) {
+      test(
+        adapter +
+          ' owned move refuses ' +
+          family +
+          ' on the destination ' +
+          (predecessor ? 'predecessor' : 'successor'),
+        async () => {
+          await withinMoveFixture(
+            family === 'external_dependency' ? openExternal : open,
+            async (fixture) => {
+              const { source, stores, seed, write, stepId } = await seedMove(fixture);
+              const protectedEnd = {
+                workPackageId: seed.workPackageId,
+                workItemId: 'move-destination',
+                scope: 'node' as const,
+                stepId,
+              };
+              const peer = {
+                workPackageId:
+                  family === 'external_dependency' ? seed.siblingWorkPackageId : seed.workPackageId,
+                workItemId:
+                  family === 'external_dependency' ? 'move-external-peer' : 'move-sibling',
+                scope: 'whole' as const,
+              };
+              if (family === 'external_dependency')
+                await stores.workItems.insert(
+                  workItemRow({
+                    id: peer.workItemId,
+                    workPackageId: peer.workPackageId,
+                  }),
+                  [],
+                  seed.stamp,
+                );
+              const successor = predecessor ? peer : protectedEnd;
+              const edge = {
+                id: 'move-edge',
+                workPackageId: successor.workPackageId,
+                predecessor: predecessor ? protectedEnd : peer,
+                successor,
+                type: 'FS' as const,
+              };
+              await stores.typedDependencies.add(edge, seed.stamp);
+              expect(await stores.typedDependencies.listIncident([seed.workPackageId])).toEqual([
+                edge,
+              ]);
+              if (family === 'external_dependency')
+                expect(await stores.typedDependencies.listIncident([peer.workPackageId])).toEqual([
+                  edge,
+                ]);
+              const before = fixture.readEvidence();
+              expect(await source.stores.subtrees.writeMove(write, seed.stamp)).toEqual({
+                kind: 'step_nodes_in_use',
+                count: 1,
+                pairs: [
+                  {
+                    id: 'move-destination',
+                    name: 'Destination',
+                    stepId,
+                    workPackageId: seed.workPackageId,
+                    facts: [family],
+                  },
+                ],
+              });
+              expect(fixture.readEvidence()).toEqual(before);
+            },
+          );
+        },
+      );
+    }
+  }
+  for (const finalChild of [true, false]) {
+    test(
+      adapter +
+        (finalChild
+          ? ' owned move refuses to strand a subtree claim on a leaf'
+          : ' owned move retains a subtree claim when the parent gains a child'),
+      async () => {
+        await withinMoveFixture(open, async (fixture) => {
+          const { stores, seed, write } = await seedMove(fixture);
+          expect(await stores.subtrees.writeMove(write, seed.stamp)).toMatchObject({
+            kind: 'written',
+          });
+          const claim = {
+            id: 'move-subtree-claim',
+            workItemId: write.parentId,
+            stepId: null,
+            personId: MOVE_PERSON,
+            runId: null,
+            parentClaimId: null,
+            accountId: seed.stamp.by,
+          };
+          expect(await stores.claims.add([claim], [], seed.stamp, [])).toBe('written');
+          expect(await stores.claims.findById(seed.workPackageId, claim.id)).toEqual(claim);
+          const before = fixture.readEvidence();
+          if (finalChild) {
+            await expectMoveError(
+              stores.subtrees.writeMove({ ...write, parentId: null }, seed.stamp),
+              'subtree claim names a leaf',
+            );
+            expect(fixture.readEvidence()).toEqual(before);
+          } else {
+            expect(
+              await stores.subtrees.writeMove(
+                { ...write, workItemId: 'move-sibling', position: 20 },
+                seed.stamp,
+              ),
+            ).toMatchObject({ kind: 'written' });
+            expect(await stores.workItems.findById('move-sibling')).toMatchObject({
+              parentId: write.parentId,
+            });
+            expect(await stores.claims.listByWorkPackage(seed.workPackageId)).toEqual([claim]);
+          }
+        });
+      },
+    );
+  }
+  test(
+    adapter + ' owned move preserves the destination allocator without copying it to existing work',
+    async () => {
+      await withinMoveFixture(open, async (fixture) => {
+        const { source, stores, seed, write, stepId } = await seedMove(fixture, 'destination');
+        const allocator = { workItemId: 'move-destination', stepId, issued: 11 };
+        const owners = [allocator.workItemId, write.workItemId];
+        expect(await stores.estimates.readTarget(allocator.workItemId, stepId)).toMatchObject({
+          kind: 'resolved',
+        });
+        expect(await stores.estimates.readTarget(write.workItemId, stepId)).not.toMatchObject({
+          kind: 'resolved',
+        });
+        await stores.attempts.raiseIssued([allocator]);
+        expect(await stores.attempts.listIssued(seed.workPackageId, owners)).toEqual([allocator]);
+        expect(await source.stores.subtrees.writeMove(write, seed.stamp)).toMatchObject({
+          kind: 'written',
+        });
+        expect(await stores.attempts.listIssued(seed.workPackageId, owners)).toEqual([allocator]);
+        expect(await stores.workItems.findById(write.workItemId)).toMatchObject({
+          parentId: allocator.workItemId,
+        });
+      });
+    },
+  );
   for (const kind of [
     'estimate',
     'actual',
     'progress',
     'measure',
+    'measure_estimate',
+    'attempt',
+    'assignment',
+    'claim',
     'blockage',
     'parallel',
   ] as const) {
@@ -201,6 +364,66 @@ export function registerMoveWriteCases(adapter: string, open: OpenMoveFixture): 
                 ),
               ).toBe('written');
               break;
+            case 'measure_estimate':
+              expect(
+                await stores.measureEstimates.set(
+                  {
+                    ...address,
+                    key: 'tokens',
+                    optimistic: 1,
+                    realistic: 2,
+                    pessimistic: 3,
+                    singlePoint: false,
+                  },
+                  seed.stamp,
+                ),
+              ).toBe('written');
+              break;
+            case 'attempt':
+              expect(
+                await stores.attempts.start(
+                  {
+                    ...address,
+                    startedAt: 100,
+                    executorPersonId: null,
+                    reference: null,
+                    note: null,
+                  },
+                  seed.stamp,
+                ),
+              ).toMatchObject({ ok: true, attempt: { attemptNumber: 1 } });
+              expect(
+                await stores.attempts.listIssued(seed.workPackageId, [address.workItemId]),
+              ).toEqual([{ ...address, issued: 1 }]);
+              break;
+            case 'assignment':
+            case 'claim': {
+              const personId = MOVE_PERSON;
+              if (kind === 'assignment') {
+                expect(
+                  await stores.directory.assign(address.workItemId, stepId, personId, seed.stamp),
+                ).toEqual({ ok: true });
+              } else {
+                expect(
+                  await stores.claims.add(
+                    [
+                      {
+                        ...address,
+                        id: 'move-claim',
+                        personId,
+                        runId: null,
+                        parentClaimId: null,
+                        accountId: seed.stamp.by,
+                      },
+                    ],
+                    [],
+                    seed.stamp,
+                    [],
+                  ),
+                ).toBe('written');
+              }
+              break;
+            }
             case 'blockage':
               expect(await stores.blockages.set({ ...address, blockedAt: 100 }, seed.stamp)).toBe(
                 'written',
