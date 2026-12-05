@@ -75,6 +75,7 @@ export class ProjectResource {
     workPackageId: string,
     targetProjectId: string,
     isPreview?: boolean,
+    expectedSourceProjectId?: string,
   ) {
     caller = structuredClone(caller);
     const act = { at: this.options.clock.now(), auditId: this.options.clock.newId() };
@@ -84,6 +85,7 @@ export class ProjectResource {
       targetProjectId,
       act,
       isPreview,
+      expectedSourceProjectId,
     );
   }
 

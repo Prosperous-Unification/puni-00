@@ -282,6 +282,7 @@ export class SqliteProjectAdministration implements ProjectAdministration {
     targetProjectId: string,
     act: ProjectChange,
     isPreview = false,
+    expectedSourceProjectId?: string,
   ): Promise<ProjectMove> {
     caller = structuredClone(caller);
     const retained = retainWorkPackageMove(
@@ -339,6 +340,10 @@ export class SqliteProjectAdministration implements ProjectAdministration {
           throw new Error('admitted move package visibility changed inside its owner');
         return { ok: false, error: 'forbidden', permission: 'package.write' };
       }
+      // Proof: moving this check above package.write returned a conflict to the denied caller.
+      // Proof: omitting this predicate let both queued stale-source cases succeed.
+      if (expectedSourceProjectId !== undefined && selected.projectId !== expectedSourceProjectId)
+        return { ok: false, error: 'source_project_changed' };
       return () => {
         // Proof: bypassing the native writer returned 200 over a suppressed Step-value insert.
         const moved = moveWorkPackageIn(

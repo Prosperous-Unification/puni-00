@@ -27,10 +27,11 @@ export type ProjectWriteRefusal =
       readonly permission: 'organization.create_project';
     };
 
-/** Move admission adds only the current package.write decision to existing caller/project refusals. */
+/** Move admission also checks current package.write and an explicitly expected source. */
 export type ProjectMoveRefusal =
   | ProjectWriteRefusal
-  | { readonly ok: false; readonly error: 'forbidden'; readonly permission: 'package.write' };
+  | { readonly ok: false; readonly error: 'forbidden'; readonly permission: 'package.write' }
+  | { readonly ok: false; readonly error: 'source_project_changed' };
 
 /** Outcome of the admitted move after its preview transaction rolls back. */
 export interface ProjectMovePreview {
@@ -91,8 +92,9 @@ export interface ProjectAdministration {
   /**
    * Retains the caller, both IDs and act before one current-authority writer.
    * Readable scoped W precedes scoped target, then organization.create_project
-   * and package.write precede borrowed content checks. Same-parent is an admitted
-   * state-preserving success. A preview reports its outcome only after rollback.
+   * and package.write precede any expected-source comparison or content checks.
+   * A stale source refuses before same-parent handling. A preview reports its
+   * native write outcome only after rollback.
    * Unknown trusted state/write/rollback failures throw.
    */
   moveWorkPackage(
@@ -101,6 +103,7 @@ export interface ProjectAdministration {
     targetProjectId: string,
     act: ProjectChange,
     isPreview?: boolean,
+    expectedSourceProjectId?: string,
   ): Promise<ProjectMove>;
   delete(
     caller: ProjectCaller,

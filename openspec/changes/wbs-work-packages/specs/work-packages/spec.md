@@ -733,6 +733,20 @@ future settings/type and step-code policies SHALL NOT be fabricated in this slic
   valid destination answers403 before incident dependency facts, even when one blocks
 - **AND** missing/hidden W does not inspect destination-side state
 
+### Requirement: A guarded move retains the expected source Project
+
+Preview and apply SHALL accept an optional nonempty `expectedSourceProjectId`. After
+scoped lookup and both write decisions, the SQLite writer SHALL compare it to the current
+parent before same-parent and content checks. A mismatch SHALL answer only
+`409 source_project_changed` without changes, pushes or disclosure of the current parent.
+Omission SHALL preserve existing behavior. A match SHALL still run current content checks.
+
+#### Scenario: The package moved after the caller selected its source
+
+- **WHEN** the package moved out of the expected source before the admitted writer reads it
+- **THEN** both preview and apply refuse, including an apply naming its newly current parent
+- **AND** the competing placement and its exact revisions and audit are preserved
+
 ### Requirement: Move dependency refusal and deferred policies
 
 Actual cross-work-package dependencies now exist. For a genuine parent change, this move slice SHALL check all current

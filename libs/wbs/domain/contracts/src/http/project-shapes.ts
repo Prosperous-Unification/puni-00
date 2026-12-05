@@ -109,7 +109,14 @@ export const moveWorkPackage = defineEndpointShape({
   policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
   params,
   // Proof: accepting string dryRun made the mounted invalid move body return 200 instead of 422.
-  body: requestSchema(type({ projectId: 'string > 0', 'dryRun?': 'boolean' })),
+  // Proof: allowing an empty expected source returned a conflict instead of the mounted 422.
+  body: requestSchema(
+    type({
+      projectId: 'string > 0',
+      'dryRun?': 'boolean',
+      'expectedSourceProjectId?': 'string > 0',
+    }),
+  ),
   bodyMedia,
   responses: [
     {
@@ -140,7 +147,7 @@ export const moveWorkPackage = defineEndpointShape({
         type({
           error: "'dependency_crosses_project'",
           dependencyIds: type('string > 0').array(),
-        }),
+        }).or({ error: "'source_project_changed'" }),
       ),
     },
     {
@@ -152,7 +159,7 @@ export const moveWorkPackage = defineEndpointShape({
   document: {
     summary: 'Move a work package between projects of its current organization.',
     description:
-      'Set dryRun to true to preview protected Step facts that would block the move. Omit dryRun or set it to false to apply. Re-read the work package after applying a move.',
+      'Set dryRun to true to preview protected Step facts that would block the move. Omit dryRun or set it to false to apply. Supply expectedSourceProjectId in both calls to refuse if the current parent differs. Re-read the work package after applying a move.',
   },
 });
 
