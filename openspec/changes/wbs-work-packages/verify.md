@@ -3294,6 +3294,10 @@ E18's physically empty Space GET still needs reconciliation with P19's
 readable-Project rule. The Space management PATCH can return the edited
 settings in an empty Space while that GET decision is pending.
 
-A disposable ordinary-stack Chromium case placed a Project into the Space.
-Its open Work Package picked up the Space point and timezone. Clearing
-removed the point from the subscribed chart and restored the default timezone.
+`space-calendar-settings.spec.ts` runs in the full ordinary-stack browser
+suite. It waits for the chart to show an initial Space point and a live connection
+before editing the Space. In Chromium, the open Work Package picked up the new
+point and timezone without a reload. Clearing removed the point from the chart and
+restored the starting timezone. Suppressing post-commit Space delivery left the
+subscribed chart with zero chips instead of the expected one. Restoring delivery
+made the same browser test pass.
