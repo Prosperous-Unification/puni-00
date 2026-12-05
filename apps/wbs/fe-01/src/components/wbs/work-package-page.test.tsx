@@ -342,7 +342,7 @@ async function chooseFixtureProject(): Promise<void> {
 
 const importFile = async (contents: unknown = IMPORTABLE_PLAN): Promise<void> => {
   await chooseFixtureProject();
-  fireEvent.change(screen.getByLabelText('Import JSON'), {
+  fireEvent.change(await screen.findByLabelText('Import JSON'), {
     target: {
       files: [
         new File(

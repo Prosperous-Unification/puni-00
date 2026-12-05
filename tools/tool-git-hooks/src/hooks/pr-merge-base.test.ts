@@ -570,6 +570,8 @@ exec '${process.execPath}' "$@"
     cwd: h.root,
     env: {
       ...process.env,
+      CI_DISPATCH_SCOPE: '',
+      DISPATCH_BASE_REF: '',
       ...h.env,
       GITHUB_OUTPUT: output,
       GITHUB_STEP_SUMMARY: summary,

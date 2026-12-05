@@ -425,6 +425,8 @@ esac
     cwd: root,
     env: {
       ...process.env,
+      CI_DISPATCH_SCOPE: '',
+      DISPATCH_BASE_REF: '',
       PATH: `${bin}:${process.env['PATH'] ?? ''}`,
       GITHUB_OUTPUT: output,
       GITHUB_SHA: head,
