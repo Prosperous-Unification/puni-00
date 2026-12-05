@@ -161,6 +161,7 @@ export const REQUEST_BODIES: Readonly<Record<string, unknown>> = {
   patchApiWorkPackagesById: {
     pertWeights: { optimistic: 1, realistic: 4, pessimistic: 1 },
   },
+  patchApiWorkPackagesByIdSettings: { timezone: 'Europe/Kyiv' },
   postApiWorkPackagesByIdOptimizationRetry: { objective: 'pri', inputHash: 'route-probe' },
   postApiWorkPackagesByIdCommands: {
     commands: [

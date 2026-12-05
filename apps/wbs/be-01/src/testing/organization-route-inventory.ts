@@ -418,6 +418,12 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     kind: 'read',
   },
   {
+    operationId: 'getApiWorkPackagesByIdSettings',
+    method: 'GET',
+    path: '/api/work-packages/:id/settings',
+    kind: 'read',
+  },
+  {
     operationId: 'getApiWorkPackagesByIdCalendar-markers',
     method: 'GET',
     path: '/api/work-packages/:id/calendar-markers',
@@ -597,6 +603,12 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     operationId: 'patchApiWorkPackagesById',
     method: 'PATCH',
     path: '/api/work-packages/:id',
+    kind: 'mutation',
+  },
+  {
+    operationId: 'patchApiWorkPackagesByIdSettings',
+    method: 'PATCH',
+    path: '/api/work-packages/:id/settings',
     kind: 'mutation',
   },
   {

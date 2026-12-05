@@ -526,3 +526,69 @@ it('keeps both changed connection endpoints as durable causes on assignment remo
     bridge.workPackageId,
   ]);
 });
+
+it('records downstream refresh when scoped Work Package PERT weights change shared bookings', async () => {
+  const harness = OrganizationHarness.openComposed();
+  opened.push(harness);
+  await harness.register('ada');
+  harness.organization('org-a');
+  harness.member('org-a', 'ada', 'member', ['project-contributor', 'org-viewer']);
+  harness.grantPermissions('org-a', 'ada', [
+    'organization.manage_directory',
+    'organization.create_project',
+  ]);
+  harness.bind('ada', 'org-a');
+  harness.activate();
+  const upstream = await create(harness, 'Settings upstream');
+  const downstream = await create(harness, 'Settings downstream');
+  rankWorkPackages(harness, [upstream.workPackageId, downstream.workPackageId]);
+  harness.sqlite.run("INSERT INTO person (id, name) VALUES ('settings-person', 'Shared')");
+  harness.sqlite.run(
+    "INSERT INTO person_organization (resource_id, organization_id, name) VALUES ('settings-person', 'org-a', 'Shared')",
+  );
+  for (const [index, workPackage] of [upstream, downstream].entries()) {
+    const row = 'setting-row-' + String(index);
+    harness.sqlite.run(
+      "UPDATE work_package SET start_date = '2026-10-05', estimate_rounding = 'exact', estimate_method = 'pert' WHERE id = ?",
+      [workPackage.workPackageId],
+    );
+    harness.sqlite.run(
+      'INSERT INTO work_item (id, work_package_id, position, name) VALUES (?, ?, 10, ?)',
+      [row, workPackage.workPackageId, row],
+    );
+    harness.sqlite.run(
+      'INSERT INTO estimate (work_item_id, step_id, optimistic, realistic, pessimistic) VALUES (?, ?, 1, 2, 9)',
+      [row, workPackage.stepId],
+    );
+    harness.sqlite.run(
+      "INSERT INTO assignment (work_item_id, step_id, person_id) VALUES (?, ?, 'settings-person')",
+      [row, workPackage.stepId],
+    );
+  }
+  harness.sqlite.run("UPDATE organization SET shared_people = 1 WHERE id = 'org-a'");
+  const downstreamEvents = () =>
+    harness.sqlite
+      .query<{ message: string }, [string]>(
+        "SELECT message FROM event_log WHERE subscription = ? AND message LIKE '%elsewhere_changed%' ORDER BY seq",
+      )
+      .all('work-package:' + downstream.workPackageId)
+      .map(({ message }) => JSON.parse(message) as unknown);
+  expect(downstreamEvents()).toEqual([]);
+  expect(
+    await harness.call(
+      'ada',
+      'PATCH',
+      '/api/work-packages/' + upstream.workPackageId + '/settings',
+      {
+        pertWeights: { optimistic: 0, realistic: 0, pessimistic: 1 },
+      },
+    ),
+  ).toMatchObject({ status: 200 });
+  expect(downstreamEvents()).toEqual([
+    {
+      type: 'elsewhere_changed',
+      workPackageId: downstream.workPackageId,
+      causeWorkPackageId: upstream.workPackageId,
+    },
+  ]);
+});

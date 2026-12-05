@@ -156,3 +156,23 @@ it('refuses to project closed alternatives from a different JSON Schema dialect'
     ),
   ).toThrow('cannot preserve body constraints alongside URL inputs');
 });
+
+it('preserves the required Work Package ID and settings alternatives', () => {
+  const tools = toolsFromDocument(documentFromShapes(httpShapes));
+  const tool = tools.find(({ name }) => name === 'patchApiWorkPackagesByIdSettings');
+  if (tool === undefined) throw new Error('Work Package settings tool is absent');
+  const validate = new CfWorkerJsonSchemaValidator().getValidator(
+    tool.inputSchema as JsonSchemaType,
+  );
+  const id = 'package';
+  expect(validate({ id, timezone: null }).valid).toBe(true);
+  expect(validate({ id, calendarMarkers: { remove: ['marker'] } }).valid).toBe(true);
+  expect(
+    validate({ id, timezone: 'Europe/Kyiv', pertWeights: null, calendarMarkers: null }).valid,
+  ).toBe(true);
+  expect(validate({ id, allowedWorkItemTypes: [] }).valid).toBe(true);
+  expect(validate({ id }).valid).toBe(false);
+  expect(validate({ calendarMarkers: null }).valid).toBe(false);
+  expect(validate({ id, timezone: 4 }).valid).toBe(false);
+  expect(validate({ id, calendarMarkers: { add: [{ name: 'No date' }] } }).valid).toBe(false);
+});

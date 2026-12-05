@@ -84,6 +84,7 @@ import { trustedIssuerRoutes } from '@wbs/core/http/trusted-issuer.routes';
 import { workPackageAddressRoutes } from '@wbs/core/http/work-package-address.routes';
 import { workPackageMoveRoutes } from '@wbs/core/http/work-package-move.routes';
 import { workPackageRankRoutes } from '@wbs/core/http/work-package-rank.routes';
+import { workPackageSettingsRoutes } from '@wbs/core/http/work-package-settings.routes';
 import type { LoginThrottle } from '@wbs/core/module/authentication/login-throttle';
 import type { CalendarMarkerService } from '@wbs/core/module/calendar-marker/calendar-marker.resource';
 import type { CapacityService } from '@wbs/core/module/capacity/capacity.resource';
@@ -120,6 +121,7 @@ import { RollUpCache, SpaceResource } from '@wbs/core/service/space.resource';
 import { StepCataloguePurpose } from '@wbs/core/service/step-catalogue-purpose';
 import type { WorkPackageAddressSearch } from '@wbs/core/service/work-package-address-search';
 import { WorkPackageRankResource } from '@wbs/core/service/work-package-rank.resource';
+import { WorkPackageSettingsPurpose } from '@wbs/core/service/work-package-settings';
 import { type CapacityMode, SUPPORTED_CAPACITY_MODES } from '@wbs/domain';
 import { createLogger, type Logger, type MetricsScrape, scrapeMetrics } from '@wbs/observability';
 import { systemTimers } from '@wbs/runtime-portable';
@@ -804,6 +806,15 @@ export function mountedEndpoints(
       opts.planExports,
       opts.workPackageObservation,
       opts.optimizer,
+    ),
+    ...workPackageSettingsRoutes(
+      new WorkPackageSettingsPurpose({
+        uow: opts.writes.uow,
+        commandAccess: opts.writes.commandAccess,
+        clock: spaceClock,
+        delivery: opts.writes.committedFanout,
+      }),
+      opts.organizations,
     ),
     ...projectRoutes(opts.projects, opts.organizations),
     ...stepCatalogueRoutes(

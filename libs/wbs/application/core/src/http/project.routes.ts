@@ -13,7 +13,7 @@ import type { OrganizationAccess } from '../ports/organization-access';
 import type { ProjectCaller, ProjectWriteRefusal } from '../ports/project-administration';
 import type { ProjectResource } from '../service/project.resource';
 import type { ProjectSettingsOutcome } from '../service/project-settings';
-import { checkMarkerCreate, markerBodyRefusal } from './calendar-marker.routes';
+import { checkMarkerEdit, markerBodyRefusal } from './calendar-marker.routes';
 import { bind, EMPTY, type HttpReply, type RequestFailure } from './endpoint';
 import { organizationRefusal } from './organization-refusal';
 
@@ -208,24 +208,12 @@ export function projectRoutes(projects: ProjectResource, organizations: Organiza
         const projectId = params.id;
         const caller = await callerOf(principal);
         if (!caller.ok) return organizationRefusal(caller);
-        const requestedMarkers = body.calendarMarkers;
-        const add = [];
-        for (const marker of requestedMarkers?.add ?? []) {
-          const parsed = checkMarkerCreate(marker);
-          if ('reason' in parsed) return markerBodyRefusal(parsed);
-          add.push(parsed);
-        }
+        const markers = checkMarkerEdit(body.calendarMarkers);
+        if (markers != null && 'reason' in markers) return markerBodyRefusal(markers);
         return settingsReply(
           await projects.writeSettings(caller.caller, projectId, {
             ...(body.budgetFactor === undefined ? {} : { budgetFactor: body.budgetFactor }),
-            ...(requestedMarkers === undefined
-              ? {}
-              : {
-                  calendarMarkers:
-                    requestedMarkers === null
-                      ? null
-                      : { add, remove: requestedMarkers.remove ?? [] },
-                }),
+            ...(markers === undefined ? {} : { calendarMarkers: markers }),
           }),
         );
       },

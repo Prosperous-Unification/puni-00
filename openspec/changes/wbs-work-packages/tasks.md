@@ -500,6 +500,10 @@ Precondition (design "Dependency graph"): 3.8 executed and `wbs-permissions` 3.4
       the generated MCP input, and the lifetime of the borrowed storage writers.
       See [Project calendar marker edits](verify.md#project-calendar-marker-edits).
 
+- [x] 4.4.5 Resolve and edit the Work Package's catalogue settings through its admitted
+      settings routes. Prove provenance, fixed-key refusals, inherited marker protection,
+      and atomic refresh recording. See [Work Package settings](verify.md#work-package-settings).
+
 - [ ] 4.5 Inherited changes (E48, settled 2026-10-25): a write at organization, space or project, a
       project entering or leaving a space and a space deletion announce
       `work_package_settings_changed` for each affected work package after the commit, and

@@ -5,6 +5,7 @@ import { defineEndpointShape } from './endpoint-shape';
 import { organizationContextRefusal, organizationRefusal } from './organization-refusal';
 import { planDocumentResponse } from './plan-document-shapes';
 import { requestSchema, responseSchema } from './schema-shape';
+import { markerEdit, settingsReply } from './settings-shapes';
 import { workPackage, workPackageWithSteps } from './work-package-response';
 
 const params = requestSchema(type({ id: 'string' }));
@@ -223,6 +224,81 @@ export const readWorkPackage = defineEndpointShape({
   responses: [{ kind: 'json', status: 200, schema: workPackageWithSteps }],
   refusals: [...readRefusals, notFound, organizationRefusal, organizationContextRefusal],
   document: { summary: 'Read a work package and its steps.' },
+});
+
+/** Resolves catalogue settings from the admitted Work Package and its actual ancestors. */
+export const readWorkPackageSettings = defineEndpointShape({
+  method: 'GET',
+  path: '/api/work-packages/:id/settings',
+  operationId: 'getApiWorkPackagesByIdSettings',
+  policies: [...readPolicies, { kind: 'organization-resource', operation: 'read' }],
+  params,
+  responses: [{ kind: 'json', status: 200, schema: settingsReply }],
+  refusals: [...readRefusals, forbidden, notFound, organizationRefusal, organizationContextRefusal],
+  document: { summary: 'Read resolved work package settings and their provenance.' },
+});
+
+const timezoneEdit = type('string | null');
+const weightsEdit = type({ optimistic: 'number', realistic: 'number', pessimistic: 'number' }).or(
+  'null',
+);
+const typesEdit = type('string[] | null');
+const factorEdit = type('number | null');
+const optionalSettings = {
+  'timezone?': timezoneEdit,
+  'pertWeights?': weightsEdit,
+  'allowedWorkItemTypes?': typesEdit,
+  'budgetFactor?': factorEdit,
+  'calendarMarkers?': markerEdit,
+} as const;
+const { 'timezone?': timezone, ...withoutTimezone } = optionalSettings;
+const { 'pertWeights?': pertWeights, ...withoutWeights } = optionalSettings;
+const { 'allowedWorkItemTypes?': allowedWorkItemTypes, ...withoutTypes } = optionalSettings;
+const { 'budgetFactor?': budgetFactor, ...withoutFactor } = optionalSettings;
+const { 'calendarMarkers?': calendarMarkers, ...withoutMarkers } = optionalSettings;
+const nearestKey = type("'timezone' | 'pertWeights' | 'allowedWorkItemTypes' | 'budgetFactor'");
+
+/** Writes Work Package overrides while preserving fixed and inherited settings. */
+export const patchWorkPackageSettings = defineEndpointShape({
+  method: 'PATCH',
+  path: '/api/work-packages/:id/settings',
+  operationId: 'patchApiWorkPackagesByIdSettings',
+  policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
+  params,
+  body: requestSchema(
+    type.or(
+      type({ ...withoutTimezone, timezone }),
+      type({ ...withoutWeights, pertWeights }),
+      type({ ...withoutTypes, allowedWorkItemTypes }),
+      type({ ...withoutFactor, budgetFactor }),
+      type({ ...withoutMarkers, calendarMarkers }),
+    ),
+  ),
+  bodyMedia,
+  responses: [{ kind: 'json', status: 200, schema: settingsReply }],
+  refusals: [
+    ...bodyRefusals,
+    forbidden,
+    notFound,
+    organizationRefusal,
+    organizationContextRefusal,
+    { status: 409, schema: responseSchema(type({ error: "'taken'" })) },
+    {
+      status: 409,
+      schema: responseSchema(
+        type({ error: "'not_overridable_here'", key: nearestKey, level: "'work_package'" }),
+      ),
+    },
+    { status: 422, schema: responseSchema(type({ error: "'invalid_value'", key: nearestKey })) },
+    {
+      status: 422,
+      schema: responseSchema(
+        type({ error: "'malformed'", field: "'body' | 'markerId' | 'date' | 'name' | 'color'" }),
+      ),
+    },
+    { status: 422, schema: responseSchema(type({ error: "'contrast'", field: "'color'" })) },
+  ],
+  document: { summary: 'Edit or clear the addressed work package’s own catalogue settings.' },
 });
 
 /** Structural weight validation leaves the all-zero sum to WorkPackageService's semantic refusal. */

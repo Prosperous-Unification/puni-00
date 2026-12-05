@@ -3207,3 +3207,38 @@ Chromium passed the existing Project budget set/clear case and a disposable
 ordinary-stack case with a subscribed Work Package Gantt. The chart drew the
 Project marker without a reload, kept it after the Work Package DELETE returned
 404, and removed it after Project clear while keeping the local marker.
+
+## Work Package settings
+
+The mounted settings address resolves all catalogue keys on the actual package
+chain. The Work Package can write and clear timezone and PERT overrides and
+edit its own calendar markers. The package preserves Project budget and type
+policy, including on a mixed write. The viewer reads actual inherited
+provenance and lacks write permission. The foreign, unreadable and absent
+package cases all return the same absence reply. The original package PATCH
+and calendar marker endpoints retain their established address and contract.
+
+The generated MCP tool requires both the Work Package ID and at least one
+setting. Work Package edits, revision and a replayable refresh event commit
+together. The committed event both refreshes the browser and reaches the
+optimizer consumer. Timezone and PERT changes also capture connected and shared
+scheduling before and after the write. A mounted PERT change moved a shared
+booking and recorded the downstream package's refresh. Omitting that capture
+left no downstream replay event. Changes to optimizer mode still use the
+package PATCH.
+
+| Injected fault                                      | Observed failure                                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Suppress a SQLite override UPSERT                   | The route reports success and commits a sibling marker while retaining the old override.   |
+| Suppress an override DELETE                         | The route reports success and commits a sibling marker while retaining the local override. |
+| Abort event insertion after the settings commit     | The route returns 500, but the settings, marker and package revision persist.              |
+| Suppress event insertion and omit the event receipt | The route reports success without a replayable refresh event.                              |
+
+All four faults were exercised on the real mounted owner and the restored
+settings, markers, revision, sequence, log and live push snapshots were checked.
+Astra reviewed the admission, compatibility and transactional event path.
+
+A disposable ordinary-stack Chromium case opened the Work Package settings
+dialog and Gantt, set an explicit timezone and local marker through the new
+route, and observed both in the browser. Clearing the timezone restored the
+default and clearing the marker removed it from the subscribed chart.

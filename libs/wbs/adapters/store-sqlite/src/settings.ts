@@ -291,16 +291,26 @@ export function writeSettingIn(
     return { ok: false, reason: 'invalid_value', key: change.key };
   const scope = settingScopes(target.chain).at(0);
   if (scope === undefined) throw new Error('settings target has no own scope');
+  const owns = sql`scope_kind = ${scope.level} AND scope_id = ${scope.id} AND key = ${change.key}`;
   if (change.value === null) {
-    db.run(
-      sql`DELETE FROM setting_value WHERE scope_kind = ${scope.level} AND scope_id = ${scope.id} AND key = ${change.key}`,
-    );
+    const deleted = db.run(sql`DELETE FROM setting_value WHERE ${owns}`).changes;
+    // Proof: a suppressed DELETE returned 200 and committed a sibling marker.
+    // Clearing an already absent override is successful.
+    if (
+      deleted === 0 &&
+      db.get<{ present: number } | undefined>(
+        sql`SELECT 1 AS present FROM setting_value WHERE ${owns}`,
+      ) !== undefined
+    )
+      throw new Error('setting override was not cleared');
   } else {
-    db.run(sql`
+    const written = db.run(sql`
         INSERT INTO setting_value(scope_kind,scope_id,key,value_json,revision,created_at,updated_at,created_by)
         VALUES(${scope.level},${scope.id},${change.key},${JSON.stringify(change.value)},0,${stamp.at},${stamp.at},${stamp.by})
         ON CONFLICT(scope_kind,scope_id,key) DO UPDATE SET
-          value_json=excluded.value_json, revision=setting_value.revision+1, updated_at=excluded.updated_at`);
+          value_json=excluded.value_json, revision=setting_value.revision+1, updated_at=excluded.updated_at`).changes;
+    // Proof: a suppressed UPSERT returned 200 and committed a sibling marker.
+    if (written !== 1) throw new Error('setting override was not written');
   }
   return { ok: true };
 }
