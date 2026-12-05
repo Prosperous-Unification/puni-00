@@ -371,7 +371,11 @@ it('throws on the selected package missing trusted ownership before target looku
 });
 
 /** Holds the real source coordinator and observes both settlements before returning. */
-async function queuedMove(evidence: ProjectCaller, mutate: () => void) {
+async function queuedMove(
+  evidence: ProjectCaller,
+  mutate: () => void,
+  expectedSourceProjectId?: string,
+) {
   const entered = Promise.withResolvers<undefined>();
   const release = Promise.withResolvers<undefined>();
   const holder = gate.enter(async () => {
@@ -380,10 +384,17 @@ async function queuedMove(evidence: ProjectCaller, mutate: () => void) {
   });
   await entered.promise;
   const pending = administration
-    .moveWorkPackage(evidence, 'moving', 'target', {
-      at: 50,
-      auditId: 'move-audit',
-    })
+    .moveWorkPackage(
+      evidence,
+      'moving',
+      'target',
+      {
+        at: 50,
+        auditId: 'move-audit',
+      },
+      false,
+      expectedSourceProjectId,
+    )
     .then(
       (outcome) => ({ kind: 'returned' as const, outcome }),
       (failure: unknown) => ({ kind: 'threw' as const, failure }),
@@ -524,6 +535,40 @@ it('keeps a queued move to its newly current parent byte-identical without a sec
     sourceProject: { id: 'target', revision: 0 },
     targetProject: { id: 'target', revision: 0 },
   });
+  expect(snapshot()).toEqual(before);
+});
+
+it.each(['new-source', 'target'])(
+  'refuses a queued move with a stale expected source after reparent to %s',
+  async (parent) => {
+    sqlite.run(
+      "INSERT INTO project(id,organization_id,name,created_at,created_by) VALUES('new-source','org','New source',1,'creator')",
+    );
+    statements.length = 0;
+    const { outcome, before } = await queuedMove(
+      caller(),
+      () => {
+        sqlite.run("UPDATE work_package SET project_id=? WHERE id='moving'", [parent]);
+      },
+      'source',
+    );
+    expect(outcome).toEqual({ ok: false, error: 'source_project_changed' });
+    expect(snapshot()).toEqual(before);
+    expect(statements.some((query) => query.startsWith('update "work_package"'))).toBe(false);
+  },
+);
+
+it('returns permission refusal before comparing a stale move source', async () => {
+  statements.length = 0;
+  const { outcome, before } = await queuedMove(
+    caller(),
+    () => {
+      sqlite.run("UPDATE work_package SET project_id='target' WHERE id='moving'");
+      sqlite.run("DELETE FROM access_grant WHERE id='actor-package'");
+    },
+    'source',
+  );
+  expect(outcome).toEqual({ ok: false, error: 'forbidden', permission: 'package.write' });
   expect(snapshot()).toEqual(before);
 });
 

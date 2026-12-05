@@ -56,6 +56,61 @@ function snapshotTables(scope: OrganizationHarness) {
     }));
 }
 
+it('binds preview and apply to the expected source without exposing a concurrent move', async () => {
+  await withinPackageSteps(async ({ harness, pushes }) => {
+    const { workPackageId } = PACKAGE_STEP_SEED;
+    const source = 'current-http-project-a';
+    const destination = 'current-http-project-b';
+    const path = '/api/work-packages/' + workPackageId + '/move';
+    harness.grant('org-a', 'manager', 'org-admin');
+    const third = await harness.call('manager', 'POST', '/api/projects', {
+      name: 'Third destination',
+    });
+    expect(third.status).toBe(201);
+    const target = projectIdOf(third.body);
+    const baseline = snapshotTables(harness);
+    expect(
+      await harness.call('manager', 'POST', path, {
+        projectId: target,
+        expectedSourceProjectId: source,
+        dryRun: true,
+      }),
+    ).toEqual({ status: 200, body: { wouldRefuse: null } });
+    expect(snapshotTables(harness)).toEqual(baseline);
+    expect(await harness.call('manager', 'POST', path, { projectId: destination })).toMatchObject({
+      status: 200,
+      body: { sourceProject: { id: source }, targetProject: { id: destination } },
+    });
+    const before = snapshotTables(harness);
+    const priorPushes = [...pushes];
+    for (const projectId of [target, destination]) {
+      for (const dryRun of [true, false]) {
+        expect(
+          await harness.call('manager', 'POST', path, {
+            projectId,
+            expectedSourceProjectId: source,
+            dryRun,
+          }),
+        ).toEqual({
+          status: 409,
+          body: { error: 'source_project_changed' },
+        });
+      }
+    }
+    expect(snapshotTables(harness)).toEqual(before);
+    expect(pushes).toEqual(priorPushes);
+    expect(
+      await harness.call('manager', 'POST', path, {
+        projectId: target,
+        expectedSourceProjectId: destination,
+      }),
+    ).toMatchObject({
+      status: 200,
+      body: { sourceProject: { id: destination }, targetProject: { id: target } },
+    });
+  });
+});
+
 it('returns exact protected pairs when a work package move would lose an estimated Step', async () => {
   await withinPackageSteps(async ({ harness, pushes }) => {
     const { workPackageId, stepId } = PACKAGE_STEP_SEED;
@@ -1098,6 +1153,8 @@ it('rejects actual mounted move bodies without accepting caller authority or mal
       { projectId: world.targetProjectId, workPackageId: world.foreignWorkPackageId },
       { projectId: world.targetProjectId, dryRun: 'true' },
       { projectId: world.targetProjectId, dryRun: null },
+      { projectId: world.targetProjectId, expectedSourceProjectId: '' },
+      { projectId: world.targetProjectId, expectedSourceProjectId: 42 },
     ];
     for (const body of bodies) {
       const before = snapshotTables(world.scope);

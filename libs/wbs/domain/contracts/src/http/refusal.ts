@@ -709,6 +709,8 @@ type BareRefusalCode =
   | 'already_granted'
   | 'unknown_group'
   | 'unknown_credential'
+  /** A guarded move no longer starts in its expected Project. */
+  | 'source_project_changed'
   | 'already_in_space'
   | 'virtual_space'
   // Work-item pages (`list-search-and-paging`): a cursor whose work item has

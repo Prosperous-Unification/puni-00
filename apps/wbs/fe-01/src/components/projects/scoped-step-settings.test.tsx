@@ -1085,3 +1085,286 @@ it('shows the last-super-admin refusal and keeps the Project available', async (
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(screen.getByRole('heading', { name: 'Mars', level: 1 })).toBeDefined();
 });
+
+const movingPackage = { id: 'moving', name: 'Delivery' };
+const occupiedProject = { ...project, workPackageCount: 1, workPackages: [movingPackage] };
+const visibleProjects = [
+  { id: 'project-a', name: 'Mars' },
+  { id: 'project-b', name: 'Venus' },
+  { id: 'project-c', name: 'Earth' },
+];
+const moveRoute = 'POST /api/work-packages/moving/move';
+const movedPackage = {
+  ...movingPackage,
+  projectId: 'project-b',
+  abbreviation: 'DELIVERY',
+  restricted: false,
+  estimateMethod: 'pert',
+  depReach: 'whole-item',
+  pertWeights: { optimistic: 1, realistic: 4, pessimistic: 1 },
+  estimateRounding: 'exact',
+  startDate: null,
+  solutionRef: null,
+  revision: 2,
+  optimizationEnabled: false,
+  scheduleEngine: 'fast',
+  scheduleObjective: 'pri',
+  createdAt: 1,
+};
+const movedReceipt = {
+  workPackageId: 'moving',
+  projectId: 'project-b',
+  revision: 2,
+  sourceProject: { id: 'project-a', revision: 2 },
+  targetProject: { id: 'project-b', revision: 2 },
+};
+
+async function openMove(expectedFault?: string) {
+  mount('/projects/project-a/settings', expectedFault);
+  fireEvent.click(await screen.findByRole('button', { name: 'Move Delivery' }));
+  const dialog = within(await screen.findByRole('dialog', { name: 'Move Delivery' }));
+  const destination = await dialog.findByLabelText('Destination project');
+  return {
+    dialog,
+    destination,
+    choose: (value: string) => fireEvent.change(destination, { target: { value } }),
+    preview: dialog.getByRole('button', { name: 'Preview move' }),
+    confirm: dialog.getByRole('button', { name: 'Confirm move' }),
+  };
+}
+
+it('requires a preview of the same source and destination before submitting a Work Package move', async () => {
+  const sent = serve({
+    'GET /api/projects/project-a': [
+      () => answerJson(200, { project: occupiedProject }),
+      () => answerJson(200, { project }),
+    ],
+    'GET /api/projects': [() => answerJson(200, { projects: visibleProjects })],
+    'GET /api/work-packages/moving': [
+      () => answerJson(200, { workPackage: movedPackage, steps: [] }),
+    ],
+    'GET /api/projects/project-b': [
+      () =>
+        answerJson(200, {
+          project: { ...occupiedProject, id: 'project-b', name: 'Renamed Venus' },
+        }),
+    ],
+    [moveRoute]: [
+      () => answerJson(200, { wouldRefuse: null }),
+      () =>
+        answerJson(200, {
+          workPackageId: 'moving',
+          projectId: 'project-b',
+          revision: 2,
+          sourceProject: { id: 'project-a', revision: 2 },
+          targetProject: { id: 'project-b', revision: 2 },
+        }),
+    ],
+  });
+  const { dialog, choose, preview, confirm } = await openMove();
+  expect(dialog.queryByRole('option', { name: 'Mars' })).toBeNull();
+  expect(preview).toHaveProperty('disabled', true);
+  expect(confirm).toHaveProperty('disabled', true);
+  choose('project-b');
+  expect(confirm).toHaveProperty('disabled', true);
+  fireEvent.click(confirm);
+  expect(sent.filter(({ route }) => route === moveRoute)).toHaveLength(0);
+  fireEvent.click(preview);
+  await waitFor(() => {
+    expect(confirm).toHaveProperty('disabled', false);
+  });
+  expect(sent.filter(({ route }) => route === moveRoute)).toHaveLength(1);
+  fireEvent.click(confirm);
+  await screen.findByText('Moved Delivery to Renamed Venus.');
+  await waitFor(() => {
+    expect(screen.queryByRole('button', { name: 'Move Delivery' })).toBeNull();
+  });
+  expect(sent.filter(({ route }) => route === moveRoute)).toEqual([
+    {
+      route: moveRoute,
+      body: { projectId: 'project-b', expectedSourceProjectId: 'project-a', dryRun: true },
+    },
+    {
+      route: moveRoute,
+      body: { projectId: 'project-b', expectedSourceProjectId: 'project-a', dryRun: false },
+    },
+  ]);
+});
+
+it('discards a pending preview when the destination changes and shows crossing dependencies', async () => {
+  let release: (() => void) | undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const sent = serve({
+    'GET /api/projects/project-a': [() => answerJson(200, { project: occupiedProject })],
+    'GET /api/projects': [() => answerJson(200, { projects: visibleProjects })],
+    [moveRoute]: [
+      () => answerJson(200, { wouldRefuse: null }),
+      () =>
+        answerJson(409, { error: 'dependency_crosses_project', dependencyIds: ['dependency-a'] }),
+    ],
+  });
+  const forwarded = globalThis.fetch;
+  let withheld = false;
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const reply = forwarded(input, init);
+    if (!withheld && init?.method === 'POST' && input === '/api/work-packages/moving/move') {
+      withheld = true;
+      await held;
+    }
+    return reply;
+  });
+  const { dialog, choose, preview, confirm } = await openMove();
+  choose('project-b');
+  fireEvent.click(preview);
+  await waitFor(() => {
+    expect(sent.filter(({ route }) => route === moveRoute)).toHaveLength(1);
+  });
+  choose('project-c');
+  choose('project-b');
+  if (release === undefined) throw new Error('Held move preview missing');
+  const complete = release;
+  await act(async () => {
+    complete();
+    await held;
+  });
+  expect(confirm).toHaveProperty('disabled', true);
+  fireEvent.click(preview);
+  await dialog.findByText('A dependency would cross Projects after this move.');
+  expect(confirm).toHaveProperty('disabled', true);
+  expect(sent.filter(({ route }) => route === moveRoute)).toHaveLength(2);
+});
+
+it('withdraws a clean preview when apply reports a stale source Project', async () => {
+  const sent = serve({
+    'GET /api/projects/project-a': [
+      () => answerJson(200, { project: occupiedProject }),
+      () => answerJson(200, { project }),
+    ],
+    'GET /api/projects': [() => answerJson(200, { projects: visibleProjects })],
+    [moveRoute]: [
+      () => answerJson(200, { wouldRefuse: null }),
+      () => answerJson(409, { error: 'source_project_changed' }),
+    ],
+  });
+  const { choose, preview, confirm } = await openMove();
+  choose('project-b');
+  fireEvent.click(preview);
+  await waitFor(() => {
+    expect(confirm).toHaveProperty('disabled', false);
+  });
+  fireEvent.click(confirm);
+  await screen.findByText('Delivery is no longer in this Project.');
+  await waitFor(() => {
+    expect(screen.queryByRole('button', { name: 'Move Delivery' })).toBeNull();
+  });
+  expect(sent.filter(({ route }) => route === moveRoute)).toHaveLength(2);
+});
+
+it.each(['preview', 'apply'])(
+  'shows protected Step facts and disables confirmation after a %s refusal',
+  async (phase) => {
+    const usage = {
+      count: 1,
+      pairs: [
+        {
+          id: 'node',
+          workPackageId: 'moving',
+          name: 'Research',
+          stepId: 'dev',
+          facts: ['estimate'],
+        },
+      ],
+    };
+    const sent = serve({
+      'GET /api/projects/project-a': [() => answerJson(200, { project: occupiedProject })],
+      'GET /api/projects': [() => answerJson(200, { projects: visibleProjects })],
+      [moveRoute]:
+        phase === 'preview'
+          ? [() => answerJson(200, { wouldRefuse: 'step_nodes_in_use', ...usage })]
+          : [
+              () => answerJson(200, { wouldRefuse: null }),
+              () => answerJson(409, { error: 'step_nodes_in_use', ...usage }),
+            ],
+    });
+    const { dialog, choose, preview, confirm } = await openMove();
+    choose('project-b');
+    fireEvent.click(preview);
+    if (phase === 'apply') {
+      await waitFor(() => {
+        expect(confirm).toHaveProperty('disabled', false);
+      });
+      fireEvent.click(confirm);
+    }
+    const alert = await dialog.findByRole('alert');
+    expect(alert.textContent).toContain('1 Step node with protected data');
+    expect(alert.textContent).toContain('Research');
+    expect(confirm).toHaveProperty('disabled', true);
+    expect(sent.filter(({ route }) => route === moveRoute)).toHaveLength(
+      phase === 'preview' ? 1 : 2,
+    );
+  },
+);
+
+it.each([
+  ['package', { ...movedReceipt, workPackageId: 'different' }],
+  ['destination', { ...movedReceipt, projectId: 'different' }],
+  ['source receipt', { ...movedReceipt, sourceProject: { id: 'different', revision: 2 } }],
+  ['destination receipt', { ...movedReceipt, targetProject: { id: 'different', revision: 2 } }],
+] as const)('rejects an applied move receipt with another %s', async (_field, receipt) => {
+  const sent = serve({
+    'GET /api/projects/project-a': [() => answerJson(200, { project: occupiedProject })],
+    'GET /api/projects': [() => answerJson(200, { projects: visibleProjects })],
+    [moveRoute]: [() => answerJson(200, { wouldRefuse: null }), () => answerJson(200, receipt)],
+  });
+  const { choose, preview, confirm } = await openMove(
+    'Move response does not match the requested placement',
+  );
+  choose('project-b');
+  fireEvent.click(preview);
+  await waitFor(() => {
+    expect(confirm).toHaveProperty('disabled', false);
+  });
+  fireEvent.click(confirm);
+  await screen.findByText('Expected owner fault.');
+  expect(sent.some(({ route }) => route === 'GET /api/work-packages/moving')).toBe(false);
+  expect(screen.queryByText(/Moved Delivery/)).toBeNull();
+});
+
+it.each([
+  {
+    label: 'package identity',
+    current: { ...movedPackage, id: 'other' },
+    projectId: 'project-b',
+    org: 'org-a',
+  },
+  { label: 'Project identity', current: movedPackage, projectId: 'other', org: 'org-a' },
+  { label: 'organization identity', current: movedPackage, projectId: 'project-b', org: 'other' },
+])(
+  'rejects another $label during move readback without announcing placement',
+  async ({ current, projectId, org }) => {
+    serve({
+      'GET /api/projects/project-a': [() => answerJson(200, { project: occupiedProject })],
+      'GET /api/projects': [() => answerJson(200, { projects: visibleProjects })],
+      [moveRoute]: [
+        () => answerJson(200, { wouldRefuse: null }),
+        () => answerJson(200, movedReceipt),
+      ],
+      'GET /api/work-packages/moving': [() => answerJson(200, { workPackage: current, steps: [] })],
+      'GET /api/projects/project-b': [
+        () =>
+          answerJson(200, { project: { ...occupiedProject, id: projectId, organizationId: org } }),
+      ],
+    });
+    const { choose, preview, confirm } = await openMove('Move readback returned another resource');
+    choose('project-b');
+    fireEvent.click(preview);
+    await waitFor(() => {
+      expect(confirm).toHaveProperty('disabled', false);
+    });
+    fireEvent.click(confirm);
+    await screen.findByText('Expected owner fault.');
+    expect(screen.queryByText(/Moved Delivery/)).toBeNull();
+  },
+);

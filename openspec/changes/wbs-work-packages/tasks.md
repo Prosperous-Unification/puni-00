@@ -404,6 +404,8 @@ executed on dev.
 
 - [x] 3.6e Add rename and confirmed deletion to current Project settings through the typed endpoints. Verify duplicate-name recovery, one pending submission, exact response identity, nonempty and authority refusals, empty deletion, and current Project/organization lifetime. Run the real Chromium owner and independent faults. Package move remains a separate workflow.
 
+- [x] 3.6f Bind the Project settings preview and confirmation to the selected Work Package, source and destination. Prove current-source drift in the admitted writer, preserve authorization and existing callers, and exercise the Project settings move and refusal flows in the real browser.
+
 - [x] 3.7 mcp-01: the Work Package create and import tools require an explicit Project
       in their generated schema. The README explains Project discovery and current permissions.
       `openapi-tools.test.ts` checks both generated inputs. `connected-command-parity.test.ts`

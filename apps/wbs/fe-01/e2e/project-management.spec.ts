@@ -1,4 +1,4 @@
-import { clientFromShapes, readProject } from '@wbs/contracts';
+import { clientFromShapes, moveWorkPackage, readProject, renameProject } from '@wbs/contracts';
 
 import { assertOrdinaryAccount } from './ordinary-context';
 import { expect, test } from './ordinary-test';
@@ -80,4 +80,100 @@ test('renames a Project and deletes only an explicitly confirmed empty Project',
   expect(deleted).toMatchObject({ kind: 'refusal', status: 404, body: { error: 'not_found' } });
   await page.getByRole('link', { name: 'Back to work packages' }).click();
   await expect(page).toHaveURL(/\/$/);
+});
+
+test('previews and confirms a move from the current Project after refusing a stale source', async ({
+  page,
+  ordinaryRun,
+}) => {
+  const suffix = crypto.randomUUID().slice(0, 8);
+  const name = `Relocate delivery ${suffix}`;
+  await page.goto('/');
+  await assertOrdinaryAccount(page);
+  const plans = fixtureClient(page);
+  async function create(name: string) {
+    return fixtureSuccess(
+      'create move destination',
+      await plans.postApiProjects({ body: { name } }),
+    ).body.project;
+  }
+  const created = fixtureSuccess(
+    'create first Work Package in source Project',
+    await plans.postApiProjects({
+      body: { name: `Source ${suffix}`, workPackage: { name } },
+    }),
+  ).body;
+  if (created.workPackage === undefined)
+    throw new Error('Project fixture omitted the first package');
+  const moving = created.workPackage;
+  const source = created.project;
+  const competing = await create(`Competing ${suffix}`);
+  const target = await create(`Destination ${suffix}`);
+  const client = clientFromShapes(
+    [moveWorkPackage, readProject, renameProject] as const,
+    pageTransport(page, ordinaryRun.organizationId),
+  );
+  const settings = (id: string) => '/projects/' + encodeURIComponent(id) + '/settings';
+  const moveButton = page.getByRole('button', { name: 'Move ' + name });
+  async function preview(destination: { id: string; name: string }) {
+    await moveButton.click();
+    const dialog = page.getByRole('dialog', { name: 'Move ' + name });
+    await dialog.getByLabel('Destination project').selectOption(destination.id);
+    const confirm = dialog.getByRole('button', { name: 'Confirm move' });
+    await expect(confirm).toBeDisabled();
+    await dialog.getByRole('button', { name: 'Preview move' }).click();
+    await expect(confirm).toBeEnabled();
+    return confirm;
+  }
+  async function packages(id: string) {
+    return fixtureSuccess(
+      'read actual Project membership',
+      await client.getApiProjectsById({ params: { id } }),
+    ).body.project.workPackages;
+  }
+
+  await page.goto(settings(source.id));
+  const confirm = await preview(target);
+  expect((await packages(source.id)).map(({ id }) => id)).toContain(moving.id);
+  fixtureSuccess(
+    'simulate another authorized writer',
+    await client.postApiWorkPackagesByIdMove({
+      params: { id: moving.id },
+      body: { projectId: competing.id, expectedSourceProjectId: source.id },
+    }),
+  );
+  await confirm.click();
+  await expect(page.getByText(name + ' is no longer in this Project.')).toBeVisible();
+  await expect(moveButton).toHaveCount(0);
+  expect((await packages(competing.id)).map(({ id }) => id)).toContain(moving.id);
+  expect(await packages(target.id)).toEqual([]);
+
+  await page.goto(settings(competing.id));
+  const apply = await preview(target);
+  const newName = 'Renamed ' + target.name;
+  fixtureSuccess(
+    'rename the destination after the original preview',
+    await client.patchApiProjectsById({
+      params: { id: target.id },
+      body: { name: newName },
+    }),
+  );
+  const readBack = (path: string) =>
+    page.waitForResponse(
+      (reply) =>
+        new URL(reply.url()).pathname === path &&
+        reply.request().method() === 'GET' &&
+        reply.status() === 200,
+    );
+  await Promise.all([
+    readBack('/api/work-packages/' + moving.id),
+    readBack('/api/projects/' + target.id),
+    apply.click(),
+  ]);
+  await expect(page.getByText('Moved ' + name + ' to ' + newName + '.')).toBeVisible();
+  await expect(moveButton).toHaveCount(0);
+  await page.goto(settings(target.id));
+  await expect(moveButton).toBeVisible();
+  expect((await packages(target.id)).map(({ id }) => id)).toContain(moving.id);
+  expect(await packages(competing.id)).toEqual([]);
 });

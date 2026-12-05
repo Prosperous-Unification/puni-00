@@ -27,6 +27,7 @@ import {
 import { failureMessage, unreachable } from '@/lib/http';
 import { useResourceClient, useResourceScope } from '@/runtime/organization-resources';
 
+import { ProjectPackageMove } from './project-package-move';
 import { ProjectResolvedSteps } from './project-resolved-steps';
 
 const SHAPES = [readProject, renameProject, deleteProject] as const;
@@ -119,7 +120,12 @@ function ProjectSettingsReader({
     [nameDraft, setNameDraft] = useState<string | null>(null),
     [confirmDelete, setConfirmDelete] = useState(false),
     [pending, setPending] = useState(false),
-    [feedback, setFeedback] = useState<string | null>(null);
+    [feedback, setFeedback] = useState<string | null>(null),
+    [moveNotice, setMoveNotice] = useState<string | null>(null);
+  const refreshAfterMove = useCallback((message: string) => {
+    setMoveNotice(message);
+    setReadVersion((version) => version + 1);
+  }, []);
   const changed = useCallback(() => {
     setStepsVersion((version) => version + 1);
   }, []);
@@ -279,11 +285,13 @@ function ProjectSettingsReader({
                 if (submitting.current) return;
                 setNameDraft(null);
                 setFeedback(null);
+                setMoveNotice(null);
                 setReadVersion((version) => version + 1);
               }}
             >
               Refresh project
             </Button>
+            {moveNotice !== null && <p role="status">{moveNotice}</p>}
             {view.kind === 'loading' && <p>Loading project…</p>}
             {view.kind === 'failure' && (
               <p role="alert" className="text-destructive text-sm">
@@ -370,6 +378,23 @@ function ProjectSettingsReader({
                     </ModalFooter>
                   </ModalContent>
                 </Modal>
+                {view.project.workPackages.length > 0 && (
+                  <section aria-label="Work packages" className="flex flex-col gap-2">
+                    <h2 className="text-lg font-semibold">Work packages</h2>
+                    <ul className="flex flex-wrap gap-2">
+                      {view.project.workPackages.map((workPackage) => (
+                        <li key={workPackage.id}>
+                          <ProjectPackageMove
+                            source={view.project}
+                            workPackage={workPackage}
+                            onRefresh={refreshAfterMove}
+                            onAccessLost={setLoss}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
                 <ScopedSteps
                   scope={{
                     scopeKind: 'project',

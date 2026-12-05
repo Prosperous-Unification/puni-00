@@ -29,6 +29,7 @@ export function workPackageMoveRoutes(
         principal = structuredClone(principal);
         const workPackageId = params.id;
         const targetProjectId = body.projectId;
+        const expectedSourceProjectId = body.expectedSourceProjectId;
         // Proof: reading after access resolution let the caller's changed mode reach the move.
         // Proof: treating false as preview returned a preview for the mounted committed move.
         const isPreview = body.dryRun === true;
@@ -46,10 +47,14 @@ export function workPackageMoveRoutes(
           workPackageId,
           targetProjectId,
           isPreview,
+          // Proof: dropping this operand let the mounted stale-source request move the package.
+          expectedSourceProjectId,
         );
         if (moved === 'not_found') return { ok: false, status: 404, body: { error: 'not_found' } };
         if ('ok' in moved) {
           if ('refusal' in moved) return organizationRefusal(moved);
+          if (moved.error === 'source_project_changed')
+            return { ok: false, status: 409, body: { error: moved.error } };
           if (moved.error === 'insufficient_scope')
             return { ok: false, status: 403, body: { error: moved.error } };
           return {
