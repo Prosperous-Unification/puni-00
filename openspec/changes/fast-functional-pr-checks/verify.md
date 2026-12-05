@@ -91,3 +91,74 @@ The native smoke entry passed three HTTP/SQLite and three Chromium cases and the
 The fixture adapter controls independently watched followed dangling links, replaced parent identity, swallowed EACCES and recursive sibling removal fail one focused case each. Production bytes were restored after each fault. Ordinary config tests cover bounded backend SIGTERM and raw Performance parameter compatibility.
 
 Astra reproduced a replacement directory reusing the old inode. The same native removal-and-recreation now refuses while the original directory descriptor remains pinned. The production Bun entry also refused wrapper-only SIGTERM during a live Playwright case and during a deliberately held release syscall, where the previous edge had returned success. Both restored paths removed their owned fixture directory. The EACCES path was verified under the normal unprivileged runner.
+
+The cleanup landed in [PR #1055](https://github.com/Prosperous-Unification/puni-00/pull/1055)
+at `f3f404212c3505af9e7c4ec7491bbe35dc2cf505`. The required smoke passed the
+three HTTP/SQLite and three Chromium cases in 161 seconds. The installed
+PUNI package rehearsal exercised protected startup and all three providers
+from outside its checkout and passed 604 assertions.
+
+## Hosted priority measurements
+
+Four successful WBS PR runs before the cutover took 1h48m07s to 2h03m57s
+from workflow creation until both `gate` and `pixels` passed. Four
+post-cutover PR runs took 2m37s to 4m29s until the required `p10 smoke`
+passed. Both ranges include runner queue time and cover different changes.
+
+On main source `465444adc06fd42355045084cb013425ee81066a`, hosted p20
+run `47542066520` selected 61 affected modules from immutable base
+`d511329f526f81bfc20dd52bbfb212c9e0429c6a`. Its WBS core artifact
+`15943921518` shows the whole Nx module test target passed 2,167 cases over
+171 files. Full p30 run `47542062693` ran the same WBS core cohort
+successfully in artifact `15943521857`. The complete p20 and p30 verdicts
+for this earlier source failed in other partitions. The passing WBS
+module results establish what ran and cannot qualify either full run.
+
+Main ruleset `25730010` is active and requires the `p10 smoke` context
+from integration `15368`. GitHub reports `PUNI_CI_P10_ONLY=true`.
+The Fleet test repair in [PR #1077](https://github.com/Prosperous-Unification/puni-00/pull/1077)
+passed all six hosted smoke cases in 125 seconds on synthetic merge
+`1bce73da894dde7d97b2eeb6518fe78982587e7a`. Its merged tree matched that
+candidate.
+
+The newer complete affected run [47561169011](https://github.com/Prosperous-Unification/puni-00/actions/runs/47561169011)
+uses source `c8902994847459619c39aa1cd36bea3229da104a` and base
+`e78227b71282224ae24fdb34cd378d8357d410c0`, whose earlier ordinary full
+main run passed both reducers. The hosted `ci-selection-1` artifact
+`15950315128` exactly matched the local output of the production planner
+calling native Nx for that range. Both selected complete module tests
+for all 13 affected projects. Smoke passed and the integration verdict
+is pending.
+
+The manual full run [47557949345](https://github.com/Prosperous-Unification/puni-00/actions/runs/47557949345)
+uses the same immutable source. The hosted selector log reads
+`full CI scope: workflow_dispatch` and all eight Chromium shards passed.
+While integration was still running, Compose selected this run even
+though a newer affected run existed for the same source. Compose and
+both Kubernetes admission commands refused the incomplete execution.
+
+Attempt 1 passed the repository reducer `145828729117`, the browser
+reducer `145805701294`, and `p30 full evidence` job `145828767574`.
+The last job recorded full mode and successful selector, repository and
+browser results. The live Compose observer and the Kubernetes staging
+and promotion commands each accepted those same three hosted results
+for the exact tested source. The observations did not start a release.
+
+### Test counts by priority
+
+The hosted `p10` run on Fleet repair #1077 executed six functional smoke
+cases, three Chromium and three mounted HTTP/SQLite. Its separate critical
+contract group ran 26 backend replay cases and 22 Step Catalogue domain
+cases. All 54 reported cases passed.
+
+On exact source `c8902994847459619c39aa1cd36bea3229da104a`, the affected
+and full frontend partitions each passed 6,906 Vitest cases. Summing the
+native Playwright reports from all eight completed shards in each run,
+including the additional configured Chromium suites, gave 690 passed
+and 40 skipped in each run. The `p30` SQLite log separately reports 4,649
+passes and one skip. Its workspace log reports 202 gateway passes and
+924 MCP passes. The `p30` API backend job `145792547000` passed 7,229
+cases with three skips across 388 files, including the image-local
+activation receipt case. Nx also passed its lint, typecheck and build.
+These are overlapping executions. `p20` tests whole modules for the
+selected range and has no fixed case count.
