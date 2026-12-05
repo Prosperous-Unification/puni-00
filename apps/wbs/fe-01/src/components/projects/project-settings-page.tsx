@@ -1,21 +1,82 @@
-import { Button, CONTROL_HEIGHT } from '@ui/saas-01';
-import { type ClientReply, readProject } from '@wbs/contracts';
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { Button, CONTROL_HEIGHT, Input, Label } from '@ui/saas-01';
+import { type ClientReply, deleteProject, readProject, renameProject } from '@wbs/contracts';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
 import { AppHeader } from '@/components/chrome/app-header';
-import type { AccessLoss } from '@/components/organization/organization-access';
+import {
+  type AccessLoss,
+  lostAccess,
+  READ_ONLY,
+  type RefusalOutcome,
+  RELOAD,
+  said,
+} from '@/components/organization/organization-access';
 import { OrganizationAccessLoss } from '@/components/organization/organization-access-loss';
 import { ScopedSteps } from '@/components/organization/scoped-steps';
 import { resolveStepWriteRefusal } from '@/components/organization/step-catalogue-access';
+import {
+  Modal,
+  ModalContent,
+  ModalDescription,
+  ModalFooter,
+  ModalHeader,
+  ModalTitle,
+  ModalTrigger,
+} from '@/components/wbs/modal';
 import { failureMessage, unreachable } from '@/lib/http';
 import { useResourceClient, useResourceScope } from '@/runtime/organization-resources';
 
 import { ProjectResolvedSteps } from './project-resolved-steps';
 
-const SHAPES = [readProject] as const;
+const SHAPES = [readProject, renameProject, deleteProject] as const;
 type Project = Extract<ClientReply<typeof readProject>, { kind: 'success' }>['body']['project'];
 type View =
-  { kind: 'loading' } | { kind: 'failure'; message: string } | { kind: 'ready'; project: Project };
+  | { kind: 'loading' }
+  | { kind: 'failure'; message: string }
+  | { kind: 'ready'; project: Project }
+  | { kind: 'deleted' };
+type Mutation = { kind: 'rename'; name: string } | { kind: 'delete' };
+type MutationRefusal = Extract<
+  ClientReply<typeof renameProject | typeof deleteProject>,
+  { kind: 'refusal' }
+>['body'];
+
+/** Keeps nonempty refusals independent of how many child IDs the caller can see. */
+function describeRefusal(
+  refusal: MutationRefusal,
+): RefusalOutcome | { kind: 'unavailable'; text: string } {
+  switch (refusal.error) {
+    case 'unauthenticated':
+    case 'organization_context_changed':
+    case 'no_active_organization':
+    case 'not_a_member':
+      return lostAccess(refusal.error);
+    case 'sso_required':
+    case 'reauthentication_required':
+      return lostAccess(refusal);
+    case 'forbidden':
+      return said('You do not have permission to manage this project.');
+    case 'insufficient_scope':
+      return said(READ_ONLY);
+    case 'name_taken':
+      return said('A project already uses this name.');
+    case 'not_empty':
+      return said('Move all work packages out of this project before deleting it.');
+    case 'last_super_admin':
+      return said('Deleting this project would leave the organization without a super admin.');
+    case 'not_found':
+      return { kind: 'unavailable', text: 'This project is no longer available.' };
+    case 'invalid_params':
+    case 'invalid_query':
+    case 'invalid_body':
+    case 'invalid_json':
+    case 'invalid_origin':
+      return said(RELOAD);
+    default:
+      return unreachable(refusal);
+  }
+}
 interface Props {
   projectId: string;
   nav: ReactNode;
@@ -27,7 +88,11 @@ export function ProjectSettingsPage(props: Props): React.JSX.Element {
   const { organization } = useResourceScope();
   // Proof: inverting admission lost the explicit inactive state in scoped-step-settings.test.tsx.
   return organization.kind === 'active' ? (
-    <ProjectSettingsReader {...props} organizationId={organization.organizationId} />
+    <ProjectSettingsReader
+      key={organization.organizationId}
+      {...props}
+      organizationId={organization.organizationId}
+    />
   ) : (
     <>
       <AppHeader nav={props.nav} account={props.account} />
@@ -45,15 +110,24 @@ function ProjectSettingsReader({
   account,
 }: Props & { organizationId: string }): React.JSX.Element {
   const client = useResourceClient(SHAPES);
+  const submitting = useRef(false);
   const [view, setView] = useState<View>({ kind: 'loading' }),
     [readVersion, setReadVersion] = useState(0),
     [stepsVersion, setStepsVersion] = useState(0),
     [loss, setLoss] = useState<AccessLoss | null>(null),
-    [fault, setFault] = useState<Error | null>(null);
+    [fault, setFault] = useState<Error | null>(null),
+    [nameDraft, setNameDraft] = useState<string | null>(null),
+    [confirmDelete, setConfirmDelete] = useState(false),
+    [pending, setPending] = useState(false),
+    [feedback, setFeedback] = useState<string | null>(null);
   const changed = useCallback(() => {
     setStepsVersion((version) => version + 1);
   }, []);
   const unavailable = useCallback((message: string) => {
+    // Proof: retaining confirmation on withdrawal left Refresh disabled after the dialog unmounted.
+    setConfirmDelete(false);
+    setNameDraft(null);
+    setFeedback(null);
     setView({ kind: 'failure', message });
   }, []);
   useEffect(() => {
@@ -105,13 +179,91 @@ function ProjectSettingsReader({
       isCurrent = false;
     };
   }, [client, projectId, organizationId, readVersion]);
+  function mutate(mutation: Mutation) {
+    // Proof: dropping the synchronous guard sent two PATCH requests before the held response.
+    if (view.kind !== 'ready' || submitting.current) return;
+    submitting.current = true;
+    setPending(true);
+    setFeedback(null);
+    const params = { id: projectId };
+    async function submit() {
+      try {
+        const reply =
+          mutation.kind === 'rename'
+            ? await client.patchApiProjectsById({ params, body: { name: mutation.name } })
+            : await client.deleteApiProjectsById({ params });
+        switch (reply.kind) {
+          case 'failure':
+            if (reply.failure.code !== 'cancelled') setFeedback(failureMessage(reply.failure));
+            return;
+          case 'refusal': {
+            const outcome = describeRefusal(reply.body);
+            if (outcome.kind === 'lost') setLoss(outcome.loss);
+            // Proof: keeping a write-time 404 inline retained the deleted Project's settings.
+            else if (outcome.kind === 'unavailable') unavailable(outcome.text);
+            else setFeedback(outcome.text);
+            return;
+          }
+          case 'success': {
+            if (reply.representation === 'empty') {
+              setView({ kind: 'deleted' });
+              return;
+            }
+            const renamed = reply.body.project;
+            // Proof: removing either identity check published the corresponding foreign PATCH success.
+            if (renamed.id !== projectId || renamed.organizationId !== organizationId)
+              throw new Error('Project rename returned another Project or organization');
+            setView((current) =>
+              current.kind === 'ready'
+                ? { kind: 'ready', project: { ...current.project, ...renamed } }
+                : current,
+            );
+            setNameDraft(null);
+            return;
+          }
+          default:
+            return unreachable(reply);
+        }
+      } finally {
+        submitting.current = false;
+        setPending(false);
+      }
+    }
+    void submit().catch((cause: unknown) => {
+      setFault(new Error('Unexpected Project settings write failure', { cause }));
+    });
+  }
   if (fault !== null) throw fault;
+  const name = nameDraft ?? (view.kind === 'ready' ? view.project.name : '');
+  const canRename =
+    view.kind === 'ready' && name.trim() !== '' && name.trim() !== view.project.name && !pending;
+  const notice =
+    feedback === null ? null : (
+      <p role="alert" className="text-destructive text-sm">
+        {feedback}
+      </p>
+    );
   return (
     <>
       <AppHeader nav={nav} account={account} />
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-6">
         {loss !== null ? (
           <OrganizationAccessLoss loss={loss} />
+        ) : view.kind === 'deleted' ? (
+          <>
+            <h1
+              className="m-0 text-2xl font-semibold"
+              tabIndex={-1}
+              ref={(heading) => {
+                heading?.focus();
+              }}
+            >
+              Project deleted
+            </h1>
+            <Link to="/" className="self-start underline">
+              Back to work packages
+            </Link>
+          </>
         ) : (
           <>
             <p className="text-muted-foreground text-sm">Project settings</p>
@@ -122,7 +274,11 @@ function ProjectSettingsReader({
               type="button"
               variant="outline"
               className={`self-start ${CONTROL_HEIGHT}`}
+              disabled={pending || confirmDelete}
               onClick={() => {
+                if (submitting.current) return;
+                setNameDraft(null);
+                setFeedback(null);
                 setReadVersion((version) => version + 1);
               }}
             >
@@ -136,6 +292,84 @@ function ProjectSettingsReader({
             )}
             {view.kind === 'ready' && (
               <>
+                <form
+                  className="flex flex-wrap items-end gap-2"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (canRename) mutate({ kind: 'rename', name: name.trim() });
+                  }}
+                >
+                  <Label className="grid gap-2">
+                    Project name
+                    <Input
+                      value={name}
+                      className={CONTROL_HEIGHT}
+                      disabled={pending}
+                      required
+                      onChange={(event) => {
+                        setNameDraft(event.currentTarget.value);
+                      }}
+                    />
+                  </Label>
+                  <Button type="submit" className={CONTROL_HEIGHT} disabled={!canRename}>
+                    Save project name
+                  </Button>
+                </form>
+                {!confirmDelete && notice}
+                <Modal
+                  open={confirmDelete}
+                  onOpenChange={(open) => {
+                    if (submitting.current) return;
+                    setFeedback(null);
+                    setConfirmDelete(open);
+                  }}
+                >
+                  {/* Proof: issuing DELETE from the trigger failed the confirmation and cancel case. */}
+                  <ModalTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className={`self-start ${CONTROL_HEIGHT}`}
+                      disabled={pending}
+                    >
+                      Delete project
+                    </Button>
+                  </ModalTrigger>
+                  <ModalContent closeButton={false}>
+                    <ModalHeader>
+                      <ModalTitle>Delete {view.project.name}?</ModalTitle>
+                      <ModalDescription>
+                        Only an empty project can be deleted. This action cannot be undone.
+                      </ModalDescription>
+                    </ModalHeader>
+                    {notice}
+                    <ModalFooter>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className={CONTROL_HEIGHT}
+                        disabled={pending}
+                        onClick={() => {
+                          setFeedback(null);
+                          setConfirmDelete(false);
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        className={CONTROL_HEIGHT}
+                        disabled={pending}
+                        onClick={() => {
+                          if (confirmDelete) mutate({ kind: 'delete' });
+                        }}
+                      >
+                        Confirm deletion
+                      </Button>
+                    </ModalFooter>
+                  </ModalContent>
+                </Modal>
                 <ScopedSteps
                   scope={{
                     scopeKind: 'project',

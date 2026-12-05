@@ -15,7 +15,7 @@ import { installWorkPackageRuntime } from '@/runtime/work-package-runtime';
 import { publishApplicationRuntimeForEachTest, render } from '@/testing/live-application';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@/testing/organization-render';
 import { refusingApi } from '@/testing/refusing-api';
-import { answerJson, stubServer } from '@/testing/stub-server';
+import { answerEmpty, answerJson, stubServer } from '@/testing/stub-server';
 
 publishApplicationRuntimeForEachTest();
 afterEach(() => {
@@ -852,4 +852,236 @@ it('refuses an unlisted resolution type without quietly requesting the untyped d
     'The selected type is no longer listed. Choose a current type.',
   );
   expect(sent.filter(({ route }) => route === 'GET /api/projects/project-a/steps')).toHaveLength(1);
+});
+
+it('renames the loaded Project, retaining the draft through a name conflict', async () => {
+  const { workPackages: _packages, ...metadata } = project;
+  const sent = serve({
+    'PATCH /api/projects/project-a': [
+      () => answerJson(409, { error: 'name_taken' }),
+      () => answerJson(200, { project: { ...metadata, name: 'Jupiter', revision: 2 } }),
+    ],
+  });
+  mount('/projects/project-a/settings');
+  const name = await screen.findByRole('textbox', { name: 'Project name' });
+  const save = screen.getByRole('button', { name: 'Save project name' });
+  expect(save).toHaveProperty('disabled', true);
+  fireEvent.change(name, { target: { value: 'Jupiter' } });
+  fireEvent.click(save);
+  await screen.findByText('A project already uses this name.');
+  expect(name).toHaveProperty('value', 'Jupiter');
+  expect(screen.getByRole('heading', { name: 'Mars', level: 1 })).toBeDefined();
+  fireEvent.click(save);
+  await screen.findByRole('heading', { name: 'Jupiter', level: 1 });
+  expect(sent.filter(({ route }) => route.startsWith('PATCH '))).toEqual([
+    { route: 'PATCH /api/projects/project-a', body: { name: 'Jupiter' } },
+    { route: 'PATCH /api/projects/project-a', body: { name: 'Jupiter' } },
+  ]);
+  expect(screen.getByRole('region', { name: 'Steps' })).toBeDefined();
+});
+
+it('requires confirmation and shows a nonempty refusal even when all child IDs are hidden', async () => {
+  const sent = serve({
+    'DELETE /api/projects/project-a': [
+      () => answerJson(409, { error: 'not_empty', workPackageIds: [] }),
+    ],
+  });
+  mount('/projects/project-a/settings');
+  const remove = await screen.findByRole('button', { name: 'Delete project' });
+  fireEvent.click(remove);
+  const prompt = await screen.findByRole('dialog', { name: 'Delete Mars?' });
+  expect(sent.some(({ route }) => route.startsWith('DELETE '))).toBe(false);
+  fireEvent.click(within(prompt).getByRole('button', { name: 'Cancel' }));
+  expect(sent.some(({ route }) => route.startsWith('DELETE '))).toBe(false);
+  fireEvent.click(remove);
+  fireEvent.click(
+    within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirm deletion' }),
+  );
+  expect(
+    await screen.findByText('Move all work packages out of this project before deleting it.'),
+  ).toBeDefined();
+  expect(sent.filter(({ route }) => route.startsWith('DELETE '))).toEqual([
+    { route: 'DELETE /api/projects/project-a', body: undefined },
+  ]);
+});
+
+it('withdraws Project settings after the mounted delete contract succeeds', async () => {
+  serve({ 'DELETE /api/projects/project-a': [() => answerEmpty(204)] });
+  mount('/projects/project-a/settings');
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete project' }));
+  fireEvent.click(
+    within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirm deletion' }),
+  );
+  await screen.findByRole('heading', { name: 'Project deleted', level: 1 });
+  expect(screen.queryByRole('region', { name: 'Steps' })).toBeNull();
+  expect(screen.getByRole('link', { name: 'Back to work packages' }).getAttribute('href')).toBe(
+    '/',
+  );
+});
+
+it('ignores a held Project deletion after the route selects another Project', async () => {
+  serve({ 'DELETE /api/projects/project-a': [() => answerEmpty(204)] });
+  const forwarded = globalThis.fetch;
+  let release: (() => void) | undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let withheld = false;
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const reply = forwarded(input, init);
+    if (init?.method === 'DELETE') {
+      withheld = true;
+      await held;
+    }
+    return reply;
+  });
+  const { history } = mount('/projects/project-a/settings');
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete project' }));
+  fireEvent.click(
+    within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirm deletion' }),
+  );
+  await waitFor(() => {
+    expect(withheld).toBe(true);
+  });
+  act(() => {
+    history.push('/projects/project-b/settings');
+  });
+  await screen.findByRole('heading', { name: 'Venus', level: 1 });
+  if (release === undefined) throw Error('Held Project deletion missing');
+  const complete = release;
+  await act(async () => {
+    complete();
+    await held;
+  });
+  expect(screen.queryByRole('heading', { name: 'Project deleted', level: 1 })).toBeNull();
+  expect(screen.getByRole('heading', { name: 'Venus', level: 1 })).toBeDefined();
+});
+
+it('withdraws previously visible Project settings when a mutation returns not found', async () => {
+  serve({ 'DELETE /api/projects/project-a': [() => answerJson(404, { error: 'not_found' })] });
+  mount('/projects/project-a/settings');
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete project' }));
+  fireEvent.click(
+    within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirm deletion' }),
+  );
+  await screen.findByText('This project is no longer available.');
+  expect(screen.queryByRole('heading', { name: 'Mars', level: 1 })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Steps' })).toBeNull();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Refresh project' })).toHaveProperty('disabled', false);
+});
+
+it('allows refresh after held Step availability closes the delete confirmation', async () => {
+  serve({ 'GET /api/projects/project-a/steps': [() => answerJson(404, { error: 'not_found' })] });
+  const forwarded = globalThis.fetch;
+  let release: (() => void) | undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const reply = forwarded(input, init);
+    if (input === '/api/projects/project-a/steps') await held;
+    return reply;
+  });
+  mount('/projects/project-a/settings');
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete project' }));
+  await screen.findByRole('dialog');
+  if (release === undefined) throw Error('Held Step availability missing');
+  const complete = release;
+  await act(async () => {
+    complete();
+    await held;
+  });
+  await screen.findByText(
+    'This project or its selected type is no longer available. Refresh the project.',
+  );
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Refresh project' })).toHaveProperty('disabled', false);
+});
+
+for (const mismatched of [{ id: 'other-project' }, { organizationId: 'other-organization' }]) {
+  it('refuses a PATCH success addressed to another ' + Object.keys(mismatched)[0], async () => {
+    const { workPackages: _packages, ...metadata } = project;
+    serve({
+      'PATCH /api/projects/project-a': [
+        () => answerJson(200, { project: { ...metadata, ...mismatched, name: 'Untrusted name' } }),
+      ],
+    });
+    mount(
+      '/projects/project-a/settings',
+      'Project rename returned another Project or organization',
+    );
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Project name' }), {
+      target: { value: 'Venus' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save project name' }));
+    await screen.findByText('Expected owner fault.');
+    expect(screen.queryByRole('heading', { name: 'Untrusted name', level: 1 })).toBeNull();
+  });
+}
+
+it('admits one rename when the form submits twice before the first response', async () => {
+  const { workPackages: _packages, ...metadata } = project;
+  const sent = serve({
+    'PATCH /api/projects/project-a': [
+      () => answerJson(200, { project: { ...metadata, name: 'Jupiter' } }),
+    ],
+  });
+  const forwarded = globalThis.fetch;
+  let release: (() => void) | undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const reply = forwarded(input, init);
+    if (init?.method === 'PATCH') await held;
+    return reply;
+  });
+  mount('/projects/project-a/settings');
+  const name = await screen.findByRole('textbox', { name: 'Project name' });
+  fireEvent.change(name, { target: { value: 'Jupiter' } });
+  const form = name.closest('form');
+  if (form === null) throw Error('Rename control has no form');
+  act(() => {
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+  });
+  expect(sent.filter(({ route }) => route.startsWith('PATCH '))).toHaveLength(1);
+  expect(screen.getByRole('button', { name: 'Refresh project' })).toHaveProperty('disabled', true);
+  if (release === undefined) throw Error('Held Project rename missing');
+  const complete = release;
+  await act(async () => {
+    complete();
+    await held;
+  });
+  await screen.findByRole('heading', { name: 'Jupiter', level: 1 });
+});
+
+it('withdraws all Project actions after the write loses organization membership', async () => {
+  serve({ 'DELETE /api/projects/project-a': [() => answerJson(403, { error: 'not_a_member' })] });
+  const { scope } = mount('/projects/project-a/settings');
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete project' }));
+  fireEvent.click(
+    within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirm deletion' }),
+  );
+  await screen.findByText('You no longer have access to this organization.');
+  expect(scope.refuse).toHaveBeenCalledWith({ error: 'not_a_member' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Steps' })).toBeNull();
+});
+
+it('shows the last-super-admin refusal and keeps the Project available', async () => {
+  serve({
+    'DELETE /api/projects/project-a': [() => answerJson(409, { error: 'last_super_admin' })],
+  });
+  mount('/projects/project-a/settings');
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete project' }));
+  fireEvent.click(
+    within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirm deletion' }),
+  );
+  await screen.findByText(
+    'Deleting this project would leave the organization without a super admin.',
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.getByRole('heading', { name: 'Mars', level: 1 })).toBeDefined();
 });

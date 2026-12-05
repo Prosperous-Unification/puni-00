@@ -402,6 +402,8 @@ executed on dev.
 
 - [x] 3.6d.1 Verify captured import placement and definition consent in real Chromium, with mounted current project-settings authority controls. See [V122 browser and authority evidence](verify.md#v122-browser-placement-and-authority).
 
+- [x] 3.6e Add rename and confirmed deletion to current Project settings through the typed endpoints. Verify duplicate-name recovery, one pending submission, exact response identity, nonempty and authority refusals, empty deletion, and current Project/organization lifetime. Run the real Chromium owner and independent faults. Package move remains a separate workflow.
+
 - [x] 3.7 mcp-01: the Work Package create and import tools require an explicit Project
       in their generated schema. The README explains Project discovery and current permissions.
       `openapi-tools.test.ts` checks both generated inputs. `connected-command-parity.test.ts`
