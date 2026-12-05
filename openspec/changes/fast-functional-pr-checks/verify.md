@@ -59,3 +59,11 @@ The first manual `p20` run `47465997381` selected 21 projects with full module t
 The frontend job exposed a test helper that synchronously queried the import control before the selected Work Package loaded. Delaying the test fixture's package open by 250 ms reproduced the exact hosted failure before either import was sent. Waiting for the control passed both settlement variants with the same delay and retained their withdrawal and no-effect assertions.
 
 All 153 hook cases passed with 3,052 assertions under the original manual p20 context. The Work Package page file passed all 208 tests under the hosted frontend settings. Scoped ESLint, TypeScript, formatting and all 365 OpenSpec entries passed. The corrected hosted p20 verdict and the first scheduled p30 verdict are pending.
+
+## Full-run evidence producer
+
+A fixed workflow title identifies scheduled and explicitly dispatched p30 runs without inspecting a mutable caller-controlled comparison range. The main-only evidence job checks the observed full selection, repository gate and browser reducer in Bun. The production step accepts both scheduled and manual full results. Independently removing the event scope, main reference, full mode, or any of the three success checks made its specific ineligible case pass. The ordinary p10 corpus check uses the existing immutable selector for PR and push, and dropping the push-before input fails its binding test.
+
+Astra found that manual p30 could compare a changed corpus against HEAD itself. A real Git fixture with an unbumped corpus change returned no issues. P30 now verifies GITHUB_SHA and compares its first parent, as the scheduled path does. The same fixture detects the missing bump, and a stale checkout refuses. Mapping the invalid p300 scope to the full boundary separately admitted it in the watched fault. P20 retains its supplied range.
+
+The final scoped CI workflow and corpus cohort passed 63 tests with 929 assertions. Git-hook TypeScript and targeted ESLint, formatting, and all 365 OpenSpec entries passed. Existing main-push integration, release readers, and branch policy still run on their established paths pending consumer changes and hosted p30 proof.
