@@ -88,5 +88,5 @@ export function ordinaryServerDescriptors(
       VITE_GW_URL: gwUrl,
       VITE_WS_URL: `ws://localhost:${String(gwPort)}/ws`,
     }),
-  ];
+  ] as const;
 }

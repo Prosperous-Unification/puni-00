@@ -2,6 +2,10 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import {
+  ordinaryBrowserConfig,
+  runOrdinaryBrowser,
+} from '@shared/browser-fixture/ordinary-browser';
 import { decodeBrowserJson, readJUnitReport } from '@shared/test-evidence';
 
 const backendFile = 'apps/wbs/be-01/src/controller/work-package.controller.db.test.ts';
@@ -10,7 +14,6 @@ const backendCases = [
   'refuses Kyiv 422 invalid_timezone and keeps the zone',
   'writes a zone with another setting in one PATCH',
 ];
-const browserConfig = 'apps/wbs/fe-01/playwright.config.ts';
 const browserCases = [
   'offers the account’s work packages, Create and Import, and remembers the one opened',
   'imports a plan from the card and opens it',
@@ -62,14 +65,8 @@ async function runSmoke(): Promise<void> {
 
     await run([process.execPath, 'run', 'tools/dev/setup.ts']);
     const browserReport = join(directory, 'browser.json');
-    await run(
+    await runOrdinaryBrowser(
       [
-        process.execPath,
-        'x',
-        'playwright',
-        'test',
-        '--config',
-        browserConfig,
         '--project=chromium',
         '--reporter=list,json',
         '(^|/)(home|scoped-step-settings)\\.spec\\.ts$',
@@ -79,7 +76,7 @@ async function runSmoke(): Promise<void> {
     const browser = decodeBrowserJson(
       await Bun.file(browserReport).json(),
       process.cwd(),
-      browserConfig,
+      ordinaryBrowserConfig,
       ['chromium'],
       'run',
       0,

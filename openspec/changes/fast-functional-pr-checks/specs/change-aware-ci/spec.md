@@ -9,6 +9,30 @@ The fast PR check SHALL verify the checked-out PR synthetic merge identity and e
 - **WHEN** a required smoke case fails, is skipped, or cannot run
 - **THEN** the fast PR check fails
 
+#### Scenario: The ordinary Chromium fixture retains state
+
+- **GIVEN** the ordinary Chromium runner supplies a fresh private SQLite fixture directory
+- **WHEN** its subprocess settles and the runner cannot prove the database, WAL, SHM and fixture state directory are gone
+- **THEN** smoke fails before accepting the Chromium cases and retains the fixture directory for diagnosis
+
+### Requirement: Ordinary Browser runners verify fixture release
+
+Ordinary Nx e2e and Dash Browser runs SHALL give each invocation its own private fixture directory and require release of the database, WAL, SHM and private state directory after subprocess settlement. Only a missing path counts as released. A retained entry or unconfirmed directory identity SHALL fail the invocation and preserve the fixture directory. Dash SHALL refuse to publish current evidence if fixture release fails, and preserve both a case failure and a fixture release failure when both occur. A cleanly released failing case SHALL continue to publish reconciled failing evidence.
+
+#### Scenario: The runner observes retained ordinary fixture state
+
+- **GIVEN** Playwright settles after an ordinary Browser invocation
+- **WHEN** the fixture still contains a database path or private state entry
+- **THEN** the runner fails and retains the directory, and Dash writes no current publication
+- **AND** Dash retains a case failure if a Browser case also failed
+
+#### Scenario: An ordinary runner is interrupted before accepting the result
+
+- **GIVEN** an ordinary Playwright subprocess or its fixture verification is still active
+- **WHEN** the runner receives an interrupt
+- **THEN** the runner refuses success and preserves any previously observed failure
+- **AND** it joins the active Playwright subprocess before inspecting fixture release, or retains the fixture when settlement cannot be confirmed
+
 ### Requirement: Manual validation can run every affected module target
 
 A manual complete affected run SHALL compare the supplied immutable ancestor SHA with the checked-out commit and execute complete required targets of the selected projects and applicable browser checks.

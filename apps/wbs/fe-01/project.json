@@ -159,7 +159,7 @@
       "options": {
         "commands": [
           "bun run tools/dev/setup.ts",
-          "bunx playwright test --config apps/wbs/fe-01/playwright.config.ts"
+          "bun run libs/shared/adapters/browser-fixture/src/ordinary-browser.ts"
         ],
         "parallel": false
       },
@@ -240,5 +240,5 @@
       }
     }
   },
-  "implicitDependencies": ["wbs-be-01", "wbs-gw-01"]
+  "implicitDependencies": ["wbs-be-01", "wbs-gw-01", "shared-browser-fixture"]
 }
