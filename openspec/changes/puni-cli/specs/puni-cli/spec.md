@@ -61,6 +61,22 @@ and require the container store path `/data/mcp-session.sqlite`.
 - **THEN** PUNI exits 0 with respectively `0` or `1` followed by one line feed on stdout
 - **AND** an existing malformed, unreadable or dangling marker refuses with no exposure verdict or secret values
 
+### Requirement: MCP discovery probes execute through the installed PUNI root
+
+The installed `puni dash dev-probe mcp ORIGIN --exposure 0|1` operation and its `d` alias SHALL verify both protected-resource documents, the authorization server document, and the anonymous HTTP 401 challenge using Bun. Requests SHALL omit credentials, refuse redirects and have a per-exchange bound. Success SHALL require completed transfers and exact discovery fields and challenge.
+
+#### Scenario: Disabled exposure skips network observation
+
+- **WHEN** the caller supplies exposure 0
+- **THEN** the installed command prints the skip label and issues no HTTP requests
+
+#### Scenario: Positive exposure observes bounded convergence
+
+- **WHEN** the caller supplies exposure 1
+- **THEN** the command can retry modeled refusals within the supplied deadline, with a default of 60 seconds
+- **AND** an explicit deadline of 0 requests one bounded pass
+- **AND** a stalled body, invalid metadata or late completion fails without printing success
+
 ### Requirement: Backend deployment probes execute through PUNI
 
 The installed `puni dash dev-probe be ORIGIN` operation and its `d` alias SHALL
