@@ -46,6 +46,7 @@
 # tree then ran all of it again.
 
 name: ci
+run-name: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.scope == 'p30')) && 'PUNI p30 full validation' || 'PUNI CI' }}
 
 on:
   push:
@@ -270,15 +271,16 @@ jobs:
           bun test
           libs/wbs/domain/domain/src/step-catalogue/resolve-steps.test.ts
           apps/wbs/be-01/src/service/replay-orchestrator.test.ts
-      - name: PR corpus version
-        if: ${{ github.event_name == 'pull_request' }}
+      - name: Routine corpus version
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          PUSH_BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          base="$(bun run tools/tool-git-hooks/src/hooks/pr-merge-base.ts)"
+          base="$(bun run tools/tool-git-hooks/src/hooks/corpus-version-base.ts)"
           bun run tools/tool-git-hooks/src/hooks/corpus-version-lint.ts "$base" HEAD
 
   # The stable gate reducer requires one scope job, four whole-project runtime jobs,
@@ -3446,3 +3448,38 @@ jobs:
               exit 1
               ;;
           esac
+
+  # Full evidence is separate from green affected gate and pixels verdicts.
+  # Proof: omitting the scope, branch, mode or each dependency check separately admitted an
+  # ineligible observation in pr-fast-workflow.test.ts's executed evidence script.
+  p30_evidence:
+    name: p30 full evidence
+    if: ${{ always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.scope == 'p30')) }}
+    needs: [gate_mode, gate, pixels]
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+      - name: Require completed full validation
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_SCOPE: ${{ inputs.scope }}
+          MODE: ${{ needs.gate_mode.outputs.mode }}
+          MODE_RESULT: ${{ needs.gate_mode.result }}
+          GATE_RESULT: ${{ needs.gate.result }}
+          PIXELS_RESULT: ${{ needs.pixels.result }}
+        run: |
+          bun -e '
+            const { EVENT_NAME, DISPATCH_SCOPE, GITHUB_REF, MODE, MODE_RESULT, GATE_RESULT, PIXELS_RESULT } = Bun.env;
+            const isFullEvent = EVENT_NAME === "schedule" || (EVENT_NAME === "workflow_dispatch" && DISPATCH_SCOPE === "p30");
+            if (!isFullEvent || GITHUB_REF !== "refs/heads/main" || MODE !== "full" ||
+              MODE_RESULT !== "success" || GATE_RESULT !== "success" || PIXELS_RESULT !== "success") {
+              console.error("full release evidence requires a completed main p30 repository and browser run");
+              process.exit(1);
+            }
+          '

@@ -15,3 +15,9 @@ First publish the new check alongside the required gate and browser checks. Veri
 p10 is the always-run lane and reports the functional smoke and fast repository checks. p20 runs whole-module validation across the immutable affected range. p30 runs all existing workspace, browser and integration partitions once each day. The priority levels are cumulative. Ordinary PRs can use p10 alone after the staged cutover. Main pushes retain full validation because their exact push checks authorize Kubernetes release candidates. Merge-queue candidates and manual full runs keep the existing complete integration gate.
 
 Enable p10-only routine runs with the `PUNI_CI_P10_ONLY` repository variable only after the hosted p10 check is green, its exact context is required and old required checks have been retired. Rollback restores both old required contexts and re-enables integration runs.
+
+## Uncouple routine main feedback from full release qualification
+
+Stage an explicit full-run identity ahead of changing main-push routing. Scheduled and explicitly dispatched p30 runs use a fixed title. Their affirmative job requires the default branch, complete selected mode and successful repository and browser reducers. The job does not appear as passing evidence for PR, push or p20. Keep per-push corpus version validation in p10 because a full run at a later revision sees a different comparison range.
+
+Compose and Kubernetes release readers must admit the exact workflow, repository, main branch, immutable SHA and complete p30 evidence from the selected execution. An eligible newer pending or failing full run cannot be masked by an older success. Preserve valid historical full-push evidence for established release descriptors. Limit routine main pushes to p10 only after the supported release consumers and hosted full-run proof are in place. Keep manual complete affected and daily full integrations independently available.
