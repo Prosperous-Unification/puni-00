@@ -631,6 +631,7 @@ export type WorkItemRefusal =
   | 'forbidden'
   | 'strategy_required'
   | 'cycle'
+  | 'source_parent_claimed'
   /**
    * `arrangeBySchedule` on a work package whose selected engine is `optimized` and
    * whose displayed variant has not settled.
@@ -5627,6 +5628,7 @@ export class WorkItemService {
     // Proof: omitting this return failed both actual Source 'move service refuses protected estimate' payload assertions.
     if (written.kind === 'step_nodes_in_use')
       return { ok: false, reason: 'step_nodes_in_use', count: written.count, pairs: written.pairs };
+    if (written.kind === 'source_parent_claimed') return { ok: false, reason: written.kind };
     if (written.kind !== 'written') return { ok: false, reason: 'not_found' };
     // Proof: substituting preflight statements failed both 'actual writer nonpoint before-image' undo cases (ready instead of admitted draft).
     const destination = written.record.destinationStatements;
@@ -10516,6 +10518,9 @@ export class WorkItemService {
         detail: 'the destination now holds protected step facts.',
         stepNodesInUse: { count: written.count, pairs: written.pairs },
       };
+    // Proof: omitting this mapping failed both mounted replay diagnostics for a later subtree claim.
+    if (written.kind === 'source_parent_claimed')
+      return { ok: false, detail: 'the parent the work would leave holds a subtree claim.' };
     if (written.kind !== 'written')
       return { ok: false, detail: 'the move placement changed since this command.' };
     return { ok: true, detail: null };

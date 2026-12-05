@@ -247,7 +247,7 @@ export function registerMoveWriteCases(
       adapter +
         (finalChild
           ? ' owned move refuses to strand a subtree claim on a leaf'
-          : ' owned move retains a subtree claim when the parent gains a child'),
+          : ' owned move retains a subtree claim when its parent stays a parent'),
       async () => {
         await withinMoveFixture(open, async (fixture) => {
           const { stores, seed, write } = await seedMove(fixture);
@@ -267,12 +267,29 @@ export function registerMoveWriteCases(
           expect(await stores.claims.findById(seed.workPackageId, claim.id)).toEqual(claim);
           const before = fixture.readEvidence();
           if (finalChild) {
-            await expectMoveError(
-              stores.subtrees.writeMove({ ...write, parentId: null }, seed.stamp),
-              'subtree claim names a leaf',
-            );
+            expect(
+              await stores.subtrees.writeMove({ ...write, parentId: null }, seed.stamp),
+            ).toEqual({ kind: 'source_parent_claimed' });
             expect(fixture.readEvidence()).toEqual(before);
+            // A deliberately cross-owner parent reference cannot count as a child in this package.
+            await stores.workItems.insert(
+              workItemRow({
+                id: 'foreign-parent-reference',
+                workPackageId: seed.foreignWorkPackageId,
+                parentId: write.parentId,
+              }),
+              [],
+              seed.stamp,
+            );
+            const corrupt = fixture.readEvidence();
+            expect(
+              await stores.subtrees.writeMove({ ...write, parentId: null }, seed.stamp),
+            ).toEqual({ kind: 'source_parent_claimed' });
+            expect(fixture.readEvidence()).toEqual(corrupt);
           } else {
+            expect(
+              await stores.subtrees.writeMove({ ...write, position: 30 }, seed.stamp),
+            ).toMatchObject({ kind: 'written' });
             expect(
               await stores.subtrees.writeMove(
                 { ...write, workItemId: 'move-sibling', position: 20 },
@@ -281,6 +298,12 @@ export function registerMoveWriteCases(
             ).toMatchObject({ kind: 'written' });
             expect(await stores.workItems.findById('move-sibling')).toMatchObject({
               parentId: write.parentId,
+            });
+            expect(
+              await stores.subtrees.writeMove({ ...write, parentId: null }, seed.stamp),
+            ).toMatchObject({ kind: 'written' });
+            expect(await stores.workItems.findById(write.workItemId)).toMatchObject({
+              parentId: null,
             });
             expect(await stores.claims.listByWorkPackage(seed.workPackageId)).toEqual([claim]);
           }

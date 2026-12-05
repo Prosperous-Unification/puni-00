@@ -31,7 +31,7 @@ export interface MoveRecord {
 }
 export type MoveWriteOutcome =
   | { readonly kind: 'written'; readonly record: MoveRecord }
-  | { readonly kind: 'not_found' | 'stale_transition' }
+  | { readonly kind: 'not_found' | 'stale_transition' | 'source_parent_claimed' }
   | ({ readonly kind: 'step_nodes_in_use' } & StepNodesInUse);
 
 /** Clones plain input before queue admission and rejects malformed addressing/placement. */
@@ -58,8 +58,9 @@ export function retainMoveWrite(write: MoveWrite, stamp: WriteStamp) {
 /**
  * Decides against one complete current writer capture before any clears or row changes.
  * Foreign/missing rows stay opaque; stale respacing cannot touch another sibling group.
- * Before facts are validated even when they survive. Candidate endpoint invalidity
- * currently throws before mutation; ordinary service/replay admission remains separate.
+ * Before facts are validated even when they survive. A valid subtree claim whose
+ * last child would move away yields a caller refusal. Other invalid candidate
+ * endpoints throw before mutation.
  */
 export function decideMoveWrite(
   snapshot: StepUsageSnapshot,
@@ -96,16 +97,38 @@ export function decideMoveWrite(
         : row,
     ),
   }));
+  // Proof: counting cross-package children changed the native Memory refusal to a topology error.
+  const packageRows = rows.filter(({ workPackageId }) => workPackageId === write.workPackageId);
+  const sourceParent = moving.parentId;
+  const losesFinalChild =
+    sourceParent !== null &&
+    sourceParent !== write.parentId &&
+    !packageRows.some(({ id, parentId }) => id !== moving.id && parentId === sourceParent);
+  // The before projection validated this claim. Exclude only that claim from candidate
+  // validation so the current topology conflict can be modeled without hiding other faults.
+  // Proof: retaining the claim here returned 500 from both mounted move paths.
+  const candidateFacts = losesFinalChild
+    ? snapshot.facts.filter(
+        ({ endpoint }) =>
+          !(
+            endpoint.scope === 'subtree-claim' &&
+            endpoint.workPackageId === write.workPackageId &&
+            endpoint.workItemId === sourceParent
+          ),
+      )
+    : snapshot.facts;
   // Proof: omitting candidate validation admitted a stranded descendant endpoint in both actual Source move cases.
-  projectStepNodesInUse(candidate, snapshot.bindings, snapshot.bindings, snapshot.facts);
+  projectStepNodesInUse(candidate, snapshot.bindings, snapshot.bindings, candidateFacts);
   const becomesParent =
-    destination !== null && !rows.some(({ parentId }) => parentId === destination.id);
+    destination !== null && !packageRows.some(({ parentId }) => parentId === destination.id);
   if (
     becomesParent &&
     ((destination.readiness !== null && !isReadiness(destination.readiness)) ||
       (destination.hold !== null && !isHold(destination.hold)))
   )
     throw new Error('move destination statements are malformed');
+  // Proof: returning before destination validation hid malformed readiness in the SQLite mixed-state test.
+  if (candidateFacts.length !== snapshot.facts.length) return { kind: 'source_parent_claimed' };
   return {
     kind: 'ready',
     record: {

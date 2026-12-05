@@ -131,6 +131,14 @@ when claims sit on more than one deleted row, or when the parent holds a claim i
   and `deleteWorkItem` cascades it
 - **THEN** the batch is refused `children_claimed` naming both holders and nothing changes
 
+#### Scenario: Moving the last child would strand a subtree claim
+
+- **GIVEN** a parent with a subtree claim has exactly one child
+- **WHEN** an authorized caller previews or applies moving that child outside the parent
+- **THEN** the command is refused with 409 `source_parent_claimed` before any change to the tree, claims, journal or published events
+- **AND** reordering children or moving one away while another remains does not trigger this refusal
+- **AND** current undo and redo refuse when the replay would strand a subtree claim
+
 #### Scenario: A row is moved under a claimed leaf
 
 - **WHEN** `claire` holds `Dev` of leaf `090` and `moveWorkItem` places `091` under `090`

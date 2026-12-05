@@ -198,3 +198,111 @@ describe('a move under a claimed leaf', () => {
     expect(holders.map(({ name }) => name)).toEqual(holders.map(() => 'claire'));
   });
 });
+
+function moveEvidence() {
+  return {
+    rows: ['work_item', 'claim', 'plan_event', 'event_log', 'event_sequencer'].map((table) =>
+      h.sqlite.query(`SELECT * FROM ${table} ORDER BY rowid`).all(),
+    ),
+    journal: h.sqlite.query<{ id: string }, []>('SELECT * FROM command_journal ORDER BY seq').all(),
+  };
+}
+
+describe('a move out of a claimed parent', () => {
+  it('refuses a move that would leave a subtree claim on a leaf', async () => {
+    const created = await batch('dany', [
+      { kind: 'createWorkItem', parentId: leaf, name: 'Only child' },
+    ]);
+    expect(created.status).toBe(200);
+    const child = (created.body as { results: { id: string }[] }).results.at(0)?.id;
+    if (child === undefined) throw new Error('Only child is missing');
+    expect(
+      await batch('mem', [{ kind: 'claimWorkItem', workItemId: leaf, personId: 'claire' }]),
+    ).toMatchObject({ status: 200 });
+    expect(h.sqlite.query('SELECT step_id FROM claim WHERE work_item_id = ?').all(leaf)).toEqual([
+      { step_id: null },
+    ]);
+    const before = moveEvidence();
+    const route = '/api/work-packages/' + workPackageId + '/work-items/' + child + '/move-preview';
+    const preview = await h.call('dany', 'POST', route, {
+      dryRun: true,
+      parentId: null,
+      afterId: null,
+    });
+    const applied = await batch('dany', [
+      { kind: 'moveWorkItem', workItemId: child, parentId: null, afterId: null },
+    ]);
+    expect([preview, applied]).toEqual(
+      Array.from({ length: 2 }, () => ({
+        status: 409,
+        body: { at: 0, kind: 'moveWorkItem', error: 'source_parent_claimed' },
+      })),
+    );
+    expect(moveEvidence()).toEqual(before);
+  });
+
+  for (const direction of ['undo', 'redo'] as const) {
+    it('refuses ' + direction + ' when another editor has claimed the parent', async () => {
+      const created = await batch('dany', [
+        {
+          kind: 'createWorkItem',
+          parentId: direction === 'redo' ? leaf : null,
+          name: 'Only child',
+        },
+      ]);
+      expect(created.status).toBe(200);
+      const child = (created.body as { results: { id: string }[] }).results.at(0)?.id;
+      if (child === undefined) throw new Error('Only child is missing');
+      expect(
+        (
+          await batch('dany', [
+            {
+              kind: 'moveWorkItem',
+              workItemId: child,
+              parentId: direction === 'redo' ? null : leaf,
+              afterId: null,
+            },
+          ])
+        ).status,
+      ).toBe(200);
+      h.sqlite.run("UPDATE step_blockage_activation SET state='ENABLED' WHERE id=1");
+      const path = '/api/work-packages/' + workPackageId;
+      if (direction === 'redo')
+        expect(await h.call('dany', 'POST', path + '/undo')).toMatchObject({ status: 200 });
+      expect(h.sqlite.query('SELECT parent_id FROM work_item WHERE id = ?').get(child)).toEqual({
+        parent_id: leaf,
+      });
+      const priorRevision = h.sqlite
+        .query<{ revision: number }, [string]>('SELECT revision FROM work_item WHERE id = ?')
+        .get(leaf);
+      if (priorRevision === null) throw new Error('Missing parent revision');
+      expect(
+        (await batch('mem', [{ kind: 'claimWorkItem', workItemId: leaf, personId: 'claire' }]))
+          .status,
+      ).toBe(200);
+      // Isolate the owned move check after the earlier journal revision check has passed.
+      h.sqlite.run('UPDATE work_item SET revision = ? WHERE id = ?', [
+        priorRevision.revision,
+        leaf,
+      ]);
+      const before = moveEvidence();
+      const selected = h.sqlite
+        .query<{ id: string }, [string]>(
+          'SELECT id FROM command_journal WHERE user_id = ? ORDER BY seq DESC LIMIT 1',
+        )
+        .get(h.userId('dany'));
+      if (selected === null) throw new Error('Missing move journal entry');
+      expect(await h.call('dany', 'POST', path + '/' + direction)).toEqual({
+        status: 409,
+        body: {
+          error: 'stale_undo',
+          detail: 'the parent the work would leave holds a subtree claim.',
+        },
+      });
+      expect(moveEvidence()).toEqual({
+        ...before,
+        journal: before.journal.filter(({ id }) => id !== selected.id),
+      });
+    });
+  }
+});
