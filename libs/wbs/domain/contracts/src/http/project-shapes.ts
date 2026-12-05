@@ -4,6 +4,7 @@ import { type } from 'arktype';
 import { defineEndpointShape } from './endpoint-shape';
 import { organizationContextRefusal, organizationRefusal } from './organization-refusal';
 import { requestSchema, responseSchema } from './schema-shape';
+import { markerEdit, settingsReply } from './settings-shapes';
 import { stepShape } from './step-shapes';
 import { protectedUsage } from './step-usage-shapes';
 import { workPackage } from './work-package-response';
@@ -250,34 +251,6 @@ export const deleteProject = defineEndpointShape({
   document: { summary: 'Delete an empty engagement project.' },
 });
 
-const settingProvenance = type({
-  level: "'organization' | 'space' | 'project' | 'work_package'",
-  id: 'string > 0',
-}).or({ level: "'default'" });
-const settingsReply = responseSchema(
-  type({
-    settings: {
-      timezone: { value: 'string', provenance: settingProvenance },
-      pertWeights: {
-        value: { optimistic: 'number >= 0', realistic: 'number >= 0', pessimistic: 'number >= 0' },
-        provenance: settingProvenance,
-      },
-      allowedWorkItemTypes: { value: type('string').array(), provenance: settingProvenance },
-      budgetFactor: { value: 'number > 0', provenance: settingProvenance },
-      calendarMarkers: type({
-        marker: {
-          id: 'string > 0',
-          date: 'string',
-          name: 'string',
-          color: 'string | null',
-          createdAt: 'number.integer',
-        },
-        provenance: settingProvenance,
-      }).array(),
-    },
-  }),
-);
-
 /** Resolves current project settings only after actual project.read admission. */
 export const readProjectSettings = defineEndpointShape({
   method: 'GET',
@@ -290,18 +263,6 @@ export const readProjectSettings = defineEndpointShape({
   document: { summary: 'Read resolved project settings and actual provenance.' },
 });
 
-const projectMarkerEdit = type({
-  '+': 'reject',
-  'add?': type({
-    '+': 'reject',
-    'markerId?': 'string',
-    date: 'string',
-    name: 'string',
-    'color?': 'string | null',
-  }).array(),
-  'remove?': type('string').array(),
-}).or('null');
-
 /** Writes selected Project settings under project.manage_settings. */
 export const patchProjectSettings = defineEndpointShape({
   method: 'PATCH',
@@ -311,8 +272,8 @@ export const patchProjectSettings = defineEndpointShape({
   params,
   body: requestSchema(
     type.or(
-      type({ '+': 'reject', budgetFactor: 'number | null', 'calendarMarkers?': projectMarkerEdit }),
-      type({ '+': 'reject', 'budgetFactor?': 'number | null', calendarMarkers: projectMarkerEdit }),
+      type({ '+': 'reject', budgetFactor: 'number | null', 'calendarMarkers?': markerEdit }),
+      type({ '+': 'reject', 'budgetFactor?': 'number | null', calendarMarkers: markerEdit }),
     ),
   ),
   bodyMedia,

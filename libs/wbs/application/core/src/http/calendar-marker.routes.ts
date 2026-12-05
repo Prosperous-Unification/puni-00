@@ -176,7 +176,7 @@ interface NewMarkerBody {
  * The narrowed object retains only declared create fields. The request schema
  * rejects undeclared properties before this semantic parser runs.
  */
-export function checkMarkerCreate(fields: MarkerFields): NewMarkerBody | BodyProblem {
+function checkMarkerCreate(fields: MarkerFields): NewMarkerBody | BodyProblem {
   if (fields.markerId !== undefined && !UUID_V4.test(fields.markerId))
     return { reason: 'malformed', field: 'markerId' };
   // `isIsoDate` rather than a regexp of this file's own: it rejects
@@ -195,6 +195,26 @@ export function checkMarkerCreate(fields: MarkerFields): NewMarkerBody | BodyPro
   if (fields.markerId !== undefined) created.markerId = fields.markerId;
   if (fields.color !== undefined) created.color = fields.color;
   return created;
+}
+
+/** Validates every proposed addition before the scoped settings writer starts. */
+export function checkMarkerEdit(
+  edit:
+    | {
+        readonly add?: readonly MarkerFields[];
+        readonly remove?: readonly string[];
+      }
+    | null
+    | undefined,
+) {
+  if (edit === null || edit === undefined) return edit;
+  const add: NewMarkerBody[] = [];
+  for (const marker of edit.add ?? []) {
+    const parsed = checkMarkerCreate(marker);
+    if ('reason' in parsed) return parsed;
+    add.push(parsed);
+  }
+  return { add, remove: edit.remove ?? [] };
 }
 
 const isCreateProblem = (parsed: NewMarkerBody | BodyProblem): parsed is BodyProblem =>

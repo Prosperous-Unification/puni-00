@@ -1,13 +1,6 @@
-import {
-  type Permission,
-  type PertWeights,
-  type ResolvedSetting,
-  type ResolvedSettingMarker,
-  resolveSetting,
-} from '@wbs/domain';
+import type { Permission } from '@wbs/domain';
 
 import { AnnouncementCollector } from '../ports/announcement-collector';
-import type { CalendarMarker } from '../ports/calendar-marker-store';
 import type { Clock } from '../ports/clock';
 import type { CommandAccess } from '../ports/command-access';
 import type { RefusedOrganizationAccess } from '../ports/organization-access';
@@ -17,32 +10,20 @@ import type { PlanTransactionalStores } from '../ports/stores';
 import type { UnitOfWork } from '../ports/unit-of-work';
 import type { Broadcaster } from '../ports/work-package-event';
 import { authorize } from './authorize';
+import {
+  captureResolvedSettings,
+  type ResolvedSettings,
+  type ScopedMarkerEdit,
+  stampMarkerEdit,
+} from './resolved-settings';
 
-/** All catalogue values are detached and carry their actual captured provenance. */
-export interface ProjectSettings {
-  readonly timezone: ResolvedSetting<string>;
-  readonly pertWeights: ResolvedSetting<PertWeights>;
-  readonly allowedWorkItemTypes: ResolvedSetting<string[]>;
-  readonly budgetFactor: ResolvedSetting<number>;
-  readonly calendarMarkers: readonly ResolvedSettingMarker[];
-}
-
-/** Only keys named by the caller are edited. */
 export interface ProjectSettingsEdit {
   readonly budgetFactor?: number | null;
-  readonly calendarMarkers?: null | {
-    readonly add: readonly {
-      readonly markerId?: string;
-      readonly date: CalendarMarker['date'];
-      readonly name: string;
-      readonly color?: string | null;
-    }[];
-    readonly remove: readonly string[];
-  };
+  readonly calendarMarkers?: ScopedMarkerEdit;
 }
 
 export type ProjectSettingsOutcome =
-  | { readonly ok: true; readonly settings: ProjectSettings }
+  | { readonly ok: true; readonly settings: ResolvedSettings }
   | RefusedOrganizationAccess
   | { readonly ok: false; readonly reason: 'not_found' }
   | { readonly ok: false; readonly reason: 'taken' }
@@ -94,7 +75,7 @@ export class ProjectSettingsPurpose {
       if (permission !== null) return { commit: false, value: permission };
       return {
         commit: false,
-        value: { ok: true, settings: await this.project(scope.stores, target) },
+        value: { ok: true, settings: await captureResolvedSettings(scope.stores.settings, target) },
       };
     });
   }
@@ -158,22 +139,11 @@ export class ProjectSettingsPurpose {
       if (edit.calendarMarkers !== undefined) {
         const edited = await scope.stores.calendarMarkers.editScope(
           { level: 'project', id: target.chain.projectId },
-          edit.calendarMarkers === null
-            ? null
-            : {
-                add: edit.calendarMarkers.add.map(({ markerId, date, name, color }) => ({
-                  id: markerId ?? this.options.clock.newId(),
-                  date,
-                  name,
-                  color: color ?? null,
-                  createdAt: stamp.at,
-                })),
-                remove: edit.calendarMarkers.remove,
-              },
+          stampMarkerEdit(edit.calendarMarkers, this.options.clock, stamp),
         );
         if (!edited.ok) return { commit: false, value: edited };
       }
-      const settings = await this.project(scope.stores, target);
+      const settings = await captureResolvedSettings(scope.stores.settings, target);
       for (const changed of await scope.stores.settings.touchPackages(target, stamp))
         await announcements.publish(changed.workPackageId, changed.event);
       return { commit: true, value: { ok: true, settings } };
@@ -208,19 +178,5 @@ export class ProjectSettingsPurpose {
     return children.some((id) => readable.has(id))
       ? { ok: false, reason: 'forbidden', permission: 'project.read' }
       : { ok: false, reason: 'not_found' };
-  }
-
-  private async project(
-    stores: PlanTransactionalStores,
-    target: Extract<SettingTarget, { readonly kind: 'project' }>,
-  ): Promise<ProjectSettings> {
-    const snapshot = await stores.settings.capture(target);
-    return {
-      timezone: resolveSetting(target.chain, 'timezone', snapshot),
-      pertWeights: resolveSetting(target.chain, 'pertWeights', snapshot),
-      allowedWorkItemTypes: resolveSetting(target.chain, 'allowedWorkItemTypes', snapshot),
-      budgetFactor: resolveSetting(target.chain, 'budgetFactor', snapshot),
-      calendarMarkers: resolveSetting(target.chain, 'calendarMarkers', snapshot),
-    };
   }
 }
