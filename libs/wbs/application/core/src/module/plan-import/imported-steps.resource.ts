@@ -115,6 +115,7 @@ export class ImportedSteps {
       );
       this.authority.assertActive();
       // Proof: removing this refusal admitted the mounted importer without project settings permission (catalogue-import-fault-permission-v1).
+      // The same omission admitted the queued settings-only revocation as HTTP 201 while package admission remained valid.
       if (!decision.ok)
         return decision.reason === 'not_found'
           ? { ok: false, code: 'not_found', path: 'projectId', detail: null }

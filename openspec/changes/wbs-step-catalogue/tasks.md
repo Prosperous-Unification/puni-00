@@ -249,6 +249,8 @@ producer guarantees, remaining Source owners and the entire PUNI/Bun scope stay 
       exact caller evidence and dormant external behavior; generate OpenAPI and run
       relevant clients, R5 omissions and full required gates before closing2.2.
 
+- [x] 2.2.3a Prove queued Project Step-settings-only revocation on the mounted import API while package import authority remains valid. Verify unchanged persistence and publication, successful reuse, and restored authoring.
+
 - [ ] 2.2.4 Browser import choice: first regress explicit request forwarding, default false, both entry points, captured opt-in, busy/no-project disablement, settlement and owner-change resets, and ordered unknown/retired/settings-permission messages. Then implement without changing authority or automatic retries; preserve existing lifecycle tests and run DOM/API/compiler/lint/format plus watched safety faults. Browser/host gates remain required.
 
 - [x] 2.2.5 Register readRetiredCodes in the authoritative shared Source census: actual own/foreign/absent owners, active exclusion, sorted detached and retained arrays, reader purity, writer/public snapshot separation, commit/refusal/throw rollback, ordinary/repair expiry and Source close. Exercise actual Memory and SQLite, watch read/loan faults, and rerun complete certification before expanding its current count.
