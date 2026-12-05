@@ -28,11 +28,11 @@ omitting the destination returns `project_required`. Direct creation requires
 destination Project and `project.manage_settings` when a Step code is missing from
 its defaults. Set `defineMissing: true` to allow import to define new catalogue codes.
 
-109 tools in all:
+111 tools in all:
 
 - the five engagement-project tools (create, list, detail, rename and delete); creation accepts an optional first work package, written atomically with the project and creator grants;
 - the separate engagement-project settings read and write;
-- the active Organization settings read and write, including timezone and Organization-owned calendar markers;
+- the active Organization and addressed Space settings reads and writes, including timezone and locally owned calendar markers;
 - the Work Package catalogue settings read and write, with inherited provenance and package-owned marker edits;
 - person and service-team space membership add/remove tools; their identities are required path parameters, with no request body or query string. Space reads include `personIds` and `serviceTeamIds`. Links change no grants, capacity or scheduling facts;
 - the organization step catalogue read, scope binding/definition creation, definition metadata/default edit and retirement (`listStepCatalogue`, `bindCatalogueStep`, `patchStepDefinition`, `retireStepDefinition`);

@@ -1,4 +1,5 @@
 import type { SpaceStore } from '@wbs/core';
+import type { SpaceChain } from '@wbs/domain';
 
 import { type Connection, observeCommitted } from './db';
 import { OPEN } from './gate';
@@ -14,6 +15,13 @@ export function ownSpaceContents(writer: SpaceStore, openConnection: () => Conne
             new SpaceRepository(snapshot, OPEN).readContents(organizationId, spaceId),
           );
       }
+      if (key === 'projectIdsFor')
+        return (space: SpaceChain) => {
+          const retained = { ...space };
+          return observeCommitted(openConnection, (snapshot) =>
+            new SpaceRepository(snapshot, OPEN).projectIdsFor(retained),
+          );
+        };
       const operation: unknown = Reflect.get(target, key, receiver);
       // SpaceStore's Promise-only protocol requires the original repository as receiver at this dynamic boundary.
       return typeof operation === 'function'

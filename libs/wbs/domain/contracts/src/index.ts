@@ -56,6 +56,7 @@ export * from './http/shapes';
 export * from './http/shared-people-restore-shapes';
 export * from './http/smoke-shapes';
 export * from './http/solution-shapes';
+export * from './http/space-settings-shapes';
 export * from './http/space-shapes';
 export * from './http/sso-connection-shapes';
 export * from './http/startable-shapes';

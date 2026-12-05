@@ -225,6 +225,15 @@ export function inMemorySpaces<ProjectRow extends MemorySpaceProject>(
     membersOf(organizationId, spaceId) {
       return Promise.resolve(find(organizationId, spaceId) === undefined ? null : ordered(spaceId));
     },
+    projectIdsFor({ organizationId, spaceId }) {
+      return Promise.resolve(
+        [...tables.projects]
+          .filter(
+            ([, member]) => member.organizationId === organizationId && member.spaceId === spaceId,
+          )
+          .map(([projectId]) => projectId),
+      );
+    },
     membersIn(organizationId) {
       const members = new Map<string, SpaceMember[]>();
       for (const space of spaces.values()) {

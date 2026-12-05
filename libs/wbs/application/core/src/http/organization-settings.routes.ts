@@ -1,14 +1,12 @@
 import { patchOrganizationSettings, readOrganizationSettings } from '@wbs/contracts';
 
 import type { OrganizationAccess } from '../ports/organization-access';
-import type {
-  OrganizationSettingsEdit,
-  OrganizationSettingsPurpose,
-} from '../service/organization-settings';
+import type { OrganizationSettingsPurpose } from '../service/organization-settings';
 import { checkMarkerEdit, markerBodyRefusal } from './calendar-marker.routes';
 import { bind, type HttpReply } from './endpoint';
 import { organizationRefusal } from './organization-refusal';
 import {
+  ancestorSettingsWrites,
   classifySettingsRequest,
   replySettingsRead,
   replySettingsWrite,
@@ -33,14 +31,8 @@ export function organizationSettingsRoutes(
         if (!caller.ok) return organizationRefusal(caller);
         const markers = checkMarkerEdit(body.calendarMarkers);
         if (markers != null && 'reason' in markers) return markerBodyRefusal(markers);
-        const nearest: OrganizationSettingsEdit['nearest'][number][] = [];
-        if (body.timezone !== undefined) nearest.push({ key: 'timezone', value: body.timezone });
-        if (body.pertWeights !== undefined)
-          nearest.push({ key: 'pertWeights', value: body.pertWeights });
-        if (body.budgetFactor !== undefined)
-          nearest.push({ key: 'budgetFactor', value: body.budgetFactor });
         const edited = await settings.apply(caller.caller, {
-          nearest,
+          nearest: ancestorSettingsWrites(body),
           ...(markers === undefined ? {} : { calendarMarkers: markers }),
         });
         return replySettingsWrite(edited);

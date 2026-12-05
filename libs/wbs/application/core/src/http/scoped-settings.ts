@@ -1,10 +1,11 @@
 import type { AuthenticatedUser } from '@wbs/contracts';
 import type { SettingLevel } from '@wbs/domain';
+import type { PertWeights } from '@wbs/domain';
 
 import type { OrganizationAccess, RefusedOrganizationAccess } from '../ports/organization-access';
 import type { Authorization } from '../service/authorize';
 import type { ResolvedSettings } from '../service/resolved-settings';
-import type { ScopedSettingsRefusal } from '../service/write-scoped-settings';
+import type { AncestorSettingsEdit, ScopedSettingsRefusal } from '../service/write-scoped-settings';
 import type { RequestFailure } from './endpoint';
 import { organizationRefusal } from './organization-refusal';
 
@@ -76,4 +77,17 @@ export function classifySettingsRequest({ code }: RequestFailure) {
     default:
       return { ok: false, status: 400, body: { error: code } } as const;
   }
+}
+
+export function ancestorSettingsWrites(body: {
+  readonly timezone?: string | null;
+  readonly pertWeights?: PertWeights | null;
+  readonly budgetFactor?: number | null;
+}): AncestorSettingsEdit['nearest'] {
+  const nearest: AncestorSettingsEdit['nearest'][number][] = [];
+  if (body.timezone !== undefined) nearest.push({ key: 'timezone', value: body.timezone });
+  if (body.pertWeights !== undefined) nearest.push({ key: 'pertWeights', value: body.pertWeights });
+  if (body.budgetFactor !== undefined)
+    nearest.push({ key: 'budgetFactor', value: body.budgetFactor });
+  return nearest;
 }

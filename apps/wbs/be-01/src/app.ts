@@ -79,6 +79,7 @@ import { runtimeCommandRoutes } from '@wbs/core/http/runtime-command.routes';
 import { sessionPolicyRoutes } from '@wbs/core/http/session-policy.routes';
 import { sharedPeopleRestoreRoutes } from '@wbs/core/http/shared-people-restore.routes';
 import { spaceRoutes } from '@wbs/core/http/space.routes';
+import { spaceSettingsRoutes } from '@wbs/core/http/space-settings.routes';
 import { ssoConnectionRoutes } from '@wbs/core/http/sso-connection.routes';
 import { stepCatalogueRoutes } from '@wbs/core/http/step-catalogue.routes';
 import { trustedIssuerRoutes } from '@wbs/core/http/trusted-issuer.routes';
@@ -120,6 +121,7 @@ import type { ProjectResource } from '@wbs/core/service/project.resource';
 import { ScimService } from '@wbs/core/service/scim.feature';
 import { ScimAdmission } from '@wbs/core/service/scim-admission';
 import { RollUpCache, SpaceResource } from '@wbs/core/service/space.resource';
+import { SpaceSettingsPurpose } from '@wbs/core/service/space-settings';
 import { StepCataloguePurpose } from '@wbs/core/service/step-catalogue-purpose';
 import type { WorkPackageAddressSearch } from '@wbs/core/service/work-package-address-search';
 import { WorkPackageRankResource } from '@wbs/core/service/work-package-rank.resource';
@@ -859,6 +861,15 @@ export function mountedEndpoints(
       opts.organizations,
     ),
     ...calendarMarkerRoutes(opts.calendarMarkers, opts.organizations, opts.writes),
+    ...spaceSettingsRoutes(
+      new SpaceSettingsPurpose({
+        uow: opts.writes.uow,
+        commandAccess: opts.writes.commandAccess,
+        clock: spaceClock,
+        delivery: opts.writes.committedFanout,
+      }),
+      opts.organizations,
+    ),
     ...spaceRoutes(
       new SpaceResource({
         settings: {

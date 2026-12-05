@@ -3270,3 +3270,30 @@ A disposable ordinary Chromium view showed the Organization timezone and
 point marker in a subscribed Work Package and returned to the inherited
 default after clearing. The point appeared and disappeared without reloading
 the chart.
+
+## Space settings
+
+Mounted Space settings writes use the current `organization.manage_spaces`
+decision. They set or clear the Space timezone and its own points, preserving
+the Organization points. The Work Package sees the Space override and its
+provenance. Clearing returns to the Organization value. A fixed PERT edit
+refuses without changing the preceding timezone or marker rows.
+
+The ordinary Project-based read sees the whole current membership on one
+admitted owner. A readable Project can unlock the read even if it holds no Work
+Packages. A package-only shell, an absent Space, and a foreign Space all
+return the same 404. Bypassing the Project check exposed the package-only
+Space, reached a corrupt hidden setting, and returned 200 after the sole
+readable Project moved out while the read was queued. Restoring the check made
+all three regressions pass. The permission query uses current Project identities
+without reading their display order. A malformed hidden rank no longer turns
+the refusal into 500. The Organization predicate excludes an injected foreign
+Project link.
+
+E18's physically empty Space GET still needs reconciliation with P19's
+readable-Project rule. The Space management PATCH can return the edited
+settings in an empty Space while that GET decision is pending.
+
+A disposable ordinary-stack Chromium case placed a Project into the Space.
+Its open Work Package picked up the Space point and timezone. Clearing
+removed the point from the subscribed chart and restored the default timezone.
