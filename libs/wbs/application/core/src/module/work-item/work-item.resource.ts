@@ -9354,6 +9354,7 @@ export class WorkItemService {
           const current = await this.opts.progress.listByWorkItems(workPackageId, [owner]);
           // Proof: bypassing this pre-batch comparison deleted changed recorded destination facts during mounted/memory redo; watched 2026-10-14.
           // Proof: bypassing this comparison lost peer deletion-parent progress (200 vs 409); watched 2026-10-14.
+          // Proof: bypassing this check failed all six genuine redo cases with revision-matched destination progress drift.
           if (!matchesProgress(current, expected)) {
             await this.opts.journal.discard(entry.id);
             return {
@@ -10478,6 +10479,7 @@ export class WorkItemService {
       if (parentId !== null && !rows.some((row) => row.parentId === parentId)) {
         // Proof: bypassing snapshot equality accepted changed state/time, extra and missing facts in mounted and memory runner cases; watched 2026-10-14.
         const currentProgress = await this.opts.progress.listByWorkItems(workPackageId, [parentId]);
+        // Proof: dropping this comparison changed all eight archived state, time, extra and missing drift outcomes after matching the captured parent revision.
         if (!matchesProgress(currentProgress, expectedProgress)) {
           return { ok: false, detail: 'the destination leaf progress changed since this move.' };
         }

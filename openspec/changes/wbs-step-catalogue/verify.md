@@ -3831,3 +3831,11 @@ A real captured actual is repointed at an existing Step from a foreign organizat
 A held ordinary turn queues three genuine public calls with separate binding and estimate writer identities. When binding removal wins, the stale estimate refuses and the move commits under the now-empty destination. When the estimate wins, the binding removal and move refuse with the same exact destination and protected estimate pair. Direct catalogue and estimate reads confirm which writes reached storage. Neither adapter changes its snapshot while the ordinary turn is held.
 
 Both Memory cases failed when the public move bypassed its queue and moved before the estimate. Both SQLite cases failed when replacing the public coordinator with immediate admission exposed provisional writes inside the held transaction. The restored four cases passed with 104 assertions.
+
+### Late parent progress drift in genuine move records
+
+The four original predecessor captures record a parent progress state change, timestamp change, additional Step, or missing statement. Each passes the existing migration and retained-history checks. The test then changes only the parent's revision on the isolated replay copy to the value recorded by the move. The intact divergent progress reaches the late move comparison after the real replay has deleted the handed-up blockage.
+
+Both the runner and borrowed transaction refuse with the exact late progress diagnostic and roll back the deletion and any other state changes. The runner discards only the chosen stale entry, while borrowed rollback retains it. Omitting just the late snapshot comparison fails all eight cases. The existing early revision-stale cases also remain intact.
+
+The three archived redo profiles independently reach the pre-batch guarded-progress comparison after matching only the destination revision. Each confirms the full captured statement before checking the state, time, or missing live value. Both redo callers preserve the complete plan snapshot and publish nothing. The SQL trace contains no placement, progress, or blockage writes. Only the runner's stale journal discard survives. Skipping the pre-batch comparison fails all six redo cases.
