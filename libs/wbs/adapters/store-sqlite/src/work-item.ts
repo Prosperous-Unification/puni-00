@@ -20,13 +20,14 @@ import type {
   WriteStamp,
 } from '@wbs/core';
 import {
+  compareStepUsageIds,
   hasSameDirectTypes,
   projectRetypeStepUsage,
   retainFirstChildWrite,
   retainMoveWrite,
   retainSubtreeWrite,
 } from '@wbs/core';
-import { isOrphanedNotBeforeReason } from '@wbs/domain';
+import { isOrphanedNotBeforeReason, resolveSetting } from '@wbs/domain';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { SQLiteBunDatabase } from 'drizzle-orm/bun-sqlite';
 
@@ -56,7 +57,7 @@ import {
   workItemType,
   workItemWorkItemType,
 } from './schema';
-import { readSettingTargetIn } from './settings';
+import { captureSettingsIn, readSettingTargetIn } from './settings';
 import { captureCatalogueBindingsIn, catalogueTypeExistsIn } from './step-catalogue';
 import { basisColumns, factCondition, storedColumnsOf } from './step-measure';
 import { readSqliteStepOrderProjectionIn } from './step-order-projection';
@@ -733,6 +734,20 @@ export class WorkItemRepository implements WorkItemStore {
           // Proof: removing the owned-type check changed the foreign-type refusal in the protected retype test.
           if (wantedTypes.some((typeId) => !catalogueTypeExistsIn(tx, owner, typeId)))
             return { ok: false, reason: 'unknown_type' };
+          // Proof: moving admission inside the type-change check let the import
+          // that already staged its types return 201 instead of rolling back.
+          if (wantedTypes.length > 0) {
+            const allowedTypes = new Set(
+              resolveSetting(target.chain, 'allowedWorkItemTypes', captureSettingsIn(tx, target))
+                .value,
+            );
+            const typeIds = [
+              ...new Set(wantedTypes.filter((typeId) => !allowedTypes.has(typeId))),
+            ].sort(compareStepUsageIds);
+            // Proof: without this refusal the mounted type update commits and returns 200.
+            if (allowedTypes.size > 0 && typeIds.length > 0)
+              return { ok: false, reason: 'type_not_allowed_in_project', typeIds };
+          }
           const storedTypes = tx
             .select({ typeId: workItemWorkItemType.typeId })
             .from(workItemWorkItemType)

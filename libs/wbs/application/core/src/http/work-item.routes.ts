@@ -147,6 +147,8 @@ function answerUndo(outcome: ScopedUndoOutcome): HttpReply<typeof undoWorkPackag
       body: { done: outcome.value.done, detail: outcome.value.detail },
     };
   switch (outcome.reason) {
+    case 'type_not_allowed_in_project':
+      return { ok: false, status: 409, body: { error: outcome.reason, typeIds: outcome.typeIds } };
     // Proof (direct handler): zeroing count failed the step-usage conflict reply; a shallow facts copy failed its post-return mutation assertion. This does not certify mounted authority.
     case 'step_nodes_in_use':
       return {
@@ -344,6 +346,12 @@ function answerBatch(
         ok: false,
         status: 409,
         body: { ...context, error: outcome.reason, ...outcome.detail },
+      };
+    case 'type_not_allowed_in_project':
+      return {
+        ok: false,
+        status: 409,
+        body: { ...context, error: outcome.reason, typeIds: outcome.detail.typeIds },
       };
     case 'in_use':
       return {

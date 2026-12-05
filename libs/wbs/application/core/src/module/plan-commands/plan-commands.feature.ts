@@ -159,6 +159,7 @@ export type AppliedCommand =
     }[EntityKind];
 
 export type Refusal =
+  | { reason: 'type_not_allowed_in_project'; detail: { typeIds: string[] } }
   | { reason: 'step_nodes_in_use'; detail: StepNodesInUse }
   | { reason: 'forbidden'; permission: Permission; detail?: never }
   | { reason: PlainReason; detail?: never }
@@ -235,6 +236,7 @@ export type Refusal =
 /** A runtime refusal always carries its command index and recognized kind. */
 export type BatchRefusal = { ok: false; at: number; kind: PlanCommandKind } & Refusal;
 export type ServiceRefusal =
+  | { ok: false; reason: 'type_not_allowed_in_project'; typeIds: string[] }
   | ({ ok: false; reason: 'step_nodes_in_use' } & StepNodesInUse)
   | {
       ok: false;

@@ -29,3 +29,29 @@ describe('step catalogue batch refusal words', () => {
     );
   }
 });
+
+it('explains the Project type conflict for an edit and an undo or redo', () => {
+  const conflict = { error: 'type_not_allowed_in_project', typeIds: ['spike'] } as const;
+  const refusal = {
+    ...conflict,
+    typeIds: [...conflict.typeIds],
+    at: 0,
+    kind: 'patchWorkItem' as const,
+  };
+  const edit = new WbsRequestError({
+    kind: 'refusal',
+    operation: 'postApiWorkPackagesByIdCommands',
+    refusal,
+  });
+  const sentence = 'This Project does not allow that Work Item type.';
+  expect(refusalSentence(edit)).toBe(sentence);
+  expect(batchRefusalSentence(refusal)).toBe(sentence);
+  for (const operation of ['postApiWorkPackagesByIdUndo', 'postApiWorkPackagesByIdRedo'] as const) {
+    const replay = new WbsRequestError({
+      kind: 'refusal',
+      operation,
+      refusal: { ...conflict, typeIds: [...conflict.typeIds] },
+    });
+    expect(refusalSentence(replay)).toBe(sentence);
+  }
+});

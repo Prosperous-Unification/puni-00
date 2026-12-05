@@ -3103,3 +3103,38 @@ mounted multi-type parent case passed independently with 30 assertions. The fina
 OpenAPI and generated MCP checks passed 42 cases. The two affected browser files
 passed four Chromium cases through the ordinary Nx target. Astra reviewed the
 transaction boundary, disclosure, and typed preview and apply behavior.
+
+## Work Item type assignment and patch replay
+
+The SQLite patch owner resolves the effective allow-list in the same transaction
+as type assignment, after recognizing the IDs in the package's organization.
+Empty lists allow all types. Omitting a type patch leaves the stored types alone.
+The mounted command returns 409 with the excluded IDs and the refused command
+index. A typed creation batch rolls back the new Work Item along with its label.
+
+The mounted undo clears a previously allowed type, narrows the policy, and
+tries to put the type back. The 409 preserves domain, revision, event and journal
+rows and sends no push. After widening the policy, the same undo succeeds and
+restores the prior association. Existing historical multi-type undo cases pass
+when the policy allows the restored types.
+
+The mounted import checks the same rule even when its subtree write already
+staged the requested type. Its existing source-refusal response names the file
+row and reason, and reverses the import transaction. A stored type assignment,
+an import that pre-staged the type, a retained history entry and client conflict
+wording were verified through their normal entry points.
+
+| Injected fault                                 | Observed failure                                                      |
+| ---------------------------------------------- | --------------------------------------------------------------------- |
+| Omit Project type admission                    | The mounted direct type edit commits and responds 200.                |
+| Only check when the type set differs           | The mounted import commits and responds 201.                          |
+| Ignore the replay conflict detail              | The mounted undo responds with `stale_undo`.                          |
+| Omit the edit or history refusal in the client | The corresponding typed client test throws at its unreachable branch. |
+
+The source review found the import equality case and the history journal
+fallback. Both paths now have mounted regressions.
+
+The focused backend suite passed 166 tests and 1,134 assertions. After restoring
+all fault injections, the assignment and import regressions passed together,
+along with five frontend refusal cases and 34 contract cases against the
+regenerated MCP document. The work-packages OpenSpec change validated.
