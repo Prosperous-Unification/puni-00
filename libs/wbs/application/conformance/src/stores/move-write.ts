@@ -855,6 +855,98 @@ export function registerMoveWriteCases(
       });
     });
   }
+  test(
+    adapter + ' owned move refuses a fact whose Step belongs to a different organization',
+    async () => {
+      await withinMoveFixture(open, async (fixture) => {
+        const { source, stores, seed, write, stepId } = await seedMove(fixture);
+        const foreignStep = 'foreign-move-step';
+        expect(
+          await stores.stepCatalogue.defineAndBindStep(
+            seed.foreignOrganizationId,
+            {
+              id: foreignStep,
+              code: foreignStep,
+              name: 'Foreign Step',
+              position: 10,
+              defaultEstimateUnit: 'workdays',
+              defaultAllowancePercent: 0,
+            },
+            {
+              bindingId: 'foreign-move-binding',
+              scopeKind: 'organization',
+              scopeId: seed.foreignOrganizationId,
+              workItemTypeId: null,
+              position: 10,
+            },
+            seed.stamp,
+          ),
+        ).toMatchObject({ ok: true });
+        const actual = { workItemId: write.parentId, stepId, days: 3, recordedAt: 100 };
+        expect(await stores.actuals.set(actual, seed.stamp)).toBe('written');
+        const healthy = fixture.readEvidence();
+        const restore = fixture.corruptStepFact({
+          kind: 'actual_step',
+          workItemId: write.parentId,
+          stepId,
+          value: foreignStep,
+        });
+        try {
+          const corrupt = fixture.readEvidence();
+          expect(corrupt.actuals).toContainEqual({ ...actual, stepId: foreignStep });
+          await expectMoveError(
+            source.stores.subtrees.writeMove(write, seed.stamp),
+            'step usage fact definition/package link is absent or foreign',
+          );
+          expect(fixture.readEvidence()).toEqual(corrupt);
+        } finally {
+          restore();
+        }
+        expect(fixture.readEvidence()).toEqual(healthy);
+        expect(await source.stores.subtrees.writeMove(write, seed.stamp)).toMatchObject({
+          kind: 'step_nodes_in_use',
+          count: 1,
+          pairs: [{ id: write.parentId, stepId, facts: ['actual'] }],
+        });
+        expect(fixture.readEvidence()).toEqual(healthy);
+      });
+    },
+  );
+
+  test(
+    adapter + ' owned move cannot interpret a claim whose holder has no organization mapping',
+    async () => {
+      await withinMoveFixture(open, async (fixture) => {
+        const { source, stores, seed, write, stepId } = await seedMove(fixture);
+        const personId = 'move-unmapped-claimant';
+        // The raw fixture writer stores the holder beside a missing directory ownership row.
+        expect(
+          await stores.directory.addPerson(
+            { id: personId, name: 'Unmapped fixture claimant' },
+            [],
+            seed.stamp,
+          ),
+        ).toMatchObject({ ok: true });
+        const claim = {
+          id: 'move-unmapped-claim',
+          workItemId: write.parentId,
+          stepId,
+          personId,
+          runId: null,
+          parentClaimId: null,
+          accountId: seed.stamp.by,
+        };
+        expect(await stores.claims.add([claim], [], seed.stamp, [])).toBe('written');
+        const corrupt = fixture.readEvidence();
+        await expectMoveError(
+          source.stores.subtrees.writeMove(write, seed.stamp),
+          'step usage claim holder/account is absent or foreign',
+        );
+        expect(fixture.readEvidence()).toEqual(corrupt);
+      });
+    },
+  );
+
   test(adapter + ' owned move rejects a candidate that strands a descendant endpoint', async () => {
     await withinMoveFixture(open, async (fixture) => {
       const { source, stores, seed, write, stepId } = await seedMove(fixture);

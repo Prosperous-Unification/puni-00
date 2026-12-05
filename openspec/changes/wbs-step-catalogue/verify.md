@@ -3821,3 +3821,7 @@ An actual ordinary or repair loan holds the write turn when a public move queues
 ### Move results after loan expiry
 
 Memory starts a real protected-destination move before its ordinary or repair callback returns. SQLite holds the concrete repository's already computed missing-row refusal until the admitting callback has settled. All four calls refuse with a closed loan and preserve the snapshot. Omitting just the post-write loan assertion exposed all four modeled move refusals. No production behavior changed.
+
+### Corrupt Step and claim ownership during a move
+
+A real captured actual is repointed at an existing Step from a foreign organization. Each move writer rejects the foreign fact address before changing the snapshot. Restoration returns the original fact byte-for-byte and recovers the ordinary protected-pair refusal. A separate fixture retains a claim whose person has no organization mapping. Both writers reject that malformed holder and preserve storage. Skipping definition/link validation changes the foreign-Step diagnostic at the later projection. Skipping both holder organization comparisons returns a modeled protected-pair response instead of exposing the corrupt holder. Both mutations independently failed the matching two adapter oracles. The four restored controls passed with 100 assertions.
