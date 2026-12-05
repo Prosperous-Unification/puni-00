@@ -273,6 +273,7 @@ describe('the app and the run resolve the same modules', () => {
     const expected = {
       '@': resolve(APP_ROOT, 'src'),
       '@wbs/domain/access-role': resolve(APP_ROOT, domain, 'access-role.ts'),
+      '@wbs/domain/settings/catalogue': resolve(APP_ROOT, domain, 'settings/catalogue.ts'),
       '@wbs/domain/typed-dependency': resolve(APP_ROOT, domain, 'typed-dependency.ts'),
       '@wbs/domain/work-package-address': resolve(APP_ROOT, domain, 'work-package-address.ts'),
       '@wbs/domain/resolve-steps': resolve(APP_ROOT, domain, 'step-catalogue/resolve-steps.ts'),

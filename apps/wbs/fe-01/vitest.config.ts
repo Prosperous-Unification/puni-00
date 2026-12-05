@@ -53,6 +53,10 @@ export default defineConfig({
         '../../../libs/wbs/domain/contracts/solver/src/connected-solver-outcome.ts',
       ),
       '@': resolve(__dirname, 'src'),
+      '@wbs/domain/settings/catalogue': resolve(
+        __dirname,
+        '../../../libs/wbs/domain/domain/src/settings/catalogue.ts',
+      ),
       // Proof: omitting this leaf failed real app/suite alias parity; observed RED/GREEN, 2026-11-09.
       '@wbs/domain/access-role': resolve(
         __dirname,

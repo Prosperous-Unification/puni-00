@@ -27,13 +27,14 @@ import {
 import { failureMessage, unreachable } from '@/lib/http';
 import { useResourceClient, useResourceScope } from '@/runtime/organization-resources';
 
+import { ProjectBudgetFactor } from './project-budget-factor';
 import { ProjectPackageMove } from './project-package-move';
 import { ProjectResolvedSteps } from './project-resolved-steps';
 
 const SHAPES = [readProject, renameProject, deleteProject] as const;
 type Project = Extract<ClientReply<typeof readProject>, { kind: 'success' }>['body']['project'];
 type View =
-  | { kind: 'loading' }
+  | { kind: 'loading'; budgetProjectId?: string }
   | { kind: 'failure'; message: string }
   | { kind: 'ready'; project: Project }
   | { kind: 'deleted' };
@@ -112,6 +113,7 @@ function ProjectSettingsReader({
 }: Props & { organizationId: string }): React.JSX.Element {
   const client = useResourceClient(SHAPES);
   const submitting = useRef(false);
+  const readEpoch = useRef(0);
   const [view, setView] = useState<View>({ kind: 'loading' }),
     [readVersion, setReadVersion] = useState(0),
     [stepsVersion, setStepsVersion] = useState(0),
@@ -129,7 +131,12 @@ function ProjectSettingsReader({
   const changed = useCallback(() => {
     setStepsVersion((version) => version + 1);
   }, []);
+  const refresh = useCallback(() => {
+    setReadVersion((version) => version + 1);
+  }, []);
   const unavailable = useCallback((message: string) => {
+    // Proof: an older held Project response restored the withdrawn editor without this fence.
+    readEpoch.current += 1;
     // Proof: retaining confirmation on withdrawal left Refresh disabled after the dialog unmounted.
     setConfirmDelete(false);
     setNameDraft(null);
@@ -137,12 +144,25 @@ function ProjectSettingsReader({
     setView({ kind: 'failure', message });
   }, []);
   useEffect(() => {
-    let isCurrent = true;
-    setView({ kind: 'loading' });
+    let owned = true;
+    const epoch = ++readEpoch.current;
+    const isCurrent = () => owned && readEpoch.current === epoch;
+    // Proof: unmounting the budget editor on refresh left the old factor after the held write committed.
+    // The other settings remount after the Project read, preserving their existing refresh behavior.
+    setView((current) => {
+      if (current.kind === 'loading' && current.budgetProjectId === projectId) return current;
+      if (
+        current.kind === 'ready' &&
+        current.project.id === projectId &&
+        current.project.organizationId === organizationId
+      )
+        return { kind: 'loading', budgetProjectId: projectId };
+      return { kind: 'loading' };
+    });
     async function readProjectOwner() {
       const reply = await client.getApiProjectsById({ params: { id: projectId } });
       // Proof: omitting this fence let the held older project replace Newer project in scoped-step-settings.test.tsx.
-      if (!isCurrent) return;
+      if (!isCurrent()) return;
       switch (reply.kind) {
         case 'success':
           // Proof: omitting this guard failed the precise another-project fault case in scoped-step-settings.test.tsx.
@@ -179,10 +199,10 @@ function ProjectSettingsReader({
       }
     }
     void readProjectOwner().catch((cause: unknown) => {
-      if (isCurrent) setFault(new Error('Unexpected project settings read failure', { cause }));
+      if (isCurrent()) setFault(new Error('Unexpected project settings read failure', { cause }));
     });
     return () => {
-      isCurrent = false;
+      owned = false;
     };
   }, [client, projectId, organizationId, readVersion]);
   function mutate(mutation: Mutation) {
@@ -241,6 +261,9 @@ function ProjectSettingsReader({
   }
   if (fault !== null) throw fault;
   const name = nameDraft ?? (view.kind === 'ready' ? view.project.name : '');
+  const showBudget =
+    (view.kind === 'ready' && view.project.id === projectId) ||
+    (view.kind === 'loading' && view.budgetProjectId === projectId);
   const canRename =
     view.kind === 'ready' && name.trim() !== '' && name.trim() !== view.project.name && !pending;
   const notice =
@@ -291,12 +314,23 @@ function ProjectSettingsReader({
             >
               Refresh project
             </Button>
-            {moveNotice !== null && <p role="status">{moveNotice}</p>}
+            {/* Proof: a budget-factor authority loss left the moved Work Package name visible without this fence. */}
+            {view.kind === 'ready' && moveNotice !== null && <p role="status">{moveNotice}</p>}
             {view.kind === 'loading' && <p>Loading project…</p>}
             {view.kind === 'failure' && (
               <p role="alert" className="text-destructive text-sm">
                 {view.message}
               </p>
+            )}
+            {showBudget && (
+              <ProjectBudgetFactor
+                key={projectId}
+                projectId={projectId}
+                onAccessLost={setLoss}
+                onUnavailable={unavailable}
+                readVersion={readVersion}
+                onRefresh={refresh}
+              />
             )}
             {view.kind === 'ready' && (
               <>
