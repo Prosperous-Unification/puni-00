@@ -3011,3 +3011,29 @@ exact frontend source. Astra identified and reviewed the correction to await the
 ready members list. The separate local quiet-load profile and the fixed Chromium
 smoke selection retain their existing test files. Whole ordinary Browser and
 Performance acceptance remain open.
+
+### First Project from the Projects page
+
+A dedicated account selected an activated organization on the native Chromium
+fixture. The mounted Projects API returned a successful empty list. The first run
+failed at the missing Projects link. With the page present, opening New project
+reached the editable Plan dialog without a POST. Cancel restored focus. Back and
+Forward did not reopen the dialog, and an explicit second action did. Submitting
+both names made one combined POST with the expected organization. The committed
+Work Package stayed selected after reload. The populated list linked to the actual
+settings, and its mounted typed response contained the new package under that
+Project.
+
+The View tests verify that disabled organizations issue no Project read, a refusal
+withdraws the creation action, and a child-derived shell shows its name without
+Settings. Accepting a foreign full Project hid the owning fault and exposed its
+row. Linking shells made the mounted View assertion observe the forbidden link.
+Accepting an exhausted intent reopened the actual Chromium dialog on Forward.
+All three controls restored their owning code. The SQLite project reader tests
+exercise actual shell and full-metadata disclosure independently of the UI.
+
+The dedicated browser fixture verified native authentication and application HTTP.
+Ordinary Chromium cases separately exercised the existing Plan creation, Project
+management, Work Package move and quiet loads with the real gateway. Whole
+ordinary Browser and Performance acceptance remains open. No live data or schema
+changed from this slice.

@@ -1,4 +1,11 @@
 import { expect, test } from '@playwright/test';
+import {
+  createProject,
+  listProjects,
+  loginPassword,
+  readProject,
+  validateSchema,
+} from '@wbs/contracts';
 
 /** Every API response here comes from bootBe01 and a disposable activated SQLite database. */
 test('two tabs cannot redirect an A mutation into B', async ({ context, page }) => {
@@ -269,4 +276,109 @@ test('browser provisioning token lifecycle releases the connection deletion bloc
   ).toHaveCount(0);
   await expect(signIn.getByRole('option', { name: 'tokens.test' })).toHaveCount(1);
   await expect(signIn.getByRole('status')).toHaveText('Connection removed.');
+});
+
+test('creates the first Project and Work Package from the Projects page', async ({
+  context,
+  page,
+}) => {
+  const origin = 'http://localhost:7400';
+  const login = await context.request.post(loginPassword.path, {
+    headers: { origin },
+    data: { username: 'project-creator', password: 'correct-horse' },
+  });
+  expect(login.status()).toBe(200);
+  const credential = await validateSchema(loginPassword.responses[0].schema, await login.json());
+  if (credential.issues !== undefined) throw new Error('Invalid native browser login');
+  await context.addCookies([
+    {
+      name: '__Host-wbs_access',
+      value: credential.value.token,
+      domain: 'localhost',
+      path: '/',
+      secure: true,
+      httpOnly: true,
+      sameSite: 'Lax',
+    },
+  ]);
+  await page.goto('/organization');
+  await page.getByRole('button', { name: 'Choose org-projects' }).click();
+  await expect(page.getByText('Organization: org-projects', { exact: true })).toBeVisible();
+  const before = await context.request.get(listProjects.path, {
+    headers: { 'x-wbs-expected-organization': 'org-projects' },
+  });
+  expect(before.status()).toBe(200);
+  expect(await before.json()).toEqual({ projects: [] });
+  await page.getByRole('link', { name: 'Projects', exact: true }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
+  await expect(page.getByText('No projects are available to you.', { exact: true })).toBeVisible();
+
+  const posts: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === createProject.path)
+      posts.push(request.url());
+  });
+  const create = page.getByRole('button', { name: 'New project', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'New project' });
+  await create.click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByLabel('Work package actions')).toBeFocused();
+  await page.goBack();
+  await expect(create).toBeVisible();
+  await page.goForward();
+  await expect(page.getByLabel('Work package actions')).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  expect(posts).toEqual([]);
+  await page.goBack();
+  await create.click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('textbox', { name: 'Project name' }).fill('First project');
+  await dialog.getByRole('textbox', { name: 'First work package name' }).fill('First delivery');
+  const response = page.waitForResponse(
+    (reply) =>
+      reply.request().method() === 'POST' && new URL(reply.url()).pathname === createProject.path,
+  );
+  await dialog.getByRole('button', { name: 'Create project' }).click();
+  const created = await response;
+  expect(created.status()).toBe(201);
+  expect(await created.request().headerValue('x-wbs-expected-organization')).toBe('org-projects');
+  expect(created.request().postDataJSON()).toEqual({
+    name: 'First project',
+    workPackage: { name: 'First delivery' },
+  });
+  const committed = await validateSchema(createProject.responses[0].schema, await created.json());
+  if (committed.issues !== undefined || committed.value.workPackage === undefined)
+    throw new Error('Native create did not return its committed Project and Work Package');
+  expect(committed.value.workPackage.projectId).toBe(committed.value.project.id);
+  expect(committed.value.project.organizationId).toBe('org-projects');
+  const picker = page.getByRole('combobox', { name: 'Work package' });
+  await expect(dialog).toBeHidden();
+  await expect(picker).toHaveValue('First delivery');
+  await page.reload();
+  await expect(picker).toHaveValue('First delivery');
+  await expect(dialog).toHaveCount(0);
+  expect(posts).toEqual([origin + createProject.path]);
+
+  await page.goto('/projects');
+  const settings = page.getByRole('link', { name: 'Project settings for First project' });
+  await expect(settings).toBeVisible();
+  const projectPath = readProject.path.replace(
+    ':id',
+    encodeURIComponent(committed.value.project.id),
+  );
+  const projectRead = page.waitForResponse(
+    (reply) => reply.request().method() === 'GET' && new URL(reply.url()).pathname === projectPath,
+  );
+  await settings.click();
+  await expect(page.getByRole('heading', { name: 'First project', exact: true })).toBeVisible();
+  const readback = await projectRead;
+  expect(readback.status()).toBe(200);
+  const stored = await validateSchema(readProject.responses[0].schema, await readback.json());
+  if (stored.issues !== undefined)
+    throw new Error('Native settings read did not return the committed Project');
+  expect(stored.value.project.workPackages).toEqual([
+    { id: committed.value.workPackage.id, name: 'First delivery' },
+  ]);
 });

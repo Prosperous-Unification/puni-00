@@ -73,6 +73,15 @@ export function OrganizationPage({
            */}
           {loss === null ? (
             <>
+              <a
+                href="/projects"
+                className={cn(
+                  buttonVariants({ variant: 'outline' }),
+                  'self-start no-underline max-md:min-h-11',
+                )}
+              >
+                Projects
+              </a>
               <StepsPanel onAccessLost={setLoss} />
               <MembersPanel onAccessLost={setLoss} />
               <InvitationsPanel onAccessLost={setLoss} />
