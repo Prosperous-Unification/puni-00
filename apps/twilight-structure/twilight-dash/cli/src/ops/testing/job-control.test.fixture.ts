@@ -206,16 +206,26 @@ if (isHeldObservation || isDeliveryFailure || isNativeUnknown) {
   }));
 }
 const { runHostJob, calibrateHostJob } = await import('../job-run');
+// Proof: holding the old write after truncation made native-unknown-calibration read incomplete JSON.
+const signalReceipts = `
+  const { renameSync, writeFileSync } = require("node:fs");
+  const receipt = ${JSON.stringify(join(pool.base, 'payload-signals.json'))};
+  const pending = receipt + ".pending";
+  const receipts = [];
+  for (const signal of ["SIGINT", "SIGTERM"]) {
+    process.on(signal, () => {
+      receipts.push(signal);
+      writeFileSync(pending, JSON.stringify(receipts));
+      renameSync(pending, receipt);
+    });
+  }
+`;
 writeFileSync(
   payload,
   '#!' +
     process.execPath +
     '\n' +
-    (isPoststart
-      ? 'let receipts=[]; for(const signal of ["SIGINT","SIGTERM"]) process.on(signal,()=>{receipts.push(signal); require("node:fs").writeFileSync(' +
-        JSON.stringify(join(pool.base, 'payload-signals.json')) +
-        ',JSON.stringify(receipts));});\n'
-      : '') +
+    (isPoststart ? signalReceipts : '') +
     'await Bun.write(' +
     JSON.stringify(join(pool.base, 'payload-ready')) +
     ',"ready");\n' +
