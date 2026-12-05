@@ -21,3 +21,7 @@ Application behavior changes, automatic publication or changes to the existing f
 ## Priorities
 
 p10 covers critical repository and product behavior, with its functional smoke cohort required on every CI run. p20 runs complete Nx-affected validation on demand. p30 validates the full workspace daily and on demand.
+
+## Ordinary browser teardown
+
+The ordinary WBS browser stack can report passing cases with its SQLite fixture still present. Give the smoke, Nx and Dash runners a per-invocation fixture directory and require release before accepting results. Preserve unresolved state for diagnosis and retain the existing Performance service descriptors.

@@ -86,7 +86,7 @@ const runDatabase =
 process.env['E2E_TEST_DATABASE'] = runDatabase;
 const contextPaths = ordinaryContextPaths(runDatabase);
 mkdirSync(join(repoRoot, 'tmp'), { recursive: true });
-const servers = ordinaryServerDescriptors(repoRoot, portShift, isCi, runDatabase);
+const [backend, ...servers] = ordinaryServerDescriptors(repoRoot, portShift, isCi, runDatabase);
 
 export default defineConfig({
   testDir: './e2e',
@@ -260,5 +260,13 @@ export default defineConfig({
   // of them is written twice: an environment variable that moved a listener
   // without moving what points at it is the shift half-applied, which boots
   // three servers that cannot talk to each other.
-  webServer: servers,
+  webServer: [
+    {
+      ...backend,
+      // Proof: omitting exec/SIGTERM left DB, WAL, SHM and private state after passing p10 and Nx runs.
+      command: 'exec ' + backend.command,
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
+    },
+    ...servers,
+  ],
 });

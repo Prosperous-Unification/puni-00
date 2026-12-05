@@ -20,3 +20,9 @@
 - [x] Update Compose and Kubernetes exact-source evidence consumers and test legacy promotion, pending or failed full results, and wrong-source and partial-run refusal.
 - [x] Add an independent main-push routing switch that keeps p10 and its immutable corpus boundary. Preserve manual, scheduled, and merge-group integration.
 - [ ] Stage and verify the routine p10-only cutover and preserve manual full validation.
+
+## 5. Ordinary browser teardown
+
+- [x] Reproduce retained SQLite state through the native p10 and Nx commands and the Dash Browser collector. Preserve the clean failure control.
+- [x] Deliver bounded graceful backend shutdown in ordinary Playwright only. Assign a fresh fixture namespace at all three runner entry points and reject retained or unreadable paths before result acceptance.
+- [ ] Finish focused and installed CLI verification and merge the reviewed cleanup scope.

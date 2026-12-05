@@ -25,6 +25,10 @@
     "paths": {
       "@shared/bun-output": ["./libs/shared/adapters/bun-output/src/index.ts"],
       "@shared/bun-startup": ["./libs/shared/adapters/bun-startup/src/index.ts"],
+      "@shared/browser-fixture": ["./libs/shared/adapters/browser-fixture/src/index.ts"],
+      "@shared/browser-fixture/ordinary-browser": [
+        "./libs/shared/adapters/browser-fixture/src/ordinary-browser.ts"
+      ],
       "@shared/heavy-lock": ["./libs/shared/adapters/heavy-lock/src/index.ts"],
       "@tools/performance-execution-fixture": ["./tools/test/performance-execution/index.ts"],
       "@tools/controller-account-fixture": [

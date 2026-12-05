@@ -81,3 +81,13 @@ The restored focused cohort passed 318 tests and 588 assertions across seven own
 The independent main rollout switch controls the integration selector and both always-running reducers for pushes. The root workflow subscribes to pushes on main. P10 remains unconditional and checks the immutable push corpus range. Manual p20, manual and scheduled p30, and merge-group integration still use their existing event paths.
 
 Each of the three rollout predicates was removed independently and failed its actual workflow test. The restored workflow cohort passed 64 tests with 934 assertions. Targeted TypeScript, ESLint and formatting passed. Astra reviewed the routing and dependency conditions. Actual smoke-only main remains pending flag activation and qualifying hosted p30 evidence.
+
+## Ordinary browser fixture release
+
+The previous p10 and Nx invocations reported success and left the exact database, WAL, SHM and private state children. A disposable committed Dash candidate showed both passing and failing Playwright evidence published before its four unsettled fixture names were erased. The production collector tests now refuse both retained-state invocations, preserve the worktree and exact dangling link, and retain the original case failure. A cleanly settled failed case still publishes one failing JUnit case and exits nonzero.
+
+The native smoke entry passed three HTTP/SQLite and three Chromium cases and the isolated test directory contained no retained fixture namespace. The normal Nx `e2e` entry forwarded `--shard=1/1` and executed the real import Chromium case, also without a retained fixture. Both runs preserved a separate synthetic sibling sentinel. In a third native run, inserting a synthetic sentinel alongside the fixture readiness record made backend shutdown refuse cleanup. All Chromium cases passed, p10 exited 1, and the owned fixture retained that sentinel. The observer claims exact filesystem release after runner settlement.
+
+The fixture adapter controls independently watched followed dangling links, replaced parent identity, swallowed EACCES and recursive sibling removal fail one focused case each. Production bytes were restored after each fault. Ordinary config tests cover bounded backend SIGTERM and raw Performance parameter compatibility.
+
+Astra reproduced a replacement directory reusing the old inode. The same native removal-and-recreation now refuses while the original directory descriptor remains pinned. The production Bun entry also refused wrapper-only SIGTERM during a live Playwright case and during a deliberately held release syscall, where the previous edge had returned success. Both restored paths removed their owned fixture directory. The EACCES path was verified under the normal unprivileged runner.
