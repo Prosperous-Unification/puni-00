@@ -21,6 +21,13 @@ created by its ref. The directory has no work package, so its edits alone have
 `postApiDirectoryCommands`. Step edits may address a node with `stepNodeId` from
 a work-item read instead of the `workItemId`/`workItemRef` and `stepId` pair.
 
+Use `getApiProjects` to find the destination Project ID. Pass it as `projectId` to
+`postApiWorkPackages` or `postApiWorkPackagesImport`. With otherwise valid input,
+omitting the destination returns `project_required`. Direct creation requires
+`organization.create_project`. Import requires `project.manage_packages` on the
+destination Project and `project.manage_settings` when a Step code is missing from
+its defaults. Set `defineMissing: true` to allow import to define new catalogue codes.
+
 105 tools in all:
 
 - the five engagement-project tools (create, list, detail, rename and delete); creation accepts an optional first work package, written atomically with the project and creator grants;

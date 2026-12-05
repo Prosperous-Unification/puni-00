@@ -345,6 +345,16 @@ describe('toolsFromDocument, on the generated document', () => {
     );
   });
 
+  it('requires a Project destination when creating a Work Package', () => {
+    // Proof: making projectId optional in the create descriptor removed it from this generated tool's required fields.
+    const create = byName(tools, 'postApiWorkPackages');
+    expect(create.inputSchema.properties['projectId']).toMatchObject({
+      type: 'string',
+      minLength: 1,
+    });
+    expect([...(create.inputSchema.required ?? [])].sort()).toEqual(['name', 'projectId']);
+  });
+
   it('exposes the import document tool', () => {
     // Proof: removing importWorkPackage from httpShapes made this production-generated
     // lookup throw `no tool named postApiWorkPackagesImport was derived`.
