@@ -667,6 +667,16 @@ mutator SHALL NOT claim a new catalogue/profile certification.
 - **AND** if the recorded Work Item now has children or the surviving Step no longer applies, restoration uses the current stale replay outcome and cannot create a fact on that Work Item
 - **AND** replay preserves the recorded command, inverse and historical event bytes
 
+#### Scenario: Historical claim and release replay keeps its effective Step and custody
+
+- **GIVEN** an admitted historical sparse claim or release recipe after a Step identity merge
+- **WHEN** an authorized actor undoes or redoes it
+- **THEN** resolve the captured Step addresses on claim rows and their stated or cleared progress together, preserving null subtree addresses, holder, run, parent relationship, and resource occupancy
+- **AND** restore leased claims with a lease timed from replay, subject to current claim admission, scope, and resource capacity
+- **AND** an inapplicable current leaf Step refuses a restore before claim or progress writes
+- **AND** restoration respects the current ancestor and descendant subtree claims and the recorded delegation parent must still be an ancestor
+- **AND** the recorded command operands and prior events retain their captured bytes
+
 #### Scenario: A historical allowance replay checks the selected Work Package’s Step revision
 
 - **GIVEN** a Work Package's historical recipe records an allowance change under a Step later merged into a surviving definition

@@ -954,7 +954,9 @@ describe('historical move identity meaning', () => {
       steps: [
         setProgress,
         {
-          do: 'remove_claims',
+          do: 'move_claims',
+          fromWorkItemId: progress.workItemId,
+          toWorkItemId: 'other-work-item',
           claims: [
             {
               id: 'claim',
@@ -966,7 +968,6 @@ describe('historical move identity meaning', () => {
               accountId: 'account',
             },
           ],
-          cleared: [],
         },
       ],
     });
@@ -1036,4 +1037,100 @@ it('refuses missing allowance revisions inside a decoded incident transition', (
   expect(() => projectReplayStepIdentity(forward, inverse, preconditions, [])).toThrow(
     'journal allowance from revisions do not match the recorded Steps',
   );
+});
+
+describe('historical claim identity meaning', () => {
+  const aliases = [{ oldStepId: 'recorded', stepId: 'survivor' }];
+  const checks = readPreconditions({ expected: {}, from: {} });
+  const claim = {
+    id: 'claim',
+    workItemId: 'leaf',
+    personId: 'person',
+    runId: null,
+    parentClaimId: null,
+    accountId: 'account',
+  };
+  function add(stepId: string, statedStep = stepId): CompensatingCommand {
+    return {
+      do: 'add_claims',
+      claims: [{ ...claim, stepId }],
+      stated: [{ workItemId: claim.workItemId, stepId: statedStep }],
+    };
+  }
+
+  function remove(stepId: string, clearedStep = stepId): CompensatingCommand {
+    return {
+      do: 'remove_claims',
+      claims: [{ ...claim, stepId }],
+      cleared: [{ workItemId: claim.workItemId, stepId: clearedStep }],
+    };
+  }
+
+  it('refuses inconsistent spellings across either recipe and its progress keys', () => {
+    for (const [forward, inverse] of [
+      [add('recorded'), remove('survivor')],
+      [add('survivor'), remove('recorded')],
+      [add('recorded', 'survivor'), remove('recorded')],
+      [add('recorded'), remove('recorded', 'survivor')],
+    ] as const)
+      expect(() => projectReplayStepIdentity(forward, inverse, checks, aliases)).toThrow(
+        /ambiguous historical Step/,
+      );
+  });
+
+  it('keeps a consistent historical or current Step across claim and progress addresses', () => {
+    for (const stepId of ['recorded', 'survivor']) {
+      const projected = projectReplayStepIdentity(add(stepId), remove(stepId), checks, aliases);
+      expect(projected.forward).toEqual(add('survivor'));
+      expect(projected.inverse).toEqual(remove('survivor'));
+    }
+  });
+});
+
+it('keeps compound claim assignments on the same captured Step', () => {
+  const aliases = [{ oldStepId: 'recorded', stepId: 'survivor' }];
+  const checks = readPreconditions({ expected: {}, from: {} });
+  function pair(stepId: string, forwardStep: string, inverseStep: string) {
+    const claim = {
+      id: 'claimed',
+      workItemId: 'leaf',
+      stepId,
+      personId: 'person',
+      runId: null,
+      parentClaimId: null,
+      accountId: 'account',
+    };
+    return [
+      readCommand({
+        do: 'batch',
+        steps: [
+          { do: 'add_claims', claims: [claim], stated: [{ workItemId: 'leaf', stepId }] },
+          { do: 'assign', workItemId: 'leaf', stepId: forwardStep, personId: 'person' },
+        ],
+      }),
+      readCommand({
+        do: 'batch',
+        steps: [
+          { do: 'assign', workItemId: 'leaf', stepId: inverseStep, personId: null },
+          { do: 'remove_claims', claims: [claim], cleared: [{ workItemId: 'leaf', stepId }] },
+        ],
+      }),
+    ] as const;
+  }
+
+  for (const [claim, forward, inverse] of [
+    ['recorded', 'survivor', 'recorded'],
+    ['recorded', 'recorded', 'survivor'],
+    ['survivor', 'recorded', 'survivor'],
+    ['survivor', 'survivor', 'recorded'],
+  ] as const)
+    expect(() =>
+      projectReplayStepIdentity(...pair(claim, forward, inverse), checks, aliases),
+    ).toThrow(/ambiguous historical Step/);
+
+  const same = pair('recorded', 'recorded', 'recorded');
+  const projected = projectReplayStepIdentity(...same, checks, aliases);
+  expect([projected.forward, projected.inverse]).toEqual([
+    ...pair('survivor', 'survivor', 'survivor'),
+  ]);
 });

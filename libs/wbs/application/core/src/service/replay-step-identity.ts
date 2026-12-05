@@ -1,5 +1,6 @@
 import type { StepIdentityAlias } from '@wbs/domain';
 
+import type { Claim } from '../ports/claim-store';
 import type { StoredProgress } from '../ports/progress-store';
 import {
   type CompensatingCommand,
@@ -15,6 +16,7 @@ function supportsProjection(command: CompensatingCommand): boolean {
   // Proof: removing either measure eligibility made the mounted archived undo return 404.
   // Proof: dropping assignment eligibility made the mounted archived undo return 404.
   // Proof: making either attempt recipe ineligible kept archived merged undo at 404.
+  // Proof: dropping either claim recipe from this list made mounted archived release undo return 404.
   switch (command.do) {
     case 'set_step_allowance':
     case 'set_estimate':
@@ -25,6 +27,8 @@ function supportsProjection(command: CompensatingCommand): boolean {
     case 'clear_measure':
     case 'restore_attempt':
     case 'remove_attempt':
+    case 'add_claims':
+    case 'remove_claims':
     case 'assign':
     case 'set_measure_estimate':
     case 'clear_measure_estimate':
@@ -50,7 +54,11 @@ function supportsProjection(command: CompensatingCommand): boolean {
 function projectCommand(
   command: CompensatingCommand,
   resolve: (stepId: string) => string,
+  resolveClaimStep: (stepId: string) => string,
+  resolvePointStep: (stepId: string) => string,
 ): CompensatingCommand {
+  const projectClaim = (claim: Claim): Claim =>
+    claim.stepId === null ? claim : { ...claim, stepId: resolveClaimStep(claim.stepId) };
   // Proof: omitting allowance address projection made the mounted merged undo stale, 409 instead of 200.
   // Proof: leaving either old measure operand made the mounted replay return 404.
   // Proof: leaving the captured assignment address made the mounted archived undo return 404.
@@ -63,20 +71,34 @@ function projectCommand(
     case 'set_measure':
     case 'clear_measure':
     case 'remove_attempt':
-    case 'assign':
     case 'set_measure_estimate':
     case 'clear_measure_estimate':
+    case 'replace_blockage':
+    case 'assign':
     case 'set_progress':
     case 'clear_progress':
-    case 'replace_blockage':
       // Proof: dropping each estimate, actual, or measure-estimate arm independently broke native replay.
       // Proof: keeping the captured command id made all four merged SQLite replays refuse.
-      return { ...command, stepId: resolve(command.stepId) };
+      return { ...command, stepId: resolvePointStep(command.stepId) };
     // Proof: omitting either attempt Step projection left mounted archived undo at 404.
     case 'restore_attempt':
       return {
         ...command,
-        attempt: { ...command.attempt, stepId: resolve(command.attempt.stepId) },
+        attempt: { ...command.attempt, stepId: resolvePointStep(command.attempt.stepId) },
+      };
+    // Proof: omitting either claim-row address or either progress address caused
+    // an independent 404 during the mounted historical claim and release cycle.
+    case 'add_claims':
+      return {
+        ...command,
+        claims: command.claims.map(projectClaim),
+        stated: command.stated.map((key) => ({ ...key, stepId: resolveClaimStep(key.stepId) })),
+      };
+    case 'remove_claims':
+      return {
+        ...command,
+        claims: command.claims.map(projectClaim),
+        cleared: command.cleared.map((key) => ({ ...key, stepId: resolveClaimStep(key.stepId) })),
       };
     case 'move':
       return command.expectedProgress === undefined
@@ -88,7 +110,12 @@ function projectCommand(
             ),
           };
     case 'batch':
-      return { ...command, steps: command.steps.map((nested) => projectCommand(nested, resolve)) };
+      return {
+        ...command,
+        steps: command.steps.map((nested) =>
+          projectCommand(nested, resolve, resolveClaimStep, resolvePointStep),
+        ),
+      };
     default:
       return command;
   }
@@ -222,7 +249,7 @@ export function projectReplayStepIdentity(
   aliases: readonly StepIdentityAlias[],
 ) {
   checkAllowanceReplay(forward, inverse, stored);
-  // Proof: removing either direction check projected its mixed progress and deferred claim batch.
+  // Proof: removing either direction check projected its mixed progress and deferred claim-move batch.
   if (aliases.length === 0 || !supportsProjection(forward) || !supportsProjection(inverse))
     return {
       forward,
@@ -249,8 +276,32 @@ export function projectReplayStepIdentity(
     resolve,
     ({ stepId }) => resolve(stepId),
   );
-  const projectedForward = projectCommand(forward, resolve);
-  const projectedInverse = projectCommand(inverse, resolve);
+  const claimSpellings = new Map<string, string>();
+  const resolveClaimStep = (recordedStep: string): string => {
+    const stepId = resolve(recordedStep);
+    const spelling = claimSpellings.get(stepId);
+    // Proof: the two opposite claim/release spellings were admitted without this refusal.
+    if (spelling !== undefined && spelling !== recordedStep)
+      throw new Error('journal claim has ambiguous historical Step identities');
+    claimSpellings.set(stepId, recordedStep);
+    return stepId;
+  };
+  const siblingSpellings = new Map<string, Set<string>>();
+  const resolvePointStep = (recordedStep: string): string => {
+    const stepId = resolve(recordedStep);
+    const spellings = siblingSpellings.get(stepId) ?? new Set<string>();
+    spellings.add(recordedStep);
+    siblingSpellings.set(stepId, spellings);
+    return stepId;
+  };
+  const projectedForward = projectCommand(forward, resolve, resolveClaimStep, resolvePointStep);
+  const projectedInverse = projectCommand(inverse, resolve, resolveClaimStep, resolvePointStep);
+  for (const [stepId, spelling] of claimSpellings) {
+    const siblings = siblingSpellings.get(stepId);
+    // Proof: omitting this check admitted inconsistent point keys in both recorded claim directions.
+    if (siblings !== undefined && (siblings.size !== 1 || !siblings.has(spelling)))
+      throw new Error('journal claim has ambiguous historical Step identities');
+  }
   const choose = (stepId: string, oldIds: Iterable<string>): string => {
     for (const id of oldIds) if ((survivors.get(id) ?? id) === stepId) return id;
     // Proof: removing the fallback wrote a-legacy-dev to the recaptured empty destination slot in all four archived undo cases.
