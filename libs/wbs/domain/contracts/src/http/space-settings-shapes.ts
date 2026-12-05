@@ -50,5 +50,9 @@ export const patchSpaceSettings = defineEndpointShape({
       ),
     },
   ],
-  document: { summary: 'Edit the Space’s timezone and locally owned calendar markers.' },
+  document: {
+    summary: 'Edit the Space’s timezone and locally owned calendar markers.',
+    description:
+      'Re-read affected Projects and Work Packages for their resolved settings and calendar markers.',
+  },
 });
