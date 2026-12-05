@@ -10693,6 +10693,11 @@ export class WorkItemService {
   ): Promise<ApplyOutcome> {
     const refused = await this.attemptsRefusal(workPackageId, [attempt]);
     if (refused !== null) return refused;
+    // Proof: without current leaf admission, genuine migrated redo committed a
+    // running attempt on a parent and returned 500 while reading the response.
+    if ((await this.validateStepNode(workPackageId, attempt.workItemId, attempt.stepId)) !== null) {
+      return { ok: false, detail: 'that step no longer applies to this work item.' };
+    }
     const running = await this.runningAttempt(attempt.workItemId, attempt.stepId);
     if (
       attempt.endedAt === null &&
