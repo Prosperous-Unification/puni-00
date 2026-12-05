@@ -52,7 +52,9 @@ async function fixture() {
     leaseMilliseconds: 100,
     clock: new FixtureClock(),
     maxBusyAttempts: 100,
-    busyDelayMilliseconds: 2,
+    // Proof: holding a competing writer through COMMIT for 650 ms exhausted 100 retries at 2 ms.
+    // Use the same bounded delay as the other independent-process authority fixtures.
+    busyDelayMilliseconds: 50,
   };
   const stores = await bootstrapSqliteStores(options).catch((cause: unknown) => {
     rmSync(directory, { recursive: true, force: true });
