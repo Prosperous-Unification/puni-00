@@ -416,6 +416,17 @@ credential policy.
 - **WHEN** that authorized caller deletes their project
 - **THEN** it answers `409 not_empty` with `workPackageIds: [W1, W2]` and nothing changes
 
+#### Scenario: Project settings manages the selected Project
+
+- **GIVEN** the browser has loaded the current Project in its selected organization
+- **WHEN** the user submits a different nonempty name
+- **THEN** the browser sends that name to the selected Project, publishes an admitted rename for the same Project and organization, and keeps the attempted name available on a duplicate-name refusal
+- **AND** an in-flight request blocks another submission
+- **WHEN** the user requests deletion
+- **THEN** the browser requires confirmation before sending DELETE, and a nonempty refusal explains that Work Packages must move even when the server can expose no child IDs
+- **AND** a successful deletion withdraws settings and offers the Work Package list, and a missing Project or lost organization authority withdraws the former Project content
+- **AND** a reply for a Project or organization the browser has since left cannot replace the current view
+
 #### Scenario: Project mutations refuse malformed trusted revisions
 
 - **GIVEN** an admitted project whose stored revision is negative, absent, null,
