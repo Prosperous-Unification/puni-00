@@ -262,6 +262,42 @@ it('packs and installs the captured PUNI package outside its checkout with prote
   roots.push(root);
   rmSync(repository, { recursive: true, force: true });
   rmSync(destination, { recursive: true, force: true });
+  const mcpEnvironment = join(candidate, 'private MCP environment');
+  const mcpExposure = join(candidate, 'MCP exposure marker');
+  writeFileSync(
+    mcpEnvironment,
+    [
+      'PORT=3300',
+      'MCP_AUTH_MODE=standalone',
+      'WBS_API_URL=http://localhost:3100',
+      'MCP_PUBLIC_URL=https://wbs.test/mcp',
+      'MCP_SIGNING_KEY_CURRENT=fixture-signing',
+      'MCP_STORE_KEY_CURRENT=fixture-store',
+      'MCP_STORE_PATH=/data/mcp-session.sqlite',
+      'MCP_ACCESS_TOKEN_TTL=3600',
+      'MCP_TRUSTED_PROXY_HOPS=1',
+    ].join('\n'),
+    { mode: 0o600 },
+  );
+  for (const namespace of ['dash', 'd']) {
+    const args = [
+      namespace,
+      'dev-preflight',
+      'mcp',
+      '--environment',
+      'private MCP environment',
+      '--exposure-state',
+      'MCP exposure marker',
+    ];
+    expect(invoke(args)).toBe('0\n');
+    writeFileSync(mcpExposure, 'enabled\n');
+    expect(invoke(args)).toBe('1\n');
+    rmSync(mcpExposure);
+    chmodSync(mcpEnvironment, 0o644);
+    expect(invoke(args, 1)).toBe('');
+    chmodSync(mcpEnvironment, 0o600);
+  }
+  rmSync(mcpEnvironment);
   const backendRequests: {
     readonly path: string;
     readonly authorization: string | null;

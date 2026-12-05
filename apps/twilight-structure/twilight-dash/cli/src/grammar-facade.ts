@@ -81,6 +81,26 @@ const devProbe = command(
   { brief: message`Verify the backend's mounted anonymous authentication response.` },
 );
 
+/** Explicit MCP deployment preflight for the installed PUNI root. */
+const devPreflight = command(
+  'dev-preflight',
+  command(
+    'mcp',
+    object({
+      command: constant('dev-preflight'),
+      environmentPath: option(
+        '--environment',
+        string({ metavar: 'FILE', pattern: /^(?!--)(?=[\s\S]*\S)[\s\S]+$/u }),
+      ),
+      exposurePath: option(
+        '--exposure-state',
+        string({ metavar: 'FILE', pattern: /^(?!--)(?=[\s\S]*\S)[\s\S]+$/u }),
+      ),
+    }),
+  ),
+  { brief: message`Verify the private MCP deployment environment and read its exposure marker.` },
+);
+
 /** Complete PUNI-only foreground development; standalone Dash keeps its original surface. */
 const development = command(
   'dev',
@@ -155,6 +175,7 @@ export const parser = or(
   installPuni,
   devPorts,
   devProbe,
+  devPreflight,
   development,
   developmentEnvironment,
   browser,
@@ -171,6 +192,7 @@ export function findRefusal(request: InferValue<typeof parser>): string | undefi
   return request.command === 'install-puni' ||
     request.command === 'dev-ports' ||
     request.command === 'dev-probe' ||
+    request.command === 'dev-preflight' ||
     request.command === 'dev' ||
     request.command === 'dev-env' ||
     request.command === 'browser' ||

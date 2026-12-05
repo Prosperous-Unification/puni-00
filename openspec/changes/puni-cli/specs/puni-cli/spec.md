@@ -46,6 +46,21 @@ Every first-party operation exposed by current client instructions, generated he
 - **WHEN** the packaged artifact runs from a path containing spaces with no source checkout, Bash or Node on PATH
 - **THEN** its help, completion and representative file/state operations succeed with Bun and their declared utilities, and a missing required utility refuses visibly
 
+### Requirement: MCP deployment preflight runs through the installed PUNI root
+
+`puni dash dev-preflight mcp --environment FILE --exposure-state FILE` and its
+`d` alias SHALL inspect the supplied deployment files through Bun. They SHALL
+preserve filesystem path traversal, require a regular mode-0600 environment,
+require exactly one nonempty canonical assignment for each required MCP setting,
+and require the container store path `/data/mcp-session.sqlite`.
+
+#### Scenario: The operator receives exactly the retained exposure state
+
+- **GIVEN** an eligible MCP deployment environment
+- **WHEN** the exposure marker is absent or its full text is `enabled` with optional trailing line feeds
+- **THEN** PUNI exits 0 with respectively `0` or `1` followed by one line feed on stdout
+- **AND** an existing malformed, unreadable or dangling marker refuses with no exposure verdict or secret values
+
 ### Requirement: Backend deployment probes execute through PUNI
 
 The installed `puni dash dev-probe be ORIGIN` operation and its `d` alias SHALL
