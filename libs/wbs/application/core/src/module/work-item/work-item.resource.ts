@@ -282,6 +282,7 @@ import {
   workPackageConnectedTree,
 } from '../../service/connected-tree';
 import { type DependencyGraphChange, resolveDependencyGraph } from '../../service/dependency-graph';
+import { historicalFirstChildPair } from '../../service/historical-first-child-pair';
 import { workPackageNodeReadings } from '../../service/node-readings';
 import type { NumberedWorkItem } from '../../service/numbered-work-item';
 import {
@@ -3354,6 +3355,73 @@ export class WorkItemService {
         to: sliceKey(child.id, stepId),
       })),
     };
+  }
+
+  /** Transfers current facts through the admitted writer; captured recipes remain the journal evidence. */
+  private async applyHistoricalFirstChild(
+    workPackageId: string,
+    historical: NonNullable<ReturnType<typeof historicalFirstChildPair>>,
+    direction: 'undo' | 'redo',
+    stamp: WriteStamp,
+    access: ResourceAccess,
+  ): Promise<ApplyOutcome> {
+    const captured = historical.restore.rows.at(0);
+    if (!captured?.parentId) throw new Error('historical first child evidence is incomplete');
+    const { teamIds: _teams, typeIds: _types, ...child } = captured;
+    const move = direction === 'undo' ? historical.up : historical.down;
+    const claims = await this.claiming().claims.listByWorkPackage(workPackageId);
+    const liveIds = new Set(
+      claims.filter(({ workItemId }) => workItemId === move.fromWorkItemId).map(({ id }) => id),
+    );
+    const localDependencies = (
+      await this.opts.typedDependencies.listByWorkPackage(workPackageId)
+    ).filter(
+      ({ predecessor, successor }) =>
+        predecessor.workPackageId === workPackageId && successor.workPackageId === workPackageId,
+    );
+    // Proof: omitting this check relocated a peer-authored edge after the item revision was restamped.
+    const movesLocalNode = localDependencies.some(({ predecessor, successor }) =>
+      [predecessor, successor].some(
+        (endpoint) => endpoint.scope === 'node' && endpoint.workItemId === move.fromWorkItemId,
+      ),
+    );
+    if (
+      liveIds.size !== move.claims.length ||
+      move.claims.some(({ id }) => !liveIds.has(id)) ||
+      movesLocalNode
+    )
+      return {
+        ok: false,
+        detail: 'claims or relationships on the historical hand-off changed since this command.',
+      };
+    // Proof: legacy snapshot application reissued attempt 3 and restored archived progress
+    // time over a later valid stamp. The actual borrowed writer retained both.
+    return this.apply(
+      workPackageId,
+      {
+        do: 'transition_incident_nodes',
+        workPackageId,
+        fromWorkItemId: move.fromWorkItemId,
+        toWorkItemId: move.toWorkItemId,
+        receipts: [],
+        structural: {
+          do: 'transition_first_child',
+          direction: direction === 'undo' ? 'up' : 'down',
+          record: {
+            version: 1,
+            child: { ...child, parentId: captured.parentId },
+            parentStatements: { readiness: child.readiness, hold: child.hold },
+            stepIds: [
+              ...new Set(move.claims.flatMap(({ stepId }) => (stepId === null ? [] : [stepId]))),
+            ],
+          },
+          respaced: [],
+          localDependencies,
+        },
+      },
+      stamp,
+      access,
+    );
   }
 
   /** Replay uses the actual incident owner's evidence and moves current rows without restoring expired leases or revoked claim state. */
@@ -9310,7 +9378,17 @@ export class WorkItemService {
         // undo is not itself journalled — so this stamp is spent only on the rows
         // {@link apply} rewrites.
         const stamp = this.clock.stampFor(actorId);
-        const applied = await this.apply(workPackageId, command, stamp, access);
+        const historical = historicalFirstChildPair(forward, inverse);
+        const applied =
+          historical === null
+            ? await this.apply(workPackageId, command, stamp, access)
+            : await this.applyHistoricalFirstChild(
+                workPackageId,
+                historical,
+                direction,
+                stamp,
+                access,
+              );
         if (!applied.ok) {
           // Proof: ignoring this payload changed both actual late-fact replay cases to stale_undo; injecting a discard kept the response but failed complete journal/state equality.
           if (applied.stepNodesInUse !== undefined)

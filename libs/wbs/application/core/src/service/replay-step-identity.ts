@@ -8,9 +8,14 @@ import {
   stepOfRevisionKey,
   stepRevisionKey,
 } from './compensating';
+import { historicalFirstChildPair } from './historical-first-child-pair';
+import { projectDelete, projectRestore } from './structural-replay-step-operands';
 
 /** A local sparse recipe is projected together with its metadata, or kept entirely captured. */
-function supportsProjection(command: CompensatingCommand): boolean {
+function supportsProjection(
+  command: CompensatingCommand,
+  structural: ReadonlySet<CompensatingCommand>,
+): boolean {
   // Proof: omitting allowance eligibility made the mounted merged undo stale, 409 instead of 200.
   // Proof: dropping either budget direction left the genuine merged four-command undo stale.
   // Proof: removing either measure eligibility made the mounted archived undo return 404.
@@ -44,7 +49,11 @@ function supportsProjection(command: CompensatingCommand): boolean {
     case 'set_frozen':
       return true;
     case 'batch':
-      return command.steps.every(supportsProjection);
+      return command.steps.every((step) => supportsProjection(step, structural));
+    case 'restore_subtree':
+    case 'delete_subtree':
+    case 'move_claims':
+      return structural.has(command);
     default:
       return false;
   }
@@ -100,6 +109,12 @@ function projectCommand(
         claims: command.claims.map(projectClaim),
         cleared: command.cleared.map((key) => ({ ...key, stepId: resolveClaimStep(key.stepId) })),
       };
+    case 'restore_subtree':
+      return projectRestore(command, resolvePointStep);
+    case 'delete_subtree':
+      return projectDelete(command, resolvePointStep);
+    case 'move_claims':
+      return { ...command, claims: command.claims.map(projectClaim) };
     case 'move':
       return command.expectedProgress === undefined
         ? command
@@ -250,7 +265,15 @@ export function projectReplayStepIdentity(
 ) {
   checkAllowanceReplay(forward, inverse, stored);
   // Proof: removing either direction check projected its mixed progress and deferred claim-move batch.
-  if (aliases.length === 0 || !supportsProjection(forward) || !supportsProjection(inverse))
+  const pair = historicalFirstChildPair(forward, inverse);
+  const structural = new Set<CompensatingCommand>(
+    pair === null ? [] : [pair.restore, pair.deleting, pair.down, pair.up],
+  );
+  if (
+    aliases.length === 0 ||
+    !supportsProjection(forward, structural) ||
+    !supportsProjection(inverse, structural)
+  )
     return {
       forward,
       inverse,

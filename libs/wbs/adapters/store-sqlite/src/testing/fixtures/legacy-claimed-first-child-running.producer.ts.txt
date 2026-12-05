@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import { copyFileSync } from 'node:fs';
+import { OrganizationHarness } from './apps/wbs/be-01/src/testing/organization-harness';
+
+const [basePath, output] = Bun.argv.slice(2);
+assert(basePath && output);
+const actor = 'resume-capture';
+const organization = 'org-reconnect';
+const workPackageId = '32a06672-331e-429b-b59f-78d597338f08';
+const stepId = 'dce57680-35ad-4039-8490-02b2f8634b87';
+const route = '/api/work-packages/' + workPackageId;
+const app = OrganizationHarness.openComposedWith({ migrate: (path) => copyFileSync(basePath, path) });
+async function run(commands: unknown[]) {
+  const reply = await app.call(actor, 'POST', route + '/commands', { commands });
+  assert.equal(reply.status, 200, JSON.stringify(reply));
+  return reply.body.results;
+}
+function id(entry: { id?: unknown } | undefined) {
+  assert(typeof entry?.id === 'string');
+  return entry.id;
+}
+
+try {
+  assert.equal(app.sqlite.query('SELECT count(*) AS count FROM __drizzle_migrations').get()?.count, 116);
+  await app.signIn(actor);
+  app.bind(actor, organization);
+  app.grant(organization, actor, 'org-admin');
+  const workItemId = id((await run([{ kind: 'createWorkItem', parentId: null, name: 'Historically claimed parent' }]))[0]);
+  const directory = await app.call(actor, 'POST', '/api/directory/commands', {
+    commands: [
+      { kind: 'createPerson', name: 'Historical hand-down claimant', teamIds: [] },
+      { kind: 'createResource', name: 'Historical hand-down capacity', resourceKind: 'divisible', unitLabel: 'GB' },
+    ],
+  });
+  assert.equal(directory.status, 200, JSON.stringify(directory));
+  const personId = id(directory.body.results[0]);
+  const resourceId = id(directory.body.results[1]);
+  const point = { workItemId, stepId };
+  const started = Date.UTC(2026, 10, 20, 12);
+  await run([
+    { ...point, kind: 'setEstimate', days: { optimistic: 2, realistic: 4, pessimistic: 6 } },
+    { ...point, kind: 'setActual', days: 3 },
+    { ...point, kind: 'setMeasure', metric: 'tokens', value: 123 },
+    { ...point, kind: 'setMeasure', metric: 'hours', value: 2.5 },
+    { ...point, kind: 'setMeasureEstimate', measure: 'tokens', estimate: { optimistic: 100, realistic: 200, pessimistic: 300 } },
+    { ...point, kind: 'setAssignee', personId },
+    { kind: 'setBudget', workItemId, measure: 'tokens', cap: 1000, policy: 'advisory' },
+  ]);
+  for (const [ordinal, outcome] of [[1, 'failed'], [2, 'succeeded']] as const) {
+    const at = started + ordinal * 120_000;
+    await run([{ ...point, kind: 'startAttempt', at, executorPersonId: personId, reference: 'historical hand-down attempt ' + ordinal }]);
+    await run([{ ...point, kind: 'endAttempt', at: at + 60_000, outcome, note: 'historical hand-down end ' + ordinal }]);
+  }
+  await run([{ ...point, kind: 'removeAttempt', attemptNumber: 2 }]);
+  await run([{ ...point, kind: 'startAttempt', at: started + 360_000, executorPersonId: personId, reference: 'active historical resource use attempt' }]);
+  await run([
+    { kind: 'setResourceCapacity', resourceId, units: 8 },
+    { kind: 'setDemand', workItemId, resourceId, units: 4 },
+    { kind: 'claimWorkItem', workItemId, personId, steps: [stepId], runId: 'historical-hand-down' },
+  ]);
+  const readClaim = () => app.sqlite.query('SELECT id,work_item_id,step_id,person_id,run_id,parent_claim_id,created_by,created_at,lease_expires_at,lease_revoked_at FROM claim').all();
+  const readOccupancy = () => app.sqlite.query('SELECT * FROM claim_occupancy').all();
+  const before = readClaim();
+  const occupancy = readOccupancy();
+  assert.equal(before.length, 1);
+  assert.equal(occupancy.length, 1);
+  const childId = id((await run([{ kind: 'createWorkItem', parentId: workItemId, name: 'Historical first child' }]))[0]);
+  const moved = before.map((claim) => ({ ...claim, work_item_id: childId }));
+  assert.deepEqual(readClaim(), moved);
+  assert.deepEqual(readOccupancy(), occupancy);
+  app.sqlite.run('VACUUM INTO ?', [output]);
+  for (const [action, claims] of [['undo', before], ['redo', moved], ['undo', before], ['redo', moved]] as const) {
+    const reply = await app.call(actor, 'POST', route + '/' + action);
+    assert.equal(reply.status, 200, JSON.stringify(reply));
+    assert.deepEqual(readClaim(), claims);
+    assert.deepEqual(readOccupancy(), occupancy);
+  }
+  const entry = app.sqlite.query('SELECT id,kind,payload,inverse,preconditions FROM command_journal ORDER BY seq DESC LIMIT 1').get();
+  assert(entry);
+  console.log(JSON.stringify({ output, actor, organization, workPackageId, workItemId, stepId, childId, resourceId, entry }));
+} finally {
+  await app.closeComposed();
+}

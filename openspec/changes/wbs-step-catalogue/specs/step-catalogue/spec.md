@@ -677,6 +677,16 @@ mutator SHALL NOT claim a new catalogue/profile certification.
 - **AND** restoration respects the current ancestor and descendant subtree claims and the recorded delegation parent must still be an ancestor
 - **AND** the recorded command operands and prior events retain their captured bytes
 
+#### Scenario: A reciprocal historical first-child claim replay transfers its live facts
+
+- **GIVEN** a captured local first-child create and inverse with a reciprocal point-claim hand-off and matching parent and child operands, after the claimed Step merged
+- **WHEN** its author with current Work Package write authority undoes or redoes it
+- **THEN** resolve the historical Step operands and encoded node mappings while preserving each recorded Work Item and primary identity
+- **AND** use current first-child admission for the actual destination and complete incident census
+- **AND** transfer current facts in place, preserving progress time, attempt reservation, claim identity, occupancy, leases and current resource-use locations without rewriting reported addresses or prior history
+- **AND** a later sibling or exact claim-set change is stale, and a protected Step becoming inapplicable preserves the journal and the existing facts
+- **AND** unrelated local relationships are retained and entries outside the reciprocal point-claim shape keep their existing replay handling
+
 #### Scenario: A historical allowance replay checks the selected Work Package’s Step revision
 
 - **GIVEN** a Work Package's historical recipe records an allowance change under a Step later merged into a surviving definition

@@ -1709,6 +1709,33 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
           'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-attempt-parent.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-attempt-parent.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
       },
     },
+    claimedChildRich: {
+      consumer:
+        'apps/wbs/be-01/src/controller/historical-claimed-first-child.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claimed-first-child-rich.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claimed-first-child-rich.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    claimedChildTyped: {
+      consumer:
+        'apps/wbs/be-01/src/controller/historical-claimed-first-child.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claimed-first-child-typed.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claimed-first-child-typed.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    claimedChildRunning: {
+      consumer:
+        'apps/wbs/be-01/src/controller/historical-claimed-first-child.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claimed-first-child-running.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claimed-first-child-running.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
     claimNestedDelegates: {
       consumer: 'apps/wbs/be-01/src/controller/claim-step-replay.controller.db.test.ts',
       regenerationAuthority: {
@@ -1810,6 +1837,9 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
     ['legacy-measure-history.sqlite.gz', 'measure'],
     ['legacy-attempt-history.sqlite.gz', 'attempt'],
     ['legacy-attempt-parent.sqlite.gz', 'attemptParent'],
+    ['legacy-claimed-first-child-rich.sqlite.gz', 'claimedChildRich'],
+    ['legacy-claimed-first-child-typed.sqlite.gz', 'claimedChildTyped'],
+    ['legacy-claimed-first-child-running.sqlite.gz', 'claimedChildRunning'],
     ['legacy-claim-nested-delegates.sqlite.gz', 'claimNestedDelegates'],
     ['legacy-claim-history.sqlite.gz', 'claimHistory'],
     ['legacy-claim-delegated.sqlite.gz', 'claimDelegated'],
@@ -1850,6 +1880,9 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
     'legacy-measure-history.sqlite.gz',
     'legacy-attempt-history.sqlite.gz',
     'legacy-attempt-parent.sqlite.gz',
+    'legacy-claimed-first-child-rich.sqlite.gz',
+    'legacy-claimed-first-child-typed.sqlite.gz',
+    'legacy-claimed-first-child-running.sqlite.gz',
     'legacy-claim-nested-delegates.sqlite.gz',
     'legacy-claim-history.sqlite.gz',
     'legacy-claim-delegated.sqlite.gz',

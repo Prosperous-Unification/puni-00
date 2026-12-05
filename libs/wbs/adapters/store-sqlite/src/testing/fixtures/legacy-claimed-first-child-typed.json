@@ -1,0 +1,30 @@
+{
+  "sourceCommit": "8c9b223a226b12ef62c5f47ff35b3d47ab15e012",
+  "runtime": {
+    "version": "1.4.4",
+    "revision": "38afee6c84fcf48c0edb2466aa4b27d287a59c30"
+  },
+  "ledgerEntries": 116,
+  "database": {
+    "file": "legacy-claimed-first-child-typed.sqlite.gz",
+    "sha256": "21bfe137cfc4f28ad25ba5658fff2410591428c2bb7a570a359b396959e7b1d1",
+    "gzipSha256": "7b2fb6314ceaa14e3ec9ea1277b2670619ee704525719ce339629214ae04a96b"
+  },
+  "producer": {
+    "file": "legacy-claimed-first-child-typed.producer.ts.txt",
+    "sha256": "5660b1455481edfb83100eae14d16739fdf01970fdd257157a704437a9705dfd"
+  },
+  "inputSha256": "d851ce9aba5f8961544780c0f219671cb7bb24fbdb5394c0d21fa770e365178b",
+  "capture": {
+    "workPackageId": "32a06672-331e-429b-b59f-78d597338f08",
+    "parentId": "397d88b7-091a-4f3d-bbc0-e639e6172ca9",
+    "childId": "e32b236d-1575-4e1b-8ba6-c861229bc066",
+    "stepId": "dce57680-35ad-4039-8490-02b2f8634b87",
+    "resourceId": "2af09649-6cda-4f3a-9079-1b06173794d0",
+    "organizationId": "org-reconnect",
+    "username": "resume-capture",
+    "userId": "cee6c07e-ae32-43ce-a8b8-8e826e35b090",
+    "entryId": "86ffb501-c479-4597-8d2f-57e549aa59a2",
+    "typeId": "b66e2084-1fac-4159-aa0b-6057d08571a0"
+  }
+}
