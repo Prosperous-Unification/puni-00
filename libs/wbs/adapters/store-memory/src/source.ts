@@ -230,11 +230,30 @@ function guardTypeDeletion(
   };
 }
 
+/** The new scope owner cannot outlive its ordinary or repair loan. */
+function guardMarkerEdit(
+  markers: TransactionalStores['calendarMarkers'],
+  assertOpen: () => void,
+): TransactionalStores['calendarMarkers'] {
+  return {
+    ...markers,
+    async editScope(scope, edit) {
+      assertOpen();
+      return await markers.editScope(scope, edit);
+    },
+  };
+}
+
 function coordinatedStores(
   stores: ReturnType<typeof bindStores>,
   coordinator: MemoryCoordinator,
   assertOpen: () => void,
 ): TransactionalStores {
+  const calendarMarkers = coordinatedStore(
+    stores.calendarMarkers,
+    ['create', 'rename', 'recolor', 'remove'],
+    coordinator,
+  );
   return {
     stepCatalogue: stores.stepCatalogue,
     settings: coordinatedStore(stores.settings, ['write', 'touchPackages'], coordinator),
@@ -335,11 +354,21 @@ function coordinatedStores(
     capacity: coordinatedStore(stores.capacity, ['set'], coordinator),
     resourceCapacity: coordinatedStore(stores.resourceCapacity, ['set'], coordinator),
     priorityBands: coordinatedStore(stores.priorityBands, ['replace'], coordinator),
-    calendarMarkers: coordinatedStore(
-      stores.calendarMarkers,
-      ['create', 'rename', 'recolor', 'remove'],
-      coordinator,
-    ),
+    calendarMarkers: {
+      ...calendarMarkers,
+      async editScope(scope, edit) {
+        assertOpen();
+        // Proof: forwarding the original arguments made the queued Memory edit
+        // refuse the mutated removal ID in calendar-marker-scope.test.ts.
+        const retainedScope = { ...scope };
+        const retainedEdit = structuredClone(edit);
+        return await coordinator.run(() => {
+          // Proof: without the fence the queued edit answered after Source closure.
+          assertOpen();
+          return calendarMarkers.editScope(retainedScope, retainedEdit);
+        });
+      },
+    },
     eventLog: coordinatedStore(stores.eventLog, ['recordEvent', 'pruneBeyond'], coordinator),
     planEvents: coordinatedStore(stores.planEvents, ['pruneOlderThan'], coordinator),
     steps: coordinatedStore(stores.steps, ['add', 'rename', 'patchUnit', 'remove'], coordinator),
@@ -750,6 +779,8 @@ function openMemorySourceWithSeams(
             return await act({
               stores: {
                 ...borrowed,
+                // Proof: the expired ordinary marker writer answered without this binding.
+                calendarMarkers: guardMarkerEdit(borrowed.calendarMarkers, assertLoanOpen),
                 // Proof: bypassing this binding admitted retained type deletion after ordinary commit and rollback.
                 directory: guardTypeDeletion(borrowed.directory, assertLoanOpen),
                 // Proof: bypassing this binding answered retained commit/rollback loans after expiry (space-membership-fault-memory-loans-v1).
@@ -844,6 +875,8 @@ function openMemorySourceWithSeams(
             await decision.afterRollback({
               stores: {
                 ...repair,
+                // Proof: the expired repair marker writer answered without this binding.
+                calendarMarkers: guardMarkerEdit(repair.calendarMarkers, assertRepairOpen),
                 // Proof: bypassing this binding admitted retained repair type deletion against committed maps.
                 directory: guardTypeDeletion(repair.directory, assertRepairOpen),
                 // Proof: bypassing this repair binding answered after repair settlement (space-membership-fault-memory-repair-v2).

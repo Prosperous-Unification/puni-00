@@ -92,3 +92,67 @@ it('MCP detects a URL and body name collision hidden inside an object alternativ
 it('MCP refuses empty composition alternatives before exposing tools', () => {
   expect(() => deriveComposedBody({ type: 'object', anyOf: [] })).toThrow('empty anyOf');
 });
+
+it('preserves the generated Project settings alternatives when the path ID is flattened', () => {
+  const tools = toolsFromDocument(documentFromShapes(httpShapes));
+  const tool = tools.find(({ name }) => name === 'patchApiProjectsByIdSettings');
+  if (tool === undefined) throw new Error('Project settings tool is absent');
+  const validate = new CfWorkerJsonSchemaValidator().getValidator(
+    tool.inputSchema as JsonSchemaType,
+  );
+  const id = 'project';
+  expect(validate({ id, budgetFactor: 2 }).valid).toBe(true);
+  expect(validate({ id, calendarMarkers: null }).valid).toBe(true);
+  expect(validate({ id, budgetFactor: null, calendarMarkers: { remove: ['marker'] } }).valid).toBe(
+    true,
+  );
+  expect(validate({ id }).valid).toBe(false);
+  expect(validate({ calendarMarkers: null }).valid).toBe(false);
+  expect(validate({ id, calendarMarkers: { remove: [1] } }).valid).toBe(false);
+});
+
+it('refuses URL flattening when alternatives differ in field validation', () => {
+  const branch = (left: string, required: string) => ({
+    type: 'object',
+    properties: { left: { type: left }, right: { type: 'string' } },
+    required: [required],
+    additionalProperties: false,
+  });
+  expect(() =>
+    deriveComposedBody({ anyOf: [branch('string', 'left'), branch('number', 'right')] }, [
+      { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+    ]),
+  ).toThrow('cannot preserve body constraints alongside URL inputs');
+});
+
+it('refuses URL flattening when matching fields contain a relative reference', () => {
+  const branch = (required: string) => ({
+    type: 'object',
+    properties: { left: { $ref: '#/anyOf/0/properties/right' }, right: { type: 'string' } },
+    required: [required],
+    additionalProperties: false,
+  });
+  expect(() =>
+    deriveComposedBody({ anyOf: [branch('left'), branch('right')] }, [
+      { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+    ]),
+  ).toThrow('cannot preserve body constraints alongside URL inputs');
+});
+
+it('refuses to project closed alternatives from a different JSON Schema dialect', () => {
+  const branch = (required: string) => ({
+    type: 'object',
+    properties: { left: { type: 'array', items: [{ type: 'string' }] }, right: { type: 'string' } },
+    required: [required],
+    additionalProperties: false,
+  });
+  expect(() =>
+    deriveComposedBody(
+      {
+        $schema: 'http://json-schema.org/draft-07/schema#',
+        anyOf: [branch('left'), branch('right')],
+      },
+      [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+    ),
+  ).toThrow('cannot preserve body constraints alongside URL inputs');
+});

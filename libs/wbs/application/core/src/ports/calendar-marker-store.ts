@@ -1,4 +1,4 @@
-import type { IsoDate } from '@wbs/domain';
+import type { IsoDate, SettingScope } from '@wbs/domain';
 
 /**
  * One dated, named overlay on a work package's Gantt axis.
@@ -54,7 +54,19 @@ export type CalendarMarkerWritten =
  * a client is answered against. `PriorityBandRepository.replace` states the
  * same rule for `priorityLadderProblem`.
  */
+/** An additive settings write on one admitted marker scope. Null clears its own set. */
+export type CalendarMarkerEdit = {
+  readonly add: readonly Omit<CalendarMarker, 'workPackageId'>[];
+  readonly remove: readonly string[];
+} | null;
+
+export type CalendarMarkerEdited =
+  { readonly ok: true } | { readonly ok: false; readonly reason: 'not_found' | 'taken' };
+
 export interface CalendarMarkerStore {
+  /** Applies one scope's edits atomically, including over a borrowed writer. */
+  editScope(scope: SettingScope, edit: CalendarMarkerEdit): Promise<CalendarMarkerEdited>;
+
   /**
    * Resolves actual ancestor and own markers in `(date, createdAt, id)` order.
    * The reply's workPackageId is the addressed projection, never the ancestor's write address.

@@ -21,7 +21,7 @@ export const refusingProjectRead: ProjectRead = {
 export const refusingProjects = new ProjectResource({
   settings: {
     read: () => Promise.resolve({ ok: false, refusal: 'no_active_organization' }),
-    writeBudget: () => Promise.resolve({ ok: false, refusal: 'no_active_organization' }),
+    write: () => Promise.resolve({ ok: false, refusal: 'no_active_organization' }),
   },
   administration: {
     create: () => Promise.resolve({ ok: false, refusal: 'no_active_organization' }),

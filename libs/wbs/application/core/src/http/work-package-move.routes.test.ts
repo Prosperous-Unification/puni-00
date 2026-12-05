@@ -66,8 +66,7 @@ function fixture() {
   const projects = new ProjectResource({
     settings: {
       read: () => Promise.reject(new Error('project settings reader is unused in this fixture')),
-      writeBudget: () =>
-        Promise.reject(new Error('project settings writer is unused in this fixture')),
+      write: () => Promise.reject(new Error('project settings writer is unused in this fixture')),
     },
     administration,
     read: {

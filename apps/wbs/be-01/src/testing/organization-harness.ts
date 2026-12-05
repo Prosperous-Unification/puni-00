@@ -620,7 +620,7 @@ export class OrganizationHarness {
       projects: new ProjectResource({
         settings: {
           read: () => Promise.reject(new Error('standalone harness has no project settings owner')),
-          writeBudget: () =>
+          write: () =>
             Promise.reject(new Error('standalone harness has no project settings owner')),
         },
         administration: new SqliteProjectAdministration(

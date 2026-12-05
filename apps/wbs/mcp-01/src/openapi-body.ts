@@ -12,6 +12,7 @@ export interface BodyInputs {
   readonly properties: ReadonlyMap<string, unknown>;
   readonly required: readonly string[];
   readonly constraints: Readonly<Record<string, unknown>>;
+  readonly urlConstraints?: Readonly<Record<string, unknown>>;
 }
 
 function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -107,6 +108,47 @@ const INPUT_FIELDS = new Set([
 ]);
 
 /**
+ * Closed alternatives with identical fields differ only in their required names.
+ * Once the shared fields and closed boundary are on the flattened tool, those
+ * requirements can run on the joined object without seeing its URL fields.
+ */
+function projectRequiredAlternatives(
+  node: BodyNode,
+  properties: ReadonlyMap<string, unknown>,
+): BodyInputs['urlConstraints'] {
+  // Proof: allowing a foreign dialect advertised a draft-07 tuple as a 2020-12 SDK input.
+  if (
+    node.branches.anyOf.length === 0 ||
+    (Object.hasOwn(node.source, '$schema') &&
+      node.source['$schema'] !== 'https://json-schema.org/draft/2020-12/schema') ||
+    Object.keys(node.source).some((name) => name !== '$schema' && name !== 'anyOf')
+  )
+    return undefined;
+  // Proof: removing the contextual guard advertised a relative reference
+  // whose original target was removed when flattening.
+  const contextual = /"\$(?:id|anchor|dynamicAnchor|ref|dynamicRef|recursiveRef|recursiveAnchor)":/;
+  for (const schema of properties.values())
+    if (contextual.test(JSON.stringify(schema))) return undefined;
+  for (const branch of node.branches.anyOf) {
+    if (
+      Object.keys(branch.source).length !== 4 ||
+      branch.source['type'] !== 'object' ||
+      branch.source['additionalProperties'] !== false ||
+      branch.required.length === 0 ||
+      Object.keys(branch.properties).length !== properties.size ||
+      // Proof: bypassing field equality advertised a branch-dependent field as a shared union.
+      [...properties].some(
+        ([name, schema]) =>
+          !Object.hasOwn(branch.properties, name) ||
+          JSON.stringify(branch.properties[name]) !== JSON.stringify(schema),
+      )
+    )
+      return undefined;
+  }
+  return { anyOf: node.branches.anyOf.map(({ required }) => ({ required })) };
+}
+
+/**
  * Read positive object alternatives from an already-parsed OpenAPI request body.
  * Negative schemas never grant input names. Root validation constraints remain verbatim;
  * branch constraints remain inside their original composition. Root property constraints
@@ -129,5 +171,11 @@ export function readBodyInputs(value: unknown, where: string): BodyInputs {
   const constraints = Object.fromEntries(
     Object.entries(node.source).filter(([name]) => !INPUT_FIELDS.has(name)),
   );
-  return { properties, required: node.required, constraints };
+  const urlConstraints = projectRequiredAlternatives(node, properties);
+  return {
+    properties,
+    required: node.required,
+    constraints,
+    ...(urlConstraints === undefined ? {} : { urlConstraints }),
+  };
 }

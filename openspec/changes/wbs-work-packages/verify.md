@@ -3174,3 +3174,36 @@ despite inserting parents first.
 
 Astra reviewed the SQLite transaction, authoring, replay and import boundaries.
 The removed checks were restored before final verification.
+
+## Project calendar marker edits
+
+The mounted Project PATCH supports additions, removals and clearing its own
+markers. It preserves inherited and sibling markers and Work Package markers.
+The mounted control pairs a Space and a Project with the same ID and places
+a separate marker on a sibling Project. A mixed request preserves the prior
+budget factor when it attempts to remove an inherited marker. The successful
+mixed request replaces an owned marker and updates the budget factor together.
+The browser-facing budget payload remains accepted by the same endpoint.
+
+The generated MCP tool keeps the required Project URL ID and requires at
+least one settings field. The SDK accepts either field or both and rejects
+requests without the ID, without a setting, or with malformed nested values.
+Other request alternatives may retain branch-specific constraints, references
+or dialects that the flat tool cannot preserve. Derivation refuses those inputs.
+
+| Injected fault                                                      | Observed failure                                                               |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Remove either marker scope predicate                                | The mounted Project response exposes the unexpected clear.                     |
+| Forward mutable Memory arguments into the queue                     | The queued edit returns `not_found` for the mutated target and removal.        |
+| Omit the borrowed or queued writer lifetime guard                   | The retained or late write answers after its owner closes.                     |
+| Omit the SQLite savepoint                                           | The caller's independent commit also persists the earlier deletion.            |
+| Omit the SQLite write receipts                                      | A trigger-suppressed insert, clear, or explicit removal resolves successfully. |
+| Insert all 36,000 points in one SQLite statement                    | SQLite reports too many SQL variables.                                         |
+| Drop the MCP field-equality, contextual-reference, or dialect guard | The SDK tool is registered despite the input schema change.                    |
+
+Astra reviewed the initial and revised adapter and MCP boundaries.
+
+Chromium passed the existing Project budget set/clear case and a disposable
+ordinary-stack case with a subscribed Work Package Gantt. The chart drew the
+Project marker without a reload, kept it after the Work Package DELETE returned
+404, and removed it after Project clear while keeping the local marker.

@@ -62,6 +62,9 @@ function describeRefusal(
       return said('Enter a number greater than 0 and no more than 1,000.');
     case 'not_overridable_here':
       return said('The budget factor cannot be changed here.');
+    case 'taken':
+    case 'malformed':
+    case 'contrast':
     case 'invalid_params':
     case 'invalid_query':
     case 'invalid_json':
