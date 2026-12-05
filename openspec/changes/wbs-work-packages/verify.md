@@ -3045,3 +3045,31 @@ The browser opened the Project-owned settings and distinguished the catalogue de
 A held factor write followed by Project refresh initially left the editor showing the old default after the write committed. The Project now refreshes its other controls and Step settings while the budget editor retains the unsettled write. Its follow-up read starts after settlement. A held parent read cannot restore Project content after factor-read authority is withdrawn. Project withdrawal also hides a previous Work Package move notice. A write-only refusal retains the readable amount and disables edits.
 
 The focused fault controls proved the guards for foreign provenance, malformed factor values, different committed values, duplicate submit, premature refresh and post-withdrawal parent reads. All injected source changes were restored. Astra reviewed the lifecycle and helped reproduce the refresh and withdrawal cases. Eight ordinary Chromium cases verified the restored browser behavior. The complete ordinary Browser and Performance suites remain open.
+
+## Live Space membership
+
+`bun run e2e` ran the restored Space membership suite with Chromium on the ordinary
+three-process stack and its disposable SQLite database. All five cases passed,
+including the four existing stubbed responsive cases and the new native case.
+The native case creates a named person, team, two Spaces and a Project with an
+actual Work Package. It selects both names in the browser and verifies their exact
+identities and two committed revision increments. Both removals survive reload,
+advance the revision twice more, and preserve the complete Project grouping and
+the sibling Space's membership. The visible Work Package link addresses the nested
+package's exact ID.
+
+The viewer registers a separate real account and selects the organization through the
+mounted API. The fixture inserts that account's viewer membership and `org-viewer`
+grant only in the disposable run database. The native session and Space contracts
+confirm the new account and `writable: false`. Chromium renders both directory
+names and offers neither membership form nor removal controls. Omitting the
+production removal render guard exposed one Remove control and failed the native
+assertion with expected zero, received one. Restoring the guard passed. Invitation
+delivery is outside the fixture setup.
+
+Regenerating the ignored OpenAPI document through `wbs-mcp-01:prepare` corrected the
+stale worktree artifact. The generated-document inventory and the native SQLite
+Space membership controller suite passed 33 tests and 205 assertions. The MCP README
+tool count matched the generated document. E2E TypeScript and focused ESLint passed
+and Astra reviewed the native workflow and existing generated inventory. Task
+4.6.5 remains open for its broader proof and adapter parity requirements.
