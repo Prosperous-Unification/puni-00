@@ -400,6 +400,8 @@ executed on dev.
       review when available. Keep the complete original browser/runtime/authority and parent
       acceptance open.
 
+- [x] 3.6d.1 Verify captured import placement and definition consent in real Chromium, with mounted current project-settings authority controls. See [V122 browser and authority evidence](verify.md#v122-browser-placement-and-authority).
+
 - [ ] 3.7 mcp-01: the create and import tools (`postApiWorkPackages`,
       `postApiWorkPackagesImport`) take a required `projectId` in their derived input
       schema; the README tells an agent to list projects (`getApiProjects`) first. Tests:

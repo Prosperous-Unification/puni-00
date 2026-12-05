@@ -2956,3 +2956,9 @@ Without these files, the parent-reference, lazy-decoder and connected-progress
 suites reported 33 failures, including missing-file errors. The uncached
 `nx run twilight-navigator:test --skip-nx-cache --output-style=stream` passed all
 221 tests after generation.
+
+### V122 browser placement and authority
+
+The native Chromium test uses two independent Projects and a real file with a new catalogue code. It holds the native file read, chooses a different Project and observes that the new destination starts with disabled, unchecked definition consent while the import is busy. Releasing the file sends the original Project and its affirmative consent. The mounted API answers 201 and the native Work Package list places the new package under the original Project. Both test Projects isolate their own bindings.
+
+Changing the production upload callback to resolve the visible Project after the read failed the browser request assertion in the earlier review checkout. Restoration passed, and Astra verified the isolated Project design. The six-case real Chromium import owner passed on current base `9e9c377d435c1a7cf1675332ab8f519eb96b8cc6`. Sixteen mounted catalogue and MCP cases with 251 assertions verify independent current authority, including the settings refusal and the subsequent authorized creation and ordinary code reuse. Parent 3.6d remains open for its other acceptance cases.
