@@ -3138,3 +3138,39 @@ The focused backend suite passed 166 tests and 1,134 assertions. After restoring
 all fault injections, the assignment and import regressions passed together,
 along with five frontend refusal cases and 34 contract cases against the
 regenerated MCP document. The work-packages OpenSpec change validated.
+
+## Subtree type policy on copy and replay
+
+The SQLite subtree owner resolves the current allow-list once per destination
+package, in the transaction that inserts the restored or copied rows. It
+checks every retained direct type after filtering directory types that no
+longer exist. A refusal lists each excluded type once. A candidate pays no
+settings read when it carries no surviving direct type.
+
+Mounted SQLite cases cover authored duplication, cascade undo, promotion undo
+and duplicate redo. Each refused write preserves rows, positions, type links,
+revisions, history and notifications. The same replay succeeds after the
+Project widens its list, restoring the original identities and type links.
+New promotion journal entries record the deleted parent's direct types.
+Historical promotion recipes that omitted those types have no type evidence
+to restore.
+
+The borrowed-source case changes policy and creates an unrelated row in an
+outer transaction, attempts the refused subtree, and commits the outer
+transaction. The unrelated row remains at its original position and neither
+candidate row exists. Widening and retrying restores all three historical type
+links across the two inserted rows. The refusal reports two distinct IDs in
+order even though one type occurs on both rows. The child-first import fixture
+verifies that the globally refused write reports the first offending file row
+despite inserting parents first.
+
+| Injected fault                                | Observed failure                                                                       |
+| --------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Skip the subtree type decision                | Cascade undo and authored duplication respond 200.                                     |
+| Journal the unlabelled promotion before-image | Promotion undo responds 200 without the parent's recorded type.                        |
+| Drop the retryable replay refusal             | Duplicate redo returns `stale_undo`.                                                   |
+| Skip rollback to the borrowed savepoint       | After the outer commit, candidate rows remain and the unrelated row has been respaced. |
+| Use insertion order for the import refusal    | The child-first fixture reports `workItems[1]` instead of `workItems[0]`.              |
+
+Astra reviewed the SQLite transaction, authoring, replay and import boundaries.
+The removed checks were restored before final verification.

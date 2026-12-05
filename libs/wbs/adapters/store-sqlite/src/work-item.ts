@@ -1084,11 +1084,7 @@ class FirstChildRollback extends Error {
 
 class SubtreeApplicabilityRollback extends Error {
   constructor(readonly refusal: Exclude<SubtreeWriteOutcome, 'written'>) {
-    super(
-      refusal.kind === 'estimate_refused'
-        ? 'subtree estimate applicability refused'
-        : 'subtree point applicability refused',
-    );
+    super('subtree write refused: ' + refusal.kind);
   }
 }
 
@@ -1291,11 +1287,43 @@ export class SubtreeRepository implements SubtreeStore {
                   .all()
                   .map((each) => each.id),
           );
-          const typed = copy.rows.flatMap((row) =>
-            [...new Set(row.typeIds ?? [])]
-              .filter((typeId) => heldTypes.has(typeId))
-              .map((typeId) => ({ workItemId: row.id, typeId })),
-          );
+          const typed: { workItemId: string; typeId: string }[] = [];
+          const policyByPackage = new Map<string, ReadonlySet<string>>();
+          const rejectedRows: string[] = [];
+          const rejectedTypes = new Set<string>();
+          for (const row of copy.rows) {
+            const types = [...new Set(row.typeIds ?? [])].filter((typeId) => heldTypes.has(typeId));
+            if (types.length === 0) continue;
+            let allowed = policyByPackage.get(row.workPackageId);
+            if (allowed === undefined) {
+              const target = readSettingTargetIn(
+                tx,
+                { level: 'work_package', id: row.workPackageId },
+                null,
+              );
+              if (target === null) throw new Error('Subtree type target is absent');
+              allowed = new Set(
+                resolveSetting(target.chain, 'allowedWorkItemTypes', captureSettingsIn(tx, target))
+                  .value,
+              );
+              policyByPackage.set(row.workPackageId, allowed);
+            }
+            const excluded =
+              allowed.size === 0 ? [] : types.filter((typeId) => !allowed.has(typeId));
+            if (excluded.length > 0) {
+              rejectedRows.push(row.id);
+              for (const typeId of excluded) rejectedTypes.add(typeId);
+            }
+            for (const typeId of types) typed.push({ workItemId: row.id, typeId });
+          }
+          // Proof: skipping the refusal returned 200 for the mounted cascade undo and authored duplicate.
+          if (rejectedTypes.size > 0) {
+            throw new SubtreeApplicabilityRollback({
+              kind: 'type_not_allowed_in_project',
+              workItemIds: rejectedRows,
+              typeIds: [...rejectedTypes].sort(compareStepUsageIds),
+            });
+          }
           if (typed.length > 0)
             tx.insert(workItemWorkItemType)
               .values(typed.map((each) => ({ ...each, ...auditOnCreate(stamp) })))

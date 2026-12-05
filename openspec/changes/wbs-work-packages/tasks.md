@@ -490,6 +490,10 @@ Precondition (design "Dependency graph"): 3.8 executed and `wbs-permissions` 3.4
 - [x] 4.4.2 Enforce the resolved allow-list on direct Work Item type assignment, including
       a typed creation batch and replay of a type patch. Prove typed conflict details,
       atomic rollback, an unrestricted Project override, and retryable history.
+- [x] 4.4.3 Apply the Project allow-list to subtree duplication and restoration, including
+      cascade undo, promoted-child undo and duplicate redo. Preserve removed-parent type
+      evidence, history retry, import refusal paths, and rollback within a borrowed writer.
+      See [subtree type policy](verify.md#subtree-type-policy-on-copy-and-replay).
 
 - [ ] 4.5 Inherited changes (E48, settled 2026-10-25): a write at organization, space or project, a
       project entering or leaving a space and a space deletion announce
