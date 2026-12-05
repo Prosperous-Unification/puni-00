@@ -135,6 +135,8 @@ export const RESTART_PATHS: readonly string[] = [
   // `names every library project.json that exists on disk` on this exact domain manifest
   // (2026-10-23).
   'libs/shared/domain/delivery/project.json',
+  // Proof: omitting the browser fixture manifest failed the exhaustive library path test in p30 run 47509262625.
+  'libs/shared/adapters/browser-fixture/project.json',
   // Proof: omitting this entry failed `names every library project.json that exists on disk`
   // with this exact missing adapter manifest (2026-10-23).
   // Proof: c31-integration-b-restart-startup-manifest; injected remove 'libs/shared/adapters/bun-startup/project.json', from restart inputs failed `Bun startup manifest edits restart the dev supervisor and rerun MCP preparation`; restoration passed. First RED assertion is absent MCP producer output after real Git reset. Later Docker/artifact assertions are not reached; scheduling only.
