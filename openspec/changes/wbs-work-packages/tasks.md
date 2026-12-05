@@ -504,6 +504,11 @@ Precondition (design "Dependency graph"): 3.8 executed and `wbs-permissions` 3.4
       settings routes. Prove provenance, fixed-key refusals, inherited marker protection,
       and atomic refresh recording. See [Work Package settings](verify.md#work-package-settings).
 
+- [x] 4.4.6 Resolve settings on the active Organization even when it has no Projects.
+      Apply its timezone and markers with the exact read and write grants, and prove
+      inheritance, fixed-key refusals and descendant-only announcements.
+      See [Organization settings](verify.md#organization-settings).
+
 - [ ] 4.5 Inherited changes (E48, settled 2026-10-25): a write at organization, space or project, a
       project entering or leaving a space and a space deletion announce
       `work_package_settings_changed` for each affected work package after the commit, and

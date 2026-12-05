@@ -41,3 +41,11 @@ export const markerEdit = type({
   }).array(),
   'remove?': type('string').array(),
 }).or('null');
+
+export const timezoneEdit = type('string | null');
+export const weightsEdit = type({
+  optimistic: 'number',
+  realistic: 'number',
+  pessimistic: 'number',
+}).or('null');
+export const factorEdit = type('number | null');

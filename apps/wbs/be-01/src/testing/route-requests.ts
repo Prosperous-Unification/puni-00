@@ -196,6 +196,7 @@ export const REQUEST_BODIES: Readonly<Record<string, unknown>> = {
   postApiSpacesByIdProjectsByProjectIdMove: {},
   postApiOrganizationWorkPackagesByIdRank: {},
   patchApiOrganization: { sharedPeople: true },
+  patchApiOrganizationSettings: { timezone: 'Europe/Kyiv' },
   postApiOrganizationSharedPeopleRestoreApprovals: {
     operationId: 'restore-1',
     backupDigest: 'a'.repeat(64),

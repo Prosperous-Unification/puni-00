@@ -3242,3 +3242,31 @@ A disposable ordinary-stack Chromium case opened the Work Package settings
 dialog and Gantt, set an explicit timezone and local marker through the new
 route, and observed both in the browser. Clearing the timezone restored the
 default and clearing the marker removed it from the subscribed chart.
+
+## Organization settings
+
+The mounted Organization read resolves all catalogue keys for the active
+organization even with no Projects. Its writer sets and clears timezone and
+point markers. Work Packages inherit the organization timezone unless a
+closer scope sets one. Calendar points accumulate, so an Organization clear
+preserves the Work Package's own marker. Both real child packages get recorded
+settings refreshes. A foreign package's revision and timestamp stay intact.
+
+The active Organization is taken from the revalidated caller on the writer.
+The generated MCP tool accepts setting edits without a caller-supplied
+organization ID. The mounted manage-settings-only role writes with
+`organization.manage_settings`; its GET still requires `organization.read`.
+
+| Injected fault                                | Observed failure                                         |
+| --------------------------------------------- | -------------------------------------------------------- |
+| Omit the mounted Organization settings routes | An authorized empty-organization read returns 404.       |
+| Require the read grant during PATCH           | A manage-settings-only caller gets 403 instead of 200.   |
+| Capture schedules before a fixed-key refusal  | A capture fault replaces the expected PERT 409 with 500. |
+
+Astra reviewed the Organization permission, settings eligibility and shared
+transaction and notification paths.
+
+A disposable ordinary Chromium view showed the Organization timezone and
+point marker in a subscribed Work Package and returned to the inherited
+default after clearing. The point appeared and disappeared without reloading
+the chart.

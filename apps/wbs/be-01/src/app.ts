@@ -69,6 +69,7 @@ import { machineCredentialRoutes } from '@wbs/core/http/machine-credential.route
 import { onboardingRoutes } from '@wbs/core/http/onboarding.routes';
 import { organizationRoutes } from '@wbs/core/http/organization.routes';
 import { organizationLimitsRoutes } from '@wbs/core/http/organization-limits.routes';
+import { organizationSettingsRoutes } from '@wbs/core/http/organization-settings.routes';
 import { personLoadRoutes } from '@wbs/core/http/person-load.routes';
 import { projectRoutes } from '@wbs/core/http/project.routes';
 import { provisioningTokenRoutes } from '@wbs/core/http/provisioning-token.routes';
@@ -113,6 +114,7 @@ import {
   DeliveryGate,
   type DeliveryGateLimits,
 } from '@wbs/core/service/delivery-gate';
+import { OrganizationSettingsPurpose } from '@wbs/core/service/organization-settings';
 import { PersonLoad } from '@wbs/core/service/person-load.feature';
 import type { ProjectResource } from '@wbs/core/service/project.resource';
 import { ScimService } from '@wbs/core/service/scim.feature';
@@ -689,6 +691,15 @@ export function mountedEndpoints(
     ...organizationLimitsRoutes(
       opts.organizations,
       opts.organizationLimits ?? INACTIVE_ORGANIZATION_LIMITS,
+    ),
+    ...organizationSettingsRoutes(
+      new OrganizationSettingsPurpose({
+        uow: opts.writes.uow,
+        commandAccess: opts.writes.commandAccess,
+        clock: spaceClock,
+        delivery: opts.writes.committedFanout,
+      }),
+      opts.organizations,
     ),
     ...ssoConnectionRoutes(opts.organizations, opts.enterpriseConnections, opts.clock),
     ...provisioningTokenRoutes(

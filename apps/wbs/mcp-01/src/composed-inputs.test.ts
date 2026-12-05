@@ -176,3 +176,23 @@ it('preserves the required Work Package ID and settings alternatives', () => {
   expect(validate({ id, timezone: 4 }).valid).toBe(false);
   expect(validate({ id, calendarMarkers: { add: [{ name: 'No date' }] } }).valid).toBe(false);
 });
+
+it('derives active Organization settings writes without a caller-supplied target', () => {
+  const tool = toolsFromDocument(documentFromShapes(httpShapes)).find(
+    ({ name }) => name === 'patchApiOrganizationSettings',
+  );
+  if (tool === undefined) throw new Error('Organization settings tool is absent');
+  const validate = new CfWorkerJsonSchemaValidator().getValidator(
+    tool.inputSchema as JsonSchemaType,
+  );
+  expect(validate({ timezone: 'Europe/Kyiv' }).valid).toBe(true);
+  expect(validate({ calendarMarkers: null }).valid).toBe(true);
+  expect(
+    validate({
+      timezone: null,
+      calendarMarkers: { add: [{ date: '2026-12-08', name: 'Holiday' }] },
+    }).valid,
+  ).toBe(true);
+  expect(validate({}).valid).toBe(false);
+  expect(validate({ organizationId: 'other', calendarMarkers: null }).valid).toBe(false);
+});
