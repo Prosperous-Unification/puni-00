@@ -7,11 +7,12 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import * as net from 'node:net';
 import { createConnection, createServer } from 'node:net';
 import { constants, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { expect, it } from 'bun:test';
+import { expect, it, spyOn } from 'bun:test';
 
 import { main } from '../entrypoint';
 import type { Context } from '../execute-command';
@@ -218,6 +219,104 @@ it('development release asks the actual own-cwd IPv4 holder for TERM and verifie
     expect(output.stderr.join('')).not.toContain('SIGKILL');
   });
 }, 20000);
+
+function injectProbeFailure(port: number, code: string, shouldFail: () => boolean, limit: number) {
+  const createConnection = net.createConnection;
+  let faults = 0;
+  let observedRefusal = false;
+  const stub = spyOn(net, 'createConnection').mockImplementation((...args: unknown[]) => {
+    const [options] = args;
+    const isTarget =
+      typeof options === 'object' && options !== null && 'port' in options && options.port === port;
+    if (isTarget && shouldFail() && faults < limit) {
+      faults++;
+      const socket = new net.Socket();
+      queueMicrotask(() => {
+        socket.emit('error', Object.assign(new Error('injected loopback error'), { code }));
+        socket.destroy();
+      });
+      return socket;
+    }
+    const socket: unknown = Reflect.apply(createConnection, net, args);
+    if (!(socket instanceof net.Socket)) throw new Error('expected a native socket');
+    if (isTarget)
+      socket.once('error', (cause: NodeJS.ErrnoException) => {
+        if (cause.code === 'ECONNREFUSED') observedRefusal = true;
+      });
+    return socket;
+  });
+  return {
+    restore: () => {
+      stub.mockRestore();
+    },
+    readFaults: () => faults,
+    sawRefusal: () => observedRefusal,
+  };
+}
+
+it('development release re-observes a reset after TERM and requires confirmed refusal', async () => {
+  requireLsof();
+  await withHolder(false, false, async ({ repository, port, term }) => {
+    const output = createContext(repository);
+    const fault = injectProbeFailure(port, 'ECONNRESET', () => existsSync(term), 1);
+    try {
+      const status = await runPorts(
+        createRequest(repository, 'release', ['be-01:' + String(port)]),
+        output.context,
+      );
+      expect(fault.readFaults()).toBe(1);
+      expect({ status, stderr: output.stderr.join('') }).toEqual({ status: 0, stderr: '' });
+      expect(fault.sawRefusal()).toBe(true);
+      expect(output.stdout.join('')).toContain('freed port ' + String(port));
+    } finally {
+      fault.restore();
+    }
+  });
+}, 20000);
+
+it.each([
+  ['after TERM with no confirmed state', 'ECONNRESET', true, 51],
+  ['with only one refusal at the end of polling', 'ECONNRESET', true, 50],
+  ['after TERM with an unexpected error', 'EACCES', true, 1],
+  ['before signal authorization', 'ECONNRESET', false, 1],
+] as const)(
+  'development release refuses %s (%s)',
+  async (_description, code, afterTerm, expectedFaults) => {
+    requireLsof();
+    await withHolder(false, false, async ({ repository, port, term, pid }) => {
+      const output = createContext(repository);
+      const kill = process.kill.bind(process);
+      let sentTerm = false;
+      let sentKill = false;
+      const signal = spyOn(process, 'kill').mockImplementation((target, name) => {
+        const sent = kill(target, name);
+        if (target === pid && name === 'SIGTERM') sentTerm = true;
+        if (target === pid && name === 'SIGKILL') sentKill = true;
+        return sent;
+      });
+      const limit = expectedFaults === 50 ? 50 : Infinity;
+      const fault = injectProbeFailure(port, code, () => !afterTerm || sentTerm, limit);
+      try {
+        const status = await runPorts(
+          createRequest(repository, 'release', ['be-01:' + String(port)]),
+          output.context,
+        );
+        expect(status).toBe(1);
+        expect(output.stderr.join('')).not.toContain('SIGKILL');
+        expect(output.stdout.join('')).not.toContain('freed port');
+        expect(sentTerm).toBe(afterTerm);
+        expect(sentKill).toBe(false);
+        if (!afterTerm) expect(existsSync(term)).toBe(false);
+        expect(fault.readFaults()).toBe(expectedFaults);
+        if (expectedFaults === 50) expect(fault.sawRefusal()).toBe(true);
+      } finally {
+        fault.restore();
+        signal.mockRestore();
+      }
+    });
+  },
+  20000,
+);
 
 it('development release leaves an actual foreign-cwd IPv4 holder alive and serving', async () => {
   requireLsof();

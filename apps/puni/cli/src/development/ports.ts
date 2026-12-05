@@ -63,21 +63,28 @@ function inspectProcess(
     throw new Error('dev-port process inspection failed: ' + child.stderr.toString());
   return child.stdout.toString();
 }
-/** Observe only IPv4 loopback. Refused connections mean unserved; unknown errors/timeouts refuse. */
-function isServed(port: number): Promise<boolean> {
+type PortObservation = 'served' | 'free' | 'reset';
+
+/** Only a refused connection proves freedom. An optional reset observation is for shutdown polling. */
+function observePort(port: number, isStopping = false): Promise<PortObservation> {
   return new Promise((resolveProbe, rejectProbe) => {
-    let observed: { readonly served: boolean } | { readonly cause: unknown } | undefined;
+    let observed: { readonly port: PortObservation } | { readonly cause: unknown } | undefined;
     const socket = createConnection({ host: '127.0.0.1', port });
     const timer = setTimeout(() => {
       observed ??= { cause: new Error('dev-port IPv4 probe timed out') };
       socket.destroy();
     }, 2000);
     socket.once('connect', () => {
-      observed ??= { served: true };
+      observed ??= { port: 'served' };
       socket.destroy();
     });
     socket.once('error', (cause: unknown) => {
-      observed ??= hasCode(cause, 'ECONNREFUSED') ? { served: false } : { cause };
+      if (hasCode(cause, 'ECONNREFUSED')) observed ??= { port: 'free' };
+      // Proof: treating reset as free, accepting it before TERM, or retrying EACCES broke
+      // the corresponding injected-error cases in ports.test.ts. Omitting reset recovery
+      // failed the case that confirms ECONNREFUSED after one reset.
+      else if (isStopping && hasCode(cause, 'ECONNRESET')) observed ??= { port: 'reset' };
+      else observed ??= { cause };
       socket.destroy();
     });
     socket.once('close', () => {
@@ -86,9 +93,23 @@ function isServed(port: number): Promise<boolean> {
         rejectProbe(new Error('dev-port probe closed without an observation'));
       else if ('cause' in observed)
         rejectProbe(new Error('dev-port IPv4 probe failed', { cause: observed.cause }));
-      else resolveProbe(observed.served);
+      else resolveProbe(observed.port);
     });
   });
+}
+/** Keep reset observations inside the existing budget and recheck an early refusal for rebinds. */
+async function waitForRelease(
+  port: number,
+): Promise<Exclude<PortObservation, 'reset'> | undefined> {
+  let prior = await observePort(port, true);
+  for (let remaining = 50; remaining > 0; remaining--) {
+    if (prior !== 'free') await Bun.sleep(100);
+    const current = await observePort(port, true);
+    if (prior === 'free' && current === 'free') return current;
+    prior = current;
+  }
+  // Proof: returning the last refusal as free failed the lone-refusal-at-exhaustion case.
+  return prior === 'served' ? prior : undefined;
 }
 function readConfiguredPairs(
   apps: string,
@@ -224,7 +245,7 @@ export async function runDevPorts(request: Request, context: Context): Promise<n
   let served = 0,
     refused = 0;
   for (const { tier, port } of addressed) {
-    if (!(await isServed(port))) continue;
+    if ((await observePort(port)) === 'free') continue;
     served += 1;
     if (selected.action === 'check') {
       warn(tier + ' cannot start: port ' + String(port) + ' is already being served\n');
@@ -292,12 +313,8 @@ export async function runDevPorts(request: Request, context: Context): Promise<n
       }
     };
     signalListener('SIGTERM');
-    let waiting = 0;
-    while (await isServed(port)) {
-      if (waiting++ >= 50) break;
-      await Bun.sleep(100);
-    }
-    if (await isServed(port)) {
+    let afterSignal = await waitForRelease(port);
+    if (afterSignal === 'served') {
       if (!authorizeSignal()) {
         refused++;
         continue;
@@ -311,21 +328,19 @@ export async function runDevPorts(request: Request, context: Context): Promise<n
           ' through SIGTERM; sending SIGKILL\n',
       );
       signalListener('SIGKILL');
+      afterSignal = await waitForRelease(port);
     }
-    waiting = 0;
-    while (await isServed(port)) {
-      if (waiting++ >= 50) break;
-      await Bun.sleep(100);
-    }
-    if (await isServed(port)) {
-      warn(tier + ': port ' + String(port) + ' is still served after release\n');
+    if (afterSignal === 'free') {
+      write(tier + ': freed port ' + String(port) + ' (was pid ' + String(pid) + ')\n');
+    } else {
+      warn(tier + ': could not confirm release of port ' + String(port) + '\n');
       refused++;
-    } else write(tier + ': freed port ' + String(port) + ' (was pid ' + String(pid) + ')\n');
+    }
   }
   if (selected.action === 'release') {
     if (served === 0) write('every dev port is already free\n');
     if (refused > 0) {
-      warn(String(refused) + ' port(s) are still served\n');
+      warn(String(refused) + ' port(s) could not be confirmed free\n');
       return 1;
     }
     return 0;
