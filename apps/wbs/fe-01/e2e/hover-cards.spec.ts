@@ -1408,13 +1408,23 @@ test.describe('the Name cell answers from its marker alone', () => {
     }, centre);
     expect(under, 'Done is not what the pointer lands on').toBe('Done writing notes for 010');
 
+    const saveAnswered = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/commands') &&
+        response.request().postData()?.includes('A note to finish. Pressed.') === true,
+    );
     await page.mouse.click(centre.x, centre.y);
     expect(await panel.count(), 'Done left the editor open').toBe(0);
+    expect((await saveAnswered).status(), 'be-01 refused the note save').toBe(200);
+    // Proof: hosted shard 3 lost the hover while the saved plan was being reread.
+    await expect(page.locator('[data-toolbar]')).toHaveAttribute('aria-busy', 'false');
     await expect
       .poll(async () => (await boxOf(name, 'the Name box')).height, {
         message: 'Done left the box expanded',
       })
       .toBe(rested.height);
+    // Proof: starting from the closing button left the tooltip absent on hosted shard 3 and in one of three local runs. A fresh pointer entry retained the readback and passed eight runs.
+    await page.mouse.move(0, 0);
     await page.getByLabel('Notes on 010').hover();
     await expect(page.getByRole('tooltip', { name: 'Notes for 010, rendered' })).toContainText(
       'A note to finish. Pressed.',

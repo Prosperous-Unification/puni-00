@@ -1965,3 +1965,33 @@ test('only the tool-fleet leaf runs the recorder', async () => {
     ).toHaveLength(2);
   }
 }, 60_000);
+
+describe('manual complete affected boundary', () => {
+  it('selects the exact supplied ancestor of the checked-out dispatch commit', () => {
+    const h = history();
+    const invoked = invoke(h.root, {
+      ...h.env,
+      EVENT_NAME: 'workflow_dispatch',
+      CI_DISPATCH_SCOPE: 'p20',
+      DISPATCH_BASE_REF: h.stale,
+    });
+    expect(invoked.stderr.toString()).toBe('');
+    expect(invoked.exitCode).toBe(0);
+    expect(invoked.stdout.toString().trim()).toBe(h.stale);
+  });
+
+  it('refuses missing, mutable, equal, foreign, unreadable and stale-checkout boundaries', () => {
+    const h = history();
+    const foreign = git(h.root, 'commit-tree', h.tree, '-m', 'unrelated root');
+    const dispatch = {
+      ...h.env,
+      EVENT_NAME: 'workflow_dispatch',
+      CI_DISPATCH_SCOPE: 'p20',
+      DISPATCH_BASE_REF: h.stale,
+    };
+    for (const base of ['', 'origin/main', h.merge, foreign, '0'.repeat(40)])
+      refuse(invoke(h.root, { ...dispatch, DISPATCH_BASE_REF: base }));
+    refuse(invoke(h.root, { ...dispatch, GITHUB_SHA: h.head }));
+    refuse(invoke(h.root, { ...dispatch, CI_DISPATCH_SCOPE: 'p30' }));
+  });
+});

@@ -21,9 +21,11 @@ const roots: string[] = [];
 // Proof: hosted Twilight 45081960543 removed accumulated toolkit trees in 66.25s and
 // failed the inherited 60s hook. Copying this callback and delaying the first removal
 // by 62s reproduced the hook timeout with the named case still passing.
+// Proof: a 135-second delay in the copied cleanup reproduced the 120-second hook
+// timeout. With 180 seconds, the named case passed and the fixture roots were removed.
 afterAll(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
-}, 120_000);
+}, 180_000);
 const workspace = resolve(import.meta.dir, '../../../../../..');
 const provider = 'apps/twilight-structure/twilight-burokrat/cli/src/';
 function git(repository: string, args: string[]) {

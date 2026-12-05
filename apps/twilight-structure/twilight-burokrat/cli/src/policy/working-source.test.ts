@@ -81,7 +81,9 @@ async function withinRepository(
     writeFileSync(join(repository, 'deleted.txt'), 'to delete\n');
     writeFileSync(join(repository, '.gitignore'), 'ignored/\n');
     await git('add', '--all');
-    await git('commit', '-m', 'baseline');
+    // Proof: delaying Git 2.56.1 maintenance before setsid made this fixture commit leave
+    // a background process in the owned group. Disabling auto maintenance for the commit passed.
+    await git('-c', 'maintenance.auto=false', 'commit', '-m', 'baseline');
     const base = await git('rev-parse', 'HEAD');
     expect(base).toMatch(/^[0-9a-f]{40}$/u);
     async function capture() {

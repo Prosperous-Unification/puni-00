@@ -67,4 +67,30 @@ export function resolvePrBase(environment: Environment): string {
   return base;
 }
 
-if (import.meta.main) process.stdout.write(`${resolvePrBase(process.env)}\n`);
+/** Resolve a dispatch's exact ancestor without trusting a mutable branch or tag. */
+function resolveDispatchBase(environment: Environment): string {
+  const base = requireValue(environment, 'DISPATCH_BASE_REF', /^[0-9a-f]{40}$/);
+  const head = requireValue(environment, 'GITHUB_SHA', /^[0-9a-f]{40}$/);
+  if (head === base) throw new Error('Affected dispatch must span distinct commits');
+  if (readGit('rev-parse', '--verify', 'HEAD') !== head)
+    throw new Error('Checked-out HEAD does not match GITHUB_SHA');
+  if (readGit('cat-file', '-t', base) !== 'commit')
+    throw new Error('Affected dispatch base is not a commit');
+  // Proof: omitting ancestry allowed the unrelated commit in the manual affected CLI test.
+  readGit('merge-base', '--is-ancestor', base, head);
+  return base;
+}
+
+/** Indicates whether the workflow explicitly requested complete affected validation. */
+export function isAffectedDispatch(environment: Environment): boolean {
+  return (
+    environment['EVENT_NAME'] === 'workflow_dispatch' && environment['CI_DISPATCH_SCOPE'] === 'p20'
+  );
+}
+
+if (import.meta.main) {
+  const base = isAffectedDispatch(process.env)
+    ? resolveDispatchBase(process.env)
+    : resolvePrBase(process.env);
+  process.stdout.write(`${base}\n`);
+}

@@ -9,6 +9,7 @@ import {
   partitionRuntimeProjects,
   type RuntimePartition,
 } from './ci-runtime-partitions';
+import { isAffectedDispatch } from './pr-merge-base';
 
 /** A selected command's modeled failure, preserving the exit status for the CI gate. */
 class CommandFailure extends Error {
@@ -311,7 +312,8 @@ export async function runRuntime(
     ]);
     return;
   }
-  const plan = await createGatePlan(repository, base, head);
+  // Proof: omitting the dispatch mode ran test:selected in the p20 runtime CLI test.
+  const plan = await createGatePlan(repository, base, head, isAffectedDispatch(process.env));
   // Proof: removing this guard let documentation plans execute runtime commands in both partition regressions.
   if (plan.mode !== 'affected') throw new Error('Runtime execution requires an affected code plan');
   const projects =

@@ -106,17 +106,27 @@ describe('the corpus comparison boundary used by CI', () => {
     expect(stderrOf(invocation)).toContain('MERGE_GROUP_BASE_SHA');
   });
 
+  it('uses the first parent of the scheduled immutable checkout', () => {
+    const { root, base, head } = history();
+    const scheduled = chooseBase(root, { EVENT_NAME: 'schedule', GITHUB_SHA: head });
+    expect(scheduled.exitCode).toBe(0);
+    expect(stdoutOf(scheduled)).toBe(base);
+    const stale = chooseBase(root, { EVENT_NAME: 'schedule', GITHUB_SHA: base });
+    expect(stale.exitCode).not.toBe(0);
+    expect(stderrOf(stale)).toContain('Scheduled checkout does not match GITHUB_SHA');
+  });
+
   it('refuses an event with no modeled comparison boundary', () => {
     // Proof: returned `HEAD` for an unsupported event. This failed on
     // `Expected: not 0, Received: 0`; 9 passed / 1 failed, watched 2026-09-08.
     const { root } = history();
 
     const invocation = chooseBase(root, {
-      EVENT_NAME: 'schedule',
+      EVENT_NAME: 'unmodeled',
     });
 
     expect(invocation.exitCode).not.toBe(0);
-    expect(stderrOf(invocation)).toContain('no boundary rule for event schedule');
+    expect(stderrOf(invocation)).toContain('no boundary rule for event unmodeled');
   });
 
   it('terminates option parsing before a dispatch revision beginning with a dash', () => {

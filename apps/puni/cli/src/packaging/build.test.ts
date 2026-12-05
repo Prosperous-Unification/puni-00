@@ -29,8 +29,10 @@ import {
 const workspace = resolve(import.meta.dir, '../../../../..');
 const roots: string[] = [];
 afterAll(() => {
+  // Proof: injecting 31 seconds into the actual removal callback exhausted the inherited
+  // 30-second hook. This hook budget let both scratch roots be removed and verified.
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
-});
+}, 60_000);
 function git(repository: string, args: string[], raw = false) {
   const child = Bun.spawnSync(['/usr/bin/git', '-C', repository, ...args], {
     env: { PATH: '/usr/bin:/bin', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' },
