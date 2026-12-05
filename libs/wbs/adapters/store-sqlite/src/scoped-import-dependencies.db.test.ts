@@ -27,6 +27,7 @@ import { openDatabase } from './db';
 import { MachineCredentialRepository } from './machine-credential';
 import { SqliteOrganizationAccess } from './organization-access';
 import { openSqliteSource, type SqliteSource } from './source';
+import { StepCatalogueRepository } from './step-catalogue';
 import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
 import { seedDependencyAuthority } from './testing/dependency-activation';
 import { CAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
@@ -1143,6 +1144,85 @@ describe('scoped import transaction lifetime and effects', () => {
     release.release();
     if (suspended === undefined) throw new Error('endpoint read was never suspended');
     expect((await suspended).message).toContain('closed');
+  });
+
+  it('refuses a suspended import manifest read after its loan closes', async () => {
+    const fixture = await harness();
+    const paused = deferred();
+    const release = deferred();
+    let suspended: Promise<Error> | undefined;
+    let first = true;
+    // The first actual SQLite manifest belongs to the independently suspended observer.
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    const readManifest = StepCatalogueRepository.prototype.readManifest;
+    spyOn(StepCatalogueRepository.prototype, 'readManifest').mockImplementation(async function (
+      this: StepCatalogueRepository,
+      ...args
+    ) {
+      const pause = first;
+      first = false;
+      const manifest = await readManifest.call(this, ...args);
+      if (pause) {
+        paused.release();
+        await release.promise;
+      }
+      return manifest;
+    });
+
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    const resolveSteps = ImportedPlanResource.prototype.resolveSteps;
+    spyOn(ImportedPlanResource.prototype, 'resolveSteps').mockImplementation(async function (
+      this: ImportedPlanResource,
+      steps,
+      defineMissing,
+      stamp,
+      newId,
+    ) {
+      const original = steps.at(0);
+      if (original === undefined) throw new Error('fixture requires a prepared step');
+      const observation = failureOf(
+        resolveSteps.call(
+          this,
+          [{ ...original, code: 'suspended-unknown-step' }],
+          false,
+          stamp,
+          () => {
+            throw new Error('suspended read attempted an allocation');
+          },
+        ),
+      );
+      suspended = observation;
+      await Promise.race([
+        paused.promise,
+        observation.then((cause) => {
+          throw new Error('suspended import never reached its manifest', { cause });
+        }),
+      ]);
+      return await resolveSteps.call(this, steps, defineMissing, stamp, newId);
+    });
+
+    try {
+      const imported = await fixture
+        .imports()
+        .import(
+          documentFixture(),
+          { kind: 'human', principal: PRINCIPAL, expectedAccess: ACCESS },
+          'fixture-project-a',
+        );
+      expect(imported.ok).toBe(true);
+      if (suspended === undefined) throw new Error('manifest read was never suspended');
+      const committed = snapshotTables(fixture.sqlite);
+      const published = [...fixture.announcements.published];
+      const delivered = [...fixture.delivered];
+      release.release();
+      expect((await suspended).message).toContain('closed');
+      expect(snapshotTables(fixture.sqlite)).toEqual(committed);
+      expect(fixture.announcements.published).toEqual(published);
+      expect(fixture.delivered).toEqual(delivered);
+    } finally {
+      release.release();
+      await suspended;
+    }
   });
 
   it.each(['owner', 'actor', 'relationship-owner', 'successor-owner'] as const)(

@@ -3789,3 +3789,9 @@ A mounted SQLite import entered the actual writer queue with separate package-im
 Temporarily bypassing the current Step-settings decision admitted that same queued import as 201. Exact restoration passed. Astra verified the queue, retained capability, cleanup and failure proof by inspection. This covers the queued settings-only refusal in SC24. Broader import matrices and repository-wide validation remain open.
 
 The affected mounted authority and catalogue suites passed 71 tests with 761 assertions. The final linted case passed independently with 15 assertions. The WBS backend and its module type checks, targeted ESLint, formatting, and all 365 OpenSpec entries passed.
+
+### Suspended import manifest expiry
+
+The SQLite import fixture pauses the actual manifest repository after its read. The owning import then commits and closes its loan. Resuming the observer fails with a closed-loan error, with the committed database, announcements, and deliveries unchanged. The fixture releases and settles the suspended observer before closing SQLite.
+
+Each post-read fence independently kept the observer closed when its partner was omitted. Omitting both allowed the stale observer to return an ordinary unknown-Step response. The restored scoped import and catalogue fixtures passed 59 tests with 427 assertions. Targeted SQLite typecheck passed. Astra reviewed the fixture's ordering, cleanup, and evidence.
