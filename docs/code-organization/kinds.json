@@ -266,6 +266,12 @@
       "rationale": "parses the closed list query grammar (limit, cursor, q, updatedSince, repeated keys) and encodes and decodes the opaque base64url cursor for both paged reads, with no store or clock access"
     },
     {
+      "path": "libs/wbs/application/core/src/service/space-settings.ts",
+      "kind": "feature",
+      "capability": "Space settings admission",
+      "rationale": "SpaceSettingsPurpose evaluates current caller and placement evidence in the admitting writer before reading provenance or applying permitted Space edits"
+    },
+    {
       "path": "libs/wbs/application/core/src/service/work-package-page.ts",
       "kind": "support",
       "disposition": "application support; move into module/work-package",
