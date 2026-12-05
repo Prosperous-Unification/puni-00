@@ -275,6 +275,7 @@ const batchRefusals = [
         plainRefusals(
           'type_conflict',
           'cycle',
+          'source_parent_claimed',
           'last_super_admin',
           // `patchResource.providerId` naming another organization's instance.
           'provider_not_in_organization',

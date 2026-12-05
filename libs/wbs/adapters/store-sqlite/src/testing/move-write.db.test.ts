@@ -138,4 +138,67 @@ test('sqlite owned move late native failure preserves its actual loan while unre
   if (!closing.ok) throw closing.cause;
 });
 
+test('sqlite claimed source parent cannot mask a malformed destination statement', async () => {
+  const fixture = await openMoveFixture();
+  try {
+    const { source, seed } = fixture;
+    const { stores } = source;
+    for (const row of [
+      workItemRow({ id: 'claim-parent', workPackageId: seed.workPackageId, position: 10 }),
+      workItemRow({
+        id: 'claim-child',
+        parentId: 'claim-parent',
+        workPackageId: seed.workPackageId,
+      }),
+      workItemRow({ id: 'claim-destination', workPackageId: seed.workPackageId, position: 20 }),
+    ])
+      await stores.workItems.insert(row, [], seed.stamp);
+    expect(
+      await stores.claims.add(
+        [
+          {
+            id: 'parent-reservation',
+            workItemId: 'claim-parent',
+            stepId: null,
+            personId: MOVE_PERSON,
+            runId: null,
+            parentClaimId: null,
+            accountId: seed.stamp.by,
+          },
+        ],
+        [],
+        seed.stamp,
+        [],
+      ),
+    ).toBe('written');
+    source.db.run(sql`PRAGMA ignore_check_constraints=ON`);
+    try {
+      source.db.run(sql`UPDATE work_item SET readiness='malformed' WHERE id='claim-destination'`);
+    } finally {
+      source.db.run(sql`PRAGMA ignore_check_constraints=OFF`);
+    }
+    const move = {
+      workPackageId: seed.workPackageId,
+      workItemId: 'claim-child',
+      parentId: 'claim-destination',
+      position: 10,
+      respaced: [],
+    };
+    const corrupt = fixture.readEvidence();
+    await expectMoveError(
+      stores.subtrees.writeMove(move, seed.stamp),
+      'move destination statements are malformed',
+    );
+    expect(fixture.readEvidence()).toEqual(corrupt);
+    source.db.run(sql`UPDATE work_item SET readiness=NULL WHERE id='claim-destination'`);
+    const repaired = fixture.readEvidence();
+    expect(await stores.subtrees.writeMove(move, seed.stamp)).toEqual({
+      kind: 'source_parent_claimed',
+    });
+    expect(fixture.readEvidence()).toEqual(repaired);
+  } finally {
+    await fixture.close();
+  }
+});
+
 registerMoveServiceCases('sqlite', openMoveFixture);

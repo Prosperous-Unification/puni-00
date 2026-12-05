@@ -581,6 +581,7 @@ function commandCode(refusal: RefusalOf<'postApiWorkPackagesByIdCommands'>): str
       return refusal.error;
     // A move under a leaf whose steps are claimed: the table's own drag sends it.
     case 'destination_claimed':
+    case 'source_parent_claimed':
       return refusal.error;
     // A delete that would hand two rows' claims up to one leaf.
     case 'children_claimed':
@@ -986,6 +987,7 @@ export const PLAN_REFUSALS: RefusalWords = {
     not_claimed_by: 'You hold no claim on this row any more. Nothing was changed.',
     destination_claimed:
       'That row is being worked on: its steps are claimed. Release the claims before moving work under it. Nothing was changed.',
+    source_parent_claimed: 'Release the parent’s subtree claim before moving its final child.',
     // The organization's cap on concurrent claims (`wbs-organization-limits`
     // L9), for the code carried without its body; a refused batch is worded
     // with the body's numbers by `limitSentence` instead.

@@ -281,6 +281,8 @@ export type CommandRefusalCode =
   | 'not_claimed_by'
   /** `moveWorkItem` under a leaf whose steps are claimed; names the holders. */
   | 'destination_claimed'
+  /** A move would leave the previous parent with a subtree claim and no children. */
+  | 'source_parent_claimed'
   /**
    * `deleteWorkItem` promoting the parent while claims sit on more than one
    * deleted row, or on that parent as well; names the holders.

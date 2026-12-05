@@ -444,6 +444,7 @@ function answerBatch(
       return { ok: false, status: 422, body: { ...context, error: outcome.reason } };
     case 'last_super_admin':
     case 'cycle':
+    case 'source_parent_claimed':
       return { ok: false, status: 409, body: { ...context, error: outcome.reason } };
     case 'arrangement_positions_unavailable':
     case 'dependency_calendar_missing':
