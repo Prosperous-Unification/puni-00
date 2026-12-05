@@ -336,6 +336,51 @@ interface Snapshot {
 }
 setDefaultTimeout(45_000);
 
+const missingProjectCalls = [
+  { tool: 'postApiWorkPackages', args: { name: 'Missing Project' } },
+  { tool: 'postApiWorkPackagesImport', args: { document: {} } },
+];
+
+// Proof: bypassing be-01's parent-only classifier turned each forwarded missing Project into invalid_body.
+test.each(missingProjectCalls)(
+  '$tool refuses a missing Project through mounted MCP',
+  async ({ tool, args }) => {
+    const fixture = await openFixture();
+    try {
+      const before = await fixture.inspect();
+      const reply = await fixture.call(tool, args);
+      expect(reply.isError).toBe(true);
+      expect(reply.text).toContain('HTTP 422 project_required');
+      expect(await fixture.inspect()).toEqual(before);
+    } finally {
+      await fixture.close();
+    }
+  },
+);
+
+test('a discovered Work Package destination still requires current creation permission', async () => {
+  const fixture = await openFixture();
+  try {
+    const before = await fixture.inspect();
+    const listed = await fixture.call('getApiProjects', {});
+    expect(listed.isError).toBeUndefined();
+    const { projects } = JSON.parse(listed.text) as { projects: { name: string; id: string }[] };
+    const project = projects.find(({ name }) => name === 'Successor parent');
+    if (project === undefined)
+      throw new Error('parity fixture did not expose its destination Project');
+    const created = await fixture.call('postApiWorkPackages', {
+      name: 'Discovered Project',
+      projectId: project.id,
+    });
+    expect(created.isError).toBe(true);
+    expect(created.text).toContain('HTTP 403 forbidden');
+    expect(created.text).toContain('organization.create_project');
+    expect(await fixture.inspect()).toEqual(before);
+  } finally {
+    await fixture.close();
+  }
+});
+
 // Proof: dropping nested workPackageId in wbs-client.ts failed MCP add with 404; replacing
 // command-bindings minted id failed the response/SQLite identity assertion; omitting
 // resolveConnectedGraph external edges failed the expected 2→4 placement (2026-10-22).

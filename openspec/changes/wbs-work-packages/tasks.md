@@ -402,16 +402,12 @@ executed on dev.
 
 - [x] 3.6d.1 Verify captured import placement and definition consent in real Chromium, with mounted current project-settings authority controls. See [V122 browser and authority evidence](verify.md#v122-browser-placement-and-authority).
 
-- [ ] 3.7 mcp-01: the create and import tools (`postApiWorkPackages`,
-      `postApiWorkPackagesImport`) take a required `projectId` in their derived input
-      schema; the README tells an agent to list projects (`getApiProjects`) first. Tests:
-      `openapi-tools.test.ts` asserts `projectId` required on both tools; `server.test.ts`
-      calls the import tool without `projectId` over the in-memory MCP transport against a
-      mounted be-01 and receives the tool error naming `project_required`, with nothing
-      created (E44: the low-level `Server` does not validate arguments). R5 faults:
-      `projectId` made optional in the contract (the schema assertion fails); the be-01
-      classifier mutated as in 3.3 (the transport case receives `invalid_body`); each
-      watched.
+- [x] 3.7 mcp-01: the Work Package create and import tools require an explicit Project
+      in their generated schema. The README explains Project discovery and current permissions.
+      `openapi-tools.test.ts` checks both generated inputs. `connected-command-parity.test.ts`
+      exercises both missing destinations and discovered destination authority against mounted
+      be-01 through the SDK transport, with exact effects. The independent optional-input and
+      classifier faults failed, then passed after restoration. See [MCP Project destinations](verify.md#mcp-project-destinations).
 - [ ] 3.8 Runbook window executed on dev (E36–E38 and 1.9: rehearsal, report, gate, admitted stopped transition, post-validation, startup/health/handoff;
       precondition: `wbs-permissions`' `add_access_grants` applied and its tasks 3.3 and 4.1
       merged, E41); `verify.md`.
