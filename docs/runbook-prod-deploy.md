@@ -110,7 +110,7 @@ anything is migrated. Nothing deletes old backups; prune them by hand.
 
 ## Compose source, check and image verification
 
-An executed deployment now observes the selected source repository's latest applicable source-update verification before any remote preflight or swap. The first provider is public GitHub: the existing ci workflow's push to main on the exact source must have passed gate and pixels. A passing PR run or a nearby green commit cannot substitute. The adapter reads the current run/attempt and complete bounded job history; an explicitly carried successful check keeps its original attempt, while a newer failed, cancelled, skipped or incomplete check supersedes it.
+Before remote preflight or swap, Compose selects the latest eligible GitHub CI execution on main for the exact source commit. A scheduled or explicitly dispatched p30 run must have passed `gate`, `pixels` and `p30 full evidence`. Earlier full main-push runs qualify through `gate` and `pixels`. A newer eligible run takes precedence even while pending or failed. An affected p20 run cannot qualify for release. The reader rechecks the execution and attempt after reading its job history. An explicitly carried successful check keeps its original attempt, and a newer failed, cancelled, skipped or incomplete check supersedes it.
 
 Every selected release entry is validated and each image's manifest/config bytes are checked by digest. Its application WBS_SHA must equal the deployment source, including frontend. An inherited Bun/Caddy OCI revision is not application provenance. Partial tier publication is supported when every selected tier exists and passes; all selected tiers must pass before the first swap.
 

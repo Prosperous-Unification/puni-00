@@ -17,5 +17,5 @@
 - [x] Run p10 functional smoke at every workflow entry point, with a distinct smoke result.
 - [x] Connect p20 manual whole-module checks and schedule daily p30 full workspace checks.
 - [ ] Qualify p30 release evidence before limiting ordinary main pushes to p10. Verify the fixed full-run title, affirmative main-only result, exact immutable corpus push range and independent refusal proofs.
-- [ ] Update Compose and Kubernetes exact-source evidence consumers and test legacy promotion, pending or failed full results, and wrong-source and partial-run refusal.
+- [x] Update Compose and Kubernetes exact-source evidence consumers and test legacy promotion, pending or failed full results, and wrong-source and partial-run refusal.
 - [ ] Stage and verify the routine p10-only cutover and preserve manual full validation.

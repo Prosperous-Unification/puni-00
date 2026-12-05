@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 
 import { scratchSync } from '@tools/test-scratch';
 import { afterEach, describe, expect, it } from 'bun:test';
@@ -200,68 +200,200 @@ describe('deploy-k3s.yml separates candidate code from credentials', () => {
     expect(jobs['deploy'].needs).toEqual(['resolve', 'admission', 'describe']);
   });
 
-  it.each(['main', 'side'])(
-    'preserves the observed gate branch %s through the descriptor boundary',
-    (branch) => {
-      const root = scratchSync('deploy-k3s-gate-observation-');
-      roots.push(root);
-      const tools = join(root, 'bin');
-      const candidate = join(root, 'candidate');
-      mkdirSync(tools);
-      mkdirSync(candidate);
-      const sourceSha = 'a'.repeat(40);
-      writeFileSync(join(candidate, 'release.json'), JSON.stringify({ gateRunId: 47 }));
-      const execution = {
-        id: 47,
-        head_sha: sourceSha,
-        head_branch: branch,
-        path: '.github/workflows/ci.yml',
-        event: 'push',
-        status: 'completed',
-        conclusion: 'success',
-      };
-      const jobs = [
-        { name: 'gate', conclusion: 'success' },
-        { name: 'pixels', conclusion: 'success' },
-      ];
-      writeFileSync(
-        join(tools, 'gh'),
-        '#!' +
-          process.execPath +
-          '\n' +
-          'const args=Bun.argv.slice(2);if(args[0]!=="api")throw Error("unexpected gh action");' +
-          'if(args[1]==="repos/example/puni/actions/runs/47")console.log(' +
-          JSON.stringify(JSON.stringify(execution)) +
-          ');' +
-          'else if(args[2]==="repos/example/puni/actions/runs/47/jobs?per_page=100")console.log(' +
-          JSON.stringify(jobs.map((job) => JSON.stringify(job)).join('\n')) +
-          ');else throw Error("unexpected gate observation");',
-        { mode: 0o700 },
-      );
-      const capture = execute(
-        step(deploy.parsed.jobs['describe'], 'Observe the ci gate run').run ?? '',
-        {
-          ENVIRONMENT: 'staging',
-          GITHUB_REPOSITORY: 'example/puni',
-          RUNNER_TEMP: root,
-          PATH: tools + ':' + (process.env['PATH'] ?? '/usr/bin:/bin'),
+  it.each([
+    'legacy candidate',
+    'full candidate',
+    'missing full marker',
+    'duplicate full marker',
+    'side candidate',
+    'older candidate',
+    'newer during candidate observation',
+    'candidate attempt changes',
+    'pinned promotion',
+    'promotion attempt changes',
+    'wrong pinned run',
+  ])('observes exact Kubernetes release evidence for %s', (scenario) => {
+    const root = scratchSync('deploy-k3s-gate-observation-');
+    roots.push(root);
+    const directory = join(root, 'candidate');
+    mkdirSync(directory);
+    const sourceSha = 'a'.repeat(40);
+    const release = Object.fromEntries(
+      [
+        ['be', 'be-01'],
+        ['gw', 'gw-01'],
+        ['fe', 'fe-01'],
+        ['mcp', 'mcp-01'],
+      ].map(([key, name]) => {
+        const repository = `registry.example/wbs-${name}`;
+        const digest = 'sha256:' + 'b'.repeat(64);
+        return [
+          key,
+          {
+            sha: sourceSha,
+            digest,
+            ref: repository + ':' + sourceSha,
+            image: repository + '@' + digest,
+          },
+        ];
+      }),
+    );
+    writeFileSync(
+      join(directory, 'release.json'),
+      JSON.stringify({ schemaVersion: 1, sourceSha, release, gateRunId: 47 }),
+    );
+    writeFileSync(
+      join(directory, 'descriptor.json'),
+      JSON.stringify({
+        schemaVersion: 1,
+        sourceSha,
+        images: Object.fromEntries(
+          ['backend', 'gateway', 'frontend', 'mcp'].map((tier) => [
+            tier,
+            'registry.example/wbs-' + tier + '@sha256:' + 'b'.repeat(64),
+          ]),
+        ),
+        evidence: { gate: { runId: 47, job: 'gate' }, browser: { runId: 47, job: 'pixels' } },
+        admission: {
+          package: {
+            name: 'twilight-burokrat',
+            version: '0.1.0',
+            integrity: 'sha512-' + 'c'.repeat(86) + '==',
+            toolkitIdentity: 'd'.repeat(64),
+          },
+          activation: { version: 'e'.repeat(40), manifestIdentity: 'f'.repeat(64) },
         },
-      );
+      }),
+    );
+    const pinned = scenario.includes('promotion') || scenario === 'wrong pinned run';
+    const full = scenario === 'full candidate' || scenario.endsWith('full marker');
+    const execution = {
+      id: 47,
+      workflow_id: 1,
+      run_number: 2,
+      run_attempt: 1,
+      head_sha: sourceSha,
+      head_branch: scenario === 'side candidate' ? 'side' : 'main',
+      path: '.github/workflows/ci.yml',
+      event: full ? 'schedule' : 'push',
+      display_title: full ? 'PUNI p30 full validation' : 'CI',
+      status: 'completed',
+      conclusion: 'success',
+      repository: { full_name: 'example/puni' },
+    };
+    const newer = {
+      ...execution,
+      id: 48,
+      run_number: 3,
+      event: 'workflow_dispatch',
+      display_title: 'PUNI p30 full validation',
+      status: 'queued',
+      conclusion: null,
+    };
+    const listing = (records: readonly unknown[]) => ({
+      total_count: records.length,
+      workflow_runs: records,
+    });
+    const older = scenario === 'older candidate';
+    const wrong = scenario === 'wrong pinned run';
+    const observedExecution = older
+      ? { ...newer, status: 'completed', conclusion: 'success' }
+      : wrong
+        ? { ...execution, id: 48 }
+        : execution;
+    const checkNames = ['gate', 'pixels'];
+    if ((full && scenario !== 'missing full marker') || older) checkNames.push('p30 full evidence');
+    if (scenario === 'duplicate full marker') checkNames.push('p30 full evidence');
+    const checks = checkNames.map((name, index) => ({
+      id: 100 + index,
+      name,
+      run_id: observedExecution.id,
+      run_attempt: 1,
+      head_sha: sourceSha,
+      status: 'completed',
+      conclusion: 'success',
+    }));
+    const path = '/repos/example/puni/actions';
+    const inventory = `${path}/workflows/ci.yml/runs?head_sha=${sourceSha}&branch=main&per_page=100`;
+    const detail = path + '/runs/' + (older ? '48' : '47');
+    const requests: [string, unknown][] = [];
+    if (!pinned)
+      requests.push([inventory, listing(older ? [execution, observedExecution] : [execution])]);
+    requests.push(
+      [detail, observedExecution],
+      [
+        detail + '/jobs?filter=all&per_page=100&page=1',
+        { total_count: checks.length, jobs: checks },
+      ],
+      [
+        detail,
+        scenario.includes('attempt changes') ? { ...execution, run_attempt: 2 } : observedExecution,
+      ],
+    );
+    if (!pinned) {
+      const closing = older
+        ? [execution, observedExecution]
+        : scenario.startsWith('newer during')
+          ? [execution, newer]
+          : [execution];
+      requests.push([inventory, listing(closing)]);
+    }
+    const mock = join(root, 'github-preload.ts');
+    writeFileSync(
+      mock,
+      `
+      const requests = ${JSON.stringify(requests)};
+      globalThis.fetch = (url, init) => {
+        const next = requests.shift();
+        if (next === undefined || url !== 'https://api.github.com' + next[0] ||
+            init.method !== 'GET' || init.redirect !== 'manual' ||
+            new Headers(init.headers).get('Authorization') !== 'Bearer fixture-token') {
+          throw new Error('Unexpected GitHub request');
+        }
+        return Promise.resolve(Response.json(next[1]));
+      };
+    `,
+    );
+    const output = join(root, 'gate-run.json');
+    const capture = execute(
+      step(deploy.parsed.jobs['describe'], 'Observe the ci gate run').run ?? '',
+      {
+        ENVIRONMENT: pinned ? 'prod' : 'staging',
+        GITHUB_REPOSITORY: 'example/puni',
+        RUNNER_TEMP: root,
+        GH_TOKEN: 'fixture-token',
+        BUN_OPTIONS: '--preload=' + mock,
+        PATH: dirname(process.execPath) + delimiter + (process.env['PATH'] ?? ''),
+      },
+    );
+    if (
+      scenario === 'legacy candidate' ||
+      scenario === 'full candidate' ||
+      scenario === 'pinned promotion'
+    ) {
       expect(capture, capture.stderr).toEqual({ code: 0, stderr: '' });
-      const observed = JSON.parse(
-        readFileSync(join(root, 'gate-run.json'), 'utf8'),
-      ) as ObservedGateRun;
-      expect(observed.head_branch).toBe(branch);
-      if (branch === 'main')
-        expect(() => {
-          assertGateEvidence(sourceSha, observed);
-        }).not.toThrow();
-      else
-        expect(() => {
-          assertGateEvidence(sourceSha, observed);
-        }).toThrow('not a push to main');
-    },
-  );
+      const observed = JSON.parse(readFileSync(output, 'utf8')) as ObservedGateRun;
+      expect(observed.head_branch).toBe('main');
+      expect(observed.display_title).toBe(execution.display_title);
+      expect(() => {
+        assertGateEvidence(sourceSha, observed);
+      }).not.toThrow();
+    } else {
+      expect(capture.code).toBe(1);
+      expect(existsSync(output)).toBe(false);
+      if (scenario === 'older candidate')
+        expect(capture.stderr).toContain('not the latest eligible execution');
+      else if (scenario === 'wrong pinned run')
+        expect(capture.stderr).toContain('another execution');
+      else if (scenario === 'missing full marker')
+        expect(capture.stderr).toContain('exactly one check p30 full evidence');
+      else if (scenario === 'duplicate full marker')
+        expect(capture.stderr).toContain('repeats required check p30 full evidence');
+      else if (scenario === 'side candidate')
+        expect(capture.stderr).toContain('source reference differs');
+      else expect(capture.stderr).toContain('execution changed during observation');
+    }
+  });
 
   it('passes --apply only when the apply input is true, and keeps state in the protected dir', () => {
     const run = step(jobs['deploy'], 'tool-deploy:deploy:k3s').run ?? '';

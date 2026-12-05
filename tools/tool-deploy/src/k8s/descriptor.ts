@@ -7,6 +7,7 @@ import {
 } from '@tools/burokrat-consumer';
 import { IMAGE_NAME } from '@tools/deploy-contract';
 
+import { FULL_VALIDATION_CHECK, isFullValidationRun } from '../ci-evidence';
 import { K8S_TIERS, type K8sTier, type ReleaseIdentity } from './release';
 
 const SHA1 = /^[0-9a-f]{40}$/;
@@ -42,6 +43,7 @@ export interface ObservedGateRun {
   readonly path: string;
   readonly event: string;
   readonly head_branch: string | null;
+  readonly display_title?: string | null;
   readonly status: string;
   readonly conclusion: string | null;
   readonly jobs: readonly { name: string; conclusion: string | null }[];
@@ -162,8 +164,8 @@ export function parseReleaseCandidate(input: unknown): ReleaseCandidate {
 }
 
 /**
- * The gate evidence must be a completed, successful `ci` run of a push to `main` on exactly
- * `sourceSha` whose `gate` job and `pixels` browser job both succeeded. That the commit is on
+ * Gate evidence requires the exact main revision and successful CI reducers. P30 additionally
+ * requires its affirmative full-run job, while earlier full push evidence remains admissible. That the commit is on
  * main's history is checked separately against the repository ({@link assertOnMainline}).
  */
 export function assertGateEvidence(sourceSha: string, run: ObservedGateRun): void {
@@ -171,8 +173,11 @@ export function assertGateEvidence(sourceSha: string, run: ObservedGateRun): voi
   if (run.path !== '.github/workflows/ci.yml') problems.push(`workflow is ${run.path}`);
   // Proof: descriptor.test.ts `refuses a pull_request gate run`; with this check removed a green
   // PR run (candidate-controlled workflow and merge ref) sealed the descriptor (review M1).
-  if (run.event !== 'push' || run.head_branch !== 'main') {
-    problems.push(`run is a ${run.event} on ${String(run.head_branch)}, not a push to main`);
+  const fullValidation = isFullValidationRun(run.event, run.display_title);
+  if ((run.event !== 'push' && !fullValidation) || run.head_branch !== 'main') {
+    problems.push(
+      `run is a ${run.event} on ${String(run.head_branch)}; expected a main push or qualified p30`,
+    );
   }
   // Proof: descriptor.test.ts `refuses gate evidence for another commit`; with this comparison
   // removed a green run on a sibling commit sealed the descriptor.
@@ -180,8 +185,12 @@ export function assertGateEvidence(sourceSha: string, run: ObservedGateRun): voi
   if (run.status !== 'completed' || run.conclusion !== 'success') {
     problems.push(`run is ${run.status}/${String(run.conclusion)}`);
   }
-  for (const name of ['gate', 'pixels'] as const) {
-    const job = run.jobs.find((each) => each.name === name);
+  const checks = fullValidation ? ['gate', 'pixels', FULL_VALIDATION_CHECK] : ['gate', 'pixels'];
+  for (const name of checks) {
+    const matchingJobs = run.jobs.filter((each) => each.name === name);
+    // Proof: removing this check admitted the ambiguous full-marker descriptor fixture.
+    if (matchingJobs.length > 1) problems.push(`job ${name} has multiple observations`);
+    const job = matchingJobs.at(0);
     // Proof: descriptor.test.ts `refuses a run whose browser job did not pass`; with this check
     // removed a skipped `pixels` job sealed the descriptor.
     if (job?.conclusion !== 'success') {
