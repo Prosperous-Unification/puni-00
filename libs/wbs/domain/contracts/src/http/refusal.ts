@@ -829,6 +829,7 @@ export type RefusalDetail = Record<BareRefusalCode, undefined> &
     not_empty: { workPackageIds: string[] };
     /** A readable admitted move names only its actual incident dependency blockers. */
     dependency_crosses_project: { dependencyIds: string[] };
+    type_not_allowed_in_project: { typeIds: string[] };
     /** Import compares the admitted project's factor without disclosing either value. */
     import_settings_conflict: { key: 'budgetFactor' };
     /** Import codes absent from the active catalogue, in semantic file order. */

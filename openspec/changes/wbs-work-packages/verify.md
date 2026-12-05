@@ -3073,3 +3073,33 @@ Space membership controller suite passed 33 tests and 205 assertions. The MCP RE
 tool count matched the generated document. E2E TypeScript and focused ESLint passed
 and Astra reviewed the native workflow and existing generated inventory. Task
 4.6.5 remains open for its broader proof and adapter parity requirements.
+
+## Destination work item types on Work Package moves
+
+The mounted SQLite move owner resolves the destination Project's actual allow-list,
+including inheritance, and compares it with validated direct type states already
+captured for every moving row. Dependency and protected Step refusals retain their
+precedence, and an authorized same-parent move stays a no-op. Preview and apply
+return the same typed 409 when the destination excludes stored types.
+
+The mounted regression seeds the inherited setting through the existing store and
+uses the actual move and command endpoints. Historical direct types on a parent
+and a type also used elsewhere yield the exact unique conflicting IDs. Test cases
+cover an empty Project override, a compatible nonempty list, and a policy
+tightened after a clean preview. Refusals preserve the complete table snapshot
+and push history. Omitting the physical guard, reading the source policy, treating
+the empty list as restrictive, and dropping the preview refusal each fail the
+mounted regression. All fault injections were removed.
+
+Chromium exercised the real move dialog through a blocked preview, a later
+clean preview refused on confirmation after the setting changed, and eventual
+success with compatible policy. The ordinary browser fixtures use Bun subprocess
+writes for their disposable SQLite setup. Direct Node-backed Playwright discovery
+had failed on the Bun-only imports and found all four Project and Space cases
+after the fixture change.
+
+The targeted backend, store, route and shape suites passed 95 cases. The final
+mounted multi-type parent case passed independently with 30 assertions. The final
+OpenAPI and generated MCP checks passed 42 cases. The two affected browser files
+passed four Chromium cases through the ordinary Nx target. Astra reviewed the
+transaction boundary, disclosure, and typed preview and apply behavior.

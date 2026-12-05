@@ -1,6 +1,7 @@
 import { clientFromShapes, moveWorkPackage, readProject, renameProject } from '@wbs/contracts';
 
 import { assertOrdinaryAccount } from './ordinary-context';
+import { writeOrdinaryFixture } from './ordinary-sqlite-fixture';
 import { expect, test } from './ordinary-test';
 import { fixtureClient, fixtureSuccess, pageTransport } from './plan-fixture';
 
@@ -176,4 +177,91 @@ test('previews and confirms a move from the current Project after refusing a sta
   await expect(moveButton).toBeVisible();
   expect((await packages(target.id)).map(({ id }) => id)).toContain(moving.id);
   expect(await packages(competing.id)).toEqual([]);
+});
+
+test('explains destination type conflicts during preview and rechecks them on confirm', async ({
+  page,
+  ordinaryRun,
+}) => {
+  const suffix = crypto.randomUUID().slice(0, 8);
+  await page.goto('/');
+  await assertOrdinaryAccount(page);
+  const plans = fixtureClient(page);
+  const { project: source, workPackage: moving } = fixtureSuccess(
+    'create move source with a real Work Package',
+    await plans.postApiProjects({
+      body: { name: `Typed source ${suffix}`, workPackage: { name: `Typed delivery ${suffix}` } },
+    }),
+  ).body;
+  if (moving === undefined) throw new Error('Project fixture omitted the first package');
+  const { project: target } = fixtureSuccess(
+    'create the destination Project',
+    await plans.postApiProjects({ body: { name: `Typed destination ${suffix}` } }),
+  ).body;
+  const { results } = fixtureSuccess(
+    'type an actual work item in the moving package',
+    await plans.postApiWorkPackagesByIdCommands({
+      params: { id: moving.id },
+      body: {
+        commands: [
+          { kind: 'createWorkItemType', ref: 'in-use', name: `Used type ${suffix}` },
+          { kind: 'createWorkItemType', ref: 'permitted', name: `Permitted type ${suffix}` },
+          { kind: 'createWorkItem', ref: 'row', name: 'Typed work', parentId: null, afterId: null },
+          { kind: 'patchWorkItem', workItemRef: 'row', patch: { typeRefs: ['in-use'] } },
+        ],
+      },
+    }),
+  ).body;
+  const permitted = results.find(({ ref }) => ref === 'permitted')?.id;
+  if (permitted === undefined) throw new Error('Missing the admitted fixture type');
+
+  // The public Project allow-list writer is a separate slice. Seed only this
+  // Project in the ordinary run's validated disposable database.
+  function setDestinationTypes(typeIds: readonly string[]) {
+    writeOrdinaryFixture([
+      {
+        sql: `INSERT INTO setting_value(scope_kind,scope_id,key,value_json,created_at,created_by)
+              VALUES('project',?,'allowedWorkItemTypes',?,1,?)
+              ON CONFLICT(scope_kind,scope_id,key) DO UPDATE SET value_json=excluded.value_json`,
+        bindings: [target.id, JSON.stringify(typeIds), ordinaryRun.accountId],
+      },
+    ]);
+  }
+  setDestinationTypes([permitted]);
+  await page.goto('/projects/' + encodeURIComponent(source.id) + '/settings');
+  await page.getByRole('button', { name: 'Move ' + moving.name }).click();
+  const dialog = page.getByRole('dialog', { name: 'Move ' + moving.name });
+  const preview = dialog.getByRole('button', { name: 'Preview move' });
+  const confirm = dialog.getByRole('button', { name: 'Confirm move' });
+  const conflict = dialog.getByText(
+    'The destination Project excludes work item types used in this work package.',
+  );
+  await dialog.getByLabel('Destination project').selectOption(target.id);
+  await preview.click();
+  await expect(conflict).toBeVisible();
+  await expect(confirm).toBeDisabled();
+
+  setDestinationTypes([]);
+  await preview.click();
+  await expect(confirm).toBeEnabled();
+  setDestinationTypes([permitted]);
+  await confirm.click();
+  await expect(conflict).toBeVisible();
+  await expect(confirm).toBeDisabled();
+
+  const client = clientFromShapes(
+    [readProject] as const,
+    pageTransport(page, ordinaryRun.organizationId),
+  );
+  const observed = fixtureSuccess(
+    'read the source after destination type refusal',
+    await client.getApiProjectsById({ params: { id: source.id } }),
+  ).body.project;
+  expect(observed.workPackages.map(({ id }) => id)).toEqual([moving.id]);
+
+  setDestinationTypes([]);
+  await preview.click();
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(page.getByText('Moved ' + moving.name + ' to ' + target.name + '.')).toBeVisible();
 });

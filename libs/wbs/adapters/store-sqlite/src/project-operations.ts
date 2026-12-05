@@ -17,7 +17,8 @@ import type {
   WorkPackageMoveRefusal,
 } from '@wbs/core/ports/project-store';
 import { projectWorkPackageMoveStepUsage } from '@wbs/core/step-catalogue/step-usage';
-import type { WorkPackageChain } from '@wbs/domain';
+import { compareStepUsageIds } from '@wbs/core/step-catalogue/step-usage-capture';
+import { resolveSetting, type WorkPackageChain } from '@wbs/domain';
 import { and, asc, eq, getColumns, ne, sql } from 'drizzle-orm';
 
 import { appendGrantAudit } from './access-audit';
@@ -26,7 +27,7 @@ import { auditOnCreate, auditOnUpdate } from './audit';
 import type { Drizzle } from './db';
 import { appendOrganizationAudit } from './organization-audit-log';
 import { project, workPackage, workPackageOrganization } from './schema';
-import { readSettingTargetIn } from './settings';
+import { captureSettingsIn, readSettingTargetIn } from './settings';
 import { captureCatalogueBindingsIn } from './step-catalogue';
 import { materializePackageStepsIn } from './step-materialization';
 import { captureSqliteStepUsage } from './step-usage';
@@ -469,6 +470,23 @@ export function moveWorkPackageIn(
   );
   // Proof: dropping the decision admitted the native estimated source Project Step move.
   if (usage.count > 0) return { kind: 'step_nodes_in_use', ...usage };
+  // Proof: reading the source policy instead let an inherited destination restriction pass.
+  const allowedTypes = new Set(
+    resolveSetting(destination.chain, 'allowedWorkItemTypes', captureSettingsIn(tx, destination))
+      .value,
+  );
+  // Proof: treating an explicit empty override as restrictive blocked the mounted clean preview.
+  if (allowedTypes.size !== 0) {
+    const storedTypes = moving.workItems.flatMap(({ typeState }) => {
+      if (typeState.kind === 'untyped') return [];
+      return typeState.kind === 'typed' ? [typeState.typeId] : typeState.typeIds;
+    });
+    const typeIds = [...new Set(storedTypes.filter((id) => !allowedTypes.has(id)))].sort(
+      compareStepUsageIds,
+    );
+    // Proof: omitting this refusal made the mounted destination type preview report no conflict.
+    if (typeIds.length > 0) return { kind: 'type_not_allowed_in_project', typeIds };
+  }
   const revision = selected.revision + 1;
   if (!Number.isSafeInteger(revision)) throw new Error('work package revision overflow');
   const sourceRevision = nextProjectRevision(source),
