@@ -666,6 +666,11 @@ for (const operation of ['inspection', 'recognition'] as const) {
   for (const stalled of ['ps', 'image'])
     test(`source ${operation} tighter deadline aborts and reaps stalled ${stalled} child without changing original scope`, async () => {
       const f = await fixture();
+      let now = 1_000;
+      const observerBudgetMs = 100;
+      const observerDeadline = now + observerBudgetMs;
+      // Proof: holding the first setup read for 2.1 s failed before observing a child.
+      const originalDeadline = now + 10_000;
       let armed = false;
       const children: Bun.Subprocess<'ignore', 'ignore', 'ignore'>[] = [];
       const signals: AbortSignal[] = [];
@@ -674,6 +679,13 @@ for (const operation of ['inspection', 'recognition'] as const) {
           armed = false;
           if (signal === undefined) throw new Error('source child signal absent');
           signals.push(signal);
+          signal.addEventListener(
+            'abort',
+            () => {
+              now = observerDeadline;
+            },
+            { once: true },
+          );
           const child = Bun.spawn([process.execPath, '-e', 'setInterval(() => {}, 1000)'], {
             stdin: 'ignore',
             stdout: 'ignore',
@@ -688,6 +700,7 @@ for (const operation of ['inspection', 'recognition'] as const) {
         }
         return f.docker(args);
       };
+      const clock = spyOn(performance, 'now').mockImplementation(() => now);
       try {
         await withDependencyOwner(
           { sha: 'a'.repeat(40), layouts: [f.layouts.prod, f.layouts.dev] },
@@ -697,23 +710,30 @@ for (const operation of ['inspection', 'recognition'] as const) {
               f.layouts,
               'a'.repeat(40),
               docker,
-              performance.now() + 2000,
+              originalDeadline,
               async (token) => {
                 armed = true;
-                const deadline = performance.now() + 100;
-                await rejects(
-                  operation === 'inspection'
-                    ? inspectSourceDevExclusion(owner, token, deadline)
-                    : inspectExcludedSourceMember(
-                        owner,
-                        f.layouts.prod,
-                        token,
-                        f.inventory,
-                        deadline,
-                      ),
-                  /deadline/,
-                );
-                expect(performance.now()).toBeLessThan(deadline + 500);
+                const timer = spyOn(globalThis, 'setTimeout');
+                try {
+                  await rejects(
+                    operation === 'inspection'
+                      ? inspectSourceDevExclusion(owner, token, observerDeadline)
+                      : inspectExcludedSourceMember(
+                          owner,
+                          f.layouts.prod,
+                          token,
+                          f.inventory,
+                          observerDeadline,
+                        ),
+                    /source observer Docker deadline exceeded/,
+                  );
+                  const delays = timer.mock.calls.map(([, delay]) => delay);
+                  // Proof: ignoring the tighter limit scheduled 10,000 ms and failed the image case.
+                  expect(delays).toContain(observerBudgetMs);
+                  expect(delays.every((delay) => delay === observerBudgetMs)).toBe(true);
+                } finally {
+                  timer.mockRestore();
+                }
                 expect(signals).toHaveLength(1);
                 expect(signals[0]?.aborted).toBe(true);
                 for (const child of children) {
@@ -727,6 +747,7 @@ for (const operation of ['inspection', 'recognition'] as const) {
           f.root,
         );
       } finally {
+        clock.mockRestore();
         for (const child of children) {
           if (child.exitCode === null) child.kill('SIGKILL');
           await child.exited;
