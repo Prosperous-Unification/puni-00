@@ -75,10 +75,8 @@ on:
   merge_group:
     types: [checks_requested]
   workflow_dispatch:
-    # `Corpus version lint` compares two commits, and a manual run has neither a
-    # push boundary nor a `base_ref`. Rather than let it guess one — every guess
-    # is either a false red or a silent skip — the boundary is an input, and the
-    # step fails closed when it is empty.
+    # p20 uses an explicitly supplied immutable base. Full p30 checks the
+    # first parent of its verified checkout, just as a scheduled run does.
     inputs:
       scope:
         description: 'Full repository or complete Nx affected validation'
@@ -86,7 +84,7 @@ on:
         options: [p30, p20]
         default: p30
       base_ref:
-        description: 'Comparison base (full commit SHA required for affected validation)'
+        description: 'p20 comparison base (full commit SHA)'
         required: false
         default: 'origin/main'
 
@@ -182,9 +180,9 @@ on:
 # selected ref, so a manual dispatch on `main` at commit S joined
 # `ci-refs/heads/main-S` with S's push run and with any re-run of it, and a
 # force-push back to S collided the same way. Those runs are not
-# interchangeable — a dispatch supplies its own `base_ref` while the push run
-# compares `github.event.before`, so `Corpus version lint` checks a different
-# boundary in each and the evicted member is a verdict nothing else produces.
+# interchangeable. A p20 dispatch supplies its own `base_ref` and p30 uses
+# the first parent of its verified checkout. A push uses `github.event.before`.
+# Each may validate a different boundary.
 # They are separated, not deduplicated, for exactly that reason.
 #
 # run_id is ADDED to the sha rather than replacing it. Keying on run_id alone
