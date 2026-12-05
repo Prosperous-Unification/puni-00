@@ -2992,3 +2992,22 @@ The three original frontend cases failed before the move action existed. Astra i
 The ordinary authenticated Chromium workflow requires both names, sends one combined Project creation request, and receives a typed 201 containing the actual pair. The Work Package appears in the editor, is recorded locally as the current package, survives reload, and is read back under the new Project from the mounted SQLite-backed API. The new Project is selected as the destination on the current page. Reload retains the package and clears the independent destination selection. Standalone creation stays disabled until a destination is selected.
 
 The scenario passed on the normal Chromium configuration and disposable store. Removing the existing standalone Create button's destination predicate in a disposable copy made the actual button enabled and failed its browser assertion. The workspace version retained the predicate. The scenario stays outside the fixed three-case Chromium smoke cohort and is collected by the ordinary Chromium configuration. Mobile and the full repository gate remain unverified for this slice. Parent 3.6 remains open for the rest of its acceptance.
+
+### Current Chromium quiet loads
+
+The four ordinary Chromium cases used the native registered account and selected
+organization on an isolated SQLite-backed stack. Each awaited its exact-origin
+session, active-organization and principal screen response, then observed the
+ready surface. The plan selected the API-created Project. Organization showed the
+registered account in the ready member list. Spaces exposed its granted creation
+control. Project settings rendered the name from the response for that exact
+Project and organization. Browser response, console and page-error observers
+remained attached through network idle.
+
+The focused Project settings case failed when a temporary frontend startup request
+made a real GET for a missing Project and the mounted API returned 404. It failed
+independently when startup emitted one console warning. Both controls restored the
+exact frontend source. Astra identified and reviewed the correction to await the
+ready members list. The separate local quiet-load profile and the fixed Chromium
+smoke selection retain their existing test files. Whole ordinary Browser and
+Performance acceptance remain open.
