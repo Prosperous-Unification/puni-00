@@ -207,9 +207,8 @@ else: sys.exit(93)
         ? [{ ...execution, id: 90, run_number: 16, conclusion: 'success' }, execution]
         : [execution];
   const actions = 'https://api.github.com/repos/example/project/actions';
-  responses[
-    `${actions}/workflows/ci.yml/runs?head_sha=${head}&event=push&branch=main&per_page=100`
-  ] = JSON.stringify({ total_count: executions.length, workflow_runs: executions });
+  responses[`${actions}/workflows/ci.yml/runs?head_sha=${head}&branch=main&per_page=100`] =
+    JSON.stringify({ total_count: executions.length, workflow_runs: executions });
   responses[`${actions}/runs/91`] = JSON.stringify(execution);
   responses[`${actions}/runs/91/jobs?filter=all&per_page=100&page=1`] = JSON.stringify({
     total_count: checks.length,

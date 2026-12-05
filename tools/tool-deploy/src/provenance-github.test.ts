@@ -81,6 +81,91 @@ async function expectRefusal(promise: Promise<unknown>, pattern?: RegExp): Promi
 }
 
 describe('githubVerificationProvider', () => {
+  it('accepts a complete scheduled full run as exact release evidence', async () => {
+    const execution = run({ event: 'schedule', display_title: 'PUNI p30 full validation' });
+    const channel = observation(
+      execution,
+      jobs([job(), job({ id: 102, name: 'pixels' }), job({ id: 103, name: 'p30 full evidence' })]),
+    );
+    const observed = await accept(channel.fetcher);
+    expect(observed.trigger).toBe('full-validation');
+    expect(observed.checks.map(({ name }) => name)).toContain('p30 full evidence');
+  });
+
+  it('refuses scheduled release evidence lacking the affirmative full result', async () => {
+    const execution = run({ event: 'schedule', display_title: 'PUNI p30 full validation' });
+    await expectRefusal(accept(observation(execution).fetcher), /p30 full evidence/);
+  });
+
+  it('keeps the qualifying full run when a newer affected dispatch passed', async () => {
+    const full = run({ event: 'schedule', display_title: 'PUNI p30 full validation' });
+    const affected = run({
+      id: 92,
+      run_number: 18,
+      event: 'workflow_dispatch',
+      display_title: 'PUNI CI',
+    });
+    const inventory = runs([affected, full]);
+    const checks = jobs([
+      job(),
+      job({ id: 102, name: 'pixels' }),
+      job({ id: 103, name: 'p30 full evidence' }),
+    ]);
+    const channel = script([inventory, full, checks, full, inventory]);
+    const observed = await accept(channel.fetcher);
+    expect(observed.origin.executionId).toBe(String(full.id));
+  });
+
+  for (const [status, conclusion] of [
+    ['in_progress', null],
+    ['completed', 'failure'],
+  ] as const) {
+    it(
+      'refuses newer ' + status + '/' + String(conclusion) + ' p30 without falling back',
+      async () => {
+        const full = run({ event: 'schedule', display_title: 'PUNI p30 full validation' });
+        const newer = run({
+          id: 92,
+          run_number: 18,
+          event: 'workflow_dispatch',
+          display_title: 'PUNI p30 full validation',
+          status,
+          conclusion,
+        });
+        const inventory = runs([full, newer]);
+        const channel = script([inventory, newer, jobs([]), newer, inventory]);
+        await expectRefusal(accept(channel.fetcher), /incomplete|did not pass/);
+        expect(channel.requests[1]?.url).toEndWith('/runs/92');
+      },
+    );
+  }
+
+  for (const event of ['schedule', 'workflow_dispatch']) {
+    it('refuses a newer ' + event + ' run whose priority title is absent', async () => {
+      const full = run({ event: 'schedule', display_title: 'PUNI p30 full validation' });
+      const unknown = run({ id: 92, run_number: 18, event, status: 'queued', conclusion: null });
+      await expectRefusal(accept(script([runs([full, unknown])]).fetcher), /priority title/);
+    });
+  }
+
+  it('refuses a newer failed push instead of reusing an older complete p30 on the same source', async () => {
+    const full = run({ event: 'schedule', display_title: 'PUNI p30 full validation' });
+    const push = run({ id: 92, run_number: 18, conclusion: 'failure' });
+    const inventory = runs([push, full]);
+    const channel = script([inventory, push, jobs([]), push, inventory]);
+    await expectRefusal(accept(channel.fetcher), /did not pass/);
+    expect(channel.requests[1]?.url).toEndWith('/runs/92');
+  });
+
+  it('refuses a full run whose title changes between inventory and detail', async () => {
+    const listed = run({ event: 'schedule', display_title: 'PUNI p30 full validation' });
+    const detail = { ...listed, display_title: 'PUNI CI' };
+    await expectRefusal(
+      accept(script([runs([listed]), detail]).fetcher),
+      /changed during observation/,
+    );
+  });
+
   it('normalizes exact source and current attempt through anonymous bounded GETs', async () => {
     const channel = observation();
     const observed = await accept(channel.fetcher);
@@ -116,11 +201,11 @@ describe('githubVerificationProvider', () => {
       ],
     });
     expect(channel.requests.map(({ url }) => url)).toEqual([
-      `https://api.github.com/repos/example/project/actions/workflows/ci.yml/runs?head_sha=${revision}&event=push&branch=main&per_page=100`,
+      `https://api.github.com/repos/example/project/actions/workflows/ci.yml/runs?head_sha=${revision}&branch=main&per_page=100`,
       'https://api.github.com/repos/example/project/actions/runs/91',
       'https://api.github.com/repos/example/project/actions/runs/91/jobs?filter=all&per_page=100&page=1',
       'https://api.github.com/repos/example/project/actions/runs/91',
-      `https://api.github.com/repos/example/project/actions/workflows/ci.yml/runs?head_sha=${revision}&event=push&branch=main&per_page=100`,
+      `https://api.github.com/repos/example/project/actions/workflows/ci.yml/runs?head_sha=${revision}&branch=main&per_page=100`,
     ]);
     const signals = new Set(channel.requests.map(({ init }) => init.signal));
     expect(signals.size).toBe(1);
@@ -152,6 +237,7 @@ describe('githubVerificationProvider', () => {
         },
         pipeline: '.github/workflows/ci.yml',
         checks: ['gate', 'pixels'],
+        fullValidationCheck: 'p30 full evidence',
       });
       assertDeploymentVerification(provider.policy, await provider.observe());
     });

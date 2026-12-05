@@ -16,7 +16,7 @@ export interface DeploymentVerification {
     readonly ref: string | null;
   };
   readonly pipeline: string;
-  readonly trigger: 'source-update' | 'change-request' | 'other';
+  readonly trigger: 'source-update' | 'full-validation' | 'change-request' | 'other';
   readonly completed: boolean;
   readonly outcome: VerificationOutcome;
   readonly checks: readonly VerificationCheck[];
@@ -31,6 +31,7 @@ export interface VerificationPolicy {
   readonly source: { readonly repository: string; readonly revision: string; readonly ref: string };
   readonly pipeline: string;
   readonly checks: readonly string[];
+  readonly fullValidationCheck?: string;
 }
 export interface ReleaseImage {
   readonly role: string;
@@ -41,7 +42,7 @@ export interface ReleaseImage {
 }
 /**
  * Admits normalized evidence only for the exact source and pipeline, a completed passing
- * source update, and one completed passing observation per required check. Revisions are
+ * source update or configured full validation, and one completed observation per required check. Revisions are
  * opaque; provider adapters own external parsing and execution freshness. Required checks
  * must identify this execution and a positive attempt no later than its current attempt;
  * explicitly carried passing checks from earlier attempts remain admissible.
@@ -53,11 +54,15 @@ export function assertDeploymentVerification(
 ): void {
   // Proof: disabling this guard made provenance.test.ts
   // `refuses invalid required-check policy []` fail by admitting invalid evidence.
+  const fullValidationCheck =
+    observed.trigger === 'full-validation' ? policy.fullValidationCheck : undefined;
   if (policy.checks.length === 0) {
     throw new Error('Deployment verification policy requires named checks');
   }
   const names = new Set<string>();
-  for (const name of policy.checks) {
+  const requiredChecks =
+    fullValidationCheck === undefined ? policy.checks : [...policy.checks, fullValidationCheck];
+  for (const name of requiredChecks) {
     // Proof: disabling this guard made provenance.test.ts
     // `refuses invalid required-check policy [""]` fail by admitting invalid evidence.
     if (name.trim().length === 0) {
@@ -93,8 +98,10 @@ export function assertDeploymentVerification(
   }
   // Proof: disabling this guard made provenance.test.ts
   // `refuses change-request evidence` fail by admitting invalid evidence.
-  if (observed.trigger !== 'source-update') {
-    throw new Error('Deployment verification requires a source-update trigger');
+  if (observed.trigger !== 'source-update' && fullValidationCheck === undefined) {
+    throw new Error(
+      'Deployment verification requires a passing source-update or qualified full validation',
+    );
   }
   // Proof: disabling this guard made provenance.test.ts
   // `refuses an incomplete execution even with a passed outcome` fail by admitting invalid evidence.
@@ -120,7 +127,8 @@ export function assertDeploymentVerification(
     throw new Error('Deployment verification attempt must be a positive safe integer');
   }
 
-  for (const name of policy.checks) {
+  // Proof: checking only the base jobs let the Kubernetes missing-full-marker case emit evidence.
+  for (const name of requiredChecks) {
     const checks = observed.checks.filter((check) => check.name === name);
     // Proof: disabling this guard made provenance.test.ts
     // `refuses a missing required check` fail by admitting invalid evidence.

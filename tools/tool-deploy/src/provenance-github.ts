@@ -1,6 +1,7 @@
 import { createGitHubReadTransport, type GitHubDeliveryFetch } from '@shared/delivery-github';
 import { type Type, type } from '@shared/validation';
 
+import { FULL_VALIDATION_CHECK, isFullValidationRun } from './ci-evidence';
 import type {
   DeploymentVerification,
   VerificationCheck,
@@ -25,6 +26,7 @@ const runSchema = type({
   head_branch: text.or('null'),
   path: text,
   event: text,
+  'display_title?': text,
   status: text,
   conclusion: 'string | null',
   repository: { full_name: type.string.matching(repositoryPattern) },
@@ -94,8 +96,18 @@ function selectRun(input: unknown): Run {
     identities.add(execution.id);
     sequences.add(execution.run_number);
     workflow = execution.workflow_id;
-    // Proof: reversing sequence ordering failed `selects greatest run number independent of input order and id`.
-    if (selected === undefined || execution.run_number > selected.run_number) selected = execution;
+    // Proof: treating a missing title as ineligible hid a newer unclassified schedule or dispatch.
+    if (
+      (execution.event === 'schedule' || execution.event === 'workflow_dispatch') &&
+      execution.display_title === undefined
+    )
+      throw new Error('GitHub verification execution lacks a priority title');
+    const eligible =
+      execution.event === 'push' || isFullValidationRun(execution.event, execution.display_title);
+    // Proof: preferring older full evidence over a newer failed push picked the wrong execution.
+    // The existing sequence test also refuses a reversed ordering.
+    if (eligible && (selected === undefined || execution.run_number > selected.run_number))
+      selected = execution;
   }
   // Proof: removing absence refusal failed `refuses absent executions` with a downstream TypeError.
   if (selected === undefined) throw new Error('GitHub verification has no source execution');
@@ -115,6 +127,7 @@ function assertSameRun(before: Run, after: Run): void {
     before.repository.full_name.toLowerCase() !== after.repository.full_name.toLowerCase() ||
     before.path !== after.path ||
     before.event !== after.event ||
+    before.display_title !== after.display_title ||
     before.head_branch !== after.head_branch ||
     before.status !== after.status ||
     before.conclusion !== after.conclusion
@@ -235,10 +248,7 @@ export function githubVerificationProvider(
   origin: string,
   revision: string,
   fetcher: GitHubDeliveryFetch = (url, init) => fetch(url, init),
-): {
-  readonly policy: VerificationPolicy;
-  readonly observe: () => Promise<DeploymentVerification>;
-} {
+) {
   const repository = discoverRepository(origin);
   // Proof: disabling revision syntax failed all six `refuses non-Git revision before requests` negatives.
   if (!revisionSchema.allows(revision))
@@ -247,24 +257,41 @@ export function githubVerificationProvider(
     source: { repository: `https://github.com/${repository}`, revision, ref: 'refs/heads/main' },
     pipeline: '.github/workflows/ci.yml',
     checks: ['gate', 'pixels'],
+    fullValidationCheck: FULL_VALIDATION_CHECK,
   };
-  const observe = async (): Promise<DeploymentVerification> => {
+  const observeRun = async (selection?: {
+    readonly kind: 'candidate' | 'descriptor';
+    readonly runId: number;
+  }) => {
     // Proof: replacing this deadline signal with an uncancelled signal failed
     // `bounds the whole observation with a 30-second cancellation signal`.
     const transport = createGitHubReadTransport(fetcher, Date.now, AbortSignal.timeout(30_000));
     const actions = `/repos/${repository}/actions`;
-    const listing = `${actions}/workflows/ci.yml/runs?head_sha=${revision}&event=push&branch=main&per_page=100`;
-    const selected = selectRun(await transport.get(listing));
-    const path = `${actions}/runs/${String(selected.id)}`;
+    const listing = `${actions}/workflows/ci.yml/runs?head_sha=${revision}&branch=main&per_page=100`;
+    const selected =
+      selection?.kind === 'descriptor' ? undefined : selectRun(await transport.get(listing));
+    const runId = selected?.id ?? selection?.runId;
+    if (runId === undefined || !identity.allows(runId))
+      throw new Error('GitHub verification requires a positive execution identity');
+    // Proof: omitting the candidate pin let the older-candidate workflow fixture emit evidence for a different run.
+    if (selection !== undefined && selection.runId !== runId)
+      throw new Error('Candidate gate run is not the latest eligible execution');
+    const path = `${actions}/runs/${String(runId)}`;
     const execution = parseRecord(runSchema, await transport.get(path));
-    // Proof: dropping this comparison admitted `refuses initial list drift even when later reads agree`.
-    assertSameRun(selected, execution);
-    const checks = normalizeChecks(policy.checks, await readJobs(transport, path, execution));
-    // Proof: ignoring this reread admitted all 11 `refuses exact run drift` negatives.
+    // Proof: omitting the response identity check let the wrong-pinned-run workflow fixture emit evidence.
+    if (execution.id !== runId) throw new Error('GitHub verification returned another execution');
+    // Proof: dropping this comparison admitted initial list drift even when later reads agree.
+    if (selected !== undefined) assertSameRun(selected, execution);
+    const fullValidation = isFullValidationRun(execution.event, execution.display_title);
+    const requiredChecks = fullValidation
+      ? [...policy.checks, FULL_VALIDATION_CHECK]
+      : policy.checks;
+    const checks = normalizeChecks(requiredChecks, await readJobs(transport, path, execution));
+    // Proof: ignoring this reread admitted the exact-run drift cases and the promotion attempt change.
     assertSameRun(execution, parseRecord(runSchema, await transport.get(path)));
-    // Proof: ignoring this reread admitted `refuses a newer execution appearing during the read`.
-    assertSameRun(execution, selectRun(await transport.get(listing)));
-    return {
+    // Proof: ignoring this reread let staging emit evidence despite a newer eligible run appearing.
+    if (selected !== undefined) assertSameRun(execution, selectRun(await transport.get(listing)));
+    const verification: DeploymentVerification = {
       // Proof: substituting policy constants for observed repository/revision/ref/pipeline
       // independently admitted their `never turns observed mismatch into policy` negatives.
       source: {
@@ -275,11 +302,7 @@ export function githubVerificationProvider(
       pipeline: execution.path,
       // Proof: forcing source-update admitted pull_request/workflow_dispatch mismatch negatives.
       trigger:
-        execution.event === 'push'
-          ? 'source-update'
-          : execution.event === 'pull_request'
-            ? 'change-request'
-            : 'other',
+        execution.event === 'push' ? 'source-update' : fullValidation ? 'full-validation' : 'other',
       // Proof: forcing completion admitted all three `refuses incomplete current execution` negatives.
       completed: execution.status === 'completed',
       outcome: normalizeOutcome(execution.conclusion),
@@ -291,6 +314,8 @@ export function githubVerificationProvider(
         url: `https://github.com/${repository}/actions/runs/${String(execution.id)}`,
       },
     };
+    return { execution, verification };
   };
-  return { policy, observe };
+  const observe = async (): Promise<DeploymentVerification> => (await observeRun()).verification;
+  return { policy, observe, observeRun };
 }

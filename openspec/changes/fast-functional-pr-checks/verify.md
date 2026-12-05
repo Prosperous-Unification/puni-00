@@ -67,3 +67,11 @@ A fixed workflow title identifies scheduled and explicitly dispatched p30 runs w
 Astra found that manual p30 could compare a changed corpus against HEAD itself. A real Git fixture with an unbumped corpus change returned no issues. P30 now verifies GITHUB_SHA and compares its first parent, as the scheduled path does. The same fixture detects the missing bump, and a stale checkout refuses. Mapping the invalid p300 scope to the full boundary separately admitted it in the watched fault. P20 retains its supplied range.
 
 The final scoped CI workflow and corpus cohort passed 63 tests with 929 assertions. Git-hook TypeScript and targeted ESLint, formatting, and all 365 OpenSpec entries passed. Existing main-push integration, release readers, and branch policy still run on their established paths pending consumer changes and hosted p30 proof.
+
+## Release-reader cutover
+
+Compose and Kubernetes use the same bounded GitHub observer for branch, source, run, attempt, and job identity. Compose and Kubernetes staging select the latest eligible exact-source execution, including unfinished and failing runs. Kubernetes staging compares that selection with the candidate's run ID. Production promotion rechecks the existing descriptor's pinned run. Both release paths admit a full p30 only with affirmative full evidence and preserve qualifying full push evidence. A p20 title does not displace a full run.
+
+The real Kubernetes workflow command was exercised with a fixture transport for current legacy and p30 runs, invalid mainline branch, older candidate, a new eligible run appearing during the read, candidate and promotion attempt changes, positive pinned promotion, incorrect pinned identity, and missing or duplicate full evidence. Omitting candidate identity, response identity, the attempt recheck, the inventory recheck or the full marker check independently let a refused request emit evidence. No live deployment was run.
+
+The restored focused cohort passed 318 tests and 588 assertions across seven owners. Targeted lint, TypeScript, and all 365 OpenSpec entries passed. Astra reviewed the integrated observation and pinned promotion paths.
