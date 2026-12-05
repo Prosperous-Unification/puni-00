@@ -320,6 +320,12 @@ it('packs and installs the captured PUNI package outside its checkout with prote
       return Response.json(backendIdentity, { status: backendStatus });
     },
   });
+  const backendCaller = join(workspace, 'bin/dev-be-probe.ts');
+  const backendCallerEnvironment = {
+    ...environment,
+    PUNI_EXECUTABLE: join(install, 'node_modules/puni/dist/puni.mjs'),
+  };
+  const probe = createLaunch(process.execPath, backendCaller);
   try {
     for (const namespace of ['dash', 'd']) {
       for (const scenario of ['healthy', 'wrong-status', 'authenticated']) {
@@ -454,15 +460,42 @@ it('packs and installs the captured PUNI package outside its checkout with prote
         expect(existsSync(sentinel)).toBe(false);
       }
     }
+    const priorCalls = mcpCalls.length;
+    challengeCorrect = true;
+    for (const operands of [
+      ['--preflight'],
+      [mcp.url.origin, '--deadline-seconds', '0', '--exposure', '1'],
+    ]) {
+      const child = Bun.spawn([...probe, '--mcp', ...operands], {
+        cwd: candidate,
+        env: backendCallerEnvironment,
+        stdin: 'ignore',
+        stdout: 'pipe',
+        stderr: 'pipe',
+        timeout: 20000,
+      });
+      const [status, stdout, stderr] = await Promise.all([
+        child.exited,
+        new Response(child.stdout).text(),
+        new Response(child.stderr).text(),
+      ]);
+      expect(child.signalCode).toBeNull();
+      expect(status, stderr).toBe(0);
+      expect(stderr).toBe('');
+      if (operands[0] === '--preflight') {
+        expect(stdout).toBe('');
+        expect(mcpCalls).toHaveLength(priorCalls);
+      } else {
+        expect(stdout).toContain('MCP discovery and challenge');
+        expect(mcpCalls.slice(priorCalls)).toEqual(
+          mcpPaths.map((path, index) => (index === 3 ? 'POST ' : 'GET ') + path),
+        );
+      }
+      expect(existsSync(sentinel)).toBe(false);
+    }
   } finally {
     await mcp.stop(true);
   }
-  const backendCaller = join(workspace, 'bin/dev-be-probe.ts');
-  const backendCallerEnvironment = {
-    ...environment,
-    PUNI_EXECUTABLE: join(install, 'node_modules/puni/dist/puni.mjs'),
-  };
-  const probe = createLaunch(process.execPath, backendCaller);
   const preflight = Bun.spawn([...probe, '--preflight'], {
     cwd: candidate,
     env: backendCallerEnvironment,

@@ -418,8 +418,8 @@ has run on a host yet; their behaviour is tested in `swap-mcp-preflight.db.test.
    `bootCommit` reads a git checkout (`readDeployedCommit`), and a prod image has none, so it
    answers null there. It is dev's deploy check and proves nothing on prod.
 2. **Discovery and challenge** (once an mcp-01 serves prod):
-   `MCP_EXPOSURE_EXPECTED=1 bin/dev-mcp-probe.sh https://wbs.bulletpoints.club`. The script
-   works for any origin. It requires both protected-resource documents, the authorization
+   `puni dash dev-probe mcp https://wbs.bulletpoints.club --exposure 1` from the reviewed installed
+   PUNI package. It requires both protected-resource documents, the authorization
    server metadata listing `client_credentials` and the JWT-bearer grant, and a bare
    `POST /mcp` answering `401` with `Bearer resource_metadata=…`. Missing machine grants mean
    mcp-01 lacks `MCP_BE_INTERNAL_SECRET` or runs in gateway mode (M11).
