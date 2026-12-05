@@ -24,7 +24,7 @@ it('ordinary frontend selects the fixed Bun build-preview leaf', () => {
     true,
     '/private/descriptor-contract/run/store.db',
   );
-  expect(descriptors[2]?.command).toBe('bun ordinary-browser-frontend.ts');
+  expect(descriptors[2].command).toBe('bun ordinary-browser-frontend.ts');
 });
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
