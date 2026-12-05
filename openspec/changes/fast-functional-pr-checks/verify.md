@@ -75,3 +75,9 @@ Compose and Kubernetes use the same bounded GitHub observer for branch, source, 
 The real Kubernetes workflow command was exercised with a fixture transport for current legacy and p30 runs, invalid mainline branch, older candidate, a new eligible run appearing during the read, candidate and promotion attempt changes, positive pinned promotion, incorrect pinned identity, and missing or duplicate full evidence. Omitting candidate identity, response identity, the attempt recheck, the inventory recheck or the full marker check independently let a refused request emit evidence. No live deployment was run.
 
 The restored focused cohort passed 318 tests and 588 assertions across seven owners. Targeted lint, TypeScript, and all 365 OpenSpec entries passed. Astra reviewed the integrated observation and pinned promotion paths.
+
+## Main-push smoke routing switch
+
+The independent main rollout switch controls the integration selector and both always-running reducers for pushes. The root workflow subscribes to pushes on main. P10 remains unconditional and checks the immutable push corpus range. Manual p20, manual and scheduled p30, and merge-group integration still use their existing event paths.
+
+Each of the three rollout predicates was removed independently and failed its actual workflow test. The restored workflow cohort passed 64 tests with 934 assertions. Targeted TypeScript, ESLint and formatting passed. Astra reviewed the routing and dependency conditions. Actual smoke-only main remains pending flag activation and qualifying hosted p30 evidence.

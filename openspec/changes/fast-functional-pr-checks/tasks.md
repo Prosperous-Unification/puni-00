@@ -18,4 +18,5 @@
 - [x] Connect p20 manual whole-module checks and schedule daily p30 full workspace checks.
 - [ ] Qualify p30 release evidence before limiting ordinary main pushes to p10. Verify the fixed full-run title, affirmative main-only result, exact immutable corpus push range and independent refusal proofs.
 - [x] Update Compose and Kubernetes exact-source evidence consumers and test legacy promotion, pending or failed full results, and wrong-source and partial-run refusal.
+- [x] Add an independent main-push routing switch that keeps p10 and its immutable corpus boundary. Preserve manual, scheduled, and merge-group integration.
 - [ ] Stage and verify the routine p10-only cutover and preserve manual full validation.
