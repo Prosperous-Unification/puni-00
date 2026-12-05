@@ -11,8 +11,9 @@ import { createInterrupts, createOutputs } from '../libs/shared/adapters/bun-out
 class CallerConfigurationFailure extends Error {}
 
 /**
- * Forward backend health to explicitly selected PUNI; --preflight silently checks
- * that its grammar accepts the operation before the deployment caller starts work.
+ * Forward backend or MCP health to explicitly selected PUNI. The default is
+ * backend health; --mcp selects MCP discovery. --preflight silently verifies
+ * the selected operation's grammar before the deployment caller starts work.
  * Capture caller authority and native writes before importing the selected artifact.
  * The protected executable shebang applies the shared Bun startup contract first.
  * Proof: backend-caller-fault-startup-{bun-options,bun-inspect-preload,node-options,
@@ -24,7 +25,8 @@ class CallerConfigurationFailure extends Error {}
  * or failed grammar preflight. There is no source/PATH fallback or provisioning.
  */
 export async function runRepositoryProbe(args: readonly string[]): Promise<Completion> {
-  const operands = [...args];
+  const operation = args[0] === '--mcp' ? 'mcp' : 'be';
+  const operands = operation === 'mcp' ? args.slice(1) : [...args];
   const isPreflight = operands.length === 1 && operands[0] === '--preflight';
   const environment = { ...process.env };
   const callerDirectory = process.cwd();
@@ -78,7 +80,8 @@ export async function runRepositoryProbe(args: readonly string[]): Promise<Compl
   const completion: unknown = await Reflect.apply(delivered.main, delivered, [
     // Proof: backend-caller-fault-{fixed-purpose,argv-retention}-v124b each
     // changes the actual captured vector; own ABI assertions fail and pass restored.
-    ['dash', 'dev-probe', 'be', ...(isPreflight ? ['--help'] : operands)],
+    // Proof: forcing backend dispatch for MCP let stale PUNI reach controlled Git and SSH.
+    ['dash', 'dev-probe', operation, ...(isPreflight ? ['--help'] : operands)],
     context,
   ]);
   // Proof: backend-caller-fault-completion-boundary-v124b admits status256 and
@@ -100,7 +103,9 @@ export async function runRepositoryProbe(args: readonly string[]): Promise<Compl
   // timer alive until the controlled child SIGKILL; restored config failure exits1.
   if (isPreflight && completion.status !== 0)
     throw new CallerConfigurationFailure(
-      'selected PUNI does not accept the backend probe operation',
+      operation === 'mcp'
+        ? 'selected PUNI does not accept the MCP probe operation'
+        : 'selected PUNI does not accept the backend probe operation',
     );
   return { kind: completion.kind, status: completion.status };
 }

@@ -77,6 +77,14 @@ The installed `puni dash dev-probe mcp ORIGIN --exposure 0|1` operation and its 
 - **AND** an explicit deadline of 0 requests one bounded pass
 - **AND** a stalled body, invalid metadata or late completion fails without printing success
 
+#### Scenario: Manual deployment requires both health capabilities
+
+- **WHEN** the manual deployment caller starts
+- **THEN** it silently qualifies backend and MCP probe grammar through the explicitly selected protected PUNI entrypoint before Git or SSH
+- **AND** it requires the remote preflight to emit exactly an ASCII 0 or 1 and one line feed before deployment continues
+- **AND** its final health verdict requires both installed operations, using the retained canonical origin and explicit exposure for MCP
+- **AND** enabled exposure retains the caller's deadline override and treats an explicit one-pass request as deadline 0
+
 ### Requirement: Backend deployment probes execute through PUNI
 
 The installed `puni dash dev-probe be ORIGIN` operation and its `d` alias SHALL

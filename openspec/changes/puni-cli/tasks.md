@@ -22,6 +22,7 @@
 - [ ] 3.1g Embed the typed PUNI-only `dash|d dev-probe be ORIGIN` backend deployment check. Observe the current root feature RED; verify anonymous auth, deployment-feature invariants, exact HTTP status, redirect refusal and request timeout through real loopback HTTP, then both aliases from the actual installed package after checkout removal. Record finite check faults and migrate the existing shell deployment consumer only after explicit installation selection; no parent/script inventory closure follows from the embedded operation alone.
 
 - [x] 3.1i Embed the typed MCP discovery and anonymous challenge probe in Dash and d. Verify actual loopback metadata, challenge, bounded transfer and retry controls, independent faults, and the installed aliases after checkout removal. Qualify shell consumer cutover separately.
+- [x] 3.1j Route manual deployment and the production operator command through installed MCP discovery. Prove both protected grammar checks precede effects, explicit exposure mapping and refusal, and independent final health verdicts. Keep devsync cutover open.
 
 - [x] 3.1h Embed the current MCP deployment preflight under typed Dash and d. Exercise exact private file and canonical assignment admission, absent and visible unreadable/malformed markers, actual path lookup, bounded FIFO refusal, and the existing binary stdout protocol. Prove individual guard faults and a current external packed invocation. Keep manual and devsync consumer cutover in the broader Bun script migration.
 
