@@ -16,7 +16,7 @@
 
 ## Hosted rollout
 
-Astra reviewed boundary routing, coverage and branch requirements. The branch keeps full main push checks because the Kubernetes selector requires evidence from the exact successful main push. Hosted p10, p20 and p30 evidence and the required-context cutover are pending.
+Astra reviewed boundary routing, coverage and branch requirements. The branch keeps full main push checks because the Kubernetes selector requires evidence from the exact successful main push.
 
 The first hosted p10 job on run 47108293404 passed all six functional cases. Chromium took 47.1 seconds. Its subsequent document check refused inherited Git clean/process filters. A local inherited-filter injection reproduced that refusal and the corrected p10 repository check passed with the same injected configuration. Both document checks now ignore runner system and global Git configuration for the validator only. Checkout-local filters retain the validator refusal.
 
@@ -49,3 +49,13 @@ The reconciled hosted run `47421567743` passed p10, the browser gate and every l
 Hosted run `47445866055` exposed the old 165-minute pin in the capacity workflow test. The test now enforces both the 195-minute job and the 180-minute phase, along with the original invocation, signal, result propagation and artifact checks. The p10 and Chromium checks passed on that run.
 
 Restoring only the 150-minute phase failed the capacity assertion with the 195-minute job still configured. The restored capacity, gate and p10 workflow cohorts passed 36 cases with 726 assertions.
+
+### First hosted rollout checks
+
+PR #1021 merged as `0eebb300ae5365cd9c8b2f9d7ad73370b11f9071` after hosted run `47451230959` passed every required check. The effective main ruleset then required `p10 smoke` and the repository fast-PR variable was enabled. PR #1024 verified the single required functional check in 111 seconds, and its deeper routine jobs were skipped.
+
+The first manual `p20` run `47465997381` selected 21 projects with full module tests against the distinct verified full-green main ancestor `d511329f526f81bfc20dd52bbfb212c9e0429c6a`. Inherited dispatch input sent ten test fixtures down the live p20 path. The same host environment reproduced all ten failures locally, and its explicit p20 positive control passed. Planner and runtime fixtures now default to a pull-request event. Workflow fixtures clear inherited dispatch scope and base, allowing each case to supply those inputs explicitly.
+
+The frontend job exposed a test helper that synchronously queried the import control before the selected Work Package loaded. Delaying the test fixture's package open by 250 ms reproduced the exact hosted failure before either import was sent. Waiting for the control passed both settlement variants with the same delay and retained their withdrawal and no-effect assertions.
+
+All 153 hook cases passed with 3,052 assertions under the original manual p20 context. The Work Package page file passed all 208 tests under the hosted frontend settings. Scoped ESLint, TypeScript, formatting and all 365 OpenSpec entries passed. The corrected hosted p20 verdict and the first scheduled p30 verdict are pending.

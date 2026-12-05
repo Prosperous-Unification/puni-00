@@ -123,7 +123,13 @@ function invokePlan(candidate: ReturnType<typeof history>, env = {}) {
   return Bun.spawnSync(
     [process.execPath, planCli, candidate.base, candidate.head, candidate.root],
     {
-      env: { ...process.env, ...env },
+      env: {
+        ...process.env,
+        EVENT_NAME: 'pull_request',
+        CI_DISPATCH_SCOPE: '',
+        DISPATCH_BASE_REF: '',
+        ...env,
+      },
       stdout: 'pipe',
       stderr: 'pipe',
       timeout: 20000,
@@ -179,6 +185,9 @@ function invokeRuntime(
     {
       env: {
         ...process.env,
+        EVENT_NAME: 'pull_request',
+        CI_DISPATCH_SCOPE: '',
+        DISPATCH_BASE_REF: '',
         PATH: `${harness}:${path}`,
         NX_CALLS: calls,
         NX_FAULT: fault,
