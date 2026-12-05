@@ -1369,8 +1369,11 @@ test('cancelled last burst reservation reopens in recovery mode', async () => {
   const state = {
     ...source.state,
     clock: () => clock,
-    policy: { ...source.state.policy, maxAttempts: 1 },
+    policy: { ...source.state.policy, maxAttempts: 1, wholeTickMs: 5_000 },
   };
+  // Give the cancelled tick time to record recovery state on loaded runners.
+  // Proof: a 350 ms stall immediately after abort made the old 100 ms budget exit 124.
+  const cleanupMs = 5_000;
   await initializeTickState(state);
   const aborter = new AbortController();
   expect(
@@ -1378,7 +1381,7 @@ test('cancelled last burst reservation reopens in recovery mode', async () => {
       monotonic: monotonicClock(),
       state,
       signal: aborter.signal,
-      cleanupMs: 100,
+      cleanupMs,
       reader: {
         listOpenPullRequests: () => {
           aborter.abort();
@@ -1408,7 +1411,7 @@ test('cancelled last burst reservation reopens in recovery mode', async () => {
       monotonic: monotonicClock(),
       state,
       signal: new AbortController().signal,
-      cleanupMs: 100,
+      cleanupMs,
       reader: {
         listOpenPullRequests: () => Promise.resolve({ pulls: [], nextPage: null }),
         getPullRequest: () => Promise.reject(new Error('unexpected current read')),
