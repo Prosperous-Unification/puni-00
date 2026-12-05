@@ -50,6 +50,9 @@ function step(job: Job, name: string): Step {
 function execute(script: string, env: Record<string, string>): { code: number; stderr: string } {
   const child = Bun.spawnSync({
     cmd: ['bash', '-c', script],
+    // Proof: without the workflow's checkout cwd, all eleven release-reader observations
+    // fail under Nx because the real shell cannot find its repository-relative Bun entry.
+    cwd: ROOT,
     env: { PATH: process.env['PATH'] ?? '/usr/bin:/bin', ...env },
     stdout: 'pipe',
     stderr: 'pipe',
