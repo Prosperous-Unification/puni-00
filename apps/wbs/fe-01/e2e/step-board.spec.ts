@@ -224,8 +224,15 @@ test('renders the ordered mixed board and readable columns at desktop and 390px'
   await expect(plan).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('Name of 010')).toHaveValue('Build a long first task');
   await plan.focus();
+  const undoPath = `/api/work-packages/${seeded.workPackageId}/undo`;
+  const undo = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' && new URL(response.url()).pathname === undoPath,
+  );
   await page.keyboard.press('ControlOrMeta+z');
-  await expect.poll(() => writes).toEqual([`POST /api/work-packages/${seeded.workPackageId}/undo`]);
+  // Proof: delaying request forwarding exposed the unchanged SQLite journal before the reply.
+  expect((await undo).status()).toBe(200);
+  expect(writes).toEqual([`POST ${undoPath}`]);
   expect(readBoardJournal(seeded.workPackageId).some((row) => row.undone === 1)).toBe(true);
   expect(seeded.rowIds['first']).not.toBe(seeded.rowIds['second']);
 });
