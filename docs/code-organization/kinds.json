@@ -209,7 +209,7 @@
       "path": "libs/wbs/application/core/src/service/resolved-settings.ts",
       "kind": "support",
       "disposition": "shared settings capture and marker stamping for the scoped settings purposes",
-      "rationale": "captureResolvedSettings reads catalogue and marker values through the admitted SettingStore target and stampMarkerEdit timestamps point edits through the caller’s Clock"
+      "rationale": "captureResolvedSettings reads catalogue and marker values through the admitted SettingStore target and stampMarkerEdit uses the admitted write timestamp and allocates missing point IDs from the Clock"
     },
     {
       "path": "libs/wbs/application/core/src/service/saved-plan-schedule.ts",
