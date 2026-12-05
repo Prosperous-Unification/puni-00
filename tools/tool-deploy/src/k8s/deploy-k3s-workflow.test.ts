@@ -1,8 +1,10 @@
-import { existsSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { scratchSync } from '@tools/test-scratch';
 import { afterEach, describe, expect, it } from 'bun:test';
+
+import { assertGateEvidence, type ObservedGateRun } from './descriptor';
 
 const ROOT = resolve(import.meta.dir, '../../../..');
 const roots: string[] = [];
@@ -197,6 +199,69 @@ describe('deploy-k3s.yml separates candidate code from credentials', () => {
     expect(downloads).toEqual(['admission', 'release-descriptor']);
     expect(jobs['deploy'].needs).toEqual(['resolve', 'admission', 'describe']);
   });
+
+  it.each(['main', 'side'])(
+    'preserves the observed gate branch %s through the descriptor boundary',
+    (branch) => {
+      const root = scratchSync('deploy-k3s-gate-observation-');
+      roots.push(root);
+      const tools = join(root, 'bin');
+      const candidate = join(root, 'candidate');
+      mkdirSync(tools);
+      mkdirSync(candidate);
+      const sourceSha = 'a'.repeat(40);
+      writeFileSync(join(candidate, 'release.json'), JSON.stringify({ gateRunId: 47 }));
+      const execution = {
+        id: 47,
+        head_sha: sourceSha,
+        head_branch: branch,
+        path: '.github/workflows/ci.yml',
+        event: 'push',
+        status: 'completed',
+        conclusion: 'success',
+      };
+      const jobs = [
+        { name: 'gate', conclusion: 'success' },
+        { name: 'pixels', conclusion: 'success' },
+      ];
+      writeFileSync(
+        join(tools, 'gh'),
+        '#!' +
+          process.execPath +
+          '\n' +
+          'const args=Bun.argv.slice(2);if(args[0]!=="api")throw Error("unexpected gh action");' +
+          'if(args[1]==="repos/example/puni/actions/runs/47")console.log(' +
+          JSON.stringify(JSON.stringify(execution)) +
+          ');' +
+          'else if(args[2]==="repos/example/puni/actions/runs/47/jobs?per_page=100")console.log(' +
+          JSON.stringify(jobs.map((job) => JSON.stringify(job)).join('\n')) +
+          ');else throw Error("unexpected gate observation");',
+        { mode: 0o700 },
+      );
+      const capture = execute(
+        step(deploy.parsed.jobs['describe'], 'Observe the ci gate run').run ?? '',
+        {
+          ENVIRONMENT: 'staging',
+          GITHUB_REPOSITORY: 'example/puni',
+          RUNNER_TEMP: root,
+          PATH: tools + ':' + (process.env['PATH'] ?? '/usr/bin:/bin'),
+        },
+      );
+      expect(capture, capture.stderr).toEqual({ code: 0, stderr: '' });
+      const observed = JSON.parse(
+        readFileSync(join(root, 'gate-run.json'), 'utf8'),
+      ) as ObservedGateRun;
+      expect(observed.head_branch).toBe(branch);
+      if (branch === 'main')
+        expect(() => {
+          assertGateEvidence(sourceSha, observed);
+        }).not.toThrow();
+      else
+        expect(() => {
+          assertGateEvidence(sourceSha, observed);
+        }).toThrow('not a push to main');
+    },
+  );
 
   it('passes --apply only when the apply input is true, and keeps state in the protected dir', () => {
     const run = step(jobs['deploy'], 'tool-deploy:deploy:k3s').run ?? '';

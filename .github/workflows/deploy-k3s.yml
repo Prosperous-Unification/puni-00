@@ -369,7 +369,8 @@ jobs:
           fi
           run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id")
           jobs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=100" --jq '.jobs[] | {name, conclusion}' | jq --slurp .)
-          jq --argjson jobs "$jobs" '{id, head_sha, path, event, status, conclusion, jobs: $jobs}' <<<"$run" > "$RUNNER_TEMP/gate-run.json"
+          # Proof: omitting head_branch failed both real projection cases in deploy-k3s-workflow.test.ts.
+          jq --argjson jobs "$jobs" '{id, head_sha, head_branch, path, event, status, conclusion, jobs: $jobs}' <<<"$run" > "$RUNNER_TEMP/gate-run.json"
 
       - name: Seal or re-check the descriptor
         id: descriptor
