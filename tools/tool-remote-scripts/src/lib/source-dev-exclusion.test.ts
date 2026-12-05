@@ -3,7 +3,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { inspect as inspectFailure } from 'node:util';
 
 import { scratchSync } from '@tools/test-scratch';
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 
 import { sourceFixture } from '../fixtures/source-dev';
 import type { RunDocker } from './docker-deadline';
@@ -738,9 +738,14 @@ for (const operation of ['inspection', 'recognition'] as const) {
 for (const operation of ['inspection', 'recognition'] as const)
   test(`source ${operation} supplied longer deadline cannot extend original scope`, async () => {
     const f = await fixture();
+    // Proof: pausing owner setup for 1.35 s exhausted the wall-clock fixture before Docker started.
+    let now = 1_000;
+    const originalBudgetMs = 1_000;
+    const originalDeadline = now + originalBudgetMs;
     let armed = false,
       aborted = 0,
-      completedAt = 0;
+      observerDelays: (number | undefined)[] = [],
+      observerRejected = false;
     const docker: RunDocker = (args, signal) => {
       if (armed && args[0] === 'ps') {
         armed = false;
@@ -750,6 +755,7 @@ for (const operation of ['inspection', 'recognition'] as const)
             'abort',
             () => {
               aborted++;
+              now = originalDeadline;
               reject(new Error('Docker read deadline aborted'));
             },
             { once: true },
@@ -758,41 +764,53 @@ for (const operation of ['inspection', 'recognition'] as const)
       }
       return f.docker(args);
     };
-    const originalDeadline = performance.now() + 1000;
-    await rejects(
-      withDependencyOwner(
-        { sha: 'a'.repeat(40), layouts: [f.layouts.prod, f.layouts.dev] },
-        (owner) =>
-          withSourceDevExcluded(
-            owner,
-            f.layouts,
-            'a'.repeat(40),
-            docker,
-            originalDeadline,
-            async (token) => {
-              armed = true;
-              await rejects(
-                operation === 'inspection'
-                  ? inspectSourceDevExclusion(owner, token, performance.now() + 2000)
-                  : inspectExcludedSourceMember(
-                      owner,
-                      f.layouts.prod,
-                      token,
-                      f.inventory,
-                      performance.now() + 2000,
-                    ),
-                /deadline/,
-              );
-              completedAt = performance.now();
-            },
-          ),
-        f.root,
-      ),
-      /deadline/,
-    );
+    const clock = spyOn(performance, 'now').mockImplementation(() => now);
+    try {
+      await rejects(
+        withDependencyOwner(
+          { sha: 'a'.repeat(40), layouts: [f.layouts.prod, f.layouts.dev] },
+          (owner) =>
+            withSourceDevExcluded(
+              owner,
+              f.layouts,
+              'a'.repeat(40),
+              docker,
+              originalDeadline,
+              async (token) => {
+                armed = true;
+                const timer = spyOn(globalThis, 'setTimeout');
+                try {
+                  const longerDeadline = originalDeadline + originalBudgetMs;
+                  await rejects(
+                    operation === 'inspection'
+                      ? inspectSourceDevExclusion(owner, token, longerDeadline)
+                      : inspectExcludedSourceMember(
+                          owner,
+                          f.layouts.prod,
+                          token,
+                          f.inventory,
+                          longerDeadline,
+                        ),
+                    /source observer Docker deadline exceeded/,
+                  );
+                  observerRejected = true;
+                } finally {
+                  observerDelays = timer.mock.calls.map(([, delay]) => delay);
+                  timer.mockRestore();
+                }
+              },
+            ),
+          f.root,
+        ),
+        /source dev exclusion deadline exceeded/,
+      );
+    } finally {
+      clock.mockRestore();
+    }
     expect(aborted).toBe(1);
-    expect(completedAt).toBeGreaterThan(0);
-    expect(completedAt).toBeLessThan(originalDeadline + 300);
+    // Proof: removing the original clamp scheduled 2,000 ms and failed both cases.
+    expect(observerDelays).toEqual([originalBudgetMs]);
+    expect(observerRejected).toBe(true);
   });
 
 for (const operation of ['inspection', 'recognition'] as const)
