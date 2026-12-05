@@ -152,6 +152,12 @@
       "rationale": "composeServices is its only production importer and uses it to decorate that composition's Broadcaster with optimizer invalidation after selected work package events"
     },
     {
+      "path": "libs/wbs/application/core/src/service/organization-settings.ts",
+      "kind": "feature",
+      "capability": "Organization settings admission",
+      "rationale": "OrganizationSettingsPurpose resolves the active organization and authorizes each settings operation inside the admitted Source unit before returning provenance or committing an edit"
+    },
+    {
       "path": "libs/wbs/application/core/src/service/plan-command.ts",
       "kind": "support",
       "disposition": "application support; move into module/plan-commands beside command-normalizers.ts (task 6.1 reclassified it from the domain library, 2026-10-11)",
@@ -198,6 +204,12 @@
       "kind": "support",
       "disposition": "application support private to replay-step-identity.ts",
       "rationale": "Projects recorded restore and delete Step operands through historical identity resolution and checks the Step Node mappings. It does not mutate journal commands or access stores."
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/resolved-settings.ts",
+      "kind": "support",
+      "disposition": "shared settings capture and marker stamping for the scoped settings purposes",
+      "rationale": "captureResolvedSettings reads catalogue and marker values through the admitted SettingStore target and stampMarkerEdit timestamps point edits through the caller’s Clock"
     },
     {
       "path": "libs/wbs/application/core/src/service/saved-plan-schedule.ts",
@@ -258,6 +270,12 @@
       "kind": "support",
       "disposition": "application support; move into module/work-package",
       "rationale": "orders, filters and cuts the already access-filtered work package list into one page newest update first, keyed by [updatedAt, id], with no store access"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/work-package-settings.ts",
+      "kind": "feature",
+      "capability": "Work Package settings admission",
+      "rationale": "WorkPackageSettingsPurpose admits the current Work Package owner, authorizes reads and edits against that scope, and announces changes only after their commit"
     },
     {
       "path": "libs/wbs/application/core/src/service/work-item-page.ts",
@@ -324,6 +342,12 @@
       "kind": "support",
       "disposition": "read observation support shared by work package address endpoints",
       "rationale": "WorkPackageAddressSearch reads current organization address candidates and query revisions; command transactions independently reauthorize selected stable IDs"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/write-scoped-settings.ts",
+      "kind": "support",
+      "disposition": "shared transaction-bound write support for scoped settings purposes",
+      "rationale": "writeScopedSettings applies edits through the admitting writer and records work-package refresh events in that same transaction"
     },
     {
       "path": "libs/wbs/application/core/src/service/schedule-parts.ts",
