@@ -1090,3 +1090,11 @@ are `delivery-ci-memory-node-path-v167`,
 `delivery-gate-entrypoints-provisioned-v170`, `delivery-root-compat-*-v171` and
 `delivery-journal-types-v175` under the retained control directory. This is local
 integration evidence, not an exact-commit host gate, CI completion or merge.
+
+### Installed MCP deployment preflight
+
+On main base `5b3644ba6b8a0baf0953b5717409a1ee0710b83c`, the root CLI refused the unimplemented preflight through both Dash spellings. After adding the Bun command, 19 focused cases passed with 61 assertions. The combined parser, leaf discovery and preflight suites passed 314 cases with 1,147 assertions. Scoped ESLint, TypeScript, formatting and all 365 OpenSpec entries passed.
+
+Twelve independent omissions broke the root CLI controls for FIFO ownership, environment symlink refusal, regular-file admission, exact mode, unreadable versus absent state, missing environment, required settings, duplicates, canonical and nonempty assignment form, exact store path and marker text. Astra found the path normalization and dangling marker defects. Both absolute and caller-relative path tests exposed the different file selected before correction. The dangling marker returned 0 before correction. The restored tests and Astra rereview passed on Linux.
+
+The native package rehearsal built and installed PUNI outside the producer checkout. After removing the checkout and package output, both Dash spellings printed 0 for an absent marker and 1 for an enabled marker, then refused invalid mode with empty stdout. The protected child used the existing Bun/Git-only PATH and suppressed candidate startup. The package suite passed all four cases. This observes client-side preflight. Remote manual and devsync consumer cutover remains tracked in the Bun script migration.

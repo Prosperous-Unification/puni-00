@@ -100,6 +100,7 @@ const expectedLeaves = {
     'dev-env supervise',
     'dev-ports',
     'dev-probe be',
+    'dev-preflight mcp',
     'inspect-authority',
     'install-puni',
     'mcp token',
