@@ -3795,3 +3795,11 @@ The affected mounted authority and catalogue suites passed 71 tests with 761 ass
 The SQLite import fixture pauses the actual manifest repository after its read. The owning import then commits and closes its loan. Resuming the observer fails with a closed-loan error, with the committed database, announcements, and deliveries unchanged. The fixture releases and settles the suspended observer before closing SQLite.
 
 Each post-read fence independently kept the observer closed when its partner was omitted. Omitting both allowed the stale observer to return an ordinary unknown-Step response. The restored scoped import and catalogue fixtures passed 59 tests with 427 assertions. Targeted SQLite typecheck passed. Astra reviewed the fixture's ordering, cleanup, and evidence.
+
+### Protected move fact families on the actual writers
+
+Memory and SQLite each exercise all 13 families at the owned move writer. The 12 Step-node families refuse a destination that would become a parent, return one exact affected pair, and preserve the detached persisted snapshot. The issued-attempt counter stays on the destination under its own type's Step binding when the differently typed incoming item does not resolve that Step. Active attempt refusal identifies only the attempt. Local and external relationships each exercise both endpoint directions with exact stored owner and endpoint readback. The SQLite external setup uses enabled fixture storage with the real triggers intact.
+
+A null-Step claim remains on its existing parent when that parent gains a child. Moving away the final child triggers the raw writer's structural error and preserves the snapshot. The mounted refusal contract, the other topology and corruption matrices, and the rest of task 1.6.3d remain open.
+
+Temporarily suppressing destination-parent applicability failed 28 actual-adapter cases. Treating the allocator as an ordinary node failed four. Removing null-Step claim topology validation admitted the final-child move and failed both actual writers. The restored move, SQLite fact reads, and mounted preview passed 112 tests with 2,729 assertions. Nx conformance typecheck and targeted ESLint passed. Astra approved the exact relationship readbacks and asymmetric allocator fixture.

@@ -1,14 +1,15 @@
 import { registerMoveWriteCases } from '@wbs/conformance';
 import { registerMoveServiceCases } from '@wbs/conformance/stores/move-write';
-import { expectMoveError } from '@wbs/conformance/stores/move-write';
+import { expectMoveError, MOVE_PERSON } from '@wbs/conformance/stores/move-write';
 import { workItemRow } from '@wbs/core/testing/work-item-fixture';
 import { expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 
 import { readStepBlockageActivation } from '../step-blockage-activation';
+import { seedExternalStorage } from './external-dependency-storage-fixture';
 import { openSqliteStepCatalogueCase } from './step-catalogue-fixture';
 
-async function openMoveFixture() {
+async function openMoveFixture(external = false) {
   const fixture = await openSqliteStepCatalogueCase(
     'stepCatalogue.unbindStep:estimate-refusal-and-preview',
   );
@@ -32,6 +33,22 @@ async function openMoveFixture() {
       'Move resource',
       fixture.seed.stamp,
     );
+    const { seed } = fixture;
+    expect(
+      await fixture.source.stores.directory.addPerson(
+        { id: MOVE_PERSON, name: 'Move person' },
+        [],
+        seed.stamp,
+      ),
+    ).toMatchObject({ ok: true });
+    await fixture.source.stores.directory.mapInOrganization(
+      'people',
+      MOVE_PERSON,
+      seed.organizationId,
+      'Move person',
+      seed.stamp,
+    );
+    if (external) await seedExternalStorage(fixture);
     return fixture;
   } catch (primary: unknown) {
     try {
@@ -45,7 +62,7 @@ async function openMoveFixture() {
   }
 }
 
-registerMoveWriteCases('sqlite', openMoveFixture);
+registerMoveWriteCases('sqlite', openMoveFixture, () => openMoveFixture(true));
 
 test('sqlite owned move late native failure preserves its actual loan while unrelated work commits', async () => {
   const fixture = await openMoveFixture();
