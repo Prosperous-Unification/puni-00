@@ -416,6 +416,19 @@ credential policy.
 - **WHEN** that authorized caller deletes their project
 - **THEN** it answers `409 not_empty` with `workPackageIds: [W1, W2]` and nothing changes
 
+#### Scenario: First Project from the Projects page
+
+- **GIVEN** the browser has an active organization and its Projects list is empty
+- **WHEN** the user opens Projects from Organization
+- **THEN** the Projects page shows the successful empty list and a New project action
+- **AND** a refused or inactive list offers no creation action
+- **WHEN** the user chooses New project
+- **THEN** Plan opens its existing dialog once without sending a creation request
+- **AND** returning through browser history, reloading, or changing organization cannot revive the consumed intent
+- **WHEN** the user submits both names
+- **THEN** one current-organization request creates the pair and opens the committed Work Package
+- **AND** the Projects list links full Project records to settings and displays child-derived shells by name alone
+
 #### Scenario: Project settings manages the selected Project
 
 - **GIVEN** the browser has loaded the current Project in its selected organization

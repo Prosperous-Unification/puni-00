@@ -1368,3 +1368,57 @@ it.each([
     expect(screen.queryByText(/Moved Delivery/)).toBeNull();
   },
 );
+
+it('lists readable Projects and keeps child-derived shells out of Project settings', async () => {
+  const { workPackages: _workPackages, ...listed } = project;
+  const sent = serve({
+    'GET /api/projects': [
+      () => answerJson(200, { projects: [listed, { id: 'shell', name: 'Shell Project' }] }),
+    ],
+  });
+  mount('/projects');
+
+  const rows = await screen.findByRole('list', { name: 'Projects' });
+  expect(within(rows).getByText('Shell Project')).toBeDefined();
+  expect(
+    within(rows).queryByRole('link', { name: 'Project settings for Shell Project' }),
+  ).toBeNull();
+  expect(within(rows).getByRole('link', { name: 'Project settings for Mars' })).toHaveProperty(
+    'pathname',
+    '/projects/project-a/settings',
+  );
+  expect(sent.filter(({ route }) => route === 'GET /api/projects')).toHaveLength(1);
+});
+
+it('rejects a Projects list containing another organization before publishing any rows', async () => {
+  const { workPackages: _workPackages, ...listed } = project;
+  serve({
+    'GET /api/projects': [
+      () => answerJson(200, { projects: [{ ...listed, organizationId: 'org-b' }] }),
+    ],
+  });
+  mount('/projects', 'Projects list returned another organization');
+
+  await screen.findByText('Expected owner fault.');
+  expect(screen.queryByText('Mars')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'New project' })).toBeNull();
+});
+
+it('distinguishes a refused Project list from an empty list with a creation action', async () => {
+  const sent = serve({
+    'GET /api/projects': [() => answerJson(403, { error: 'not_a_member' })],
+  });
+  mount('/projects');
+  await screen.findByText('You no longer have access to this organization.');
+  expect(screen.queryByText('No projects are available to you.')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'New project' })).toBeNull();
+  expect(sent.filter(({ route }) => route === 'GET /api/projects')).toHaveLength(1);
+});
+
+it('opens the legacy Projects address without a Project read or an unavailable organization switch', async () => {
+  const sent = serve();
+  mount('/projects', undefined, false);
+  await screen.findByText('Projects are unavailable in this mode.');
+  expect(screen.queryByRole('button', { name: 'New project' })).toBeNull();
+  expect(sent.filter(({ route }) => route === 'GET /api/projects')).toEqual([]);
+});

@@ -413,6 +413,14 @@ executed on dev.
       organization, captured Project and each screen’s ready surface. See
       [current Chromium quiet loads](verify.md#current-chromium-quiet-loads).
 
+- [x] 3.6i Offer a Projects page from Organization with a distinct successful empty state,
+      visible Projects and settings links for full Project records. Start the existing Plan
+      dialog from the empty page with a single-use intent scoped to the current organization.
+      Prove exactly one combined POST, focus and browser-history cleanup, committed selection
+      and the mounted relationship on a genuine empty organization. Verify legacy and refusal
+      states, child-derived shells, foreign responses and independent faults. See
+      [first Project from the Projects page](verify.md#first-project-from-the-projects-page).
+
 - [x] 3.7 mcp-01: the Work Package create and import tools require an explicit Project
       in their generated schema. The README explains Project discovery and current permissions.
       `openapi-tools.test.ts` checks both generated inputs. `connected-command-parity.test.ts`

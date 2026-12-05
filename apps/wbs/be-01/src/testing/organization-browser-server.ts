@@ -31,6 +31,13 @@ for (const organization of ['org-a', 'org-b']) {
     'organization.manage_directory',
   ]);
 }
+await backend.register('project-creator');
+backend.organization('org-projects');
+backend.member('org-projects', 'project-creator', 'super_admin');
+backend.grantPermissions('org-projects', 'project-creator', [
+  'organization.read',
+  'organization.create_project',
+]);
 await backend.register('token-admin');
 backend.organization('org-tokens');
 backend.member('org-tokens', 'token-admin', 'super_admin');
