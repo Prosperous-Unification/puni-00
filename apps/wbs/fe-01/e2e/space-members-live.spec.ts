@@ -9,9 +9,9 @@ import {
   registerPassword,
   selectActiveOrganization,
 } from '@wbs/contracts';
-import { Database } from 'bun:sqlite';
 
 import { assertOrdinaryAccount, type OrdinaryFixture, ordinaryReply } from './ordinary-context';
+import { writeOrdinaryFixture } from './ordinary-sqlite-fixture';
 import { type Browser, expect, test } from './ordinary-test';
 import { fixtureClient, fixtureSuccess, pageTransport } from './plan-fixture';
 
@@ -43,23 +43,16 @@ async function assertViewer(
       throw new Error('Expected a distinct native viewer');
     // Seed only the new viewer's grant in the validated ordinary run's disposable DB.
     // All session, current-authority, directory and membership reads use the mounted handlers.
-    const sqlite = new Database(fixture.databasePath, { readwrite: true, create: false });
-    try {
-      sqlite.run('PRAGMA foreign_keys=ON');
-      sqlite.run('PRAGMA busy_timeout=3000');
-      sqlite.transaction(() => {
-        sqlite.run(
-          "INSERT INTO organization_membership(organization_id,user_id,role,created_at) VALUES (?,?,'viewer',1)",
-          [fixture.organizationId, user.id],
-        );
-        sqlite.run(
-          "INSERT INTO access_grant(id,organization_id,scope_kind,scope_id,subject_kind,subject_id,role_id,origin,created_at) VALUES (?,?,'organization',?,'user',?,'org-viewer','route',1)",
-          [crypto.randomUUID(), fixture.organizationId, fixture.organizationId, user.id],
-        );
-      })();
-    } finally {
-      sqlite.close();
-    }
+    writeOrdinaryFixture([
+      {
+        sql: "INSERT INTO organization_membership(organization_id,user_id,role,created_at) VALUES (?,?,'viewer',1)",
+        bindings: [fixture.organizationId, user.id],
+      },
+      {
+        sql: "INSERT INTO access_grant(id,organization_id,scope_kind,scope_id,subject_kind,subject_id,role_id,origin,created_at) VALUES (?,?,'organization',?,'user',?,'org-viewer','route',1)",
+        bindings: [crypto.randomUUID(), fixture.organizationId, fixture.organizationId, user.id],
+      },
+    ]);
     await context.addCookies([
       {
         name: '__Host-wbs_access',

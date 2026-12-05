@@ -1738,3 +1738,118 @@ it('uses a current project grant for restricted same-parent and real moves witho
     const committed = await observeMountedMove(world, () => invokeHumanMove(world));
     expectCommittedMountedMove(world, committed.before, committed.reply);
   }));
+
+it('refuses a Work Package move when its destination excludes stored work item types', async () => {
+  await withinPackageSteps(async ({ harness, pushes, stamp }) => {
+    const { workPackageId } = PACKAGE_STEP_SEED;
+    const source = 'current-http-project-a';
+    const target = 'current-http-project-b';
+    const path = '/api/work-packages/' + workPackageId;
+    harness.grant('org-a', 'manager', 'org-admin');
+    const created = await harness.call('manager', 'POST', path + '/commands', {
+      commands: [
+        { kind: 'createWorkItemType', name: 'Move allowed', ref: 'allowed' },
+        { kind: 'createWorkItemType', name: 'Move outside first', ref: 'outside-first' },
+        { kind: 'createWorkItemType', name: 'Move outside second', ref: 'outside-second' },
+        { kind: 'createWorkItem', ref: 'first', name: 'First', parentId: null, afterId: null },
+        {
+          kind: 'createWorkItem',
+          ref: 'second',
+          name: 'Second',
+          parentRef: 'first',
+          afterId: null,
+        },
+        { kind: 'createWorkItem', ref: 'third', name: 'Third', parentId: null, afterId: null },
+        { kind: 'patchWorkItem', workItemRef: 'first', patch: { typeRefs: ['outside-first'] } },
+        { kind: 'patchWorkItem', workItemRef: 'second', patch: { typeRefs: ['allowed'] } },
+        { kind: 'patchWorkItem', workItemRef: 'third', patch: { typeRefs: ['outside-first'] } },
+      ],
+    });
+    expect(created.status).toBe(200);
+    const decoded = await validateSchema(
+      applyWorkPackageCommands.responses[0].schema,
+      created.body,
+    );
+    if (decoded.issues !== undefined) throw new Error('Invalid Work Package type setup reply');
+    const { results } = decoded.value;
+    function assigned(ref: string) {
+      const id = results.find((entry) => entry.ref === ref)?.id;
+      if (id === undefined) throw new Error('The Work Package fixture did not return ' + ref);
+      return id;
+    }
+    const allowed = assigned('allowed');
+    const typeIds = [assigned('outside-first'), assigned('outside-second')].sort();
+    // Historic rows can carry more than one direct type. Only this row has outside-second.
+    harness.sqlite.run(
+      'INSERT INTO work_item_work_item_type(work_item_id,type_id,created_at,created_by) VALUES(?,?,?,?)',
+      [assigned('first'), assigned('outside-second'), stamp.at, stamp.by],
+    );
+    async function setTypes(
+      scope: { level: 'organization' | 'project'; id: string },
+      value: readonly string[],
+    ) {
+      await harness.publicWrites().uow.run(async ({ stores }) => {
+        const selected = await stores.settings.readTarget(scope, 'org-a');
+        if (selected === null) throw new Error('Missing fixture Project');
+        expect(
+          await stores.settings.write(selected, { key: 'allowedWorkItemTypes', value }, stamp),
+        ).toEqual({ ok: true });
+        return { commit: true, value: undefined };
+      });
+    }
+    await setTypes({ level: 'organization', id: 'org-a' }, [allowed]);
+    await setTypes({ level: 'project', id: source }, []);
+    const destination = { level: 'project', id: target } as const;
+    const before = snapshotTables(harness);
+    const priorPushes = [...pushes];
+    const request = { projectId: target, expectedSourceProjectId: source };
+    expect(
+      await harness.call('manager', 'POST', path + '/move', { ...request, dryRun: true }),
+    ).toEqual({
+      status: 409,
+      body: { error: 'type_not_allowed_in_project', typeIds },
+    });
+    expect(await harness.call('manager', 'POST', path + '/move', request)).toEqual({
+      status: 409,
+      body: { error: 'type_not_allowed_in_project', typeIds },
+    });
+    expect(snapshotTables(harness)).toEqual(before);
+    expect(pushes).toEqual(priorPushes);
+
+    await setTypes(destination, []);
+    expect(
+      await harness.call('manager', 'POST', path + '/move', { ...request, dryRun: true }),
+    ).toEqual({
+      status: 200,
+      body: { wouldRefuse: null },
+    });
+    await setTypes(destination, [allowed]);
+    const afterPreview = snapshotTables(harness);
+    expect(await harness.call('manager', 'POST', path + '/move', request)).toEqual({
+      status: 409,
+      body: { error: 'type_not_allowed_in_project', typeIds },
+    });
+    expect(snapshotTables(harness)).toEqual(afterPreview);
+    expect(pushes).toEqual(priorPushes);
+
+    await setTypes({ level: 'project', id: source }, [allowed]);
+    const beforeNoOp = snapshotTables(harness);
+    expect(
+      await harness.call('manager', 'POST', path + '/move', { projectId: source, dryRun: true }),
+    ).toEqual({ status: 200, body: { wouldRefuse: null } });
+    expect(
+      await harness.call('manager', 'POST', path + '/move', { projectId: source }),
+    ).toMatchObject({
+      status: 200,
+      body: { workPackageId, projectId: source },
+    });
+    expect(snapshotTables(harness)).toEqual(beforeNoOp);
+    expect(pushes).toEqual(priorPushes);
+
+    await setTypes(destination, [allowed, ...typeIds]);
+    expect(await harness.call('manager', 'POST', path + '/move', request)).toMatchObject({
+      status: 200,
+      body: { workPackageId, projectId: target },
+    });
+  });
+});

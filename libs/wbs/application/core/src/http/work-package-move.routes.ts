@@ -69,6 +69,12 @@ export function workPackageMoveRoutes(
             status: 409,
             body: { error: moved.kind, dependencyIds: [...moved.dependencyIds] },
           };
+        if (moved.kind === 'type_not_allowed_in_project')
+          return {
+            ok: false,
+            status: 409,
+            body: { error: moved.kind, typeIds: [...moved.typeIds] },
+          };
         if (moved.kind === 'preview') {
           const { usage } = moved;
           return {

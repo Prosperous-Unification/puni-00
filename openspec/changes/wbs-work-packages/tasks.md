@@ -483,6 +483,11 @@ Precondition (design "Dependency graph"): 3.8 executed and `wbs-permissions` 3.4
       allow-list check removed (a `spike` assignment succeeds); the level filter removed
       from `calendarMarkers: null` (clearing P's set deletes W's markers too); the level
       check removed from a lower level's delete (W deletes P's holiday); each watched.
+- [x] 4.4.1 Enforce the destination allow-list on Work Package move preview and apply.
+      Verify the mounted refusal and stale-preview recheck, historical multi-type rows,
+      explicit unrestricted override, preserved ownership and browser feedback.
+      See [destination work item types](verify.md#destination-work-item-types-on-work-package-moves).
+
 - [ ] 4.5 Inherited changes (E48, settled 2026-10-25): a write at organization, space or project, a
       project entering or leaving a space and a space deletion announce
       `work_package_settings_changed` for each affected work package after the commit, and

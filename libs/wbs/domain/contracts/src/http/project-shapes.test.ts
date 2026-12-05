@@ -138,7 +138,7 @@ it('requires the committed move revisions and typed dependency identifiers', asy
   ).toBeDefined();
 });
 
-it('documents protected, dependency and organization context conflicts together for a package move', () => {
+it('documents protected, dependency, type and context conflicts together for a package move', () => {
   const document = documentFromShapes(httpShapes);
   const operation = document.paths['/api/work-packages/{id}/move']?.['post'];
   const response = operation?.responses['409']?.content?.['application/json']?.schema;
@@ -153,6 +153,9 @@ it('documents protected, dependency and organization context conflicts together 
   };
   expect(matches({ error: 'step_nodes_in_use', count: 1, pairs: [pair] })).toBe(true);
   expect(matches({ error: 'dependency_crosses_project', dependencyIds: ['edge'] })).toBe(true);
+  expect(matches({ error: 'type_not_allowed_in_project', typeIds: ['spike'] })).toBe(true);
+  expect(matches({ error: 'type_not_allowed_in_project', typeIds: [] })).toBe(false);
+  expect(matches({ error: 'type_not_allowed_in_project', typeIds: [''] })).toBe(false);
   expect(matches({ error: 'organization_context_changed' })).toBe(true);
   expect(matches({ error: 'step_nodes_in_use', count: 1, pairs: [] })).toBe(false);
   expect(matches({ error: 'step_nodes_in_use', count: 0, pairs: [pair] })).toBe(false);

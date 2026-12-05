@@ -45,7 +45,10 @@ import { readWorkPackageCreationRefusal } from './work-package-creation';
 /** Carries the admitted preview reply through the security owner's rollback. */
 class MovePreviewRollback extends Error {
   constructor(
-    readonly outcome: Extract<ProjectMove, { kind: 'preview' | 'dependency_crosses_project' }>,
+    readonly outcome: Extract<
+      ProjectMove,
+      { kind: 'preview' | 'dependency_crosses_project' | 'type_not_allowed_in_project' }
+    >,
   ) {
     super('roll back work package move preview');
   }
@@ -358,7 +361,12 @@ export class SqliteProjectAdministration implements ProjectAdministration {
         // Proof: dropping preview mode committed placement, revisions and the move audit.
         if (isPreview) {
           // Proof: dropping this refusal returned 200 for the mounted incoming held blocker.
-          if (moved.kind === 'dependency_crosses_project') throw new MovePreviewRollback(moved);
+          // Proof: dropping the type conflict also made the mounted destination preview report clear.
+          if (
+            moved.kind === 'dependency_crosses_project' ||
+            moved.kind === 'type_not_allowed_in_project'
+          )
+            throw new MovePreviewRollback(moved);
           // Proof: replacing this usage with null hid the mounted estimate refusal.
           const usage =
             moved.kind === 'step_nodes_in_use' ? { count: moved.count, pairs: moved.pairs } : null;

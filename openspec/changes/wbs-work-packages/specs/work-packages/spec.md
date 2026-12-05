@@ -710,8 +710,12 @@ future settings/type and step-code policies SHALL NOT be fabricated in this slic
 
 - **WHEN** a work item of W carries type `spike` and the target project's allow-list is
   `{epic, story}`
-- **THEN** the move answers `409 type_not_allowed_in_project { typeIds: [<spike id>] }` and
-  W stays
+- **THEN** preview and apply both answer `409 type_not_allowed_in_project { typeIds: [<spike id>] }`
+- **AND** the IDs are unique and sorted, include disallowed direct types on historical multi-type rows,
+  and come from the moving Work Package's current committed contents
+- **AND** the admitted writer resolves the destination's nearest allow-list, treats an explicit
+  empty list as unrestricted, and rechecks it on apply even after a successful preview
+- **AND** refusal changes no placement, revisions, audits or announcements
 
 #### Scenario: A foreign target is not found
 

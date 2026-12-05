@@ -72,6 +72,8 @@ function describeRefusal(refusal: Exclude<MoveRefusal, { error: 'source_project_
       return said('The work package or destination is no longer available.');
     case 'dependency_crosses_project':
       return said('A dependency would cross Projects after this move.');
+    case 'type_not_allowed_in_project':
+      return said('The destination Project excludes work item types used in this work package.');
     case 'step_nodes_in_use':
       return said(protectedMessage(refusal));
     case 'invalid_params':

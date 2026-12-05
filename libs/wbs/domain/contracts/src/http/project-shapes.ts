@@ -147,7 +147,12 @@ export const moveWorkPackage = defineEndpointShape({
         type({
           error: "'dependency_crosses_project'",
           dependencyIds: type('string > 0').array(),
-        }).or({ error: "'source_project_changed'" }),
+        })
+          .or({ error: "'source_project_changed'" })
+          .or({
+            error: "'type_not_allowed_in_project'",
+            typeIds: type('string > 0').array().atLeastLength(1),
+          }),
       ),
     },
     {
@@ -159,7 +164,7 @@ export const moveWorkPackage = defineEndpointShape({
   document: {
     summary: 'Move a work package between projects of its current organization.',
     description:
-      'Set dryRun to true to preview protected Step facts that would block the move. Omit dryRun or set it to false to apply. Supply expectedSourceProjectId in both calls to refuse if the current parent differs. Re-read the work package after applying a move.',
+      'Set dryRun to true to preview protected Step facts that would block the move. If the destination Project excludes types used in this work package, either call refuses with the excluded type IDs. Omit dryRun or set it to false to apply. Supply expectedSourceProjectId in both calls to refuse if the current parent differs. Re-read the work package after applying a move.',
   },
 });
 
