@@ -5322,3 +5322,53 @@ reservation. Removing that reservation in a temporary catalogue made the
 actual Nx target fail. The restored target and the nine selector/workflow
 tests passed. This check reads the recorded calibration evidence and starts
 no host jobs.
+
+### #945 Remote observer failure diagnostics and host acceptance
+
+Bun 1.4.4, local Linux checkout from `a7ce4f740`. The isolated backend opener
+model now names the first failed modeled exec operation when no authority
+delivery reaches its assertion. The labels contain no receipt bytes, nonces,
+paths, raw errors or child stderr. The public coordinator refusal retains its
+original message and absent cause.
+
+- Native negative: removed the readiness peer's fixture identity before its
+  first dispatch. The unchanged observer and coordinator refused the operation;
+  the isolated `foreign-pid` parent transcript reported
+  `observe: verify peer executable: operation failed` with zero deliveries.
+- The real private-stderr peer produces both malformed stdout and private stderr.
+  Classifying only the outer streaming exception reported `operation failed`;
+  reading the nested fixed reason from the actual `AggregateError` reported
+  `observe: stream Docker exec: stderr received`. The exact native child passed
+  with 141 assertions and joined its CLI. Raw stderr remains private.
+- A local phase-timed `foreign-pid` run spent 56.665 s of its 63.460 s case
+  preparing participants under a live owner. A separate command census counted
+  5,741 dispatched Docker fixture calls and 7,365 persisted owner intents before
+  consuming that preparation. Scope inspection rechecks real state across
+  storage/authority boundaries. Reusing serialized setup would discard private
+  one-shot associations, retained descriptors and the original live owner.
+- Each opener child gets at most 300 s, with the outer 310 s budget reserving 10 s
+  for parent cleanup. The observation passes its original context deadline less
+  20 s into `runSession`, which checks reserve and arms a native timer for the
+  lesser of 15 s and the remaining deadline less 10 s. The local peer also arms a
+  five-second native alarm once Python enters. The recorded h4claw 200–210 s
+  wall time and generic missing-session report identify none of these timers as
+  the expired one. A failure before the modeled exec port has no inner fixture
+  operation to classify.
+
+The supported Dash gate runs Nx with `--parallel=1` and a 480-minute envelope.
+The historical 575-minute gate used the older route with `--parallel=2`. A
+current full gate already taking roughly 320 minutes without Remote leaves
+would have roughly 160 minutes for them on that measured run. A per-leaf
+timeout change cannot establish that the complete serial workload fits.
+For a future host acceptance, collect elapsed time and complete named case
+coverage on the same SHA for Remote rest and each existing isolated CI
+partition, with the supported host's actual resource limits, then verify the
+combined critical path against the gate envelope. Preserve the original
+peer/leaf deadlines and child settlement evidence. The host exclusion and CI
+partition routing remain in force. No new host acceptance was run for #945.
+
+The unmodified-peer control passed the named `foreign-pid` child (188
+assertions) and its isolated parent (9 assertions). Scoped Nx Remote lint and
+the Remote TypeScript build passed. `bunx openspec validate --all --json`
+passed all 365 entries. Optional `--strict` treats pre-existing delta prose and
+length warnings in this change as failures. No delta requirement changed.
