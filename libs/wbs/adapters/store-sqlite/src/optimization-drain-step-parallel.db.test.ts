@@ -17,8 +17,8 @@ import { optimizedScheduleCache, solverSlot } from './schema';
 import { StepCatalogueRepository } from './step-catalogue';
 import {
   type CatalogueFixtureCustody,
-  migrateEmptyCatalogueFixture,
-} from './testing/catalogue-database';
+  createCurrentCatalogueDatabase,
+} from './testing/current-catalogue-database';
 
 const contractVersion = '7+1.0.0';
 const stamp = { at: 20, by: 'owner' };
@@ -31,7 +31,7 @@ beforeEach(async () => {
   directory = mkdtempSync(join(tmpdir(), 'wbs-drain-step-parallel-'));
   filename = join(directory, 'test.db');
   custody = { hasUnknownOwner: false };
-  migrateEmptyCatalogueFixture({ path: filename, directory, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(filename, custody);
   const sqlite = openDatabase(filename);
   try {
     sqlite.run(

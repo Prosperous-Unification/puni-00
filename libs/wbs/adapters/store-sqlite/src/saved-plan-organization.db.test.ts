@@ -10,7 +10,7 @@ import { openConnection, openDatabase } from './db';
 import { OPEN } from './gate';
 import type { SavedPlanWrite } from './saved-plan';
 import { SavedPlanRepository } from './saved-plan';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { UserRepository } from './user';
 import { WorkPackageRepository } from './work-package';
 
@@ -42,7 +42,7 @@ describe('a saved plan belongs to its work package’s organization', () => {
     dir = mkdtempSync(join(tmpdir(), 'wbs-saved-plan-organization-'));
     path = join(dir, 'test.db');
     custody.hasUnknownOwner = false;
-    migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+    createCurrentCatalogueDatabase(path, custody);
     const seed = openConnection(path);
     const sqlite = openDatabase(path);
     try {

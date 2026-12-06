@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { sql } from 'drizzle-orm';
 
 import { openSqliteSource, type SqliteSource } from './source';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 import { seedOrganizationPackage, seedPackageParent } from './testing/legacy-package-parent';
 
@@ -41,7 +41,7 @@ beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), 'claim-occupancy-cross-work-package-race-'));
   dbPath = join(directory, 'plan.db');
   custody = { hasUnknownOwner: false };
-  migrateEmptyCatalogueFixture({ path: dbPath, directory, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(dbPath, custody);
   custody.hasUnknownOwner = true;
   source = openSqliteSource({
     dependencyCapability: INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY,

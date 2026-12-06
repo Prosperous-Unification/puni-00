@@ -25,7 +25,7 @@ import fc from 'fast-check';
 
 import { MachineCredentialAdministrationRepository } from './machine-credential-administration';
 import { openSqliteSource, type SqliteSource } from './source';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { CAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 import { seedOrganizationPackage, seedPackageParent } from './testing/legacy-package-parent';
 
@@ -85,7 +85,7 @@ function openWorld() {
   directory = mkdtempSync(join(tmpdir(), 'claim-lease-race-'));
   const dbPath = join(directory, 'plan.db');
   custody = { hasUnknownOwner: false };
-  migrateEmptyCatalogueFixture({ path: dbPath, directory, reportedAt: T }, custody);
+  createCurrentCatalogueDatabase(dbPath, custody);
   custody.hasUnknownOwner = true;
   source = openSqliteSource({
     dbPath,

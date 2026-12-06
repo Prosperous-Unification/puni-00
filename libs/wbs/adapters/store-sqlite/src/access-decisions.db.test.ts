@@ -21,7 +21,7 @@ import { ClaimRepository } from './claim';
 import { openConnection, openDatabase } from './db';
 import { OPEN } from './gate';
 import { openSqliteSource } from './source';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 import { WorkPackageRepository } from './work-package';
 
@@ -29,10 +29,7 @@ let template: string | undefined;
 beforeAll(() => {
   const directory = mkdtempSync(join(tmpdir(), 'wbs-access-decisions-template-'));
   const dbPath = join(directory, 'template.db');
-  migrateEmptyCatalogueFixture(
-    { path: dbPath, directory, reportedAt: 1 },
-    { hasUnknownOwner: false },
-  );
+  createCurrentCatalogueDatabase(dbPath, { hasUnknownOwner: false });
   template = dbPath;
 }, 30_000);
 afterAll(() => {

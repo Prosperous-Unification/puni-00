@@ -10,7 +10,7 @@ import { sql } from 'drizzle-orm';
 import { openDrizzle } from './db';
 import { DirectoryRepository } from './directory';
 import { OPEN, WriteCoordinator } from './gate';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { seedLegacyPackageParent } from './testing/legacy-package-parent';
 import { UserRepository } from './user';
 import { WorkItemRepository } from './work-item';
@@ -63,7 +63,7 @@ const typed = (name: string) => repo.addWorkItemType({ id: crypto.randomUUID(), 
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'wbs-work-item-type-'));
   const path = join(dir, 'test.db');
-  migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, { hasUnknownOwner: false });
+  createCurrentCatalogueDatabase(path, { hasUnknownOwner: false });
   seedLegacyPackageParent(path, 'fixture-legacy-org', 'fixture-project');
   const db = openDrizzle(path);
   repo = new DirectoryRepository(db, OPEN);

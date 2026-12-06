@@ -19,7 +19,7 @@ import { sql } from 'drizzle-orm';
 import { ConsentCredentialRepository } from './consent-credential';
 import { MachineCredentialAdministrationRepository } from './machine-credential-administration';
 import { openSqliteSource, type SqliteSource } from './source';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { CAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 import { seedPackageParent } from './testing/legacy-package-parent';
 
@@ -68,7 +68,7 @@ beforeEach(() => {
   const dbPath = join(directory, 'plan.db');
   opened = undefined;
   custody = { hasUnknownOwner: false };
-  migrateEmptyCatalogueFixture({ path: dbPath, directory, reportedAt: T }, custody);
+  createCurrentCatalogueDatabase(dbPath, custody);
   custody.hasUnknownOwner = true;
   source = openSqliteSource({
     dbPath,

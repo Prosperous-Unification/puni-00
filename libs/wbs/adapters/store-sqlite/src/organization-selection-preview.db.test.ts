@@ -9,8 +9,8 @@ import { openDatabase, openReadOnlyConnection } from './db';
 import { previewOrganizationSelection } from './organization-selection-preview';
 import {
   type CatalogueFixtureCustody,
-  migrateEmptyCatalogueFixture,
-} from './testing/catalogue-database';
+  createCurrentCatalogueDatabase,
+} from './testing/current-catalogue-database';
 
 /** The read-only dry run of task 2.4's organization selection. */
 describe('previewOrganizationSelection', () => {
@@ -22,7 +22,7 @@ describe('previewOrganizationSelection', () => {
     custody = { hasUnknownOwner: false };
     dir = mkdtempSync(join(tmpdir(), 'wbs-selection-preview-'));
     path = join(dir, 'test.db');
-    migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+    createCurrentCatalogueDatabase(path, custody);
     const db = openDatabase(path);
     try {
       for (const id of ['u-none', 'u-one', 'u-two']) {

@@ -7,7 +7,7 @@ import { sql } from 'drizzle-orm';
 
 import { openConnection, openDatabase, openReadOnlyConnection } from './db';
 import { preflightOrganizationOwnership } from './organization-ownership-preflight';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 
 const custody = { hasUnknownOwner: false };
 let directory: string;
@@ -17,7 +17,7 @@ beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), 'ownership-preflight-'));
   path = join(directory, 'plan.db');
   custody.hasUnknownOwner = false;
-  migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   // Migrations seed external systems; keep these focused fixtures explicitly empty.
   const database = openDatabase(path);
   try {

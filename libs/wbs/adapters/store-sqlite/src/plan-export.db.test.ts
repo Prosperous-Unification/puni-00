@@ -13,7 +13,7 @@ import { createLivePlanStore } from './chain-snapshot';
 import { openDatabase, openReadOnlyConnection } from './db';
 import { createReadSnapshotLifetime } from './read-snapshot-lifetime';
 import { openSqliteSource, openSqliteSourceWithCaptureReadSeam } from './source';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 
 let directory: string,
@@ -35,7 +35,7 @@ beforeEach(async () => {
   custody.hasUnknownOwner = false;
   closeSqlite = undefined;
   closeSource = undefined;
-  migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   sqlite = openDatabase(path);
   closeSqlite = sqlite.close.bind(sqlite, true);
   sqlite.run(

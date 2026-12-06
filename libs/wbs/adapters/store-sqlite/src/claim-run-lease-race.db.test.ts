@@ -17,7 +17,7 @@ import { sql } from 'drizzle-orm';
 import fc from 'fast-check';
 
 import { openSqliteSource, type SqliteSource } from './source';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { CAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 import { seedOrganizationPackage, seedPackageParent } from './testing/legacy-package-parent';
 
@@ -81,7 +81,7 @@ async function openWorld(clock: { now: number }) {
   directory = mkdtempSync(join(tmpdir(), 'claim-run-lease-'));
   const dbPath = join(directory, 'plan.db');
   custody = { hasUnknownOwner: false };
-  migrateEmptyCatalogueFixture({ path: dbPath, directory, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(dbPath, custody);
   custody.hasUnknownOwner = true;
   const opened = openSqliteSource({
     dbPath,

@@ -8,7 +8,7 @@ import { openConnection, openDatabase } from './db';
 import { runMigrations } from './migrate';
 import { rollbackTo } from './migrate-down';
 import { OrganizationOwnershipRepository, type UnmappedRoot } from './organization-ownership';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { copyRecoveryPrefix } from './testing/recovery-state';
 
 const INITIAL_ACCESS_OFFERS = '20261103110000_add_initial_access_offers';
@@ -138,7 +138,7 @@ async function findUnmappedRoots() {
 
 describe('OrganizationOwnershipRepository.findUnmappedRoots', () => {
   beforeEach(() => {
-    migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+    createCurrentCatalogueDatabase(path, custody);
   });
 
   it('reports an unmapped root of every kind, and only the unmapped ones', async () => {

@@ -18,7 +18,7 @@ import {
   solverQueue,
   solverSlot,
 } from './schema';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { seedLegacyPackageParent } from './testing/legacy-package-parent';
 
 /**
@@ -99,7 +99,7 @@ function migrated(): { path: string; cleanup: () => void } {
     rmSync(directory, { recursive: true });
   };
   try {
-    migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, custody);
+    createCurrentCatalogueDatabase(path, custody);
     seedWorkPackage(path);
     return { path, cleanup };
   } catch (cause) {

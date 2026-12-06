@@ -9,8 +9,8 @@ import { backfillExternalIdentities, ExternalIdentityRepository } from './extern
 import { OPEN } from './gate';
 import {
   type CatalogueFixtureCustody,
-  migrateEmptyCatalogueFixture,
-} from './testing/catalogue-database';
+  createCurrentCatalogueDatabase,
+} from './testing/current-catalogue-database';
 
 describe('backfillExternalIdentities', () => {
   let dir: string;
@@ -21,7 +21,7 @@ describe('backfillExternalIdentities', () => {
     custody = { hasUnknownOwner: false };
     dir = mkdtempSync(join(tmpdir(), 'wbs-external-identity-'));
     path = join(dir, 'test.db');
-    migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+    createCurrentCatalogueDatabase(path, custody);
   });
 
   afterEach(() => {
@@ -104,7 +104,7 @@ describe('explicit Auth0 link', () => {
     custody = { hasUnknownOwner: false };
     dir = mkdtempSync(join(tmpdir(), 'wbs-auth0-link-'));
     path = join(dir, 'test.db');
-    migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+    createCurrentCatalogueDatabase(path, custody);
     const db = openDatabase(path);
     db.run(
       "UPDATE organization_activation SET state = 'activated', activated_at = 1 WHERE singleton = 1",

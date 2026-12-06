@@ -9,8 +9,8 @@ import { openDatabase, openDrizzle } from './db';
 import { OPEN } from './gate';
 import {
   type CatalogueFixtureCustody,
-  migrateEmptyCatalogueFixture,
-} from './testing/catalogue-database';
+  createCurrentCatalogueDatabase,
+} from './testing/current-catalogue-database';
 
 const credential = (digest: string) =>
   ({ kind: 'oidc', userId: 'mia', digest: digest.repeat(64), expiresAt: 9_000_000 }) as const;
@@ -28,7 +28,7 @@ describe('browser sign-in times', () => {
     custody = { hasUnknownOwner: false };
     dir = mkdtempSync(join(tmpdir(), 'wbs-sign-in-times-'));
     path = join(dir, 'test.db');
-    migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+    createCurrentCatalogueDatabase(path, custody);
   });
 
   afterEach(() => {

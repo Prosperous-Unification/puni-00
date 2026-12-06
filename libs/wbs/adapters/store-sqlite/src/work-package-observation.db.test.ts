@@ -35,7 +35,7 @@ import { allocateGeneration } from './optimization-generation';
 import { scheduleInputHash } from './schedule-input-hash';
 import { optimizedScheduleCache } from './schema';
 import { openSqliteSource, type SqliteSource } from './source';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { CAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 
 interface FixtureCustody {
@@ -118,7 +118,7 @@ async function openFixture(isActivated = true) {
   };
   custody = owned;
   try {
-    migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, owned);
+    createCurrentCatalogueDatabase(path, owned);
     const sqlite = openDatabase(path);
     owned.sqlite = sqlite;
     sqlite.run(
