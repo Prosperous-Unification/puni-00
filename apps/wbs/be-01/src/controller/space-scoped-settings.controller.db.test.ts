@@ -226,13 +226,12 @@ test('rechecks the sole readable Project on the queued Space settings read', asy
   );
 });
 
-test('Space management alone admits writes and preserves fixed and foreign settings', async () => {
+test('Space managers read empty or hidden-Project settings and preserve fixed and foreign settings', async () => {
   await withinPackageSteps(async ({ harness, stamp }) => {
     const owner = 'org-a';
     const username = 'hidden';
     const spaceId = 'managed-empty-space';
     const foreignSpace = 'managed-foreign-space';
-    harness.grantPermissions(owner, username, ['organization.manage_spaces']);
     for (const [id, organizationId] of [
       [spaceId, owner],
       [foreignSpace, 'org-b'],
@@ -243,6 +242,11 @@ test('Space management alone admits writes and preserves fixed and foreign setti
       );
     }
     const address = '/api/spaces/' + spaceId + '/settings';
+    expect(await harness.call(username, 'GET', address)).toEqual({
+      status: 404,
+      body: { error: 'not_found' },
+    });
+    harness.grantPermissions(owner, username, ['organization.manage_spaces']);
     const marker = {
       markerId: crypto.randomUUID(),
       date: '2026-12-08',
@@ -264,10 +268,34 @@ test('Space management alone admits writes and preserves fixed and foreign setti
         },
       },
     });
-    expect(await harness.call(username, 'GET', address)).toEqual({
+    expect(await harness.call('viewer', 'GET', address)).toEqual({
       status: 404,
       body: { error: 'not_found' },
     });
+    const emptySettings = await harness.call(username, 'GET', address);
+    expect(emptySettings).toMatchObject({
+      status: 200,
+      body: {
+        settings: {
+          timezone: { value: 'Europe/Kyiv', provenance: { level: 'space', id: spaceId } },
+        },
+      },
+    });
+    harness.sqlite.run('UPDATE project SET space_id=?, space_position=10 WHERE id=?', [
+      spaceId,
+      'current-http-project-a',
+    ]);
+    expect(await harness.call(username, 'GET', address)).toEqual(emptySettings);
+    expect(await harness.call(username, 'GET', '/api/projects/current-http-project-a')).toEqual({
+      status: 404,
+      body: { error: 'not_found' },
+    });
+    for (const id of [foreignSpace, 'absent-space']) {
+      expect(await harness.call(username, 'GET', '/api/spaces/' + id + '/settings')).toEqual({
+        status: 404,
+        body: { error: 'not_found' },
+      });
+    }
     const snapshot = () =>
       ['setting_value', 'calendar_marker', 'work_package', 'event_log'].map((table) =>
         harness.sqlite.query('SELECT * FROM ' + table + ' ORDER BY rowid').all(),

@@ -3,6 +3,8 @@ import {
   clientFromShapes,
   createSpace,
   patchSpaceSettings,
+  readOrganizationSettings,
+  readSpaceSettings,
   readWorkPackageSettings,
 } from '@wbs/contracts';
 
@@ -28,7 +30,14 @@ test('shows inherited Space settings in the running Work Package', async ({
   ).body;
   if (workPackage === undefined) throw new Error('Missing Work Package');
   const client = clientFromShapes(
-    [createSpace, addSpaceProject, patchSpaceSettings, readWorkPackageSettings] as const,
+    [
+      createSpace,
+      addSpaceProject,
+      patchSpaceSettings,
+      readOrganizationSettings,
+      readSpaceSettings,
+      readWorkPackageSettings,
+    ] as const,
     pageTransport(page, ordinaryRun.organizationId),
   );
   const { space } = fixtureSuccess(
@@ -38,6 +47,15 @@ test('shows inherited Space settings in the running Work Package', async ({
     }),
   ).body;
   const params = { id: space.id };
+  const organizationSettings = fixtureSuccess(
+    'read Organization settings',
+    await client.getApiOrganizationSettings({}),
+  ).body.settings;
+  const emptySpaceSettings = fixtureSuccess(
+    'read settings on an empty Space as its manager',
+    await client.getApiSpacesByIdSettings({ params }),
+  ).body.settings;
+  expect(emptySpaceSettings).toEqual(organizationSettings);
   fixtureSuccess(
     'place Project in Space',
     await client.postApiSpacesByIdProjects({

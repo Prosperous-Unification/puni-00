@@ -3290,13 +3290,18 @@ without reading their display order. A malformed hidden rank no longer turns
 the refusal into 500. The Organization predicate excludes an injected foreign
 Project link.
 
-E18's physically empty Space GET still needs reconciliation with P19's
-readable-Project rule. The Space management PATCH can return the edited
-settings in an empty Space while that GET decision is pending.
+A Space manager may read their Space's settings without a readable Project.
+The effective management grant contributes Organization navigation under
+CP16. The mounted test checks that the same settings are returned for an
+empty Space and after placing a hidden Project there. The Project detail
+and the settings of missing or foreign Spaces still answer opaque 404s.
+Removing the management alternative changed the mounted manager read from
+200 to 404. Restoring it passed all four mounted cases with 68 assertions.
 
 `space-calendar-settings.spec.ts` runs in the full ordinary-stack browser
 suite. It waits for the chart to show an initial Space point and a live connection
-before editing the Space. In Chromium, the open Work Package picked up the new
+before editing the Space. In Chromium, a manager first read the empty Space and
+received the Organization's settings with the same provenance. The open Work Package picked up the new
 point and timezone without a reload. Clearing removed the point from the chart and
 restored the starting timezone. Suppressing post-commit Space delivery left the
 subscribed chart with zero chips instead of the expected one. Restoring delivery

@@ -1,3 +1,5 @@
+import { may } from '@wbs/domain';
+
 import type { Clock } from '../ports/clock';
 import type { CommandAccess, CommandCaller } from '../ports/command-access';
 import type { CommittedFanoutDelivery, CommittedWorkPackageEvent } from '../ports/committed-fanout';
@@ -81,10 +83,13 @@ export class SpaceSettingsPurpose {
           this.options,
           events,
         );
-      // Proof: bypassing the same-owner Project visibility check exposed a
-      // package-only shell, reached a corrupt hidden setting, and kept a queued
-      // read admitted after the sole readable Project moved out.
-      if (!(await this.hasReadableProject(stores, target, principal)))
+      // Proof: removing the manager alternative returned 404 for the empty
+      // Space in the mounted manager test. Bypassing Project visibility exposed
+      // a package-only shell and admitted a queued read after its Project moved.
+      if (
+        !may(authorized.effective, 'organization.manage_spaces') &&
+        !(await this.hasReadableProject(stores, target, principal))
+      )
         return { commit: false, value: absent };
       return {
         commit: false,
