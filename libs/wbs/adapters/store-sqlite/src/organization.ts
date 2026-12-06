@@ -117,7 +117,7 @@ export function removeMembershipIn(
 
 /** Appends the direct owner's single aggregate; SCIM supplies its own lifecycle event. */
 function appendMembershipRemoval(
-  tx: Pick<Drizzle, 'insert'>,
+  tx: Pick<Drizzle, 'run'>,
   organizationId: string,
   userId: string,
   act: AuditedAct,

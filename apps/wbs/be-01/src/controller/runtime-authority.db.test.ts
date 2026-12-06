@@ -960,6 +960,7 @@ describe('accepted runtime lifecycle', () => {
       receipts: sqlite.db.all('SELECT * FROM runtime_command_receipt ORDER BY rowid'),
     });
     expect(rollbackTo(dbPath, migrations, '20261115130000_add_step_catalogue')).toEqual([
+      '20261206120000_add_organization_audit_vocabulary',
       '20261118210000_add_step_retirements',
       '20261118180000_add_resource_use_locations',
     ]);
