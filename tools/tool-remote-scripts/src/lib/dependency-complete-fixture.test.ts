@@ -41,20 +41,21 @@ function historicalDirectory(): string {
   return copyRecoveryPrefix(directory, predecessor);
 }
 
-test('default complete activation fixture retains exact current119 ledgers and separate atomic backups', async () => {
+test('default complete activation fixture retains exact current ledgers and separate atomic backups', async () => {
   const fixture = await completeActivationFixture(['prod']);
-  const expected = readMigrationFolders(migrationsDirectory).map(({ name, hash }) => ({
-    name,
-    hash,
-  }));
-  expect(expected).toHaveLength(119);
+  const folders = readMigrationFolders(migrationsDirectory);
+  const expected = folders.map(({ name, hash }) => ({ name, hash }));
+  const beforeCatalogue = expected.findIndex(({ name }) => name === catalogue);
+  expect(expected[beforeCatalogue - 1]?.name).toBe(predecessor);
   expect(ledger(fixture.prodPath)).toEqual(expected);
   expect(ledger(fixture.devPath)).toEqual(expected);
   for (const environment of ['prod', 'dev']) {
     const directory = join(fixture.root, environment + '-catalogue-fixture');
     expect(existsSync(join(directory, 'before-catalogue.db'))).toBe(true);
     expect(existsSync(join(directory, 'before-catalogue.json'))).toBe(true);
-    expect(ledger(join(directory, 'before-catalogue.db'))).toEqual(expected.slice(0, 116));
+    expect(ledger(join(directory, 'before-catalogue.db'))).toEqual(
+      expected.slice(0, beforeCatalogue),
+    );
   }
   const manifest = decodeDependencyMigrationManifest(
     readFileSync(
@@ -72,7 +73,7 @@ test('default complete activation fixture retains exact current119 ledgers and s
     manifest.migrations.map(({ name, migration }) => ({ name, hash: migration.sha256 })),
   ).toEqual(expected);
   expect(manifest.migrations.map(({ name, down }) => ({ name, hash: down.sha256 }))).toEqual(
-    readMigrationFolders(migrationsDirectory).map(({ name, downHash }) => ({
+    folders.map(({ name, downHash }) => ({
       name,
       hash: downHash,
     })),
