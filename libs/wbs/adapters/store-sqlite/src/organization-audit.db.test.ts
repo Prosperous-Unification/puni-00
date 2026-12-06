@@ -296,7 +296,8 @@ describe('the organization audit', () => {
     } catch (error) {
       failure = error;
     }
-    expect(String(failure)).toContain('Failed query: insert into "organization_audit"');
+    if (!(failure instanceof Error)) throw new Error('Expected the audit write to fail');
+    expect(String(failure.cause)).toContain('audit refused');
     expect(state()).toEqual(before);
   });
 

@@ -44,7 +44,10 @@ import {
 } from './schema';
 import { runSecurityTransaction } from './security-transaction';
 
-type Transaction = Pick<SQLiteBunDatabase, 'select' | 'insert' | 'update' | 'delete' | 'all'>;
+type Transaction = Pick<
+  SQLiteBunDatabase,
+  'select' | 'insert' | 'update' | 'delete' | 'all' | 'run'
+>;
 
 /** Current activation, actual principal, fixed cap and directory authority on the owner's connection. */
 async function readProviderRefusal(

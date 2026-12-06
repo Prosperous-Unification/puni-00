@@ -35,6 +35,7 @@ import {
   primaryKey,
   real,
   sqliteTable,
+  sqliteView,
   text,
   unique,
   uniqueIndex,
@@ -3852,6 +3853,60 @@ export const organizationAudit = sqliteTable(
       .where(sql`${t.action} = 'machine_token_issued_overflow'`),
   ],
 );
+
+/** Immutable per-pair routing; seeded legacy pairs never move and this release admits no extension pairs. */
+export const organizationAuditVocabulary = sqliteTable(
+  'organization_audit_vocabulary',
+  {
+    action: text('action').notNull(),
+    subjectKind: text('subject_kind').notNull(),
+    storage: text('storage', { enum: ['legacy', 'extension'] }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.action, t.subjectKind] }),
+    check(
+      'organization_audit_vocabulary_action',
+      sql`typeof(${t.action}) = 'text' AND length(${t.action}) > 0`,
+    ),
+    check(
+      'organization_audit_vocabulary_kind',
+      sql`typeof(${t.subjectKind}) = 'text' AND length(${t.subjectKind}) > 0`,
+    ),
+    check('organization_audit_vocabulary_storage', sql`${t.storage} IN ('legacy','extension')`),
+  ],
+);
+
+/** Append-only future evidence; triggers enforce admission, identity uniqueness and immutable rows. */
+export const organizationAuditExtension = sqliteTable(
+  'organization_audit_extension',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id),
+    actorId: text('actor_id').notNull(),
+    action: text('action').notNull(),
+    subjectKind: text('subject_kind').notNull(),
+    subjectId: text('subject_id').notNull(),
+    detail: text('detail').notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [
+    index('organization_audit_extension_organization_created').on(t.organizationId, t.createdAt),
+  ],
+);
+
+/** Ordered by the reader; the additive audit migration unifies legacy and extension evidence. */
+export const organizationAuditEntries = sqliteView('organization_audit_entries', {
+  id: text('id').notNull(),
+  organizationId: text('organization_id').notNull(),
+  actorId: text('actor_id').notNull(),
+  action: text('action').notNull(),
+  subjectKind: text('subject_kind').notNull(),
+  subjectId: text('subject_id').notNull(),
+  detail: text('detail').notNull(),
+  createdAt: integer('created_at').notNull(),
+}).existing();
 
 /**
  * One Auth0 enterprise connection on one verified domain claim; see

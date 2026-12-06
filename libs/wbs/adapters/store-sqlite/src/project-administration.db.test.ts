@@ -27,7 +27,7 @@ import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
 
 const FOLDER = new URL('../../../../../apps/wbs/be-01/drizzle', import.meta.url).pathname;
 const MIGRATION_CEILING = '20261110120100_space_holds_projects_people_teams';
-const CATALOGUE_CEILING = '20261118210000_add_step_retirements';
+const CATALOGUE_CEILING = '20261206120000_add_organization_audit_vocabulary';
 let directory: string, sqlite: Database, connection: Connection, gate: WriteCoordinator;
 let administration: SqliteProjectAdministration;
 let deleteProject: SqliteProjectAdministration['delete'];
@@ -54,6 +54,11 @@ function openFixture(
         cpSync(join(FOLDER, migration.name), join(migrations, migration.name), { recursive: true });
       runMigrations(path, migrations);
     }
+    // Current audit writers need the additive bridge; retain the Space/legacy-step epoch.
+    cpSync(join(FOLDER, CATALOGUE_CEILING), join(migrations, CATALOGUE_CEILING), {
+      recursive: true,
+    });
+    runMigrations(path, migrations);
   } else {
     migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, { hasUnknownOwner: false });
   }
@@ -62,9 +67,9 @@ function openFixture(
   gate = new WriteCoordinator();
   const ceiling = epoch === 'space' ? MIGRATION_CEILING : CATALOGUE_CEILING;
   const expectedMigrations = folders
-    .filter(({ name }) => name <= ceiling)
+    .filter(({ name }) => name <= ceiling || name === CATALOGUE_CEILING)
     .map(({ name, hash }) => ({ name, hash }));
-  expect(expectedMigrations.at(-1)?.name).toBe(ceiling);
+  expect(expectedMigrations.at(-1)?.name).toBe(CATALOGUE_CEILING);
   expect(
     sqlite
       .query<{ name: string; hash: string }, []>(

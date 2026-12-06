@@ -30,7 +30,7 @@ import { WorkItemRepository } from './work-item';
 import { WorkPackageRepository } from './work-package';
 
 const FOLDER = new URL('../../../../../apps/wbs/be-01/drizzle', import.meta.url).pathname;
-const MIGRATION_CEILING = '20261118210000_add_step_retirements';
+const MIGRATION_CEILING = '20261206120000_add_organization_audit_vocabulary';
 let directory: string, sqlite: Database, connection: Connection, gate: WriteCoordinator;
 let nativeOwners: number;
 let statements: string[];
@@ -165,7 +165,7 @@ it('grants the actual current project scope within its organization and refuses 
   ).toBe('not_found');
 });
 
-it('reads all four actual current project audit actions through the closed audit reader', async () => {
+it('reads all four actual current project audit actions through the typed audit reader', async () => {
   const actions = [
     'project_created',
     'project_renamed',
@@ -178,7 +178,9 @@ it('reads all four actual current project audit actions through the closed audit
       [action, action],
     );
   expect(
-    (await new SqliteOrganizationAuditLog(connection.db).list('org-a')).map(({ action }) => action),
+    (await new SqliteOrganizationAuditLog(connection.db).list('org-a')).map(
+      ({ record }) => record.action,
+    ),
   ).toEqual([...actions].sort());
 });
 
@@ -221,9 +223,13 @@ function fixture(): ProjectStoreFixture {
         grants: [...(await grants.list('org-a', {})), ...(await grants.list('org-b', {}))].sort(
           (first, second) => (first.id < second.id ? -1 : 1),
         ),
-        audits: [...(await audits.list('org-a')), ...(await audits.list('org-b'))].sort(
-          (first, second) => (first.id < second.id ? -1 : 1),
-        ),
+        audits: [...(await audits.list('org-a')), ...(await audits.list('org-b'))]
+          .map((entry) => {
+            if (entry.kind !== 'known')
+              throw new Error('project conformance received opaque audit evidence');
+            return entry.record;
+          })
+          .sort((first, second) => (first.id < second.id ? -1 : 1)),
       };
     },
     async snapshotMove() {

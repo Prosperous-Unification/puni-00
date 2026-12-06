@@ -227,7 +227,9 @@ it('rolls back the admitted native move and a same-parent preview before returni
   const preview = await move('target', true);
   expect(snapshot()).toEqual(before);
   expect(statements.some((sql) => sql.startsWith('update "work_package"'))).toBe(true);
-  expect(statements.some((sql) => sql.startsWith('insert into "organization_audit"'))).toBe(true);
+  expect(statements.some((sql) => sql.startsWith('INSERT INTO organization_audit_entries'))).toBe(
+    true,
+  );
   expect(statements.filter((sql) => sql === 'ROLLBACK')).toHaveLength(1);
   expect(statements).not.toContain('COMMIT');
   expect(preview).toEqual({ kind: 'preview', usage: null });

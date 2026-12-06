@@ -1,0 +1,3 @@
+# Extend audit evidence beside the legacy table
+
+Keep organization_audit and its historical bytes, CHECKs, indexes and append-only protections; add an extension table and immutable vocabulary routing behind one ordered read view. A rebuild would contradict additive forward migration policy, while a schema edit or relaxed reader alone would not remove future rebuilds; mapping future acts onto a legacy action would falsify evidence. The first release admits no extension vocabulary and preserves all current physical writes; only after its reader is deployed everywhere may a later vocabulary migration activate extension writes, because a pre-bridge reader cannot see the new store and a migration ledger does not establish live reader capability.
