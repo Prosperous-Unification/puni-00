@@ -49,12 +49,48 @@ function selectTaskParallelism(owner: string): string {
   return owner === 'heavy' ? '--parallel=1' : '--parallel=2';
 }
 
+const sqliteShards = [
+  'heavy-wbs-store-sqlite-1',
+  'heavy-wbs-store-sqlite-2',
+  'heavy-wbs-store-sqlite-3',
+];
+const heavyPartitions = [
+  ...HEAVY_TEST_PROJECTS.filter((project) => project !== 'wbs-store-sqlite').map(
+    (project) => 'heavy-' + project,
+  ),
+  ...sqliteShards,
+];
+
 /**
  * The heavy project a `heavy-<project>` leaf partition owns, or undefined for any other partition
  * (A-CI-WORKSPACE-MEMORY-3: one job per heavy project).
  */
 function selectHeavyLeaf(partition: string): string | undefined {
   return HEAVY_TEST_PROJECTS.find((project) => partition === `heavy-${project}`);
+}
+
+/** Shard one owns the project-wide checks. Each fixed target runs one uncached native file shard. */
+async function runSqliteShard(repository: string, shard: number, mode: string) {
+  if (shard === 1) {
+    await runNx(repository, [
+      'run-many',
+      '-t',
+      ...(mode === 'full' ? ['lint'] : []),
+      'typecheck',
+      'build',
+      '-p',
+      'wbs-store-sqlite',
+      '--parallel=1',
+      '--output-style=stream',
+    ]);
+  }
+  await runNx(repository, [
+    'run',
+    `tool-git-hooks:ci-sqlite-${String(shard)}`,
+    '--skip-nx-cache',
+    '--parallel=1',
+    '--output-style=stream',
+  ]);
 }
 
 /** Runs one Nx command and records its real duration and exit status even when the command fails. */
@@ -182,7 +218,7 @@ export async function runRuntime(
       'remote-storage',
       'frontend',
       // Proof: omitting the heavy leaves refused every heavy-leaf CLI case in ci-plan.test.ts.
-      ...HEAVY_TEST_PROJECTS.map((project) => `heavy-${project}`),
+      ...heavyPartitions,
       'twilight',
     ].includes(partition)
   )
@@ -221,7 +257,8 @@ export async function runRuntime(
   // Proof: omitting this call for selected storage let actual Nx run the canonical fallback
   // marker in full mode; restored storage refusal passed (2026-11-05).
   if (remoteLeaf !== undefined) requireRemoteTarget(repository, remoteLeaf);
-  const heavyLeaf = selectHeavyLeaf(partition);
+  const sqliteShard = sqliteShards.indexOf(partition) + 1;
+  const heavyLeaf = sqliteShard > 0 ? 'wbs-store-sqlite' : selectHeavyLeaf(partition);
   const owner = remoteLeaf !== undefined ? 'remote' : heavyLeaf !== undefined ? 'heavy' : partition;
   // Proof: dropping this filter let a heavy leaf run every heavy project; the per-leaf ledgers failed.
   const ownedBy = (selected: string[]) =>
@@ -269,6 +306,10 @@ export async function runRuntime(
       process.stdout.write(
         `${JSON.stringify({ partition, omitted: ['test', 'lint', 'typecheck', 'build'], reason: 'Full inventory has no residual projects' })}\n`,
       );
+      return;
+    }
+    if (sqliteShard > 0) {
+      await runSqliteShard(repository, sqliteShard, mode);
       return;
     }
     if (remoteLeaf !== undefined) {
@@ -325,6 +366,10 @@ export async function runRuntime(
   if (partition !== 'workspace' && projects.length === 0)
     throw new Error('Selected runtime partition has no projects');
   process.stdout.write(`${JSON.stringify({ selection: plan, partition })}\n`);
+  if (sqliteShard > 0) {
+    await runSqliteShard(repository, sqliteShard, mode);
+    return;
+  }
   if (remoteLeaf !== undefined) {
     await runRemoteLeaf(repository, head, remoteLeaf, mode);
     return;
