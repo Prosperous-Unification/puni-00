@@ -565,9 +565,8 @@ describe('a revoked credential’s grants', () => {
                 actor: 'mcp-01',
                 stamp: { ...act.stamp, by: 'mcp-01' },
               });
-        expect((await rejectionOf(pending)).message).toContain(
-          'Failed query: insert into "organization_audit"',
-        );
+        const failure = await rejectionOf(pending);
+        expect(String(failure.cause)).toContain('cascade audit unavailable');
         expect(snapshot()).toEqual(before);
       },
     );

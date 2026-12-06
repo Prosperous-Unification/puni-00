@@ -28,6 +28,7 @@ import {
 import { SOURCE_NODE_LAUNCHER } from '../lib/source-inner-program';
 import { participantActivationFixture } from './dependency-participant-restoration';
 import { productBytes, sourceBytes } from './participant-process-bytes';
+import { readSourceRestorationProfile } from './participant-restoration-profile';
 import { createParticipantSolverRuntime } from './participant-solver-runtime';
 import type { SourceRestorationCase } from './participant-source-restoration-cases';
 import { assertReadinessByteTransportFixture } from './product-readiness-byte-transport';
@@ -603,11 +604,12 @@ export async function withParticipantSourceRestoration(
     await withDependencyOwner(
       fixture.request.owner,
       async (owner) => {
+        // Proof: restoring the hardcoded300s failed the actual source-trial preparation deadline-origin test (2026-12-06).
         const prepared = await prepareActivatedParticipantsUnderOwner(
           owner,
           fixture.request,
           fixture.layouts,
-          deadline ?? performance.now() + 300000,
+          deadline ?? performance.now() + readSourceRestorationProfile().operationMs,
           fixture.root,
           fixture.ports,
         );

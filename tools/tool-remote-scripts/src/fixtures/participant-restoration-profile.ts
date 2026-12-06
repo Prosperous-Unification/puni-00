@@ -17,6 +17,30 @@ const inheritedProfile = Object.freeze({
   abortMs: 310000,
   parentMs: 320000,
 });
+const trialProfile = Object.freeze({
+  group: 'source' as const,
+  operationMs: 465000,
+  modelMs: 495000,
+  abortMs: 505000,
+  parentMs: 525000,
+});
+const sourceSelector = process.env['PUNI_SOURCE_RESTORATION_PROFILE'];
+// Proof: omitting this refusal crossed actual parent/fixture acquisition; both malformed-selector negatives failed (2026-12-06).
+if (sourceSelector !== undefined && sourceSelector !== 'source-qualification-trial-v1')
+  throw new Error('source restoration profile selector unknown');
+const sourceProfile = sourceSelector === undefined ? inheritedProfile : trialProfile;
+
+/** Returns the process's original explicit trial request, never a host identity or qualification receipt. */
+export function readSourceRestorationSelector(): string | undefined {
+  // Proof: re-reading ambient environment here failed actual-parent-pins after peer substitution (2026-12-06).
+  return sourceSelector;
+}
+
+/** Fixed private qualification allocation; absence keeps ordinary host/CI timing. No caller may supply durations. */
+export function readSourceRestorationProfile() {
+  return sourceProfile;
+}
+
 const policyProfile = Object.freeze({
   group: 'policy' as const,
   operationMs: 465000,
@@ -60,7 +84,7 @@ export function readRestorationProfile(kind: SourceRestorationCase) {
     case 'late-fence':
     case 'selected':
     case 'listener-after-ready':
-      return inheritedProfile;
+      return readSourceRestorationProfile();
     default:
       throw new Error('restoration case profile unknown');
   }

@@ -147,13 +147,13 @@ test('each heavy leaf takes its job and phase budget from its matrix entry and k
   expect(leaf.if).toBe("${{ needs.gate_mode.outputs.heavy == 'run' }}");
   expect(leaf['timeout-minutes']).toBe('${{ matrix.job }}');
   const execution = step(leaf, 'Heavy leaf — test, lint, typecheck, build');
-  expect(execution.env?.['RUNTIME_PARTITION']).toBe('heavy-${{ matrix.project }}');
+  expect(execution.env?.['RUNTIME_PARTITION']).toBe('heavy-${{ matrix.leaf }}');
   expect(execution.env?.['PHASE_MINUTES']).toBe('${{ matrix.phase }}');
   expect(execution.run).toContain('partition="$RUNTIME_PARTITION"\nphase_limit="$PHASE_MINUTES"\n');
   const upload = step(leaf, 'Upload gate log');
   expect(upload.if).toBe("${{ always() && steps.nx_gate.outcome != 'skipped' }}");
   expect(upload.with?.['name']).toBe(
-    'nx-gate-log-heavy-${{ matrix.project }}-${{ github.run_attempt }}',
+    'nx-gate-log-heavy-${{ matrix.leaf }}-${{ github.run_attempt }}',
   );
   expect(upload.with?.['if-no-files-found']).toBe('error');
 });
