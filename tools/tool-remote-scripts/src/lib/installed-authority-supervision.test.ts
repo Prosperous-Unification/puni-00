@@ -562,54 +562,96 @@ supervisor_entry(fixture_worker)
   5000,
 );
 
-test('native coordinator death cleans the bound supervisor worker and is fully reaped by its scratch parent', async () => {
-  const root = scratchSync('authority-native-coordinator-');
-  const pidPath = root + '/pids';
-  const worker = String.raw`
+test.each(['normal', 'driver-error'] as const)(
+  'native coordinator death cleans the bound supervisor worker and is fully reaped by its scratch parent (%s)',
+  async (fault) => {
+    const root = scratchSync('authority-native-coordinator-');
+    const pidPath = root + '/pids';
+    const pendingPath = root + '/pids.pending';
+    const openedPath = root + '/opened';
+    const releasePath = root + '/release';
+    const reapedPath = root + '/reaped';
+    const diagnosticsPath = root + '/coordinator-stderr';
+    await writeFile(diagnosticsPath, '', { flag: 'wx' });
+    // Proof: writing the final path before this held JSON write failed both native
+    // variants with "PID inventory published before complete write"; sibling rename passed.
+    const worker = String.raw`
 def fixture_worker(request,host):
-    with open(${JSON.stringify(pidPath)},'w') as stream:json.dump(list(host.internal_processes),stream);stream.flush()
+    with open(${JSON.stringify(pendingPath)},'x') as stream:
+        with open(${JSON.stringify(openedPath)},'x'):pass
+        while not os.path.exists(${JSON.stringify(releasePath)}):time.sleep(0.01)
+        json.dump(list(host.internal_processes),stream);stream.flush()
+    os.rename(${JSON.stringify(pendingPath)},${JSON.stringify(pidPath)})
     time.sleep(30);return {}
 supervisor_entry(fixture_worker)
 `;
-  const program = AUTHORITY_COLLECTOR + '\n' + AUTHORITY_SUPERVISOR + '\n' + worker;
-  const inputs = await request();
-  const harness = `import {spawn} from 'node:child_process';import {joinAuthoritySupervisor} from ${JSON.stringify(import.meta.dir + '/installed-authority-supervision.ts')};import {observeSolverProcess} from ${JSON.stringify(import.meta.dir + '/solver-host.ts')};const request=${JSON.stringify(inputs)};request.coordinator=await observeSolverProcess(process.pid);const child=spawn('/usr/bin/python3',['-I','-c',${JSON.stringify(program)}],{stdio:['pipe','pipe','pipe']});await joinAuthoritySupervisor(child,request,request.nonce,performance.now()+3500);`;
-  const driver = String.raw`
+    const program = AUTHORITY_COLLECTOR + '\n' + AUTHORITY_SUPERVISOR + '\n' + worker;
+    const inputs = await request();
+    const harness = `import {spawn} from 'node:child_process';import {joinAuthoritySupervisor} from ${JSON.stringify(import.meta.dir + '/installed-authority-supervision.ts')};import {observeSolverProcess} from ${JSON.stringify(import.meta.dir + '/solver-host.ts')};const request=${JSON.stringify(inputs)};request.coordinator=await observeSolverProcess(process.pid);const child=spawn('/usr/bin/python3',['-I','-c',${JSON.stringify(program)}],{stdio:['pipe','pipe','pipe']});await joinAuthoritySupervisor(child,request,request.nonce,performance.now()+3500);`;
+    const driver = String.raw`
 import ctypes,os,subprocess,time,json,signal
 libc=ctypes.CDLL(None);assert libc.prctl(36,1,0,0,0)==0
-coordinator=subprocess.Popen([${JSON.stringify(process.execPath)},'-e',${JSON.stringify(harness)}],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+diagnostics=open(${JSON.stringify(diagnosticsPath)},'wb')
+coordinator=subprocess.Popen([${JSON.stringify(process.execPath)},'-e',${JSON.stringify(harness)}],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=diagnostics)
 try:
     deadline=time.monotonic()+3
+    while not os.path.exists(${JSON.stringify(openedPath)}):
+        assert coordinator.poll() is None and time.monotonic()<deadline
+        time.sleep(0.01)
+    assert not os.path.exists(${JSON.stringify(pidPath)}),'PID inventory published before complete write'
+    with open(${JSON.stringify(releasePath)},'x'):pass
     while not os.path.exists(${JSON.stringify(pidPath)}):
         assert coordinator.poll() is None and time.monotonic()<deadline
         time.sleep(0.01)
     with open(${JSON.stringify(pidPath)}) as stream:pids=json.load(stream)
-    coordinator.kill();coordinator.wait()
+    if ${JSON.stringify(fault)}=='driver-error':raise RuntimeError('injected driver failure after publication')
+finally:
+    if coordinator.poll() is None:coordinator.kill()
+    coordinator.wait()
+    diagnostics.close()
     deadline=time.monotonic()+4
     while True:
         try:pid,status=os.waitpid(-1,os.WNOHANG)
         except ChildProcessError:break
         assert time.monotonic()<deadline
         if pid==0:time.sleep(0.01)
-    assert all(not os.path.exists('/proc/'+str(pid)) for pid in pids)
-finally:
-    if coordinator.poll() is None:coordinator.kill()
-    coordinator.wait()
+    with open(${JSON.stringify(reapedPath)},'x') as stream:stream.write('reaped\n')
+assert all(not os.path.exists('/proc/'+str(pid)) for pid in pids)
 print('ok')
 `;
-  const child = Bun.spawn(['/usr/bin/python3', '-I', '-c', driver], {
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  const [stdout, stderr, code] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
-  expect(code).toBe(0);
-  expect(stdout).toBe('ok\n');
-  expect(stderr).toBe('');
-}, 8000);
+    const child = Bun.spawn(['/usr/bin/python3', '-I', '-c', driver], {
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    const [stdout, stderr, code] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+    const coordinatorStderr = await readFile(diagnosticsPath, 'utf8');
+    const expectedStderr: unknown =
+      fault === 'normal'
+        ? ''
+        : expect.stringContaining('RuntimeError: injected driver failure after publication');
+    expect({ code, stderr, coordinatorStderr }).toEqual({
+      code: fault === 'normal' ? 0 : 1,
+      stderr: expectedStderr,
+      coordinatorStderr: '',
+    });
+    expect(stdout).toBe(fault === 'normal' ? 'ok\n' : '');
+    expect(await readFile(reapedPath, 'utf8')).toBe('reaped\n');
+    const pids: unknown = JSON.parse(await readFile(pidPath, 'utf8'));
+    if (!Array.isArray(pids) || pids.length === 0)
+      throw new Error('fixture PID inventory is absent');
+    const recorded: readonly unknown[] = pids;
+    for (const pid of recorded) {
+      if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0)
+        throw new Error('fixture PID inventory is malformed');
+      expect(exists(pid)).toBe(false);
+    }
+  },
+  8000,
+);
 
 for (const fault of ['envelope-size', 'serialization', 'expired'] as const) {
   test(`strict initial envelope retains unsent child custody: ${fault}`, async () => {
