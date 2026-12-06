@@ -9,8 +9,8 @@ import { DrizzleEventLogStore } from './event-log';
 import { OPEN } from './gate';
 import {
   type CatalogueFixtureCustody,
-  migrateEmptyCatalogueFixture,
-} from './testing/catalogue-database';
+  createCurrentCatalogueDatabase,
+} from './testing/current-catalogue-database';
 
 let dir: string;
 let custody: CatalogueFixtureCustody;
@@ -21,7 +21,7 @@ beforeEach(() => {
   custody = { hasUnknownOwner: false };
   dir = mkdtempSync(join(tmpdir(), 'wbs-event-log-'));
   const path = join(dir, 'test.db');
-  migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   db = openDrizzle(path);
   repo = new DrizzleEventLogStore(db, OPEN);
 });
@@ -107,10 +107,7 @@ describe('DrizzleEventLogStore.recordEvent', () => {
   it('uses the transaction it was handed rather than opening one on the repository handle', async () => {
     const callerDirectory = mkdtempSync(join(dir, 'caller-'));
     const callerPath = join(callerDirectory, 'caller.db');
-    migrateEmptyCatalogueFixture(
-      { path: callerPath, directory: callerDirectory, reportedAt: 1 },
-      custody,
-    );
+    createCurrentCatalogueDatabase(callerPath, custody);
     const callerDb = openDrizzle(callerPath);
     const callerRepo = new DrizzleEventLogStore(callerDb, OPEN);
 

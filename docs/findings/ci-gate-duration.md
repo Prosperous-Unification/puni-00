@@ -336,3 +336,29 @@ four. With about two thirds of draws on AWS, the bound of six gives about 2.76 e
 and about 9% of runs end red, against 20% at four. A full chain costs under 10 minutes of working
 runner time, plus about 10 idle minutes per waiter
 ([R5-32](checks-that-cannot-fail.md#amendment-2026-11-22-fourth-a-longer-requeue-bound-and-a-10-minute-delay)).
+
+## SQLite fixture setup, 2026-12-06
+
+The SQLite test artifact for main `6571ac518` recorded 4,650 cases across 266 files in
+4,164.10 seconds. Ordinary repository tests repeatedly copied 116 migration folders,
+ran the migrations, reported the empty catalogue, created and checked its window backup,
+and applied the three remaining migrations. The hosted artifact includes both fixture
+setup and the operations under test. [Main job 146147052448](https://github.com/Prosperous-Unification/puni-00/actions/runs/47670078361/job/146147052448)
+
+On the same local host with Bun 1.4.4, the 35 cases and 78 assertions in
+`user-oidc.db.test.ts` took 31.91 seconds with repeated migration and 4.81 seconds
+using the current catalogue image. The 91 cases and 182 assertions in
+`cross-work-package-dependency-activation.db.test.ts` took 83.17 seconds before and
+20.95 seconds after ordinary authority checks switched to the image. Its migration,
+restart and migration rollback cases still run the real migrator.
+Each new file owns its runtime ledger identity, seed clocks and later writes. The fixture parity test compares the schema and seed rows with
+a genuinely migrated database. Suites exercising migration history, window backups and
+runtime custody continue to build their own native evidence.
+
+A local uncached SQLite coverage run during the fixture conversion took 1,398.96 seconds
+for 4,652 cases across 267 files (4,651 passed and one existing case skipped). That
+run still used the original setup for the dependency activation file. The eight other
+mixed current/historical suites passed a separate final run of 177 cases and 749 assertions.
+Compare the complete SQLite target on a hosted main run before revising its job or phase
+allowance. The 644-second baseline in [issue #996](https://github.com/Prosperous-Unification/puni-00/issues/996)
+covered 2,694 cases.

@@ -7,7 +7,7 @@ import fc from 'fast-check';
 
 import { openDatabase, openDrizzle } from './db';
 import { OPEN } from './gate';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { UserRepository } from './user';
 
 const ISSUER = 'https://tenant.test/';
@@ -249,7 +249,7 @@ describe('several verified pairs per user, by model', () => {
         const custody = { hasUnknownOwner: false };
         try {
           const path = join(dir, 'test.db');
-          migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+          createCurrentCatalogueDatabase(path, custody);
           const db = openDatabase(path);
           db.run(
             "UPDATE organization_activation SET state = 'activated', activated_at = 1 WHERE singleton = 1",

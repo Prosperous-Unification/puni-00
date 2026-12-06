@@ -8,7 +8,7 @@ import { permitsExternalDependencies } from '@wbs/core/ports/external-dependency
 import { afterEach, expect, test } from 'bun:test';
 
 import { openSqliteSource, type SqliteSource } from './source';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { seedDependencyAuthority } from './testing/dependency-activation';
 
 const incapable = {
@@ -29,7 +29,7 @@ afterEach(async () => {
 function fixture(dependencyCapability: DependencyRuntimeCapability) {
   const directory = mkdtempSync(join(tmpdir(), 'wbs-source-capability-'));
   const path = join(directory, 'source.db');
-  migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, { hasUnknownOwner: false });
+  createCurrentCatalogueDatabase(path, { hasUnknownOwner: false });
   const source = openSqliteSource({ dbPath: path, dependencyCapability });
   opened.push({ source, directory });
   return { source, path };

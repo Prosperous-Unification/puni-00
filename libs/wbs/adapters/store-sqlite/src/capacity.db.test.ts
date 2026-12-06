@@ -13,8 +13,8 @@ import { DirectoryRepository } from './directory';
 import { OPEN } from './gate';
 import {
   type CatalogueFixtureCustody,
-  migrateEmptyCatalogueFixture,
-} from './testing/catalogue-database';
+  createCurrentCatalogueDatabase,
+} from './testing/current-catalogue-database';
 import { seedLegacyPackageParent } from './testing/legacy-package-parent';
 import { UserRepository } from './user';
 import { WorkPackageRepository } from './work-package';
@@ -51,7 +51,7 @@ describe('a work package’s capacity for a team', () => {
     custody = { hasUnknownOwner: false };
     dir = mkdtempSync(join(tmpdir(), 'wbs-capacity-'));
     const path = join(dir, 'test.db');
-    migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+    createCurrentCatalogueDatabase(path, custody);
     seedLegacyPackageParent(path, 'fixture-legacy-org', 'fixture-project');
     const db = openDrizzle(path);
     sqlite = openDatabase(path);

@@ -18,7 +18,7 @@ import { describe, expect, it } from 'bun:test';
 
 import { openDatabase } from './db';
 import { openSqliteSource } from './source';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 import { seedLegacyPackageParent as seedSqlitePackageParent } from './testing/legacy-package-parent';
 
@@ -59,7 +59,7 @@ const STORES: readonly {
       const dbPath = join(folder, 'plan.db');
       const custody = { hasUnknownOwner: false };
       try {
-        migrateEmptyCatalogueFixture({ path: dbPath, directory: folder, reportedAt: 1 }, custody);
+        createCurrentCatalogueDatabase(dbPath, custody);
       } catch (cause: unknown) {
         // Proof: omitting this guard deleted the owned namespace after native close
         // returned then threw; the unchanged retention assertion failed in

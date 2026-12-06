@@ -1,5 +1,4 @@
 import { constants, copyFileSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
 
 import { type ClaimStore, clockOf, LEGACY_EDIT_ADMISSION, type PlanCommand } from '@wbs/core';
 import { servicesOver } from '@wbs/core/compose';
@@ -16,7 +15,7 @@ import { type Drizzle, openDatabase, openReadOnlyConnection } from '../db';
 import { MachineCredentialRepository } from '../machine-credential';
 import { SqliteOrganizationAccess } from '../organization-access';
 import { openSqliteSource, type SqliteSource } from '../source';
-import { migrateEmptyCatalogueFixture } from './catalogue-database';
+import { createCurrentCatalogueDatabase } from './current-catalogue-database';
 import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './dependency-capability';
 import { seedOrganizationPackage } from './legacy-package-parent';
 import {
@@ -464,10 +463,7 @@ export function digestFile(path: string): string {
 }
 
 export async function prepare(dbPath: string, manifestPath: string): Promise<Fixture> {
-  migrateEmptyCatalogueFixture(
-    { path: dbPath, directory: dirname(dbPath), reportedAt: NOW },
-    { hasUnknownOwner: false },
-  );
+  createCurrentCatalogueDatabase(dbPath, { hasUnknownOwner: false });
   activateTestStepBlockages(dbPath);
   const opened = openFixture(dbPath, 0);
   const fixture = await (async () => {

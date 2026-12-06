@@ -17,7 +17,7 @@ import { sql } from 'drizzle-orm';
 import fc from 'fast-check';
 
 import { openSqliteSource, type SqliteSource } from './source';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 import { seedOrganizationPackage, seedPackageParent } from './testing/legacy-package-parent';
 
@@ -56,10 +56,7 @@ let source: SqliteSource;
 beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), 'claim-limit-race-'));
   const dbPath = join(directory, 'plan.db');
-  migrateEmptyCatalogueFixture(
-    { path: dbPath, directory, reportedAt: 1 },
-    { hasUnknownOwner: false },
-  );
+  createCurrentCatalogueDatabase(dbPath, { hasUnknownOwner: false });
   source = openSqliteSource({
     dependencyCapability: INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY,
     dbPath,
@@ -334,10 +331,7 @@ describe('the claim cap as a model invariant', () => {
         rmSync(directory, { recursive: true, force: true });
         directory = mkdtempSync(join(tmpdir(), 'claim-limit-model-'));
         const dbPath = join(directory, 'plan.db');
-        migrateEmptyCatalogueFixture(
-          { path: dbPath, directory, reportedAt: 1 },
-          { hasUnknownOwner: false },
-        );
+        createCurrentCatalogueDatabase(dbPath, { hasUnknownOwner: false });
         source = openSqliteSource({
           dependencyCapability: INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY,
           dbPath,

@@ -32,7 +32,7 @@ import {
 import { StepBlockageRepository } from './step-blockage';
 import { StepCatalogueRepository } from './step-catalogue';
 import { StepParallelRepository } from './step-parallel';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { seedLegacyPackageParent } from './testing/legacy-package-parent';
 import { nodeDigest } from './testing/node-digest';
 import { activateTestStepBlockages } from './testing/step-blockage-activation';
@@ -200,7 +200,7 @@ describe('capturing a work package’s plan input', () => {
     };
     fixtureCustody = owned;
     try {
-      migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, owned);
+      createCurrentCatalogueDatabase(path, owned);
       try {
         seedLegacyPackageParent(path, 'fixture-legacy-org', 'fixture-project');
         activateTestStepBlockages(path);

@@ -28,7 +28,7 @@ import { MachineCredentialRepository } from './machine-credential';
 import { SqliteOrganizationAccess } from './organization-access';
 import { openSqliteSource, type SqliteSource } from './source';
 import { StepCatalogueRepository } from './step-catalogue';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { seedDependencyAuthority } from './testing/dependency-activation';
 import { CAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 import { seedPackageParent } from './testing/legacy-package-parent';
@@ -179,7 +179,7 @@ async function defineProjectStep(
 async function harness(authoring: unknown = { state: 'active' }) {
   const directory = mkdtempSync(join(tmpdir(), 'wbs-scoped-import-'));
   const path = join(directory, 'source.db');
-  migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, { hasUnknownOwner: false });
+  createCurrentCatalogueDatabase(path, { hasUnknownOwner: false });
   seedDependencyAuthority(path);
   const captures: string[] = [];
   const statements: string[] = [];

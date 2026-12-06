@@ -7,7 +7,7 @@ import { openExistingConnection } from '../db';
 import { OPEN } from '../gate';
 import { UserRepository } from '../user';
 import { WorkPackageRepository } from '../work-package';
-import { migrateEmptyCatalogueFixture } from './catalogue-database';
+import { createCurrentCatalogueDatabase } from './current-catalogue-database';
 
 export const MIGRATIONS_FOLDER = new URL(
   '../../../../../../apps/wbs/be-01/drizzle',
@@ -25,10 +25,7 @@ const wrote: WriteStamp = { at: 1, by: 'ada' };
  */
 export async function openSpaceDatabase(dir: string): Promise<string> {
   const path = join(dir, 'test.db');
-  migrateEmptyCatalogueFixture(
-    { path, directory: dir, reportedAt: wrote.at },
-    { hasUnknownOwner: false },
-  );
+  createCurrentCatalogueDatabase(path, { hasUnknownOwner: false });
   const connection = openExistingConnection(path);
   const db = connection.db;
   try {

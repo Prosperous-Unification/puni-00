@@ -14,8 +14,8 @@ import { OPEN } from './gate';
 import { person, personTeam, tag } from './schema';
 import {
   type CatalogueFixtureCustody,
-  migrateEmptyCatalogueFixture,
-} from './testing/catalogue-database';
+  createCurrentCatalogueDatabase,
+} from './testing/current-catalogue-database';
 import { UserRepository } from './user';
 
 /**
@@ -41,7 +41,7 @@ beforeEach(async () => {
   custody = { hasUnknownOwner: false };
   dir = mkdtempSync(join(tmpdir(), 'wbs-audit-'));
   const path = join(dir, 'test.db');
-  migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   db = openDrizzle(path);
   directory = new DirectoryRepository(db, OPEN);
 

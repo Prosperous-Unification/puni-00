@@ -9,8 +9,8 @@ import { allocateGeneration, readGeneration } from './optimization-generation';
 import { optimizedScheduleCache, solverQueue, solverSlot } from './schema';
 import {
   type CatalogueFixtureCustody,
-  migrateEmptyCatalogueFixture,
-} from './testing/catalogue-database';
+  createCurrentCatalogueDatabase,
+} from './testing/current-catalogue-database';
 import { seedLegacyPackageParent } from './testing/legacy-package-parent';
 
 /** The two releases running against one file during a swap. */
@@ -26,7 +26,7 @@ beforeEach(() => {
   custody = { hasUnknownOwner: false };
   dir = mkdtempSync(join(tmpdir(), 'wbs-optimization-generation-'));
   path = join(dir, 'test.db');
-  migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   seedLegacyPackageParent(path, 'optimization-generation-org', 'optimization-generation-project');
   const seed = openDatabase(path);
   try {

@@ -10,7 +10,7 @@ import { type Connection, openConnection, openDatabase } from './db';
 import { WriteCoordinator } from './gate';
 import { SavedPlanRepository } from './saved-plan';
 import { StepCatalogueRepository } from './step-catalogue';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { WorkPackageRepository } from './work-package';
 
 let directory: string, sqlite: Database, connection: Connection, packages: WorkPackageRepository;
@@ -19,7 +19,7 @@ beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), 'current-parent-package-'));
   const path = join(directory, 'store.db');
   custody = { hasUnknownOwner: false };
-  migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   sqlite = openDatabase(path);
   custody.sqlite = sqlite;
   connection = openConnection(path);

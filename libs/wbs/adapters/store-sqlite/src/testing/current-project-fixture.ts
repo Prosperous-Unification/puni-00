@@ -2,7 +2,10 @@ import type { NewStepDefinition, WriteStamp } from '@wbs/core';
 import { sql } from 'drizzle-orm';
 
 import { openSqliteSource, type SqliteSource } from '../source';
-import { type CatalogueFixtureCustody, migrateEmptyCatalogueFixture } from './catalogue-database';
+import {
+  type CatalogueFixtureCustody,
+  createCurrentCatalogueDatabase,
+} from './current-catalogue-database';
 import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './dependency-capability';
 
 interface CurrentProjectSeed {
@@ -15,7 +18,7 @@ interface CurrentProjectSeed {
 }
 
 /**
- * Migrates one exclusively owned current fixture and authors exactly its stated
+ * Creates one exclusively owned current fixture and authors exactly its stated
  * project defaults through a real Source. Preactivation legacy callers retain
  * their existing organization, while every step is a current authored definition
  * and project binding.
@@ -28,10 +31,7 @@ export async function seedCurrentProjectFixture(
   seed: CurrentProjectSeed,
   custody: CatalogueFixtureCustody,
 ): Promise<void> {
-  migrateEmptyCatalogueFixture(
-    { path: seed.path, directory: seed.directory, reportedAt: seed.stamp.at },
-    custody,
-  );
+  createCurrentCatalogueDatabase(seed.path, custody);
   let source: SqliteSource;
   try {
     source = openSqliteSource({

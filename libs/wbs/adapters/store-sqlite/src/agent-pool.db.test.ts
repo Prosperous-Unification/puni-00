@@ -11,7 +11,7 @@ import fc from 'fast-check';
 import { AgentPoolRepository } from './agent-pool';
 import { openConnection, openDatabase } from './db';
 import { OPEN, WriteCoordinator } from './gate';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 
 const CAP = 8;
 const DEFAULTS: OrganizationLimitValues = {
@@ -31,7 +31,7 @@ function freshStore(): void {
   closePool = undefined;
   const databaseDirectory = mkdtempSync(join(dir, 'store-'));
   path = join(databaseDirectory, 'test.db');
-  migrateEmptyCatalogueFixture({ path, directory: databaseDirectory, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   const sqlite = openDatabase(path);
   try {
     sqlite.run("INSERT INTO organization (id, name, created_at) VALUES ('org-a', 'A', 1)");

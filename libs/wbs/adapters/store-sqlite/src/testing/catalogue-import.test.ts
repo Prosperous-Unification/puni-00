@@ -15,7 +15,7 @@ import { expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 
 import { openSqliteSource, type SqliteSource } from '../source';
-import { migrateEmptyCatalogueFixture } from './catalogue-database';
+import { createCurrentCatalogueDatabase } from './current-catalogue-database';
 import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './dependency-capability';
 
 /** Complete physical snapshot of this fixture's exclusively owned current writer. */
@@ -46,7 +46,7 @@ for (const purpose of CATALOGUE_IMPORT_CASES)
       const directory = mkdtempSync(join(tmpdir(), 'wbs-import-catalogue-'));
       const path = join(directory, 'source.db');
       const custody = { hasUnknownOwner: false };
-      migrateEmptyCatalogueFixture({ path, directory, reportedAt: 100 }, custody);
+      createCurrentCatalogueDatabase(path, custody);
       // Failed acquisition retains the namespace; only an acquired Source's successful close permits removal.
       const source = openSqliteSource({
         dbPath: path,

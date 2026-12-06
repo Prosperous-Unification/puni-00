@@ -9,7 +9,7 @@ import fc from 'fast-check';
 import { type Connection, openConnection, openDatabase } from './db';
 import { WriteCoordinator } from './gate';
 import { MachineTokenAuditRepository } from './machine-token-audit';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 
 /** The SQLite error behind a rejected store call, which drizzle wraps as its `cause`. */
 async function failureOf(attempt: Promise<unknown>): Promise<string> {
@@ -36,7 +36,7 @@ beforeEach(() => {
   path = join(dir, 'test.db');
   opened = undefined;
   custody = { hasUnknownOwner: false };
-  migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: MORNING }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   const sqlite = openDatabase(path);
   try {
     sqlite.run("INSERT INTO organization (id, name, created_at) VALUES ('org-a', 'A', 1)");

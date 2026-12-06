@@ -24,7 +24,7 @@ import { openConnection, openDatabase, openDrizzle } from './db';
 import { allocateGeneration } from './optimization-generation';
 import { readOptimizedPair } from './optimized-schedule-cache';
 import { optimizationBoundaryCertificate, optimizedScheduleCache, solverSlot } from './schema';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 const installed = { solverVersion: '0.4.0', budgetMs: 1000 };
 let directory: string;
 let path: string;
@@ -33,7 +33,7 @@ beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), 'connected-cache-'));
   path = join(directory, 'store.db');
   custody = { hasUnknownOwner: false };
-  migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   let sqlite: ReturnType<typeof openDatabase>;
   try {
     sqlite = openDatabase(path);

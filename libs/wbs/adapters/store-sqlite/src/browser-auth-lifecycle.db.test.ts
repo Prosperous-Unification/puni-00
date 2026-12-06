@@ -12,7 +12,7 @@ import { openConnection, openReadOnlyConnection } from './db';
 import { WriteCoordinator } from './gate';
 import { runMigrations } from './migrate';
 import { rollbackTo } from './migrate-down';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { copyRecoveryPrefix } from './testing/recovery-state';
 
 const PREVIOUS = '20261005110000_add_shared_people';
@@ -29,10 +29,7 @@ let path: string;
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), 'wbs-browser-lifecycle-'));
   path = join(folder, 'test.db');
-  migrateEmptyCatalogueFixture(
-    { path, directory: folder, reportedAt: 1 },
-    { hasUnknownOwner: false },
-  );
+  createCurrentCatalogueDatabase(path, { hasUnknownOwner: false });
 });
 afterEach(() => {
   rmSync(folder, { recursive: true, force: true });

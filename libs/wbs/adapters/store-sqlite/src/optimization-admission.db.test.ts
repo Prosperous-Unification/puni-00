@@ -10,8 +10,8 @@ import { allocateGeneration } from './optimization-generation';
 import { optimizationGeneration, solverSlot } from './schema';
 import {
   type CatalogueFixtureCustody,
-  migrateEmptyCatalogueFixture,
-} from './testing/catalogue-database';
+  createCurrentCatalogueDatabase,
+} from './testing/current-catalogue-database';
 import { seedLegacyPackageParent } from './testing/legacy-package-parent';
 
 const CONTRACT = '7+0.1.0';
@@ -28,7 +28,7 @@ function prepared() {
   const custody = { hasUnknownOwner: false };
   dirs.push({ dir, custody });
   const path = join(dir, 'test.db');
-  migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   seedLegacyPackageParent(path, 'fixture-legacy-org', 'fixture-project');
   const raw = openDatabase(path);
   try {

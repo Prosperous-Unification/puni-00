@@ -10,7 +10,7 @@ import { sql } from 'drizzle-orm';
 
 import { openReadOnlyConnection } from './db';
 import { openSqliteSource } from './source';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 import { seedLegacyPackageParent } from './testing/legacy-package-parent';
 
@@ -24,7 +24,7 @@ async function withType(
   const directory = mkdtempSync(join(tmpdir(), 'wbs-type-deletion-lifetime-'));
   const path = join(directory, 'source.db');
   try {
-    migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, { hasUnknownOwner: false });
+    createCurrentCatalogueDatabase(path, { hasUnknownOwner: false });
     seedLegacyPackageParent(path, 'type-organization', 'type-project');
     const sqlite = openSqliteSource({
       dbPath: path,

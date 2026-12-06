@@ -18,7 +18,7 @@ import { actual, assignment, estimate, measureEstimate, stepMeasure, stepProgres
 import { StepRepository } from './step';
 import { StepCatalogueRepository } from './step-catalogue';
 import { StepNodeAttemptRepository } from './step-node-attempt';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { seedLegacyPackageParent, seedPackageParent } from './testing/legacy-package-parent';
 import { copyRecoveryPrefix } from './testing/recovery-state';
 import { UserRepository } from './user';
@@ -221,7 +221,7 @@ async function bindStep(id: string, name: string, position: number) {
 
 async function seedCurrentSteps() {
   const path = join(dir, 'test.db');
-  migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   seedLegacyPackageParent(path, ORGANIZATION, PROJECT);
   seedPackageParent(path, ORGANIZATION, 'other-project');
   openRepositories(path);

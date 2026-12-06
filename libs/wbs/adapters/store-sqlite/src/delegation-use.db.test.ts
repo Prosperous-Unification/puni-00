@@ -10,7 +10,7 @@ import { SqliteDelegationUse } from './delegation-use';
 import { WriteCoordinator } from './gate';
 import { runMigrations } from './migrate';
 import { rollbackTo } from './migrate-down';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { copyRecoveryPrefix } from './testing/recovery-state';
 
 let custody = { hasUnknownOwner: false };
@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 it('commits an admitted use after a concurrent command rolls back', async () => {
-  migrateEmptyCatalogueFixture({ path, directory: folder, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   const connection = openConnection(path);
   const gate = new WriteCoordinator();
   let releaseCommand: (() => void) | undefined;
@@ -67,7 +67,7 @@ it('commits an admitted use after a concurrent command rolls back', async () => 
 });
 
 it('admits exactly one use across two connections', async () => {
-  migrateEmptyCatalogueFixture({ path, directory: folder, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   const barrier = new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT * 2);
   const state = new Int32Array(barrier);
   const first = new Worker(new URL('./delegation-use-race.worker.ts', import.meta.url));
@@ -106,7 +106,7 @@ it('admits exactly one use across two connections', async () => {
 });
 
 it('prunes expired uses without removing live uses', async () => {
-  migrateEmptyCatalogueFixture({ path, directory: folder, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   const connection = openConnection(path);
   try {
     const uses = new SqliteDelegationUse(connection.db, new WriteCoordinator());
@@ -124,7 +124,7 @@ it('prunes expired uses without removing live uses', async () => {
 });
 
 it('fails when the use table is missing', async () => {
-  migrateEmptyCatalogueFixture({ path, directory: folder, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   const connection = openConnection(path);
   try {
     connection.db.run(sql`DROP TABLE delegation_use`);
@@ -146,7 +146,7 @@ it('fails when the use table is missing', async () => {
 });
 
 it('fails when the use table is read-only', async () => {
-  migrateEmptyCatalogueFixture({ path, directory: folder, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   const connection = openReadOnlyConnection(path);
   try {
     // Proof (2026-09-28): bypassing storage resolved admission against this
@@ -169,7 +169,7 @@ it('fails when the use table is read-only', async () => {
 });
 
 it('prunes no more than 1,000 expired rows per consumption', async () => {
-  migrateEmptyCatalogueFixture({ path, directory: folder, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   const connection = openConnection(path);
   try {
     for (let index = 0; index < 1_001; index += 1) {
