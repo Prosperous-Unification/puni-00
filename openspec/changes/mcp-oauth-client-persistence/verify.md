@@ -96,3 +96,19 @@ check on the pushed head, not by any local run.
 - `bin/h2puni-gate.sh 555ab9c8d474161d209a0655fe852ef99fbfed9f` on h4claw (`~/gate-555ab9c8.log`): first Nx pass 49 projects + 9 dependents in 45m 10s, twilight pass 2 projects in 50m 14s, `solver-image-smoke` 3m 28s, `GATE_EXIT=0` at 22:28:28 UTC.
 - CI on 555ab9c8d: every check green (CodeQL "No new alerts in code changed by this pull request").
 - Not observed live: a real MCP client across a dev deploy (tasks.md 4.3 stays open until the next dev deploy).
+
+## Successful refresh and client lifetime (#623)
+
+The 24-hour limitation recorded above describes the original persistence release. PR #746 subsequently made successful refresh renew a live, proven registration in the same transaction that consumes the token and creates the successor and session. A fault in the expiry update leaves the original token usable for retry. Refresh preserves the family's absolute expiry and never recreates a swept registration. The client authentication rules distinguish public and confidential families when the registration is absent.
+
+On main tree `8395ac4af73bb93dbf1d6595ae086058f6392889`, the repository-pinned Bun 1.4.4 passed eight existing `apps/wbs/mcp-01/src/oauth.test.ts` cases with 55 assertions. They cover successful renewal across restart, refusal without renewal, atomic rollback and retry, expired unswept registrations, unproven re-admissions, and missing public and confidential registrations. The recorded mutation in the successful-renewal case passes the current time as the new expiry and leaves the client at its initial 30-day deadline. Moving renewal outside the consume transaction makes the rollback-and-retry case return 400.
+
+From `apps/wbs/mcp-01`, reproduce the eight-case verification with:
+
+```sh
+bun test ./src/oauth.test.ts -t 'renews the client at each refresh|rolls back the whole refresh when the client renewal fails|does not revive an expired, unswept client through a refresh|renews a client only on a successful refresh|family.s refresh once its client row is gone|keeps a pre-claimed swept id unproven|keeps an abandoned re-admission unproven'
+```
+
+The uncached `wbs-mcp-01:p10-refresh` target ran the existing successful-renewal and refused-refresh cases with 23 assertions. Bun reported the other 290 cases in the file as filtered skips. The smoke verifies the exact source file and both passing names, and rejects any unexpected executed case. A native fixture skips, removes or duplicates a required case or adds an extra case selected by the filter. Each fault fails the smoke. Removing the named-case assertion made the missing-case fixture succeed and failed the regression.
+
+The native Nx selection test selected only this target for the MCP session requirement and its verification record. Both focused workflow and selector files passed all ten cases. ESLint on the changed hooks, the git-hook TypeScript build and all 365 OpenSpec entries passed.

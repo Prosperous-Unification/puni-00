@@ -1,4 +1,5 @@
-import { readFile, stat } from 'node:fs/promises';
+import { closeSync, constants, fstatSync, openSync, readFileSync } from 'node:fs';
+import { stat } from 'node:fs/promises';
 
 /** A pinned intermediate host reached before every target. */
 export interface SshJump {
@@ -54,25 +55,47 @@ function isRecord(input: unknown): input is Record<string, unknown> {
   return typeof input === 'object' && input !== null && !Array.isArray(input);
 }
 
-async function readOwnerOnly(
+/** Reads only a current-user-owned regular file, validating and reading one descriptor. */
+function readOwnerOnly(
   path: string,
   label: string,
   unreadable: 'transport-unreadable' | 'known-hosts-unreadable',
-): Promise<string> {
-  let source: string;
+): string {
+  let descriptor: number;
   try {
-    source = await readFile(path, 'utf8');
+    // Proof: removing O_NOFOLLOW failed both `refuses a symlink` cases in ssh-transport.test.ts.
+    descriptor = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   } catch (cause) {
-    // Proof: swallowing the read error made the absent transport and absent known_hosts
-    // negatives surface a raw ENOENT from `stat` instead of this typed refusal.
+    // Proof: rethrowing raw open failures failed the absent-file and symlink typed-refusal tests.
     throw new SshTransportRefusal(unreadable, `Cannot read ${label} at ${path}`, { cause });
   }
-  if (((await stat(path)).mode & 0o077) !== 0) {
-    // Proof: skipping this check made the 0644 transport negative return a transport; another
-    // local user could then re-pin the targets.
-    throw new SshTransportRefusal('insecure-permissions', `${label} ${path} must be owner-only`);
+  try {
+    const opened = fstatSync(descriptor);
+    // Proof: removing this guard failed both `refuses non-regular` cases before reading bytes.
+    if (!opened.isFile()) {
+      throw new SshTransportRefusal(
+        unreadable,
+        `Cannot read ${label} at ${path}: not a regular file`,
+      );
+    }
+    // Proof: omitting uid validation failed both foreign-owner cases; omitting the mode check
+    // failed `distinguishes an absent, unreadable, or shared transport and known_hosts`.
+    if ((opened.mode & 0o077) !== 0 || opened.uid !== process.getuid?.()) {
+      throw new SshTransportRefusal(
+        'insecure-permissions',
+        `${label} ${path} must be owner-only and owned by the current user`,
+      );
+    }
+    // Proof: reopening the path failed both `reads validated ... after path replacement` cases.
+    return readFileSync(descriptor, 'utf8');
+  } catch (cause) {
+    // Proof: rethrowing raw read errors failed both `models a descriptor read failure` cases.
+    if (cause instanceof SshTransportRefusal) throw cause;
+    throw new SshTransportRefusal(unreadable, `Cannot read ${label} at ${path}`, { cause });
+  } finally {
+    // Proof: skipping close failed success, ownership-refusal and read-failure descriptor checks.
+    closeSync(descriptor);
   }
-  return source;
 }
 
 function readUser(input: unknown, label: string, reason: 'user-invalid' | 'jump-invalid'): string {
@@ -176,7 +199,7 @@ export async function readSshTransport(
   env: Readonly<Record<string, string | undefined>>,
   targetAddresses: readonly string[],
 ): Promise<SshTransport> {
-  const source = await readOwnerOnly(path, 'SSH transport', 'transport-unreadable');
+  const source = readOwnerOnly(path, 'SSH transport', 'transport-unreadable');
   let input: unknown;
   try {
     input = JSON.parse(source);
@@ -216,7 +239,7 @@ export async function readSshTransport(
   }
   const jump = readJump(input['jump']);
   const pinned = readPinnedHosts(
-    await readOwnerOnly(knownHostsFile, 'known_hosts', 'known-hosts-unreadable'),
+    readOwnerOnly(knownHostsFile, 'known_hosts', 'known-hosts-unreadable'),
     knownHostsFile,
   );
   for (const address of [...targetAddresses, ...(jump === undefined ? [] : [jump.address])]) {
@@ -254,7 +277,8 @@ function renderProxyCommand(transport: SshTransport): string | undefined {
   if (transport.jump === undefined) return undefined;
   // Proof: rendering the hop without its own strict options failed `pins the jump host`; the
   // command-line options of the outer ssh do not reach a ProxyCommand's ssh.
-  return `ProxyCommand=ssh ${strictHostKeyOptions(transport).join(' ')} -l ${transport.jump.user} -W %h:%p ${transport.jump.address}`;
+  // Proof: omitting -F none failed discovery, API-forward and remote-command argv expectations.
+  return `ProxyCommand=ssh -F none ${strictHostKeyOptions(transport).join(' ')} -l ${transport.jump.user} -W %h:%p ${transport.jump.address}`;
 }
 
 /** Ansible connection variables for `discover.yml`, in the shape the playbook procedure uses. */
