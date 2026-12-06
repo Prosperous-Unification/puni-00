@@ -39,6 +39,8 @@ interface GateNeeds {
   remote: string;
   frontend: string;
   heavy: string;
+  projects?: string[];
+  heavyLeaves?: { project: string; leaf: string }[];
   backendResult: JobResult | '';
   remoteResult: JobResult | '';
   remoteModelResult: JobResult | '';
@@ -89,6 +91,10 @@ const reduceGate = (needs: GateNeeds): number => {
       REMOTE: needs.remote,
       FRONTEND: needs.frontend,
       HEAVY: needs.heavy,
+      PROJECTS: JSON.stringify(
+        needs.projects ?? (needs.heavy === 'run' ? ['wbs-store-sqlite'] : []),
+      ),
+      HEAVY_LEAVES: JSON.stringify(needs.heavyLeaves ?? (needs.heavy === 'run' ? heavyLeaves : [])),
       BACKEND_RESULT: needs.backendResult,
       REMOTE_RESULT: needs.remoteResult,
       REMOTE_MODEL_RESULT: needs.remoteModelResult,
@@ -159,6 +165,8 @@ describe('the CI gate check', () => {
       REMOTE: '${{ needs.gate_mode.outputs.remote }}',
       FRONTEND: '${{ needs.gate_mode.outputs.frontend }}',
       HEAVY: '${{ needs.gate_mode.outputs.heavy }}',
+      PROJECTS: '${{ needs.gate_mode.outputs.projects }}',
+      HEAVY_LEAVES: '${{ needs.gate_mode.outputs.heavy_leaves }}',
       BACKEND_RESULT: '${{ needs.gate_backend.result }}',
       REMOTE_RESULT: '${{ needs.gate_remote.result }}',
       REMOTE_MODEL_RESULT: '${{ needs.gate_remote_model.result }}',
@@ -362,17 +370,22 @@ describe('the CI private-nesting step', () => {
 
 // A-CI-WORKSPACE-MEMORY-3: one leaf per heavy project with its [job, phase] budget in minutes.
 const heavyLeaves = [
-  { project: 'tool-fleet', job: 90, phase: 75 },
-  { project: 'tool-devsync', job: 60, phase: 45 },
-  { project: 'wbs-store-sqlite', job: 110, phase: 95 },
-  { project: 'wbs-core', job: 45, phase: 30 },
+  { project: 'tool-fleet', leaf: 'tool-fleet', job: 90, phase: 75 },
+  { project: 'tool-devsync', leaf: 'tool-devsync', job: 60, phase: 45 },
+  ...['1', '2', '3'].map((index) => ({
+    project: 'wbs-store-sqlite',
+    leaf: 'wbs-store-sqlite-' + index,
+    job: 60,
+    phase: 45,
+  })),
+  { project: 'wbs-core', leaf: 'wbs-core', job: 45, phase: 30 },
 ];
 
 test('Gate mode budgets exactly HEAVY_TEST_PROJECTS, each with a 15-minute reserve', () => {
-  expect(heavyLeaves.map(({ project }) => project)).toEqual([...HEAVY_TEST_PROJECTS]);
+  expect([...new Set(heavyLeaves.map(({ project }) => project))]).toEqual([...HEAVY_TEST_PROJECTS]);
   for (const { project, job, phase } of heavyLeaves) expect(job - phase, project).toBe(15);
   const heavy = readWorkflow().jobs?.['gate_heavy'];
-  expect(heavy?.name).toBe('gate workspace-heavy (${{ matrix.project }})');
+  expect(heavy?.name).toBe('gate workspace-heavy (${{ matrix.leaf }})');
   expect(heavy?.['timeout-minutes']).toBe('${{ matrix.job }}');
   expect(heavy?.strategy).toEqual({
     'fail-fast': false,
@@ -450,6 +463,12 @@ describe('the validated CI selection step', () => {
         projects: ['tool-fleet', 'twilight-burokrat', 'wbs-be-01'],
         workspaceProjects: ['tool-fleet', 'wbs-be-01'],
         partitions: { ...affectedPlan.partitions, heavy: ['tool-fleet'] },
+      },
+      {
+        ...affectedPlan,
+        projects: ['twilight-burokrat', 'wbs-be-01', 'wbs-store-sqlite'],
+        workspaceProjects: ['wbs-be-01', 'wbs-store-sqlite'],
+        partitions: { ...affectedPlan.partitions, heavy: ['wbs-store-sqlite'] },
       },
       // Proof: dropping wbs-core from either Gate mode heavy clause refused this valid plan.
       {
@@ -642,8 +661,27 @@ describe('the validated CI selection step', () => {
   });
 });
 
-test('remote aggregate refuses failed, cancelled, skipped, missing or unknown whole-matrix outcomes', () => {
-  for (const field of ['remoteResult', 'remoteModelResult'] as const) {
+test('an otherwise successful matrix cannot certify an omitted, duplicated or unselected SQLite shard', () => {
+  const selected = heavyLeaves.filter((row) => row.project === 'wbs-store-sqlite');
+  for (const mode of ['affected', 'full'] as const) {
+    for (const malformed of [
+      [],
+      selected.slice(1),
+      [selected[0], selected[0], selected[2]],
+      [...selected, { project: 'wbs-store-sqlite', leaf: 'wbs-store-sqlite-4' }],
+    ]) {
+      expect(
+        reduceGate({ ...green, mode, projects: ['wbs-store-sqlite'], heavyLeaves: malformed }),
+      ).not.toBe(0);
+    }
+  }
+  expect(
+    reduceGate({ ...green, mode: 'affected', projects: ['tool-fleet'], heavyLeaves: selected }),
+  ).not.toBe(0);
+});
+
+test('remote and heavy aggregates refuse failed, cancelled, skipped, missing or unknown whole-matrix outcomes', () => {
+  for (const field of ['remoteResult', 'remoteModelResult', 'heavyResult'] as const) {
     for (const outcome of ['failure', 'cancelled', 'skipped', '', 'unknown'] as const) {
       expect(reduceGate({ ...green, [field]: outcome }), `${field}/${outcome}`).not.toBe(0);
       expect(reduceGate({ ...green, mode: 'full', [field]: outcome })).not.toBe(0);

@@ -332,10 +332,13 @@ jobs:
           # the leaf's measured task time plus a finite allowance and a 15-minute reserve
           # (docs/findings/ci-gate-duration.md). The keys must equal HEAVY_TEST_PROJECTS in
           # ci-runtime-partitions.ts; gate-workflow.test.ts holds them equal.
-          # Run 47117163668 exhausted the 75-minute SQLite phase twice without resource-limit events.
-          # 95 minutes covers the 53m32s passing baseline scaled by the observed 1.62x slowdown.
-          # Proof: retaining 75 minutes failed the executed Gate mode heavy_leaves assertion.
-          heavy_budgets='{"tool-fleet":[90,75],"tool-devsync":[60,45],"wbs-store-sqlite":[110,95],"wbs-core":[45,30]}'
+          # Main 47700907975 ran 267 SQLite files in 1,676.75s. Bun assigns the three
+          # leaves 547–562s of that measured work each. Restore the previous 45m phase
+          # and 15m job reserve; ci-gate-duration.md records the comparison.
+          # Proof: retaining 110/95 failed the full and affected physical budget assertions.
+          heavy_budgets='{"tool-fleet":[90,75],"tool-devsync":[60,45],"wbs-store-sqlite":[60,45],"wbs-core":[45,30]}'
+          # One immutable logical SQLite selection expands to three independently required file shards.
+          heavy_matrix='[.[] as $p | (if $p == "wbs-store-sqlite" then range(1;4) | "\($p)-\(.)" else $p end) as $leaf | {project:$p,leaf:$leaf,job:$budgets[$p][0],phase:$budgets[$p][1]}]'
           event="$EVENT_NAME"
           if [ "$event" = workflow_dispatch ]; then
             case "${CI_DISPATCH_SCOPE:-p30}" in
@@ -377,7 +380,7 @@ jobs:
                   (.mode != "docs" or (.projects | length) == 0)
                 )' ci-selection.json > /dev/null
               heavy_leaves="$(jq -c --argjson budgets "$heavy_budgets" \
-                '[.partitions.heavy[] | {project: ., job: $budgets[.][0], phase: $budgets[.][1]}]' ci-selection.json)"
+                ".partitions.heavy | $heavy_matrix" ci-selection.json)"
               jq -r '"mode=\(.mode)\nbase=\(.base)\ntwilight=\(.twilight)\nprojects=\(.projects | tojson)\nbackend=\(if (.partitions.backend | length) > 0 then "run" else "skip" end)\nremote=\(if (.partitions.remote | length) > 0 then "run" else "skip" end)\nfrontend=\(if (.partitions.frontend | length) > 0 then "run" else "skip" end)\nheavy=\(if (.partitions.heavy | length) > 0 then "run" else "skip" end)"' \
                 ci-selection.json >> "$GITHUB_OUTPUT"
               printf 'heavy_leaves=%s\n' "$heavy_leaves" >> "$GITHUB_OUTPUT"
@@ -387,7 +390,7 @@ jobs:
               printf 'mode=full\n' >> "$GITHUB_OUTPUT"
               printf 'twilight=run\n' >> "$GITHUB_OUTPUT"
               heavy_leaves="$(jq -cn --argjson budgets "$heavy_budgets" \
-                '[$budgets | to_entries[] | {project: .key, job: .value[0], phase: .value[1]}]')"
+                '$budgets | keys_unsorted | '"$heavy_matrix")"
               printf 'backend=run\nremote=run\nfrontend=run\nheavy=run\n' >> "$GITHUB_OUTPUT"
               printf 'heavy_leaves=%s\n' "$heavy_leaves" >> "$GITHUB_OUTPUT"
               printf 'full CI scope: %s\n' "$EVENT_NAME"
@@ -1178,7 +1181,7 @@ jobs:
           if-no-files-found: error
 
   gate_heavy:
-    name: gate workspace-heavy (${{ matrix.project }})
+    name: gate workspace-heavy (${{ matrix.leaf }})
     needs: gate_mode
     if: ${{ needs.gate_mode.outputs.heavy == 'run' }}
     # Keep pinned Python 3.14.4 on its supported Ubuntu 24.04 image.
@@ -1293,7 +1296,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          RUNTIME_PARTITION: heavy-${{ matrix.project }}
+          RUNTIME_PARTITION: heavy-${{ matrix.leaf }}
           PHASE_MINUTES: ${{ matrix.phase }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -1966,7 +1969,7 @@ jobs:
         if: ${{ always() && steps.nx_gate.outcome != 'skipped' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: nx-gate-log-heavy-${{ matrix.project }}-${{ github.run_attempt }}
+          name: nx-gate-log-heavy-${{ matrix.leaf }}-${{ github.run_attempt }}
           path: nx-gate.log
           if-no-files-found: error
 
@@ -3052,6 +3055,8 @@ jobs:
           REMOTE: ${{ needs.gate_mode.outputs.remote }}
           FRONTEND: ${{ needs.gate_mode.outputs.frontend }}
           HEAVY: ${{ needs.gate_mode.outputs.heavy }}
+          PROJECTS: ${{ needs.gate_mode.outputs.projects }}
+          HEAVY_LEAVES: ${{ needs.gate_mode.outputs.heavy_leaves }}
           BACKEND_RESULT: ${{ needs.gate_backend.result }}
           REMOTE_RESULT: ${{ needs.gate_remote.result }}
           REMOTE_MODEL_RESULT: ${{ needs.gate_remote_model.result }}
@@ -3087,6 +3092,13 @@ jobs:
               test "$DOCS_RESULT" = skipped
               test "$WORKSPACE_RESULT" = success
               test "$CHECKS_RESULT" = success
+              # Proof: an otherwise green matrix with a removed or duplicate SQLite row previously passed.
+              jq -e --arg mode "$MODE" --arg projects "$PROJECTS" '
+                (if $mode == "full" then true else ($projects | fromjson | index("wbs-store-sqlite") != null) end) as $selected |
+                type == "array" and ([.[].leaf] | length == (unique | length)) and
+                ([.[] | select(.project == "wbs-store-sqlite") | .leaf] | sort) ==
+                  (if $selected then ["wbs-store-sqlite-1","wbs-store-sqlite-2","wbs-store-sqlite-3"] else [] end)
+              ' <<< "$HEAVY_LEAVES" >/dev/null
               # Proof: omitting REMOTE_MODEL admitted a failed model leaf; the production reducer negative failed.
               # Proof: omitting HEAVY admitted a failed or unexplained skipped heavy shard (2026-11-20).
               for owner in BACKEND REMOTE REMOTE_MODEL FRONTEND HEAVY; do
