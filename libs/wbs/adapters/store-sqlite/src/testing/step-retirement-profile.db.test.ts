@@ -6,6 +6,7 @@ import { sql } from 'drizzle-orm';
 import { SQLiteError } from '../db';
 import { runMigrations } from '../migrate';
 import { rollbackTo } from '../migrate-down';
+import { copyRecoveryPrefix } from './recovery-state';
 import { MIGRATIONS_FOLDER } from './space-database';
 import { openSqliteStepCatalogueCase } from './step-catalogue-fixture';
 
@@ -65,7 +66,9 @@ function rollbackProfile(fixture: Fixture, custody: ProfileCustody): string[] {
 }
 function reapplyProfile(fixture: Fixture, custody: ProfileCustody): void {
   custody.hasUnknownSecondaryOwner = true;
-  runMigrations(readDatabasePath(fixture), MIGRATIONS_FOLDER);
+  const path = readDatabasePath(fixture);
+  // Proof: using the full migration folder reapplied audit120 and failed the exact reapply ledger.
+  runMigrations(path, copyRecoveryPrefix(dirname(path), MIGRATION));
   custody.hasUnknownSecondaryOwner = false;
 }
 
@@ -79,7 +82,12 @@ async function runProfileCase(
   let directory: string | undefined;
   let primary: { cause: unknown } | undefined;
   try {
-    directory = dirname(readDatabasePath(fixture));
+    const path = readDatabasePath(fixture);
+    directory = dirname(path);
+    // Proof: using the current fixture directly also reversed audit120 and failed the retirement ledger checks.
+    custody.hasUnknownSecondaryOwner = true;
+    rollbackTo(path, MIGRATIONS_FOLDER, MIGRATION);
+    custody.hasUnknownSecondaryOwner = false;
     await observe(fixture, custody);
   } catch (cause: unknown) {
     primary = { cause };
@@ -374,6 +382,11 @@ test(
       );
       expect(fixture.readEvidence().packageValues).toEqual(values);
       reapplyProfile(fixture, custody);
+      expect(
+        fixture.source.db.all(
+          sql`SELECT name FROM __drizzle_migrations ORDER BY name COLLATE BINARY`,
+        ),
+      ).toEqual(ledger.map(({ name }) => ({ name })));
       expect(
         (await fixture.port.readCatalogue(fixture.seed.organizationId))?.definitions.map(
           (row) => row.id,
