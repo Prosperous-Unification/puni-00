@@ -39,7 +39,7 @@ Product releases use [Nx product scope and deployment checks](docs/runbook-relea
 
 **Rules: `AGENTS.md`** (symlinked to CLAUDE.md/GEMINI.md) — read it, it governs every change.
 
-`.github/workflows/ci.yml` runs functional `p10 smoke` on every run. Integration checks use the
+`.github/workflows/ci.yml` requires `p10 smoke` on every run. Routine runs fail if Nx selects no smoke targets. Integration checks use the
 validated PR merge or manual `p20` affected range. Scheduled `p30` and main pushes run the full gate.
 See [CI priorities and rollout](docs/runbook-release-validation.md#ci-test-priorities),
 [affected selection](openspec/changes/change-aware-ci/design.md), and [PR merge identity](openspec/changes/ci-pr-merge-base/design.md).

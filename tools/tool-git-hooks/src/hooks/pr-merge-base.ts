@@ -68,7 +68,7 @@ export function resolvePrBase(environment: Environment): string {
 }
 
 /** Resolve a dispatch's exact ancestor without trusting a mutable branch or tag. */
-function resolveDispatchBase(environment: Environment): string {
+export function resolveDispatchBase(environment: Environment): string {
   const base = requireValue(environment, 'DISPATCH_BASE_REF', /^[0-9a-f]{40}$/);
   const head = requireValue(environment, 'GITHUB_SHA', /^[0-9a-f]{40}$/);
   if (head === base) throw new Error('Affected dispatch must span distinct commits');

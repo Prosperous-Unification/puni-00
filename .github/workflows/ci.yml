@@ -253,22 +253,12 @@ jobs:
         run: bun run tools/tool-git-hooks/src/hooks/pr-merge-base.ts
       - name: Install
         run: bun install --frozen-lockfile
-      - name: Install Chromium
-        run: bunx playwright install --with-deps chromium
-      # Proof: omitting this step failed the every-event smoke workflow test.
-      - name: Functional smoke
-        run: bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts
       - name: Repository checks
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: bun run tools/tool-git-hooks/src/hooks/pr-repository-checks.ts
-      - name: Critical Step identity contracts
-        run: >-
-          bun test
-          libs/wbs/domain/domain/src/step-catalogue/resolve-steps.test.ts
-          apps/wbs/be-01/src/service/replay-orchestrator.test.ts
       - name: Routine corpus version
         if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
         env:
@@ -280,6 +270,18 @@ jobs:
           set -euo pipefail
           base="$(bun run tools/tool-git-hooks/src/hooks/corpus-version-base.ts)"
           bun run tools/tool-git-hooks/src/hooks/corpus-version-lint.ts "$base" HEAD
+      - name: Run p10 targets
+        env:
+          NX_DAEMON: 'false'
+          NX_ISOLATE_PLUGINS: 'false'
+          NX_FORCE_REUSE_CACHED_GRAPH: 'false'
+          EVENT_NAME: ${{ github.event_name }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+        run: bun run tools/tool-git-hooks/src/hooks/p10-selection.ts
 
   # The stable gate reducer requires one scope job, four whole-project runtime jobs,
   # a non-Nx checks job, the Twilight runner and the docs alternative. Each runtime

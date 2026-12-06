@@ -1,6 +1,15 @@
 {
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
   "namedInputs": {
+    "smokeSelection": [
+      "{workspaceRoot}/.github/workflows/ci.yml",
+      "{workspaceRoot}/tools/tool-git-hooks/src/hooks/p10-selection.ts",
+      "{workspaceRoot}/tools/tool-git-hooks/src/hooks/ci-runtime-selection.ts",
+      "{workspaceRoot}/tools/tool-git-hooks/src/hooks/ci-selection.ts",
+      "{workspaceRoot}/tools/tool-git-hooks/src/hooks/pr-merge-base.ts",
+      "{workspaceRoot}/.bun-version",
+      "{workspaceRoot}/nx.json"
+    ],
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
     "production": [
       "default",

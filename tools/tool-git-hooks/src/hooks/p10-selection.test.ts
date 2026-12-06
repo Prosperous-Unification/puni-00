@@ -1,0 +1,149 @@
+import { resolve } from 'node:path';
+
+import { expect, test } from 'bun:test';
+
+import { readSelectionGraph } from './ci-runtime-selection';
+import { runSmokeTargets, selectSmokeTargets, smokeBase, smokePaths } from './p10-selection';
+
+test('actual Nx selects frontend smoke, follows backend dependence into Chromium, refuses unrelated changes and missing inventory', async () => {
+  const {
+    graph,
+    nxJson: nx,
+    packageJson: pkg,
+  } = await readSelectionGraph(resolve(import.meta.dir, '../../../..'));
+  const select = (path: string) => selectSmokeTargets(graph, [path], nx, pkg);
+  for (const [owner, target, command] of [
+    ['wbs-be-01', 'p10-http', 'bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts http'],
+    [
+      'wbs-fe-01',
+      'p10-browser',
+      'bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts browser',
+    ],
+    [
+      'wbs-be-01',
+      'p10-steps',
+      'bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts steps',
+    ],
+  ]) {
+    expect(graph.nodes[owner].data.targets?.[target]).toMatchObject({
+      cache: false,
+      executor: 'nx:run-commands',
+      options: { command },
+    });
+  }
+  expect(await select('apps/wbs/fe-01/src/main.tsx')).toEqual(['wbs-fe-01:p10-browser']);
+  expect(await select('apps/wbs/be-01/src/service/replay-orchestrator.ts')).toEqual([
+    'wbs-be-01:p10-http',
+    'wbs-fe-01:p10-browser',
+    'wbs-be-01:p10-steps',
+  ]);
+  const full = await selectSmokeTargets(graph, null, nx, pkg);
+  expect(full).toEqual(['wbs-be-01:p10-http', 'wbs-fe-01:p10-browser', 'wbs-be-01:p10-steps']);
+  expect(await select('.github/workflows/ci.yml')).toEqual(full);
+  expect(await select('libs/wbs/domain/domain/src/step-catalogue/resolve-steps.ts')).toEqual(full);
+  expect(await select('tools/dev/setup.ts')).toContain('wbs-fe-01:p10-browser');
+  expect(await select('apps/wbs/gw-01/src/main.ts')).toContain('wbs-fe-01:p10-browser');
+  expect(selectSmokeTargets(graph, [], nx, pkg)).rejects.toThrow('No affected p10 target');
+  expect(select('docs/findings/unrelated.md')).rejects.toThrow('No affected p10 target');
+  const malformed = structuredClone(graph);
+  Object.assign(malformed.nodes['wbs-be-01'].data.targets!['p10-http'], { inputs: null });
+  expect(selectSmokeTargets(malformed, null, nx, pkg)).rejects.toThrow('project graph wbs-be-01');
+  for (const app of ['be-01', 'gw-01', 'fe-01', 'mcp-01']) {
+    expect(await select('apps/wbs/' + app + '/.env.example')).toContain('wbs-fe-01:p10-browser');
+  }
+  const backend = graph.nodes['wbs-be-01'];
+  const targets = { ...backend.data.targets };
+  delete targets['p10-http'];
+  const broken = {
+    ...graph,
+    nodes: { ...graph.nodes, 'wbs-be-01': { ...backend, data: { ...backend.data, targets } } },
+  };
+  expect(selectSmokeTargets(broken, null, nx, pkg)).rejects.toThrow('wbs-be-01:p10-http');
+  const extra = {
+    ...graph,
+    nodes: {
+      ...graph.nodes,
+      'wbs-be-01': {
+        ...backend,
+        data: {
+          ...backend.data,
+          targets: {
+            ...backend.data.targets,
+            'p10-new': { executor: 'nx:run-commands', options: { command: 'bun --version' } },
+          },
+        },
+      },
+    },
+  };
+  expect(selectSmokeTargets(extra, null, nx, pkg)).rejects.toThrow('wbs-be-01:p10-new');
+});
+
+test('uses immutable event ranges and reserves comparisons without a base for p30', () => {
+  const base = 'a'.repeat(40);
+  const head = 'b'.repeat(40);
+  expect(smokeBase({ EVENT_NAME: 'schedule' })).toBeNull();
+  expect(smokeBase({ EVENT_NAME: 'workflow_dispatch', CI_DISPATCH_SCOPE: 'p30' })).toBeNull();
+  expect(smokeBase({ EVENT_NAME: 'push', PUSH_BEFORE: base })).toBe(base);
+  expect(
+    smokeBase({
+      EVENT_NAME: 'merge_group',
+      MERGE_GROUP_BASE_SHA: base,
+      MERGE_GROUP_HEAD_SHA: head,
+      GITHUB_SHA: head,
+    }),
+  ).toBe(base);
+  expect(() =>
+    smokeBase({
+      EVENT_NAME: 'merge_group',
+      MERGE_GROUP_BASE_SHA: base,
+      MERGE_GROUP_HEAD_SHA: base,
+      GITHUB_SHA: head,
+    }),
+  ).toThrow('Merge group head');
+  expect(() => smokeBase({ EVENT_NAME: 'push', PUSH_BEFORE: 'HEAD^' })).toThrow();
+  expect(() =>
+    smokeBase({
+      EVENT_NAME: 'workflow_dispatch',
+      CI_DISPATCH_SCOPE: 'p20',
+      DISPATCH_BASE_REF: 'origin/main',
+    }),
+  ).toThrow('DISPATCH_BASE_REF');
+  expect(() => smokeBase({ EVENT_NAME: 'workflow_dispatch', CI_DISPATCH_SCOPE: 'p200' })).toThrow();
+  expect(() => smokeBase({ EVENT_NAME: 'pull_request' })).toThrow('GITHUB_SHA');
+  expect(() => smokeBase({ EVENT_NAME: 'unknown' })).toThrow();
+});
+
+test('deleting or renaming an old owner widens even when another changed path selects Chromium', () => {
+  const frontend = {
+    status: 'M',
+    oldMode: '100644',
+    newMode: '100644',
+    oldPath: 'apps/wbs/fe-01/a.ts',
+    newPath: 'apps/wbs/fe-01/a.ts',
+  };
+  expect(smokePaths([frontend])).toEqual(['apps/wbs/fe-01/a.ts']);
+  expect(
+    smokePaths([frontend, { ...frontend, status: 'D', oldPath: 'former/location', newPath: null }]),
+  ).toBeNull();
+  expect(
+    smokePaths([frontend, { ...frontend, status: 'R', oldPath: 'former/location' }]),
+  ).toBeNull();
+});
+
+test('runs only selected targets, installs Chromium when selected, and propagates an actual command failure', async () => {
+  const commands: string[][] = [];
+  const observe = (command: string[]) => {
+    commands.push(command);
+    return Promise.resolve();
+  };
+  await runSmokeTargets(['wbs-be-01:p10-http'], observe);
+  expect(commands).toEqual([[process.execPath, 'x', 'nx', 'run', 'wbs-be-01:p10-http']]);
+  commands.length = 0;
+  await runSmokeTargets(['wbs-fe-01:p10-browser'], observe);
+  expect(commands).toEqual([
+    [process.execPath, 'x', 'playwright', 'install', '--with-deps', 'chromium'],
+    [process.execPath, 'x', 'nx', 'run', 'wbs-fe-01:p10-browser'],
+  ]);
+  expect(runSmokeTargets([], observe)).rejects.toThrow('No p10 execution');
+  expect(runSmokeTargets(['p10-test-does-not-exist'])).rejects.toThrow('exited');
+});

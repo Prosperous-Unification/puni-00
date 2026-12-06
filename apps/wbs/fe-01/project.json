@@ -5,6 +5,22 @@
   "projectType": "application",
   "tags": ["scope:app", "type:app", "runtime:browser", "ring:adapter", "product:wbs"],
   "targets": {
+    "p10-browser": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "inputs": [
+        "default",
+        "^default",
+        "smokeSelection",
+        "{workspaceRoot}/tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts",
+        "{workspaceRoot}/libs/shared/domain/test-evidence/**/*",
+        "{workspaceRoot}/tools/dev/**/*",
+        "{workspaceRoot}/apps/wbs/mcp-01/.env.example"
+      ],
+      "options": {
+        "command": "bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts browser"
+      }
+    },
     "serve": {
       "executor": "nx:run-commands",
       "continuous": true,
