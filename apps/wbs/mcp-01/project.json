@@ -6,6 +6,27 @@
   "tags": ["scope:app", "type:app", "runtime:bun", "ring:adapter", "product:wbs"],
   "implicitDependencies": ["wbs-be-01"],
   "targets": {
+    "p10-refresh": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "inputs": [
+        "smokeSelection",
+        "sharedGlobals",
+        "^production",
+        "{projectRoot}/project.json",
+        "{projectRoot}/src/oauth.ts",
+        "{projectRoot}/src/oauth.test.ts",
+        "{projectRoot}/src/session-store.ts",
+        "{projectRoot}/src/store-migrations.ts",
+        "{workspaceRoot}/tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts",
+        "{workspaceRoot}/libs/shared/domain/test-evidence/**/*",
+        "{workspaceRoot}/openspec/changes/mcp-oauth-client-persistence/specs/mcp-session/spec.md",
+        "{workspaceRoot}/openspec/changes/mcp-oauth-client-persistence/verify.md"
+      ],
+      "options": {
+        "command": "bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts mcp-refresh"
+      }
+    },
     "serve": {
       "executor": "nx:run-commands",
       "continuous": true,

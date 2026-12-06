@@ -20,6 +20,11 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
       'bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts browser',
     ],
     [
+      'wbs-mcp-01',
+      'p10-refresh',
+      'bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts mcp-refresh',
+    ],
+    [
       'wbs-be-01',
       'p10-steps',
       'bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts steps',
@@ -36,9 +41,23 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
     'wbs-be-01:p10-http',
     'wbs-fe-01:p10-browser',
     'wbs-be-01:p10-steps',
+    'wbs-mcp-01:p10-refresh',
   ]);
   const full = await selectSmokeTargets(graph, null, nx, pkg);
-  expect(full).toEqual(['wbs-be-01:p10-http', 'wbs-fe-01:p10-browser', 'wbs-be-01:p10-steps']);
+  expect(full).toEqual([
+    'wbs-be-01:p10-http',
+    'wbs-fe-01:p10-browser',
+    'wbs-be-01:p10-steps',
+    'wbs-mcp-01:p10-refresh',
+  ]);
+  for (const path of [
+    'apps/wbs/mcp-01/src/oauth.ts',
+    'apps/wbs/mcp-01/src/oauth.test.ts',
+    'apps/wbs/mcp-01/src/session-store.ts',
+    'openspec/changes/mcp-oauth-client-persistence/specs/mcp-session/spec.md',
+    'openspec/changes/mcp-oauth-client-persistence/verify.md',
+  ])
+    expect(await select(path)).toEqual(['wbs-mcp-01:p10-refresh']);
   expect(await select('.github/workflows/ci.yml')).toEqual(full);
   expect(await select('libs/wbs/domain/domain/src/step-catalogue/resolve-steps.ts')).toEqual(full);
   expect(await select('tools/dev/setup.ts')).toContain('wbs-fe-01:p10-browser');
