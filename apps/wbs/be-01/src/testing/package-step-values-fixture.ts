@@ -33,7 +33,11 @@ export interface PackageStepFixture {
 
 export type PackageStepOwners = Pick<
   ComposedHarnessOptions,
-  'openConnection' | 'openSpacePreviewConnection' | 'omitSpacePreview' | 'onSpacePreviewQueued'
+  | 'openConnection'
+  | 'openSpacePreviewConnection'
+  | 'omitSpacePreview'
+  | 'onSpacePreviewQueued'
+  | 'afterResolve'
 >;
 
 /** Real composed HTTP/auth/Source ownership; no replacement router or permission decision. */

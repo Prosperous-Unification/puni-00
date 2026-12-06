@@ -937,9 +937,19 @@ budgetFactor: 1.5 }`
 
 - **WHEN** organization O holds no project and space S of O holds no project, O sets
   timezone `Europe/Kyiv`, and `GET /api/organization/settings` and
-  `GET /api/spaces/S/settings` are read
+  `GET /api/spaces/S/settings` are read by an Organization administrator who
+  has effective Space management authority
 - **THEN** both answer every catalogue key, timezone `Europe/Kyiv` with provenance
   `{ organization, O }` and the rest with provenance `default`
+
+#### Scenario: A Space manager has no readable Project
+
+- **WHEN** a caller has effective Organization navigation and Space management authority
+  in the owning Organization and reads a Space with no readable Project
+- **THEN** the caller reads the resolved Space settings, including inherited values, with
+  the same response regardless of whether the Space is empty or holds hidden Projects
+- **AND** a navigation-only caller with no readable Project, an absent Space, and a foreign
+  Space receive the same `404 not_found` response
 
 #### Scenario: A corrupt stored value fails the read
 

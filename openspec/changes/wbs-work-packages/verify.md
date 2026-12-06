@@ -3270,3 +3270,39 @@ A disposable ordinary Chromium view showed the Organization timezone and
 point marker in a subscribed Work Package and returned to the inherited
 default after clearing. The point appeared and disappeared without reloading
 the chart.
+
+## Space settings
+
+Mounted Space settings writes use the current `organization.manage_spaces`
+decision. They set or clear the Space timezone and its own points, preserving
+the Organization points. The Work Package sees the Space override and its
+provenance. Clearing returns to the Organization value. A fixed PERT edit
+refuses without changing the preceding timezone or marker rows.
+
+The ordinary Project-based read sees the whole current membership on one
+admitted owner. A readable Project can unlock the read even if it holds no Work
+Packages. A package-only shell, an absent Space, and a foreign Space all
+return the same 404. Bypassing the Project check exposed the package-only
+Space, reached a corrupt hidden setting, and returned 200 after the sole
+readable Project moved out while the read was queued. Restoring the check made
+all three regressions pass. The permission query uses current Project identities
+without reading their display order. A malformed hidden rank no longer turns
+the refusal into 500. The Organization predicate excludes an injected foreign
+Project link.
+
+A Space manager may read their Space's settings without a readable Project.
+The effective management grant contributes Organization navigation under
+CP16. The mounted test checks that the same settings are returned for an
+empty Space and after placing a hidden Project there. The Project detail
+and the settings of missing or foreign Spaces still answer opaque 404s.
+Removing the management alternative changed the mounted manager read from
+200 to 404. Restoring it passed all four mounted cases with 68 assertions.
+
+`space-calendar-settings.spec.ts` runs in the full ordinary-stack browser
+suite. It waits for the chart to show an initial Space point and a live connection
+before editing the Space. In Chromium, a manager first read the empty Space and
+received the Organization's settings with the same provenance. The open Work Package picked up the new
+point and timezone without a reload. Clearing removed the point from the chart and
+restored the starting timezone. Suppressing post-commit Space delivery left the
+subscribed chart with zero chips instead of the expected one. Restoring delivery
+made the same browser test pass.

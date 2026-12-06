@@ -509,6 +509,12 @@ Precondition (design "Dependency graph"): 3.8 executed and `wbs-permissions` 3.4
       inheritance, fixed-key refusals and descendant-only announcements.
       See [Organization settings](verify.md#organization-settings).
 
+- [x] 4.4.7 Resolve Space settings through current navigation and either Space management
+      or readable Project evidence. Apply timezone and marker edits under Space management.
+      Verify inherited values in empty and hidden-Project Spaces, fixed-key refusals,
+      and queued changes to the sole readable Project. See
+      [Space settings](verify.md#space-settings).
+
 - [ ] 4.5 Inherited changes (E48, settled 2026-10-25): a write at organization, space or project, a
       project entering or leaving a space and a space deletion announce
       `work_package_settings_changed` for each affected work package after the commit, and
