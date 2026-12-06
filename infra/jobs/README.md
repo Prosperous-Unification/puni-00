@@ -81,7 +81,7 @@ is a different profile. Dash refuses arguments that do not match (`parseJobArgum
 One catalogue serves every gate host of a host class, so an entry calibrated on more than one
 host takes, per dimension, the larger of the hosts' figures: `p95`, `heuristic` and the
 envelope. Then each host's gate fits it and the most restrictive reservation wins. The larger
-of the hosts' p95s is the pooled nearest-rank p95 while the records number 20 or fewer (rank
+of the hosts' p95s is the pooled nearest-rank p95 while the records number 19 or fewer (rank
 ⌈0.95·n⌉ = n); beyond that, pool the records before proposing.
 `recordIds` and `recordCount` list every host's records, `calibratedAt` is the latest
 proposal's, and `tmpDiskGibLowerBound` stays `true` while any record behind `p95.tmpDiskGib`

@@ -5304,7 +5304,7 @@ hook refuse):
 ### Fable review fold-in (S2-1, S3-1, S3-2, S3-3; 2026-11-24)
 
 The review of #997 at 1478d9b66 found that `nearestRankP95` takes rank ⌈0.95·n⌉, which is n for
-n of 20 or fewer, so the six-record pooled p95 is the larger of the two three-record p95s and
+n of 19 or fewer, so the six-record pooled p95 is the larger of the two three-record p95s and
 the provenance stands. The README and the entry's `notes` now say so and say to pool the records
 beyond 20 (S2-1). The README's "Changing an envelope" says `ops job propose` on either host
 prints `recordCount` 3 with that host's p95s and carries the present `notes` verbatim, so a
@@ -5312,3 +5312,13 @@ two-host merge is redone by hand or by pooling (S3-1). 46b1f409 ended 04:11:55Z 
 `docs/infra/gate-hosts.md` dates the measurements and the landing and gives both hosts' gate
 durations, h2puni's p95 governing (S3-3). The checks were rerun after the fold-in; the PR body
 lists their results.
+
+### Host-job catalogue smoke
+
+The affected p10 selector now gives the host-job catalogue its own mandatory
+Burokrat target. It reads the repository catalogue through the existing
+parser and checks the measured observe-mode gate and its exclusive gate-tree
+reservation. Removing that reservation in a temporary catalogue made the
+actual Nx target fail. The restored target and the nine selector/workflow
+tests passed. This check reads the recorded calibration evidence and starts
+no host jobs.

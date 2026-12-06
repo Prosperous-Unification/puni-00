@@ -11,7 +11,7 @@ enrolled in their Dash host pools in observe mode (h4claw since 2026-11-08, h2pu
 about 100 minutes for a full gate is from before enrollment; the first observe-mode gate was
 throttled by the estimated `gate` envelope (the known issue in that section). The `gate`
 catalogue entry is measured since #955 (`dash-host-jobs` task 6.25) on h4claw, and on h2puni
-too from calibrations of 2026-11-22/23 that landed on 2026-11-24 (A-CAT-GATE-2HOSTS-1, the larger figure of the two hosts per
+too from calibrations on 2026-11-22/23 (A-CAT-GATE-2HOSTS-1, the larger figure of the two hosts per
 dimension, [job catalogue](../../infra/jobs/README.md#one-entry-measured-on-two-hosts)): 6 cores,
 9 GiB, 11 GiB tmp, clamped to h2puni's pool. A clamped dimension reserves the whole pool's allocatable
 (S25-A7), so a gate holds all of either pool's cores and memory and nothing runs beside it, and

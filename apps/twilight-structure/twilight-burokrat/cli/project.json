@@ -5,6 +5,21 @@
   "projectType": "application",
   "tags": ["scope:app", "type:app", "runtime:bun", "ring:adapter", "product:twilight-burokrat"],
   "targets": {
+    "p10-catalogue": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "inputs": [
+        "smokeSelection",
+        "sharedGlobals",
+        "{projectRoot}/project.json",
+        "{projectRoot}/src/architecture/job-catalogue-smoke.ts",
+        "{projectRoot}/src/contracts/**/*",
+        "{workspaceRoot}/infra/jobs/catalogue.json"
+      ],
+      "options": {
+        "command": "bun run apps/twilight-structure/twilight-burokrat/cli/src/architecture/job-catalogue-smoke.ts"
+      }
+    },
     "test": {
       "cache": false,
       "executor": "nx:run-commands",
