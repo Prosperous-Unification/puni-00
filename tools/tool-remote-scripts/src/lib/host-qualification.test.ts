@@ -9,12 +9,18 @@ import {
   joinLanes,
   qualificationArguments,
   readLeafReceipt,
+  readWorkerEvidence,
+  verifyMemoryScratchScope,
 } from '../../test/host-qualification';
 
 const head = 'a'.repeat(40);
 const valid = [head, '/tmp/private-evidence', '2', 'source', 'storage'];
 test('qualification owns a nonempty unique selection of existing isolated leaves under one exact Git head', () => {
-  expect(qualificationArguments(valid)).toMatchObject({ lanes: 2, leaves: ['source', 'storage'] });
+  expect(qualificationArguments(valid)).toMatchObject({
+    lanes: 2,
+    leaves: ['source', 'storage'],
+    medium: 'host',
+  });
   for (const args of [
     [],
     ['main', ...valid.slice(1)],
@@ -26,6 +32,79 @@ test('qualification owns a nonempty unique selection of existing isolated leaves
     [...valid, '--timeout=999999'],
   ])
     expect(() => qualificationArguments(args)).toThrow();
+});
+
+test('memory-backed scratch is explicit and restricted to the model leaves', () => {
+  expect(qualificationArguments([...valid.slice(0, 4), '--scratch=tmpfs'])).toMatchObject({
+    medium: 'tmpfs',
+    leaves: ['source'],
+  });
+  for (const name of ['storage', 'complete-activation', 'rest']) {
+    expect(() =>
+      qualificationArguments([head, '/tmp/private-evidence', '1', name, '--scratch=tmpfs']),
+    ).toThrow();
+  }
+  expect(() =>
+    qualificationArguments([...valid.slice(0, 4), '--scratch=tmpfs', '--scratch=tmpfs']),
+  ).toThrow();
+});
+
+test('worker scratch evidence rejects relabelled or mismatched filesystems', () => {
+  const worker = 'net:[1234]\nmnt:[4321]\n';
+  const ext4 = 0xef53;
+  const tmpfs = 0x01021994;
+  const evidence = (medium: string, filesystem: number) =>
+    `${worker}${medium}\n${String(filesystem)}\n`;
+  expect(readWorkerEvidence(evidence('host', ext4), 'host').scratch).toEqual({
+    medium: 'host',
+    filesystem: ext4,
+  });
+  expect(readWorkerEvidence(evidence('tmpfs', tmpfs), 'tmpfs').scratch).toEqual({
+    medium: 'tmpfs',
+    filesystem: tmpfs,
+  });
+  expect(() => readWorkerEvidence(evidence('tmpfs', tmpfs), 'host')).toThrow();
+  expect(() => readWorkerEvidence(evidence('tmpfs', ext4), 'host')).toThrow();
+  expect(() => readWorkerEvidence(evidence('host', tmpfs), 'host')).toThrow();
+  expect(() => readWorkerEvidence(evidence('tmpfs', ext4), 'tmpfs')).toThrow();
+  expect(() => readWorkerEvidence(`${worker}tmpfs\n`, 'tmpfs')).toThrow();
+});
+
+test('memory-backed scratch requires reserved room and no swap in its actual scope', async () => {
+  const scope = await mkdtemp(join(tmpdir(), 'qualification-memory-'));
+  try {
+    const memory = join(scope, 'memory.max');
+    const swap = join(scope, 'memory.swap.max');
+    const peak = join(scope, 'memory.swap.peak');
+    await writeFile(memory, String(1536 * 1024 * 1024));
+    await writeFile(swap, '0');
+    await writeFile(peak, '0');
+    expect(() => {
+      verifyMemoryScratchScope(scope, 1);
+    }).not.toThrow();
+    expect(() => {
+      verifyMemoryScratchScope(scope, 2);
+    }).toThrow('capacity');
+    await writeFile(memory, String(2 * 1024 * 1024 * 1024));
+    expect(() => {
+      verifyMemoryScratchScope(scope, 2);
+    }).not.toThrow();
+    await writeFile(swap, '4096');
+    expect(() => {
+      verifyMemoryScratchScope(scope, 2);
+    }).toThrow('disabled swap');
+    await writeFile(swap, '0');
+    await writeFile(peak, '4096');
+    expect(() => {
+      verifyMemoryScratchScope(scope, 2);
+    }).toThrow('disabled swap');
+    await rm(peak);
+    expect(() => {
+      verifyMemoryScratchScope(scope, 2);
+    }).toThrow('ENOENT');
+  } finally {
+    await rm(scope, { recursive: true, force: true });
+  }
 });
 
 test('only the terminal genuine leaf receipt shape can join a successful process and empty cgroup', () => {

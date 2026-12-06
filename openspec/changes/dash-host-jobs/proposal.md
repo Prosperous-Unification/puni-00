@@ -59,3 +59,9 @@ review of 2026-11-01; J17 is Dany's call.
 
 `infra/jobs/`, `twilight-dash` (`src/ops`), one Burokrat rule, `bin/heavy-lock-lib.sh` and its
 five callers, the `gate_host` role, one WBS measure and chip state, two runbooks.
+
+## Remote model timing trial
+
+Remote model qualification can measure an optional bounded, private memory-backed scratch
+filesystem. The trial records the medium and its memory cost. The gate, hosted CI, and
+qualifications of storage and complete activation keep their existing filesystem paths.

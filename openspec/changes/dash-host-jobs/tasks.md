@@ -520,3 +520,11 @@
       `propose.test.ts`; negatives: each new check removed in turn (verify.md, 2026-11-22). The
       host proof: series 2026-11-22b cold on h2puni, job ad0a8150, attributed the backup container
       from its create event with no attribution gap (verify.md, task 6.28 host proof).
+
+## #945 Remote scratch trial
+
+- [ ] 6.29 Prove the closed scratch selector and enforce verified per-worker tmpfs inside
+      the existing private namespace. Keep terminal evidence on the original filesystem and bind
+      the scratch medium and scope memory to the receipt. Exercise native wrong-mount, exhausted
+      scratch, and scope-admission negatives. Verify the original disk route and compare the
+      measured trial separately before considering use in the gate.

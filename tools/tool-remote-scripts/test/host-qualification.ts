@@ -22,19 +22,23 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
 import { runRemoteTests } from './ci-leaf';
 
-const leaves = [
+const modelLeaves = [
   'model',
   'model-continuation',
   'source',
   'source-restoration',
   'participant-policy',
-  'complete-activation',
-  'storage',
 ] as const;
+const leaves = [...modelLeaves, 'complete-activation', 'storage'] as const;
 type Leaf = (typeof leaves)[number];
+type ScratchMedium = 'host' | 'tmpfs';
 const repository = resolve(import.meta.dir, '../../..');
 const hierarchy = '/sys/fs/cgroup';
 const controllers = ['cpu', 'memory', 'pids'];
+const scratchBytes = 768 * 1024 * 1024;
+const scratchInodes = 65536;
+const tmpfsMagic = 0x01021994;
+const memoryFilesystems = [tmpfsMagic, 0x858458f6, 0x958458f6];
 
 function isLeaf(name: string): name is Leaf {
   return leaves.some((leaf) => leaf === name);
@@ -42,7 +46,9 @@ function isLeaf(name: string): name is Leaf {
 
 /** Admits only named existing isolated leaves. Remote rest owns separate Caddy and host prerequisites. */
 export function qualificationArguments(args: string[]) {
-  const [head, scratch, count, ...requested] = args;
+  const [head, scratch, count, ...selection] = args;
+  const medium: ScratchMedium = selection.at(-1) === '--scratch=tmpfs' ? 'tmpfs' : 'host';
+  const requested = medium === 'tmpfs' ? selection.slice(0, -1) : selection;
   if (
     !head ||
     !/^[a-f0-9]{40}$/.test(head) ||
@@ -57,7 +63,14 @@ export function qualificationArguments(args: string[]) {
     throw new Error(
       'Expected immutable head, absolute private scratch, 1 or 2 lanes, and unique isolated leaf names',
     );
-  return { head, scratch, lanes: Number(count), leaves: requested };
+  // Proof: bypassing this check admitted storage in the memory-selector test.
+  if (medium === 'tmpfs') assertMemoryScratchLeaves(requested);
+  return { head, scratch, lanes: Number(count), leaves: requested, medium };
+}
+
+function assertMemoryScratchLeaves(requested: Leaf[]) {
+  if (requested.some((leaf) => !modelLeaves.some((model) => model === leaf)))
+    throw new Error('Memory-backed scratch requires model leaves');
 }
 
 /** Accepts only the terminal line emitted by the existing leaf owner, after the caller proves process settlement. */
@@ -215,6 +228,17 @@ function verifyScope(scope: string) {
     throw new Error('Qualification scope lacks a CPU quota');
 }
 
+/** Refuses a memory trial whose capacity or swap settings could hide its scratch cost. */
+export function verifyMemoryScratchScope(scope: string, lanes: number) {
+  // Proof: omitting any term admitted the two-lane capacity, swap-limit or swap-peak fault.
+  if (
+    count(join(scope, 'memory.max')) <= scratchBytes * lanes ||
+    count(join(scope, 'memory.swap.max')) !== 0 ||
+    count(join(scope, 'memory.swap.peak')) !== 0
+  )
+    throw new Error('Memory-backed scratch requires capacity for every lane and disabled swap');
+}
+
 async function settle(group: string) {
   if (!populated(group)) return;
   writeFileSync(join(group, 'cgroup.kill'), '1');
@@ -240,9 +264,9 @@ async function tail(path: string) {
 }
 
 /** Builds the fixed native namespace entry used before the leaf and its bounded kernel proof. */
-export function privateWorkerCommand(executable: string, args: string[]) {
+export function privateWorkerCommand(executable: string, args: string[], memoryScratch = '') {
   const setup = [
-    'parent_mount=$1; home_directory=$2; shift 2',
+    'parent_mount=$1; home_directory=$2; memory_scratch=$3; shift 3',
     '[ "$(/usr/bin/readlink /proc/self/ns/mnt)" != "$parent_mount" ]',
     '[ "$(/usr/bin/realpath -e -- "$home_directory")" = "$home_directory" ]',
     'mask_directory() { /usr/bin/mount -t tmpfs -o ro,nosuid,nodev,noexec,size=4k,mode=0555 puni-remote-qualification "$1"; }',
@@ -251,6 +275,10 @@ export function privateWorkerCommand(executable: string, args: string[]) {
     '[ ! -L "$config_root" ]',
     // Proof: omitting the optional mask failed the native config sentinel at mount verification.
     'if [ -e "$config_root" ]; then [ -d "$config_root" ]; mask_directory "$config_root"; fi',
+    'if [ -n "$memory_scratch" ]; then',
+    '  [ -d "$memory_scratch" ] && [ ! -L "$memory_scratch" ]',
+    `  /usr/bin/mount -t tmpfs -o rw,nosuid,nodev,size=${String(scratchBytes)},nr_inodes=${String(scratchInodes)},mode=0700 puni-remote-scratch "$memory_scratch"`,
+    'fi',
     '/usr/sbin/ip link set lo up',
     'exec /usr/bin/setpriv --bounding-set=-all --inh-caps=-all --ambient-caps=-all --no-new-privs "$@"',
   ].join('\n');
@@ -269,9 +297,31 @@ export function privateWorkerCommand(executable: string, args: string[]) {
     'sh',
     readlinkSync('/proc/self/ns/mnt'),
     homedir(),
+    memoryScratch,
     executable,
     ...args,
   ];
+}
+
+/** Binds the reported worker filesystem and namespaces to the admitted scratch medium. */
+export function readWorkerEvidence(evidence: string, medium: ScratchMedium) {
+  const [namespace, mountNamespace, observedMedium, rawFilesystem, ...extra] = evidence
+    .trim()
+    .split('\n');
+  const filesystem = Number(rawFilesystem);
+  if (
+    extra.length ||
+    !/^mnt:\[\d+\]$/.test(mountNamespace) ||
+    !/^net:\[\d+\]$/.test(namespace) ||
+    // Proof: omitting medium equality admitted a relabelled ext4 receipt.
+    observedMedium !== medium ||
+    !/^[0-9]+$/.test(rawFilesystem) ||
+    !positive(filesystem) ||
+    // Proof: omitting the filesystem check admitted a memory-backed receipt labelled host.
+    (medium === 'tmpfs' ? filesystem !== tmpfsMagic : memoryFilesystems.includes(filesystem))
+  )
+    throw new Error('Missing worker namespace or scratch evidence');
+  return { namespace, mountNamespace, scratch: { medium, filesystem } };
 }
 
 async function runLeaf(
@@ -279,6 +329,7 @@ async function runLeaf(
   directory: string,
   head: string,
   leaf: Leaf,
+  medium: ScratchMedium,
   parentSignal: AbortSignal,
   start: number,
 ) {
@@ -286,6 +337,8 @@ async function runLeaf(
   const signal = AbortSignal.any([parentSignal, AbortSignal.timeout(75 * 60000)]);
   await mkdir(group);
   await mkdir(directory, { mode: 0o700 });
+  const temporary = medium === 'tmpfs' ? join(directory, 'scratch') : directory;
+  if (medium === 'tmpfs') await mkdir(temporary, { mode: 0o700 });
   const stdout = join(directory, 'stdout.log');
   const stderr = join(directory, 'stderr.log');
   const output = await open(stdout, 'wx', 0o600);
@@ -301,27 +354,32 @@ async function runLeaf(
           'printf "%s\\n" "$$" > "$1/cgroup.procs"; shift; exec "$@"',
           'sh',
           group,
-          ...privateWorkerCommand(process.execPath, [
-            import.meta.path,
-            '--worker',
-            head,
-            leaf,
-            group,
-            String(process.getuid?.()),
-            String(process.getgid?.()),
-            processMask(),
-            readlinkSync('/proc/self/ns/net'),
-            readlinkSync('/proc/self/ns/mnt'),
-            directory,
-          ]),
+          ...privateWorkerCommand(
+            process.execPath,
+            [
+              import.meta.path,
+              '--worker',
+              head,
+              leaf,
+              group,
+              String(process.getuid?.()),
+              String(process.getgid?.()),
+              processMask(),
+              readlinkSync('/proc/self/ns/net'),
+              readlinkSync('/proc/self/ns/mnt'),
+              directory,
+              medium,
+            ],
+            medium === 'tmpfs' ? temporary : '',
+          ),
         ],
         {
           cwd: repository,
           env: {
             ...process.env,
-            TMPDIR: directory,
-            TMP: directory,
-            TEMP: directory,
+            TMPDIR: temporary,
+            TMP: temporary,
+            TEMP: temporary,
             CLAUDECODE: '0',
             AGENT: '0',
           },
@@ -355,21 +413,13 @@ async function runLeaf(
         if (metrics.memoryEvents['oom_kill'] || metrics.pidEvents['max'])
           throw new Error('Qualification resource limit reached: ' + leaf);
         const receipt = readLeafReceipt(await tail(stdout), head, leaf);
-        const [namespace, mountNamespace, ...extra] = (
-          await readFile(join(directory, 'namespace'), 'utf8')
-        )
-          .trim()
-          .split('\n');
-        if (
-          extra.length ||
-          !/^mnt:\[\d+\]$/.test(mountNamespace) ||
-          !/^net:\[\d+\]$/.test(namespace)
-        )
-          throw new Error('Missing worker namespace evidence');
+        const workerEvidence = readWorkerEvidence(
+          await readFile(join(directory, 'namespace'), 'utf8'),
+          medium,
+        );
         return {
           receipt,
-          namespace,
-          mountNamespace,
+          ...workerEvidence,
           metrics,
           startedAfterMs: Math.round(started - start),
           wallMs: Math.round(performance.now() - started),
@@ -460,6 +510,45 @@ export async function verifyMountMasks() {
   }
 }
 
+/** Checks the live mount after privilege drop, before allowing test work on memory-backed fixtures. */
+export async function verifyMemoryScratch(path: string) {
+  const status = await lstat(path);
+  const fs = statfsSync(path);
+  const encoded = path.replace(
+    /[\\ \t\n]/g,
+    (char) => '\\' + char.charCodeAt(0).toString(8).padStart(3, '0'),
+  );
+  const entry = readFileSync('/proc/self/mountinfo', 'utf8')
+    .split('\n')
+    .findLast((line) => line.split(' ')[4] === encoded);
+  const flags = entry?.split(' ')[5].split(',');
+  if (
+    !status.isDirectory() ||
+    (await realpath(path)) !== path ||
+    status.uid !== process.getuid?.() ||
+    status.gid !== process.getgid?.() ||
+    (status.mode & 0o777) !== 0o700 ||
+    fs.type !== tmpfsMagic ||
+    // Proof: ignoring size admitted the native proof's 128 MiB mount past the worker check.
+    fs.bsize * fs.blocks !== scratchBytes ||
+    fs.files !== scratchInodes ||
+    !entry?.includes(' - tmpfs puni-remote-scratch ') ||
+    !flags?.includes('rw') ||
+    !flags.includes('nosuid') ||
+    !flags.includes('nodev') ||
+    flags.includes('noexec')
+  )
+    throw new Error('Invalid memory-backed qualification scratch: ' + path);
+}
+
+/** Keeps evidence and the default worker outside the known memory-backed filesystems. */
+export function verifyHostScratch(path: string) {
+  const filesystem = statfsSync(path).type >>> 0;
+  if (memoryFilesystems.includes(filesystem))
+    throw new Error('Qualification evidence requires host-backed scratch: ' + path);
+  return filesystem;
+}
+
 function processMask() {
   const mask = /^Umask:\s+([0-7]{4})$/m.exec(readFileSync('/proc/self/status', 'utf8'));
   if (!mask) throw new Error('Missing kernel umask');
@@ -467,9 +556,10 @@ function processMask() {
 }
 
 async function worker(args: string[]) {
-  const [head, name, group, uid, gid, mask, originalNet, originalMount, directory] = args;
+  const [head, name, group, uid, gid, mask, originalNet, originalMount, directory, medium] = args;
+  const temporary = medium === 'tmpfs' ? join(directory, 'scratch') : directory;
   if (
-    args.length !== 9 ||
+    args.length !== 10 ||
     !isLeaf(name) ||
     !/^[0-9a-f]{40}$/.test(head) ||
     membership() !== group ||
@@ -477,7 +567,8 @@ async function worker(args: string[]) {
     !/^leaves-[0-9a-f-]{36}$/.test(basename(dirname(group))) ||
     !/^puni-remote-qualify-[a-zA-Z0-9-]+\.scope$/.test(basename(dirname(dirname(group)))) ||
     basename(directory) !== name ||
-    process.env['TMPDIR'] !== directory ||
+    (medium !== 'host' && medium !== 'tmpfs') ||
+    ['TMPDIR', 'TMP', 'TEMP'].some((name) => process.env[name] !== temporary) ||
     (await realpath(directory)) !== directory ||
     String(process.getuid?.()) !== uid ||
     String(process.geteuid?.()) !== uid ||
@@ -506,8 +597,15 @@ async function worker(args: string[]) {
   if (mountNamespace === originalMount) throw new Error('Missing private worker mount mask');
   await verifyMountMasks();
   await assertNoDockerAccess();
+  const hostFilesystem = verifyHostScratch(directory);
+  if (medium === 'tmpfs') {
+    assertMemoryScratchLeaves([name]);
+    await verifyMemoryScratch(temporary);
+  }
   checkSource(head);
-  await writeFile(join(directory, 'namespace'), net + '\n' + mountNamespace + '\n', {
+  const filesystem = medium === 'tmpfs' ? statfsSync(temporary).type : hostFilesystem;
+  const evidence = [net, mountNamespace, medium, String(filesystem)].join('\n');
+  await writeFile(join(directory, 'namespace'), evidence + '\n', {
     flag: 'wx',
     mode: 0o600,
   });
@@ -563,11 +661,10 @@ export function assertPrivateNamespaces(
 }
 
 async function qualify(args: string[]) {
-  const { head, scratch, lanes, leaves } = qualificationArguments(args);
+  const { head, scratch, lanes, leaves, medium } = qualificationArguments(args);
   // Proof: omitting the profile fence reached checkout admission with a trial profile.
   if (Object.hasOwn(process.env, 'PUNI_SOURCE_RESTORATION_PROFILE'))
     throw new Error('Qualification requires the default source restoration profile');
-  checkSource(head);
   const owner = await lstat(scratch);
   if (
     (await realpath(scratch)) !== scratch ||
@@ -578,8 +675,12 @@ async function qualify(args: string[]) {
     scratch.startsWith(repository + '/')
   )
     throw new Error('Expected a private user-owned scratch directory outside checkout');
+  // Proof: omitting this check let the native tmpfs-evidence fault reach checkout admission.
+  verifyHostScratch(scratch);
+  checkSource(head);
   const scope = membership();
   verifyScope(scope);
+  if (medium === 'tmpfs') verifyMemoryScratchScope(scope, Math.min(lanes, leaves.length));
   const directory = await mkdtemp(join(scratch, 'remote-qualify-'));
   console.error('Qualification evidence: ' + directory);
   const manager = join(scope, 'manager');
@@ -606,6 +707,7 @@ async function qualify(args: string[]) {
           join(directory, leaf),
           head,
           leaf,
+          medium,
           controller.signal,
           start,
         ),
@@ -627,12 +729,20 @@ async function qualify(args: string[]) {
       head,
       leaves,
       lanes,
+      medium,
       completed,
       wallMs: Math.round(performance.now() - start),
       combined,
       scope: scopeUsage,
       memoryLimitBytes: count(join(scope, 'memory.max')),
       cpuQuota: readFileSync(join(scope, 'cpu.max'), 'utf8').trim(),
+      ...(medium === 'tmpfs'
+        ? {
+            scratchLimitBytes: scratchBytes,
+            scratchLimitInodes: scratchInodes,
+            swapPeakBytes: count(join(scope, 'memory.swap.peak')),
+          }
+        : {}),
     };
     const serialized = JSON.stringify(evidence) + '\n';
     writeFileSync(join(directory, 'settlement.json'), serialized, { flag: 'wx', mode: 0o600 });
@@ -653,6 +763,7 @@ async function qualify(args: string[]) {
       !positive(combined.memoryPeakBytes)
     )
       throw new Error('Qualification cgroup has incomplete or exhausted resource evidence');
+    if (medium === 'tmpfs') verifyMemoryScratchScope(scope, Math.min(lanes, leaves.length));
     if (!failures.length) {
       writeFileSync(join(directory, 'qualified.pending'), serialized, { flag: 'wx', mode: 0o600 });
       renameSync(join(directory, 'qualified.pending'), join(directory, 'qualified.json'));

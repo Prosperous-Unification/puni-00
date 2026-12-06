@@ -5413,3 +5413,31 @@ limit. Both workers had distinct mount and network namespaces. The scope
 recorded zero OOM kills and PID-limit events. The remaining isolated leaves,
 the genuine Remote remainder and Caddy, and the 480-minute supported gate
 envelope are tracked in #945.
+
+### #945 memory-backed scratch trial
+
+An exact local backend model case took 90.85 s on ext4 and 40.39 s on private tmpfs. A trace
+of the same unchanged parent and child recorded 30,160 `fsync` calls. The unchanged source
+restoration ready case then took 113.59 s on tmpfs and 183.88 s on ext4, in that order. Both
+arms joined the original child with exit 0 and both EOFs. Each ran the same 593 child and seven
+parent assertions.
+
+The optional qualifier flag follows the leaf names. `--scratch=tmpfs` admits only the five
+model owners in the spec. The normal scratch and evidence root stays on the original filesystem,
+and admission refuses known memory-backed filesystems for that root in both modes. The trial
+mount allocates at most 768 MiB and 65,536 inodes per worker. It permits execution of the original
+local fixture peers and disables device and set-ID handling. Its mount identity, limits, and
+ownership are checked after capabilities are dropped. The parent records the observed filesystem
+beside the unmodified canonical leaf receipt. The scope must have room for every admitted
+worker's cap and report zero swap capacity and swap peak. The cgroup's peak counts tmpfs pages.
+
+Local native checks exercised the actual private mount path, executable fixture, host sentinel,
+missing mount, incorrect capacity, a tmpfs evidence root passed through the default CLI, and
+an allocation that exceeded the cap and exited unsuccessfully. Separately omitting scope capacity,
+swap limit, swap peak, leaf admission, observed medium equality, filesystem evidence, mount
+capacity or the host scratch fence failed the corresponding test. The restored bounded and native
+proofs passed 11 tests and 72 assertions. The transient local scope probe measured a 6 GiB cap,
+zero swap capacity and peak, and readable memory and task peaks.
+
+These measurements qualify the native entry and the paired named cases. Adoption in the gate
+requires whole-leaf trials under the host pool and a complete gate within its declared envelope.
