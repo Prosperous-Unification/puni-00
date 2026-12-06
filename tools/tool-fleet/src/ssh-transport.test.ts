@@ -1,8 +1,9 @@
-import { chmod, mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import * as filesystem from 'node:fs';
+import { chmod, mkdir, mkdtemp, rename, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, it, spyOn } from 'bun:test';
 
 import {
   readSshTransport,
@@ -250,6 +251,152 @@ describe('readSshTransport', () => {
     }
   });
 
+  for (const leaf of ['transport.json', 'known_hosts']) {
+    it(`refuses a symlink for ${leaf}`, async () => {
+      const name = `symlink-${leaf}`;
+      const path = await transportCase(name, {
+        user: 'puni-fleet',
+        knownHostsFile: '<known_hosts>',
+      });
+      const target = join(directory, name, leaf);
+      await rename(target, target + '.regular');
+      await symlink(target + '.regular', target);
+      await expectRefusal(
+        readSshTransport(path, { SSH_AUTH_SOCK: agentSocket }, addresses),
+        leaf === 'transport.json' ? 'transport-unreadable' : 'known-hosts-unreadable',
+        /Cannot read/,
+      );
+    });
+
+    it(`refuses non-regular ${leaf} before reading`, async () => {
+      const name = `directory-${leaf}`;
+      const path = await transportCase(name, {
+        user: 'puni-fleet',
+        knownHostsFile: '<known_hosts>',
+      });
+      const target = join(directory, name, leaf);
+      await rename(target, target + '.regular');
+      await mkdir(target, { mode: 0o700 });
+      const inode = filesystem.statSync(target).ino;
+      const inspect = filesystem.fstatSync;
+      const inspecting = spyOn(filesystem, 'fstatSync').mockImplementation(((opened: number) => {
+        const metadata = inspect(opened);
+        if (metadata.ino === inode) reading.mockClear();
+        return metadata;
+      }) as typeof filesystem.fstatSync);
+      const reading = spyOn(filesystem, 'readFileSync');
+      try {
+        await expectRefusal(
+          readSshTransport(path, { SSH_AUTH_SOCK: agentSocket }, addresses),
+          leaf === 'transport.json' ? 'transport-unreadable' : 'known-hosts-unreadable',
+          /not a regular file/,
+        );
+        expect(reading).not.toHaveBeenCalled();
+      } finally {
+        reading.mockRestore();
+        inspecting.mockRestore();
+      }
+    });
+
+    it(`models a descriptor read failure for ${leaf} and closes it`, async () => {
+      const name = `read-failure-${leaf}`;
+      const path = await transportCase(name, {
+        user: 'puni-fleet',
+        knownHostsFile: '<known_hosts>',
+      });
+      const inode = filesystem.statSync(join(directory, name, leaf)).ino;
+      const read = filesystem.readFileSync;
+      let descriptor: number | undefined;
+      const reading = spyOn(filesystem, 'readFileSync').mockImplementation(((
+        opened: filesystem.PathOrFileDescriptor,
+        options: filesystem.ReadFileSyncOptions,
+      ) => {
+        if (typeof opened === 'number' && filesystem.fstatSync(opened).ino === inode) {
+          descriptor = opened;
+          throw new Error('injected descriptor read failure');
+        }
+        return read(opened, options);
+      }) as typeof filesystem.readFileSync);
+      try {
+        await expectRefusal(
+          readSshTransport(path, { SSH_AUTH_SOCK: agentSocket }, addresses),
+          leaf === 'transport.json' ? 'transport-unreadable' : 'known-hosts-unreadable',
+          /Cannot read/,
+        );
+        expect(descriptor).toBeNumber();
+        expect(() => filesystem.fstatSync(descriptor!)).toThrow();
+      } finally {
+        reading.mockRestore();
+      }
+    });
+
+    it(`refuses another owner's ${leaf} before reading and closes its descriptor`, async () => {
+      const name = `owner-${leaf}`;
+      const path = await transportCase(name, {
+        user: 'puni-fleet',
+        knownHostsFile: '<known_hosts>',
+      });
+      const inode = filesystem.statSync(join(directory, name, leaf)).ino;
+      const inspect = filesystem.fstatSync;
+      let descriptor: number | undefined;
+      const inspecting = spyOn(filesystem, 'fstatSync').mockImplementation(((opened: number) => {
+        const metadata = inspect(opened);
+        if (metadata.ino === inode) {
+          descriptor = opened;
+          metadata.uid += 1;
+          reading.mockClear();
+        }
+        return metadata;
+      }) as typeof filesystem.fstatSync);
+      const reading = spyOn(filesystem, 'readFileSync');
+      try {
+        await expectRefusal(
+          readSshTransport(path, { SSH_AUTH_SOCK: agentSocket }, addresses),
+          'insecure-permissions',
+          /owner-only/,
+        );
+        expect(descriptor).toBeNumber();
+        expect(reading.mock.calls.some(([opened]) => opened === descriptor)).toBe(false);
+        expect(() => inspect(descriptor!)).toThrow();
+      } finally {
+        reading.mockRestore();
+        inspecting.mockRestore();
+      }
+    });
+
+    it(`reads validated ${leaf} through the same descriptor after path replacement`, async () => {
+      const name = `replace-${leaf}`;
+      const path = await transportCase(name, {
+        user: 'puni-fleet',
+        knownHostsFile: '<known_hosts>',
+      });
+      const target = join(directory, name, leaf);
+      const inode = filesystem.statSync(target).ino;
+      const inspect = filesystem.fstatSync;
+      let descriptor: number | undefined;
+      const inspecting = spyOn(filesystem, 'fstatSync').mockImplementation(((opened: number) => {
+        const metadata = inspect(opened);
+        if (metadata.ino === inode) {
+          descriptor = opened;
+          filesystem.renameSync(target, target + '.validated');
+          filesystem.writeFileSync(target, 'invalid replacement', { mode: 0o600 });
+        }
+        return metadata;
+      }) as typeof filesystem.fstatSync);
+      try {
+        expect(await readSshTransport(path, { SSH_AUTH_SOCK: agentSocket }, addresses)).toEqual({
+          user: 'puni-fleet',
+          knownHostsFile: join(directory, name, 'known_hosts'),
+          agentSocket,
+        });
+        expect(descriptor).toBeNumber();
+        expect(() => inspect(descriptor!)).toThrow();
+      } finally {
+        inspecting.mockRestore();
+      }
+    });
+  }
+
   it('distinguishes an absent, unreadable, or shared transport and known_hosts', async () => {
     const env = { SSH_AUTH_SOCK: agentSocket };
     await expectRefusal(
@@ -315,7 +462,7 @@ describe('renderSshDiscoveryVariables', () => {
       jump: { user: 'puni1', address: '10.1.0.3' },
     });
     expect(commonArgs).toBe(
-      "-o UserKnownHostsFile=/home/puni1/.puni/fleet/ops/known_hosts -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=yes -o BatchMode=yes -o 'ProxyCommand=ssh -o UserKnownHostsFile=/home/puni1/.puni/fleet/ops/known_hosts -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=yes -o BatchMode=yes -l puni1 -W %h:%p 10.1.0.3'",
+      "-o UserKnownHostsFile=/home/puni1/.puni/fleet/ops/known_hosts -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=yes -o BatchMode=yes -o 'ProxyCommand=ssh -F none -o UserKnownHostsFile=/home/puni1/.puni/fleet/ops/known_hosts -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=yes -o BatchMode=yes -l puni1 -W %h:%p 10.1.0.3'",
     );
     expect(commonArgs).not.toMatch(/StrictHostKeyChecking=(?:no|accept-new|off)/);
   });
@@ -356,7 +503,7 @@ describe('renderApiForwardArguments', () => {
       '-o',
       'BatchMode=yes',
       '-o',
-      'ProxyCommand=ssh -o UserKnownHostsFile=/home/puni1/.puni/fleet/ops/known_hosts -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=yes -o BatchMode=yes -l puni1 -W %h:%p 10.1.0.3',
+      'ProxyCommand=ssh -F none -o UserKnownHostsFile=/home/puni1/.puni/fleet/ops/known_hosts -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=yes -o BatchMode=yes -l puni1 -W %h:%p 10.1.0.3',
       '-o',
       'ExitOnForwardFailure=yes',
       '-l',
@@ -395,7 +542,7 @@ describe('renderRemoteCommandArguments', () => {
       '-o',
       'BatchMode=yes',
       '-o',
-      'ProxyCommand=ssh -o UserKnownHostsFile=/home/puni1/.puni/fleet/ops/known_hosts -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=yes -o BatchMode=yes -l puni1 -W %h:%p 10.1.0.3',
+      'ProxyCommand=ssh -F none -o UserKnownHostsFile=/home/puni1/.puni/fleet/ops/known_hosts -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=yes -o BatchMode=yes -l puni1 -W %h:%p 10.1.0.3',
       '-o',
       'ConnectTimeout=10',
       '-l',
