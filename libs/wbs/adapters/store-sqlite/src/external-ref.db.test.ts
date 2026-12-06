@@ -10,7 +10,7 @@ import { openDrizzle } from './db';
 import { DirectoryRepository } from './directory';
 import { OPEN } from './gate';
 import { workItemExternalRef } from './schema';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { seedLegacyPackageParent } from './testing/legacy-package-parent';
 import { UserRepository } from './user';
 import { WorkItemRepository } from './work-item';
@@ -68,7 +68,7 @@ beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'wbs-external-ref-'));
   const path = join(dir, 'test.db');
   custody.hasUnknownOwner = false;
-  migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   seedLegacyPackageParent(path, 'fixture-legacy-org', 'fixture-project');
   db = openDrizzle(path);
   repo = new DirectoryRepository(db, OPEN);

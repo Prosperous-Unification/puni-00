@@ -10,8 +10,8 @@ import { openDatabase, openDrizzle } from './db';
 import { SqliteOrganizationAccess } from './organization-access';
 import {
   type CatalogueFixtureCustody,
-  migrateEmptyCatalogueFixture,
-} from './testing/catalogue-database';
+  createCurrentCatalogueDatabase,
+} from './testing/current-catalogue-database';
 
 const DIGEST = 'c'.repeat(64);
 
@@ -29,7 +29,7 @@ describe('the organization access credential facts', () => {
     custody = { hasUnknownOwner: false };
     dir = mkdtempSync(join(tmpdir(), 'wbs-credential-rules-'));
     path = join(dir, 'test.db');
-    migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+    createCurrentCatalogueDatabase(path, custody);
     const db = openDatabase(path);
     try {
       db.run(

@@ -23,7 +23,7 @@ import { MachineCredentialRepository } from './machine-credential';
 import { SqliteOrganizationAccess } from './organization-access';
 import { SqliteProjectAdministration } from './project-administration';
 import { isSqliteCleanupUnknown } from './sqlite-cleanup';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { seedDependencyAuthority } from './testing/dependency-activation';
 import { TypedDependencyRepository } from './typed-dependency';
 import { WorkItemRepository } from './work-item';
@@ -85,7 +85,7 @@ beforeEach(async () => {
     const directory = mkdtempSync(join(tmpdir(), 'admitted-package-move-'));
     acquired.directory = directory;
     const path = join(directory, 'store.db');
-    migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, { hasUnknownOwner: false });
+    createCurrentCatalogueDatabase(path, { hasUnknownOwner: false });
     sqlite = openDatabase(path);
     acquired.closeSqlite = sqlite.close.bind(sqlite, true);
     statements = [];

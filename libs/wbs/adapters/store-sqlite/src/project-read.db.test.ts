@@ -12,7 +12,7 @@ import { sql } from 'drizzle-orm';
 import { type Connection, type Drizzle, openDatabase, openReadOnlyConnection } from './db';
 import { SqliteProjectRead } from './project-read';
 import { openSqliteSource, type SqliteSource } from './source';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { CAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 
 let directory: string, path: string, sqlite: Database, source: SqliteSource;
@@ -24,7 +24,7 @@ let observedPrincipal: OrganizationPrincipal | undefined;
 function openFixture(isActivated = true) {
   directory = mkdtempSync(join(tmpdir(), 'wbs-project-read-'));
   path = join(directory, 'store.db');
-  migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, { hasUnknownOwner: false });
+  createCurrentCatalogueDatabase(path, { hasUnknownOwner: false });
   sqlite = openDatabase(path);
   sqlite.run(
     "INSERT INTO users(id,username,created_at) VALUES('reader','Reader',1),('other','Other',1)",

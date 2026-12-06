@@ -10,7 +10,7 @@ import { openDatabase, openDrizzle } from './db';
 import { OPEN } from './gate';
 import { runMigrations } from './migrate';
 import { rollbackTo } from './migrate-down';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { seedPackageParent } from './testing/legacy-package-parent';
 import { copyRecoveryPrefix } from './testing/recovery-state';
 import { UserRepository } from './user';
@@ -46,10 +46,7 @@ describe('scoped solution links', () => {
   beforeEach(async () => {
     dir = mkdtempSync(join(tmpdir(), 'wbs-work-package-solution-'));
     path = join(dir, 'test.db');
-    migrateEmptyCatalogueFixture(
-      { path, directory: dir, reportedAt: 1 },
-      { hasUnknownOwner: false },
-    );
+    createCurrentCatalogueDatabase(path, { hasUnknownOwner: false });
     raw((sqlite) => {
       sqlite.run("INSERT INTO organization (id, name, created_at) VALUES ('org-a', 'A', 1)");
       sqlite.run("INSERT INTO organization (id, name, created_at) VALUES ('org-b', 'B', 1)");

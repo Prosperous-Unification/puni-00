@@ -22,8 +22,8 @@ import { ScimUserRepository } from './scim-user';
 import { LastSuperAdmin } from './super-admin';
 import {
   type CatalogueFixtureCustody,
-  migrateEmptyCatalogueFixture,
-} from './testing/catalogue-database';
+  createCurrentCatalogueDatabase,
+} from './testing/current-catalogue-database';
 import { TrustedIssuerAdministrationRepository } from './trusted-issuer-administration';
 
 const ORGANIZATION: GrantScope = { kind: 'organization' };
@@ -142,7 +142,7 @@ beforeEach(() => {
   custody = { hasUnknownOwner: false };
   dir = mkdtempSync(join(tmpdir(), 'wbs-access-grant-store-'));
   path = join(dir, 'test.db');
-  migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   connection = openConnection(path);
   grants = new AccessGrantRepository(connection.db, OPEN);
   seed();

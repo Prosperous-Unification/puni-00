@@ -19,7 +19,7 @@ import { type Logger, sql } from 'drizzle-orm';
 import { rowsChanged } from '../changes';
 import { type Drizzle, openExistingConnection, openReadOnlyConnection } from '../db';
 import { openSqliteSource, type SqliteSource } from '../source';
-import { migrateEmptyCatalogueFixture } from './catalogue-database';
+import { createCurrentCatalogueDatabase } from './current-catalogue-database';
 import { CAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './dependency-capability';
 
 /** Direct physical tuple extraction; the only boolean presentation conversion preserves every non-0/1 value verbatim. */
@@ -124,10 +124,10 @@ function corruptStepFact(db: Drizzle, corruption: StepFactCorruption): () => voi
 }
 
 /**
- * Real116 predecessor, private117 atomic writer and actual additive118, with no
- * default-discovery bypass for the catalogue transition.
- * Uses actual immutable folder bytes, full name/hash ledger and E37 data evidence;
- * this exclusively owned fixture supplies no host/session/barrier authority.
+ * Opens an exclusively owned current database with its own runtime ledger and
+ * seeds the selected catalogue case. Its template comes from a native database
+ * migrated through 119, including the reported and backed-up 117 transition.
+ * Migration and backup evidence belongs to that native fixture.
  */
 export async function openSqliteStepCatalogueCase(
   caseId: StepCatalogueCaseId,
@@ -175,7 +175,7 @@ export async function openSqliteStepCatalogueCase(
     return outcome.value;
   }
   try {
-    migrateEmptyCatalogueFixture({ path, directory, reportedAt: seed.stamp.at }, custody);
+    createCurrentCatalogueDatabase(path, custody);
     withinConnection((db) => {
       db.run(
         "INSERT INTO users(id,username,created_at) VALUES('catalogue-author','catalogue-author',100)",

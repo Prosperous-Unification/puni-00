@@ -45,7 +45,7 @@ import {
 } from './optimized-schedule-cache';
 import { scheduleInputHash } from './schedule-input-hash';
 import { optimizedScheduleCache } from './schema';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { seedLegacyPackageParent } from './testing/legacy-package-parent';
 
 /**
@@ -64,7 +64,7 @@ let template: string | undefined;
 beforeAll(() => {
   const directory = mkdtempSync(join(tmpdir(), 'wbs-optimized-cache-template-'));
   const path = join(directory, 'template.db');
-  migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, { hasUnknownOwner: false });
+  createCurrentCatalogueDatabase(path, { hasUnknownOwner: false });
   seedWorkPackage(path);
   template = path;
 }, 30_000);

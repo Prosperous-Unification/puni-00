@@ -20,8 +20,8 @@ import { createReadSnapshotLifetime } from './read-snapshot-lifetime';
 import { optimizedScheduleCache } from './schema';
 import {
   type CatalogueFixtureCustody,
-  migrateEmptyCatalogueFixture,
-} from './testing/catalogue-database';
+  createCurrentCatalogueDatabase,
+} from './testing/current-catalogue-database';
 import { seedLegacyPackageParent } from './testing/legacy-package-parent';
 
 const installed = { solverVersion: '0.4.0', budgetMs: 1000, now: () => 12 };
@@ -60,7 +60,7 @@ beforeEach(() => {
   custody = { hasUnknownOwner: false };
   directory = mkdtempSync(join(tmpdir(), 'captured-scheduler-'));
   path = join(directory, 'store.db');
-  migrateEmptyCatalogueFixture({ path, directory: directory, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   seedLegacyPackageParent(path, 'captured-scheduler-org', 'captured-scheduler-project');
   const connection = connect();
   connection.sqlite.run(

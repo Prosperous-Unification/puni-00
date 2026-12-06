@@ -8,8 +8,8 @@ import { openDatabase, openDrizzle } from './db';
 import { OPEN } from './gate';
 import {
   type CatalogueFixtureCustody,
-  migrateEmptyCatalogueFixture,
-} from './testing/catalogue-database';
+  createCurrentCatalogueDatabase,
+} from './testing/current-catalogue-database';
 import { UserRepository } from './user';
 
 const pair = { issuer: 'https://issuer.example', subject: 'subject-1' };
@@ -22,7 +22,7 @@ beforeEach(() => {
   custody = { hasUnknownOwner: false };
   folder = mkdtempSync(join(tmpdir(), 'wbs-oidc-readonly-'));
   path = join(folder, 'test.db');
-  migrateEmptyCatalogueFixture({ path, directory: folder, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   users = new UserRepository(openDrizzle(path), OPEN);
 });
 afterEach(() => {

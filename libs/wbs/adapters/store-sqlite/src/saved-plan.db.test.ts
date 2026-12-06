@@ -12,7 +12,7 @@ import { OPEN } from './gate';
 import { SavedPlanRepository as PublicSavedPlanRepository } from './index';
 import type { SavedPlanWrite } from './saved-plan';
 import { bodyByteLength, SavedPlanRepository } from './saved-plan';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 import {
   openSqliteSourceWithNonAtomicSavedPlanFault,
@@ -51,10 +51,7 @@ describe('SavedPlanRepository', () => {
   beforeEach(async () => {
     dir = mkdtempSync(join(tmpdir(), 'wbs-saved-plan-write-'));
     path = join(dir, 'test.db');
-    migrateEmptyCatalogueFixture(
-      { path, directory: dir, reportedAt: 1 },
-      { hasUnknownOwner: false },
-    );
+    createCurrentCatalogueDatabase(path, { hasUnknownOwner: false });
     seedLegacyPackageParent(path, 'fixture-legacy-org', 'fixture-project');
     const seed = openConnection(path);
     await new UserRepository(seed.db, OPEN).create(

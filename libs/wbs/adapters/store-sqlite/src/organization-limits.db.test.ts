@@ -17,7 +17,7 @@ import {
   readEffectiveLimits,
   sumStatedCapacity,
 } from './organization-limits';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 
 const DEFAULTS = {
   maxAgentPersons: 50,
@@ -33,7 +33,7 @@ let db: ReturnType<typeof openDrizzle>;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'wbs-organization-limits-'));
   path = join(dir, 'test.db');
-  migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, { hasUnknownOwner: false });
+  createCurrentCatalogueDatabase(path, { hasUnknownOwner: false });
   sqlite = openDatabase(path);
   for (const statement of [
     "INSERT INTO users (id, username, created_at) VALUES ('dany', 'dany', 1), ('bea', 'bea', 1), ('mo', 'mo', 1), ('vi', 'vi', 1)",

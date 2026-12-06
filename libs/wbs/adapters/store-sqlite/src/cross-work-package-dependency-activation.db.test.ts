@@ -22,6 +22,7 @@ import {
 } from './migrate-down';
 import { openSqliteSource } from './source';
 import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { CAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 import { copyRecoveryPrefix } from './testing/recovery-state';
 import { TypedDependencyRepository } from './typed-dependency';
@@ -42,23 +43,27 @@ const RECEIPT = {
 } as const;
 let path: string;
 let connection: ReturnType<typeof openConnection>;
-/** Each case opens its native connection only after its chosen migration owner settles.
+/** Each case opens its native connection after its database is ready. Migration and
+ * rollback cases own the real migration run that produced their ledger.
  * A failed bootstrap, open or close leaves the directory intact.
  */
 function registerCase(
-  epoch: 'catalogue' | 'historical',
+  epoch: 'current' | 'migrated' | 'historical',
   name: string,
   check: () => void | Promise<void>,
 ) {
   test(name, async () => {
     const directory = mkdtempSync(join(tmpdir(), 'wbs-dependency-authority-'));
     path = join(directory, 'plan.db');
-    if (epoch === 'catalogue') {
-      migrations = CURRENT;
-      migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, { hasUnknownOwner: false });
-    } else {
+    if (epoch === 'historical') {
       migrations = copyRecoveryPrefix(directory, '20261103110000_add_initial_access_offers');
       runMigrations(path, migrations);
+    } else {
+      migrations = CURRENT;
+      const custody = { hasUnknownOwner: false };
+      if (epoch === 'migrated')
+        migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, custody);
+      else createCurrentCatalogueDatabase(path, custody);
     }
     connection = openConnection(path);
     try {
@@ -69,7 +74,8 @@ function registerCase(
     }
   });
 }
-const current = registerCase.bind(null, 'catalogue');
+const current = registerCase.bind(null, 'current');
+const migrated = registerCase.bind(null, 'migrated');
 const historical = registerCase.bind(null, 'historical');
 
 function seed(layout: 'catalogue' | 'historical' = 'catalogue'): void {
@@ -147,14 +153,14 @@ function enable(
   connection.db.run(`INSERT INTO ${marker}_receipt VALUES (1,'${JSON.stringify(RECEIPT)}')`);
   connection.db.run(`UPDATE ${marker} SET state='ENABLED'`);
 }
-current('migrates to durable disabled authority and rereads on every authoring access', () => {
+migrated('migrates to durable disabled authority and rereads on every authoring access', () => {
   expect(inspectDependencyActivation(connection.db)).toEqual({ state: 'DISABLED', receipt: null });
   const authoring = readDependencyAuthoring(connection.db);
   expect(authoring.state).toBe('inactive');
   connection.db.run('DELETE FROM cross_work_package_dependency_activation');
   expect(() => authoring.state).toThrow();
 });
-current('restarts without changing disabled authority or existing local audit', async () => {
+migrated('restarts without changing disabled authority or existing local audit', async () => {
   seed();
   const repository = new TypedDependencyRepository(connection.db, OPEN);
   await repository.add(
@@ -241,7 +247,7 @@ current('reads exact enabled receipt and refuses malformed persisted receipt', (
     'invalid dependency activation receipt',
   );
 });
-current('refuses enabled-empty rollback without losing authority or ledger', () => {
+migrated('refuses enabled-empty rollback without losing authority or ledger', () => {
   enable();
   const ledger = connection.db.all('SELECT * FROM __drizzle_migrations');
   const certificate = rollbackCertificate();
@@ -340,7 +346,7 @@ for (const fault of [
   'DROP TABLE cross_work_package_dependency_activation',
   'DROP TABLE cross_work_package_dependency_activation_receipt',
 ]) {
-  current(`rollback refuses corrupt authority without changing ledger: ${fault}`, () => {
+  migrated(`rollback refuses corrupt authority without changing ledger: ${fault}`, () => {
     for (const statement of fault.split(';')) connection.db.run(statement);
     const ledger = connection.db.all('SELECT * FROM __drizzle_migrations');
     const certificate = rollbackCertificate();
@@ -356,7 +362,7 @@ for (const table of [
   'cross_work_package_dependency_activation',
   'cross_work_package_dependency_activation_receipt',
 ]) {
-  current(`rollback refuses replaced ${table} schema`, () => {
+  migrated(`rollback refuses replaced ${table} schema`, () => {
     connection.db.run(`DROP TABLE ${table}`);
     connection.db.run(
       `CREATE TABLE ${table} (id,${table.endsWith('_receipt') ? 'receipt' : 'state'})`,
@@ -396,7 +402,7 @@ current('keeps local relationship add update and remove usable while disabled', 
   expect(await repository.listByWorkPackage('b')).toEqual([]);
 });
 
-current(
+migrated(
   'refuses dormant rollback with retained external rows and preserves the full ledger',
   async () => {
     seed();
@@ -488,7 +494,7 @@ for (const version of ['1.0', '1e0']) {
 }
 
 for (const action of ['insert', 'update', 'delete']) {
-  current(`rollback refuses missing ${action} trigger before newer downs`, () => {
+  migrated(`rollback refuses missing ${action} trigger before newer downs`, () => {
     connection.db.run(`DROP TRIGGER external_dependency_admit_${action}`);
     const certificate = rollbackCertificate();
     expect(() => rollbackTo(path, migrations, '20261022211000_add_external_dependencies')).toThrow(
@@ -498,7 +504,7 @@ for (const action of ['insert', 'update', 'delete']) {
   });
 }
 
-current('rollback refuses missing activation ledger before newer downs', () => {
+migrated('rollback refuses missing activation ledger before newer downs', () => {
   const folders = new Map(readMigrationFolders(migrations).map((folder) => [folder.name, folder]));
   const selected = connection.db.all<AppliedMigration>(
     `SELECT * FROM __drizzle_migrations WHERE name >= '${MIGRATION}' ORDER BY created_at DESC`,
@@ -529,7 +535,7 @@ historical('unrelated newer rollback and no-op do not inspect enabled authority'
   expect(inspectLegacyDependencyActivation(connection.db).state).toBe('ENABLED');
 });
 
-current('rollback admission refuses unreadable native connection', () => {
+migrated('rollback admission refuses unreadable native connection', () => {
   const closed = openDatabase(path);
   closed.close();
   expect(() => {

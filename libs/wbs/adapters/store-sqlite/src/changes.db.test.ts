@@ -8,8 +8,8 @@ import { rowsChanged } from './changes';
 import { openDrizzle } from './db';
 import {
   type CatalogueFixtureCustody,
-  migrateEmptyCatalogueFixture,
-} from './testing/catalogue-database';
+  createCurrentCatalogueDatabase,
+} from './testing/current-catalogue-database';
 
 let dir: string;
 let custody: CatalogueFixtureCustody;
@@ -19,7 +19,7 @@ beforeEach(() => {
   custody = { hasUnknownOwner: false };
   dir = mkdtempSync(join(tmpdir(), 'wbs-changes-'));
   const path = join(dir, 'test.db');
-  migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   db = openDrizzle(path);
 });
 

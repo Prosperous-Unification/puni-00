@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { sql } from 'drizzle-orm';
 
 import { openSqliteSource, type SqliteSource } from './source';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 
 const DEFAULTS = {
@@ -35,10 +35,7 @@ let source: SqliteSource;
 beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), 'agent-person-limit-race-'));
   const dbPath = join(directory, 'plan.db');
-  migrateEmptyCatalogueFixture(
-    { path: dbPath, directory, reportedAt: 1 },
-    { hasUnknownOwner: false },
-  );
+  createCurrentCatalogueDatabase(dbPath, { hasUnknownOwner: false });
   source = openSqliteSource({
     dependencyCapability: INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY,
     dbPath,

@@ -10,7 +10,7 @@ import { type Connection, openConnection } from './db';
 import { OPEN } from './gate';
 import { openSqliteSource } from './source';
 import { StepBlockageRepository } from './step-blockage';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 import { seedLegacyPackageParent, seedPackageParent } from './testing/legacy-package-parent';
 import { activateTestStepBlockages } from './testing/step-blockage-activation';
@@ -27,7 +27,7 @@ beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), 'wbs-step-blockage-'));
   path = join(directory, 'plan.db');
   custody = { hasUnknownOwner: false };
-  migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   activateTestStepBlockages(path);
   seedLegacyPackageParent(path, 'org', 'project');
   seedPackageParent(path, 'org', 'other-project');

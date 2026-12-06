@@ -14,7 +14,7 @@ import { type Drizzle, openConnection, openDatabase } from './db';
 import { allocateGeneration } from './optimization-generation';
 import { scheduleInputHash } from './schedule-input-hash';
 import { optimizationGeneration, optimizedScheduleCache, solverQueue, solverSlot } from './schema';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { seedLegacyPackageParent } from './testing/legacy-package-parent';
 
 const CONTRACT = '7+1.0.0';
@@ -54,7 +54,7 @@ const PLAN = schedule(
 function database(): { readonly db: Drizzle; readonly cleanup: () => void } {
   const dir = mkdtempSync(join(tmpdir(), 'wbs-captured-optimizer-'));
   const path = join(dir, 'test.db');
-  migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, { hasUnknownOwner: false });
+  createCurrentCatalogueDatabase(path, { hasUnknownOwner: false });
   seedLegacyPackageParent(path, 'org', 'parent');
   const raw = openDatabase(path);
   try {

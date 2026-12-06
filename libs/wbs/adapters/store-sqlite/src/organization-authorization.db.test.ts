@@ -34,7 +34,7 @@ import { readMembershipIn, SqliteOrganizationAccess } from './organization-acces
 import { SqliteOrganizationSelection } from './organization-selection';
 import { createReadSnapshotLifetime } from './read-snapshot-lifetime';
 import { admitResourceUseWorkPackage } from './resource-use';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { UserRepository } from './user';
 import * as workPackageRoles from './work-package';
 
@@ -42,7 +42,7 @@ let template: string | undefined;
 beforeAll(() => {
   const directory = mkdtempSync(join(tmpdir(), 'wbs-organization-authorization-template-'));
   const path = join(directory, 'template.db');
-  migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, { hasUnknownOwner: false });
+  createCurrentCatalogueDatabase(path, { hasUnknownOwner: false });
   template = path;
 }, 30_000);
 afterAll(() => {

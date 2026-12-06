@@ -30,4 +30,5 @@
 ## 6. Affected smoke selection
 
 - [x] Select the declared p10 targets using their native Nx affected graph and validated event comparisons. Refuse missing targets and empty selections, including documentation-only changes. Run the full p10 inventory on a validated manual p20 and on p30.
+- [x] Cover Remote scripts changes with the five real Docker exec boundary and subprocess cleanup cases, and prove a native skipped case fails the target.
 - [ ] Verify hosted affected execution and zero-selection refusal on their tested candidates.

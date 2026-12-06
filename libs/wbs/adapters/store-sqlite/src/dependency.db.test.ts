@@ -12,7 +12,7 @@ import type { Drizzle } from './db';
 import { openDrizzle } from './db';
 import { DependencyRepository } from './dependency';
 import { OPEN } from './gate';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { seedLegacyPackageParent } from './testing/legacy-package-parent';
 import { UserRepository } from './user';
 import { WorkItemRepository } from './work-item';
@@ -39,7 +39,7 @@ beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'wbs-dependency-'));
   dbPath = join(dir, 'test.db');
   custody.hasUnknownOwner = false;
-  migrateEmptyCatalogueFixture({ path: dbPath, directory: dir, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(dbPath, custody);
   seedLegacyPackageParent(dbPath, 'fixture-legacy-org', 'fixture-project');
   db = openDrizzle(dbPath);
   repo = new DependencyRepository(db, OPEN);

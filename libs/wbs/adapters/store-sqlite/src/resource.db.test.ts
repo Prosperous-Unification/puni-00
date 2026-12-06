@@ -9,7 +9,7 @@ import { type Connection, openConnection } from './db';
 import { DirectoryRepository } from './directory';
 import { OPEN } from './gate';
 import { DemandRepository, ResourceCapacityRepository } from './resource';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 
 const stamp = { at: 5, by: 'u' };
 let directory: string;
@@ -25,7 +25,7 @@ beforeEach(() => {
   const path = join(directory, 'plan.db');
   opened = undefined;
   custody = { hasUnknownOwner: false };
-  migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   custody.hasUnknownOwner = true;
   connection = openConnection(path);
   opened = connection;

@@ -16,7 +16,7 @@ import { SqliteOrganizationAccess } from './organization-access';
 import { ProjectRepository } from './project';
 import { SqliteProjectAdministration } from './project-administration';
 import { StepCatalogueRepository } from './step-catalogue';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 
 let directory: string,
   sqlite: ReturnType<typeof openDatabase>,
@@ -38,7 +38,7 @@ beforeEach(async () => {
   closeSqlite = undefined;
   custody = { hasUnknownOwner: false };
   const path = join(directory, 'store.db');
-  migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   try {
     sqlite = openDatabase(path);
     closeSqlite = () => {
