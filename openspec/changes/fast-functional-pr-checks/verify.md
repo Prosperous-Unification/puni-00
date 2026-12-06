@@ -201,3 +201,20 @@ fixture removes or empties the replay file, then separately adds a skipped case.
 Each fault fails. All four application environment templates read by
 `tools/dev/setup.ts` reach Chromium. The actual graph returned zero for
 `apps/wbs/mcp-01/.env.example` before that input was declared.
+
+### Remote exec affected smoke
+
+On #1083 the required check refused a change containing only two Remote models and
+the host verification record. The actual Nx selector test reproduced zero targets
+for the opener model before the change. Either model file now selects only
+`tool-remote-scripts:p10-exec`. Nx retains its normal project dependencies, so a
+WBS backend or domain change can also select this fast Remote check. The Remote
+target uses its whole project, shared globals (including the Bun lock), smoke
+selection inputs, the central runner and its JUnit parser.
+
+`bunx nx run tool-remote-scripts:p10-exec --skip-nx-cache` passed all five existing
+named real subprocess cases. Changing the stderr-contract case to `test.skip`
+left the underlying Bun process successful with four passes and one skip. The
+same Nx command then failed the exact-case check. Restoring the real case
+returned five passes. The isolated long-running observer models retain their
+integration coverage.

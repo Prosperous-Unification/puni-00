@@ -21,6 +21,15 @@ import { withDependencyOwner } from './edge-ownership';
 import { readFields } from './managed-cohort';
 import { GROUP_PROGRAM } from './mount-exec-program';
 
+type ObserverOperation =
+  | 'list owner intents'
+  | 'read owner intents'
+  | 'create peer directory'
+  | 'write peer receipt'
+  | 'verify peer executable'
+  | 'stream Docker exec'
+  | 'check peer settlement';
+
 interface Audit {
   readonly nonce: string;
   readonly cleanup: boolean;
@@ -127,6 +136,7 @@ export async function withModelContext(
     context: FinalizedParticipantRestorationContext,
     fixture: Awaited<ReturnType<typeof productProcessFixture>>,
     audits: readonly Audit[],
+    observerDiagnostic: () => string,
   ) => Promise<void>,
   prepare?: (fixture: Awaited<ReturnType<typeof productProcessFixture>>) => void,
   startRoles: readonly Role[] = ['backend', 'gateway'],
@@ -134,6 +144,8 @@ export async function withModelContext(
   const fixture = await productProcessFixture();
   prepare?.(fixture);
   const audits: Audit[] = [];
+  let firstFailure: string | undefined;
+  let entered = 0;
   process.env['WBS_EDGE_STATE'] = fixture.root;
   await withDependencyOwner(
     fixture.request.owner,
@@ -174,17 +186,50 @@ export async function withModelContext(
           ) => {
             current.execs++;
             const cleanup = args.includes(GROUP_PROGRAM);
-            const names = await readdir(fixture.root);
-            const intents = await Promise.all(
-              names
-                .filter((name) => name.endsWith('-intent.json'))
-                .map(async (name) => ({
-                  name,
-                  bytes: await readFile(join(fixture.root, name), 'utf8'),
-                })),
+            entered++;
+            async function observe<T>(
+              operation: ObserverOperation,
+              work: () => Promise<T>,
+            ): Promise<T> {
+              try {
+                return await work();
+              } catch (cause) {
+                // The CLI may put private stderr in an Error. Only fixed operation and reason labels leave this model.
+                // Proof: classifying only the outer AggregateError lost the real peer's private stderr refusal.
+                const failures: readonly unknown[] =
+                  cause instanceof AggregateError ? cause.errors : [cause];
+                const messages = failures.map((failure) =>
+                  failure instanceof Error ? failure.message : '',
+                );
+                const reason = signal?.aborted
+                  ? 'signal aborted'
+                  : messages.some((message) =>
+                        message.startsWith('exec metadata command reported stderr: '),
+                      )
+                    ? 'stderr received'
+                    : messages.includes('exec receipt is incomplete')
+                      ? 'incomplete receipt'
+                      : 'operation failed';
+                firstFailure ??= `${cleanup ? 'cleanup' : 'observe'}: ${operation}: ${reason}`;
+                throw cause;
+              }
+            }
+            const names = await observe('list owner intents', () => readdir(fixture.root));
+            const intents = await observe('read owner intents', () =>
+              Promise.all(
+                names
+                  .filter((name) => name.endsWith('-intent.json'))
+                  .map(async (name) => ({
+                    name,
+                    bytes: await readFile(join(fixture.root, name), 'utf8'),
+                  })),
+              ),
             );
             const intent = intents.find(({ bytes }) => bytes.includes(nonce));
-            if (intent === undefined) throw new Error('actual exec owner intent missing');
+            if (intent === undefined) {
+              firstFailure ??= `${cleanup ? 'cleanup' : 'observe'}: locate owner intent: missing`;
+              throw new Error('actual exec owner intent missing');
+            }
             const audit: Audit = {
               nonce,
               cleanup,
@@ -204,44 +249,54 @@ export async function withModelContext(
               (cleanup && current.fault === 'cleanup-failure')
             ) {
               const directory = join(fixture.root, `local-byte-transport-${nonce}`);
-              await mkdir(directory);
+              await observe('create peer directory', () => mkdir(directory));
               const pidPath = join(directory, 'pid');
               const role: Role = args.includes(fixture.backend.Id) ? 'backend' : 'gateway';
               const receiptPath = join(directory, 'receipt');
-              await Bun.write(
-                receiptPath,
-                [
-                  'SESSION',
-                  nonce,
-                  '70001',
-                  '70001',
-                  '70001',
-                  '80001',
-                  ...(cleanup
-                    ? []
-                    : [...processFrames(role, 'before'), ...processFrames(role, 'after')]),
-                  'DONE',
-                  nonce,
-                  '2',
-                ].join('\0') + '\0',
+              await observe('write peer receipt', () =>
+                Bun.write(
+                  receiptPath,
+                  [
+                    'SESSION',
+                    nonce,
+                    '70001',
+                    '70001',
+                    '70001',
+                    '80001',
+                    ...(cleanup
+                      ? []
+                      : [...processFrames(role, 'before'), ...processFrames(role, 'after')]),
+                    'DONE',
+                    nonce,
+                    '2',
+                  ].join('\0') + '\0',
+                ),
               );
-              if (current.readinessTransport) await assertReadinessByteTransportFixture();
-              else await assertProductByteTransportFixture();
+              await observe(
+                'verify peer executable',
+                current.readinessTransport
+                  ? assertReadinessByteTransportFixture
+                  : assertProductByteTransportFixture,
+              );
               try {
-                await runDockerExec(
-                  current.readinessTransport
-                    ? ['--', nonce, receiptPath, pidPath]
-                    : ['--', nonce, receiptPath, pidPath, cleanup ? 'eof' : 'stderr'],
-                  nonce,
-                  consume,
-                  signal,
+                await observe('stream Docker exec', () =>
+                  runDockerExec(
+                    current.readinessTransport
+                      ? ['--', nonce, receiptPath, pidPath]
+                      : ['--', nonce, receiptPath, pidPath, cleanup ? 'eof' : 'stderr'],
+                    nonce,
+                    consume,
+                    signal,
+                  ),
                 );
               } catch (cause) {
                 audit.transportFailure =
                   cause instanceof Error ? cause.message : 'non-error transport failure';
                 throw cause;
               } finally {
-                await captureLocalTransportReturn(audit, pidPath);
+                await observe('check peer settlement', () =>
+                  captureLocalTransportReturn(audit, pidPath),
+                );
               }
               if (current.readinessTransport) return;
               throw new Error('incomplete local byte transport accepted');
@@ -266,7 +321,14 @@ export async function withModelContext(
             return Promise.resolve();
           },
         });
-        await inspect(context, fixture, audits);
+        await inspect(
+          context,
+          fixture,
+          audits,
+          () =>
+            firstFailure ??
+            `no modeled Docker exec failure captured across ${String(entered)} calls`,
+        );
       } finally {
         releasePreparedDependencyActivation(owner, prepared);
       }
@@ -431,7 +493,7 @@ for (const fault of [
   'cleanup-failure',
 ] as const) {
   test(`modeled ${fault} refuses privately and blocks later effects`, async () => {
-    await withModelContext(async (context, fixture, audits) => {
+    await withModelContext(async (context, fixture, audits, observerDiagnostic) => {
       current.fault = fault;
       await rejects(observeSelectedProductRole(context, 'backend'), (cause: unknown) => {
         expect(cause).toBeInstanceOf(Error);
@@ -459,6 +521,7 @@ for (const fault of [
         expect(cleanup.tokens).not.toContain('REAPED');
       }
       if (fault === 'private-stderr') {
+        expect(observerDiagnostic()).toBe('observe: stream Docker exec: stderr received');
         const observe = audits.find((audit) => !audit.cleanup);
         if (observe === undefined) throw new Error('failed local transport audit absent');
         assertLocalTransportSettled(observe);
