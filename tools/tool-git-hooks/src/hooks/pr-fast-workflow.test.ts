@@ -185,3 +185,40 @@ test('real Step JUnit requires both source files and every reported case to pass
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('MCP refresh smoke validates the two named cases despite native filtered skips', () => {
+  const root = scratchSync('p10-mcp-refresh-');
+  const file = join(root, 'apps/wbs/mcp-01/src/oauth.test.ts');
+  const script = join(import.meta.dir, 'pr-functional-smoke.ts');
+  const positive =
+    'renews the client at each refresh, so it outlives a lapsed family for re-authorization';
+  const negative = 'renews a client only on a successful refresh';
+  const run = (definitions: string) => {
+    writeFileSync(file, "import { test } from 'bun:test';\n" + definitions);
+    return Bun.spawnSync([process.execPath, script, 'mcp-refresh'], {
+      cwd: root,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+  };
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    const first = "test('" + positive + "', () => {});\n";
+    const second = "test('" + negative + "', () => {});\n";
+    const filtered = "test('another OAuth test', () => { throw new Error('filter lost'); });\n";
+    const complete = run(first + second + filtered);
+    expect(complete.exitCode, complete.stderr.toString()).toBe(0);
+    for (const fault of [
+      first,
+      first + second.replace('test(', 'test.skip('),
+      first + second + second,
+      first + second + "test('" + positive + " extra', () => {});",
+    ]) {
+      const response = run(fault);
+      expect(response.exitCode).not.toBe(0);
+      expect(response.stderr.toString()).toContain('MCP refresh smoke');
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

@@ -5,6 +5,11 @@ import { join } from 'node:path';
 import { decodeBrowserJson, readJUnitReport } from '@shared/test-evidence';
 
 const backendFile = 'apps/wbs/be-01/src/controller/work-package.controller.db.test.ts';
+const oauthFile = 'apps/wbs/mcp-01/src/oauth.test.ts';
+const refreshCases = [
+  'renews the client at each refresh, so it outlives a lapsed family for re-authorization',
+  'renews a client only on a successful refresh',
+];
 const stepFiles = [
   'libs/wbs/domain/domain/src/step-catalogue/resolve-steps.test.ts',
   'apps/wbs/be-01/src/service/replay-orchestrator.test.ts',
@@ -44,18 +49,19 @@ async function run(command: string[], env = process.env): Promise<void> {
   if (status !== 0) throw new Error(`${command.join(' ')} exited ${String(status)}`);
 }
 
-async function runBunCases(files: string[], report: string) {
+async function runBunCases(files: string[], report: string, filter: string[] = []) {
   await run([
     process.execPath,
     'test',
     ...files.map((file) => './' + file),
+    ...filter,
     '--reporter=junit',
     '--reporter-outfile=' + report,
   ]);
   return readJUnitReport(await Bun.file(report).text());
 }
 
-/** Runs the selected mounted HTTP, ordinary Chromium or Step contract cases and verifies the runner evidence. */
+/** Runs the selected HTTP, Chromium, Step or MCP refresh cases and verifies the runner evidence. */
 async function runSmoke(lane: string): Promise<void> {
   const directory = mkdtempSync(join(tmpdir(), 'puni-functional-smoke-'));
   try {
@@ -66,6 +72,20 @@ async function runSmoke(lane: string): Promise<void> {
         backendCases,
         backend.filter(({ file }) => file === backendFile),
       );
+    } else if (lane === 'mcp-refresh') {
+      const cases = await runBunCases([oauthFile], join(directory, 'refresh.xml'), [
+        '-t',
+        refreshCases.join('|'),
+      ]);
+      // Bun reports unrelated filtered cases as skipped. A selected skip still belongs to the required evidence.
+      // Proof: skipping, removing or duplicating a required case and executing an extra case each fail the native fixture.
+      const reported = cases.filter(
+        (test) => test.outcome !== 'skipped' || refreshCases.includes(test.name),
+      );
+      if (reported.some((test) => test.file !== oauthFile))
+        throw new Error('MCP refresh smoke reported another file');
+      assertSmokeCases('MCP refresh', refreshCases, reported);
+      console.log('MCP refresh smoke passed both named OAuth cases.');
     } else if (lane === 'steps') {
       const cases = await runBunCases(stepFiles, join(directory, 'steps.xml'));
       // Proof: Bun returned success with the replay file absent or skipped; require both files and every outcome.
@@ -106,7 +126,7 @@ async function runSmoke(lane: string): Promise<void> {
           outcome: status,
         })),
       );
-    } else throw new Error('Expected http, browser or steps smoke');
+    } else throw new Error('Expected http, browser, steps or mcp-refresh smoke');
   } finally {
     rmSync(directory, { force: true, recursive: true });
   }

@@ -14,6 +14,7 @@ const inventory = [
   ['wbs-fe-01', 'p10-browser'],
   ['wbs-be-01', 'p10-steps'],
   ['twilight-burokrat', 'p10-catalogue'],
+  ['wbs-mcp-01', 'p10-refresh'],
 ] as const;
 
 /** Each projection resolves one executable target with its complete prerequisite graph. */
