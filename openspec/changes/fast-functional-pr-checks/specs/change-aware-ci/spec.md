@@ -2,7 +2,7 @@
 
 ### Requirement: Pull requests receive fast functional feedback
 
-The fast PR check SHALL verify the checked-out PR synthetic merge identity and execute repository checks. Its selected smoke targets SHALL run the named HTTP operations backed by SQLite, named Chromium workflows against the real WBS stack, or critical Step contracts assigned to those targets.
+The fast PR check SHALL verify the checked-out PR synthetic merge identity and execute repository checks. Its selected smoke targets SHALL run the named HTTP operations backed by SQLite, named Chromium workflows against the real WBS stack, critical Step contracts, or MCP client refresh cases assigned to those targets.
 
 #### Scenario: A functional smoke check does not complete
 
@@ -61,6 +61,11 @@ Every CI event SHALL produce a p10 verdict. PRs, main pushes and merge groups SH
 
 - **WHEN** Nx finds no affected p10 target over a verified routine comparison, including a documentation-only change
 - **THEN** the required p10 result fails and reports that no smoke target was affected
+
+#### Scenario: A comparison changes MCP client refresh or its persistence contract
+
+- **WHEN** the verified comparison affects the MCP client refresh target, including its session requirement or verification record
+- **THEN** p10 runs the existing OAuth renewal and refused-refresh cases and requires both named cases to pass exactly once
 
 #### Scenario: A comparison changes the host-job catalogue
 
