@@ -67,6 +67,12 @@ Every CI event SHALL produce a p10 verdict. PRs, main pushes and merge groups SH
 - **WHEN** the verified comparison affects the MCP client refresh target, including its session requirement or verification record
 - **THEN** p10 runs the existing OAuth renewal and refused-refresh cases and requires both named cases to pass exactly once
 
+#### Scenario: A comparison changes the host-job catalogue
+
+- **WHEN** the comparison changes the repository's host-job catalogue
+- **THEN** p10 selects its catalogue smoke, validates it with the production parser,
+  and requires the measured gate entry to retain its gate-tree reservation
+
 #### Scenario: A comparison removes or renames a path
 
 - **WHEN** a comparison includes a deletion or rename and the candidate graph cannot prove the former consumers
