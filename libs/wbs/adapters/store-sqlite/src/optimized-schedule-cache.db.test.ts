@@ -25,7 +25,7 @@ import { allocateGeneration } from './optimization-generation';
 import { storeOptimizedOutcome } from './optimized-schedule-cache';
 import { toOptimizedScheduleCacheRow } from './optimizer-rows';
 import { optimizedScheduleCache } from './schema';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { seedLegacyPackageParent } from './testing/legacy-package-parent';
 import { copyRecoveryPrefix } from './testing/recovery-state';
 
@@ -196,10 +196,7 @@ function historicalDb() {
 
 function currentDb() {
   const db = tempDb();
-  migrateEmptyCatalogueFixture(
-    { path: db.path, directory: db.directory, reportedAt: 1 },
-    { hasUnknownOwner: false },
-  );
+  createCurrentCatalogueDatabase(db.path, { hasUnknownOwner: false });
   const connection = openConnection(db.path);
   return {
     path: db.path,

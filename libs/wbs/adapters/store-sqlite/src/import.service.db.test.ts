@@ -6,7 +6,7 @@ import { importServiceSourceContract } from '@wbs/core/testing/import-service-so
 import { fastScheduler } from '@wbs/core/testing/scheduler-fixture';
 
 import { openSqliteSource } from './source';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 import { seedLegacyPackageParent, seedPackageParent } from './testing/legacy-package-parent';
 import { activateTestStepBlockages } from './testing/step-blockage-activation';
@@ -18,7 +18,7 @@ importServiceSourceContract(
     const custody = { hasUnknownOwner: false };
     let closeSource: (() => Promise<void>) | undefined;
     try {
-      migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, custody);
+      createCurrentCatalogueDatabase(path, custody);
       activateTestStepBlockages(path);
       seedLegacyPackageParent(path, 'fixture-legacy-org', 'fixture-project');
       seedPackageParent(path, 'fixture-legacy-org', 'holding-project');

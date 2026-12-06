@@ -14,7 +14,7 @@ import {
   enqueueSolverRequest,
 } from './optimization-queue';
 import { solverQueue, solverSlot } from './schema';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { seedLegacyPackageParent } from './testing/legacy-package-parent';
 
 const BLUE = '7+0.1.0';
@@ -31,7 +31,7 @@ afterEach(() => {
 function prepared() {
   const dir = mkdtempSync(join(tmpdir(), 'wbs-optimization-queue-'));
   const path = join(dir, 'test.db');
-  migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, { hasUnknownOwner: false });
+  createCurrentCatalogueDatabase(path, { hasUnknownOwner: false });
   seedLegacyPackageParent(path, 'fixture-org', 'fixture-project');
   const raw = openDatabase(path);
   try {

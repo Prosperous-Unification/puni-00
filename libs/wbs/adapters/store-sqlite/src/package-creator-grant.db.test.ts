@@ -10,7 +10,7 @@ import { afterEach, beforeEach, expect, it } from 'bun:test';
 
 import { openDatabase } from './db';
 import { openSqliteSource, type SqliteSource } from './source';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 
 let directory: string, sqlite: Database, source: SqliteSource;
@@ -23,7 +23,7 @@ beforeEach(() => {
   openedSource = undefined;
   openedSqlite = undefined;
   custody = { hasUnknownOwner: false };
-  migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   custody.hasUnknownOwner = true;
   sqlite = openDatabase(path);
   openedSqlite = sqlite;

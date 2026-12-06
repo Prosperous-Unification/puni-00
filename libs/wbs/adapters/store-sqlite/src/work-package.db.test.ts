@@ -13,7 +13,7 @@ import { type Connection, openConnection, openDatabase } from './db';
 import { OPEN } from './gate';
 import { optimizationGeneration, solverQueue, solverSlot } from './schema';
 import { StepCatalogueRepository } from './step-catalogue';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { seedLegacyPackageParent, seedPackageParent } from './testing/legacy-package-parent';
 import { UserRepository } from './user';
 import { WorkPackageRepository } from './work-package';
@@ -112,7 +112,7 @@ beforeEach(async () => {
   const path = join(dir, 'test.db');
   const custody = { hasUnknownOwner: false };
   try {
-    migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+    createCurrentCatalogueDatabase(path, custody);
   } catch (cause) {
     if (custody.hasUnknownOwner) suiteAcquisitionFailure = { cause };
     throw cause;

@@ -15,8 +15,8 @@ import { ScimUserRepository } from './scim-user';
 import { SessionPolicyRepository } from './session-policy';
 import {
   type CatalogueFixtureCustody,
-  migrateEmptyCatalogueFixture,
-} from './testing/catalogue-database';
+  createCurrentCatalogueDatabase,
+} from './testing/current-catalogue-database';
 
 const DAY = 24 * 60 * 60 * 1000;
 /** The audit insert the injected trigger refuses, as drizzle reports it. */
@@ -40,7 +40,7 @@ describe('the enterprise SSO stores', () => {
     custody = { hasUnknownOwner: false };
     dir = mkdtempSync(join(tmpdir(), 'wbs-enterprise-sso-stores-'));
     path = join(dir, 'test.db');
-    migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+    createCurrentCatalogueDatabase(path, custody);
     ids = 0;
     sql(
       "INSERT INTO users (id, username, password_hash, created_at) VALUES ('ada', 'ada', 'x', 1), ('sam', 'sam', 'x', 1), ('bob', 'bob', 'x', 1), ('carol', 'carol', 'x', 1)",
@@ -856,7 +856,7 @@ describe('the enterprise SSO stores before activation', () => {
       },
       async () => {
         const path = join(dir, 'test.db');
-        migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+        createCurrentCatalogueDatabase(path, custody);
         const db = openDrizzle(path);
         const act = { stamp: { at: 1, by: 'ada' }, actor: 'ada', auditId: 'a' };
         expect(

@@ -26,8 +26,8 @@ import {
 import { StepCatalogueRepository } from './step-catalogue';
 import {
   type CatalogueFixtureCustody,
-  migrateEmptyCatalogueFixture,
-} from './testing/catalogue-database';
+  createCurrentCatalogueDatabase,
+} from './testing/current-catalogue-database';
 
 /** The two releases running against one file during a swap. */
 const BLUE = '7+1.0.0';
@@ -44,7 +44,7 @@ beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'wbs-optimization-drain-'));
   path = join(dir, 'test.db');
   custody = { hasUnknownOwner: false };
-  migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   const seed = openDatabase(path);
   try {
     seed.run(

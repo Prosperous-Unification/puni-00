@@ -117,6 +117,7 @@ import {
   type SqliteSource,
 } from '../source';
 import { migrateEmptyCatalogueFixture } from './catalogue-database';
+import { createCurrentCatalogueDatabase } from './current-catalogue-database';
 import { seedDependencyAuthority } from './dependency-activation';
 import { CAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './dependency-capability';
 import {
@@ -223,10 +224,7 @@ async function seedSqliteSource(
       : scope.organizationIds;
   try {
     const dbPath = join(directory, 'source.db');
-    migrateEmptyCatalogueFixture(
-      { path: dbPath, directory, reportedAt: DETERMINISTIC_SEED.stamps[0].at },
-      custody,
-    );
+    createCurrentCatalogueDatabase(dbPath, custody);
     try {
       if (scope.kind === 'legacy') {
         seedLegacyPackageParent(dbPath, scope.organizationId, CURRENT_SOURCE_PROJECT_IDS[0]);

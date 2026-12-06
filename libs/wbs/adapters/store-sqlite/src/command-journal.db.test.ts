@@ -18,7 +18,7 @@ import { CommandJournalRepository } from './command-journal';
 import { openDatabase, openDrizzle } from './db';
 import { OPEN } from './gate';
 import { PlanEventRepository } from './plan-event';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { seedLegacyPackageParent } from './testing/legacy-package-parent';
 import { UserRepository } from './user';
 import { WorkPackageRepository } from './work-package';
@@ -86,7 +86,7 @@ describe('appending a command', () => {
     const path = join(dir, 'test.db');
     closeSqlite = undefined;
     custody.hasUnknownOwner = false;
-    migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+    createCurrentCatalogueDatabase(path, custody);
     seedLegacyPackageParent(path, 'fixture-legacy-org', 'fixture-project');
     const db = openDrizzle(path);
     sqlite = openDatabase(path);

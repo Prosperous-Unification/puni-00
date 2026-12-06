@@ -10,7 +10,7 @@ import { openDatabase, openDrizzle } from './db';
 import { OPEN } from './gate';
 import { runMigrations } from './migrate';
 import { rollbackTo } from './migrate-down';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { seedPackageParent } from './testing/legacy-package-parent';
 import { copyRecoveryPrefix } from './testing/recovery-state';
 import { UserRepository } from './user';
@@ -38,7 +38,7 @@ describe('the organization audit', () => {
     dir = mkdtempSync(join(tmpdir(), 'wbs-organization-audit-'));
     path = join(dir, 'test.db');
     custody.hasUnknownOwner = false;
-    migrateEmptyCatalogueFixture({ path, directory: dir, reportedAt: 1 }, custody);
+    createCurrentCatalogueDatabase(path, custody);
     raw((sqlite) =>
       sqlite.run("INSERT INTO organization (id, name, created_at) VALUES ('org-a', 'A', 1)"),
     );

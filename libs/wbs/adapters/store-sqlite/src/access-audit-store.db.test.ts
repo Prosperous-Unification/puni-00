@@ -12,8 +12,8 @@ import { OPEN, WriteCoordinator } from './gate';
 import { removeMembershipIn } from './organization';
 import {
   type CatalogueFixtureCustody,
-  migrateEmptyCatalogueFixture,
-} from './testing/catalogue-database';
+  createCurrentCatalogueDatabase,
+} from './testing/current-catalogue-database';
 
 let directory: string;
 let custody: CatalogueFixtureCustody;
@@ -76,7 +76,7 @@ beforeEach(() => {
   custody = { hasUnknownOwner: false };
   directory = mkdtempSync(join(tmpdir(), 'wbs-access-audit-store-'));
   const path = join(directory, 'plan.db');
-  migrateEmptyCatalogueFixture({ path, directory: directory, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   connection = openConnection(path);
   sequence = 0;
   grants = new AccessGrantRepository(connection.db, OPEN);

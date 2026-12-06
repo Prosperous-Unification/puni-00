@@ -17,7 +17,7 @@ import * as settings from './settings';
 import { isSqliteCleanupUnknown } from './sqlite-cleanup';
 import { StepCatalogueRepository } from './step-catalogue';
 import * as stepUsage from './step-usage';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { seedDependencyAuthority } from './testing/dependency-activation';
 import { TypedDependencyRepository } from './typed-dependency';
 import { WorkItemRepository } from './work-item';
@@ -112,7 +112,7 @@ beforeEach(async () => {
     directory = mkdtempSync(join(tmpdir(), 'work-package-move-'));
     acquired.directory = directory;
     const path = join(directory, 'store.db');
-    migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, { hasUnknownOwner: false });
+    createCurrentCatalogueDatabase(path, { hasUnknownOwner: false });
     // Synthetic storage authority only; no runtime compatibility or operational activation claim.
     acquired.uncertain = true;
     seedDependencyAuthority(path);

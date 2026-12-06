@@ -12,7 +12,7 @@ import { createReadSnapshotLifetime } from './read-snapshot-lifetime';
 import { readPlanInputIn } from './saved-plan-capture';
 import { openSqliteSource, openSqliteSourceWithCaptureReadSeam } from './source';
 import { StepCatalogueRepository } from './step-catalogue';
-import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
+import { createCurrentCatalogueDatabase } from './testing/current-catalogue-database';
 import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 
 let directory: string,
@@ -26,7 +26,7 @@ beforeEach(async () => {
   directory = mkdtempSync(join(tmpdir(), 'current-parent-capture-'));
   path = join(directory, 'source.db');
   custody = { hasUnknownOwner: false };
-  migrateEmptyCatalogueFixture({ path, directory, reportedAt: 1 }, custody);
+  createCurrentCatalogueDatabase(path, custody);
   custody.hasUnknownOwner = true;
   sqlite = openDatabase(path);
   activeSqlite = sqlite;
