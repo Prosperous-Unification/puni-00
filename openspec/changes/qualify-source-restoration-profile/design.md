@@ -1,0 +1,11 @@
+# Explicit source restoration qualification trial
+
+The profile module snapshots PUNI_SOURCE_RESTORATION_PROFILE once during import. Absent selects the existing inherited profile; exact source-qualification-trial-v1 selects a separately frozen source profile with operation/model/abort/parent465/495/505/525s. Every other present string throws before registration or fixture acquisition. Policy allocation and group membership remain unchanged.
+
+The parent copies peer environment, removes its ambient selector and sets only the snapshotted choice before spawning the original fixed model child. Both read the same declared fixed bounds; no absolute deadline crosses process clock domains. Subsequent environment changes cannot select different child timing. The fixture consumes the selected source operation duration only where it previously added300000 to performance.now(), immediately before preparation inside the owner. Policy D still originates before fixture work; inherited D still originates later; caller-supplied inherited D remains refused. No deadline renews at subsequent phases.
+
+The selector is explicit trial configuration, not authenticated host authority. No hostname, environment hostname claim, timing multiplier or automatic host activation is added. The separate qualification CLI currently rejects the selector; its owner must add explicit authorization and profile-aware receipts before invoking trial runs there. No default gate or CI command sets it. Values are a bounded calibration candidate; the trace only establishes reserve exhaustion in one backend observation, not successful full source/gateway qualification.
+
+All product600s caps,40s admission reserve, D−20s observer budget,15s timer,10s cleanup reserve, readiness/transport watchdogs and public errors remain unchanged. The model/parent retain original exit/null-signal/EOF requirements. Existing policy reservation also continues to block a subsequent source invocation when custody is unknown.
+
+The new contract is limited to explicit private qualification. Historical statements in cross-project-dependencies and ci-remote-capacity that inherited timing is unchanged continue to describe default CI/host execution. Full23 calibration, h2 controls, host identity and same-candidate gate evidence remain qualification-owner obligations.

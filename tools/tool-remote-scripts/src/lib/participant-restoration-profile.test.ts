@@ -56,13 +56,14 @@ test('registration refuses incomplete duplicate renamed and crossed actual group
     }).toThrow();
 });
 
-test('actual model and fixture forward the one pre-fixture deadline into original preparation', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'policy-origin-'));
-  const source = new URL('../..', import.meta.url).pathname;
-  const preload = join(directory, 'boundary.ts');
-  await writeFile(
-    preload,
-    `
+for (const origin of ['policy', 'source-default', 'source-trial'] as const)
+  test(`actual model and fixture retain the ${origin} deadline origin`, async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'policy-origin-'));
+    const source = new URL('../..', import.meta.url).pathname;
+    const preload = join(directory, 'boundary.ts');
+    await writeFile(
+      preload,
+      `
 import { mock, spyOn } from 'bun:test';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -87,7 +88,9 @@ const ownership=await import(${JSON.stringify(join(source, 'src/lib/edge-ownersh
 mock.module(${JSON.stringify(join(source, 'src/lib/edge-ownership.ts'))},()=>({...ownership,withDependencyOwner:async(_request,action)=>action({}),retainActivationRecord:async()=>{throw Error('unexpected publication');}}));
 mock.module(${JSON.stringify(join(source, 'src/lib/complete-dependency-exclusion.ts'))},()=>({
  prepareActivatedParticipantsUnderOwner:async(_owner,_request,_layouts,deadline)=>{
-   if(captures!==1 || deadline!==captured || !(factoryStarted>captured-465000) || !(factoryFinished>factoryStarted) || !(deadline-performance.now()<465000))throw Error('original deadline reset');
+   const policy=${JSON.stringify(origin === 'policy')};
+   const duration=${String(origin === 'source-default' ? 300000 : 465000)};
+   if(captures!==1 || !(factoryFinished>factoryStarted) || (policy ? deadline!==captured || !(factoryStarted>captured-duration) || !(deadline-performance.now()<duration) : captured!==undefined || !(deadline-duration>=factoryFinished) || !(deadline-performance.now()>duration-1000)))throw Error('original deadline reset');
    console.error('POLICY_ORIGINAL_DEADLINE_SENTINEL: '+JSON.stringify({same:true,setupConsumed:true}));throw Error('test-owned pre-authority sentinel');
  },consumePreparedDependencyActivation:async()=>{throw Error('unexpected consume');},releasePreparedDependencyActivation:()=>{throw Error('unexpected release');}
 }));
@@ -96,44 +99,50 @@ mock.module(${JSON.stringify(join(source, 'src/lib/dependency-participant-solver
 mock.module(${JSON.stringify(join(source, 'src/lib/dependency-participant-restoration.ts'))},()=>({}));
 spyOn(Bun,'serve').mockImplementation(()=>({stop:async()=>{stops++;}}));
 `,
-  );
-  try {
-    const child = Bun.spawn(
-      [
-        process.execPath,
-        'test',
-        join(source, 'test/dependency-source-restoration-model-child.test.ts'),
-        '-t',
-        '^participant policy restoration retains original policies and whole bindings$',
-        '--preload',
-        preload,
-      ],
-      {
-        cwd: source,
-        stdin: 'ignore',
-        stdout: 'pipe',
-        stderr: 'pipe',
-        env: { ...process.env, FORCE_COLOR: '0' },
-      },
     );
-    const [exit, stdout, stderr] = await Promise.all([
-      child.exited,
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-    ]);
-    expect(exit).toBe(1);
-    expect(child.signalCode).toBeNull();
-    expect(stdout).toMatch(/^bun test/);
-    expect(stderr).toMatch(
-      /^POLICY_ORIGINAL_DEADLINE_SENTINEL: \{"same":true,"setupConsumed":true\}$/m,
-    );
-    expect(stderr).toMatch(/^error: test-owned pre-authority sentinel$/m);
-    expect(stderr).toMatch(/^POLICY_ORIGIN_FIXTURE_RETIRED: 6$/m);
-    expect(stderr).not.toMatch(/^error: original deadline reset$/m);
-  } finally {
-    await rm(directory, { recursive: true });
-  }
-}, 30000);
+    try {
+      const environment: NodeJS.ProcessEnv = { ...process.env, FORCE_COLOR: '0' };
+      delete environment['PUNI_SOURCE_RESTORATION_PROFILE'];
+      if (origin === 'source-trial')
+        environment['PUNI_SOURCE_RESTORATION_PROFILE'] = 'source-qualification-trial-v1';
+      const child = Bun.spawn(
+        [
+          process.execPath,
+          'test',
+          join(source, 'test/dependency-source-restoration-model-child.test.ts'),
+          '-t',
+          origin === 'policy'
+            ? '^participant policy restoration retains original policies and whole bindings$'
+            : '^source restoration retains original gateway authority through ready$',
+          '--preload',
+          preload,
+        ],
+        {
+          cwd: source,
+          stdin: 'ignore',
+          stdout: 'pipe',
+          stderr: 'pipe',
+          env: environment,
+        },
+      );
+      const [exit, stdout, stderr] = await Promise.all([
+        child.exited,
+        new Response(child.stdout).text(),
+        new Response(child.stderr).text(),
+      ]);
+      expect(exit).toBe(1);
+      expect(child.signalCode).toBeNull();
+      expect(stdout).toMatch(/^bun test/);
+      expect(stderr).toMatch(
+        /^POLICY_ORIGINAL_DEADLINE_SENTINEL: \{"same":true,"setupConsumed":true\}$/m,
+      );
+      expect(stderr).toMatch(/^error: test-owned pre-authority sentinel$/m);
+      expect(stderr).toMatch(/^POLICY_ORIGIN_FIXTURE_RETIRED: 6$/m);
+      expect(stderr).not.toMatch(/^error: original deadline reset$/m);
+    } finally {
+      await rm(directory, { recursive: true });
+    }
+  }, 30000);
 
 // Proof: removing either entry guard in a fixture copy crossed the throwing factory;
 // the three policy negatives or inherited override failed, and restored entry passed (2026-11-07).
