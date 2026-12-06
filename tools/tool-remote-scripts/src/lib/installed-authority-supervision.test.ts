@@ -629,15 +629,15 @@ print('ok')
       child.exited,
     ]);
     const coordinatorStderr = await readFile(diagnosticsPath, 'utf8');
-    const expectedStderr: unknown =
+    const driverReported =
       fault === 'normal'
-        ? ''
-        : expect.stringContaining('RuntimeError: injected driver failure after publication');
-    expect({ code, stderr, coordinatorStderr }).toEqual({
-      code: fault === 'normal' ? 0 : 1,
-      stderr: expectedStderr,
-      coordinatorStderr: '',
-    });
+        ? stderr === ''
+        : stderr.includes('RuntimeError: injected driver failure after publication');
+    if (!driverReported || coordinatorStderr !== '' || code !== (fault === 'normal' ? 0 : 1))
+      throw new Error(
+        'Unexpected coordinator fixture outcome ' +
+          JSON.stringify({ code, stderr, coordinatorStderr }),
+      );
     expect(stdout).toBe(fault === 'normal' ? 'ok\n' : '');
     expect(await readFile(reapedPath, 'utf8')).toBe('reaped\n');
     const pids: unknown = JSON.parse(await readFile(pidPath, 'utf8'));
