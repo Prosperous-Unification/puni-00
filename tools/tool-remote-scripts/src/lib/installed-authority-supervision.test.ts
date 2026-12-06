@@ -2,6 +2,7 @@ import { rejects } from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
+import { stripVTControlCharacters } from 'node:util';
 
 import { scratchSync } from '@tools/test-scratch';
 import { expect, spyOn, test } from 'bun:test';
@@ -632,7 +633,9 @@ print('ok')
     const driverReported =
       fault === 'normal'
         ? stderr === ''
-        : stderr.includes('RuntimeError: injected driver failure after publication');
+        : stripVTControlCharacters(stderr).includes(
+            'RuntimeError: injected driver failure after publication',
+          );
     if (!driverReported || coordinatorStderr !== '' || code !== (fault === 'normal' ? 0 : 1))
       throw new Error(
         'Unexpected coordinator fixture outcome ' +
