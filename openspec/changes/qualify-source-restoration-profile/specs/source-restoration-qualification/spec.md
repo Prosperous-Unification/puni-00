@@ -7,12 +7,12 @@ The restoration fixture SHALL use the existing default timing when PUNI_SOURCE_R
 #### Scenario: Default remains unchanged
 
 - **WHEN** no selector is supplied, including on a slow or unknown host
-- **THEN** inherited operation/model/abort/parent bounds remain300/300/310/320s and policy bounds remain465/495/505/525s
+- **THEN** inherited operation/model/abort/parent bounds remain 300/300/310/320 seconds and policy bounds remain 465/495/505/525 seconds
 
 #### Scenario: Explicit source trial
 
 - **WHEN** an owning private qualification invocation supplies the exact selector
-- **THEN** inherited bounds become465/495/505/525s and policy bounds remain unchanged
+- **THEN** inherited bounds become 465/495/505/525 seconds and policy bounds stay at 465/495/505/525 seconds
 
 #### Scenario: Malformed request
 
@@ -35,9 +35,9 @@ Inherited preparation SHALL derive its one deadline at the existing later fixtur
 #### Scenario: Source preparation consumes trial duration
 
 - **WHEN** fixture setup completes under the explicit trial
-- **THEN** original preparation receives its later captured465s deadline, not the historical300s literal or an earlier policy origin
+- **THEN** original preparation receives one 465-second deadline captured at the existing fixture-local point
 
 #### Scenario: Policy setup consumes its original budget
 
 - **WHEN** setup takes time before policy preparation
-- **THEN** the originally captured465s deadline is forwarded unchanged with less remaining time
+- **THEN** the original 465-second deadline is forwarded with less remaining time

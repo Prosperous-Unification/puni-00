@@ -33,8 +33,18 @@ Fault receipts and restored-source hashes are in faults/receipts.json and faults
 
 The first origin-test rewrite mishandled a literal regex end anchor in JavaScript replacement text, causing syntax errors (red.log/red-corrected.log). It was rebuilt from baseline using a literal replacement callback; red-final.log has no setup error and is the TDD evidence. The added direct-fixture negative initially omitted a required export from its byte-transport dependency mock; green-expanded.log records32 passes/one setup failure. Correcting that mock produced33 passes before rerunning the selector fault. Initial TypeScript environment-index types and lint import/template/delete complaints were fixed, then fresh checks passed. None of these setup failures is counted as product refusal proof.
 
-## Remaining qualification
+## Named h4claw validation
 
-The owner's separate h4 private static-budget trial reportedly completed the ready case at391.67s child/395.62s parent, with a second admission trial still running when reported. Those experimental source bytes do not include this committed selector path, and these measurements are not candidate qualification. The earlier trace establishes22.702s remaining against an unchanged40s observer reserve in backend restoration; it does not establish the precise hidden cause of earlier pristine gateway refusals.
+The default-profile ready and admission parents failed at the original gateway
+restoration phase on the #1083 tree, at 269.22 and 269.82 seconds. A separate
+scratch trace observed the original backend observer refuse with 22.70 seconds
+left at its existing 40-second admission reserve.
 
-No actual full23 inherited calibration, h2 control run, whole Remote leaf, qualified cohort receipt, hosted CI, browser run or complete product gate was performed here. The qualification owner must explicitly admit and record this candidate profile and run the selected actual source before declaring capacity accepted. Default execution, policy profile/origin, production600s cap,40s reserve, D−20s observer budget,15s timer,10s cleanup reserve and all existing refusal/custody boundaries are unchanged.
+The private scratch timing trial passed ready and admission in 395.62 and
+404.47 seconds at the explicit larger source allocation. The committed profile
+implementation at `67b7a27024c4aabf80f3aa5314420ceaf36b2a6a` then passed the
+h4claw admission parent with the selector in 412.68 seconds. The original child
+passed 599 assertions and delivered exit 0, a null signal and both EOF joins.
+The parent passed seven assertions. These runs used private scratch and the
+host lock with the existing product deadlines and observer limits. Whole-leaf
+timing and the supported gate's 480-minute envelope remain open in #945.
