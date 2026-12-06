@@ -24,6 +24,11 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
       'p10-steps',
       'bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts steps',
     ],
+    [
+      'twilight-burokrat',
+      'p10-catalogue',
+      'bun run apps/twilight-structure/twilight-burokrat/cli/src/architecture/job-catalogue-smoke.ts',
+    ],
   ]) {
     expect(graph.nodes[owner].data.targets?.[target]).toMatchObject({
       cache: false,
@@ -32,15 +37,25 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
     });
   }
   expect(await select('apps/wbs/fe-01/src/main.tsx')).toEqual(['wbs-fe-01:p10-browser']);
+  expect(await select('infra/jobs/catalogue.json')).toEqual(['twilight-burokrat:p10-catalogue']);
   expect(await select('apps/wbs/be-01/src/service/replay-orchestrator.ts')).toEqual([
     'wbs-be-01:p10-http',
     'wbs-fe-01:p10-browser',
     'wbs-be-01:p10-steps',
   ]);
   const full = await selectSmokeTargets(graph, null, nx, pkg);
-  expect(full).toEqual(['wbs-be-01:p10-http', 'wbs-fe-01:p10-browser', 'wbs-be-01:p10-steps']);
+  expect(full).toEqual([
+    'wbs-be-01:p10-http',
+    'wbs-fe-01:p10-browser',
+    'wbs-be-01:p10-steps',
+    'twilight-burokrat:p10-catalogue',
+  ]);
   expect(await select('.github/workflows/ci.yml')).toEqual(full);
-  expect(await select('libs/wbs/domain/domain/src/step-catalogue/resolve-steps.ts')).toEqual(full);
+  expect(await select('libs/wbs/domain/domain/src/step-catalogue/resolve-steps.ts')).toEqual([
+    'wbs-be-01:p10-http',
+    'wbs-fe-01:p10-browser',
+    'wbs-be-01:p10-steps',
+  ]);
   expect(await select('tools/dev/setup.ts')).toContain('wbs-fe-01:p10-browser');
   expect(await select('apps/wbs/gw-01/src/main.ts')).toContain('wbs-fe-01:p10-browser');
   expect(selectSmokeTargets(graph, [], nx, pkg)).rejects.toThrow('No affected p10 target');

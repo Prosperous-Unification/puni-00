@@ -62,6 +62,12 @@ Every CI event SHALL produce a p10 verdict. PRs, main pushes and merge groups SH
 - **WHEN** Nx finds no affected p10 target over a verified routine comparison, including a documentation-only change
 - **THEN** the required p10 result fails and reports that no smoke target was affected
 
+#### Scenario: A comparison changes the host-job catalogue
+
+- **WHEN** the comparison changes the repository's host-job catalogue
+- **THEN** p10 selects its catalogue smoke, validates it with the production parser,
+  and requires the measured gate entry to retain its gate-tree reservation
+
 #### Scenario: A comparison removes or renames a path
 
 - **WHEN** a comparison includes a deletion or rename and the candidate graph cannot prove the former consumers
