@@ -5,6 +5,34 @@
   "projectType": "application",
   "tags": ["scope:app", "type:app", "runtime:bun", "ring:adapter", "product:wbs"],
   "targets": {
+    "p10-http": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "inputs": [
+        "default",
+        "^default",
+        "smokeSelection",
+        "{workspaceRoot}/tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts",
+        "{workspaceRoot}/libs/shared/domain/test-evidence/**/*"
+      ],
+      "options": {
+        "command": "bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts http"
+      }
+    },
+    "p10-steps": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "inputs": [
+        "default",
+        "^default",
+        "smokeSelection",
+        "{workspaceRoot}/tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts",
+        "{workspaceRoot}/libs/shared/domain/test-evidence/**/*"
+      ],
+      "options": {
+        "command": "bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts steps"
+      }
+    },
     "serve": {
       "executor": "nx:run-commands",
       "continuous": true,

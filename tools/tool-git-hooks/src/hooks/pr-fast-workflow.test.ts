@@ -1,10 +1,12 @@
-import { delimiter, dirname } from 'node:path';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { delimiter, dirname, join } from 'node:path';
 
+import { scratchSync } from '@tools/test-scratch';
 import { expect, test } from 'bun:test';
 
 import { assertSmokeCases } from './pr-functional-smoke';
 
-test('the fast workflow runs functional smoke for every CI event and schedules p30 daily', async () => {
+test('every CI event requires p10 target selection and execution, and schedules p30 daily', async () => {
   const workflow = Bun.YAML.parse(
     await Bun.file(new URL('../../../../.github/workflows/ci.yml', import.meta.url)).text(),
   ) as {
@@ -29,11 +31,11 @@ test('the fast workflow runs functional smoke for every CI event and schedules p
   const job = workflow.jobs.p10;
   expect(job.name).toBe('p10 smoke');
   expect(job.if).toBeUndefined();
-  const smoke = job.steps.find((step: { name?: string }) => step.name === 'Functional smoke');
-  if (smoke === undefined) throw new Error('Functional smoke step is missing');
-  expect(smoke.run).toBe('bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts');
-  expect(smoke.if).toBeUndefined();
-  expect(smoke['continue-on-error']).toBeUndefined();
+  const smoke = job.steps.find((step) => step.name === 'Run p10 targets');
+  expect(smoke?.run).toBe('bun run tools/tool-git-hooks/src/hooks/p10-selection.ts');
+  expect(smoke?.if).toBeUndefined();
+  expect(smoke?.['continue-on-error']).toBeUndefined();
+  expect(smoke?.env?.['MERGE_GROUP_HEAD_SHA']).toBe('${{ github.event.merge_group.head_sha }}');
   const corpus = job.steps.find((step) => step.name === 'Routine corpus version');
   expect(corpus?.if).toBe(
     "${{ github.event_name == 'pull_request' || github.event_name == 'push' }}",
@@ -147,5 +149,39 @@ test('requires every expected functional case to pass once', () => {
     expect(() => {
       assertSmokeCases('browser', expected, [passing[0], { name: expected[1], outcome }]);
     }).toThrow(/browser smoke/);
+  }
+});
+
+test('real Step JUnit requires both source files and every reported case to pass', () => {
+  const root = scratchSync('p10-step-contracts-');
+  const domain = join(root, 'libs/wbs/domain/domain/src/step-catalogue/resolve-steps.test.ts');
+  const backend = join(root, 'apps/wbs/be-01/src/service/replay-orchestrator.test.ts');
+  const script = join(import.meta.dir, 'pr-functional-smoke.ts');
+  const run = () =>
+    Bun.spawnSync([process.execPath, script, 'steps'], {
+      cwd: root,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+  try {
+    mkdirSync(dirname(domain), { recursive: true });
+    mkdirSync(dirname(backend), { recursive: true });
+    const passing = "import { test } from 'bun:test'; test('step identity', () => {});";
+    writeFileSync(domain, passing);
+    writeFileSync(backend, passing);
+    const complete = run();
+    expect(complete.exitCode, complete.stderr.toString()).toBe(0);
+    writeFileSync(backend, passing + "test.skip('missing check', () => {});");
+    const skipped = run();
+    expect(skipped.exitCode).not.toBe(0);
+    expect(skipped.stderr.toString()).toContain('Step contracts');
+    writeFileSync(backend, '');
+    const empty = run();
+    expect(empty.exitCode).not.toBe(0);
+    expect(empty.stderr.toString()).toContain('Step contracts');
+    rmSync(backend);
+    expect(run().exitCode).not.toBe(0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

@@ -20,7 +20,7 @@ Application behavior changes, automatic publication or changes to the existing f
 
 ## Priorities
 
-p10 covers critical repository and product behavior, with its functional smoke cohort required on every CI run. p20 runs complete Nx-affected validation on demand. p30 validates the full workspace daily and on demand.
+p10 covers critical repository and product behavior, with a required verdict on every CI run, affected smoke targets on routine comparisons, and all smoke targets for manual p20 and full p30. p20 runs complete Nx-affected validation on demand. p30 validates the full workspace daily and on demand.
 
 ## Ordinary browser teardown
 

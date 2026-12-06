@@ -127,8 +127,10 @@ uses source `c8902994847459619c39aa1cd36bea3229da104a` and base
 main run passed both reducers. The hosted `ci-selection-1` artifact
 `15950315128` exactly matched the local output of the production planner
 calling native Nx for that range. Both selected complete module tests
-for all 13 affected projects. Smoke passed and the integration verdict
-is pending.
+for all 13 affected projects. Smoke passed. Attempt 1 completed successfully
+with [gate job 145836426969](https://github.com/Prosperous-Unification/puni-00/actions/runs/47561169011/job/145836426969)
+and [pixels job 145809151795](https://github.com/Prosperous-Unification/puni-00/actions/runs/47561169011/job/145809151795)
+both successful.
 
 The manual full run [47557949345](https://github.com/Prosperous-Unification/puni-00/actions/runs/47557949345)
 uses the same immutable source. The hosted selector log reads
@@ -162,3 +164,40 @@ cases with three skips across 388 files, including the image-local
 activation receipt case. Nx also passed its lint, typecheck and build.
 These are overlapping executions. `p20` tests whole modules for the
 selected range and has no fixed case count.
+
+## Affected p10 routing
+
+The local Nx selector refused the committed #1078 docs range
+`2e34c5cf1025825ba7a67abec51fe46e20d4f6e9..855bdb446389ac674786372b50142802c9ce741e`
+with exit 1 and named both changed OpenSpec files. The full-mode selector
+returned all three targets on that checkout. A negative run with the
+zero-selection refusal removed returned success and emitted three false
+outputs in the initial workflow design. The final design uses one
+required process to select and await every target. The production
+runner refused an empty execution and a real invalid Nx invocation. Removing either execution guard failed its corresponding regression. Removing mixed deletion/rename widening or the merge-group head comparison independently failed their tests.
+
+The actual candidate Nx graph selected Chromium alone on frontend input
+and all three targets on backend and domain inputs. The selector tests
+also cover Chromium's gateway and setup dependencies, missing, extra and
+malformed targets, immutable event boundary dispatch, and widening a
+mixed deletion or rename. Adding a fourth p10 target initially returned
+success without selecting it. The restored inventory check refuses it.
+A null plugin target input likewise produced success in full mode until
+inferred graph validation was restored.
+
+### Local verification
+
+- `bunx nx run wbs-be-01:p10-http` ran the three named mounted HTTP/SQLite cases.
+- `bunx nx run wbs-fe-01:p10-browser` ran all three named Chromium cases in 40.3 seconds and verified fixture release.
+- `bunx nx run wbs-be-01:p10-steps` ran both Step contract files, 48 passed.
+- The shared execution function ran the HTTP and Step targets in order. The focused selector and workflow tests verify Chromium installation is conditional on its selection and a real Nx failure propagates.
+- The four-file Git boundary, runtime selector, workflow and p10 regression run passed 239 tests before the final direct-execution and inventory assertions. The final two-file p10 and workflow run passed nine tests. A separate immutable-Git fixture proved a tooling-only manual p20 still requests full smoke and an empty dispatch boundary fails.
+- Changed TypeScript passed ESLint and the git-hook TypeScript build. Repository OpenSpec validation passed all 365 entries. Hosted qualification of the changed routing remains open.
+
+The old two-filter Step invocation passed with one missing source and only
+22 cases. The Step target now passes explicit file paths and requires
+JUnit evidence of nonempty, entirely passing cases in each file. A native
+fixture removes or empties the replay file, then separately adds a skipped case.
+Each fault fails. All four application environment templates read by
+`tools/dev/setup.ts` reach Chromium. The actual graph returned zero for
+`apps/wbs/mcp-01/.env.example` before that input was declared.

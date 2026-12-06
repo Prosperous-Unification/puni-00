@@ -2,12 +2,17 @@
 
 ### Requirement: Pull requests receive fast functional feedback
 
-The fast PR check SHALL verify the checked-out PR synthetic merge identity and execute repository checks, named HTTP operations backed by SQLite and named Chromium workflows against the real WBS stack.
+The fast PR check SHALL verify the checked-out PR synthetic merge identity and execute repository checks. Its selected smoke targets SHALL run the named HTTP operations backed by SQLite, named Chromium workflows against the real WBS stack, or critical Step contracts assigned to those targets.
 
 #### Scenario: A functional smoke check does not complete
 
 - **WHEN** a required smoke case fails, is skipped, or cannot run
 - **THEN** the fast PR check fails
+
+#### Scenario: A Step contract source is missing, empty, or skipped
+
+- **WHEN** the Step target runs its two named contract files
+- **THEN** both files SHALL appear in JUnit with at least one case from each and every reported case passing
 
 #### Scenario: The ordinary Chromium fixture retains state
 
@@ -50,7 +55,22 @@ A manual complete affected run SHALL compare the supplied immutable ancestor SHA
 
 ### Requirement: CI priorities run at their defined cadence
 
-Every CI event SHALL run the functional smoke cohort from p10. p10 SHALL provide the routine PR verdict after cutover. p20 SHALL run complete affected validation on demand. p30 SHALL run complete workspace validation daily and on demand.
+Every CI event SHALL produce a p10 verdict. PRs, main pushes and merge groups SHALL run only p10 targets affected by their validated comparison. Manual p20 SHALL validate its immutable comparison and execute every p10 target as an integration prerequisite. Scheduled and manual p30 runs SHALL run every p10 target. p10 SHALL provide the routine PR verdict after cutover. p20 SHALL run complete affected validation on demand. p30 SHALL run complete workspace validation daily and on demand.
+
+#### Scenario: No smoke target is affected
+
+- **WHEN** Nx finds no affected p10 target over a verified routine comparison, including a documentation-only change
+- **THEN** the required p10 result fails and reports that no smoke target was affected
+
+#### Scenario: A comparison removes or renames a path
+
+- **WHEN** a comparison includes a deletion or rename and the candidate graph cannot prove the former consumers
+- **THEN** p10 executes the full inventory, including when another changed path independently selects a narrower cohort
+
+#### Scenario: The checkout omits a configured smoke target
+
+- **WHEN** the target inventory cannot be verified against the candidate Nx graph
+- **THEN** selection fails before reporting a smoke verdict
 
 #### Scenario: A scheduled full run has a smoke failure
 

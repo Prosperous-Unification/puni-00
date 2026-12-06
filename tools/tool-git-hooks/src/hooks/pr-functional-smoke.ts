@@ -2,13 +2,13 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-  ordinaryBrowserConfig,
-  runOrdinaryBrowser,
-} from '@shared/browser-fixture/ordinary-browser';
 import { decodeBrowserJson, readJUnitReport } from '@shared/test-evidence';
 
 const backendFile = 'apps/wbs/be-01/src/controller/work-package.controller.db.test.ts';
+const stepFiles = [
+  'libs/wbs/domain/domain/src/step-catalogue/resolve-steps.test.ts',
+  'apps/wbs/be-01/src/service/replay-orchestrator.test.ts',
+];
 const backendCases = [
   'reads UTC until set, stores Europe/Kyiv, and the read carries it',
   'refuses Kyiv 422 invalid_timezone and keeps the zone',
@@ -44,57 +44,77 @@ async function run(command: string[], env = process.env): Promise<void> {
   if (status !== 0) throw new Error(`${command.join(' ')} exited ${String(status)}`);
 }
 
-/** Runs the real mounted HTTP/SQLite tests and the ordinary three-process Chromium stack. */
-async function runSmoke(): Promise<void> {
+async function runBunCases(files: string[], report: string) {
+  await run([
+    process.execPath,
+    'test',
+    ...files.map((file) => './' + file),
+    '--reporter=junit',
+    '--reporter-outfile=' + report,
+  ]);
+  return readJUnitReport(await Bun.file(report).text());
+}
+
+/** Runs the selected mounted HTTP, ordinary Chromium or Step contract cases and verifies the runner evidence. */
+async function runSmoke(lane: string): Promise<void> {
   const directory = mkdtempSync(join(tmpdir(), 'puni-functional-smoke-'));
   try {
-    const backendReport = join(directory, 'backend.xml');
-    await run([
-      process.execPath,
-      'test',
-      `./${backendFile}`,
-      '--reporter=junit',
-      `--reporter-outfile=${backendReport}`,
-    ]);
-    const backend = readJUnitReport(await Bun.file(backendReport).text());
-    assertSmokeCases(
-      'HTTP/SQLite',
-      backendCases,
-      backend.filter(({ file }) => file === backendFile),
-    );
-
-    await run([process.execPath, 'run', 'tools/dev/setup.ts']);
-    const browserReport = join(directory, 'browser.json');
-    await runOrdinaryBrowser(
-      [
-        '--project=chromium',
-        '--reporter=list,json',
-        '(^|/)(home|scoped-step-settings)\\.spec\\.ts$',
-      ],
-      { ...process.env, CI: '1', PLAYWRIGHT_JSON_OUTPUT_FILE: browserReport },
-    );
-    const browser = decodeBrowserJson(
-      await Bun.file(browserReport).json(),
-      process.cwd(),
-      ordinaryBrowserConfig,
-      ['chromium'],
-      'run',
-      0,
-    );
-    assertSmokeCases(
-      'Chromium',
-      browserCases,
-      browser.cases.map(({ titlePath, status }) => ({
-        name: titlePath.join(' › '),
-        outcome: status,
-      })),
-    );
-    console.log(
-      `Functional smoke passed ${String(backendCases.length)} HTTP/SQLite and ${String(browserCases.length)} Chromium cases.`,
-    );
+    if (lane === 'http') {
+      const backend = await runBunCases([backendFile], join(directory, 'backend.xml'));
+      assertSmokeCases(
+        'HTTP/SQLite',
+        backendCases,
+        backend.filter(({ file }) => file === backendFile),
+      );
+    } else if (lane === 'steps') {
+      const cases = await runBunCases(stepFiles, join(directory, 'steps.xml'));
+      // Proof: Bun returned success with the replay file absent or skipped; require both files and every outcome.
+      for (const file of stepFiles) {
+        const reported = cases.filter((test) => test.file === file);
+        if (reported.length === 0 || reported.some((test) => test.outcome !== 'passed'))
+          throw new Error(
+            'Step contracts missing or not passed in ' + file + ': ' + JSON.stringify(reported),
+          );
+      }
+      console.log('Step contracts passed ' + String(cases.length) + ' cases across both files.');
+    } else if (lane === 'browser') {
+      const { ordinaryBrowserConfig, runOrdinaryBrowser } =
+        await import('@shared/browser-fixture/ordinary-browser');
+      await run([process.execPath, 'run', 'tools/dev/setup.ts']);
+      const browserReport = join(directory, 'browser.json');
+      await runOrdinaryBrowser(
+        [
+          '--project=chromium',
+          '--reporter=list,json',
+          '(^|/)(home|scoped-step-settings)\\.spec\\.ts$',
+        ],
+        { ...process.env, CI: '1', PLAYWRIGHT_JSON_OUTPUT_FILE: browserReport },
+      );
+      const browser = decodeBrowserJson(
+        await Bun.file(browserReport).json(),
+        process.cwd(),
+        ordinaryBrowserConfig,
+        ['chromium'],
+        'run',
+        0,
+      );
+      assertSmokeCases(
+        'Chromium',
+        browserCases,
+        browser.cases.map(({ titlePath, status }) => ({
+          name: titlePath.join(' › '),
+          outcome: status,
+        })),
+      );
+    } else throw new Error('Expected http, browser or steps smoke');
   } finally {
     rmSync(directory, { force: true, recursive: true });
   }
 }
 
-if (import.meta.main) await runSmoke();
+if (import.meta.main) {
+  if (process.argv.length === 2) {
+    await runSmoke('http');
+    await runSmoke('browser');
+  } else await runSmoke(process.argv[2]);
+}

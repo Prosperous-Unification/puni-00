@@ -1997,3 +1997,52 @@ describe('manual complete affected boundary', () => {
     refuse(invoke(h.root, { ...dispatch, CI_DISPATCH_SCOPE: 'p30' }));
   });
 });
+
+test('manual p20 validates a tooling-only range and keeps full p10 as its integration prerequisite', () => {
+  const h = history();
+  mkdirSync(join(h.root, 'tools'));
+  writeFileSync(join(h.root, 'tools', 'example.ts'), 'export const revision = 1;');
+  git(h.root, 'add', 'tools/example.ts');
+  git(h.root, 'commit', '-qm', 'tooling only');
+  const head = git(h.root, 'rev-parse', 'HEAD');
+  const read = (overrides: Record<string, string>) =>
+    Bun.spawnSync(
+      [
+        process.execPath,
+        '-e',
+        'import { smokeComparison } from ' +
+          JSON.stringify(join(import.meta.dir, 'p10-selection.ts')) +
+          '; console.log(JSON.stringify(smokeComparison(process.env)))',
+      ],
+      {
+        cwd: h.root,
+        env: {
+          ...process.env,
+          EVENT_NAME: 'workflow_dispatch',
+          CI_DISPATCH_SCOPE: 'p20',
+          DISPATCH_BASE_REF: h.merge,
+          GITHUB_SHA: head,
+          ...overrides,
+        },
+        stdout: 'pipe',
+        stderr: 'pipe',
+      },
+    );
+  const manual = read({});
+  expect(manual.exitCode, manual.stderr.toString()).toBe(0);
+  expect(JSON.parse(manual.stdout.toString()) as unknown).toMatchObject({
+    head,
+    base: h.merge,
+    paths: null,
+  });
+  const push = read({ EVENT_NAME: 'push', PUSH_BEFORE: h.merge });
+  expect(push.exitCode, push.stderr.toString()).toBe(0);
+  expect(JSON.parse(push.stdout.toString()) as unknown).toMatchObject({
+    head,
+    base: h.merge,
+    paths: ['tools/example.ts'],
+  });
+  const empty = read({ DISPATCH_BASE_REF: head });
+  expect(empty.exitCode).toBe(1);
+  expect(empty.stderr.toString()).toContain('Affected dispatch must span distinct commits');
+});
