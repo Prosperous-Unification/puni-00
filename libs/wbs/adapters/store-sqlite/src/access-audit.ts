@@ -25,7 +25,7 @@ export function readAccessOperationOrigin(actor: AccessActor): 'route' | 'operat
  * @throws on every audit failure; the owner must roll its mutation back with this append.
  */
 export function appendGrantAudit(
-  tx: Pick<Drizzle, 'insert'>,
+  tx: Pick<Drizzle, 'run'>,
   evidence: {
     readonly grant: AccessGrantRecord;
     readonly action: 'access_granted' | 'access_revoked';

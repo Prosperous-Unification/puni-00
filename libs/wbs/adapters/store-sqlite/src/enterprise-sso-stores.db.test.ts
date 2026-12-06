@@ -20,7 +20,7 @@ import {
 
 const DAY = 24 * 60 * 60 * 1000;
 /** The audit insert the injected trigger refuses, as drizzle reports it. */
-const AUDIT_FAILED = /Failed query: insert into "organization_audit"/;
+const AUDIT_FAILED = /Failed query: INSERT INTO organization_audit_entries/;
 const digest = (seed: string) => seed.repeat(64).slice(0, 64);
 
 /**
