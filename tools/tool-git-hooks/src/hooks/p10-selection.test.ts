@@ -13,6 +13,11 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
   } = await readSelectionGraph(resolve(import.meta.dir, '../../../..'));
   const select = (path: string) => selectSmokeTargets(graph, [path], nx, pkg);
   for (const [owner, target, command] of [
+    [
+      'tool-remote-scripts',
+      'p10-exec',
+      'bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts remote-exec',
+    ],
     ['wbs-be-01', 'p10-http', 'bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts http'],
     [
       'wbs-fe-01',
@@ -41,6 +46,24 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
       options: { command },
     });
   }
+  for (const path of [
+    'tools/tool-remote-scripts/src/lib/dependency-participant-opener.model.ts',
+    'tools/tool-remote-scripts/src/lib/dependency-product-process-model.model.ts',
+    'tools/tool-remote-scripts/src/lib/docker-exec.test.ts',
+  ])
+    expect(await select(path)).toEqual(['tool-remote-scripts:p10-exec']);
+  expect(
+    await selectSmokeTargets(
+      graph,
+      [
+        'tools/tool-remote-scripts/src/lib/dependency-participant-opener.model.ts',
+        'tools/tool-remote-scripts/src/lib/dependency-product-process-model.model.ts',
+        'openspec/changes/dash-host-jobs/verify.md',
+      ],
+      nx,
+      pkg,
+    ),
+  ).toEqual(['tool-remote-scripts:p10-exec']);
   expect(await select('apps/wbs/fe-01/src/main.tsx')).toEqual(['wbs-fe-01:p10-browser']);
   expect(await select('infra/jobs/catalogue.json')).toEqual(['twilight-burokrat:p10-catalogue']);
   expect(await select('apps/wbs/be-01/src/service/replay-orchestrator.ts')).toEqual([
@@ -48,6 +71,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
     'wbs-fe-01:p10-browser',
     'wbs-be-01:p10-steps',
     'wbs-mcp-01:p10-refresh',
+    'tool-remote-scripts:p10-exec',
   ]);
   const full = await selectSmokeTargets(graph, null, nx, pkg);
   expect(full).toEqual([
@@ -56,6 +80,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
     'wbs-be-01:p10-steps',
     'twilight-burokrat:p10-catalogue',
     'wbs-mcp-01:p10-refresh',
+    'tool-remote-scripts:p10-exec',
   ]);
   for (const path of [
     'apps/wbs/mcp-01/src/oauth.ts',
@@ -71,6 +96,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
     'wbs-fe-01:p10-browser',
     'wbs-be-01:p10-steps',
     'wbs-mcp-01:p10-refresh',
+    'tool-remote-scripts:p10-exec',
   ]);
   expect(await select('tools/dev/setup.ts')).toContain('wbs-fe-01:p10-browser');
   expect(await select('apps/wbs/gw-01/src/main.ts')).toContain('wbs-fe-01:p10-browser');

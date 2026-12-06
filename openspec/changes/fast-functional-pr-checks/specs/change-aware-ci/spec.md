@@ -67,6 +67,11 @@ Every CI event SHALL produce a p10 verdict. PRs, main pushes and merge groups SH
 - **WHEN** the verified comparison affects the MCP client refresh target, including its session requirement or verification record
 - **THEN** p10 runs the existing OAuth renewal and refused-refresh cases and requires both named cases to pass exactly once
 
+#### Scenario: A comparison changes the Remote scripts project
+
+- **WHEN** a routine comparison changes only a Remote observer model
+- **THEN** Nx selects the Remote exec smoke, which requires each of the five named real subprocess cases for incomplete framing, stdout bound, stderr bound, stderr refusal and hard abort to pass exactly once
+
 #### Scenario: A comparison changes the host-job catalogue
 
 - **WHEN** the comparison changes the repository's host-job catalogue

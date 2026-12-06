@@ -10,6 +10,14 @@ const refreshCases = [
   'renews the client at each refresh, so it outlives a lapsed family for re-authorization',
   'renews a client only on a successful refresh',
 ];
+const remoteFile = 'tools/tool-remote-scripts/src/lib/docker-exec.test.ts';
+const remoteCases = [
+  'production streaming boundary refuses incomplete frames from its exact CLI before ACK',
+  'production streaming boundary refuses stdout-bound',
+  'production streaming boundary refuses stderr-bound',
+  'production streaming boundary refuses stderr-contract',
+  'production streaming exec hard abort terminates its exact stalled subprocess',
+];
 const stepFiles = [
   'libs/wbs/domain/domain/src/step-catalogue/resolve-steps.test.ts',
   'apps/wbs/be-01/src/service/replay-orchestrator.test.ts',
@@ -61,7 +69,7 @@ async function runBunCases(files: string[], report: string, filter: string[] = [
   return readJUnitReport(await Bun.file(report).text());
 }
 
-/** Runs the selected HTTP, Chromium, Step or MCP refresh cases and verifies the runner evidence. */
+/** Runs the selected functional cases and verifies the runner evidence. */
 async function runSmoke(lane: string): Promise<void> {
   const directory = mkdtempSync(join(tmpdir(), 'puni-functional-smoke-'));
   try {
@@ -86,6 +94,12 @@ async function runSmoke(lane: string): Promise<void> {
         throw new Error('MCP refresh smoke reported another file');
       assertSmokeCases('MCP refresh', refreshCases, reported);
       console.log('MCP refresh smoke passed both named OAuth cases.');
+    } else if (lane === 'remote-exec') {
+      const cases = await runBunCases([remoteFile], join(directory, 'remote-exec.xml'));
+      if (cases.some((test) => test.file !== remoteFile))
+        throw new Error('Remote exec smoke reported another file');
+      // Proof: skipping the real stderr-contract case left Bun green but failed this Nx target.
+      assertSmokeCases('Remote exec', remoteCases, cases);
     } else if (lane === 'steps') {
       const cases = await runBunCases(stepFiles, join(directory, 'steps.xml'));
       // Proof: Bun returned success with the replay file absent or skipped; require both files and every outcome.
@@ -126,7 +140,7 @@ async function runSmoke(lane: string): Promise<void> {
           outcome: status,
         })),
       );
-    } else throw new Error('Expected http, browser, steps or mcp-refresh smoke');
+    } else throw new Error('Expected http, browser, steps, mcp-refresh or remote-exec smoke');
   } finally {
     rmSync(directory, { force: true, recursive: true });
   }
