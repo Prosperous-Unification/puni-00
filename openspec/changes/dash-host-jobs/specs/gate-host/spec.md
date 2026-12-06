@@ -46,3 +46,20 @@ on an unchanged host SHALL report no change.
 
 - **WHEN** `puni_gate_account_may_sudo` is the string `false`
 - **THEN** the input assertion refuses the run before any change
+
+## ADDED Requirements
+
+### Requirement: Isolated Remote leaf host qualification evidence
+
+Qualification SHALL measure only named existing isolated leaves at a clean immutable revision, with one or two lanes in a private, delegated and capped cgroup. Gate admission remains a separate operator decision.
+
+#### Scenario: An isolated leaf succeeds
+
+- **WHEN** the worker uses the original UID and GID, private loopback and mount namespaces, read-only masks over /run and the existing Docker configuration directory, dropped capabilities and fresh private scratch, with Docker service configuration and socket paths absent
+- **THEN** success requires the canonical Bun leaf receipt, joined process, empty leaf cgroup and measured resource counters
+
+#### Scenario: A worker fails while another leaf is in flight
+
+- **WHEN** a named worker exits unsuccessfully or lacks its valid terminal receipt
+- **THEN** qualification stops admission, settles the active work and exits unsuccessfully
+- **AND** the operator cannot consume a successful qualification receipt for the run

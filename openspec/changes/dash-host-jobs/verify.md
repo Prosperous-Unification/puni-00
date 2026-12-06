@@ -5372,3 +5372,34 @@ assertions) and its isolated parent (9 assertions). Scoped Nx Remote lint and
 the Remote TypeScript build passed. `bunx openspec validate --all --json`
 passed all 365 entries. Optional `--strict` treats pre-existing delta prose and
 length warnings in this change as failures. No delta requirement changed.
+
+For standalone Remote leaf qualification, the host owner provides the clean
+candidate checkout, frozen dependencies and existing leaf prerequisites, a
+private mode-0700 scratch directory outside that checkout and exclusive
+membership in a fresh delegated `puni-remote-qualify-*.scope` with finite
+CPU quota and memory limit. The operator retains the host lock and supplies
+the scope. Invoke `bun tools/tool-remote-scripts/test/host-qualification.ts
+<40-hex-head> <absolute-scratch> <1-or-2> <leaf> [<leaf> ...]` in that scope.
+Use the seven isolated names admitted by the runner. The complementary
+`rest` leaf requires separate qualification. Inspect the printed evidence
+directory for per-leaf stdout, stderr, terminal status and the combined
+settlement counters. Only `qualified.json` records successful completion.
+An inherited PUNI_SOURCE_RESTORATION_PROFILE is refused before checkout admission.
+No whole-leaf host run or gate capacity is established by local boundary tests.
+
+Local boundary verification used Bun 1.4.4. The six bounded qualification
+tests passed with 33 assertions. Removing receipt SHA equality admitted the
+wrong-head receipt. Ignoring an occupied rootless Docker endpoint admitted
+the subprocess. Replacing the lane join with an early-rejecting Promise
+returned before the sibling recorded settlement. Disabling namespace comparison admitted overlapping receipts from one namespace. Restoring each check passed.
+Authentic whole-leaf qualification still requires a committed candidate,
+delegated cpu/memory/pids controllers, readable peak counters, the lock owner
+and the existing build prerequisites on the eligible host.
+
+The Linux-only kernel fixture is explicit because generic test sandboxes may
+deny loopback netlink. Run `bun test ./tools/tool-remote-scripts/test/host-qualification-mount.proof.ts`
+on a machine allowing unprivileged user, mount and network namespaces. The
+fixture uses the production bootstrap and six assertions to verify a disposable
+Docker config is masked, remains on disk outside the namespace, and a symlink
+replacement is refused. Omitting the config mount failed post-drop mount
+verification. Both mount and network namespace identities are retained per leaf.
