@@ -120,7 +120,7 @@ for (const kind of PARTICIPANT_OPENER_CASES)
     });
     try {
       await withModelContext(
-        async (context, fixture, audits) => {
+        async (context, fixture, audits, observerDiagnostic) => {
           const prodBefore = inspectStore(fixture.prodPath);
           const devBefore = inspectStore(fixture.devPath);
           expect(prodBefore.activation).toEqual({ state: 'ENABLED' });
@@ -262,7 +262,8 @@ for (const kind of PARTICIPANT_OPENER_CASES)
             }
             // Every case must reach its intended raw transport phase and return
             // through the real authority observer before refusal can earn credit.
-            expect(deliveries.length).toBeGreaterThan(0);
+            // Proof: removing the peer identity reported its verification step through the real coordinator refusal.
+            expect(deliveries.length, observerDiagnostic()).toBeGreaterThan(0);
             expect(consumed).toEqual(deliveries);
             if (kind === 'exact-prod') {
               expect(failure).toBeUndefined();
