@@ -311,7 +311,7 @@ it('rolls a grant back when its required audit storage is missing', async () => 
   connection.db.run(sql`DROP TABLE organization_audit`);
   const change = createDraft();
   const failure = await rejectionOf(grants.grant('org-a', change, createAct()));
-  expect(String(failure.cause)).toContain('no such table: organization_audit');
+  expect(String(failure.cause)).toMatch(/no such table: (?:main\.)?organization_audit\b/);
   expect(await grants.list('org-a', {})).toEqual([]);
 });
 

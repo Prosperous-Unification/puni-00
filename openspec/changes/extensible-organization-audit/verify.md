@@ -43,3 +43,16 @@ The newly merged current fixture initially exposed two old119 latest-name assert
 This completes the bridge implementation slice, including a tested transaction writer and guarded rollback. It does not remove the immutable legacy CHECKs: future extension pairs require only additive vocabulary inserts and matching guarded deletes, after compatible readers are deployed. No extension vocabulary is admitted now, and no existing action changes physical storage. Special machine-token counters and direct legacy writers remain unchanged.
 
 #632's operational activation is still staged: deployment must establish that every serving audit reader and rollback candidate is bridge-compatible before a later widening. Existing migration capability discovery cannot prove that. No live readiness, blue/green rehearsal, full repository gate, browser run, hosted CI or newer-main integration is claimed. Parent integration owns the newer main and release checks; this worktree remains pinned to the tested base above.
+
+### Broader SQLite suite after integration
+
+The native SQLite CI shard trial exposed audit test assertions that still
+expected the legacy insert or an unqualified missing-table error. The repaired
+assertions identify the underlying SQLite refusal and continue comparing the
+complete pre/post state. The move preview checks its actual audit-view insert
+and rollback.
+
+The retirement119 tests now establish the historical schema before taking
+their snapshots and reapply its exact migration prefix. Replacing the prefix
+with the current folder added audit120 and made the reapply ledger assertion
+fail. The restored focused audit and retirement files passed 141 cases.
