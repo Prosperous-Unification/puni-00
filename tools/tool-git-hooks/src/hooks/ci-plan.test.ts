@@ -137,7 +137,7 @@ function invokePlan(candidate: ReturnType<typeof history>, env = {}) {
   );
 }
 
-const heavyProjects = ['tool-fleet', 'tool-devsync', 'wbs-store-sqlite', 'wbs-core'];
+const heavyProjects = ['tool-fleet', 'tool-devsync', 'wbs-core'];
 const heavyLeaves = heavyProjects.map((project) => `heavy-${project}`);
 
 const dedicatedInventory = [
@@ -343,7 +343,11 @@ describe('production CI plan and execution', () => {
       expect(Object.values(plan.partitions).flat()).toEqual([project]);
       const execution = invokeRuntime(
         candidate,
-        partition === 'heavy' ? `heavy-${project}` : partition,
+        partition === 'heavy'
+          ? project === 'wbs-store-sqlite'
+            ? 'heavy-wbs-store-sqlite-1'
+            : `heavy-${project}`
+          : partition,
       );
       expect(execution.invocation.exitCode, execution.invocation.stderr.toString()).toBe(0);
       expect(readFileSync(execution.calls, 'utf8')).toContain(`-p ${project}`);
@@ -474,7 +478,7 @@ describe('production CI plan and execution', () => {
     expect(readFileSync(affected.calls, 'utf8').trim().split('\n')).toEqual([
       'nx run-many -t test typecheck build -p tool-fleet --parallel=1 --output-style=stream',
     ]);
-    for (const unselected of ['heavy-tool-devsync', 'heavy-wbs-store-sqlite', 'heavy-wbs-core']) {
+    for (const unselected of ['heavy-tool-devsync', 'heavy-wbs-store-sqlite-2', 'heavy-wbs-core']) {
       const refused = invokeRuntime(candidate, unselected);
       expect(refused.invocation.exitCode, unselected).not.toBe(0);
       expect(refused.invocation.stderr.toString(), unselected).toContain(
@@ -497,9 +501,35 @@ describe('production CI plan and execution', () => {
     }
   }, 30000);
 
+  test('SQLite runs each disjoint Nx target once and owns every other required check once', () => {
+    const candidate = history('modules/wbs-store-sqlite/source.ts');
+    for (const mode of ['affected', 'full']) {
+      for (const shard of ['1', '2', '3']) {
+        const execution = invokeRuntime(candidate, 'heavy-wbs-store-sqlite-' + shard, '0', mode);
+        expect(execution.invocation.exitCode, execution.invocation.stderr.toString()).toBe(0);
+        const commands = readFileSync(execution.calls, 'utf8').trim().split('\n');
+        expect(mode === 'full' ? commands.slice(1) : commands).toEqual([
+          ...(shard === '1'
+            ? [
+                `nx run-many -t ${mode === 'full' ? 'lint ' : ''}typecheck build -p wbs-store-sqlite --parallel=1 --output-style=stream`,
+              ]
+            : []),
+          `nx run tool-git-hooks:ci-sqlite-${shard} --skip-nx-cache --parallel=1 --output-style=stream`,
+        ]);
+      }
+    }
+  }, 30000);
+
   test('heavy leaves refuse an affected plan without their project and the retired bare partition', () => {
     const candidate = history('modules/core/source.ts');
-    for (const part of [...heavyLeaves, 'heavy', 'heavy-core', 'heavy-']) {
+    for (const part of [
+      ...heavyLeaves,
+      'heavy-wbs-store-sqlite',
+      'heavy-wbs-store-sqlite-4',
+      'heavy',
+      'heavy-core',
+      'heavy-',
+    ]) {
       const { invocation, calls } = invokeRuntime(candidate, part);
       expect(invocation.exitCode, part).not.toBe(0);
       expect(invocation.stderr.toString(), part).toMatch(

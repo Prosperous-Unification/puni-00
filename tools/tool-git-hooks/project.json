@@ -19,7 +19,8 @@
         "^production",
         "{workspaceRoot}/lefthook.yml",
         "{workspaceRoot}/.github/workflows/ci.yml",
-        "{workspaceRoot}/.github/workflows/ci-requeue.yml"
+        "{workspaceRoot}/.github/workflows/ci-requeue.yml",
+        "{workspaceRoot}/libs/wbs/adapters/store-sqlite/project.json"
       ],
       "options": {
         "command": "bun test --preload ../test/scratch/preload.ts --timeout=10000",
@@ -43,6 +44,135 @@
       "options": {
         "command": "bunx tsc --build --force tools/tool-git-hooks/tsconfig.json"
       }
+    },
+    "ci-sqlite-1": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "inputs": [
+        "default",
+        "^production",
+        {
+          "projects": "wbs-store-sqlite",
+          "input": "default"
+        },
+        {
+          "projects": [
+            "shared-delivery",
+            "shared-test-evidence",
+            "shared-validation",
+            "wbs-auth",
+            "wbs-conformance",
+            "wbs-contracts",
+            "wbs-core",
+            "wbs-domain",
+            "wbs-runtime-portable",
+            "wbs-store-memory",
+            "wbs-validation"
+          ],
+          "input": "production"
+        },
+        "{workspaceRoot}/apps/wbs/be-01/drizzle",
+        "{workspaceRoot}/apps/wbs/be-01/src/testing/saved-plan-lock-holder.ts",
+        "{workspaceRoot}/apps/wbs/be-01/src/shared-people-rollback-cli.ts",
+        "{workspaceRoot}/apps/wbs/be-01/src/step-blockage-rollback-cli.ts",
+        "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/design.md"
+      ],
+      "options": {
+        "command": "bun run ../../../../tools/tool-git-hooks/src/hooks/ci-sqlite-shard.ts 1",
+        "cwd": "libs/wbs/adapters/store-sqlite",
+        "forwardAllArgs": false,
+        "env": {
+          "CLAUDECODE": "0",
+          "AGENT": "0"
+        }
+      },
+      "outputs": ["{workspaceRoot}/libs/wbs/adapters/store-sqlite/coverage/ci-1"]
+    },
+    "ci-sqlite-2": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "inputs": [
+        "default",
+        "^production",
+        {
+          "projects": "wbs-store-sqlite",
+          "input": "default"
+        },
+        {
+          "projects": [
+            "shared-delivery",
+            "shared-test-evidence",
+            "shared-validation",
+            "wbs-auth",
+            "wbs-conformance",
+            "wbs-contracts",
+            "wbs-core",
+            "wbs-domain",
+            "wbs-runtime-portable",
+            "wbs-store-memory",
+            "wbs-validation"
+          ],
+          "input": "production"
+        },
+        "{workspaceRoot}/apps/wbs/be-01/drizzle",
+        "{workspaceRoot}/apps/wbs/be-01/src/testing/saved-plan-lock-holder.ts",
+        "{workspaceRoot}/apps/wbs/be-01/src/shared-people-rollback-cli.ts",
+        "{workspaceRoot}/apps/wbs/be-01/src/step-blockage-rollback-cli.ts",
+        "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/design.md"
+      ],
+      "options": {
+        "command": "bun run ../../../../tools/tool-git-hooks/src/hooks/ci-sqlite-shard.ts 2",
+        "cwd": "libs/wbs/adapters/store-sqlite",
+        "forwardAllArgs": false,
+        "env": {
+          "CLAUDECODE": "0",
+          "AGENT": "0"
+        }
+      },
+      "outputs": ["{workspaceRoot}/libs/wbs/adapters/store-sqlite/coverage/ci-2"]
+    },
+    "ci-sqlite-3": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "inputs": [
+        "default",
+        "^production",
+        {
+          "projects": "wbs-store-sqlite",
+          "input": "default"
+        },
+        {
+          "projects": [
+            "shared-delivery",
+            "shared-test-evidence",
+            "shared-validation",
+            "wbs-auth",
+            "wbs-conformance",
+            "wbs-contracts",
+            "wbs-core",
+            "wbs-domain",
+            "wbs-runtime-portable",
+            "wbs-store-memory",
+            "wbs-validation"
+          ],
+          "input": "production"
+        },
+        "{workspaceRoot}/apps/wbs/be-01/drizzle",
+        "{workspaceRoot}/apps/wbs/be-01/src/testing/saved-plan-lock-holder.ts",
+        "{workspaceRoot}/apps/wbs/be-01/src/shared-people-rollback-cli.ts",
+        "{workspaceRoot}/apps/wbs/be-01/src/step-blockage-rollback-cli.ts",
+        "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/design.md"
+      ],
+      "options": {
+        "command": "bun run ../../../../tools/tool-git-hooks/src/hooks/ci-sqlite-shard.ts 3",
+        "cwd": "libs/wbs/adapters/store-sqlite",
+        "forwardAllArgs": false,
+        "env": {
+          "CLAUDECODE": "0",
+          "AGENT": "0"
+        }
+      },
+      "outputs": ["{workspaceRoot}/libs/wbs/adapters/store-sqlite/coverage/ci-3"]
     }
   }
 }

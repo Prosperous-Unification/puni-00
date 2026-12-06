@@ -362,3 +362,26 @@ mixed current/historical suites passed a separate final run of 177 cases and 749
 Compare the complete SQLite target on a hosted main run before revising its job or phase
 allowance. The 644-second baseline in [issue #996](https://github.com/Prosperous-Unification/puni-00/issues/996)
 covered 2,694 cases.
+
+## SQLite CI file shards, 2026-12-06
+
+The merged fixture repair on `bda71c70e` ran 4,652 cases in 267 files in 1,676.75 seconds.
+The phase including the project's other checks took 1,761 seconds. The artifact recorded
+4,651 passes, one skip, zero failures, and 75,400 assertions. The median of the 4,635
+printed case durations was 150.15 ms. Before #917 the hosted suite had 2,694 cases and
+a 135 ms median at 643.92 seconds. [Merged baseline job](https://github.com/Prosperous-Unification/puni-00/actions/runs/47700907975/job/146244648908)
+[Issue #996](https://github.com/Prosperous-Unification/puni-00/issues/996)
+
+Bun 1.4.4 assigned the exact baseline file names to three shards using the recorded
+durations. These sums estimate test execution and exclude runner provisioning, fresh
+process startup and project-wide checks.
+
+| CI shard | Files | Baseline case time |
+| -------- | ----: | -----------------: |
+| 1        |   127 |           546.71 s |
+| 2        |    98 |           561.37 s |
+| 3        |    42 |           560.92 s |
+
+Each leaf uses the original 45-minute phase and 60-minute job allowance. The first leaf
+also owns the project-wide checks. A hosted full run of the split workflow provides the
+observed longest phase for comparison with the old eleven-minute suite.
