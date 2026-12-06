@@ -94,7 +94,7 @@ function observe(path: string) {
   if (child.exitCode !== 0) throw new Error(child.stderr.toString());
   return decodeDormantDependencies(child.stdout.toString());
 }
-test('coordinator generated command admits real current119 dormant stores', async () => {
+test('coordinator generated command admits real current dormant stores', async () => {
   const current = await completeActivationFixture(['prod']);
   for (const path of [current.prodPath, current.devPath]) expect(observe(path)).toEqual(dormant);
 }, 30000);
