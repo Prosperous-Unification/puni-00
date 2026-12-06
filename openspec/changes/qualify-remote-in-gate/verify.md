@@ -1,0 +1,60 @@
+## Native investigation
+
+A delegated transient local scope held the original helper in `payload` and an actual worker
+in `remote/model`. Dash's existing subtree reader saw both PIDs and hierarchical memory and CPU
+counters. Killing that exact worker subtree returned SIGKILL and EOF without affecting the
+helper. A mismatched job ID refused before dispatch. This private probe did not run a gate.
+
+On the tree merged in #1091, the Nx graph check found 218 tasks in the ordinary first gate phase
+and 20 tasks in the rest route. The existing phase owns all 18 build and setup tasks. The two
+remaining owners are Caddy and rest. No Remote test was selected by the first phase.
+
+## Rest suite blockers found during qualification
+
+The scheduled Remote rest job on `2105c61d` ran 4,132 cases, with 4,129 passes, two skips, and one
+failure at the fixed 119-migration expectation. PR #1092 compared both stores and their manifests
+to the full current ledger and kept the backup tied to the named catalogue predecessor. Both
+focused suites passed all 71 tests. Removing the newest applied migration in a disposable fixture
+failed exact ledger equality.
+
+The separate H2 rest run on `873f2a1f` took 1h11m27s. It ran 4,138 cases and reported 4,126 passes,
+two skips, and ten failures. One matched the ledger regression. The other nine were diagnostic
+text assertions on colorized output. PR #1093 normalized terminal control codes in the test
+assertions, preserving child statuses and the expected text. Forced-color fixture and supervisor
+verification passed 98 cases. The captured H2 traceback only matched its expected diagnostic after
+normalization. The H2 baseline measurement predates both corrections and is not qualified evidence.
+
+## Candidate admission and terminal evidence
+
+The selected route accepts the canonical gate payload path, checks the actual reserved capacity
+and pinned checkout, and provisions a nested scope only after the private start handshake. Its
+coverage file checks the terminal results produced by the selected, authorized gate source. The
+preserved launcher remains responsible for external source verification. The coverage check binds
+job identity and commit, and refuses absent, repeated, stale, or unsuccessful results.
+
+The full launcher fixture passed 42 cases and 226 assertions in a private Linux namespace. It
+exercised normal launchers and confirmed that the selected gate sends an explicit Dash option
+and gives the resolved commit to the pinned checkout's gate steps. Suppressing the Dash option
+failed the argv assertion. Passing the wiki operand made the stage receive `HEAD` in place of
+the exact commit. A focused launch also refused both a nested request and an unenrolled host.
+Removing the nested check returned 70 in place of 64. Bypassing enrollment ran the legacy steps
+and returned zero. Two catalogue admission cases rejected an alternate executable and a modified
+copy at the canonical path. Removing file-byte equality moved the latter refusal from 64 to the
+fixture pool's later capacity refusal 73.
+
+The native private-pool proof used real user systemd, the production protected helper and a small
+synthetic workload. The workload observed the exact payload subgroup and the no-swap worker cap.
+Complete coverage produced a recorded zero with final telemetry. A zero-exiting workload
+with no coverage file or with one leaf absent received refusal 70 and an incomplete run record.
+The three private resources were released. Isolated evidence faults also confirmed that removing
+completeness, duplicate detection, head equality or the Caddy verdict check would admit the
+corresponding invalid witness. The finite-cap fault was accepted when the check compared only
+lengths. Disabling the Caddy-override guard reached scratch creation and returned ENOENT in
+place of the required diagnostic. Bypassing coverage at the protected helper returned zero
+when the witness was absent.
+
+The actual uncached Nx fixture invoked dependency builds and one Caddy acceptance through the
+Remote rest graph. The gate parser read one fresh rest receipt at the selected head from that
+invocation's stdout. The scoped Dash, Git hooks and Remote TypeScript checks passed. OpenSpec
+validated all 370 entries. These receipts qualify the integration boundaries. Ticket #945
+also requires an entire eligible h2puni gate with canonical Remote workloads within 480 minutes.

@@ -36,8 +36,9 @@ if [[ $enrollment == enrolled ]]; then
 fi
 pinned=$(resolve_gate_commit "$tree" "$checkout" "$1")
 
-# shellcheck disable=SC2016 # Single quotes are the point: `$1`-`$4` belong to the inner shell.
+# Proof: passing the wiki HEAD operand to gate steps failed the immutable revision assertion.
+# shellcheck disable=SC2016 # Single quotes are the point: `$1`-`$5` belong to the inner shell.
 run_pinned_checkout "$tree" "$pinned" "$settle" \
-  bash -c 'set -euo pipefail; if [[ -n "$1" ]]; then bash "$1" committed "$2" "$3"; else printf "%s\n" "{\"schemaVersion\":1,\"status\":\"inactive\",\"certified\":false,\"reason\":\"external activation marker is not provisioned\"}"; fi; exec bash "$4" "$2" "$3"' \
+  bash -c 'set -euo pipefail; if [[ -n "$1" ]]; then bash "$1" committed "$2" "$3"; else printf "%s\n" "{\"schemaVersion\":1,\"status\":\"inactive\",\"certified\":false,\"reason\":\"external activation marker is not provisioned\"}"; fi; exec bash "$4" "$2" "$5"' \
   h2puni-preserved-wiki "${H2PUNI_GATE_TRUSTED_LAUNCHER:-}" "$tree" HEAD \
-  "$tree/bin/h2puni-gate-steps.sh"
+  "$tree/bin/h2puni-gate-steps.sh" "$pinned"

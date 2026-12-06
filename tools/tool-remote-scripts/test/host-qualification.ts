@@ -29,9 +29,18 @@ const modelLeaves = [
   'source-restoration',
   'participant-policy',
 ] as const;
-const leaves = [...modelLeaves, 'complete-activation', 'storage'] as const;
+const leaves = [
+  'model',
+  'source-restoration',
+  'model-continuation',
+  'storage',
+  'source',
+  'complete-activation',
+  'participant-policy',
+] as const;
 type Leaf = (typeof leaves)[number];
 type ScratchMedium = 'host' | 'tmpfs';
+type QualificationKind = 'standalone' | 'gate';
 const repository = resolve(import.meta.dir, '../../..');
 const hierarchy = '/sys/fs/cgroup';
 const controllers = ['cpu', 'memory', 'pids'];
@@ -46,7 +55,11 @@ function isLeaf(name: string): name is Leaf {
 
 /** Admits only named existing isolated leaves. Remote rest owns separate Caddy and host prerequisites. */
 export function qualificationArguments(args: string[]) {
-  const [head, scratch, count, ...selection] = args;
+  const kind = args[0] === '--gate' ? 'gate' : 'standalone';
+  if (kind === 'gate' && args.length !== 3)
+    throw new Error('Expected gate head and evidence directory');
+  const [head, scratch, count, ...selection] =
+    kind === 'gate' ? [args[1], args[2], '2', ...leaves] : args;
   const medium: ScratchMedium = selection.at(-1) === '--scratch=tmpfs' ? 'tmpfs' : 'host';
   const requested = medium === 'tmpfs' ? selection.slice(0, -1) : selection;
   if (
@@ -65,7 +78,14 @@ export function qualificationArguments(args: string[]) {
     );
   // Proof: bypassing this check admitted storage in the memory-selector test.
   if (medium === 'tmpfs') assertMemoryScratchLeaves(requested);
-  return { head, scratch, lanes: Number(count), leaves: requested, medium };
+  return {
+    head,
+    scratch,
+    lanes: Number(count),
+    leaves: requested,
+    kind,
+    medium: kind === 'gate' ? 'mixed' : medium,
+  } as const;
 }
 
 function assertMemoryScratchLeaves(requested: Leaf[]) {
@@ -210,16 +230,54 @@ function enable(group: string) {
   );
 }
 
-function verifyScope(scope: string) {
+/** Prove the delegated remote group belongs to the process's actual admitted gate. */
+export function admittedGateRemoteScope(payload: string, env: Readonly<NodeJS.ProcessEnv>) {
+  const { DASH_JOB_ID: id, DASH_JOB_TYPE: type, DASH_JOB_REMOTE_SCOPE: remote } = env;
+  const scope = dirname(payload);
   if (
-    !/^puni-remote-qualify-[a-zA-Z0-9-]+\.scope$/.test(basename(scope)) ||
+    !scope.startsWith(hierarchy + '/') ||
+    resolve(scope) !== scope ||
+    !id ||
+    !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id) ||
+    type !== 'gate' ||
+    basename(scope) !== `dash-job-${id}.scope` ||
+    basename(payload) !== 'payload' ||
+    join(scope, 'remote') !== remote
+  )
+    throw new Error('Remote qualification requires the admitted Dash gate subtree');
+  return remote;
+}
+
+/** Compare every admitted worker cap with the live kernel values, including after all joins. */
+export function verifyAdmittedRemoteLimits(scope: string, declared: string | undefined) {
+  if (declared === undefined) throw new Error('Missing admitted Dash Remote limits');
+  const limits: unknown = JSON.parse(declared);
+  if (!limits || typeof limits !== 'object')
+    throw new Error('Malformed admitted Dash Remote limits');
+  const files = ['cpu.max', 'memory.max', 'memory.swap.max', 'pids.max'];
+  const entries = Object.entries(limits);
+  // Proof: comparing only lengths accepted a changed finite limit in the worker-limit test.
+  if (
+    entries.length !== files.length ||
+    entries.some(
+      ([file, limit]) =>
+        !files.includes(file) ||
+        typeof limit !== 'string' ||
+        limit !== readFileSync(join(scope, file), 'utf8').trim(),
+    )
+  )
+    throw new Error('Dash Remote limits differ from admission');
+}
+
+function verifyScope(scope: string, kind: QualificationKind) {
+  if (
+    (kind === 'standalone' &&
+      !/^puni-remote-qualify-[a-zA-Z0-9-]+\.scope$/.test(basename(scope))) ||
     statfsSync(scope).type !== 0x63677270 ||
     readFileSync(join(scope, 'cgroup.procs'), 'utf8').trim() !== String(process.pid) ||
     readdirSync(scope, { withFileTypes: true }).some((entry) => entry.isDirectory())
   )
-    throw new Error(
-      'Qualification requires sole membership of a fresh delegated puni-remote-qualify scope',
-    );
+    throw new Error('Qualification requires sole membership of a fresh delegated scope');
   // The launcher owns the scope and its cap. A shared session or uncapped scope cannot authorize a trial.
   if (!positive(count(join(scope, 'memory.max'))))
     throw new Error('Qualification scope lacks a memory limit');
@@ -330,6 +388,7 @@ async function runLeaf(
   head: string,
   leaf: Leaf,
   medium: ScratchMedium,
+  kind: QualificationKind,
   parentSignal: AbortSignal,
   start: number,
 ) {
@@ -369,6 +428,7 @@ async function runLeaf(
               readlinkSync('/proc/self/ns/mnt'),
               directory,
               medium,
+              kind,
             ],
             medium === 'tmpfs' ? temporary : '',
           ),
@@ -556,16 +616,22 @@ function processMask() {
 }
 
 async function worker(args: string[]) {
-  const [head, name, group, uid, gid, mask, originalNet, originalMount, directory, medium] = args;
+  const [head, name, group, uid, gid, mask, originalNet, originalMount, directory, medium, kind] =
+    args;
   const temporary = medium === 'tmpfs' ? join(directory, 'scratch') : directory;
+  const scope = dirname(dirname(group));
   if (
-    args.length !== 10 ||
+    args.length !== 11 ||
     !isLeaf(name) ||
     !/^[0-9a-f]{40}$/.test(head) ||
     membership() !== group ||
     basename(group) !== name ||
     !/^leaves-[0-9a-f-]{36}$/.test(basename(dirname(group))) ||
-    !/^puni-remote-qualify-[a-zA-Z0-9-]+\.scope$/.test(basename(dirname(dirname(group)))) ||
+    (kind !== 'gate' && kind !== 'standalone') ||
+    (kind === 'standalone' &&
+      !/^puni-remote-qualify-[a-zA-Z0-9-]+\.scope$/.test(basename(scope))) ||
+    (kind === 'gate' &&
+      admittedGateRemoteScope(join(dirname(scope), 'payload'), process.env) !== scope) ||
     basename(directory) !== name ||
     (medium !== 'host' && medium !== 'tmpfs') ||
     ['TMPDIR', 'TMP', 'TEMP'].some((name) => process.env[name] !== temporary) ||
@@ -661,7 +727,7 @@ export function assertPrivateNamespaces(
 }
 
 async function qualify(args: string[]) {
-  const { head, scratch, lanes, leaves, medium } = qualificationArguments(args);
+  const { head, scratch, lanes, leaves, medium, kind } = qualificationArguments(args);
   // Proof: omitting the profile fence reached checkout admission with a trial profile.
   if (Object.hasOwn(process.env, 'PUNI_SOURCE_RESTORATION_PROFILE'))
     throw new Error('Qualification requires the default source restoration profile');
@@ -677,10 +743,24 @@ async function qualify(args: string[]) {
     throw new Error('Expected a private user-owned scratch directory outside checkout');
   // Proof: omitting this check let the native tmpfs-evidence fault reach checkout admission.
   verifyHostScratch(scratch);
+  if (
+    kind === 'gate' &&
+    (process.env['DASH_JOB_REMOTE_HEAD'] !== head ||
+      process.env['DASH_JOB_UNIT_GATE_TREE'] !== repository ||
+      (await realpath(repository)) !== repository)
+  )
+    throw new Error('Remote qualification requires the admitted gate checkout and head');
   checkSource(head);
-  const scope = membership();
-  verifyScope(scope);
-  if (medium === 'tmpfs') verifyMemoryScratchScope(scope, Math.min(lanes, leaves.length));
+  const current = membership();
+  const scope = kind === 'gate' ? admittedGateRemoteScope(current, process.env) : current;
+  if (kind === 'gate') {
+    verifyAdmittedRemoteLimits(scope, process.env['DASH_JOB_REMOTE_LIMITS']);
+    if (statfsSync(scope).type !== 0x63677270 || populated(scope))
+      throw new Error('The admitted Dash Remote subtree is not idle');
+    writeFileSync(join(scope, 'cgroup.procs'), String(process.pid));
+  }
+  verifyScope(scope, kind);
+  if (medium !== 'host') verifyMemoryScratchScope(scope, Math.min(lanes, leaves.length));
   const directory = await mkdtemp(join(scratch, 'remote-qualify-'));
   console.error('Qualification evidence: ' + directory);
   const manager = join(scope, 'manager');
@@ -707,7 +787,12 @@ async function qualify(args: string[]) {
           join(directory, leaf),
           head,
           leaf,
-          medium,
+          medium === 'mixed'
+            ? modelLeaves.some((model) => model === leaf)
+              ? 'tmpfs'
+              : 'host'
+            : medium,
+          kind,
           controller.signal,
           start,
         ),
@@ -736,7 +821,7 @@ async function qualify(args: string[]) {
       scope: scopeUsage,
       memoryLimitBytes: count(join(scope, 'memory.max')),
       cpuQuota: readFileSync(join(scope, 'cpu.max'), 'utf8').trim(),
-      ...(medium === 'tmpfs'
+      ...(medium !== 'host'
         ? {
             scratchLimitBytes: scratchBytes,
             scratchLimitInodes: scratchInodes,
@@ -763,7 +848,8 @@ async function qualify(args: string[]) {
       !positive(combined.memoryPeakBytes)
     )
       throw new Error('Qualification cgroup has incomplete or exhausted resource evidence');
-    if (medium === 'tmpfs') verifyMemoryScratchScope(scope, Math.min(lanes, leaves.length));
+    if (medium !== 'host') verifyMemoryScratchScope(scope, Math.min(lanes, leaves.length));
+    if (kind === 'gate') verifyAdmittedRemoteLimits(scope, process.env['DASH_JOB_REMOTE_LIMITS']);
     if (!failures.length) {
       writeFileSync(join(directory, 'qualified.pending'), serialized, { flag: 'wx', mode: 0o600 });
       renameSync(join(directory, 'qualified.pending'), join(directory, 'qualified.json'));
