@@ -11,6 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stripVTControlCharacters } from 'node:util';
 
 import { scratchSync } from '@tools/test-scratch';
 import { afterEach, beforeAll, expect, test } from 'bun:test';
@@ -157,7 +158,7 @@ async function invoke(
         .split('\n')
         .map((line) => JSON.parse(line) as string[])
     : [];
-  return { exitCode, stdout, stderr, commands };
+  return { exitCode, stdout, stderr: stripVTControlCharacters(stderr), commands };
 }
 
 test('verifies a real generated report through exact candidate argv without copying the dev source bind', async () => {
