@@ -5,6 +5,7 @@ import { expect, test } from 'bun:test';
 import {
   assertRestorationCases,
   readRestorationProfile,
+  readSourceRestorationSelector,
   type RestorationCase,
   type RestorationGroup,
 } from '../fixtures/participant-restoration-profile';
@@ -27,6 +28,10 @@ export async function runRestorationParentCase(scenario: RestorationCase): Promi
   const peer = await createReadinessByteTransportFixture();
   const environment: NodeJS.ProcessEnv = { ...peer.environment, FORCE_COLOR: '0' };
   delete environment['SOURCE_RESTORATION_PROOF'];
+  // Proof: omitting this normalization failed actual-parent-pins for default and trial original children (2026-12-06).
+  delete environment['PUNI_SOURCE_RESTORATION_PROFILE'];
+  const selector = readSourceRestorationSelector();
+  if (selector !== undefined) environment['PUNI_SOURCE_RESTORATION_PROFILE'] = selector;
   let isSettled = false;
   try {
     const remaining = horizon === undefined ? profile.abortMs : horizon - performance.now();
