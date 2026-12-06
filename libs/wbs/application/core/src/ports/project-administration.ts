@@ -5,6 +5,7 @@ import type { ProjectView } from './project-read';
 import type { ProjectFirstWorkPackage, ProjectPackageRefusal } from './project-store';
 import type { WorkPackageMoved, WorkPackageMoveRefusal } from './project-store';
 import type { ProjectAct, ProjectCreationAct, ProjectDraft, ProjectStore } from './project-store';
+import type { StepNodesInUse } from './step-catalogue';
 import type { Step } from './step-store';
 import type { WorkPackage } from './work-package-store';
 
@@ -26,14 +27,24 @@ export type ProjectWriteRefusal =
       readonly permission: 'organization.create_project';
     };
 
-/** Move admission adds only the current package.write decision to existing caller/project refusals. */
+/** Move admission also checks current package.write and an explicitly expected source. */
 export type ProjectMoveRefusal =
   | ProjectWriteRefusal
-  | { readonly ok: false; readonly error: 'forbidden'; readonly permission: 'package.write' };
+  | { readonly ok: false; readonly error: 'forbidden'; readonly permission: 'package.write' }
+  | { readonly ok: false; readonly error: 'source_project_changed' };
+
+/** Outcome of the admitted move after its preview transaction rolls back. */
+export interface ProjectMovePreview {
+  readonly kind: 'preview';
+  readonly usage: StepNodesInUse | null;
+}
 
 /** Internal cross-organization storage refusal cannot cross the scoped admitted boundary. */
 export type ProjectMove =
-  WorkPackageMoved | Exclude<WorkPackageMoveRefusal, 'cross_organization'> | ProjectMoveRefusal;
+  | WorkPackageMoved
+  | ProjectMovePreview
+  | Exclude<WorkPackageMoveRefusal, 'cross_organization'>
+  | ProjectMoveRefusal;
 
 /** Closed empty/combined success; public count covers actual children readable inside the same owner. */
 export type ProjectCreatedView =
@@ -81,14 +92,18 @@ export interface ProjectAdministration {
   /**
    * Retains the caller, both IDs and act before one current-authority writer.
    * Readable scoped W precedes scoped target, then organization.create_project
-   * and package.write precede borrowed content checks. Same-parent is an admitted
-   * state-preserving success; unknown trusted state/write/rollback failures throw.
+   * and package.write precede any expected-source comparison or content checks.
+   * A stale source refuses before same-parent handling. A preview reports its
+   * native write outcome only after rollback.
+   * Unknown trusted state/write/rollback failures throw.
    */
   moveWorkPackage(
     caller: ProjectCaller,
     workPackageId: string,
     targetProjectId: string,
     act: ProjectChange,
+    isPreview?: boolean,
+    expectedSourceProjectId?: string,
   ): Promise<ProjectMove>;
   delete(
     caller: ProjectCaller,

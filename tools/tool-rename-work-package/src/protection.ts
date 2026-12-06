@@ -35,9 +35,8 @@ export function isProtectedSpan(
 
 type EnclosureKind = 'variable' | 'function' | 'type' | 'interface';
 
-/** Counts actual named declarators and selects only that node, never unrelated statement siblings. */
-function requireDeclaration(source: ts.SourceFile, name: string, kind: EnclosureKind): ts.Node {
-  const declarations = source.statements.flatMap<ts.Node>((statement) => {
+function declarationsOf(source: ts.SourceFile, name: string): ts.Node[] {
+  return source.statements.flatMap<ts.Node>((statement) => {
     if (ts.isVariableStatement(statement))
       return statement.declarationList.declarations.filter(
         (declaration) => ts.isIdentifier(declaration.name) && declaration.name.text === name,
@@ -49,6 +48,11 @@ function requireDeclaration(source: ts.SourceFile, name: string, kind: Enclosure
       ? [statement]
       : [];
   });
+}
+
+/** Counts actual named declarators and selects only that node, never unrelated statement siblings. */
+function requireDeclaration(source: ts.SourceFile, name: string, kind: EnclosureKind): ts.Node {
+  const declarations = declarationsOf(source, name);
   // Proof: span-variable-cardinality accepting duplicate named declarators failed "refuses duplicate named variable declarators even when they share one statement" (protection.test.ts); restored GREEN.
   const declaration = declarations.at(0);
   if (declarations.length !== 1 || declaration === undefined)
@@ -69,6 +73,23 @@ function requireDeclaration(source: ts.SourceFile, name: string, kind: Enclosure
   return declaration;
 }
 
+/** Retains Project terms only in the documentation attached to this syntax node. */
+function protectLeadingCommentTokens(
+  source: ts.SourceFile,
+  node: ts.Node,
+  spans: ProtectedSpan[],
+): void {
+  for (const comment of ts.getLeadingCommentRanges(source.text, node.getFullStart()) ?? []) {
+    const text = source.text.slice(comment.pos, comment.end);
+    for (const match of text.matchAll(/\bprojects?(?:Id)?\b/gi))
+      spans.push({
+        start: comment.pos + match.index,
+        end: comment.pos + match.index + match[0].length,
+        rule: 'permission-model-prose',
+      });
+  }
+}
+
 /** Retains only comment tokens of explicitly reviewed new-meaning declarations. */
 function protectCommentTokens(
   source: ts.SourceFile,
@@ -76,15 +97,7 @@ function protectCommentTokens(
   spans: ProtectedSpan[],
 ): void {
   const visit = (node: ts.Node): void => {
-    for (const comment of ts.getLeadingCommentRanges(source.text, node.getFullStart()) ?? []) {
-      const text = source.text.slice(comment.pos, comment.end);
-      for (const match of text.matchAll(/\bprojects?(?:Id)?\b/gi))
-        spans.push({
-          start: comment.pos + match.index,
-          end: comment.pos + match.index + match[0].length,
-          rule: 'permission-model-prose',
-        });
-    }
+    protectLeadingCommentTokens(source, node, spans);
     ts.forEachChild(node, visit);
   };
   visit(declaration);
@@ -218,6 +231,7 @@ export function readProtectedSpans(text: string, path: string): readonly Protect
         ),
         spans,
       );
+    protectGrantPermission(source, spans);
     for (const name of ['ProjectChain', 'WorkPackageChain']) {
       const declarations = source.statements.filter(
         (statement): statement is ts.InterfaceDeclaration =>
@@ -315,6 +329,44 @@ function retainNodeSpan(
   spans: ProtectedSpan[],
 ): void {
   spans.push({ start: node.getStart(source), end: node.getEnd(), rule });
+}
+
+/** The permission decision compares the current Project role, separate from legacy package arguments. */
+function protectGrantPermission(source: ts.SourceFile, spans: ProtectedSpan[]): void {
+  const name = 'grantPermissionOf';
+  // Proof: requiring this later declaration failed the historical tree collision test.
+  if (declarationsOf(source, name).length === 0) return;
+  const owner = requireDeclaration(source, name, 'function');
+  const rule = 'grantPermissionOf-project-role';
+  requireWitness(
+    ts.isFunctionDeclaration(owner) && owner.body !== undefined,
+    source.fileName,
+    rule,
+  );
+  const literals = owner.body.statements.flatMap((statement) => {
+    if (
+      !ts.isIfStatement(statement) ||
+      !ts.isBinaryExpression(statement.expression) ||
+      statement.expression.operatorToken.kind !== ts.SyntaxKind.BarBarToken
+    )
+      return [];
+    const test = statement.expression.left;
+    return ts.isBinaryExpression(test) &&
+      test.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken &&
+      ts.isIdentifier(test.left) &&
+      test.left.text === 'roleKind' &&
+      ts.isStringLiteral(test.right) &&
+      test.right.text === 'project'
+      ? [test.right]
+      : [];
+  });
+  const literal = literals.at(0);
+  // Proof: accepting either an absent or duplicate comparison independently failed its named protection test.
+  requireWitness(literals.length === 1 && literal !== undefined, source.fileName, rule);
+  // Proof: omitting the literal changed current permission-model bytes. Protecting the whole function hid the injected legacy arguments.
+  retainNodeSpan(source, literal, rule, spans);
+  // Proof: omitting the leading documentation changed current permission-model bytes with the literal still protected.
+  protectLeadingCommentTokens(source, owner, spans);
 }
 
 /** Acquires syntax only; diagnostics must be available before any qualified interpretation. */

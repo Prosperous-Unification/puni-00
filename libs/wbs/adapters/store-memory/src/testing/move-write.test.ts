@@ -1,6 +1,6 @@
 import { registerMoveWriteCases, stepCatalogueFixtureFromSource } from '@wbs/conformance';
 import { registerMoveServiceCases } from '@wbs/conformance/stores/move-write';
-import { observeMoveFailure } from '@wbs/conformance/stores/move-write';
+import { MOVE_PERSON, observeMoveFailure } from '@wbs/conformance/stores/move-write';
 import { workItemRow } from '@wbs/core/testing/work-item-fixture';
 import { expect, test } from 'bun:test';
 
@@ -21,7 +21,15 @@ async function openMoveFixture(lateWrite?: MemoryLateWriteSeam) {
       ),
     ).toMatchObject({ ok: true });
     fixture.ownResourceInOrganization('move-resource', seed.organizationId);
-    return await stepCatalogueFixtureFromSource(
+    expect(
+      await fixture.source.stores.directory.addPerson(
+        { id: MOVE_PERSON, name: 'Move person' },
+        [],
+        seed.stamp,
+      ),
+    ).toMatchObject({ ok: true });
+    fixture.ownPersonInOrganization(MOVE_PERSON, seed.organizationId, [seed.stamp.by]);
+    const catalogue = await stepCatalogueFixtureFromSource(
       'memory:owned-move',
       fixture.source,
       seed,
@@ -29,6 +37,7 @@ async function openMoveFixture(lateWrite?: MemoryLateWriteSeam) {
       () => fixture.stepCatalogueEvidence(),
       (corruption) => fixture.corruptStepFact(corruption),
     );
+    return { ...catalogue, readCommittedEvidence: () => catalogue.readEvidence() };
   } catch (primary: unknown) {
     try {
       await fixture.source.close();
@@ -41,7 +50,7 @@ async function openMoveFixture(lateWrite?: MemoryLateWriteSeam) {
   }
 }
 
-registerMoveWriteCases('memory', openMoveFixture);
+registerMoveWriteCases('memory', openMoveFixture, openMoveFixture);
 
 test('memory owned move late failure preserves its actual loan while unrelated work commits', async () => {
   let reached = 0;

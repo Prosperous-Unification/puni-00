@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { WorkPackageApi } from '@/lib/wbs-api';
+import type { WorkItemView, WorkPackageApi } from '@/lib/wbs-api';
 import { fakeWorkPackageApi as fakeApi } from '@/testing/fake-work-package-api';
 import { publishApplicationRuntimeForEachTest, render } from '@/testing/live-application';
 import { recordCalls } from '@/testing/record-calls';
@@ -1908,6 +1908,85 @@ describe('what the plan is still missing', () => {
 
     expect(document.activeElement).toBe(screen.getByLabelText('QA estimate for 010'));
   });
+
+  itDom(
+    'filters and moves to the first applicable missing estimate of a current leaf',
+    async () => {
+      const api = fakeApi();
+      const empty = await api.createWorkItem('p1', {
+        name: 'No steps',
+        parentId: null,
+        afterId: null,
+      });
+      const complete = await api.createWorkItem('p1', {
+        name: 'Dev only',
+        parentId: null,
+        afterId: empty.id,
+      });
+      await api.createWorkItem('p1', {
+        name: 'QA first',
+        parentId: null,
+        afterId: complete.id,
+      });
+      await api.setEstimate(complete.id, 'step-dev', {
+        optimistic: 0,
+        realistic: 0,
+        pessimistic: 0,
+      });
+
+      const readTree = api.tree.bind(api);
+      api.tree = async (workPackageId) => {
+        const plan = await readTree(workPackageId);
+        const workItems: WorkItemView[] = plan.workItems.map((row) => ({
+          ...row,
+          steps: (row.id === empty.id
+            ? []
+            : row.id === complete.id
+              ? plan.steps.slice(0, 1)
+              : [...plan.steps].reverse()
+          ).map((step) => ({
+            stepId: step.id,
+            code: step.name.toLowerCase(),
+            name: step.name,
+            via: [
+              {
+                bindingId: step.id,
+                scopeKind: 'project',
+                scopeId: 'p1',
+                workItemTypeId: null,
+              },
+            ],
+          })),
+        }));
+        return {
+          ...plan,
+          addressRevision: `ar2:${'1'.repeat(64)}`,
+          workItems,
+          stepNodes: workItems.flatMap(({ id, steps }) =>
+            (steps ?? []).map(({ stepId }) => ({
+              id: `sn1.${id}.${stepId}`,
+              workItemId: id,
+              stepId,
+              reference: null,
+            })),
+          ),
+        };
+      };
+      render(
+        <WbsTableOverClient workPackageId="p1" workPackageServices={workPackageServicesOf(api)} />,
+      );
+      await screen.findByLabelText('QA estimate for 030');
+
+      expect(theBadge()).toHaveTextContent('1 unestimated');
+      expect(theBadge()).toHaveAttribute('data-fact', '1 missing Dev, 1 missing QA');
+      fireEvent.click(screen.getByText(/^Filters/));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Unestimated only' }));
+      expect(numbersOnScreen()).toEqual(['030']);
+      unfoldStep('QA');
+      fireEvent.click(theBadge());
+      expect(document.activeElement).toBe(screen.getByLabelText('QA optimistic for 030'));
+    },
+  );
 
   itDom('announces where the walk landed, so the jump is not silent (F-024)', async () => {
     await rows(2);

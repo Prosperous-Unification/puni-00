@@ -56,6 +56,7 @@ import {
   EmailVerificationRepository,
   EnterpriseConnectionRepository,
   ExternalIdentityRepository,
+  GrantAdministrationRepository,
   InvitationRepository,
   JoinRequestRepository,
   MachineCredentialAdministrationRepository,
@@ -619,7 +620,7 @@ export class OrganizationHarness {
       projects: new ProjectResource({
         settings: {
           read: () => Promise.reject(new Error('standalone harness has no project settings owner')),
-          writeBudget: () =>
+          write: () =>
             Promise.reject(new Error('standalone harness has no project settings owner')),
         },
         administration: new SqliteProjectAdministration(
@@ -687,6 +688,7 @@ export class OrganizationHarness {
             ),
           }),
       memberships: new OrganizationRepository(db, OPEN),
+      grants: new GrantAdministrationRepository(db, gate),
       sharedPeopleRestoreApprovals: new SharedPeopleRestoreApprovalRepository(db, OPEN),
       domains,
       sessionPolicies: new SessionPolicyRepository(db, gate),
@@ -845,6 +847,10 @@ export class OrganizationHarness {
     spawn = () => new Promise<never>(() => undefined),
     solverVersion = '0.1.0',
     openReadOnlyConnection,
+    openConnection: openPrimary,
+    openSpacePreviewConnection,
+    omitSpacePreview,
+    onSpacePreviewQueued,
     captureRead,
     pushFetch = () => Promise.resolve(Response.json({ delivered_to_sockets: 0 })),
     internalAuthSecret,
@@ -876,6 +882,8 @@ export class OrganizationHarness {
       dbPath: path,
       organizationDefaultLimits: TEST_ORGANIZATION_DEFAULT_LIMITS,
       openReadOnlyConnection,
+      openConnection: openPrimary,
+      openSpacePreviewConnection,
       onFanoutCapture,
       onCapturedFanout,
       onBorrowedUnitOfWork,
@@ -1023,6 +1031,17 @@ export class OrganizationHarness {
           nodeDigest,
         ),
         spaceRead: services.spaceRead,
+        ...(omitSpacePreview === true
+          ? {}
+          : {
+              spacePreview: {
+                run(act) {
+                  const waiting = services.spacePreview.run(act);
+                  onSpacePreviewQueued?.();
+                  return waiting;
+                },
+              },
+            }),
         projects: services.projects,
         planExports: services.planExports,
         workPackageObservation: services.workPackageObservation,
@@ -1057,6 +1076,7 @@ export class OrganizationHarness {
               ),
             }),
         memberships: new OrganizationRepository(source.db, services.gate),
+        grants: new GrantAdministrationRepository(source.db, services.gate),
         sharedPeopleRestoreApprovals: new SharedPeopleRestoreApprovalRepository(
           source.db,
           services.gate,
@@ -1660,6 +1680,10 @@ export interface ComposedHarnessOptions {
   spawn?: ReservedSpawner;
   solverVersion?: string;
   openReadOnlyConnection?: (dbPath: string) => Connection;
+  openConnection?: (dbPath: string) => Connection;
+  openSpacePreviewConnection?: (dbPath: string) => Connection;
+  omitSpacePreview?: true;
+  onSpacePreviewQueued?: () => void;
   captureRead?: CaptureReadSeam;
   pushFetch?: Parameters<typeof buildServices>[0]['pushFetch'];
   onFanoutCapture?: (organizationId: string) => unknown;

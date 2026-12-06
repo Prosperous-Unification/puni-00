@@ -18,7 +18,7 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true });
 });
 
-function createFixture(continueDeployment = false) {
+function createFixture(continueDeployment = false, exposure = '0') {
   const root = mkdtempSync(join(tmpdir(), 'backend deployment caller '));
   roots.push(root);
   const tools = join(root, 'controlled tools');
@@ -44,7 +44,9 @@ function createFixture(continueDeployment = false) {
       (continueDeployment
         ? 'const{readFileSync}=await import("node:fs");if(readFileSync(' +
           JSON.stringify(sshCalls) +
-          ',"utf8").trim().split("\\n").length===1)process.stdout.write("0\\n");'
+          ',"utf8").trim().split("\\n").length===1)process.stdout.write(' +
+          JSON.stringify(exposure + '\n') +
+          ');'
         : 'process.exit(75);') +
       '\n',
     { mode: 0o700 },
@@ -103,19 +105,22 @@ for (const selection of [undefined, 'relative-puni.mjs', '/absent reviewed PUNI/
 it('manual deployment enters its controlled existing path only after silent selected PUNI grammar preflight', () => {
   const fixture = createFixture();
   const selected = join(fixture.root, 'reviewed PUNI.mjs');
-  const captured = join(fixture.root, 'preflight.json');
+  const captured = join(fixture.root, 'preflight.jsonl');
   writeFileSync(
     selected,
-    'import{writeFileSync}from"node:fs";export function main(args,context){if(process.env.NODE_OPTIONS!==undefined)throw new Error("startup option reached selected PUNI");writeFileSync(' +
+    'import{appendFileSync}from"node:fs";export function main(args,context){if(process.env.NODE_OPTIONS!==undefined)throw new Error("startup option reached selected PUNI");appendFileSync(' +
       JSON.stringify(captured) +
-      ',JSON.stringify(args));context.stdout("suppressed help bytes");return {kind:"drain",status:0}}\n',
+      ',JSON.stringify(args)+"\\n");context.stdout("suppressed help bytes");return {kind:"drain",status:0}}\n',
   );
   const child = deploy(fixture, selected, { NODE_OPTIONS: '--no-warnings' });
   expect(child.signalCode, child.stderr.toString()).toBeUndefined();
   expect(child.exitedDueToTimeout).toBe(false);
   expect(child.exitCode, child.stderr.toString()).toBe(75);
   expect(existsSync(captured)).toBe(true);
-  expect(JSON.parse(readFileSync(captured, 'utf8'))).toEqual(['dash', 'dev-probe', 'be', '--help']);
+  expect(readInvocations(captured)).toEqual([
+    ['dash', 'dev-probe', 'be', '--help'],
+    ['dash', 'dev-probe', 'mcp', '--help'],
+  ]);
   expect(child.stdout.toString()).not.toContain('suppressed help bytes');
   expect(existsSync(fixture.gitCalls)).toBe(true);
   expect(readFileSync(fixture.sshCalls, 'utf8')).toBe('controlled SSH reached\n');
@@ -155,7 +160,7 @@ for (const healthStatus of [0, 1, 37]) {
         selected,
         'import{appendFileSync}from"node:fs";export function main(args){appendFileSync(' +
           JSON.stringify(captured) +
-          ',JSON.stringify(args)+"\\n");return {kind:"drain",status:args.at(-1)==="--help"?0:' +
+          ',JSON.stringify(args)+"\\n");return {kind:"drain",status:args.at(-1)==="--help"||args[2]==="mcp"?0:' +
           String(healthStatus) +
           '}}',
       );
@@ -173,7 +178,9 @@ for (const healthStatus of [0, 1, 37]) {
           }),
       ).toEqual([
         ['dash', 'dev-probe', 'be', '--help'],
+        ['dash', 'dev-probe', 'mcp', '--help'],
         ['dash', 'dev-probe', 'be', 'https://dev.wbs.bulletpoints.club'],
+        ['dash', 'dev-probe', 'mcp', 'https://dev.wbs.bulletpoints.club', '--exposure', '0'],
       ]);
       expect(readFileSync(fixture.sshCalls, 'utf8').trim().split('\n')).toHaveLength(2);
       expect(child.stdout.toString() + child.stderr.toString()).toContain(
@@ -182,3 +189,111 @@ for (const healthStatus of [0, 1, 37]) {
     },
   );
 }
+
+it('refuses a selected PUNI lacking MCP health before Git and SSH', () => {
+  const fixture = createFixture();
+  const selected = join(fixture.root, 'stale selected PUNI.mjs');
+  const captured = join(fixture.root, 'invocations.jsonl');
+  writeFileSync(
+    selected,
+    'import{appendFileSync}from"node:fs";export function main(args){appendFileSync(' +
+      JSON.stringify(captured) +
+      ',JSON.stringify(args)+"\\n");return {kind:"drain",status:args[2]==="be"?0:1}}',
+  );
+  const child = deploy(fixture, selected);
+  expect(child.signalCode).toBeUndefined();
+  expect(child.exitedDueToTimeout).toBe(false);
+  expect(child.exitCode, child.stderr.toString()).toBe(1);
+  expect(existsSync(fixture.gitCalls)).toBe(false);
+  expect(existsSync(fixture.sshCalls)).toBe(false);
+  expect(readInvocations(captured)).toEqual([
+    ['dash', 'dev-probe', 'be', '--help'],
+    ['dash', 'dev-probe', 'mcp', '--help'],
+  ]);
+});
+
+function readInvocations(path: string): unknown[] {
+  return readFileSync(path, 'utf8')
+    .trim()
+    .split('\n')
+    .map((line) => {
+      const invocation: unknown = JSON.parse(line);
+      return invocation;
+    });
+}
+
+it.each([
+  ['passes enabled exposure', '1', 0, 0],
+  ['propagates MCP health failure', '1', 37, 1],
+  ['refuses invalid exposure', 'invalid', 0, 1],
+  ['refuses extra exposure line feed', '0\n', 0, 1],
+  ['refuses NUL in exposure', '1\0', 0, 1],
+] as const)('manual deployment %s', (_description, exposure, mcpStatus, expectedExit) => {
+  const fixture = createFixture(true, exposure);
+  const selected = join(fixture.root, 'reviewed PUNI.mjs');
+  const captured = join(fixture.root, 'invocations.jsonl');
+  writeFileSync(
+    selected,
+    'import{appendFileSync}from"node:fs";export function main(args){appendFileSync(' +
+      JSON.stringify(captured) +
+      ',JSON.stringify(args)+"\\n");return {kind:"drain",status:args[2]==="mcp"&&args.at(-1)!=="--help"?' +
+      String(mcpStatus) +
+      ':0}}',
+  );
+  const child = deploy(fixture, selected);
+  expect(child.signalCode).toBeUndefined();
+  expect(child.exitedDueToTimeout).toBe(false);
+  expect(child.exitCode, child.stderr.toString()).toBe(expectedExit);
+  const preparation = [
+    ['dash', 'dev-probe', 'be', '--help'],
+    ['dash', 'dev-probe', 'mcp', '--help'],
+  ];
+  if (exposure !== '1') {
+    expect(readInvocations(captured)).toEqual(preparation);
+    expect(readFileSync(fixture.sshCalls, 'utf8').trim().split('\n')).toHaveLength(1);
+    expect(child.stderr.toString()).toContain('invalid MCP exposure');
+  } else {
+    expect(readInvocations(captured)).toEqual([
+      ...preparation,
+      ['dash', 'dev-probe', 'be', 'https://dev.wbs.bulletpoints.club'],
+      ['dash', 'dev-probe', 'mcp', 'https://dev.wbs.bulletpoints.club', '--exposure', exposure],
+    ]);
+    expect(readFileSync(fixture.sshCalls, 'utf8').trim().split('\n')).toHaveLength(2);
+    expect(child.stdout.toString() + child.stderr.toString()).toContain(
+      expectedExit === 0 ? 'dev healthy at' : 'dev is NOT healthy at',
+    );
+  }
+});
+
+it.each([
+  ['uses supplied MCP deadline', { MCP_PROBE_DEADLINE_SECONDS: '17' }, '17'],
+  [
+    'makes one MCP pass when requested',
+    { MCP_PROBE_DEADLINE_SECONDS: '17', MCP_PROBE_ONCE: '1' },
+    '0',
+  ],
+] as const)('manual deployment %s', (_description, environment, deadline) => {
+  const fixture = createFixture(true, '1');
+  const selected = join(fixture.root, 'reviewed PUNI.mjs');
+  const captured = join(fixture.root, 'invocations.jsonl');
+  writeFileSync(
+    selected,
+    'import{appendFileSync}from"node:fs";export function main(args){appendFileSync(' +
+      JSON.stringify(captured) +
+      ',JSON.stringify(args)+"\\n");return {kind:"drain",status:0}}',
+  );
+  const child = deploy(fixture, selected, environment);
+  expect(child.signalCode).toBeUndefined();
+  expect(child.exitedDueToTimeout).toBe(false);
+  expect(child.exitCode, child.stderr.toString()).toBe(0);
+  expect(readInvocations(captured).at(-1)).toEqual([
+    'dash',
+    'dev-probe',
+    'mcp',
+    'https://dev.wbs.bulletpoints.club',
+    '--exposure',
+    '1',
+    '--deadline-seconds',
+    deadline,
+  ]);
+});

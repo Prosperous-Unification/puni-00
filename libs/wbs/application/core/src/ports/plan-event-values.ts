@@ -1,3 +1,10 @@
+import {
+  formatStepNodeId,
+  isDependencyEndpointScope,
+  parseStepNodeId,
+  type StepIdentityAlias,
+} from '@wbs/domain';
+
 /**
  * One command somebody ran on one work package: a row of the plan's history.
  *
@@ -115,3 +122,202 @@ export function checkPlanEventLimit(limit: number | undefined): void {
  * nobody sets is a knob nobody keeps correct.
  */
 export const PLAN_EVENT_RETENTION_DAYS = 365;
+
+/** Projects detached events using the local catalogue's historical aliases. Opaque values remain as captured. */
+export function projectPlanEvents(
+  events: PlanEvent[],
+  aliases: readonly StepIdentityAlias[],
+): PlanEvent[] {
+  if (aliases.length === 0) return events;
+  const steps = new Map(aliases.map(({ oldStepId, stepId }) => [oldStepId, stepId]));
+  const resolve = (id: string) => steps.get(id) ?? id;
+  const command = createCommandProjection(resolve);
+  return events.map((event) => {
+    try {
+      return {
+        ...event,
+        stepId: event.stepId === null ? null : resolve(readStepId(event.stepId)),
+        before: command(event.before),
+        after: command(event.after),
+      };
+    } catch (cause: unknown) {
+      const diagnostic = cause instanceof Error ? cause.message : String(cause);
+      throw new Error(`plan event ${event.id}: ${diagnostic}`, { cause });
+    }
+  });
+}
+
+type ValueProjection = (value: unknown) => unknown;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function projectList(project: ValueProjection): ValueProjection {
+  return (value) => {
+    // Proof: Replacing the array guard let the native malformed batch miss its Step collection refusal.
+    if (!Array.isArray(value)) throw new Error('plan event Step collection is malformed');
+    return value.map(project);
+  };
+}
+
+/** Overlay only typed fields, retaining the archived object's field names, optional absence and extensions. */
+function projectFields(
+  value: unknown,
+  required: Readonly<Record<string, ValueProjection>>,
+  optional: Readonly<Record<string, ValueProjection>> = {},
+): Record<string, unknown> {
+  // Proof: Omitting the record guard lost the native malformed attempt refusal.
+  if (!isRecord(value)) throw new Error('plan event Step facts are malformed');
+  const projected = { ...value };
+  for (const [key, project] of Object.entries(required)) projected[key] = project(value[key]);
+  for (const [key, project] of Object.entries(optional))
+    // Proof: Visiting absent collections made the role-era Plan Event example throw.
+    if (Object.hasOwn(value, key)) projected[key] = project(value[key]);
+  return projected;
+}
+
+function readStepId(value: unknown): string {
+  // Proof: Dropping the identity guard let an actual recorded empty Step resolve.
+  if (typeof value !== 'string' || value === '')
+    throw new Error('plan event has a malformed Step identity');
+  return value;
+}
+
+/** Only these command fields contain Step identities. Unknown commands and opaque payloads carry no known sites. */
+function createCommandProjection(resolve: (id: string) => string): ValueProjection {
+  const step = (value: unknown) => resolve(readStepId(value));
+  const stepFacts = projectList((value) => projectFields(value, { stepId: step }));
+  // The physical role-to-Step rename kept command JSON in its recorded dialect.
+  const projectRoleEraFact = (value: unknown) =>
+    isRecord(value) && !Object.hasOwn(value, 'stepId') && Object.hasOwn(value, 'roleId')
+      ? projectFields(value, { roleId: step })
+      : projectFields(value, { stepId: step });
+  const roleEraFacts = projectList(projectRoleEraFact);
+  const claims = projectList((value) =>
+    projectFields(value, { stepId: (id) => (id === null ? null : step(id)) }),
+  );
+  const deletion = (value: unknown) =>
+    projectFields(
+      value,
+      { blockages: stepFacts, parentBlockages: stepFacts, restoredParentProgress: stepFacts },
+      { handedBlockages: stepFacts },
+    );
+  const node = (value: unknown) => {
+    const parsed = parseStepNodeId(readStepId(value));
+    // Proof: Dropping the Step Node parse guard lost the native malformed identity refusal.
+    if (!parsed.ok) throw new Error('plan event has a malformed Step Node identity');
+    const stepId = resolve(parsed.ref.stepId);
+    const projected = formatStepNodeId({ ...parsed.ref, stepId });
+    // Proof: Omitting the output check let the native UUID loser return an invalid Step Node ID.
+    if (!parseStepNodeId(projected).ok)
+      throw new Error('resolved Step Node identity cannot be represented');
+    return projected;
+  };
+  const endpoint = (value: unknown) => {
+    // Proof: Omitting the scope guard lost the native malformed dependency endpoint refusal.
+    if (!isRecord(value) || !isDependencyEndpointScope(value['scope']))
+      throw new Error('plan event has a malformed dependency endpoint');
+    return value['scope'] === 'whole' ? value : projectFields(value, { stepId: step });
+  };
+  const dependency = (value: unknown) =>
+    projectFields(value, { predecessor: endpoint, successor: endpoint });
+  const receipt = (value: unknown) => projectFields(value, { dependency });
+  const projectFirstChild = (record: unknown) => {
+    // Proof: The prior projector returned a recorded first-child V3 instead of refusing it.
+    if (!isRecord(record) || (record['version'] !== 1 && record['version'] !== 2))
+      throw new Error('unrecognized first-child history version');
+    const stepIds = projectList(step);
+    return record['version'] === 1
+      ? projectFields(record, { stepIds })
+      : projectFields(record, { stepIds, blockages: stepFacts });
+  };
+  const command: ValueProjection = (value) => {
+    if (!isRecord(value)) return value;
+    switch (value['do']) {
+      case 'set_estimate':
+      case 'clear_estimate':
+      case 'set_actual':
+      case 'clear_actual':
+      case 'set_measure':
+      case 'clear_measure':
+      case 'set_progress':
+      case 'clear_progress':
+      case 'assign':
+        return projectRoleEraFact(value);
+      case 'set_measure_estimate':
+      case 'clear_measure_estimate':
+      case 'replace_blockage':
+      case 'remove_attempt':
+      case 'set_step_allowance':
+        return projectFields(value, { stepId: step });
+      case 'batch':
+        return projectFields(value, { steps: projectList(command) });
+      case 'move':
+        return projectFields(value, {}, { expectedProgress: stepFacts });
+      case 'restore_attempt':
+        return projectFields(value, {
+          attempt: (attempt) => projectFields(attempt, { stepId: step }),
+        });
+      case 'add_claims':
+        return projectFields(value, { claims, stated: stepFacts });
+      case 'remove_claims':
+        return projectFields(value, { claims, cleared: stepFacts });
+      case 'move_claims':
+        return projectFields(value, { claims });
+      case 'delete_subtree':
+        return projectFields(
+          value,
+          { setEstimates: roleEraFacts },
+          {
+            setActuals: roleEraFacts,
+            setProgress: roleEraFacts,
+            setMeasures: roleEraFacts,
+            setAttempts: stepFacts,
+            setMeasureEstimates: stepFacts,
+            deletionState: deletion,
+          },
+        );
+      case 'restore_subtree':
+        return projectFields(
+          value,
+          { estimates: roleEraFacts, assignments: roleEraFacts, removedEstimates: roleEraFacts },
+          {
+            actuals: roleEraFacts,
+            progress: roleEraFacts,
+            measures: roleEraFacts,
+            removedActuals: roleEraFacts,
+            removedProgress: roleEraFacts,
+            removedMeasures: roleEraFacts,
+            attempts: stepFacts,
+            issuedAttemptNumbers: stepFacts,
+            removedAttempts: stepFacts,
+            measureEstimates: stepFacts,
+            removedMeasureEstimates: stepFacts,
+            stepNodeMapping: projectList((mapping) =>
+              projectFields(mapping, { from: node, to: node }),
+            ),
+            deletionState: deletion,
+          },
+        );
+      case 'add_typed_dependency':
+      case 'remove_typed_dependency':
+        return projectFields(value, { dependency });
+      case 'update_typed_dependency':
+        return projectFields(value, { from: dependency, to: dependency });
+      case 'transition_first_child':
+        return projectFields(value, {
+          record: projectFirstChild,
+          localDependencies: projectList(dependency),
+        });
+      case 'transition_incident_nodes':
+        return projectFields(value, {
+          structural: command,
+          receipts: projectList((pair) => projectFields(pair, { from: receipt, to: receipt })),
+        });
+      default:
+        return value;
+    }
+  };
+  return command;
+}

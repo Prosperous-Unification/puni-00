@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+
+import { DEPENDENCY_SEMANTICS, DEPENDENCY_SEMANTICS_HEADER } from '@wbs/contracts';
+import { openReadOnlyConnection } from '@wbs/store-sqlite/db';
+import { seedDependencyAuthority } from '@wbs/store-sqlite/testing/dependency-activation';
+
+import { createLocalSolverSpawner } from './apps/wbs/be-01/src/dev/local-solver-spawner';
+import { runMigrations } from './apps/wbs/be-01/src/repository/migrate';
+import { admitDependencyClient } from './apps/wbs/be-01/src/runtime/dependency-client';
+import { BACKEND_DEPENDENCY_CAPABILITY } from './apps/wbs/be-01/src/runtime/dependency-support';
+import { OrganizationHarness } from './apps/wbs/be-01/src/testing/organization-harness';
+
+const [binDirectory, out] = Bun.argv.slice(2);
+assert(binDirectory && out);
+const folder = resolve(out);
+await mkdir(folder);
+const actor = 'connected-capture';
+const organization = 'org-connected-archive';
+const headers = { 'X-WBS-Expected-Organization': organization, [DEPENDENCY_SEMANTICS_HEADER]: DEPENDENCY_SEMANTICS };
+const database: { path?: string } = {};
+const launches: string[] = [];
+const runSolver = createLocalSolverSpawner({ binDirectory: resolve(binDirectory), searchWorkers: 1, memoryLimitMb: 1_024 });
+const mounted = OrganizationHarness.openComposedWith({
+  dependencyCapability: BACKEND_DEPENDENCY_CAPABILITY,
+  withOptimizer: true,
+  solverVersion: '0.4.0',
+  admitDependencyClient: (claim) => {
+    assert(database.path);
+    const read = openReadOnlyConnection(database.path);
+    try {
+      return admitDependencyClient(read.db, BACKEND_DEPENDENCY_CAPABILITY, claim);
+    } finally {
+      read.close();
+    }
+  },
+  spawn: async (request) => {
+    launches.push(request.kind);
+    const index = launches.length;
+    await Bun.write(join(folder, `solver-${index}-request.json`), JSON.stringify(request.request));
+    const solver = await runSolver(request);
+    const [stderr, evidence] = solver.stderr.tee();
+    const [stdout, response] = solver.stdout.tee();
+    void new Response(evidence).text().then((output) => {
+      if (output.trim() !== '') console.error(output);
+    });
+    void new Response(response).text().then((output) => Bun.write(join(folder, `solver-${index}-response.json`), output));
+    return { ...solver, stderr, stdout };
+  },
+  migrate: (path) => {
+    runMigrations(path, new URL('./apps/wbs/be-01/drizzle', import.meta.url).pathname);
+    seedDependencyAuthority(path);
+  },
+});
+const call = (method: string, route: string, body?: unknown) => mounted.callWith(mounted.token(actor), method, route, body, headers);
+async function request(status: number, method: string, route: string, body?: unknown) {
+  const reply = await call(method, route, body);
+  assert.equal(reply.status, status, `${method} ${route} ${JSON.stringify(reply.body)}`);
+  return reply.body;
+}
+async function seed(name: string) {
+  await request(201, 'POST', '/api/projects', { name: name + ' Project', workPackage: { name } });
+  const packageKey = mounted.sqlite.query<{ id: string }, [string]>('SELECT id FROM work_package WHERE name=?').get(name);
+  assert(packageKey);
+  const step = mounted.sqlite.query<{ id: string; name: string }, [string]>('SELECT id,name FROM step WHERE work_package_id=? ORDER BY position,id LIMIT 1').get(packageKey.id);
+  assert(step);
+  const route = '/api/work-packages/' + packageKey.id;
+  await request(200, 'PATCH', route, { startDate: '2026-10-05' });
+  await request(200, 'POST', route + '/commands', {
+    commands: [
+      { kind: 'createWorkItem', ref: 'leaf', name: name + ' leaf', parentId: null, afterId: null },
+      { kind: 'setEstimate', workItemRef: 'leaf', stepId: step.id, days: { optimistic: 1, realistic: 2, pessimistic: 3 } },
+    ],
+  });
+  const row = mounted.sqlite.query<{ id: string }, [string]>('SELECT id FROM work_item WHERE work_package_id=?').get(packageKey.id);
+  assert(row);
+  return { workPackageId: packageKey.id, workItemId: row.id, stepId: step.id, stepName: step.name, route };
+}
+try {
+  database.path = mounted.databasePath();
+  assert.equal(mounted.sqlite.query('SELECT count(*) AS count FROM __drizzle_migrations').get()?.count, 116);
+  await mounted.register(actor);
+  mounted.organization(organization);
+  mounted.member(organization, actor, 'super_admin', ['org-super-admin']);
+  mounted.bind(actor, organization);
+  mounted.activate();
+  const source = await seed('Upstream');
+  const target = await seed('Downstream');
+  assert.equal(source.stepName, target.stepName);
+  const { route: _sourceRoute, stepName: _sourceName, ...predecessor } = source;
+  const { route: _targetRoute, stepName: _targetName, ...successor } = target;
+  await request(200, 'POST', target.route + '/commands', { commands: [{
+    kind: 'addTypedDependency', predecessor: { ...predecessor, scope: 'node' }, successor: { ...successor, scope: 'node' }, type: 'FS',
+  }] });
+  await request(200, 'PATCH', target.route, { optimizationEnabled: true, scheduleEngine: 'optimized' });
+  for (let index = 0; index < 2; index += 1) {
+    await request(200, 'GET', target.route + '/work-items');
+    await mounted.drainOptimization();
+  }
+  const rows = mounted.sqlite.query('SELECT objective,input_hash,contract_version,budget_ms,generation,status,failure_reason,result_json FROM optimized_schedule_cache WHERE work_package_id=? ORDER BY objective').all(target.workPackageId);
+  assert(launches.includes('connected'), 'production connected solver never launched');
+  await Bun.write(join(folder, 'optimizer-rows.json'), JSON.stringify(rows, null, 2));
+  assert(rows.some((row) => row.status === 'ok' && typeof row.result_json === 'string'), `no successful solver publication ${JSON.stringify(rows)}`);
+  const saved = await request(201, 'POST', target.route + '/saved-plans', { name: 'Captured connected candidate' });
+  assert(saved && typeof saved === 'object' && 'savedPlan' in saved);
+  const stored = mounted.sqlite.query('SELECT * FROM saved_plan_body').all();
+  await Bun.write(join(folder, 'stored.json'), JSON.stringify(stored, null, 2));
+  await Bun.write(join(folder, 'identities.json'), JSON.stringify({ actor, organization, source, target, saved, launches }, null, 2));
+  mounted.sqlite.run('VACUUM INTO ?', [join(folder, 'source116.db')]);
+  console.log(JSON.stringify({ saved, source, target, launches, optimizedRows: rows.length }));
+} finally {
+  await mounted.closeComposed();
+}

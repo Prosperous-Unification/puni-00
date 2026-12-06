@@ -70,6 +70,22 @@ export function inMemoryCalendarMarkers(
     return Promise.resolve({ ok: true, marker: { ...written } });
   };
   return {
+    editScope(scope, edit) {
+      const ownIds = [...held.values()]
+        .filter((row) => row.scope.level === scope.level && row.scope.id === scope.id)
+        .map(({ id }) => id);
+      const own = new Set(ownIds);
+      const remove = edit === null ? ownIds : [...new Set(edit.remove)];
+      if (remove.some((id) => !own.has(id)))
+        return Promise.resolve({ ok: false, reason: 'not_found' });
+      const add = edit === null ? [] : edit.add;
+      const ids = add.map(({ id }) => id);
+      if (new Set(ids).size !== ids.length || ids.some((id) => held.has(id)))
+        return Promise.resolve({ ok: false, reason: 'taken' });
+      for (const id of remove) held.delete(id);
+      for (const marker of add) held.set(marker.id, { ...marker, scope: { ...scope } });
+      return Promise.resolve({ ok: true });
+    },
     listFor(workPackageId) {
       return Promise.resolve(
         [...held.values()]

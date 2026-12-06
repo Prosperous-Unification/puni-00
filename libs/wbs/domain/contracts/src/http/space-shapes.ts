@@ -2,10 +2,12 @@ import { PERMISSIONS } from '@wbs/domain/access-role';
 import { type } from 'arktype';
 
 import { defineEndpointShape } from './endpoint-shape';
+import { forbiddenRefusal } from './forbidden-refusal';
 import { organizationContextRefusal, organizationRefusal } from './organization-refusal';
 import { projectShell } from './project-shapes';
 import { scheduleError } from './schedule-error-shape';
 import { requestSchema, responseSchema } from './schema-shape';
+import { protectedUsage } from './step-usage-shapes';
 import { workPackage } from './work-package-response';
 
 /**
@@ -49,12 +51,15 @@ const common = [
   { status: 409, schema: responseSchema(type({ error: "'organization_required'" })) },
 ] as const;
 const notFound = { status: 404, schema: responseSchema(type({ error: "'not_found'" })) } as const;
-const writing = [
+const writeAdmission = [
   ...common,
   {
     status: 403,
     schema: responseSchema(type({ error: "'invalid_origin' | 'insufficient_scope'" })),
   },
+] as const;
+const writing = [
+  ...writeAdmission,
   {
     status: 403,
     schema: responseSchema(
@@ -72,6 +77,13 @@ const malformedName = {
 const virtualSpace = {
   status: 409,
   schema: responseSchema(type({ error: "'virtual_space'" })),
+} as const;
+
+const protectedSpace = {
+  status: 409,
+  schema: responseSchema(
+    type({ error: "'virtual_space'" }).or({ error: "'step_nodes_in_use'", ...protectedUsage }),
+  ),
 } as const;
 
 /**
@@ -177,7 +189,7 @@ export const renameSpace = defineEndpointShape({
   document: { summary: 'Rename a space.' },
 });
 
-/** Deletes a space and its membership; no work package changes. */
+/** Deletes a Space whose Project Step facts remain applicable on their detached chains. */
 export const removeSpace = defineEndpointShape({
   method: 'DELETE',
   path: '/api/spaces/:id',
@@ -185,8 +197,57 @@ export const removeSpace = defineEndpointShape({
   policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
   params: spaceParams,
   responses: [{ kind: 'empty', status: 204 }],
-  refusals: [...writing, notFound, virtualSpace],
+  refusals: [...writing, notFound, protectedSpace],
   document: { summary: 'Delete a space.' },
+});
+
+// Proof: widening this to boolean gave a 200 for false in both mounted preview protection tests.
+const previewBody = requestSchema(type({ dryRun: 'true' }));
+const previewReplies = [
+  {
+    kind: 'json',
+    status: 200,
+    schema: responseSchema(
+      type({ wouldRefuse: 'null' }).or({
+        wouldRefuse: "'step_nodes_in_use'",
+        ...protectedUsage,
+      }),
+    ),
+  },
+] as const;
+
+/** Runs the ordinary Space deletion and reports which Step facts would refuse it. */
+export const previewSpaceDeletion = defineEndpointShape({
+  method: 'POST',
+  path: '/api/spaces/:id/delete-preview',
+  operationId: 'previewSpaceDeletion',
+  policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
+  params: spaceParams,
+  body: previewBody,
+  responses: previewReplies,
+  refusals: [...writeAdmission, forbiddenRefusal, notFound, virtualSpace],
+  document: {
+    summary: 'Preview deleting a Space without writing.',
+    description:
+      'Set dryRun to true. Requires the permission to delete the Space. Returns protected Step facts that would block the deletion. Re-read the Space directory after applying a deletion.',
+  },
+});
+
+/** Runs ordinary Project removal from a Space and reports which Step facts would refuse it. */
+export const previewSpaceProjectRemoval = defineEndpointShape({
+  method: 'POST',
+  path: '/api/spaces/:id/projects/:projectId/remove-preview',
+  operationId: 'previewSpaceProjectRemoval',
+  policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
+  params: memberParams,
+  body: previewBody,
+  responses: previewReplies,
+  refusals: [...writeAdmission, forbiddenRefusal, notFound, virtualSpace],
+  document: {
+    summary: 'Preview removing a Project from a Space without writing.',
+    description:
+      'Set dryRun to true. Requires the permissions to remove the Project. Returns protected Step facts that would block removal. Re-read the Space and Project after applying a removal.',
+  },
 });
 
 /**
@@ -226,7 +287,7 @@ export const removeSpaceProject = defineEndpointShape({
   policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
   params: memberParams,
   responses: [{ kind: 'empty', status: 204 }],
-  refusals: [...writing, notFound, virtualSpace],
+  refusals: [...writing, notFound, protectedSpace],
   document: { summary: 'Remove a project from a space.' },
 });
 

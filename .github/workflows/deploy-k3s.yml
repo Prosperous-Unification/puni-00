@@ -362,14 +362,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ "$ENVIRONMENT" == staging ]]; then
-            run_id=$(jq --exit-status --raw-output '.gateRunId' "$RUNNER_TEMP/candidate/release.json")
-          else
-            run_id=$(jq --exit-status --raw-output '.evidence.gate.runId' "$RUNNER_TEMP/candidate/descriptor.json")
-          fi
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id")
-          jobs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=100" --jq '.jobs[] | {name, conclusion}' | jq --slurp .)
-          jq --argjson jobs "$jobs" '{id, head_sha, path, event, status, conclusion, jobs: $jobs}' <<<"$run" > "$RUNNER_TEMP/gate-run.json"
+          case "$ENVIRONMENT" in
+            staging) observation=(observe-candidate --candidate "$RUNNER_TEMP/candidate/release.json") ;;
+            prod) observation=(observe-descriptor --descriptor "$RUNNER_TEMP/candidate/descriptor.json") ;;
+            *) exit 78 ;;
+          esac
+          bun tools/tool-deploy/src/k8s/descriptor-cli.ts "${observation[@]}" \
+            --origin "https://github.com/$GITHUB_REPOSITORY" --out "$RUNNER_TEMP/gate-run.json"
 
       - name: Seal or re-check the descriptor
         id: descriptor

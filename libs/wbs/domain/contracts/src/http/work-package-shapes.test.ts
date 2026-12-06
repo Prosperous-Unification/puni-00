@@ -8,7 +8,9 @@ import {
   exportWorkPackage,
   listWorkPackages,
   patchWorkPackage,
+  patchWorkPackageSettings,
   readWorkPackage,
+  readWorkPackageSettings,
   recordWorkPackageOpen,
   retryWorkPackageOptimization,
 } from './work-package-shapes';
@@ -19,18 +21,22 @@ const shapes = [
   recordWorkPackageOpen,
   exportWorkPackage,
   readWorkPackage,
+  readWorkPackageSettings,
   patchWorkPackage,
+  patchWorkPackageSettings,
   retryWorkPackageOptimization,
 ] as const;
 
-test('preserves seven operation ids and declares both export representations without undo flags', () => {
+test('pins the package operation ids and declares both export representations without undo flags', () => {
   expect(shapes.map((shape) => shape.operationId)).toEqual([
     'postApiWorkPackages',
     'getApiWorkPackages',
     'postApiWorkPackagesByIdOpened',
     'getApiWorkPackagesByIdExport',
     'getApiWorkPackagesById',
+    'getApiWorkPackagesByIdSettings',
     'patchApiWorkPackagesById',
+    'patchApiWorkPackagesByIdSettings',
     'postApiWorkPackagesByIdOptimizationRetry',
   ]);
   expect(createWorkPackage.responses[0].schema).toBe(workPackageWithSteps);

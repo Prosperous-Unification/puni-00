@@ -1648,9 +1648,166 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
   // controls passed108 literal metadata oracles and24 strict unlisted-byte/ordinary-text
   // counterexamples (one representative per four manifest groups and three policies).
   // Historical bytes stay unchanged; opaque classification grants no replay authority.
+  // Proof: all nine adjacent-move archive/policy pairs failed with undeclared binary
+  // before the exact entries; admitting an unlisted neighbor failed all three refusal
+  // controls. The restored declarations accepted the archive bytes and refused text.
+  // Proof: removing the three estimate archive declarations failed the exact archive cases.
+  // Proof: removing the three allowance archive declarations caused three undeclared-binary
+  // failures and three failures to refuse ordinary UTF-8 at the declared path.
+  // Proof: removing the three reconnect archive declarations caused three undeclared-binary
+  // failures and three failures to refuse ordinary UTF-8 at the declared path.
+  // Proof: removing the assignment rows failed three archive admissions and three text refusals.
+  // Proof: removing both attempt archive rows failed six archive admissions and six text refusals.
   const workspace = join(import.meta.dir, '../../../../../..');
   const fixtureRoot = 'libs/wbs/adapters/store-sqlite/src/testing/fixtures/';
   const groups = {
+    adjacent: {
+      consumer: 'libs/wbs/adapters/store-sqlite/src/testing/legacy-move-database.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-move.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-adjacent-progress.producer.ts.txt uses Source c8018843e6ff6827f7d97b67ff986cc717656578. Repeating that workflow creates a new capture.',
+      },
+    },
+    allowance: {
+      consumer: 'apps/wbs/be-01/src/controller/allowance-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-allowance-history.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-allowance-history.producer.ts.txt uses Source c8018843e6ff6827f7d97b67ff986cc717656578. Repeating that workflow creates a new capture.',
+      },
+    },
+    reconnect: {
+      consumer: 'apps/wbs/be-01/src/controller/historical-reconnect.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-reconnect-history.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-reconnect-history.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    measure: {
+      consumer: 'apps/wbs/be-01/src/controller/measure-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-measure-history.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-measure-history.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    attempt: {
+      consumer: 'apps/wbs/be-01/src/controller/attempt-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-attempt-history.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-attempt-history.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    attemptParent: {
+      consumer: 'apps/wbs/be-01/src/controller/attempt-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-attempt-parent.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-attempt-parent.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    capturedSchedulePerson: {
+      consumer: 'libs/wbs/adapters/store-sqlite/src/captured-optimization-history.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-captured-optimization-person.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-captured-optimization.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    connectedCapturedSchedule: {
+      consumer: 'apps/wbs/be-01/src/controller/genuine-connected-history.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-connected-captured-schedule.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-connected-captured-schedule.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    capturedScheduleCapacity: {
+      consumer: 'libs/wbs/adapters/store-sqlite/src/captured-optimization-history.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-captured-optimization-capacity.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-captured-optimization.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    claimedChildRich: {
+      consumer:
+        'apps/wbs/be-01/src/controller/historical-claimed-first-child.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claimed-first-child-rich.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claimed-first-child-rich.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    claimedChildTyped: {
+      consumer:
+        'apps/wbs/be-01/src/controller/historical-claimed-first-child.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claimed-first-child-typed.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claimed-first-child-typed.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    claimedChildRunning: {
+      consumer:
+        'apps/wbs/be-01/src/controller/historical-claimed-first-child.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claimed-first-child-running.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claimed-first-child-running.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    claimNestedDelegates: {
+      consumer: 'apps/wbs/be-01/src/controller/claim-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claim-nested-delegates.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claim-nested-delegates.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    claimHistory: {
+      consumer: 'apps/wbs/be-01/src/controller/claim-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claim-history.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claim-history.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    claimDelegated: {
+      consumer: 'apps/wbs/be-01/src/controller/claim-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claim-delegated.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claim-delegated.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    claimLeased: {
+      consumer: 'apps/wbs/be-01/src/controller/claim-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claim-leased.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-claim-leased.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    assignment: {
+      consumer: 'apps/wbs/be-01/src/controller/assignment-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-assignment-history.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-assignment-history.producer.ts.txt uses Source 8c9b223a226b12ef62c5f47ff35b3d47ab15e012. Repeating that workflow creates a new capture.',
+      },
+    },
+    estimate: {
+      consumer: 'apps/wbs/be-01/src/controller/estimate-step-replay.controller.db.test.ts',
+      regenerationAuthority: {
+        kind: 'external',
+        authority:
+          'Historical predecessor SQLite capture pinned by libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-estimate-batch.json. The retained producer libs/wbs/adapters/store-sqlite/src/testing/fixtures/legacy-estimate-batch.producer.ts.txt uses Source c8018843e6ff6827f7d97b67ff986cc717656578. Repeating that workflow creates a new capture.',
+      },
+    },
     delete: {
       consumer: 'libs/wbs/adapters/store-sqlite/src/testing/legacy-delete-database.ts',
       regenerationAuthority: {
@@ -1685,6 +1842,9 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
     },
   };
   const archives = [
+    ['legacy-adjacent-progress.control.json.gz', 'adjacent'],
+    ['legacy-adjacent-progress.producer.json.gz', 'adjacent'],
+    ['legacy-adjacent-progress.sqlite.gz', 'adjacent'],
     ['legacy-delete-leaf-only.sqlite.gz', 'delete'],
     ['legacy-delete-parent-progress.sqlite.gz', 'delete'],
     ['legacy-destination-redo-missing.control.json.gz', 'replay'],
@@ -1696,6 +1856,23 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
     ['legacy-destination-redo-time.control.json.gz', 'replay'],
     ['legacy-destination-redo-time.producer.json.gz', 'replay'],
     ['legacy-destination-redo-time.sqlite.gz', 'replay'],
+    ['legacy-allowance-history.sqlite.gz', 'allowance'],
+    ['legacy-reconnect-history.sqlite.gz', 'reconnect'],
+    ['legacy-measure-history.sqlite.gz', 'measure'],
+    ['legacy-attempt-history.sqlite.gz', 'attempt'],
+    ['legacy-attempt-parent.sqlite.gz', 'attemptParent'],
+    ['legacy-captured-optimization-person.sqlite.gz', 'capturedSchedulePerson'],
+    ['legacy-connected-captured-schedule.sqlite.gz', 'connectedCapturedSchedule'],
+    ['legacy-captured-optimization-capacity.sqlite.gz', 'capturedScheduleCapacity'],
+    ['legacy-claimed-first-child-rich.sqlite.gz', 'claimedChildRich'],
+    ['legacy-claimed-first-child-typed.sqlite.gz', 'claimedChildTyped'],
+    ['legacy-claimed-first-child-running.sqlite.gz', 'claimedChildRunning'],
+    ['legacy-claim-nested-delegates.sqlite.gz', 'claimNestedDelegates'],
+    ['legacy-claim-history.sqlite.gz', 'claimHistory'],
+    ['legacy-claim-delegated.sqlite.gz', 'claimDelegated'],
+    ['legacy-claim-leased.sqlite.gz', 'claimLeased'],
+    ['legacy-assignment-history.sqlite.gz', 'assignment'],
+    ['legacy-estimate-batch.sqlite.gz', 'estimate'],
     ['legacy-handup-new-progress.control.json.gz', 'replay'],
     ['legacy-handup-new-progress.producer.json.gz', 'replay'],
     ['legacy-handup-new-progress.sqlite.gz', 'replay'],
@@ -1723,7 +1900,25 @@ describe('shipped current-PR historical SQLite archive boundaries', () => {
     ['legacy-restore-progress.sqlite.gz', 'move'],
   ] as const;
   const representatives = [
+    'legacy-adjacent-progress.control.json.gz',
     'legacy-delete-leaf-only.sqlite.gz',
+    'legacy-allowance-history.sqlite.gz',
+    'legacy-reconnect-history.sqlite.gz',
+    'legacy-measure-history.sqlite.gz',
+    'legacy-attempt-history.sqlite.gz',
+    'legacy-attempt-parent.sqlite.gz',
+    'legacy-captured-optimization-person.sqlite.gz',
+    'legacy-connected-captured-schedule.sqlite.gz',
+    'legacy-captured-optimization-capacity.sqlite.gz',
+    'legacy-claimed-first-child-rich.sqlite.gz',
+    'legacy-claimed-first-child-typed.sqlite.gz',
+    'legacy-claimed-first-child-running.sqlite.gz',
+    'legacy-claim-nested-delegates.sqlite.gz',
+    'legacy-claim-history.sqlite.gz',
+    'legacy-claim-delegated.sqlite.gz',
+    'legacy-claim-leased.sqlite.gz',
+    'legacy-assignment-history.sqlite.gz',
+    'legacy-estimate-batch.sqlite.gz',
     'legacy-restore-progress.control.json.gz',
     'legacy-parent-last-child.producer.json.gz',
     'legacy-parent-progress.sqlite.gz',

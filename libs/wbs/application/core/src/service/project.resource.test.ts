@@ -94,8 +94,7 @@ function fixture() {
   const resource = new ProjectResource({
     settings: {
       read: () => Promise.reject(new Error('project settings reader is unused in this fixture')),
-      writeBudget: () =>
-        Promise.reject(new Error('project settings writer is unused in this fixture')),
+      write: () => Promise.reject(new Error('project settings writer is unused in this fixture')),
     },
     administration,
     read,
@@ -301,8 +300,7 @@ it('retains complete caller evidence and forwards full shells and the precise de
   const resource = new ProjectResource({
     settings: {
       read: () => Promise.reject(new Error('project settings reader is unused in this fixture')),
-      writeBudget: () =>
-        Promise.reject(new Error('project settings writer is unused in this fixture')),
+      write: () => Promise.reject(new Error('project settings writer is unused in this fixture')),
     },
     administration: { create: unused, rename: unused, delete: unused, moveWorkPackage: unused },
     clock: clockOf({ now: unused, newId: unused }),

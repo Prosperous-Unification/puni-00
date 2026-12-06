@@ -2956,3 +2956,353 @@ Without these files, the parent-reference, lazy-decoder and connected-progress
 suites reported 33 failures, including missing-file errors. The uncached
 `nx run twilight-navigator:test --skip-nx-cache --output-style=stream` passed all
 221 tests after generation.
+
+### V122 browser placement and authority
+
+The native Chromium test uses two independent Projects and a real file with a new catalogue code. It holds the native file read, chooses a different Project and observes that the new destination starts with disabled, unchecked definition consent while the import is busy. Releasing the file sends the original Project and its affirmative consent. The mounted API answers 201 and the native Work Package list places the new package under the original Project. Both test Projects isolate their own bindings.
+
+Changing the production upload callback to resolve the visible Project after the read failed the browser request assertion in the earlier review checkout. Restoration passed, and Astra verified the isolated Project design. The six-case real Chromium import owner passed on current base `9e9c377d435c1a7cf1675332ab8f519eb96b8cc6`. Sixteen mounted catalogue and MCP cases with 251 assertions verify independent current authority, including the settings refusal and the subsequent authorized creation and ordinary code reuse. Parent 3.6d remains open for its other acceptance cases.
+
+### MCP Project destinations
+
+On current main base `d5e1b21b2cfe47363455e77736ef535184b73249`, the real SDK transport forwarded Work Package create and import with missing Project to mounted be-01. Both answered `HTTP 422 project_required` with identical before and after application tables and pushes. The same live tool session could discover the actual destination through `getApiProjects`. Its contributor-only grant still received `HTTP 403` naming `organization.create_project` when it attempted direct creation. The README describes that permission and the separate import permissions.
+
+Making either request descriptor's Project optional and regenerating the production OpenAPI artifact failed its own required-field assertion. Bypassing the shared backend classifier returned `HTTP 422 invalid_body` through each real MCP route. The restored mounted cases passed. Astra reviewed authority wording, transport and retained effects. The six focused cases passed with 48 assertions and the full generated tool, document and catalogue files passed 82 with 808 assertions. Scoped lint, TypeScript, formatting and OpenSpec passed. The hosted routine smoke verdict is pending.
+
+### Project management in the browser
+
+The current Project settings route uses its typed PATCH and DELETE operations. It retains an attempted name after a duplicate refusal, validates the returned Project and organization before publishing the rename, and admits one submission while the first is pending. A controlled confirmation precedes deletion. The nonempty refusal needs no child IDs to explain the required next action. A successful delete withdraws the settings and offers the Work Package list. Project absence and authority loss withdraw the prior content.
+
+On main base `0bc26932a6e8197ef56509557e8b462a3e31ae2a`, the four initial View cases failed because the controls were missing. Astra identified a second red pair. A write-time 404 left former settings visible, and a held Step refusal unmounted an open confirmation while leaving Refresh disabled. Both failed before correction and passed after restoration. Independent faults removing either PATCH identity field, permitting a duplicate held submit, retaining stale settings after a 404, keeping confirmation during withdrawal, or dispatching from the trigger each failed their respective production-path View case. The current View owner passed all 40 cases.
+
+Both real Chromium cases passed on a disposable authenticated stack. The new case observes a native duplicate-name refusal, a rename that survives reload, a refused deletion that preserves its Work Package, a cancelled confirmation that restores focus, a confirmed empty deletion with native 404 readback, and return to the Work Package list. The scoped lint, frontend and browser TypeScript, formatting and standard OpenSpec checks passed. Broader Project creation and Work Package move coverage remain separately tracked in 3.6.
+
+Hosted CI run `47475612875` passed all four Chromium scenarios but refused its report because it expected exactly three cases. The Project-management scenario now lives in `project-management.spec.ts`, outside the file-selected smoke cohort and discoverable by the ordinary Chromium configuration. After the split, the standard functional smoke command passed three mounted HTTP/SQLite and three Chromium cases, and the standalone Project-management scenario passed on a fresh authenticated Chromium stack. The cohort and evidence assertion retain their original membership and exact-count check.
+
+### Guarded Work Package movement in Project settings
+
+Both preview and apply retain the source, Work Package and selected destination. The current SQLite writer checks the source after admission and before native movement, including when the package is already at the requested destination. The dialog discards an older preview when the selection changes, renders crossing dependencies and protected Step usage, and asks for a fresh preview after an apply refusal. A committed move publishes its current name and placement only after separate package and destination reads. The source list is reread after a move or known source drift.
+
+Before implementation, a queued competing move made the old writer return either moved from a different Project or unchanged at the destination. The mounted request refused the new source field as malformed. Both queued failures and the mounted case passed after correction. The admitted writer, mounted HTTP move and derived MCP tool owners passed 113 tests and 1,215 assertions. Removing the source predicate, moving it before package authority, dropping the route operand or accepting an empty source each failed an owning test. A native concurrent move preserved every table and push after four stale requests spanning preview, apply and same-parent forms. Omitting the source still worked for the existing direct move request.
+
+The three original frontend cases failed before the move action existed. Astra identified an outdated destination announcement that a focused View test reproduced, then approved the corrected readback and lifetime on rereview. The full View owner passed all 52 tests. Independent faults permitting confirmation without preview, accepting a held preview after a change and return, accepting a foreign apply receipt or accepting foreign readback each failed a focused assertion. Chromium passed both Project-management scenarios. The move scenario exercised a real stale refusal after an independent move, followed by a real successful move with a concurrent destination rename. It observed both actual GET responses and the current Project name. Desktop trace frames were reviewed for the dialog and completion state. The mobile flow, original broader 3.6 acceptance, and full repository gate were outside these checks.
+
+### Project and first Work Package creation
+
+The ordinary authenticated Chromium workflow requires both names, sends one combined Project creation request, and receives a typed 201 containing the actual pair. The Work Package appears in the editor, is recorded locally as the current package, survives reload, and is read back under the new Project from the mounted SQLite-backed API. The new Project is selected as the destination on the current page. Reload retains the package and clears the independent destination selection. Standalone creation stays disabled until a destination is selected.
+
+The scenario passed on the normal Chromium configuration and disposable store. Removing the existing standalone Create button's destination predicate in a disposable copy made the actual button enabled and failed its browser assertion. The workspace version retained the predicate. The scenario stays outside the fixed three-case Chromium smoke cohort and is collected by the ordinary Chromium configuration. Mobile and the full repository gate remain unverified for this slice. Parent 3.6 remains open for the rest of its acceptance.
+
+### Current Chromium quiet loads
+
+The four ordinary Chromium cases used the native registered account and selected
+organization on an isolated SQLite-backed stack. Each awaited its exact-origin
+session, active-organization and principal screen response, then observed the
+ready surface. The plan selected the API-created Project. Organization showed the
+registered account in the ready member list. Spaces exposed its granted creation
+control. Project settings rendered the name from the response for that exact
+Project and organization. Browser response, console and page-error observers
+remained attached through network idle.
+
+The focused Project settings case failed when a temporary frontend startup request
+made a real GET for a missing Project and the mounted API returned 404. It failed
+independently when startup emitted one console warning. Both controls restored the
+exact frontend source. Astra identified and reviewed the correction to await the
+ready members list. The separate local quiet-load profile and the fixed Chromium
+smoke selection retain their existing test files. Whole ordinary Browser and
+Performance acceptance remain open.
+
+### First Project from the Projects page
+
+A dedicated account selected an activated organization on the native Chromium
+fixture. The mounted Projects API returned a successful empty list. The first run
+failed at the missing Projects link. With the page present, opening New project
+reached the editable Plan dialog without a POST. Cancel restored focus. Back and
+Forward did not reopen the dialog, and an explicit second action did. Submitting
+both names made one combined POST with the expected organization. The committed
+Work Package stayed selected after reload. The populated list linked to the actual
+settings, and its mounted typed response contained the new package under that
+Project.
+
+The View tests verify that disabled organizations issue no Project read, a refusal
+withdraws the creation action, and a child-derived shell shows its name without
+Settings. Accepting a foreign full Project hid the owning fault and exposed its
+row. Linking shells made the mounted View assertion observe the forbidden link.
+Accepting an exhausted intent reopened the actual Chromium dialog on Forward.
+All three controls restored their owning code. The SQLite project reader tests
+exercise actual shell and full-metadata disclosure independently of the UI.
+
+The dedicated browser fixture verified native authentication and application HTTP.
+Ordinary Chromium cases separately exercised the existing Plan creation, Project
+management, Work Package move and quiet loads with the real gateway. Whole
+ordinary Browser and Performance acceptance remains open. No live data or schema
+changed from this slice.
+
+### Project budget-factor editor
+
+The browser opened the Project-owned settings and distinguished the catalogue default from an explicit override. Saving 2.5 and clearing the override used the actual scoped endpoint. The exact Work Package read and its General panel both showed 2.5 after the save and 1 after the clear. The Work Package value remained read-only. The View case also cleared a Project override whose value was already 1.
+
+A held factor write followed by Project refresh initially left the editor showing the old default after the write committed. The Project now refreshes its other controls and Step settings while the budget editor retains the unsettled write. Its follow-up read starts after settlement. A held parent read cannot restore Project content after factor-read authority is withdrawn. Project withdrawal also hides a previous Work Package move notice. A write-only refusal retains the readable amount and disables edits.
+
+The focused fault controls proved the guards for foreign provenance, malformed factor values, different committed values, duplicate submit, premature refresh and post-withdrawal parent reads. All injected source changes were restored. Astra reviewed the lifecycle and helped reproduce the refresh and withdrawal cases. Eight ordinary Chromium cases verified the restored browser behavior. The complete ordinary Browser and Performance suites remain open.
+
+## Live Space membership
+
+`bun run e2e` ran the restored Space membership suite with Chromium on the ordinary
+three-process stack and its disposable SQLite database. All five cases passed,
+including the four existing stubbed responsive cases and the new native case.
+The native case creates a named person, team, two Spaces and a Project with an
+actual Work Package. It selects both names in the browser and verifies their exact
+identities and two committed revision increments. Both removals survive reload,
+advance the revision twice more, and preserve the complete Project grouping and
+the sibling Space's membership. The visible Work Package link addresses the nested
+package's exact ID.
+
+The viewer registers a separate real account and selects the organization through the
+mounted API. The fixture inserts that account's viewer membership and `org-viewer`
+grant only in the disposable run database. The native session and Space contracts
+confirm the new account and `writable: false`. Chromium renders both directory
+names and offers neither membership form nor removal controls. Omitting the
+production removal render guard exposed one Remove control and failed the native
+assertion with expected zero, received one. Restoring the guard passed. Invitation
+delivery is outside the fixture setup.
+
+Regenerating the ignored OpenAPI document through `wbs-mcp-01:prepare` corrected the
+stale worktree artifact. The generated-document inventory and the native SQLite
+Space membership controller suite passed 33 tests and 205 assertions. The MCP README
+tool count matched the generated document. E2E TypeScript and focused ESLint passed
+and Astra reviewed the native workflow and existing generated inventory. Task
+4.6.5 remains open for its broader proof and adapter parity requirements.
+
+## Destination work item types on Work Package moves
+
+The mounted SQLite move owner resolves the destination Project's actual allow-list,
+including inheritance, and compares it with validated direct type states already
+captured for every moving row. Dependency and protected Step refusals retain their
+precedence, and an authorized same-parent move stays a no-op. Preview and apply
+return the same typed 409 when the destination excludes stored types.
+
+The mounted regression seeds the inherited setting through the existing store and
+uses the actual move and command endpoints. Historical direct types on a parent
+and a type also used elsewhere yield the exact unique conflicting IDs. Test cases
+cover an empty Project override, a compatible nonempty list, and a policy
+tightened after a clean preview. Refusals preserve the complete table snapshot
+and push history. Omitting the physical guard, reading the source policy, treating
+the empty list as restrictive, and dropping the preview refusal each fail the
+mounted regression. All fault injections were removed.
+
+Chromium exercised the real move dialog through a blocked preview, a later
+clean preview refused on confirmation after the setting changed, and eventual
+success with compatible policy. The ordinary browser fixtures use Bun subprocess
+writes for their disposable SQLite setup. Direct Node-backed Playwright discovery
+had failed on the Bun-only imports and found all four Project and Space cases
+after the fixture change.
+
+The targeted backend, store, route and shape suites passed 95 cases. The final
+mounted multi-type parent case passed independently with 30 assertions. The final
+OpenAPI and generated MCP checks passed 42 cases. The two affected browser files
+passed four Chromium cases through the ordinary Nx target. Astra reviewed the
+transaction boundary, disclosure, and typed preview and apply behavior.
+
+## Work Item type assignment and patch replay
+
+The SQLite patch owner resolves the effective allow-list in the same transaction
+as type assignment, after recognizing the IDs in the package's organization.
+Empty lists allow all types. Omitting a type patch leaves the stored types alone.
+The mounted command returns 409 with the excluded IDs and the refused command
+index. A typed creation batch rolls back the new Work Item along with its label.
+
+The mounted undo clears a previously allowed type, narrows the policy, and
+tries to put the type back. The 409 preserves domain, revision, event and journal
+rows and sends no push. After widening the policy, the same undo succeeds and
+restores the prior association. Existing historical multi-type undo cases pass
+when the policy allows the restored types.
+
+The mounted import checks the same rule even when its subtree write already
+staged the requested type. Its existing source-refusal response names the file
+row and reason, and reverses the import transaction. A stored type assignment,
+an import that pre-staged the type, a retained history entry and client conflict
+wording were verified through their normal entry points.
+
+| Injected fault                                 | Observed failure                                                      |
+| ---------------------------------------------- | --------------------------------------------------------------------- |
+| Omit Project type admission                    | The mounted direct type edit commits and responds 200.                |
+| Only check when the type set differs           | The mounted import commits and responds 201.                          |
+| Ignore the replay conflict detail              | The mounted undo responds with `stale_undo`.                          |
+| Omit the edit or history refusal in the client | The corresponding typed client test throws at its unreachable branch. |
+
+The source review found the import equality case and the history journal
+fallback. Both paths now have mounted regressions.
+
+The focused backend suite passed 166 tests and 1,134 assertions. After restoring
+all fault injections, the assignment and import regressions passed together,
+along with five frontend refusal cases and 34 contract cases against the
+regenerated MCP document. The work-packages OpenSpec change validated.
+
+## Subtree type policy on copy and replay
+
+The SQLite subtree owner resolves the current allow-list once per destination
+package, in the transaction that inserts the restored or copied rows. It
+checks every retained direct type after filtering directory types that no
+longer exist. A refusal lists each excluded type once. A candidate pays no
+settings read when it carries no surviving direct type.
+
+Mounted SQLite cases cover authored duplication, cascade undo, promotion undo
+and duplicate redo. Each refused write preserves rows, positions, type links,
+revisions, history and notifications. The same replay succeeds after the
+Project widens its list, restoring the original identities and type links.
+New promotion journal entries record the deleted parent's direct types.
+Historical promotion recipes that omitted those types have no type evidence
+to restore.
+
+The borrowed-source case changes policy and creates an unrelated row in an
+outer transaction, attempts the refused subtree, and commits the outer
+transaction. The unrelated row remains at its original position and neither
+candidate row exists. Widening and retrying restores all three historical type
+links across the two inserted rows. The refusal reports two distinct IDs in
+order even though one type occurs on both rows. The child-first import fixture
+verifies that the globally refused write reports the first offending file row
+despite inserting parents first.
+
+| Injected fault                                | Observed failure                                                                       |
+| --------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Skip the subtree type decision                | Cascade undo and authored duplication respond 200.                                     |
+| Journal the unlabelled promotion before-image | Promotion undo responds 200 without the parent's recorded type.                        |
+| Drop the retryable replay refusal             | Duplicate redo returns `stale_undo`.                                                   |
+| Skip rollback to the borrowed savepoint       | After the outer commit, candidate rows remain and the unrelated row has been respaced. |
+| Use insertion order for the import refusal    | The child-first fixture reports `workItems[1]` instead of `workItems[0]`.              |
+
+Astra reviewed the SQLite transaction, authoring, replay and import boundaries.
+The removed checks were restored before final verification.
+
+## Project calendar marker edits
+
+The mounted Project PATCH supports additions, removals and clearing its own
+markers. It preserves inherited and sibling markers and Work Package markers.
+The mounted control pairs a Space and a Project with the same ID and places
+a separate marker on a sibling Project. A mixed request preserves the prior
+budget factor when it attempts to remove an inherited marker. The successful
+mixed request replaces an owned marker and updates the budget factor together.
+The browser-facing budget payload remains accepted by the same endpoint.
+
+The generated MCP tool keeps the required Project URL ID and requires at
+least one settings field. The SDK accepts either field or both and rejects
+requests without the ID, without a setting, or with malformed nested values.
+Other request alternatives may retain branch-specific constraints, references
+or dialects that the flat tool cannot preserve. Derivation refuses those inputs.
+
+| Injected fault                                                      | Observed failure                                                               |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Remove either marker scope predicate                                | The mounted Project response exposes the unexpected clear.                     |
+| Forward mutable Memory arguments into the queue                     | The queued edit returns `not_found` for the mutated target and removal.        |
+| Omit the borrowed or queued writer lifetime guard                   | The retained or late write answers after its owner closes.                     |
+| Omit the SQLite savepoint                                           | The caller's independent commit also persists the earlier deletion.            |
+| Omit the SQLite write receipts                                      | A trigger-suppressed insert, clear, or explicit removal resolves successfully. |
+| Insert all 36,000 points in one SQLite statement                    | SQLite reports too many SQL variables.                                         |
+| Drop the MCP field-equality, contextual-reference, or dialect guard | The SDK tool is registered despite the input schema change.                    |
+
+Astra reviewed the initial and revised adapter and MCP boundaries.
+
+Chromium passed the existing Project budget set/clear case and a disposable
+ordinary-stack case with a subscribed Work Package Gantt. The chart drew the
+Project marker without a reload, kept it after the Work Package DELETE returned
+404, and removed it after Project clear while keeping the local marker.
+
+## Work Package settings
+
+The mounted settings address resolves all catalogue keys on the actual package
+chain. The Work Package can write and clear timezone and PERT overrides and
+edit its own calendar markers. The package preserves Project budget and type
+policy, including on a mixed write. The viewer reads actual inherited
+provenance and lacks write permission. The foreign, unreadable and absent
+package cases all return the same absence reply. The original package PATCH
+and calendar marker endpoints retain their established address and contract.
+
+The generated MCP tool requires both the Work Package ID and at least one
+setting. Work Package edits, revision and a replayable refresh event commit
+together. The committed event both refreshes the browser and reaches the
+optimizer consumer. Timezone and PERT changes also capture connected and shared
+scheduling before and after the write. A mounted PERT change moved a shared
+booking and recorded the downstream package's refresh. Omitting that capture
+left no downstream replay event. Changes to optimizer mode still use the
+package PATCH.
+
+| Injected fault                                      | Observed failure                                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Suppress a SQLite override UPSERT                   | The route reports success and commits a sibling marker while retaining the old override.   |
+| Suppress an override DELETE                         | The route reports success and commits a sibling marker while retaining the local override. |
+| Abort event insertion after the settings commit     | The route returns 500, but the settings, marker and package revision persist.              |
+| Suppress event insertion and omit the event receipt | The route reports success without a replayable refresh event.                              |
+
+All four faults were exercised on the real mounted owner and the restored
+settings, markers, revision, sequence, log and live push snapshots were checked.
+Astra reviewed the admission, compatibility and transactional event path.
+
+A disposable ordinary-stack Chromium case opened the Work Package settings
+dialog and Gantt, set an explicit timezone and local marker through the new
+route, and observed both in the browser. Clearing the timezone restored the
+default and clearing the marker removed it from the subscribed chart.
+
+## Organization settings
+
+The mounted Organization read resolves all catalogue keys for the active
+organization even with no Projects. Its writer sets and clears timezone and
+point markers. Work Packages inherit the organization timezone unless a
+closer scope sets one. Calendar points accumulate, so an Organization clear
+preserves the Work Package's own marker. Both real child packages get recorded
+settings refreshes. A foreign package's revision and timestamp stay intact.
+
+The active Organization is taken from the revalidated caller on the writer.
+The generated MCP tool accepts setting edits without a caller-supplied
+organization ID. The mounted manage-settings-only role writes with
+`organization.manage_settings`; its GET still requires `organization.read`.
+
+| Injected fault                                | Observed failure                                         |
+| --------------------------------------------- | -------------------------------------------------------- |
+| Omit the mounted Organization settings routes | An authorized empty-organization read returns 404.       |
+| Require the read grant during PATCH           | A manage-settings-only caller gets 403 instead of 200.   |
+| Capture schedules before a fixed-key refusal  | A capture fault replaces the expected PERT 409 with 500. |
+
+Astra reviewed the Organization permission, settings eligibility and shared
+transaction and notification paths.
+
+A disposable ordinary Chromium view showed the Organization timezone and
+point marker in a subscribed Work Package and returned to the inherited
+default after clearing. The point appeared and disappeared without reloading
+the chart.
+
+## Space settings
+
+Mounted Space settings writes use the current `organization.manage_spaces`
+decision. They set or clear the Space timezone and its own points, preserving
+the Organization points. The Work Package sees the Space override and its
+provenance. Clearing returns to the Organization value. A fixed PERT edit
+refuses without changing the preceding timezone or marker rows.
+
+The ordinary Project-based read sees the whole current membership on one
+admitted owner. A readable Project can unlock the read even if it holds no Work
+Packages. A package-only shell, an absent Space, and a foreign Space all
+return the same 404. Bypassing the Project check exposed the package-only
+Space, reached a corrupt hidden setting, and returned 200 after the sole
+readable Project moved out while the read was queued. Restoring the check made
+all three regressions pass. The permission query uses current Project identities
+without reading their display order. A malformed hidden rank no longer turns
+the refusal into 500. The Organization predicate excludes an injected foreign
+Project link.
+
+A Space manager may read their Space's settings without a readable Project.
+The effective management grant contributes Organization navigation under
+CP16. The mounted test checks that the same settings are returned for an
+empty Space and after placing a hidden Project there. The Project detail
+and the settings of missing or foreign Spaces still answer opaque 404s.
+Removing the management alternative changed the mounted manager read from
+200 to 404. Restoring it passed all four mounted cases with 68 assertions.
+
+`space-calendar-settings.spec.ts` runs in the full ordinary-stack browser
+suite. It waits for the chart to show an initial Space point and a live connection
+before editing the Space. In Chromium, a manager first read the empty Space and
+received the Organization's settings with the same provenance. The open Work Package picked up the new
+point and timezone without a reload. Clearing removed the point from the chart and
+restored the starting timezone. Suppressing post-commit Space delivery left the
+subscribed chart with zero chips instead of the expected one. Restoring delivery
+made the same browser test pass.

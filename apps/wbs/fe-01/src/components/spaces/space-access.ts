@@ -1,3 +1,5 @@
+import type { StepNodesInUseDetails } from '@wbs/contracts';
+
 import { type CredentialRefusal } from '@/components/organization/organization-access';
 import { unreachable } from '@/lib/http';
 
@@ -25,6 +27,7 @@ export type SpaceRefusalCode =
 export type SpaceRefusal =
   | { error: SpaceRefusalCode }
   | { error: 'project_in_other_space'; spaceId: string }
+  | ({ error: 'step_nodes_in_use' } & StepNodesInUseDetails)
   | CredentialRefusal;
 
 /**
@@ -98,6 +101,16 @@ export function spaceRefusal(refusal: SpaceRefusal): SpaceRefusalOutcome {
         kind: 'message',
         text: 'That project already belongs to another space. Remove it there before adding it here.',
       };
+    // Proof: without this case SpacePage entered its error boundary. The previous Project-only wording failed the SpacesPage deletion notice.
+    case 'step_nodes_in_use': {
+      const examples = refusal.pairs
+        .slice(0, 1)
+        .map(({ name, stepId }) => ` For example, “${name}” (Step ${stepId}).`);
+      return {
+        kind: 'message',
+        text: `This change would make ${String(refusal.count)} Step ${refusal.count === 1 ? 'node' : 'nodes'} with protected data unavailable.${examples.join('')}`,
+      };
+    }
     case 'virtual_space':
       return { kind: 'message', text: 'All projects cannot be changed.' };
     case 'malformed':

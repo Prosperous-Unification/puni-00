@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 
 import { OrganizationHarness } from '../testing/organization-harness';
-import { createFixturePackage } from '../testing/space-rollup';
+import { createFixturePackage, readFixturePackage } from '../testing/space-rollup';
 
 /**
  * The claim history read (`GET /api/work-packages/:id/claim-history`,
@@ -152,6 +152,89 @@ describe('the claim history read', () => {
       },
     });
     expect(await read('vic', own)).toEqual(forMember);
+  });
+
+  it('resolves a merged Step in a stored lease-expiry release without changing its record', async () => {
+    const workPackage = await readFixturePackage(h, 'ada', own);
+    const survivor = workPackage.steps.find(({ name }) => name === 'Dev');
+    if (survivor === undefined) throw new Error('Real catalogue Dev Step is absent');
+
+    const oldStepId = 'historical-claim-dev';
+    h.sqlite.run(
+      'INSERT INTO step_identity_history (old_step_id, step_id, merged_at) VALUES (?, ?, ?)',
+      [oldStepId, survivor.id, 150],
+    );
+
+    const whole = storedClaim('claim-whole', 'w-080', 'pe-codex');
+    const step = {
+      ...storedClaim('claim-step', 'w-080-1', 'pe-codex'),
+      stepId: oldStepId,
+      parentClaimId: whole.id,
+    };
+    const id = 'historical-reap';
+    const label = 'release 2 claims (lease expired)';
+    // Mirrors the c801 lease sweep's paired commands for an expired whole claim and its delegate.
+    const before = JSON.stringify({
+      do: 'add_claims',
+      claims: [whole, step],
+      stated: [],
+      occupancy: [],
+      leased: [whole.id],
+    });
+    const after = JSON.stringify({
+      do: 'remove_claims',
+      claims: [whole, step],
+      cleared: [],
+      reason: 'lease_expired',
+    });
+    h.sqlite.run(
+      'INSERT INTO plan_event (id, work_package_id, user_id, kind, label, before, after, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [id, own, h.userId('ada'), 'release', label, before, after, 100],
+    );
+    const recorded = () =>
+      h.sqlite
+        .query(
+          'SELECT *, hex(before) AS before_bytes, hex(after) AS after_bytes FROM plan_event WHERE id = ?',
+        )
+        .get(id);
+    const original = recorded();
+    expect(original).toMatchObject({ label, step_id: null, before, after });
+
+    const observed = await read('vic', own);
+    expect(recorded()).toEqual(original);
+    const holder = { personId: 'pe-codex', name: 'codex-fleet' };
+    expect(observed).toEqual({
+      status: 200,
+      body: {
+        events: [
+          {
+            eventId: id,
+            act: 0,
+            at: 100,
+            kind: 'release',
+            reason: 'lease_expired',
+            claims: [
+              {
+                claimId: whole.id,
+                workItemId: whole.workItemId,
+                stepId: null,
+                runId: whole.runId,
+                holder,
+                item: { number: '080', numberIsFrozen: true, name: 'Item w-080' },
+              },
+              {
+                claimId: step.id,
+                workItemId: step.workItemId,
+                stepId: survivor.id,
+                runId: step.runId,
+                holder,
+                item: { number: '080.1', numberIsFrozen: false, name: 'Item w-080-1' },
+              },
+            ],
+          },
+        ],
+      },
+    });
   });
 
   it('answers the newest 50 by default and the newest limit when asked', async () => {

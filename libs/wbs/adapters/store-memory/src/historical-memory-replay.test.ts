@@ -558,3 +558,192 @@ for (const kind of ['rename', 'progress', 'extra-qa', 'mixed-progress-patch'] as
         }
       },
     );
+
+test('genuine Memory journal resolves a captured progress Step on its current Source', async () => {
+  const prepared = await prepareLegacyMemoryHistory('progress', 'after-move', undefined, 'merged');
+  try {
+    const { fixture, source, checkpoint, author, workPackageId } = prepared;
+    await fixture.restoreCommandHistory(checkpoint);
+    const stack = { workPackageId, userId: author, personId: null };
+    const runner = makeRunner(source);
+    expect(await runner.undo(workPackageId, author)).toMatchObject({ ok: true });
+    expect(
+      await source.stores.progress.listByWorkItems(workPackageId, ['destination']),
+    ).toContainEqual({
+      workItemId: 'destination',
+      stepId: 'memory-merged-dev',
+      state: 'in_progress',
+      statedAt: 1000,
+    });
+    const entries = await source.stores.journal.entriesFor(stack);
+    expect(entries.map(({ payload, inverse }) => ({ payload, inverse }))).toEqual(
+      checkpoint.entries.map(({ payload, inverse }) => ({ payload, inverse })),
+    );
+    expect(JSON.stringify(entries.at(-1)?.preconditions)).toContain(
+      '"stepId":"legacy-memory-progress-dev"',
+    );
+    expect(await fixture.journalHistoryFor(workPackageId)).toEqual(checkpoint.events);
+  } finally {
+    await prepared.close();
+  }
+});
+
+test('projects genuine merged Memory Plan Events and detaches their returned commands', async () => {
+  const prepared = await prepareLegacyMemoryHistory('progress', 'after-move', undefined, 'merged');
+  try {
+    const { fixture, source, selected, checkpoint, author, workPackageId } = prepared;
+    await fixture.restoreCommandHistory(checkpoint);
+    const { organizationId } = selected.metadata;
+    fixture.seedPackageExportGrant({
+      id: 'historical-event-reader',
+      organizationId,
+      scope: { kind: 'work_package', workPackageId },
+      subject: { kind: 'user', userId: author },
+      roleId: 'package-viewer',
+      origin: 'route',
+      createdAt: 1,
+      createdBy: author,
+    });
+    await fixture.activateOrganizationIsolation();
+    expect(
+      (
+        await source.createPlanExports(fastScheduler).readExport(workPackageId, {
+          kind: 'scoped',
+          principal: { id: author },
+          scope: { organizationId, userId: author, cap: null },
+        })
+      ).kind,
+    ).toBe('local');
+
+    const original = await fixture.journalHistoryFor(workPackageId);
+    expect(original).toEqual(checkpoint.events);
+    const progress = original.at(0),
+      move = original.at(1);
+    if (progress?.kind !== 'progress' || move?.kind !== 'move')
+      throw new Error('Genuine Memory progress and move events are absent');
+    expect([progress.stepId, move.stepId]).toEqual([
+      'legacy-memory-progress-dev',
+      'legacy-memory-progress-dev',
+    ]);
+    const stepId = 'memory-merged-dev';
+    const dev = { workItemId: 'destination', stepId };
+    const qa = { workItemId: 'destination', stepId: 'legacy-memory-progress-qa' };
+    const parent = { workItemId: 'parent', stepId };
+    const expected = [
+      {
+        ...move,
+        stepId,
+        before: {
+          do: 'batch',
+          steps: [
+            {
+              do: 'replace_blockage',
+              ...parent,
+              expectedBlockedAt: -10,
+              replacementBlockedAt: null,
+            },
+            {
+              do: 'move',
+              workItemId: 'moving',
+              parentId: 'parent',
+              afterId: null,
+              expectedProgress: [],
+            },
+            { do: 'set_progress', ...dev, state: 'in_progress' },
+            { do: 'set_progress', ...qa, state: 'done' },
+            { do: 'replace_blockage', ...dev, expectedBlockedAt: null, replacementBlockedAt: -20 },
+          ],
+        },
+        after: {
+          do: 'batch',
+          steps: [
+            { do: 'clear_progress', ...dev },
+            { do: 'clear_progress', ...qa },
+            { do: 'replace_blockage', ...dev, expectedBlockedAt: -20, replacementBlockedAt: null },
+            { do: 'move', workItemId: 'moving', parentId: 'destination', afterId: null },
+            {
+              do: 'replace_blockage',
+              ...parent,
+              expectedBlockedAt: null,
+              replacementBlockedAt: -10,
+            },
+          ],
+        },
+      },
+      {
+        ...progress,
+        stepId,
+        before: { do: 'set_progress', ...dev, state: 'done' },
+        after: { do: 'set_progress', ...dev, state: 'in_progress' },
+      },
+    ];
+    const read = () =>
+      source.stores.planEvents.listFor(workPackageId, { workItemId: 'destination' });
+    const observed = await read();
+    expect(await fixture.journalHistoryFor(workPackageId)).toEqual(original);
+    expect(observed).toEqual(expected);
+
+    const returned = observed.at(0);
+    if (
+      returned === undefined ||
+      typeof returned.after !== 'object' ||
+      returned.after === null ||
+      !('steps' in returned.after) ||
+      !Array.isArray(returned.after.steps)
+    )
+      throw new Error('Expected the returned Memory move batch');
+    const command: unknown = returned.after.steps.at(0);
+    if (typeof command !== 'object' || command === null)
+      throw new Error('Expected a nested Memory Plan Event command');
+    returned.label = 'Changed by the reader';
+    Object.assign(command, { stepId: 'changed-by-reader' });
+    expect(await fixture.journalHistoryFor(workPackageId)).toEqual(original);
+    expect(await read()).toEqual(expected);
+  } finally {
+    await prepared.close();
+  }
+});
+
+for (const identity of ['original', 'merged'] as const)
+  test(`detaches opaque Memory Plan Event fields with ${identity} Step identity`, async () => {
+    const prepared = await prepareLegacyMemoryHistory(
+      'progress',
+      'after-move',
+      undefined,
+      identity,
+    );
+    try {
+      const { fixture, source, checkpoint, workPackageId } = prepared;
+      const recorded = checkpoint.events.at(0);
+      if (recorded === undefined) throw new Error('archived event is absent');
+      const opaque = {
+        ...recorded,
+        kind: 'archived-extension',
+        before: { extension: { note: 'recorded' } },
+      };
+      await fixture.restoreCommandHistory({ ...checkpoint, events: [opaque] });
+      const read = () => source.stores.planEvents.listFor(workPackageId, {});
+      const mutate = (events: Awaited<ReturnType<typeof read>>) => {
+        const view = events.at(0);
+        if (
+          typeof view?.before !== 'object' ||
+          view.before === null ||
+          !('extension' in view.before) ||
+          typeof view.before.extension !== 'object' ||
+          view.before.extension === null
+        )
+          throw new Error('opaque archived field was lost');
+        Object.assign(view.before.extension, { note: 'edited by the reader' });
+      };
+      mutate(await read());
+      expect(await fixture.journalHistoryFor(workPackageId)).toEqual([opaque]);
+      await source.uow.run(async ({ stores }) => {
+        mutate(await stores.planEvents.listFor(workPackageId, {}));
+        return { commit: true, value: undefined };
+      });
+      expect(await fixture.journalHistoryFor(workPackageId)).toEqual([opaque]);
+      expect((await read()).map(({ before }) => before)).toEqual([opaque.before]);
+    } finally {
+      await prepared.close();
+    }
+  });

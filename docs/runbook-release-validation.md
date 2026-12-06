@@ -27,3 +27,21 @@ Keep frozen installation, source formatting, all declared private Nx checks, Ope
 ## Repository integration
 
 Full `bin/h2puni-gate.sh <sha>` and CI integration behavior remain available. Shared changes that alter a product's actual dependency closure must be included in that product's scope. Unrelated application suites do not become release prerequisites merely because they share a Git repository.
+
+## CI test priorities
+
+`p10` is the highest priority. The `p10 smoke` job runs on every CI event and includes named functional WBS tests against mounted HTTP and SQLite and a real Chromium stack. Repository checks run in the same job. For PR, push and merge-group comparisons, Nx selects the affected HTTP, Chromium and critical Step targets. If none are affected, the required job fails, including on routine documentation-only changes. Deleted or renamed paths require all three because their former consumers may be absent from the checkout. Manual p20 validates its comparison and runs all three as an integration prerequisite, including for tooling-only changes. Scheduled and manual p30 also run all three. Superseded PR checks are cancelled and have to pass on the updated candidate.
+
+`p20` runs all standard targets of the projects selected by Nx for a complete, immutable range. From a checkout that has the workflow on the default branch, dispatch the workflow on the candidate ref with the last validated ancestor SHA.
+
+```sh
+gh workflow run ci.yml --ref "$candidate_ref" -f scope=p20 -f base_ref="$validated_base_sha"
+```
+
+Check the run's candidate SHA and the `ci-selection` artifact before using `gate` and `pixels` as evidence for that range. Advance the baseline only after both pass on the intended candidate. The `p20` selection retains Burokrat's established `lint:source` CI lane. External authority lint has a separate provisioning contract.
+
+`p30` runs the full workspace and browser gate at 03:27 UTC daily. A manual run defaults to `p30`. The scheduled corpus version comparison checks the candidate's first parent, while every PR checks the full synthetic merge delta. The scheduled suite runs all projects regardless of that comparison.
+
+On main, a qualifying p30 run reports `p30 full evidence` after both full reducers succeed. Compose and Kubernetes staging select the latest eligible exact-source main run. Kubernetes staging requires the candidate to pin that run ID. Production promotion rechecks the immutable descriptor's pinned run and its current attempt. Both readers continue to admit qualifying full main-push evidence.
+
+`PUNI_CI_P10_ONLY=true` limits ordinary PRs to p10. The independent `PUNI_CI_MAIN_P10_ONLY=true` switch limits main pushes to p10, including their immutable push-range corpus check. Enable the main-push switch after observing qualifying hosted p30 evidence and verifying the release readers. Manual p20, manual and scheduled p30, and merge groups retain integration checks. To roll back main routing, clear `PUNI_CI_MAIN_P10_ONLY`. To roll back PR routing, clear `PUNI_CI_P10_ONLY` and restore the approved `gate` and `pixels` required contexts without removing other rules.

@@ -3,7 +3,7 @@ import type {
   OptimizedScheduleAsk,
   OptimizedScheduleRead,
 } from '@wbs/core';
-import type { Schedule } from '@wbs/domain';
+import { projectScheduleStepIdentity, type Schedule } from '@wbs/domain';
 
 import type { Drizzle } from './db';
 import { readGeneration } from './optimization-generation';
@@ -16,6 +16,7 @@ import {
 } from './optimized-schedule-cache';
 import { scheduleInputHash } from './schedule-input-hash';
 import type { SolverObjectiveName } from './schema';
+import { readStepIdentityIn } from './step-identity';
 
 export interface CapturedOptimizationReaderOptions {
   readonly contractVersion: string;
@@ -28,13 +29,16 @@ export interface CapturedOptimizationReaderOptions {
  *
  * The lookup reads the exact hash/version/budget key and current liveness. It
  * never allocates a generation, reserves capacity, queues work or starts a
- * solver, so a save cannot change runtime scheduling state.
+ * solver, so a save cannot change runtime scheduling state. Successful schedules
+ * use the Step identity evidence from the same snapshot as the cache entry.
+ * @throws if the selected historical identity evidence cannot be projected.
  */
 export function capturedOptimizationReaderOf(
   db: Drizzle,
   options: CapturedOptimizationReaderOptions,
 ): OptimizedScheduleAdapter['readCaptured'] {
-  return (ask) => readCapturedOptimization(db, options, ask);
+  // Proof: without this transaction, a rival alias deletion replaced the selected schedule’s Step identity.
+  return (ask) => db.transaction((snapshot) => readCapturedOptimization(snapshot, options, ask));
 }
 
 function readCapturedOptimization(
@@ -51,6 +55,15 @@ function readCapturedOptimization(
   const generation =
     readGeneration(db, ask.workPackageId, options.contractVersion)?.generation ?? null;
   const pair = readOptimizedPair(db, key);
+  const schedules = { pri: scheduleOf(pair, 'pri'), time: scheduleOf(pair, 'time') };
+  // Proof: skipping projection returned a retired Step in both genuine optimizer archives.
+  if (schedules.pri !== null || schedules.time !== null) {
+    const identity = readStepIdentityIn(db, ask.workPackageId);
+    if (schedules.pri !== null)
+      schedules.pri = projectScheduleStepIdentity(schedules.pri, identity);
+    if (schedules.time !== null)
+      schedules.time = projectScheduleStepIdentity(schedules.time, identity);
+  }
   const now = options.now();
   const live = (objective: SolverObjectiveName): boolean =>
     generation !== null && optimizedVariantIsLive(db, key, generation, objective, now);
@@ -62,7 +75,7 @@ function readCapturedOptimization(
       pri: optimizationVariantState(pair.pri, live('pri')),
       time: optimizationVariantState(pair.time, live('time')),
     },
-    schedules: { pri: scheduleOf(pair, 'pri'), time: scheduleOf(pair, 'time') },
+    schedules,
   };
 }
 

@@ -32,9 +32,28 @@ export async function executeCommand(command: Command, context: Context): Promis
       return 0;
     }
     case 'dash': {
+      if (command.request.command === 'dev-preflight') {
+        const { environmentPath, exposurePath } = command.request;
+        const { preflightMcp } = await import('./development/mcp-preflight');
+        context.stdout(
+          String(preflightMcp(context.callerDirectory, environmentPath, exposurePath)) + '\n',
+        );
+        return 0;
+      }
       // Proof: backend-probe-fault-typed-dispatch-v123 skipped this route and
       // failed the actual anonymous-backend success case; restoration passed.
       if (command.request.command === 'dev-probe') {
+        const { request } = command;
+        if (request.service === 'mcp') {
+          const { probeMcp } = await import('./development/mcp-probe');
+          const status = await probeMcp(request.origin, request.exposure, request.deadlineSeconds);
+          const label =
+            status === 'ready' ? 'MCP discovery and challenge' : 'MCP exposure not expected';
+          context.stdout(
+            '[dev-deploy] ' + label.padEnd(28) + ' ' + (status === 'ready' ? 'ok' : 'skip') + '\n',
+          );
+          return 0;
+        }
         const origin = command.request.origin;
         const write = context.stdout;
         const { probeBackend } = await import('./development/probe');

@@ -41,6 +41,7 @@ import {
   type PlanDocument,
   type PlanDocumentRequest,
   planDocumentRequest,
+  previewWorkItemTypeChange,
   readClaimHistory as readClaimHistoryShape,
   readTimezones as readTimezonesShape,
   readWorkPackage as readWorkPackageShape,
@@ -384,6 +385,8 @@ export interface BudgetStatement {
 }
 
 export interface WorkItemView {
+  /** Ordered catalogue resolution from the current tree. An empty list is a resolved leaf with no Steps. */
+  steps?: PlanReadWire['workItems'][number]['steps'];
   charged?: Record<string, ChargedEstimate>;
   id: string;
   parentId: string | null;
@@ -1857,7 +1860,15 @@ export type CreatedProjectWithWorkPackage = Extract<
  * in tests: the keyboard behaviour is the part worth proving, and asserting it
  * through a real fetch would test the network instead.
  */
+export type TypeChoice = { typeId: string | null } | { typeName: string };
+export type TypePreview = Extract<
+  ClientReply<typeof previewWorkItemTypeChange>,
+  { kind: 'success' }
+>['body'];
+
 export interface WorkPackageApi {
+  previewTypeChange(id: string, choice: TypeChoice): Promise<TypePreview>;
+  createTypeOnWorkItem(id: string, name: string): Promise<void>;
   /** Current visible projects and parent shells; metadata never grants mutation authority. */
   listProjects(): Promise<ProjectSummaryView[]>;
   /** Creates one project and its named first package; ambiguous outcomes never replay the POST. */
@@ -2410,6 +2421,7 @@ const WBS_SHAPES = [
   listWorkItemTypesShape,
   patchWorkPackageShape,
   patchWorkPackageStepValuesShape,
+  previewWorkItemTypeChange,
   readWorkPackageShape,
   readClaimHistoryShape,
   readWorkPackageClaimsShape,
@@ -3489,6 +3501,22 @@ export function httpWorkPackageApi(token: string, scope?: ResourceScope): WorkPa
         },
         workItemId: id,
       });
+    },
+    async previewTypeChange(id, choice) {
+      return jsonBody(
+        previewWorkItemTypeChange,
+        await client.previewWorkItemTypeChange({
+          params: { id: workPackageFor(id), workItemId: id },
+          body: { choice, dryRun: true },
+          headers: auth(token),
+        }),
+      );
+    },
+    async createTypeOnWorkItem(id, name) {
+      await postBatch(client, token, workPackageFor(id), [
+        { kind: 'createWorkItemType', ref: 'type', name },
+        { kind: 'patchWorkItem', workItemId: id, patch: { typeRefs: ['type'] } },
+      ]);
     },
     async setStatus(id, status, on, factStart) {
       await onRow(id, {

@@ -38,10 +38,12 @@ import type {
   TeamPatch,
   TeamWithServices,
   WorkItemType,
+  WorkItemTypeRemoved,
   WorkItemTypeWritten,
   WriteStamp,
 } from '@wbs/core';
 import { readCatalogueId, retainCatalogueStamp } from '@wbs/core/step-catalogue/step-catalogue';
+import { projectTypeDeletionUsage } from '@wbs/core/step-catalogue/step-usage';
 import type { MeasureDefinition, MeasureUsage, ResourceCapacity } from '@wbs/domain';
 import { and, asc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm';
 import type { SQLiteBunDatabase } from 'drizzle-orm/bun-sqlite';
@@ -50,6 +52,7 @@ import { appendGrantAudit } from './access-audit';
 import { deleteGrantsOfCredentials } from './access-grant';
 import { auditOnCreate, auditOnUpdate } from './audit';
 import { isUniqueViolation, UNIQUE_INDEXES } from './constraint';
+import type { Drizzle } from './db';
 import { projectSqliteStepFactsIn } from './estimate-reads';
 import type { Gate } from './gate';
 import {
@@ -61,7 +64,7 @@ import {
   usageOfMeasureIn,
 } from './measure-definition';
 import { appendOrganizationAudit } from './organization-audit-log';
-import { bumpWorkItems } from './revision';
+import { bumpedWorkItem, bumpWorkItems } from './revision';
 import { resourceUseRecord } from './schema';
 import {
   assignment,
@@ -87,6 +90,7 @@ import {
   serviceTeamOrganization,
   spacePerson,
   spaceTeam,
+  stepBinding,
   stepDefinition,
   tag,
   tagOrganization,
@@ -108,7 +112,12 @@ import {
 } from './schema';
 import { bumpSpaceRevision } from './space';
 import { readCatalogueStepsIn } from './step';
-import { captureCatalogueProjectIdsIn, touchCatalogueTargetsIn } from './step-catalogue-touch';
+import { captureOrganizationStepUsageIn } from './step-catalogue';
+import {
+  captureCatalogueProjectIdsIn,
+  mergeCatalogueTargets,
+  touchCatalogueTargetsIn,
+} from './step-catalogue-touch';
 import { LastSuperAdmin, requireSuperAdminIn } from './super-admin';
 import { WORK_ITEM_COLUMNS } from './work-item';
 
@@ -497,6 +506,7 @@ export class DirectoryRepository implements DirectoryStore {
   constructor(
     private readonly db: SQLiteBunDatabase,
     private readonly gate: Gate,
+    private readonly assertTypeDeletionOpen?: () => void,
   ) {}
 
   legacyOrganizationId(): Promise<string | null> {
@@ -2075,6 +2085,10 @@ export class DirectoryRepository implements DirectoryStore {
    * unlabel anything, and otherwise deletes the type — all in one transaction.
    * {@link DirectoryRepository.removeTag}'s shape and its argument.
    *
+   * Typed bindings are released only if no protected Step would vanish. Definitions
+   * and explicit package Step values retain their own lifetime.
+   * Throws before SQLite access if the Source or loan has expired.
+   *
    * The work items are still bumped, and that is not optional: their type sets
    * changed, so a journal entry holding the old revision must not undo against a
    * plan whose labelling has moved under it. The cascade does not move a
@@ -2088,43 +2102,80 @@ export class DirectoryRepository implements DirectoryStore {
     typeId: string,
     cascade: boolean,
     stamp: WriteStamp,
-  ): Promise<DirectoryRemoved> {
+  ): Promise<WorkItemTypeRemoved> {
+    // Proof: removing admission made all four settled loans inspect the stamp getter
+    // instead of rejecting for expiry (type-deletion-lifetime.db.test.ts).
+    this.assertTypeDeletionOpen?.();
     const act = retainCatalogueStamp(stamp);
     return await this.gate.enter(async () => {
       await Promise.resolve();
+      // Proof: removing the continuation check deleted the type in all six expired
+      // public and borrowed transactions (type-deletion-lifetime.db.test.ts).
+      this.assertTypeDeletionOpen?.();
       // Proof: omission retained type deletion/project advancement after caught native
       // failure and an unrelated outer commit; exact restore passed
       // (verification-project-manifest-20261119.json).
       return this.db.transaction((tx) => {
+        const root = tx
+          .select({ id: workItemType.id, organizationId: workItemTypeOrganization.organizationId })
+          .from(workItemType)
+          .leftJoin(
+            workItemTypeOrganization,
+            eq(workItemTypeOrganization.resourceId, workItemType.id),
+          )
+          .where(eq(workItemType.id, typeId))
+          .get();
+        if (root === undefined) return { ok: false, reason: 'not_found' };
         const labelled = tx
-          .select({ id: workItem.id, workPackageId: workItem.workPackageId })
+          .select({
+            id: workItem.id,
+            workPackageId: workItem.workPackageId,
+            revision: workItem.revision,
+          })
           .from(workItemWorkItemType)
           .innerJoin(workItem, eq(workItemWorkItemType.workItemId, workItem.id))
           .where(eq(workItemWorkItemType.typeId, typeId))
           .all();
+        // An unowned root is the explicit legacy directory case; current scoped
+        // removal has already admitted its actual organization mapping.
+        const organizationId =
+          root.organizationId === null
+            ? null
+            : readCatalogueId(root.organizationId, 'removed type organization');
+        const labelledPackages = workPackagesOf(labelled);
+        // Proof: skipping this check exposed in_use in the raw corrupted-foreign-label test.
+        if (
+          organizationId !== null &&
+          this.workPackagesOutsideIn(tx, labelledPackages, organizationId).length > 0
+        )
+          throw new Error('catalogue work item type is carried by a foreign work package');
         if (!cascade && labelled.length > 0) {
           return {
             ok: false,
             reason: 'in_use',
-            usage: usageRowsIn(tx, workPackagesOf(labelled), []),
+            usage: usageRowsIn(tx, labelledPackages, []),
           };
         }
-        const mapping = tx
-          .select({ organizationId: workItemTypeOrganization.organizationId })
-          .from(workItemTypeOrganization)
-          .where(eq(workItemTypeOrganization.resourceId, typeId))
-          .get();
-        // An unowned root is the explicit legacy directory case; current scoped
-        // removal has already admitted its actual organization mapping.
-        const organizationId =
-          mapping === undefined
-            ? null
-            : readCatalogueId(mapping.organizationId, 'removed type organization');
-        bumpWorkItems(
-          tx,
-          labelled.map((each) => each.id),
-          stamp,
-        );
+        const released = this.removeTypeBindingsIn(tx, typeId, organizationId);
+        if (!released.ok) return released;
+        if (labelled.length > 0) {
+          const revisions = new Map(labelled.map(({ id, revision }) => [id, revision + 1]));
+          // Proof: forwarding stamp here wrote 900 rather than the retained 300
+          // in the queued type removal audit test.
+          const advanced = tx
+            .update(workItem)
+            .set({ revision: bumpedWorkItem, ...auditOnUpdate(act) })
+            .where(inArray(workItem.id, [...revisions.keys()]))
+            .returning({ id: workItem.id, revision: workItem.revision })
+            .all();
+          // Proof: bypassing the receipt committed the cascade without advancing
+          // the labelled row in the native UPDATE suppression control.
+          if (
+            advanced.length !== revisions.size ||
+            advanced.some(({ id, revision }) => revisions.get(id) !== revision)
+          )
+            throw new Error('work item type label revision did not advance');
+        }
         // The `work_item_work_item_type` rows are **not** deleted here: `type_id`
         // cascades, for `work_item_tag`'s reason unchanged — a label may be taken
         // by the database where a statement about somebody's work may not.
@@ -2133,7 +2184,10 @@ export class DirectoryRepository implements DirectoryStore {
           .where(eq(workItemType.id, typeId))
           .returning({ id: workItemType.id })
           .all();
-        if (removed.length === 0) return { ok: false, reason: 'not_found' };
+        // Proof: treating a suppressed legacy DELETE as not_found advanced the
+        // labelled row from revision 2 to 3 while the outer writer committed.
+        if (removed.length !== 1 || removed.at(0)?.id !== root.id)
+          throw new Error('work item type did not delete');
         // Proof: omission left empty project revision3instead of4 after successful
         // unused-type deletion; exact restore passed (verification-project-manifest-20261119.json).
         if (organizationId !== null) {
@@ -2141,17 +2195,68 @@ export class DirectoryRepository implements DirectoryStore {
             scopeKind: 'organization',
             scopeId: organizationId,
           });
-          touchCatalogueTargetsIn(tx, { workPackageIds: [], projectIds }, act);
+          // Proof: omitting package targets left both revisions unchanged in the bound-unused deletion test.
+          touchCatalogueTargetsIn(tx, { workPackageIds: released.workPackageIds, projectIds }, act);
         }
         return {
           ok: true,
           removal: {
             workItemIds: labelled.map((each) => each.id),
-            workPackageIds: workPackagesOf(labelled),
+            workPackageIds: [...new Set([...labelledPackages, ...released.workPackageIds])],
           },
         };
       });
     });
+  }
+
+  /** Releases typed bindings only after testing the simultaneous label and binding removal. */
+  private removeTypeBindingsIn(db: Drizzle, typeId: string, organizationId: string | null) {
+    const stored = db
+      .select({ id: stepBinding.id })
+      .from(stepBinding)
+      .where(eq(stepBinding.workItemTypeId, typeId))
+      .all();
+    if (stored.length === 0) return { ok: true, workPackageIds: [] } as const;
+    // Proof: bypassing this check replaced the raw unowned-binding diagnostic.
+    if (organizationId === null) throw new Error('catalogue binding has an unowned work item type');
+    const captured = captureOrganizationStepUsageIn(db, organizationId);
+    const bindings = captured.bindings.filter((binding) => binding.workItemTypeId === typeId);
+    // Proof: skipping this check reached the native FK error instead of the
+    // ownership diagnostic in the raw foreign-binding test.
+    if (bindings.length !== stored.length)
+      throw new Error('catalogue work item type bindings are foreign');
+    const usage = projectTypeDeletionUsage(captured, typeId);
+    // Proof: skipping this refusal made the mounted estimate case succeed with HTTP 200.
+    if (usage.count > 0) return { ok: false, reason: 'step_nodes_in_use', ...usage } as const;
+    const targets = mergeCatalogueTargets(
+      bindings.map((binding) => ({
+        projectIds: [],
+        workPackageIds: captured.chains
+          .filter(
+            (chain) =>
+              binding.scopeKind === 'organization' ||
+              (binding.scopeKind === 'project' && binding.scopeId === chain.projectId) ||
+              (binding.scopeKind === 'space' && binding.scopeId === chain.spaceId),
+          )
+          .map((chain) => chain.workPackageId),
+      })),
+    );
+    const deleted = db
+      .delete(stepBinding)
+      .where(
+        and(eq(stepBinding.organizationId, organizationId), eq(stepBinding.workItemTypeId, typeId)),
+      )
+      .returning({ id: stepBinding.id })
+      .all();
+    const released = new Set(deleted.map(({ id }) => id));
+    // Proof: without the receipt check, a suppressed binding DELETE hit the
+    // root FK instead of the targeted native diagnostic.
+    if (
+      released.size !== bindings.length ||
+      bindings.some(({ bindingId }) => !released.has(bindingId))
+    )
+      throw new Error('catalogue work item type bindings did not delete');
+    return { ok: true, workPackageIds: targets.workPackageIds } as const;
   }
 
   /**

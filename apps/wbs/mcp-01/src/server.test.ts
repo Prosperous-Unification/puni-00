@@ -792,6 +792,48 @@ describe('describeTool', () => {
 describe('the tools derived from the real document', () => {
   const tools = toolsFromDocument(readDocument());
 
+  it('forwards the optional Work Package move preview through the existing MCP tool', async () => {
+    const seen: Seen[] = [];
+    const body = '{"wouldRefuse":null}';
+    const { client } = await connected(tools, stub(seen, body));
+
+    const preview = await client.callTool({
+      name: 'postApiWorkPackagesByIdMove',
+      arguments: { id: 'package', projectId: 'target', dryRun: true },
+    });
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.method).toBe('POST');
+    expect(seen[0]?.url).toBe('https://dev.wbs.bulletpoints.club/api/work-packages/package/move');
+    expect(JSON.parse(seen[0]?.body ?? 'null')).toEqual({ projectId: 'target', dryRun: true });
+    expect(preview.content).toEqual([{ type: 'text', text: body }]);
+    expect(preview.isError).toBeUndefined();
+  });
+
+  it('forwards both Space previews through the MCP tools', async () => {
+    const seen: Seen[] = [];
+    const body = '{"wouldRefuse":null}';
+    const { client } = await connected(tools, stub(seen, body));
+
+    for (const [name, args, path] of [
+      ['previewSpaceDeletion', { id: 'space', dryRun: true }, '/api/spaces/space/delete-preview'],
+      [
+        'previewSpaceProjectRemoval',
+        { id: 'space', projectId: 'project', dryRun: true },
+        '/api/spaces/space/projects/project/remove-preview',
+      ],
+    ] as const) {
+      const preview = await client.callTool({ name, arguments: args });
+      const request = seen.at(-1);
+      expect(request?.method).toBe('POST');
+      expect(request?.url).toBe('https://dev.wbs.bulletpoints.club' + path);
+      expect(request?.body).toBe('{"dryRun":true}');
+      expect(preview.content).toEqual([{ type: 'text', text: body }]);
+      expect(preview.isError).toBeUndefined();
+    }
+    expect(seen).toHaveLength(2);
+  });
+
   it('every write tool tells the caller the result is not the new state', () => {
     const writes = tools.filter((tool) => tool.method !== 'get');
     const silent = writes.filter(
@@ -802,7 +844,7 @@ describe('the tools derived from the real document', () => {
     expect(silent.map((tool) => tool.name)).toEqual([]);
   });
 
-  it('serves the work package resource descriptions and pins every other description', async () => {
+  it('serves the work package resource, move preview and type deletion preview descriptions and pins every other description', async () => {
     const { client } = await connected(tools, failingFetch);
     const listed = await client.listTools();
     const changed = {
@@ -810,20 +852,43 @@ describe('the tools derived from the real document', () => {
         'List the steps a team may claim now, and the steps already claimed.\n\nStartable: the leaf is not blocked, on hold, blocked by proxy or done, the step is not done, and no claim holds it. Each leaf carries its id, its frozen number (numberIsFrozen) or else its derived one, the startable step ids with their assignees, the teams in force and the row that states them, unfinished predecessor leaves, and the nearest subtree claim above it. `claimed` lists the claimed steps of the same leaves with holder, assignee, run, parent claim, write instant and lease expiry (null for a claim no agent renews); `subtreeClaims` lists every subtree claim of the work package with its holder, write instant and lease expiry. A leaf is listed under `leaves` only when its resource demand fits now, exactly as a claim would decide: within the work package’s stated capacities, and, for a resource with a directory capacity (the units that exist for the whole organization, set by setDirectoryCapacity), within what every work package of the organization holds too; otherwise under `doesNotFit` with `exhausted` naming the resource, the units asked and free, the shortfall, and, for a resource with a directory capacity, `scope` (`work_package` or `organization`: which count bound it). `resources` lists every capacity stated by this work package and every resource with a directory capacity that a leaf of this work package demands. Each entry’s `occupied` counts this work package’s leaves; its `capacity` is the work package capacity when stated or the directory capacity otherwise. For a shared resource, entry `occupancyScope` is `organization`, `directory` gives organization-wide capacity, occupied and free units, and `free` is directory free limited by work package free when the work package states a capacity. For a resource limited to the work package, entry `occupancyScope` is `work_package`, `directory` is null and `free` is work package free. Top-level `occupancyScope` stays `work_package`. Give `team` (a team id from getApiTeams) for one team’s allotment; address work items by id, then claim with postApiWorkPackagesByIdCommands kind claimWorkItem.',
       getApiWorkPackagesByIdResources:
         'List the resources, this work package’s resource capacities, and its demands.\n\nresources: every resource the caller’s directory holds, with its kind (exclusive: identical units demanded one at a time; divisible: demanded k at a time), unit label, and providerId (the compute provider instance that fulfils it, or null); one with a providerId also carries provider (that instance’s kind and name, never its locator), its latest capacity report, if any, and measurement (declared units of this work package, measured units, measuredAt, and state no_report, measured, unreachable or stale past three report cadences), and hostJobs (the host jobs that instance’s resource authority published and has not seen returned: label, type, host and reservations per dimension, beside the report’s reservedUnits), shown only, never used to plan. capacities: the stated pairs of this work package, in resource-id order; an absent work package capacity constrains nothing only when the resource also has no directory capacity, and a stated 0 means the plan may use none. Each resource carries `directoryCapacity` and `directory`, both null when unstated; otherwise `directory` gives the organization’s capacity, occupied and free units without naming holders. demands: what each work item needs of each resource while any of its steps runs, never inherited down the tree. Write them with postApiDirectoryCommands kinds createResource, patchResource, deleteResource and postApiWorkPackagesByIdCommands kinds setResourceCapacity, setDemand.',
+      getApiSpacesByIdSettings: 'Read resolved Space catalogue settings and their provenance.',
+      patchApiSpacesByIdSettings:
+        'Edit the Space’s timezone and locally owned calendar markers.\n\nRe-read affected Projects and Work Packages for their resolved settings and calendar markers.',
+      postApiWorkPackagesByIdMove:
+        'Move a work package between projects of its current organization.\n\nSet dryRun to true to preview protected Step facts that would block the move. If the destination Project excludes types used in this work package, either call refuses with the excluded type IDs. Omit dryRun or set it to false to apply. Supply expectedSourceProjectId in both calls to refuse if the current parent differs. Re-read the work package after applying a move.',
+      previewWorkItemTypeDeletion:
+        'Preview deleting a Work Item Type without writing.\n\nSet dryRun to true. Set cascade to true to allow removing direct labels, or false to keep the in_use refusal for a labelled type. Requires directory management and settings permission on every scope with a binding to the type. Returns protected Step facts that would block deletion. Re-read the Work Item Type directory and affected work packages after applying a deletion.',
+      previewSpaceDeletion:
+        'Preview deleting a Space without writing.\n\nSet dryRun to true. Requires the permission to delete the Space. Returns protected Step facts that would block the deletion. Re-read the Space directory after applying a deletion.',
+      previewSpaceProjectRemoval:
+        'Preview removing a Project from a Space without writing.\n\nSet dryRun to true. Requires the permissions to remove the Project. Returns protected Step facts that would block removal. Re-read the Space and Project after applying a removal.',
+      previewWorkItemMove:
+        'Preview moving a work item without writing.\n\nSet dryRun to true. Set parentId to null for a root placement and afterId to null for first position. Requires the permission to move the work item. Returns protected Step facts that would block the move.\n\nNumbers, dates, floats and slices are derived from the tree and re-derived on every read, so this result is not the new state of the plan — one write can move dates it does not mention. Re-read the work package’s work items afterwards.',
     };
     const untouched: [string, string | undefined][] = [];
     for (const { name, description } of listed.tools) {
-      if (name === 'getApiWorkPackagesByIdStartable' || name === 'getApiWorkPackagesByIdResources')
+      if (
+        name === 'getApiWorkPackagesByIdStartable' ||
+        name === 'getApiWorkPackagesByIdResources' ||
+        name === 'getApiSpacesByIdSettings' ||
+        name === 'patchApiSpacesByIdSettings' ||
+        name === 'postApiWorkPackagesByIdMove' ||
+        name === 'previewSpaceDeletion' ||
+        name === 'previewSpaceProjectRemoval' ||
+        name === 'previewWorkItemMove' ||
+        name === 'previewWorkItemTypeDeletion'
+      )
         expect(description, name).toBe(changed[name]);
       else untouched.push([name, description]);
     }
     for (const name of Object.keys(changed))
       expect(listed.tools.filter((tool) => tool.name === name)).toHaveLength(1);
     untouched.sort(([left], [right]) => (left < right ? -1 : left === right ? 0 : 1));
-    // SHA-256 of sorted [name, full served description] pairs after the entity rename.
+    // SHA-256 of sorted [name, full served description] pairs for the remaining public tools.
     // Proof: altering the generated getApiTeams summary changed this digest.
     expect(new Bun.CryptoHasher('sha256').update(JSON.stringify(untouched)).digest('hex')).toBe(
-      '0b67d1b900300893377fbc6e844c93db845c9a59ec72c6436e2704e39b339b02',
+      '7023a41c066fc736e89cdf337ead6a318f1e93105c505e96a6bd3d101604b5c1',
     );
   });
 

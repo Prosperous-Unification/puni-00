@@ -1,4 +1,4 @@
-import { isReservedStepCode } from '@wbs/domain';
+import { compareStepBindingOrder, isReservedStepCode } from '@wbs/domain';
 
 import type { TransactionalStores } from '../../ports/stores';
 import type { WriteStamp } from '../../ports/write-stamp';
@@ -115,6 +115,7 @@ export class ImportedSteps {
       );
       this.authority.assertActive();
       // Proof: removing this refusal admitted the mounted importer without project settings permission (catalogue-import-fault-permission-v1).
+      // The same omission admitted the queued settings-only revocation as HTTP 201 while package admission remained valid.
       if (!decision.ok)
         return decision.reason === 'not_found'
           ? { ok: false, code: 'not_found', path: 'projectId', detail: null }
@@ -128,11 +129,8 @@ export class ImportedSteps {
     }
     const own = catalogue.bindings
       .filter((binding) => binding.scopeKind === 'project' && binding.scopeId === projectId)
-      .toSorted(
-        (left, right) =>
-          left.position - right.position ||
-          (left.bindingId < right.bindingId ? -1 : left.bindingId > right.bindingId ? 1 : 0),
-      );
+      // Proof: a UTF-16 tie swapped the existing typed and default ranks in both overflow import cases.
+      .toSorted(compareStepBindingOrder);
     const ownOrder = own.map((binding) => binding.bindingId);
     let position = own.reduce((highest, binding) => Math.max(highest, binding.position), 0);
     const selection: SelectedStep[] = [];

@@ -16,6 +16,7 @@ import {
   subjectOf,
   touchedBy,
 } from './compensating';
+import { projectReplayStepIdentity } from './replay-step-identity';
 
 const rename: CompensatingCommand = { do: 'patch', workItemId: 'w1', patch: { name: 'Strip' } };
 const estimate: CompensatingCommand = {
@@ -894,4 +895,242 @@ it('predicts only the selected first-child down node destination for local relat
     },
   ])
     expect([...restoredTypedAddressesOf(wrapped(selected), 'owner')]).toEqual([]);
+});
+
+describe('historical move identity meaning', () => {
+  const aliases = [
+    { oldStepId: 'prior-dev', stepId: 'current-dev' },
+    { oldStepId: 'other-package-dev', stepId: 'current-dev' },
+  ];
+  const progress = {
+    workItemId: 'prior-dev',
+    stepId: 'prior-dev',
+    state: 'done',
+    statedAt: 7,
+  } as const;
+  const setProgress = { do: 'set_progress', ...progress } as const;
+  const clearProgress = {
+    do: 'clear_progress',
+    workItemId: progress.workItemId,
+    stepId: progress.stepId,
+  } as const;
+
+  it('projects typed metadata, preserves work-item identity and encodes the recorded spelling', () => {
+    const patch = readCommand({
+      do: 'patch',
+      workItemId: 'prior-dev',
+      patch: { name: 'prior-dev' },
+    });
+    const forward = readCommand({ do: 'batch', steps: [setProgress, patch] });
+    const stored = readPreconditions({
+      expected: { 'prior-dev': 3, 'step:prior-dev': 4 },
+      from: { 'step:current-dev': 2 },
+      estimateUnits: { 'prior-dev': 'minutes' },
+      moveProgress: { 'prior-dev': [progress] },
+    });
+    const projected = projectReplayStepIdentity(forward, clearProgress, stored, aliases);
+    expect(projected.forward).toEqual({
+      do: 'batch',
+      steps: [{ ...setProgress, stepId: 'current-dev' }, patch],
+    });
+    expect(projected.inverse).toEqual({ ...clearProgress, stepId: 'current-dev' });
+    expect(projected.preconditions).toEqual({
+      expected: { 'prior-dev': 3, 'step:current-dev': 4 },
+      from: { 'step:current-dev': 2 },
+      estimateUnits: { 'current-dev': 'minutes' },
+      moveProgress: { 'prior-dev': [{ ...progress, stepId: 'current-dev' }] },
+    });
+    const next = { ...projected.preconditions, expected: { 'step:current-dev': 6 } };
+    expect(projected.encodePreconditions(next)).toEqual({
+      ...stored,
+      expected: { 'step:prior-dev': 6 },
+    });
+    expect(referencesOf(forward).steps).toEqual(['prior-dev']);
+  });
+
+  it('keeps metadata and both recipes captured when either direction has a deferred Step command', () => {
+    const forward = readCommand({
+      do: 'batch',
+      steps: [
+        setProgress,
+        {
+          do: 'move_claims',
+          fromWorkItemId: progress.workItemId,
+          toWorkItemId: 'other-work-item',
+          claims: [
+            {
+              id: 'claim',
+              workItemId: progress.workItemId,
+              stepId: 'prior-dev',
+              personId: 'person',
+              runId: null,
+              parentClaimId: null,
+              accountId: 'account',
+            },
+          ],
+        },
+      ],
+    });
+    const stored = readPreconditions({
+      expected: { 'step:prior-dev': 2 },
+      from: {},
+      estimateUnits: { 'prior-dev': 'minutes' },
+    });
+    for (const [capturedForward, capturedInverse] of [
+      [forward, clearProgress],
+      [clearProgress, forward],
+    ] as const) {
+      const projected = projectReplayStepIdentity(
+        capturedForward,
+        capturedInverse,
+        stored,
+        aliases,
+      );
+      expect(projected.forward).toBe(capturedForward);
+      expect(projected.inverse).toBe(capturedInverse);
+      expect(projected.preconditions).toBe(stored);
+      expect(projected.encodePreconditions(stored)).toBe(stored);
+      expect(
+        boundEstimateUnits(projected.preconditions, [projected.forward, projected.inverse]),
+      ).toEqual({ 'prior-dev': 'minutes' });
+    }
+  });
+});
+
+it('refuses missing allowance revisions inside a decoded incident transition', () => {
+  const predecessor = {
+    scope: 'node',
+    workPackageId: 'owner',
+    workItemId: 'parent',
+    stepId: 'dev',
+  };
+  const dependency = {
+    id: 'external-link',
+    workPackageId: 'peer',
+    predecessor,
+    successor: { scope: 'whole', workPackageId: 'peer', workItemId: 'peer-item' },
+    type: 'FS',
+  };
+  const from = { dependency, createdAt: null, createdBy: null };
+  const to = {
+    ...from,
+    dependency: { ...dependency, predecessor: { ...predecessor, workItemId: 'child' } },
+  };
+  const transition = {
+    do: 'transition_incident_nodes',
+    workPackageId: 'owner',
+    fromWorkItemId: 'parent',
+    toWorkItemId: 'child',
+    receipts: [{ from, to }],
+    structural: { do: 'set_step_allowance', stepId: 'dev', allowancePercent: 15 },
+  };
+  const forward = readCommand(transition);
+  const inverse = readCommand({
+    ...transition,
+    fromWorkItemId: 'child',
+    toWorkItemId: 'parent',
+    receipts: [{ from: to, to: from }],
+    structural: { ...transition.structural, allowancePercent: 0 },
+  });
+
+  const preconditions = { expected: { 'step:dev': 1 }, from: {} };
+  expect(() => projectReplayStepIdentity(forward, inverse, preconditions, [])).toThrow(
+    'journal allowance from revisions do not match the recorded Steps',
+  );
+});
+
+describe('historical claim identity meaning', () => {
+  const aliases = [{ oldStepId: 'recorded', stepId: 'survivor' }];
+  const checks = readPreconditions({ expected: {}, from: {} });
+  const claim = {
+    id: 'claim',
+    workItemId: 'leaf',
+    personId: 'person',
+    runId: null,
+    parentClaimId: null,
+    accountId: 'account',
+  };
+  function add(stepId: string, statedStep = stepId): CompensatingCommand {
+    return {
+      do: 'add_claims',
+      claims: [{ ...claim, stepId }],
+      stated: [{ workItemId: claim.workItemId, stepId: statedStep }],
+    };
+  }
+
+  function remove(stepId: string, clearedStep = stepId): CompensatingCommand {
+    return {
+      do: 'remove_claims',
+      claims: [{ ...claim, stepId }],
+      cleared: [{ workItemId: claim.workItemId, stepId: clearedStep }],
+    };
+  }
+
+  it('refuses inconsistent spellings across either recipe and its progress keys', () => {
+    for (const [forward, inverse] of [
+      [add('recorded'), remove('survivor')],
+      [add('survivor'), remove('recorded')],
+      [add('recorded', 'survivor'), remove('recorded')],
+      [add('recorded'), remove('recorded', 'survivor')],
+    ] as const)
+      expect(() => projectReplayStepIdentity(forward, inverse, checks, aliases)).toThrow(
+        /ambiguous historical Step/,
+      );
+  });
+
+  it('keeps a consistent historical or current Step across claim and progress addresses', () => {
+    for (const stepId of ['recorded', 'survivor']) {
+      const projected = projectReplayStepIdentity(add(stepId), remove(stepId), checks, aliases);
+      expect(projected.forward).toEqual(add('survivor'));
+      expect(projected.inverse).toEqual(remove('survivor'));
+    }
+  });
+});
+
+it('keeps compound claim assignments on the same captured Step', () => {
+  const aliases = [{ oldStepId: 'recorded', stepId: 'survivor' }];
+  const checks = readPreconditions({ expected: {}, from: {} });
+  function pair(stepId: string, forwardStep: string, inverseStep: string) {
+    const claim = {
+      id: 'claimed',
+      workItemId: 'leaf',
+      stepId,
+      personId: 'person',
+      runId: null,
+      parentClaimId: null,
+      accountId: 'account',
+    };
+    return [
+      readCommand({
+        do: 'batch',
+        steps: [
+          { do: 'add_claims', claims: [claim], stated: [{ workItemId: 'leaf', stepId }] },
+          { do: 'assign', workItemId: 'leaf', stepId: forwardStep, personId: 'person' },
+        ],
+      }),
+      readCommand({
+        do: 'batch',
+        steps: [
+          { do: 'assign', workItemId: 'leaf', stepId: inverseStep, personId: null },
+          { do: 'remove_claims', claims: [claim], cleared: [{ workItemId: 'leaf', stepId }] },
+        ],
+      }),
+    ] as const;
+  }
+
+  for (const [claim, forward, inverse] of [
+    ['recorded', 'survivor', 'recorded'],
+    ['recorded', 'recorded', 'survivor'],
+    ['survivor', 'recorded', 'survivor'],
+    ['survivor', 'survivor', 'recorded'],
+  ] as const)
+    expect(() =>
+      projectReplayStepIdentity(...pair(claim, forward, inverse), checks, aliases),
+    ).toThrow(/ambiguous historical Step/);
+
+  const same = pair('recorded', 'recorded', 'recorded');
+  const projected = projectReplayStepIdentity(...same, checks, aliases);
+  expect([projected.forward, projected.inverse]).toEqual([
+    ...pair('survivor', 'survivor', 'survivor'),
+  ]);
 });

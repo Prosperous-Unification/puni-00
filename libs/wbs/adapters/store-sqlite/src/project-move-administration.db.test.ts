@@ -34,6 +34,7 @@ let administration: SqliteProjectAdministration;
 let statements: string[];
 let selectedOrganization = 'org';
 let refuseMoveRollback = false;
+let observeMoveWrite: (() => void) | undefined;
 const fresh = () => ({
   directory: undefined as string | undefined,
   closeConnection: undefined as (() => void) | undefined,
@@ -90,9 +91,11 @@ beforeEach(async () => {
     statements = [];
     selectedOrganization = 'org';
     refuseMoveRollback = false;
+    observeMoveWrite = undefined;
     connection = openConnection(path, {
       logQuery(query) {
         statements.push(query);
+        if (query.startsWith('update "work_package"')) observeMoveWrite?.();
         if (refuseMoveRollback && query === 'ROLLBACK')
           throw new Error('selected admitted rollback failure');
       },
@@ -190,11 +193,9 @@ function caller(): ProjectCaller {
     },
   };
 }
-function move(target = 'target') {
-  return administration.moveWorkPackage(caller(), 'moving', target, {
-    at: 50,
-    auditId: 'move-audit',
-  });
+function move(target = 'target', isPreview?: boolean) {
+  const act = { at: 50, auditId: 'move-audit' };
+  return administration.moveWorkPackage(caller(), 'moving', target, act, isPreview);
 }
 function snapshot() {
   return sqlite
@@ -219,6 +220,72 @@ async function observedFailure(operation: () => Promise<unknown>): Promise<unkno
   }
   throw new Error('expected admitted move failure was not observed');
 }
+
+it('rolls back the admitted native move and a same-parent preview before returning', async () => {
+  const before = snapshot();
+  statements.length = 0;
+  const preview = await move('target', true);
+  expect(snapshot()).toEqual(before);
+  expect(statements.some((sql) => sql.startsWith('update "work_package"'))).toBe(true);
+  expect(statements.some((sql) => sql.startsWith('insert into "organization_audit"'))).toBe(true);
+  expect(statements.filter((sql) => sql === 'ROLLBACK')).toHaveLength(1);
+  expect(statements).not.toContain('COMMIT');
+  expect(preview).toEqual({ kind: 'preview', usage: null });
+
+  statements.length = 0;
+  expect(await move('source', true)).toEqual({ kind: 'preview', usage: null });
+  expect(snapshot()).toEqual(before);
+  expect(statements.filter((sql) => sql === 'ROLLBACK')).toHaveLength(1);
+  expect(statements).not.toContain('COMMIT');
+
+  expect(await move()).toEqual({
+    kind: 'moved',
+    workPackageId: 'moving',
+    projectId: 'target',
+    revision: 1,
+    sourceProject: { id: 'source', revision: 1 },
+    targetProject: { id: 'target', revision: 1 },
+  });
+  expect(statements).toContain('COMMIT');
+});
+
+it('applies the admitted move when dryRun is explicitly false', async () => {
+  expect(await move('target', false)).toEqual({
+    kind: 'moved',
+    workPackageId: 'moving',
+    projectId: 'target',
+    revision: 1,
+    sourceProject: { id: 'source', revision: 1 },
+    targetProject: { id: 'target', revision: 1 },
+  });
+  expect(statements).toContain('COMMIT');
+});
+
+for (const shouldFail of [false, true])
+  it(
+    'keeps preview placement invisible to a queued same-connection read ' +
+      (shouldFail ? 'after a late failure' : 'after the native write'),
+    async () => {
+      const before = snapshot();
+      if (shouldFail)
+        sqlite.run(
+          "CREATE TRIGGER refuse_preview_audit BEFORE INSERT ON organization_audit WHEN NEW.id='move-audit' BEGIN SELECT RAISE(ABORT,'selected preview audit failure'); END",
+        );
+      const decisions = new AccessDecisionRepository(connection.db);
+      const reads: ReturnType<typeof decisions.packageTargetOf>[] = [];
+      observeMoveWrite = () => {
+        queueMicrotask(() => reads.push(decisions.packageTargetOf('moving', 'org')));
+      };
+      if (shouldFail)
+        expect(nativeMoveFailure(await observedFailure(() => move('target', true))).message).toBe(
+          'selected preview audit failure',
+        );
+      else expect(await move('target', true)).toEqual({ kind: 'preview', usage: null });
+      expect(reads).toHaveLength(1);
+      expect((await reads[0])?.chain.projectId).toBe('source');
+      expect(snapshot()).toEqual(before);
+    },
+  );
 
 it('uses one actual writer and both persisted grants for the admitted borrowed move', async () => {
   expect(await move()).toEqual({
@@ -304,7 +371,11 @@ it('throws on the selected package missing trusted ownership before target looku
 });
 
 /** Holds the real source coordinator and observes both settlements before returning. */
-async function queuedMove(evidence: ProjectCaller, mutate: () => void) {
+async function queuedMove(
+  evidence: ProjectCaller,
+  mutate: () => void,
+  expectedSourceProjectId?: string,
+) {
   const entered = Promise.withResolvers<undefined>();
   const release = Promise.withResolvers<undefined>();
   const holder = gate.enter(async () => {
@@ -313,10 +384,17 @@ async function queuedMove(evidence: ProjectCaller, mutate: () => void) {
   });
   await entered.promise;
   const pending = administration
-    .moveWorkPackage(evidence, 'moving', 'target', {
-      at: 50,
-      auditId: 'move-audit',
-    })
+    .moveWorkPackage(
+      evidence,
+      'moving',
+      'target',
+      {
+        at: 50,
+        auditId: 'move-audit',
+      },
+      false,
+      expectedSourceProjectId,
+    )
     .then(
       (outcome) => ({ kind: 'returned' as const, outcome }),
       (failure: unknown) => ({ kind: 'threw' as const, failure }),
@@ -457,6 +535,40 @@ it('keeps a queued move to its newly current parent byte-identical without a sec
     sourceProject: { id: 'target', revision: 0 },
     targetProject: { id: 'target', revision: 0 },
   });
+  expect(snapshot()).toEqual(before);
+});
+
+it.each(['new-source', 'target'])(
+  'refuses a queued move with a stale expected source after reparent to %s',
+  async (parent) => {
+    sqlite.run(
+      "INSERT INTO project(id,organization_id,name,created_at,created_by) VALUES('new-source','org','New source',1,'creator')",
+    );
+    statements.length = 0;
+    const { outcome, before } = await queuedMove(
+      caller(),
+      () => {
+        sqlite.run("UPDATE work_package SET project_id=? WHERE id='moving'", [parent]);
+      },
+      'source',
+    );
+    expect(outcome).toEqual({ ok: false, error: 'source_project_changed' });
+    expect(snapshot()).toEqual(before);
+    expect(statements.some((query) => query.startsWith('update "work_package"'))).toBe(false);
+  },
+);
+
+it('returns permission refusal before comparing a stale move source', async () => {
+  statements.length = 0;
+  const { outcome, before } = await queuedMove(
+    caller(),
+    () => {
+      sqlite.run("UPDATE work_package SET project_id='target' WHERE id='moving'");
+      sqlite.run("DELETE FROM access_grant WHERE id='actor-package'");
+    },
+    'source',
+  );
+  expect(outcome).toEqual({ ok: false, error: 'forbidden', permission: 'package.write' });
   expect(snapshot()).toEqual(before);
 });
 
@@ -741,6 +853,26 @@ it('preserves the actual original and rollback failures without classifying a pu
   expect(failure.message).toBe('security operation and rollback failed');
   expect(failure.errors).toHaveLength(2);
   expect(nativeMoveFailure(failure.errors[0]).message).toBe('selected admitted move failure');
+  expect(failure.errors[1]).toMatchObject({ message: 'selected admitted rollback failure' });
+  expect(failure.cause).toBe(failure.errors[1]);
+  expect(snapshot()).toEqual(before);
+});
+
+it('keeps a failed preview rollback as an aggregate failure', async () => {
+  const before = snapshot();
+  refuseMoveRollback = true;
+  let failure: unknown;
+  try {
+    failure = await observedFailure(() => move('target', true));
+  } finally {
+    refuseMoveRollback = false;
+    if (statements.includes('ROLLBACK')) drizzleOuterTransaction(connection.db).rollback();
+  }
+  expect(failure).toBeInstanceOf(AggregateError);
+  if (!(failure instanceof AggregateError)) throw new Error('preview rollback failure is absent');
+  expect(failure.message).toBe('security operation and rollback failed');
+  expect(failure.errors).toHaveLength(2);
+  expect(failure.errors[0]).toMatchObject({ message: 'roll back work package move preview' });
   expect(failure.errors[1]).toMatchObject({ message: 'selected admitted rollback failure' });
   expect(failure.cause).toBe(failure.errors[1]);
   expect(snapshot()).toEqual(before);

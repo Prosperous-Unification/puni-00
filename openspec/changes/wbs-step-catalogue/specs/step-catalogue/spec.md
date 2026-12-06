@@ -44,6 +44,47 @@ Current tree step nodes and local reference resolution SHALL use each leaf's res
 - **WHEN** an admitted type edit makes that leaf resolve no steps without changing the package union
 - **THEN** the old reference revision is refused as stale, and the same code under the fresh revision is unresolvable
 
+### Requirement: The estimates editor displays each leaf's resolved Steps
+
+The estimates editor SHALL take leaf applicability and order from the installed tree.
+Shared table headings SHALL stay aligned with their Step values. Where a leaf's order
+differs from that alignment, the row SHALL display its own sequence. An inapplicable
+Step SHALL have no estimate, assignee or keyboard stop in a leaf's row. The card
+presentation SHALL list applicable Steps in the leaf's order. Parent roll-ups SHALL
+retain their existing package columns.
+
+#### Scenario: Two leaves share Steps but resolve different sequences
+
+- **GIVEN** the package columns are Dev, QA and Review, one leaf resolves all three in
+  column order, and another resolves QA followed by Dev
+- **WHEN** the estimates table renders the delivered tree
+- **THEN** the second leaf shows QA followed by Dev as its Step order, has no Review
+  controls in folded or unfolded layout, and never takes keyboard focus in a Review cell
+
+#### Scenario: A leaf has no applicable Steps
+
+- **GIVEN** a current leaf has an explicit empty resolved Step list
+- **WHEN** the estimates editor renders that row
+- **THEN** it has no Step controls and the editor identifies whether it has conflicting
+  work item types or simply has no applicable Steps
+- **AND** a missing resolution in a current tree reaches the plan error boundary
+
+#### Scenario: The editor finds the next missing estimate in leaf order
+
+- **GIVEN** a fully estimated Dev-only leaf, a leaf with no applicable Steps and a leaf
+  missing QA followed by Dev
+- **WHEN** the user follows the Unestimated shortcut
+- **THEN** the editor counts only the incomplete leaf and focuses its QA estimate
+
+#### Scenario: An installed tree removes a Step from one leaf
+
+- **GIVEN** two leaves have draft text for the same Step
+- **WHEN** a refreshed tree removes that Step from one leaf while the other retains it
+- **THEN** the editor retires the draft and any held refusal for the affected row and
+  leaves the other row's draft and refusal available
+- **AND** a later refusal from the retired editor cannot restore its draft, even if
+  the Step becomes applicable again
+
 ### Requirement: Current creation replies describe the actual birth snapshot
 
 Direct work-package creation and project-with-first-work-package creation SHALL return the actual born header and inherited catalogue steps captured inside their birth owner. Current creation SHALL mint no Dev/QA definition identities. An empty catalogue SHALL return an explicit empty step list; typed bindings SHALL still materialize their package values before any leaves exist. A subsequent catalogue edit SHALL NOT be combined with the birth header through an independent response read. Missing current metadata or explicit values SHALL fail the whole birth without leaving package, allocator, values, grants or audit writes. Ordinary and repair loans SHALL expire with their owner, and queued public input SHALL be retained before waiting.
@@ -130,6 +171,106 @@ set with `422 step_not_resolved`.
 
 An issued-attempt counter retained on a parent is an allocator reservation, not an active parent step node. Its applicability SHALL be evaluated against that work item’s own stated/direct type and current package chain, with the same definition identity, organization ownership, explicit package values and scalar validation as a current leaf counter. A configuration or structural change that would leave the retained reservation unresolved SHALL be refused with that parent’s identity and `attempt_issued`, using its actual tree rank in the same count/order/cap contract. Descendant types SHALL NOT replace the parent’s stated type. Other point facts SHALL remain leaf-only; this exception SHALL NOT hide, delete, reset or silently ignore any retained counter.
 
+#### Scenario: A Work Item Type with typed bindings is deleted safely
+
+- **GIVEN** a Work Item Type has typed Step bindings and a caller can manage the directory and all those binding scopes
+- **WHEN** the caller applies `deleteWorkItemType` with `cascade: true`
+- **THEN** the writer compares applicability before and after simultaneously removing the type's direct labels and its typed bindings
+- **AND** a protected fact on a vanishing node or allocator reservation returns `409 step_nodes_in_use` with the original count and pairs and changes no state
+- **AND** a clean deletion removes the type, its labels and only its typed bindings, advances affected package and project revisions and publishes package refreshes after commit, and retains Step definitions, explicit package values, protected facts that still resolve and history
+- **AND** with `cascade: false`, an existing label keeps the directory's `409 in_use` response; a bound but unlabelled type can be deleted after the same binding authority and applicability checks
+- **AND** a caller lacking binding authority receives the binding scope refusal before seeing any protected pairs
+
+#### Scenario: Preview deletion of a Work Item Type
+
+- **GIVEN** a caller can manage the directory and the type's binding scopes
+- **WHEN** the caller posts `{ dryRun: true, cascade }` with a boolean `cascade` to `/api/work-item-types/:typeId/delete-preview`
+- **THEN** the deletion command runs under the same permissions and rolls back with no changes to labels, bindings, revisions, history, events or announcements
+- **AND** a clean preview returns `200 { wouldRefuse: null }`, and a protection refusal returns `200 { wouldRefuse: 'step_nodes_in_use', count, pairs }` with the same count and pairs as apply
+- **AND** other refusals, including `409 in_use` for a labelled type when `cascade: false`, retain their status and details
+- **AND** applying after a clean preview checks the current facts again
+- **AND** a missing or nonliteral `dryRun: true` or a missing or nonboolean `cascade` returns `400 invalid_body`
+
+#### Scenario: A Work Package changes projects without losing protected Step facts
+
+- **GIVEN** a Work Package and the destination Project belong to the same organization and the caller can move the package
+- **WHEN** the caller moves the package to the destination Project
+- **THEN** the writer compares the actual package's resolved Steps against the destination Project and its current Space
+- **AND** a protected fact on a vanishing node or allocator reservation returns `409 step_nodes_in_use` with the original count and pairs and changes no placement, revision, audit, fact, history, event or announcement
+- **AND** an incident dependency that would cross projects keeps its existing `409 dependency_crosses_project` response
+- **AND** a clean move retains all explicit Work Package Step values and materializes the defaults for newly reached Steps in the same transaction
+
+#### Scenario: A Project detaches from its Space without losing protected Step facts
+
+- **GIVEN** a caller can change a Project's Space membership
+- **WHEN** the caller detaches the Project from its current Space
+- **THEN** the writer checks all of the Project's packages, including their incident dependency endpoints, against the chain without the Space
+- **AND** a protected fact on a vanishing node or allocator reservation leaves placement, explicit values, revisions, facts, history, events and announcements unchanged
+- **AND** a caller who may read every contributing Work Package receives `409 step_nodes_in_use` with the original count and first 200 pairs
+- **AND** a caller lacking read access to any contributing Work Package receives `404 not_found` without protected identities or counts
+
+#### Scenario: A Project attaches to a Space and gains explicit Step values
+
+- **GIVEN** a caller can change the Space membership of a Project that has no Space
+- **WHEN** the caller attaches the Project to a Space
+- **THEN** the same write creates explicit values for every newly reached Step across all its packages, including unused Work Item Type bindings and empty packages
+- **AND** previously reached Steps require their existing explicit values, and all retained authored values and revisions stay intact
+- **AND** a failed attachment rolls back package values, project placement and sibling order together
+
+#### Scenario: A Space is deleted without losing protected Step facts
+
+- **GIVEN** a caller may manage Spaces in the active organization
+- **WHEN** the caller deletes an actual Space
+- **THEN** the same writer checks all current member Projects' Work Packages and their locally incident endpoints against the detached chains
+- **AND** a protected pair on a vanishing node or allocator reservation leaves all placement, revisions, bindings, facts, history, events and announcements unchanged
+- **AND** a caller who can read every contributing Project and Work Package receives `409 step_nodes_in_use` with the exact count and first 200 pairs
+- **AND** another caller receives `404 not_found` without protected identities or counts
+- **AND** a clean deletion detaches every member, removes only the deleted Space's bindings, and retains definitions, provenance, explicit Work Package values, facts and history
+- **AND** each detached Project and Work Package advances its revision once, with Work Package settings announcements after commit
+
+#### Scenario: Preview deleting a Space or removing a Project from it
+
+- **GIVEN** a caller can perform the corresponding Space deletion or Project removal
+- **WHEN** the caller posts `{ dryRun: true }` to `/api/spaces/:id/delete-preview` or `/api/spaces/:id/projects/:projectId/remove-preview`
+- **THEN** the corresponding writer evaluates current permissions and protected facts in the serialized write turn, runs any eligible removal and settings refresh on an isolated transaction owner, and rolls it back before responding
+- **AND** a clean preview returns `200 { wouldRefuse: null }`, and an authorized protection refusal returns `200 { wouldRefuse: 'step_nodes_in_use', count, pairs }` with the apply count and ordered first 200 pairs
+- **AND** hidden contributors retain the apply operation's `404 not_found` without private identities or counts, including contributors outside the first 200
+- **AND** other refusals retain their status and details, and any missing or nonliteral `dryRun: true` returns `400 invalid_body`
+- **AND** committed readers keep seeing the original state during the preview, and it leaves placement, bindings, settings, grants, revisions, history, events and announcements unchanged
+- **AND** a subsequent apply checks the current permissions and facts again
+
+#### Scenario: An operator saves or replays representable Space placement
+
+- **GIVEN** the operator has stopped the writers and uses a version-2 Space archive containing headers and ordered Project assignments
+- **WHEN** the operator saves, removes or restores those Spaces
+- **THEN** representable Project-membership archives round-trip their exact fields, including on the pre-catalogue schema
+- **AND** save and removal refuse a Space whose Step bindings, people or teams, settings or calendar markers cannot round-trip in version 2
+- **AND** current catalogue save and removal list the original count and first 200 protected pairs across the addressed Spaces when a protected fact would vanish
+- **AND** the earlier catalogue profiles still refuse Space bindings, directing the operator to a verified full SQLite snapshot
+- **AND** restoration refuses to adopt unrelated dangling Project assignments or pre-existing Space configuration at any archived ID
+- **AND** a stale archive, a malformed header, duplicate identities or a suppressed native write cannot publish a partial restore or partial removal
+- **AND** the CLI requires an existing database and creates a new private archive file
+
+#### Scenario: Preview a Work Package move to another Project
+
+- **GIVEN** a caller can move the Work Package and read its current placement
+- **WHEN** the caller posts `{ projectId, dryRun: true }` to `/api/work-packages/:id/move`
+- **THEN** the same authorized move runs in a transaction and rolls back before returning, preserving placement, revisions, audit, explicit Step values, facts, history, events and announcements
+- **AND** a clean move or same-parent preview returns `200 { wouldRefuse: null }`
+- **AND** a protection refusal returns `200 { wouldRefuse: 'step_nodes_in_use', count, pairs }` with the same count and pairs as apply
+- **AND** other refusals retain their status and details
+- **AND** omitting `dryRun` or supplying `false` applies the move, checking the current facts and permissions again
+- **AND** a nonboolean `dryRun` returns `422 invalid_body`
+
+#### Scenario: Preview a move that would make a destination leaf a parent
+
+- **GIVEN** a work-package contributor can move an existing work item under a destination leaf
+- **WHEN** the contributor posts `{ dryRun: true, parentId, afterId }` to `/api/work-packages/:id/work-items/:workItemId/move-preview`
+- **THEN** a clean candidate returns `200 { wouldRefuse: null }` and leaves placement, facts, revisions, journal, events and announcements unchanged
+- **AND** if a destination estimate would lose its step node, preview returns `200 { wouldRefuse: 'step_nodes_in_use', count, pairs }` with the same count and pairs as the move command's `409` refusal
+- **AND** any other refusal keeps the move command's status and details
+- **AND** applying the move after a clean preview rechecks the current facts under its own permission
+
 #### Scenario: Retained parent numbering survives child deletion and configuration preview
 
 - **GIVEN** a leaf has issued number 11 and lawful first-child transfer retains its allocator reservation while copying 11 to the child
@@ -156,6 +297,13 @@ An issued-attempt counter retained on a parent is an allocator reservation, not 
 - **AND** a predecessor deletion carrying only lawful leaf progress still supports undo, redo and another undo with its recorded progress timestamp intact
 - **AND** unreadable required current state still throws and preserves the undo entry rather than being converted to a stale refusal
 
+#### Scenario: A failed recorded progress restoration rolls back an earlier undo placement
+
+- **GIVEN** an admitted predecessor move inverse returns a work item and states progress on the resulting leaf
+- **WHEN** the admitted statement or its owner revision fails to write during that undo
+- **THEN** the writer reports an unexpected storage failure and rolls back the earlier placement and any provisional progress
+- **AND** the journal cursor, raw history and publication stay unchanged so the same undo can succeed when storage recovers
+
 #### Scenario: First-child transfer is one applicability-checked write
 
 - **GIVEN** a leaf has protected facts and an explicitly untyped first child is proposed
@@ -173,6 +321,7 @@ An issued-attempt counter retained on a parent is an allocator reservation, not 
 - **AND** the incoming work item's direct type cannot replace L's type when projecting that loss
 - **AND** an explicit retained allocator reservation is checked against its own direct type rather than treated as an ordinary parent point fact
 - **AND** an otherwise lawful move under an empty destination succeeds without inheriting unrelated sibling facts
+- **AND** an explicit move of existing work uses `SubtreeStore.writeMove`. The work-item port exposes no raw move method in public Source, ordinary transaction, repair or retained-plan scopes
 
 #### Scenario: Re-typing a leaf with an estimate on a type-bound step
 
@@ -183,6 +332,16 @@ An issued-attempt counter retained on a parent is an allocator reservation, not 
   `200 { wouldRefuse: 'step_nodes_in_use', count: 1, pairs: [...] }` and the leaf is still a
   `spike`; after `clearEstimate` the change succeeds and `research` is absent from the
   leaf's steps
+
+#### Scenario: The type picker previews before applying
+
+- **GIVEN** a leaf has a saved estimate on a Step that the proposed type would remove
+- **WHEN** the user selects the proposed type, clears the type, or proposes a new type
+- **THEN** the picker checks the actual candidate through the server with the same permissions
+  as the write and shows the protected Step and fact if it refuses
+- **AND** preview leaves the tree, directory, revisions, journal and announcements unchanged
+- **AND** a clean preview proceeds to the normal write, which checks current facts again
+- **AND** creating and applying a new type commit together
 
 #### Scenario: A blockage alone keeps its step node
 
@@ -465,6 +624,95 @@ responsible for formerly uncoded predecessor steps. Existing migration, backup, 
 runtime and exposure checks SHALL retain their contracts; omission of the predecessor
 mutator SHALL NOT claim a new catalogue/profile certification.
 
+#### Scenario: A captured local optimized schedule resolves its recorded Step keys
+
+- **GIVEN** an exact successful result for a captured local input, solver contract and budget that names a Step merged into a surviving definition
+- **WHEN** the captured optimizer reader admits that result
+- **THEN** it projects the schedule's slice keys, person predecessor and team capacity predecessors from the same SQLite snapshot as the publication
+- **AND** it preserves original cache rows, input hashes, solver contract and budget, and an exact-key miss remains a miss
+- **AND** a repeated projected slice key or a predecessor absent from the original local slices refuses without modifying the publication
+
+#### Scenario: Historical move replay checks merged Step identities
+
+- **GIVEN** an admitted historical local move or progress recipe records an original Step that the catalogue merged into a surviving definition
+- **WHEN** the current command reader runs the recipe through undo, redo or neighbor restamping
+- **THEN** it compares and applies resolved Step facts under the surviving identity through the current applicability checks
+- **AND** each persisted precondition for that historical identity keeps the entry's recorded Step spelling as its revisions or timestamps advance
+- **AND** the original payload, inverse and plan-event bytes are unchanged, and ordinary writes using the old identity still refuse
+- **AND** inconsistent historical identity evidence fails before the command mutates placement, progress, or history
+
+#### Scenario: An archived estimate batch replays through a merged Step
+
+- **GIVEN** a historical local batch records time estimates, actual time, or measure estimates under a Step that has since merged, and may carry an accompanying work item budget
+- **WHEN** the author undoes or redoes the batch through current Work Package and budget-owner admission
+- **THEN** the replay uses the surviving Step for the bound unit, addressed facts and revision checks, applying all authorized commands atomically
+- **AND** a missing permission, changed unit or stale revision retains the corresponding current refusal and commits none of the fact changes
+- **AND** successful replay preserves the original command, inverse, historical events and recorded unit-key spelling, and ordinary writes still require the current Step ID
+
+#### Scenario: Historical measure replay keeps the recorded pricing basis
+
+- **GIVEN** a historical local recipe sets or clears a measure under a Step that has since merged
+- **WHEN** the author with current Work Package write authority undoes or redoes the recipe
+- **THEN** the measure operations address the surviving Step and restore the recorded metric, value and any original currency and rate card
+- **AND** replay preserves the journal command and inverse bytes and the original events, while ordinary writes using the losing Step still refuse
+
+#### Scenario: Historical assignment replay preserves the selected person
+
+- **GIVEN** a historical local assignment names a person or clears the assignee under a Step that has since merged
+- **WHEN** its author undoes or redoes the assignment through current Work Package write and directory admission
+- **THEN** replay applies the recorded person or unassigned state on the surviving Step
+- **AND** a missing permission or missing recorded person refuses without changing assignments, journal or events
+- **AND** an attempt to restore a person on a leaf where the surviving Step no longer resolves returns the existing stale replay result and publishes no assignment or event
+- **AND** the original recipe and event bytes are preserved, and ordinary writes using the losing Step still refuse
+
+#### Scenario: Historical attempt replay preserves the original attempt and its number
+
+- **GIVEN** a historical local command starts, ends or removes a numbered attempt under a Step that has since merged
+- **WHEN** the author with current Work Package write authority undoes or redoes that command
+- **THEN** replay addresses the surviving Step and retains the numbered attempt's original executor, timestamps, reference, note and outcome
+- **AND** the issued number remains reserved even if undo removes all active attempts
+- **AND** a missing executor or current authority refuses before mutation, and an ordinary write using the losing Step still refuses
+- **AND** if the recorded Work Item now has children or the surviving Step no longer applies, restoration uses the current stale replay outcome and cannot create a fact on that Work Item
+- **AND** replay preserves the recorded command, inverse and historical event bytes
+
+#### Scenario: Historical claim and release replay keeps its effective Step and custody
+
+- **GIVEN** an admitted historical sparse claim or release recipe after a Step identity merge
+- **WHEN** an authorized actor undoes or redoes it
+- **THEN** resolve the captured Step addresses on claim rows and their stated or cleared progress together, preserving null subtree addresses, holder, run, parent relationship, and resource occupancy
+- **AND** restore leased claims with a lease timed from replay, subject to current claim admission, scope, and resource capacity
+- **AND** an inapplicable current leaf Step refuses a restore before claim or progress writes
+- **AND** restoration respects the current ancestor and descendant subtree claims and the recorded delegation parent must still be an ancestor
+- **AND** the recorded command operands and prior events retain their captured bytes
+
+#### Scenario: A reciprocal historical first-child claim replay transfers its live facts
+
+- **GIVEN** a captured local first-child create and inverse with a reciprocal point-claim hand-off and matching parent and child operands, after the claimed Step merged
+- **WHEN** its author with current Work Package write authority undoes or redoes it
+- **THEN** resolve the historical Step operands and encoded node mappings while preserving each recorded Work Item and primary identity
+- **AND** use current first-child admission for the actual destination and complete incident census
+- **AND** transfer current facts in place, preserving progress time, attempt reservation, claim identity, occupancy, leases and current resource-use locations without rewriting reported addresses or prior history
+- **AND** a later sibling or exact claim-set change is stale, and a protected Step becoming inapplicable preserves the journal and the existing facts
+- **AND** unrelated local relationships are retained and entries outside the reciprocal point-claim shape keep their existing replay handling
+
+#### Scenario: A historical allowance replay checks the selected Work Package’s Step revision
+
+- **GIVEN** a Work Package's historical recipe records an allowance change under a Step later merged into a surviving definition
+- **WHEN** its author with current settings authority undoes or redoes the recipe
+- **THEN** replay checks the surviving Step's allowance revision on that Work Package and writes the allowance there
+- **AND** a newer edit on that Work Package stays stale even when the allowance was changed back, while revisions on another Work Package sharing the Step do not block replay
+- **AND** mismatched forward and inverse allowance subjects or incomplete or invalid recorded Step revisions refuse before mutation
+- **AND** undo, redo and neighbor restamping use the recorded Step spelling in the journal and preserve the original command and Plan Event bytes
+
+#### Scenario: Reconnect replays the surviving Step in the admitted Work Package stream
+
+- **GIVEN** a browser may read a Work Package whose retained events use the canonical Work Package subscription and contain Step identities from before a Step merge
+- **WHEN** the browser resumes after its last delivered sequence and the full retained range is available
+- **THEN** the replay resolves the surviving Step in the typed event fields, Step-keyed maps and encoded Step node addresses
+- **AND** the original event order, sequence numbers, stored message bytes, sequencer and opaque authored values remain intact
+- **AND** subsequent live events continue the same sequence, while the retired project subscription keeps its existing refusal
+- **AND** denied, empty and out-of-range windows require no Step identity read, and malformed evidence, conflicting raw node owners or duplicate resolved root addresses in an admitted range refuse the entire range
+
 #### Scenario: Current backend plans omit predecessor code mutation
 
 - **WHEN** a current backend replacement or first-deployment plan is generated
@@ -552,6 +800,27 @@ leaving current rows and the complete ledger unchanged.
 
 - **WHEN** a step row changes between `report` and `apply`
 - **THEN** `apply` refuses on the fingerprint and writes nothing
+
+### Requirement: Plan Event reads resolve recorded Step identities
+
+Plan Event readers SHALL resolve the subject Step and only typed Step sites in the
+stored before and after commands. They SHALL preserve labels, unknown fields,
+recorded field spellings including `roleId`, and absent optional collections.
+SQLite SHALL read the selected rows and organization-local aliases in one snapshot.
+Claim history SHALL preserve whole-item claims and recorded lease-expiry reasons.
+
+#### Scenario: Read an archived event after a Step merge
+
+- **GIVEN** an admitted reader and an archived event whose subject and command address a merged Step
+- **WHEN** the reader asks for the Work Package's history
+- **THEN** the typed subject and command sites name the survivor
+- **AND** the recorded event and both command bodies remain byte-identical
+- **AND** the reader's filter, ordering and limit operate on the selected events
+
+#### Scenario: Read a pre-catalogue archive
+
+- **WHEN** an admitted reader selects Plan Events from a pre-catalogue epoch
+- **THEN** the reader returns the parsed archived commands from that epoch without alias lookup
 
 ### Requirement: Workflow bindings validate offline over a manifest
 
@@ -689,6 +958,8 @@ The catalogue binding DELETE operation SHALL require an explicit boolean dryRun.
 ### Requirement: Binding order is a complete own-scope census
 
 The binding reorder POST SHALL admit the actual same-organization scope under SC20 inside the current write loan. Its ids SHALL name exactly that scope's complete binding set across all types. Missing, extra, duplicate or inherited/foreign-scope identities SHALL refuse409 stale_order with exact state and announcements unchanged. Foreign/absent scopes SHALL answer404. Malformed scope/ids requests SHALL answer422. An empty or unchanged total order SHALL retain ranks and revisions. A changed order SHALL assign positions10,20,… and advance each reached package/project once, including empty projects. Definitions, facts, explicit values and other scopes SHALL remain unchanged; package refreshes SHALL publish only after commit.
+
+The existing total order SHALL compare position first and break ties by binary UTF-8 binding ID, consistently in the editor and writer.
 
 #### Scenario: Scoped managers preserve inherited bindings and exact values
 
@@ -872,6 +1143,13 @@ Named spaces SHALL offer scoped step creation and binding management from their 
 - **THEN** settings reads current project resolution with the exact type query or no type query respectively
 - **AND** each resolved step shows every returned organization, space and project binding in order
 - **AND** inherited bindings are read-only in the lower scope; scope changes, lost credentials and later reads cannot publish an earlier owner's content
+
+#### Scenario: A protected removal identifies the affected work item
+
+- **GIVEN** a binding removal preview reports protected facts on distinct rows in the same work package
+- **WHEN** a reader follows a reported row's link
+- **THEN** the plan opens the addressed work package, reveals that work item, and focuses its name
+- **AND** the preview leaves all protected facts unchanged
 
 ### Requirement: Browser import requires an explicit single-attempt definition choice
 

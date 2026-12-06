@@ -25,6 +25,7 @@ export const directoryModule = DiBag.createBuilder()
     directoryOptions: DiBag.createProvider(
       ({
         directoryStore,
+        bindingStores,
         accessDecisions,
         broadcast,
         clock,
@@ -32,6 +33,7 @@ export const directoryModule = DiBag.createBuilder()
       }: {
         accessDecisions: DirectoryServiceOptions['accessDecisions'];
         directoryStore: DirectoryStore;
+        bindingStores: DirectoryServiceOptions['bindingStores'];
         broadcast: Broadcaster;
         clock: Clock;
         /** Null where the graph's stores carry no organization limits (legacy fixtures, memory). */
@@ -42,6 +44,7 @@ export const directoryModule = DiBag.createBuilder()
       }): DirectoryServiceOptions => ({
         directory: directoryStore,
         accessDecisions,
+        ...(bindingStores === undefined ? {} : { bindingStores }),
         broadcast,
         clock,
         ...(organizationLimits === null ? {} : { organizationLimits }),

@@ -74,6 +74,9 @@ import { rowWords } from './work-item-words';
 /** One work item as the list draws it: the row, where it sits, and its branch. */
 export interface CardRow {
   row: TreeRow;
+  /** Omitted by standalone uniform card callers. */
+  estimateSteps?: readonly StepView[];
+  estimateNotice?: string | null;
   /** How deep in the outline it is, which is the card's indent. */
   depth: number;
   /** Whether it has children this list can hide. False while a filter is on. */
@@ -2946,7 +2949,9 @@ export function PlanCards({
       ref={gridRef}
       className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pb-2"
     >
-      {rows.map(({ row, depth, expandable, expanded, toggleBranch, matched }) => {
+      {rows.map((card) => {
+        const { row, depth, expandable, expanded, toggleBranch, matched } = card;
+        const { estimateSteps = steps, estimateNotice } = card;
         const waits = waitsFor(row);
         const floor = startFloor(row);
         const team = teamLabel(row);
@@ -2954,7 +2959,7 @@ export function PlanCards({
         const delivers = serviceLabel(row);
         const span = spanOf(row);
         const slack = cardSlackOf(row, showDay);
-        const mismatches = cardMismatchesOf(row, steps, nonOwner, assigneeOn);
+        const mismatches = cardMismatchesOf(row, estimateSteps, nonOwner, assigneeOn);
         const typedWaits = typedWaitsFor?.(row) ?? [];
         // Proof: no chip read here made `draws a subtree claim’s chip in its
         // card’s header` fail on `expected [] to deeply equal [ 'CL14m' ]`;
@@ -3086,7 +3091,10 @@ export function PlanCards({
               commit={(typed, baseline) => commitName(row.id, typed, baseline)}
             />
 
-            {steps.map((step) => {
+            {estimateSteps.length === 0 && estimateNotice && (
+              <p className="text-muted-foreground text-sm">{estimateNotice}</p>
+            )}
+            {estimateSteps.map((step) => {
               const problem = estimateProblem(row, step.id);
               const options = mentionOptions(row, step.id);
               const listId = `card-mention-${row.id}-${step.id}`;

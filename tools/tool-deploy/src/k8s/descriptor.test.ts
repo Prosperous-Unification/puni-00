@@ -140,6 +140,41 @@ describe('gate evidence', () => {
     }).not.toThrow();
   });
 
+  for (const event of ['schedule', 'workflow_dispatch']) {
+    it('accepts exact ' + event + ' p30 full release evidence', () => {
+      const observation = {
+        ...gateRun({ event }),
+        display_title: 'PUNI p30 full validation',
+        jobs: [...gateRun().jobs, { name: 'p30 full evidence', conclusion: 'success' }],
+      };
+      expect(() => {
+        assertGateEvidence(sourceSha, observation);
+      }).not.toThrow();
+    });
+  }
+
+  it('requires the affirmative p30 job even when both reducers passed', () => {
+    const observation = {
+      ...gateRun({ event: 'workflow_dispatch' }),
+      display_title: 'PUNI p30 full validation',
+    };
+    expect(() => {
+      assertGateEvidence(sourceSha, observation);
+    }).toThrow('job p30 full evidence is absent');
+  });
+
+  it('refuses ambiguous full marker observations in a descriptor input', () => {
+    const marker = { name: 'p30 full evidence', conclusion: 'success' };
+    const observed = gateRun({
+      event: 'schedule',
+      display_title: 'PUNI p30 full validation',
+      jobs: [...gateRun().jobs, marker, marker],
+    });
+    expect(() => {
+      assertGateEvidence(sourceSha, observed);
+    }).toThrow('p30 full evidence has multiple observations');
+  });
+
   it('refuses gate evidence for another commit', () => {
     expect(() => {
       assertGateEvidence(sourceSha, gateRun({ head_sha: 'b'.repeat(40) }));
@@ -159,7 +194,7 @@ describe('gate evidence', () => {
   it('refuses a pull_request gate run', () => {
     expect(() => {
       assertGateEvidence(sourceSha, gateRun({ event: 'pull_request', head_branch: 'feature' }));
-    }).toThrow('run is a pull_request on feature, not a push to main');
+    }).toThrow('run is a pull_request on feature; expected a main push or qualified p30');
   });
 
   it('refuses a run of some other workflow', () => {

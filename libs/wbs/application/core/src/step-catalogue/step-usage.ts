@@ -1,4 +1,11 @@
-import { resolveSteps, type StepBinding, treeOrder } from '@wbs/domain';
+import {
+  type ProjectChain,
+  resolveSteps,
+  type StepBinding,
+  type StepTypeState,
+  treeOrder,
+  type WorkPackageChain,
+} from '@wbs/domain';
 
 import {
   STEP_FACT_KINDS,
@@ -65,7 +72,7 @@ export function projectStepNodesInUse(
     facts,
     undefined,
     undefined,
-  );
+  ).usage;
 }
 
 /**
@@ -108,8 +115,132 @@ export function projectMoveStepUsage(
     snapshot.bindings,
     snapshot.facts,
     undefined,
-    new Map([[owner.chain.workPackageId, parents]]),
+    { parents: new Map([[owner.chain.workPackageId, parents]]) },
+  ).usage;
+}
+
+/** Compares one package and its facts against a validated same-organization destination while retaining prechange ordering. */
+export function projectWorkPackageMoveStepUsage(
+  original: StepUsagePackage,
+  originalBindings: readonly StepBinding[],
+  destination: ProjectChain,
+  destinationBindings: readonly StepBinding[],
+  facts: readonly StepUsageFact[],
+): StepNodesInUse {
+  return projectProtectedStepUsage(
+    [original],
+    originalBindings,
+    destinationBindings,
+    facts,
+    undefined,
+    {
+      // Proof: keeping either the source Project or Space independently refused the native equivalent destination Steps move.
+      chainOf: (chain) => ({
+        ...destination,
+        level: 'work_package',
+        workPackageId: chain.workPackageId,
+      }),
+    },
+  ).usage;
+}
+
+/** Compares a Project's proposed Space membership and preserves global before-state rank and pair limits. */
+export function projectSpaceStepUsage(
+  snapshot: StepUsageSnapshot,
+  projectId: string,
+  spaceId: string | null,
+): StepNodesInUse & { readonly workPackageIds: readonly string[] } {
+  return projectChainStepUsage(snapshot, (chain) =>
+    chain.projectId === projectId ? { ...chain, spaceId } : chain,
   );
+}
+
+/** Compares every package of the deleted Space once and retains the uncapped package and Project identities for refusal disclosure. */
+export function projectSpaceRemovalUsage(snapshot: StepUsageSnapshot, spaceId: string) {
+  const usage = projectChainStepUsage(snapshot, (chain) =>
+    chain.spaceId === spaceId ? { ...chain, spaceId: null } : chain,
+  );
+  const contributors = new Set(usage.workPackageIds);
+  const projectIds = [
+    ...new Set(
+      snapshot.packages
+        .filter(({ chain }) => contributors.has(chain.workPackageId))
+        .map(({ chain }) => chain.projectId),
+    ),
+  ];
+  return { ...usage, projectIds };
+}
+
+function projectChainStepUsage(
+  snapshot: StepUsageSnapshot,
+  chainOf: (chain: WorkPackageChain) => WorkPackageChain,
+): StepNodesInUse & { readonly workPackageIds: readonly string[] } {
+  const { usage, workPackageIds } = projectProtectedStepUsage(
+    snapshot.packages,
+    snapshot.bindings,
+    snapshot.bindings,
+    snapshot.facts,
+    undefined,
+    { chainOf },
+  );
+  return { ...usage, workPackageIds };
+}
+
+/** Membership is unordered. Proposed repetitions name one type while duplicate stored members cannot certify equality. */
+export function hasSameDirectTypes(
+  stored: readonly string[],
+  proposed: readonly string[],
+): boolean {
+  const remaining = new Set(proposed);
+  return stored.length === remaining.size && stored.every((typeId) => remaining.delete(typeId));
+}
+
+/** Compares one row's proposed direct type against the complete writer-owned prechange facts, including parent allocator reservations. */
+export function projectRetypeStepUsage(
+  snapshot: StepUsageSnapshot,
+  workItemId: string,
+  typeIds: readonly string[],
+): StepNodesInUse {
+  const typeState = stepTypeState([...new Set(typeIds)]);
+  return projectProtectedStepUsage(
+    snapshot.packages,
+    snapshot.bindings,
+    snapshot.bindings,
+    snapshot.facts,
+    undefined,
+    { typeOf: (row) => (row.id === workItemId ? typeState : row.typeState) },
+  ).usage;
+}
+
+function stepTypeState(typeIds: readonly string[]): StepTypeState {
+  const first = typeIds.at(0);
+  return first === undefined
+    ? { kind: 'untyped' }
+    : typeIds.length === 1
+      ? { kind: 'typed', typeId: first }
+      : { kind: 'conflict', typeIds };
+}
+
+/** Compares simultaneous loss of the type's labels and bindings against the complete writer capture. */
+export function projectTypeDeletionUsage(
+  snapshot: StepUsageSnapshot,
+  typeId: string,
+): StepNodesInUse {
+  return projectProtectedStepUsage(
+    snapshot.packages,
+    snapshot.bindings,
+    snapshot.bindings.filter((binding) => binding.workItemTypeId !== typeId),
+    snapshot.facts,
+    undefined,
+    {
+      typeOf: ({ typeState }) => {
+        if (typeState.kind === 'typed' && typeState.typeId === typeId) return { kind: 'untyped' };
+        if (typeState.kind === 'conflict')
+          return stepTypeState(typeState.typeIds.filter((id) => id !== typeId));
+        return typeState;
+      },
+    },
+  ).usage;
 }
 
 /**
@@ -149,7 +280,7 @@ export function projectReadableStepUsage(
     facts,
     { stepId, workPackageIds },
     undefined,
-  );
+  ).usage;
 }
 
 /** Complete protected-pair validation precedes the optional explicit response selection. */
@@ -159,8 +290,12 @@ function projectProtectedStepUsage(
   afterBindings: readonly StepBinding[],
   facts: readonly StepUsageFact[],
   selection: { readonly stepId: string; readonly workPackageIds: ReadonlySet<string> } | undefined,
-  candidateParents: ReadonlyMap<string, ReadonlySet<string>> | undefined,
-): StepNodesInUse {
+  candidate?: {
+    readonly parents?: ReadonlyMap<string, ReadonlySet<string>>;
+    readonly chainOf?: (chain: WorkPackageChain) => WorkPackageChain;
+    readonly typeOf?: (row: StepUsageWorkItem) => StepTypeState;
+  },
+) {
   const captures = new Map<
     string,
     {
@@ -189,16 +324,18 @@ function projectProtectedStepUsage(
       }
     }
     const rank = treeOrder(workPackage.workItems);
+    const nextChain = candidate?.chainOf?.(workPackage.chain) ?? workPackage.chain;
     const before = new Map<string, readonly string[]>(),
       vanished = new Map<string, ReadonlySet<string>>();
     for (const workItem of workPackage.workItems) {
       const original = resolveSteps(workPackage.chain, workItem.typeState, beforeBindings).map(
         ({ stepId }) => stepId,
       );
+      // Proof: comparing against the stored type let both actual adapter patches erase two protected leaf steps.
+      const nextType = candidate?.typeOf?.(workItem) ?? workItem.typeState;
+      // Proof: substituting the package union let the mixed-Type native move lose one leaf estimate.
       const after = new Set(
-        resolveSteps(workPackage.chain, workItem.typeState, afterBindings).map(
-          ({ stepId }) => stepId,
-        ),
+        resolveSteps(nextChain, nextType, afterBindings).map(({ stepId }) => stepId),
       );
       before.set(workItem.id, original);
       vanished.set(workItem.id, new Set(original.filter((stepId) => !after.has(stepId))));
@@ -209,7 +346,7 @@ function projectProtectedStepUsage(
       rank,
       before,
       vanished,
-      candidateParents: candidateParents?.get(packageId),
+      candidateParents: candidate?.parents?.get(packageId),
     });
   }
   const protectedPairs = new Map<
@@ -305,10 +442,14 @@ function projectProtectedStepUsage(
       return leftStep - rightStep;
     });
   return {
-    count: ordered.length,
-    pairs: ordered.slice(0, 200).map(({ pair, kinds }) => ({
-      ...pair,
-      facts: STEP_FACT_KINDS.filter((kind) => kinds.has(kind)),
-    })),
+    // Proof: taking the 200 listed pairs leaked the exact count and prefix when contributing package 201 was hidden.
+    workPackageIds: [...new Set(ordered.map(({ pair }) => pair.workPackageId))],
+    usage: {
+      count: ordered.length,
+      pairs: ordered.slice(0, 200).map(({ pair, kinds }) => ({
+        ...pair,
+        facts: STEP_FACT_KINDS.filter((kind) => kinds.has(kind)),
+      })),
+    },
   };
 }

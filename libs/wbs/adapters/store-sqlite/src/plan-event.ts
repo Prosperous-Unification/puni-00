@@ -4,12 +4,14 @@ import {
   type PlanEventFilter,
   type PlanEventStore,
 } from '@wbs/core';
+import { projectPlanEvents } from '@wbs/core/ports/plan-event-values';
 import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
 
 import { rowsChanged } from './changes';
 import type { Drizzle } from './db';
 import type { Gate } from './gate';
 import { planEvent, type PlanEventRow } from './schema';
+import { readStepIdentityIn } from './step-identity';
 
 /**
  * The plan's history: reading it, and taking the old end off.
@@ -79,22 +81,33 @@ export class PlanEventRepository implements PlanEventStore {
               )}))`,
             ),
           );
-    const ordered = this.db
-      .select()
-      .from(planEvent)
-      .where(
-        and(
-          eq(planEvent.workPackageId, workPackageId),
-          filter.workItemId === undefined ? undefined : eq(planEvent.workItemId, filter.workItemId),
-          kinds.length === 0 ? undefined : kept,
-        ),
-      )
-      .orderBy(desc(planEvent.createdAt), desc(planEvent.id));
-    // Proof: with the limit left off, `answers at most the limit, newest first,
-    // after the other filters` (plan-event.db.test.ts) read every event;
-    // watched 2026-10-24.
-    const rows = await (filter.limit === undefined ? ordered : ordered.limit(filter.limit));
-    return rows.map(asEvent);
+    // Proof: removing this transaction let the direct history read use a rival commit's alias set.
+    const events = this.db.transaction((snapshot) => {
+      const ordered = snapshot
+        .select()
+        .from(planEvent)
+        .where(
+          and(
+            eq(planEvent.workPackageId, workPackageId),
+            filter.workItemId === undefined
+              ? undefined
+              : eq(planEvent.workItemId, filter.workItemId),
+            kinds.length === 0 ? undefined : kept,
+          ),
+        )
+        .orderBy(desc(planEvent.createdAt), desc(planEvent.id));
+      // Proof: with the limit left off, `answers at most the limit, newest first,
+      // after the other filters` (plan-event.db.test.ts) read every event;
+      // watched 2026-10-24.
+      const rows = (filter.limit === undefined ? ordered : ordered.limit(filter.limit)).all();
+      // Proof: looking up aliases first hid a selected malformed JSON cell behind the alias refusal.
+      const events = rows.map(asEvent);
+      // Proof: removing this return made the real absent-package list attempt attribution.
+      if (events.length === 0) return events;
+      const identity = readStepIdentityIn(snapshot, workPackageId);
+      return identity.kind === 'catalogue' ? projectPlanEvents(events, identity.aliases) : events;
+    });
+    return await Promise.resolve(events);
   }
 
   /**

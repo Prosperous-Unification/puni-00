@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 import { type PlanDocumentRequest, planDocumentRequest, validateSchema } from '@wbs/contracts';
 
-import { selectOrdinaryProject } from './ordinary-context';
+import { openWorkPackageActions, selectOrdinaryProject } from './ordinary-context';
 import { expect, type Page, test } from './ordinary-test';
 import { fixtureClient, fixtureSuccess, openSeededPlan, seedPlan } from './plan-fixture';
 
@@ -256,4 +256,105 @@ test('a standing toast is drawn above the keyboard shortcuts sheet', async ({ pa
   // toast is covered by <div role="presentation" data-cheat-sheet-backdrop …`
   // (UI review F-133). Watched 2026-10-16.
   expect(hit.insideToast, `the toast is covered by ${String(hit.drawn)}`).toBe(true);
+});
+
+test('retains an admitted import when another destination is selected during the file read', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const client = fixtureClient(page);
+  const first = fixtureSuccess(
+    'create first destination',
+    await client.postApiProjects({ body: { name: `First destination ${RUN_TOKEN}` } }),
+  ).body.project;
+  const second = fixtureSuccess(
+    'create second destination',
+    await client.postApiProjects({ body: { name: `Second destination ${RUN_TOKEN}` } }),
+  ).body.project;
+  await seededPlan(page, 'Admitted import destination');
+  const exported = await validatedPlan(await downloadPlan(page));
+  const importName = `Captured import ${RUN_TOKEN}`;
+  const code = `captured-${RUN_TOKEN}`;
+  const importedPlan = await validatedPlan({
+    ...exported,
+    settings: { ...exported.settings, name: importName },
+    steps: [
+      ...exported.steps,
+      {
+        id: `step-${RUN_TOKEN}`,
+        name: 'Captured import Step',
+        position: exported.steps.length,
+        allowancePercent: 0,
+        estimateUnit: 'workdays',
+        code,
+      },
+    ],
+  });
+  const consent = page.getByRole('checkbox', { name: 'Define missing steps' });
+  const file = page.getByLabel('Import JSON');
+  const actions = page.locator('details[data-export]');
+  const showImport = async () => {
+    if ((await actions.getAttribute('open')) === null) await actions.locator('summary').click();
+    await expect(consent).toBeVisible();
+  };
+
+  const selectDestination = async (projectId: string) => {
+    const selection = await openWorkPackageActions(page);
+    const destination = page.getByRole('combobox', { name: 'Destination project' });
+    await destination.selectOption(projectId);
+    await expect(destination).toHaveValue(projectId);
+    await selection.press('Escape');
+  };
+
+  await selectDestination(first.id);
+  await showImport();
+  await consent.check();
+  await page.evaluate(() => {
+    const BrowserFileReader = window.FileReader;
+    class HeldFileReader extends BrowserFileReader {
+      override readAsText(file: Blob, encoding?: string): void {
+        window.FileReader = BrowserFileReader;
+        document.addEventListener(
+          'release-held-import-read',
+          () => {
+            super.readAsText(file, encoding);
+          },
+          { once: true },
+        );
+        document.documentElement.dataset['heldImportRead'] = 'ready';
+      }
+    }
+    window.FileReader = HeldFileReader;
+  });
+  await file.setInputFiles({
+    name: 'held.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(importedPlan)),
+  });
+  await expect(page.locator('html')).toHaveAttribute('data-held-import-read', 'ready');
+  await expect(file).toBeDisabled();
+
+  await selectDestination(second.id);
+  await showImport();
+  await expect(consent).not.toBeChecked();
+  await expect(consent).toBeDisabled();
+  await expect(file).toBeDisabled();
+
+  const importResponse = page.waitForResponse(
+    (reply) => new URL(reply.url()).pathname === '/api/work-packages/import',
+  );
+  await page.evaluate(() => document.dispatchEvent(new Event('release-held-import-read')));
+  const response = await importResponse;
+  // Proof: recapturing the visible project after the read sent the second project here.
+  expect(response.request().postDataJSON()).toMatchObject({
+    projectId: first.id,
+    defineMissing: true,
+  });
+  expect(response.status()).toBe(201);
+  await expect(page.getByRole('combobox', { name: 'Work package' })).toHaveValue(importName);
+  const packages = fixtureSuccess('list imported packages', await client.getApiWorkPackages({}))
+    .body.workPackages;
+  expect(packages.filter(({ name }) => name === importName)).toMatchObject([
+    { projectId: first.id },
+  ]);
 });

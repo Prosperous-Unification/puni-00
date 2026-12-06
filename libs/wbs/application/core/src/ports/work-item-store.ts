@@ -1,5 +1,6 @@
 import type { Hold, IsoDate, LeafStepOrder, Readiness } from '@wbs/domain';
 
+import type { StepNodesInUse } from './step-catalogue';
 import type {
   LabelledWorkItem,
   Service,
@@ -295,6 +296,8 @@ interface ExternalRefWrite {
  * outgoing release mid-swap), so this transaction is the whole of the guarantee.
  */
 export type WorkItemPatched =
+  | { ok: false; reason: 'type_not_allowed_in_project'; typeIds: string[] }
+  | ({ ok: false; reason: 'step_nodes_in_use' } & StepNodesInUse)
   | { ok: true; workItem: WorkItem }
   | {
       ok: false;
@@ -407,27 +410,16 @@ export interface WorkItemStore {
    * nothing and answers the row it found.
    */
   patch(id: string, patch: WorkItemPatch, stamp: WriteStamp): Promise<WorkItemPatched>;
-  move(
-    id: string,
-    parentId: string | null,
-    position: number,
-    respaced: readonly Repositioned[],
-    stamp: WriteStamp,
-  ): Promise<void>;
   /**
    * Rewrites the positions of whole sibling groups, in one transaction, and
    * bumps the revision of **only** the work items named in `moved`.
    *
-   * One call rather than a `move` per work item, for the reason
-   * {@link setFrozenNumbers} is one call: a work package half arranged is a work package
-   * where some rows are in schedule order and some are not, and nobody reading
-   * it could tell which. It also keeps a press to one journal entry and one
-   * broadcast.
+   * Like {@link setFrozenNumbers}, the whole operation takes one call: a work
+   * arrangement must be visible all at once. One arrangement creates one
+   * journal entry and one broadcast.
    *
-   * The split between `placements` and `moved` is `move`'s own, and it matters
-   * for the same reason: a respaced sibling that kept its place must not gain a
-   * revision, or a peer's pending undo of something else on that row is refused
-   * by an arrangement that did not touch it.
+   * A respaced sibling that keeps its place preserves its revision and any
+   * pending undo for unrelated changes.
    */
   setPositions(
     placements: readonly Repositioned[],

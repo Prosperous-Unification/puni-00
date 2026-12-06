@@ -56,6 +56,7 @@ test('inspect leaves disabled authority and database bytes unchanged', () => {
   expect(state()).toEqual([{ id: 1, state: 'DISABLED' }]);
 });
 
+// Proof: delaying each real CLI startup by 8 s exhausted the old 30 s case budget.
 test('image-local activate and exact retry return the durable receipt; conflict refuses', () => {
   for (let attempt = 0; attempt < 2; attempt++) {
     const activated = run(['activate', file]);
@@ -67,7 +68,7 @@ test('image-local activate and exact retry return the durable receipt; conflict 
   expect(conflict.exitCode).not.toBe(0);
   expect(conflict.stderr.toString()).toContain('conflicting');
   expect(JSON.parse(run(['inspect']).stdout.toString())).toEqual({ state: 'ENABLED', receipt });
-});
+}, 60_000);
 
 for (const args of [
   [],

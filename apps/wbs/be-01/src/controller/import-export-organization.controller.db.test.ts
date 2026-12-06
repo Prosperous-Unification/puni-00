@@ -725,6 +725,48 @@ describe('the import', () => {
     expect(pushes).toBe(0);
   });
 
+  it('refuses the first excluded type in file order even when its parent is inserted first', async () => {
+    const typeId = 'allowed-import-type';
+    entry('work_item_type', 'work_item_type_organization', typeId, 'a', 'Story');
+    await h.publicWrites().uow.run(async ({ stores }) => {
+      const project = await stores.settings.readTarget(
+        { level: 'project', id: 'import-parent-a' },
+        'org-a',
+      );
+      if (project === null) throw new Error('Missing fixture Project');
+      expect(
+        await stores.settings.write(
+          project,
+          { key: 'allowedWorkItemTypes', value: [typeId] },
+          { at: 10, by: h.userId('ada') },
+        ),
+      ).toEqual({ ok: true });
+      return { commit: true, value: undefined };
+    });
+    const before = sqliteState();
+    const document = planDocumentFixture();
+    const original = document.workItems.at(0);
+    if (original === undefined) throw new Error('Missing fixture Work Item');
+    const parent = {
+      ...original,
+      estimates: {},
+      actuals: {},
+      progress: {},
+      measures: {},
+      assignees: {},
+    };
+    const child = { ...original, id: 'typed-child', parentId: parent.id, externalRefs: [] };
+    expect(await importDocument('ada', { ...document, workItems: [child, parent] })).toEqual({
+      status: 409,
+      body: {
+        error: 'source_refused',
+        path: 'workItems[0]',
+        detail: 'type_not_allowed_in_project',
+      },
+    });
+    expect(sqliteState()).toEqual(before);
+  });
+
   it('keeps committed import and event rows when the downstream push refuses delivery', async () => {
     h.close();
     let eventPushes = 0;

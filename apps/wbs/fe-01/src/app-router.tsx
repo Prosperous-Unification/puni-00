@@ -5,8 +5,18 @@ import {
   Outlet,
   type RouterHistory,
   RouterProvider,
+  useLocation,
 } from '@tanstack/react-router';
-import { lazy, type ReactNode, Suspense, useMemo, useState } from 'react';
+import {
+  lazy,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { PageNav } from '@/components/chrome/page-nav';
 import { OrganizationPage } from '@/components/organization/organization-page';
@@ -18,6 +28,7 @@ import type { Roster } from '@/components/presence/presence-panel';
 import { SpacePage } from '@/components/spaces/space-page';
 import { SpacesPage } from '@/components/spaces/spaces-page';
 import { WorkPackagePage } from '@/components/wbs/work-package-page';
+import type { ResourceScope } from '@/lib/organization-context';
 import { OrganizationResourcesProvider } from '@/runtime/organization-resources';
 import type { SessionRuntime } from '@/runtime/session-runtime';
 
@@ -41,6 +52,15 @@ export interface SignedInRegion {
 /** The region, plus the navigation both pages draw and neither owns. */
 interface RouteContext extends SignedInRegion {
   nav: ReactNode;
+  issueProjectDraft: () => string | null;
+  takeProjectDraft: (id: string) => boolean;
+}
+
+/** A Projects action can open an edit surface once in this router lifetime. */
+declare module '@tanstack/history' {
+  interface HistoryState {
+    projectDraft?: string;
+  }
 }
 
 const rootRoute = createRootRouteWithContext<RouteContext>()({ component: Outlet });
@@ -58,7 +78,13 @@ const workPackageRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   component: function WorkPackageRoute() {
-    const { session, presence, account, nav } = workPackageRoute.useRouteContext();
+    const { session, presence, account, nav, takeProjectDraft } =
+      workPackageRoute.useRouteContext();
+    const projectDraft = useLocation({ select: (location) => location.state.projectDraft });
+    const consumeProjectDraft = useCallback(
+      () => projectDraft !== undefined && takeProjectDraft(projectDraft),
+      [projectDraft, takeProjectDraft],
+    );
     return (
       <WorkPackagePage
         // Proof: on 2026-09-24, handing the page an owner of its own (r1) failed `opens the
@@ -70,6 +96,7 @@ const workPackageRoute = createRoute({
         account={account}
         nav={nav}
         viewerAccountId={session.userId}
+        {...(projectDraft === undefined ? {} : { takeProjectDraft: consumeProjectDraft })}
       />
     );
   },
@@ -206,7 +233,36 @@ const projectSettingsRoute = createRoute({
   },
 });
 
+const ProjectsPage = lazy(async () => ({
+  default: (await import('@/components/projects/projects-page')).ProjectsPage,
+}));
+
+const projectsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/projects',
+  component: function ProjectsRoute() {
+    const { account, nav, issueProjectDraft, takeProjectDraft } = projectsRoute.useRouteContext();
+    const navigate = projectsRoute.useNavigate();
+    const openNewProject = async () => {
+      const id = issueProjectDraft();
+      if (id === null) return;
+      try {
+        await navigate({ to: '/', state: { projectDraft: id } });
+      } catch (cause) {
+        takeProjectDraft(id);
+        throw cause;
+      }
+    };
+    return (
+      <Suspense fallback={<p>Loading projects…</p>}>
+        <ProjectsPage account={account} nav={nav} openNewProject={openNewProject} />
+      </Suspense>
+    );
+  },
+});
+
 const routeTree = rootRoute.addChildren([
+  projectsRoute,
   projectSettingsRoute,
   workPackageRoute,
   directoryRoute,
@@ -262,16 +318,42 @@ export function AppRouter({
   ...region
 }: SignedInRegion & { history?: RouterHistory }): React.JSX.Element {
   const { session, presence, account } = region;
+  const draft = useRef<{ id: string; scope: ResourceScope } | null>(null);
   const context = useMemo<RouteContext>(
     () => ({
       session,
       presence,
       account,
       nav: <PageNav organization={session.organization.kind === 'active'} />,
+      issueProjectDraft: () => {
+        const scope = session.resourceScope;
+        if (scope.organization.kind !== 'active' || !scope.isCurrent()) return null;
+        const id = crypto.randomUUID();
+        draft.current = { id, scope };
+        return id;
+      },
+      takeProjectDraft: (id) => {
+        const pending = draft.current;
+        // Proof: accepting an exhausted intent reopened the native dialog on browser Forward.
+        if (pending?.id !== id) return false;
+        draft.current = null;
+        return pending.scope === session.resourceScope && pending.scope.isCurrent();
+      },
     }),
     [session, presence, account],
   );
   const [router] = useState(() => createAppRouter(context, history));
+  useEffect(
+    () =>
+      router.subscribe('onBeforeNavigate', ({ toLocation }) => {
+        if (
+          draft.current !== null &&
+          (toLocation.pathname !== '/' || toLocation.state.projectDraft !== draft.current.id)
+        )
+          draft.current = null;
+      }),
+    [router],
+  );
   return (
     <OrganizationResourcesProvider scope={session.resourceScope}>
       <RouterProvider router={router} context={context} />

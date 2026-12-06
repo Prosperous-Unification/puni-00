@@ -8,6 +8,7 @@ import type {
   StepProgressStore,
   SubtreeStore,
   SubtreeWriteOutcome,
+  WorkItem,
   WorkItemStore,
 } from '@wbs/core';
 
@@ -22,7 +23,7 @@ import type {
  * foreign key and nothing lands.
  *
  * What it does keep is the ordering, because that part *is* observable: the
- * work item fixture throws on a reposition it cannot find, and every store
+ * copy fixture throws on a reparented row it cannot find, and every store
  * here would accept the writes in any order the real database refuses.
  */
 export function inMemorySubtrees(
@@ -36,6 +37,7 @@ export function inMemorySubtrees(
     directory: DirectoryStore;
     demands: DemandStore;
   },
+  workItemRows: Map<string, WorkItem>,
   afterFinalSatellite: (satelliteKeys: readonly string[]) => void = () => undefined,
 ): Pick<SubtreeStore, 'insertSubtree'> {
   return {
@@ -63,11 +65,13 @@ export function inMemorySubtrees(
           if (!typed.ok) throw new Error(`cannot restore type set for ${row.id}: ${typed.reason}`);
         }
       }
-      // After the rows, because the real transaction has no choice: these point
-      // at rows that must already exist. `move` is what the in-memory work item
-      // store offers for a reparent, and it applies exactly the same fields.
-      for (const child of copy.reparented) {
-        await stores.workItems.move(child.id, child.parentId, child.position, [], stamp);
+      // Reattach children after the restored rows exist and before restoring their facts.
+      for (const { id, parentId, position } of copy.reparented) {
+        const row = workItemRows.get(id);
+        // Proof: omitting the absent-child check resolved the fixture-local
+        // missing-child restore. Omitting the write left the child at its original placement.
+        if (row === undefined) throw new Error(`cannot move unknown ${id}`);
+        workItemRows.set(id, { ...row, parentId, position });
       }
       for (const estimate of copy.estimates) {
         const written = await stores.estimates.set(estimate, stamp);

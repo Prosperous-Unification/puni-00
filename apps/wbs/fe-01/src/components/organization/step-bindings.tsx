@@ -7,6 +7,7 @@ import {
   reorderCatalogueBindings,
   unbindCatalogueStep,
 } from '@wbs/contracts';
+import { compareStepBindingOrder } from '@wbs/domain/resolve-steps';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { failureMessage, unreachable } from '@/lib/http';
@@ -132,7 +133,8 @@ function BindingEditor({ catalogue, scope, onChanged, onAccessLost }: Props): Re
   // Proof: independent scope-kind and scope-id omissions exposed another scope or sibling rows; both selected owners failed, then passed restored.
   const ownBindings = catalogue.bindings
     .filter((binding) => binding.scopeKind === scope.scopeKind && binding.scopeId === scope.scopeId)
-    .sort(compareBindings);
+    // Proof: a UTF-16 tie put QA before Development in the mounted Unicode binding-order case.
+    .sort(compareStepBindingOrder);
   const definitions = new Map(
     catalogue.definitions.map((definition) => [definition.id, definition]),
   );
@@ -510,7 +512,10 @@ function BindingEditor({ catalogue, scope, onChanged, onAccessLost }: Props): Re
                     key={JSON.stringify([pair.workPackageId, pair.id, pair.stepId])}
                     className="flex flex-wrap gap-2 text-sm"
                   >
-                    <a href={`/?workPackage=${encodeURIComponent(pair.workPackageId)}`}>
+                    {/* Proof: dropping workItem sent distinct protected rows to the same plan in the mounted preview test. */}
+                    <a
+                      href={`/?workPackage=${encodeURIComponent(pair.workPackageId)}&workItem=${encodeURIComponent(pair.id)}`}
+                    >
                       <span>{pair.name}</span>
                     </a>
                     <code>{pair.stepId}</code>
@@ -546,13 +551,6 @@ function BindingEditor({ catalogue, scope, onChanged, onAccessLost }: Props): Re
       )}
     </section>
   );
-}
-
-/** Scope order uses the server's binary ID tie-break, independent of the browser locale. */
-function compareBindings(left: Binding, right: Binding): number {
-  if (left.position !== right.position) return left.position - right.position;
-  // Proof: both no tie-break and localeCompare reordered Z/a incorrectly; each tied-position response-order owner failed, then passed restored.
-  return left.bindingId < right.bindingId ? -1 : left.bindingId > right.bindingId ? 1 : 0;
 }
 
 /** Types are a separate observation: a deleted type remains visibly stale until catalogue refresh. */

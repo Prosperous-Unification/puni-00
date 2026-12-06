@@ -1090,3 +1090,27 @@ are `delivery-ci-memory-node-path-v167`,
 `delivery-gate-entrypoints-provisioned-v170`, `delivery-root-compat-*-v171` and
 `delivery-journal-types-v175` under the retained control directory. This is local
 integration evidence, not an exact-commit host gate, CI completion or merge.
+
+### Installed MCP deployment preflight
+
+On main base `5b3644ba6b8a0baf0953b5717409a1ee0710b83c`, the root CLI refused the unimplemented preflight through both Dash spellings. After adding the Bun command, 19 focused cases passed with 61 assertions. The combined parser, leaf discovery and preflight suites passed 314 cases with 1,147 assertions. Scoped ESLint, TypeScript, formatting and all 365 OpenSpec entries passed.
+
+Twelve independent omissions broke the root CLI controls for FIFO ownership, environment symlink refusal, regular-file admission, exact mode, unreadable versus absent state, missing environment, required settings, duplicates, canonical and nonempty assignment form, exact store path and marker text. Astra found the path normalization and dangling marker defects. Both absolute and caller-relative path tests exposed the different file selected before correction. The dangling marker returned 0 before correction. The restored tests and Astra rereview passed on Linux.
+
+The native package rehearsal built and installed PUNI outside the producer checkout. After removing the checkout and package output, both Dash spellings printed 0 for an absent marker and 1 for an enabled marker, then refused invalid mode with empty stdout. The protected child used the existing Bun/Git-only PATH and suppressed candidate startup. The package suite passed all four cases. This observes client-side preflight. Remote manual and devsync consumer cutover remains tracked in the Bun script migration.
+
+### Installed MCP discovery probe
+
+On main base `76e331dbe6e1017776a8dd65073ec51412b531ee`, the backend probe, MCP discovery probe and MCP preflight tests and the CLI leaf discovery suite passed 298 tests with 1,193 assertions. Both CLI TypeScript projects, scoped lint and formatting, and all 365 OpenSpec entries passed.
+
+Thirteen independent production-path faults failed their corresponding tests. Astra review caught an incomplete 401 transfer that could pass and an HTTP refusal whose failed response body could bypass retry. Both failures were reproduced through the CLI and corrected. The restored tests also exercise refusal of HTTP 201 and of a complete response observed after the deadline. Astra rereview covered the corrections by inspection.
+
+The native Linux package rehearsal passed four tests with 604 assertions in 337.18 seconds. After removing the captured checkout and its package output, the installed `dash` and `d` aliases verified both resource discovery routes, authorization metadata and the exact anonymous challenge on loopback. Both aliases refused an incorrect challenge and made no HTTP request with exposure disabled. The child used a Bun/Git-only PATH. Manual deploy, devsync and production runbook cutover are pending, along with the remaining client-side shell inventory. macOS and a live deployment were not exercised.
+
+### Manual MCP deployment discovery
+
+On base `6957a22062135d72d261991d88f5ad0a947afd93`, the controlled manual caller and protected adapter passed 43 tests with 241 assertions. The caller verifies both installed grammar leaves before Git or SSH, parses a raw two-byte exposure line before Bash can normalize it, and retains SSH failure status. The final health verdict reflects either probe's independent failure. Enabled probes retain explicit deadline overrides and one-pass precedence. CLI and devsync lint and typecheck, ShellCheck, formatting and all 365 OpenSpec entries passed.
+
+Six independent omissions broke the controlled tests for the MCP preparation, dispatch, exposure admission, exposure propagation and both health verdicts. Astra found the malformed raw exposure and deadline compatibility gaps and the missing independent backend failure control. The extra LF, NUL and both deadline cases reproduced the failures before correction. Astra approved the revised boundaries by inspection.
+
+The managed Linux package build and installation passed four tests with 616 assertions in 340.97 seconds. With the build checkout removed and Bun/Git-only PATH, the protected repository adapter successfully performed silent installed MCP grammar preflight and reached all four real loopback routes through the selected installed package. The rehearsal captured the unchanged adapter and package test, while the separate manual shell caller received its final exposure and deadline fixes and passed its controlled suite. No live deployment or macOS verification was performed. The automatic devsync caller and remote exposure preflight remain pending.

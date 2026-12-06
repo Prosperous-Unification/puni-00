@@ -1505,13 +1505,15 @@ function forgeControllerProgram(
       JSON.stringify(sha256) +
       ',directory:session,entrypoint},subscribeStop,report:(message)=>writeFileSync(witnesses+"/termination.log",message)});',
     'const drive=async()=>{if(ended||pending||stopped||!existsSync(statePath))return;pending=true;try{const state=JSON.parse(readFileSync(statePath,"utf8"));if(state.finished)return;',
+    // Proof: delaying the retiring listener's state update exposed ECONNREFUSED before this
+    // generation check. Delaying successor publication exposed the same issue without the PID.
+    'const started=events().filter(event=>event.kind==="start");const expected=changed?2:1;',
+    'if(started.length!==expected||started.at(-1).pid!==state.pid)return;',
     'const response=await fetch("http://127.0.0.1:"+state.port,{signal:AbortSignal.timeout(1000)});const actual=await response.json();if(ended)return;if(!response.ok||actual.pid!==state.pid||actual.nonce!=="owned-forge-parent")throw new Error("fixture endpoint identity failed");',
     'if(' +
       JSON.stringify(restart) +
       '&&!changed){changed=true;writeFileSync(root+"/nx.json",JSON.stringify({plugins:[],changed:true}));return;}',
-    'const started=events().filter(event=>event.kind==="start");if(started.length!==(' +
-      JSON.stringify(restart) +
-      '?2:1))return;stopped=true;process.kill(process.pid,"SIGTERM");',
+    'stopped=true;process.kill(process.pid,"SIGTERM");',
     '}finally{pending=false;}};',
     'const polling=setInterval(()=>{void drive().catch(cause=>{controllerFailure={cause};if(recipient)recipient("SIGTERM");});},20);',
     'try{const status=await running;ended=true;clearInterval(polling);clearTimeout(hard);if(controllerFailure!==undefined)throw controllerFailure.cause;if(observationFailures.length)throw new AggregateError(observationFailures,"native observation failed");writeFileSync(outcomePath,JSON.stringify({status,global:process.exitCode}));process.stdout.write("FORGE_RETURN\\n");process.exitCode=0;}',
@@ -1633,7 +1635,7 @@ function exerciseForgeSupervisor(restart: boolean): void {
       throw new Error('Forge fixture leaf has no corresponding acquired child; roots retained');
   }
   roots.push(prepared.fixture.root, prepared.session);
-  expect(owner.exitCode).toBe(0);
+  expect(owner.exitCode, owner.stderr.toString()).toBe(0);
   expect(owner.pid).toBeGreaterThan(0);
   expect(starts).toHaveLength(restart ? 2 : 1);
   expect(acquired.filter((event) => event['purpose'] === 'development')).toHaveLength(

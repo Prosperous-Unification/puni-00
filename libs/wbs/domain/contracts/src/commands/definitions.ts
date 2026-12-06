@@ -103,7 +103,7 @@ export const commandDefinitions = {
     schema: type({ kind: "'moveWorkItem'", ...target, ...placement }),
     scope: 'work_package',
     description:
-      'Move a work item under a parent, after a sibling. Refused destination_claimed (names holders) when the parent is a leaf whose steps are claimed.',
+      'Move a work item under a parent, after a sibling. Refused destination_claimed (names holders) when the parent is a leaf whose steps are claimed. Refused source_parent_claimed when moving the final child away from a parent that holds a subtree claim.',
   }),
   duplicateWorkItem: defineCommand('duplicateWorkItem', {
     schema: type({ kind: "'duplicateWorkItem'", ...target, ...reference }),

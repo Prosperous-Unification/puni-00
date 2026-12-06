@@ -158,3 +158,33 @@ it('withdraws spaces on organization context refusal', async () => {
   expect(screen.queryByRole('list', { name: 'Spaces' })).toBeNull();
   expect(screen.queryByLabelText('New space')).toBeNull();
 });
+
+it('keeps the Space visible when deletion would lose protected Steps', async () => {
+  stubServer({
+    'GET /api/spaces': [() => answer(200, { spaces: [space('s1', 'Launch', 2)], writable: true })],
+    'DELETE /api/spaces/s1': [
+      () =>
+        answer(409, {
+          error: 'step_nodes_in_use',
+          count: 2,
+          pairs: [
+            {
+              id: 'leaf',
+              name: 'Estimate work',
+              workPackageId: 'p2',
+              stepId: 'scope-step',
+              facts: ['estimate'],
+            },
+          ],
+        }),
+    ],
+  });
+  routed(<SpacesPage nav={null} account={null} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete Launch' }));
+  expect(
+    await screen.findByText(
+      'This change would make 2 Step nodes with protected data unavailable. For example, “Estimate work” (Step scope-step).',
+    ),
+  ).toBeDefined();
+  expect(screen.getByRole('link', { name: 'Launch' })).toBeDefined();
+});

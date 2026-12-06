@@ -187,6 +187,18 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     kind: 'mutation',
   },
   {
+    operationId: 'deleteApiOrganizationGrantsById',
+    method: 'DELETE',
+    path: '/api/organization/grants/:id',
+    kind: 'mutation',
+  },
+  {
+    operationId: 'postApiOrganizationGrants',
+    method: 'POST',
+    path: '/api/organization/grants',
+    kind: 'mutation',
+  },
+  {
     operationId: 'deleteApiOrganizationTrusted-issuersById',
     method: 'DELETE',
     path: '/api/organization/trusted-issuers/:id',
@@ -325,9 +337,21 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     kind: 'read',
   },
   {
+    operationId: 'getApiOrganizationSettings',
+    method: 'GET',
+    path: '/api/organization/settings',
+    kind: 'read',
+  },
+  {
     operationId: 'getApiOrganizationMembers',
     method: 'GET',
     path: '/api/organization/members',
+    kind: 'read',
+  },
+  {
+    operationId: 'getApiOrganizationGrants',
+    method: 'GET',
+    path: '/api/organization/grants',
     kind: 'read',
   },
   {
@@ -397,6 +421,12 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     operationId: 'getApiWorkPackagesById',
     method: 'GET',
     path: '/api/work-packages/:id',
+    kind: 'read',
+  },
+  {
+    operationId: 'getApiWorkPackagesByIdSettings',
+    method: 'GET',
+    path: '/api/work-packages/:id/settings',
     kind: 'read',
   },
   {
@@ -529,6 +559,12 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
   { operationId: 'getApiSpaces', method: 'GET', path: '/api/spaces', kind: 'read' },
   { operationId: 'getApiSpacesById', method: 'GET', path: '/api/spaces/:id', kind: 'read' },
   {
+    operationId: 'getApiSpacesByIdSettings',
+    method: 'GET',
+    path: '/api/spaces/:id/settings',
+    kind: 'read',
+  },
+  {
     operationId: 'getApiSpacesByIdIn-progress',
     method: 'GET',
     path: '/api/spaces/:id/in-progress',
@@ -570,6 +606,12 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     kind: 'mutation',
   },
   {
+    operationId: 'patchApiOrganizationSettings',
+    method: 'PATCH',
+    path: '/api/organization/settings',
+    kind: 'mutation',
+  },
+  {
     operationId: 'patchApiOrganizationSso-connectionsById',
     method: 'PATCH',
     path: '/api/organization/sso-connections/:id',
@@ -579,6 +621,12 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     operationId: 'patchApiWorkPackagesById',
     method: 'PATCH',
     path: '/api/work-packages/:id',
+    kind: 'mutation',
+  },
+  {
+    operationId: 'patchApiWorkPackagesByIdSettings',
+    method: 'PATCH',
+    path: '/api/work-packages/:id/settings',
     kind: 'mutation',
   },
   {
@@ -600,6 +648,12 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     kind: 'mutation',
   },
   { operationId: 'patchApiSpacesById', method: 'PATCH', path: '/api/spaces/:id', kind: 'mutation' },
+  {
+    operationId: 'patchApiSpacesByIdSettings',
+    method: 'PATCH',
+    path: '/api/spaces/:id/settings',
+    kind: 'mutation',
+  },
   { operationId: 'postApiAuthContext', method: 'POST', path: '/api/auth/context', kind: 'control' },
   {
     operationId: 'postApiAuthLinkAuth0',
@@ -621,6 +675,12 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     operationId: 'postApiClaimsRenew',
     method: 'POST',
     path: '/api/claims/renew',
+    kind: 'mutation',
+  },
+  {
+    operationId: 'previewWorkItemTypeDeletion',
+    method: 'POST',
+    path: '/api/work-item-types/:typeId/delete-preview',
     kind: 'mutation',
   },
   {
@@ -777,6 +837,30 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     operationId: 'postApiWorkPackagesByIdCommands',
     method: 'POST',
     path: '/api/work-packages/:id/commands',
+    kind: 'mutation',
+  },
+  {
+    operationId: 'previewSpaceDeletion',
+    method: 'POST',
+    path: '/api/spaces/:id/delete-preview',
+    kind: 'mutation',
+  },
+  {
+    operationId: 'previewSpaceProjectRemoval',
+    method: 'POST',
+    path: '/api/spaces/:id/projects/:projectId/remove-preview',
+    kind: 'mutation',
+  },
+  {
+    operationId: 'previewWorkItemMove',
+    method: 'POST',
+    path: '/api/work-packages/:id/work-items/:workItemId/move-preview',
+    kind: 'mutation',
+  },
+  {
+    operationId: 'previewWorkItemTypeChange',
+    method: 'POST',
+    path: '/api/work-packages/:id/work-items/:workItemId/type-preview',
     kind: 'mutation',
   },
   {

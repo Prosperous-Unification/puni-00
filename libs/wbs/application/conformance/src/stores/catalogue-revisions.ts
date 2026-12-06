@@ -643,7 +643,55 @@ async function reorderBorrowed(fixture: StepCatalogueFixture) {
   ]);
 }
 
+async function reorderBinaryTies(fixture: StepCatalogueFixture) {
+  const { seed, port } = fixture;
+  const scope = { scopeKind: 'project' as const, scopeId: seed.projectId };
+  const earlier = '\uE000',
+    later = '\u{10000}';
+  for (const [bindingId, code] of [
+    [later, 'review'],
+    [earlier, 'develop'],
+  ]) {
+    const created = await port.defineAndBindStep(
+      seed.organizationId,
+      {
+        id: code,
+        code,
+        name: code,
+        defaultEstimateUnit: 'workdays',
+        defaultAllowancePercent: 0,
+        position: 10,
+      },
+      { ...scope, bindingId, workItemTypeId: null, position: 10 },
+      seed.stamp,
+    );
+    expect(created.ok).toBe(true);
+  }
+  const before = fixture.readEvidence();
+  expect(
+    await port.reorderBindings(seed.organizationId, scope, [earlier, later], seed.stamp),
+  ).toEqual({
+    ok: true,
+    workPackageIds: [],
+    projectIds: [],
+  });
+  expect(fixture.readEvidence()).toEqual(before);
+  expect(
+    await port.reorderBindings(seed.organizationId, scope, [later, earlier], seed.stamp),
+  ).toEqual({
+    ok: true,
+    workPackageIds: [seed.workPackageId],
+    projectIds: [seed.projectId],
+  });
+  const catalogue = await port.readCatalogue(seed.organizationId);
+  expect(catalogue?.bindings.map(({ bindingId, position }) => [bindingId, position])).toEqual([
+    [earlier, 20],
+    [later, 10],
+  ]);
+}
+
 export const CATALOGUE_REVISION_ASSERTIONS = [
+  { caseId: 'binding-reorder-binary-ties', assert: reorderBinaryTies },
   {
     caseId: 'binding-reorder-organization',
     assert: (fixture: StepCatalogueFixture, readProjectRevision: ReadProjectRevision) =>

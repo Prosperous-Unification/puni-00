@@ -46,11 +46,15 @@
 # tree then ran all of it again.
 
 name: ci
+run-name: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.scope == 'p30')) && 'PUNI p30 full validation' || 'PUNI CI' }}
 
 on:
   push:
     branches: [main]
   pull_request:
+  # Proof: removing the trigger failed pr-fast-workflow.test.ts's daily p30 assertion.
+  schedule:
+    - cron: '27 3 * * *'
   # Subscribed BEFORE a merge queue exists, on purpose. Measured 2026-09-08:
   # `GET /repos/…/rulesets` is `[]` and `GET /branches/main/protection` is 404,
   # so no queue can form here today and this trigger fires never. That is the
@@ -71,13 +75,16 @@ on:
   merge_group:
     types: [checks_requested]
   workflow_dispatch:
-    # `Corpus version lint` compares two commits, and a manual run has neither a
-    # push boundary nor a `base_ref`. Rather than let it guess one — every guess
-    # is either a false red or a silent skip — the boundary is an input, and the
-    # step fails closed when it is empty.
+    # p20 uses an explicitly supplied immutable base. Full p30 checks the
+    # first parent of its verified checkout, just as a scheduled run does.
     inputs:
+      scope:
+        description: 'Full repository or complete Nx affected validation'
+        type: choice
+        options: [p30, p20]
+        default: p30
       base_ref:
-        description: 'Revision to compare golden corpora against (branch, tag or SHA)'
+        description: 'p20 comparison base (full commit SHA)'
         required: false
         default: 'origin/main'
 
@@ -173,9 +180,9 @@ on:
 # selected ref, so a manual dispatch on `main` at commit S joined
 # `ci-refs/heads/main-S` with S's push run and with any re-run of it, and a
 # force-push back to S collided the same way. Those runs are not
-# interchangeable — a dispatch supplies its own `base_ref` while the push run
-# compares `github.event.before`, so `Corpus version lint` checks a different
-# boundary in each and the evicted member is a verdict nothing else produces.
+# interchangeable. A p20 dispatch supplies its own `base_ref` and p30 uses
+# the first parent of its verified checkout. A push uses `github.event.before`.
+# Each may validate a different boundary.
 # They are separated, not deduplicated, for exactly that reason.
 #
 # run_id is ADDED to the sha rather than replacing it. Keying on run_id alone
@@ -220,11 +227,69 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  CI_DISPATCH_SCOPE: ${{ inputs.scope }}
+  DISPATCH_BASE_REF: ${{ inputs.base_ref }}
+
 jobs:
+  p10:
+    name: p10 smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+      - name: Validate PR comparison
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: bun run tools/tool-git-hooks/src/hooks/pr-merge-base.ts
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Repository checks
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: bun run tools/tool-git-hooks/src/hooks/pr-repository-checks.ts
+      - name: Routine corpus version
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          base="$(bun run tools/tool-git-hooks/src/hooks/corpus-version-base.ts)"
+          bun run tools/tool-git-hooks/src/hooks/corpus-version-lint.ts "$base" HEAD
+      - name: Run p10 targets
+        env:
+          NX_DAEMON: 'false'
+          NX_ISOLATE_PLUGINS: 'false'
+          NX_FORCE_REUSE_CACHED_GRAPH: 'false'
+          EVENT_NAME: ${{ github.event_name }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+        run: bun run tools/tool-git-hooks/src/hooks/p10-selection.ts
+
   # The stable gate reducer requires one scope job, four whole-project runtime jobs,
   # a non-Nx checks job, the Twilight runner and the docs alternative. Each runtime
   # runner retains Nx --parallel=2 and an independent finite budget.
+  # The main-push flag affects only automatic integration. Push corpus lint and smoke still run.
+  # Proof: dropping any of the three matching rollout predicates failed the main-routing workflow test.
   gate_mode:
+    if: ${{ (vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') && (vars.PUNI_CI_MAIN_P10_ONLY != 'true' || github.event_name != 'push') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -267,10 +332,21 @@ jobs:
           # the leaf's measured task time plus a finite allowance and a 15-minute reserve
           # (docs/findings/ci-gate-duration.md). The keys must equal HEAVY_TEST_PROJECTS in
           # ci-runtime-partitions.ts; gate-workflow.test.ts holds them equal.
-          # Run 45041067883 reached 45 minutes during SQLite conformance with no resource-limit events.
-          heavy_budgets='{"tool-fleet":[90,75],"tool-devsync":[60,45],"wbs-store-sqlite":[90,75],"wbs-core":[45,30]}'
-          case "$EVENT_NAME" in
-            pull_request)
+          # Run 47117163668 exhausted the 75-minute SQLite phase twice without resource-limit events.
+          # 95 minutes covers the 53m32s passing baseline scaled by the observed 1.62x slowdown.
+          # Proof: retaining 75 minutes failed the executed Gate mode heavy_leaves assertion.
+          heavy_budgets='{"tool-fleet":[90,75],"tool-devsync":[60,45],"wbs-store-sqlite":[110,95],"wbs-core":[45,30]}'
+          event="$EVENT_NAME"
+          if [ "$event" = workflow_dispatch ]; then
+            case "${CI_DISPATCH_SCOPE:-p30}" in
+              p20) event=affected_dispatch ;;
+              p30) ;;
+              # Proof: accepting an unknown value made the production gate scope test pass its typo.
+              *) printf 'unknown dispatch scope: %s\n' "$CI_DISPATCH_SCOPE" >&2; exit 1 ;;
+            esac
+          fi
+          case "$event" in
+            pull_request | affected_dispatch)
               base="$(bun run tools/tool-git-hooks/src/hooks/pr-merge-base.ts)"
               bun run tools/tool-git-hooks/src/hooks/ci-plan.ts "$base" "$GITHUB_SHA" . > ci-selection.json
               # A single versioned plan must explain both job membership and immutable revisions.
@@ -307,7 +383,7 @@ jobs:
               printf 'heavy_leaves=%s\n' "$heavy_leaves" >> "$GITHUB_OUTPUT"
               cat ci-selection.json
               ;;
-            push | merge_group | workflow_dispatch)
+            push | merge_group | schedule | workflow_dispatch)
               printf 'mode=full\n' >> "$GITHUB_OUTPUT"
               printf 'twilight=run\n' >> "$GITHUB_OUTPUT"
               heavy_leaves="$(jq -cn --argjson budgets "$heavy_budgets" \
@@ -323,7 +399,7 @@ jobs:
           esac
 
       - name: Upload CI selection
-        if: ${{ github.event_name == 'pull_request' && steps.gate_mode.outcome == 'success' }}
+        if: ${{ steps.gate_mode.outcome == 'success' && (github.event_name == 'pull_request' || inputs.scope == 'p20') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ci-selection-${{ github.run_attempt }}
@@ -1910,7 +1986,7 @@ jobs:
     needs: gate_mode
     if: ${{ needs.gate_mode.outputs.mode == 'full' || needs.gate_mode.outputs.backend == 'run' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 165
+    timeout-minutes: 195
     steps:
       # Full history: with the default depth of 1 the `main` ref is absent, and
       # nx falls back to a different file scope rather than failing. Since
@@ -2002,8 +2078,9 @@ jobs:
           set +e
           # Run 45092559956 reached 120m with 99.39% of test time spent in completed cases.
           # Matching cases to the earlier run projects about 141m for the loaded suite.
-          # The job allows 15m for setup and diagnostics.
-          timeout --signal=TERM --kill-after=30s 150m \
+          # Run 47421567743 reached 150m after 6,601 reported passes, versus about
+          # 7,100 in a complete backend run. The job reserves 15m for setup and diagnostics.
+          timeout --signal=TERM --kill-after=30s 180m \
             bun run tools/tool-git-hooks/src/hooks/ci-run-runtime.ts backend "$GATE_BASE" "$GITHUB_SHA" . "$GATE_MODE" \
             >> nx-gate.log 2>&1
           gate_status=$?
@@ -2780,6 +2857,9 @@ jobs:
         run: bunx nx format:check --all
 
       - name: Current documents
+        env:
+          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_CONFIG_NOSYSTEM: '1'
         run: |
           set -euo pipefail
           started=$SECONDS
@@ -2942,9 +3022,10 @@ jobs:
   # `failure` exiting 0; with the then Tool Wiki arm weakened to `!= failure`, its twin failed
   # on `cancelled` exiting 0 (2026-09-28).
   gate:
-    if: ${{ always() }}
+    if: ${{ always() && (vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') && (vars.PUNI_CI_MAIN_P10_ONLY != 'true' || github.event_name != 'push') }}
     needs:
       [
+        p10,
         gate_mode,
         gate_docs,
         gate_workspace,
@@ -2961,6 +3042,7 @@ jobs:
     steps:
       - name: Require every gate shard
         env:
+          P10_RESULT: ${{ needs.p10.result }}
           MODE_RESULT: ${{ needs.gate_mode.result }}
           MODE: ${{ needs.gate_mode.outputs.mode }}
           DOCS_RESULT: ${{ needs.gate_docs.result }}
@@ -2979,6 +3061,8 @@ jobs:
           TWILIGHT_RESULT: ${{ needs.gate_twilight.result }}
         run: |
           set -euo pipefail
+          # Proof: deleting this check admitted a failed p10 result in the full-run reducer test.
+          test "$P10_RESULT" = success
           test "$MODE_RESULT" = success
           # Proof: gate-workflow.test.ts runs failed/cancelled/absent/unexplained
           # skipped jobs through this reducer; removing each assertion admits its fault.
@@ -3166,8 +3250,16 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          case "$EVENT_NAME" in
-            pull_request)
+          event="$EVENT_NAME"
+          if [ "$event" = workflow_dispatch ]; then
+            case "${CI_DISPATCH_SCOPE:-p30}" in
+              p20) event=affected_dispatch ;;
+              p30) ;;
+              *) printf 'unknown dispatch scope: %s\n' "$CI_DISPATCH_SCOPE" >&2; exit 1 ;;
+            esac
+          fi
+          case "$event" in
+            pull_request | affected_dispatch)
               # Proof: stale payload substitution or swallowed resolution failure made
               # this production-step test accept the wrong boundary (29 pass / 1 fail).
               base="$(bun run tools/tool-git-hooks/src/hooks/pr-merge-base.ts)"
@@ -3208,7 +3300,7 @@ jobs:
                   ;;
               esac
               ;;
-            push | merge_group | workflow_dispatch)
+            push | merge_group | schedule | workflow_dispatch)
               printf 'stack=affected\n' >> "$GITHUB_OUTPUT"
               ;;
             *)
@@ -3333,7 +3425,7 @@ jobs:
   # `the required check refuses a skip it cannot explain` failed on the exact
   # environment and script (2026-09-16).
   pixels:
-    if: ${{ always() }}
+    if: ${{ always() && (vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') && (vars.PUNI_CI_MAIN_P10_ONLY != 'true' || github.event_name != 'push') }}
     needs: [pixels_mode, pixels_shard]
     runs-on: ubuntu-latest
     timeout-minutes: 1
@@ -3358,3 +3450,38 @@ jobs:
               exit 1
               ;;
           esac
+
+  # Full evidence is separate from green affected gate and pixels verdicts.
+  # Proof: omitting the scope, branch, mode or each dependency check separately admitted an
+  # ineligible observation in pr-fast-workflow.test.ts's executed evidence script.
+  p30_evidence:
+    name: p30 full evidence
+    if: ${{ always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.scope == 'p30')) }}
+    needs: [gate_mode, gate, pixels]
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+      - name: Require completed full validation
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_SCOPE: ${{ inputs.scope }}
+          MODE: ${{ needs.gate_mode.outputs.mode }}
+          MODE_RESULT: ${{ needs.gate_mode.result }}
+          GATE_RESULT: ${{ needs.gate.result }}
+          PIXELS_RESULT: ${{ needs.pixels.result }}
+        run: |
+          bun -e '
+            const { EVENT_NAME, DISPATCH_SCOPE, GITHUB_REF, MODE, MODE_RESULT, GATE_RESULT, PIXELS_RESULT } = Bun.env;
+            const isFullEvent = EVENT_NAME === "schedule" || (EVENT_NAME === "workflow_dispatch" && DISPATCH_SCOPE === "p30");
+            if (!isFullEvent || GITHUB_REF !== "refs/heads/main" || MODE !== "full" ||
+              MODE_RESULT !== "success" || GATE_RESULT !== "success" || PIXELS_RESULT !== "success") {
+              console.error("full release evidence requires a completed main p30 repository and browser run");
+              process.exit(1);
+            }
+          '

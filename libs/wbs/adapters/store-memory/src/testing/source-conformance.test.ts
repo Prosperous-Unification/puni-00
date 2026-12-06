@@ -65,6 +65,7 @@ import {
   runtimeCommandConformance,
   runtimeRecordConformance,
 } from '@wbs/conformance/runtime-command-conformance';
+import { seedMoveRows } from '@wbs/conformance/stores/work-items';
 import type {
   CommandJournalStore,
   JournalEntry,
@@ -465,7 +466,9 @@ async function openMemoryCase<Family extends ExistingFamily>(
       if (family === 'settings') await seedSettingCase(seeded.stores, DETERMINISTIC_SEED);
       if (family === 'progress') await seedProgressStep(seeded);
       if (family === 'dependencies') await seedDependencyWorkItems(seeded);
-      if (family === 'subtrees') await seedSubtreeRecords(seeded);
+      if (caseId === 'subtrees.writeMove:parent-position')
+        await seedMoveRows(seeded.stores.workItems, DETERMINISTIC_SEED);
+      else if (family === 'subtrees') await seedSubtreeRecords(seeded);
       if (caseId === 'directory.patchPerson:owned-binding') {
         const added = await seeded.stores.directory.addPerson(
           { id: OWNED_BINDING.personId, name: 'Owned person' },
@@ -995,6 +998,8 @@ function transactionalJournal(source: MemorySource): CommandJournalStore {
     append: (entry, event) => commit((journal) => journal.append(entry, event)),
     appendEvent: (event) => commit((journal) => journal.appendEvent(event)),
     entriesFor: (stack) => source.stores.journal.entriesFor(stack),
+    readReplayStepAliases: (workPackageId) =>
+      source.stores.journal.readReplayStepAliases(workPackageId),
     flip: (stack, id, undone, preconditions) =>
       commit((journal) => journal.flip(stack, id, undone, preconditions)),
     restamp: (id, preconditions) => commit((journal) => journal.restamp(id, preconditions)),
@@ -5810,6 +5815,7 @@ describe('memory existing source conformance', () => {
 
   it('runs every subtree case through the staged memory source', async () => {
     const caseIds = [
+      'subtrees.writeMove:parent-position',
       'subtrees.insertSubtree:complete-copy',
       'subtrees.insertSubtree:late-failure',
     ] as const;
@@ -6216,7 +6222,6 @@ describe('memory existing source conformance', () => {
     const caseIds = [
       'workItems.insert:respace',
       'workItems.patch:refusal-atomic',
-      'workItems.move:parent-position',
       'workItems.remove:promotion',
       'workItems.setFrozenNumbers:clear',
     ] as const;

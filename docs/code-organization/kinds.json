@@ -152,6 +152,12 @@
       "rationale": "composeServices is its only production importer and uses it to decorate that composition's Broadcaster with optimizer invalidation after selected work package events"
     },
     {
+      "path": "libs/wbs/application/core/src/service/organization-settings.ts",
+      "kind": "feature",
+      "capability": "Organization settings admission",
+      "rationale": "OrganizationSettingsPurpose resolves the active organization and authorizes each settings operation inside the admitted Source unit before returning provenance or committing an edit"
+    },
+    {
       "path": "libs/wbs/application/core/src/service/plan-command.ts",
       "kind": "support",
       "disposition": "application support; move into module/plan-commands beside command-normalizers.ts (task 6.1 reclassified it from the domain library, 2026-10-11)",
@@ -180,6 +186,30 @@
       "kind": "support",
       "disposition": "dependency-free replay protocol declarations shared by compensating.ts and backend image probes",
       "rationale": "compensating.ts uses the step-blockage command kinds and be-01/step-blockage-replay-kinds-cli.ts exposes the supported persisted replay semantics without loading application dependencies"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/historical-first-child-pair.ts",
+      "kind": "support",
+      "disposition": "application support shared by the Work Item resource and replay-step-identity.ts",
+      "rationale": "Identifies matching forward and inverse first-child journal commands from captured Step facts and point-claim moves without reading stores."
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/replay-step-identity.ts",
+      "kind": "support",
+      "disposition": "private member of the Work Item resource's journal replay",
+      "rationale": "Projects historical Step identities for replay and encodes updated preconditions using each entry's recorded Step spelling. It owns no store or transaction."
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/structural-replay-step-operands.ts",
+      "kind": "support",
+      "disposition": "application support private to replay-step-identity.ts",
+      "rationale": "Projects recorded restore and delete Step operands through historical identity resolution and checks the Step Node mappings. It does not mutate journal commands or access stores."
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/resolved-settings.ts",
+      "kind": "support",
+      "disposition": "shared settings capture and marker stamping for the scoped settings purposes",
+      "rationale": "captureResolvedSettings reads catalogue and marker values through the admitted SettingStore target and stampMarkerEdit uses the admitted write timestamp and allocates missing point IDs from the Clock"
     },
     {
       "path": "libs/wbs/application/core/src/service/saved-plan-schedule.ts",
@@ -236,10 +266,22 @@
       "rationale": "parses the closed list query grammar (limit, cursor, q, updatedSince, repeated keys) and encodes and decodes the opaque base64url cursor for both paged reads, with no store or clock access"
     },
     {
+      "path": "libs/wbs/application/core/src/service/space-settings.ts",
+      "kind": "feature",
+      "capability": "Space settings admission",
+      "rationale": "SpaceSettingsPurpose evaluates current caller and placement evidence in the admitting writer before reading provenance or applying permitted Space edits"
+    },
+    {
       "path": "libs/wbs/application/core/src/service/work-package-page.ts",
       "kind": "support",
       "disposition": "application support; move into module/work-package",
       "rationale": "orders, filters and cuts the already access-filtered work package list into one page newest update first, keyed by [updatedAt, id], with no store access"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/work-package-settings.ts",
+      "kind": "feature",
+      "capability": "Work Package settings admission",
+      "rationale": "WorkPackageSettingsPurpose admits the current Work Package owner, authorizes reads and edits against that scope, and announces changes only after their commit"
     },
     {
       "path": "libs/wbs/application/core/src/service/work-item-page.ts",
@@ -306,6 +348,12 @@
       "kind": "support",
       "disposition": "read observation support shared by work package address endpoints",
       "rationale": "WorkPackageAddressSearch reads current organization address candidates and query revisions; command transactions independently reauthorize selected stable IDs"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/write-scoped-settings.ts",
+      "kind": "support",
+      "disposition": "shared transaction-bound write support for scoped settings purposes",
+      "rationale": "writeScopedSettings applies edits through the admitting writer and records work-package refresh events in that same transaction"
     },
     {
       "path": "libs/wbs/application/core/src/service/schedule-parts.ts",

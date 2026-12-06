@@ -2,6 +2,7 @@ import { rejects } from 'node:assert';
 
 import { parseDependencyReceipt } from '@wbs/contracts/dependency-runtime';
 import { WorkPackageStepMissing } from '@wbs/core';
+import { assertProtectedRetypeEdges } from '@wbs/core/testing/step-order-projection';
 import { workItemRow } from '@wbs/core/testing/work-item-fixture';
 import { expect, test } from 'bun:test';
 import { type Logger, sql } from 'drizzle-orm';
@@ -578,3 +579,10 @@ test('catalogue crossing census plans every current fact family in one indexed s
     },
   );
 }, 15000);
+
+test('actual SQLite protects both external retype endpoints', async () => {
+  await withinCase(async (fixture) => {
+    await activateExternalFixture(fixture);
+    await assertProtectedRetypeEdges(fixture.source, fixture.seed);
+  });
+});

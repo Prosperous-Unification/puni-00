@@ -130,6 +130,15 @@ describe('the browser gate’s port shift', () => {
     ]);
   });
 
+  it('delivers bounded graceful shutdown only to the ordinary backend', async () => {
+    const servers = serversOf(await loadConfig());
+    expect(servers[0]).toMatchObject({
+      command: 'exec bun src/testing/ordinary-browser-server.ts',
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
+    });
+    for (const server of servers.slice(1)) expect(server).not.toHaveProperty('gracefulShutdown');
+  });
+
   it('writes a JUnit report for the ordinary Browser suite', async () => {
     const previousCi = process.env['CI'];
     try {
@@ -205,8 +214,8 @@ describe('the browser gate’s port shift', () => {
         env: { ...env, DB_PATH: 'proof.db' },
       })),
     ).toEqual(
-      descriptors.map(({ command, cwd, url, env }) => ({
-        command,
+      descriptors.map(({ command, cwd, url, env }, index) => ({
+        command: index === 0 ? 'exec ' + command : command,
         cwd,
         url,
         env: { ...env, DB_PATH: 'proof.db' },
@@ -424,7 +433,7 @@ describe('the browser gate’s port shift', () => {
     const [backend, gateway] = servers;
 
     expect(backend).toMatchObject({
-      command: 'bun src/testing/ordinary-browser-server.ts',
+      command: 'exec bun src/testing/ordinary-browser-server.ts',
       url: 'http://localhost:3600/_ordinary/ready',
       reuseExistingServer: false,
       env: {

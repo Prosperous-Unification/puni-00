@@ -11,7 +11,7 @@ import type {
 } from '@wbs/core';
 import { retainAccessAct } from '@wbs/core';
 import { type AccessObjectKind, type GrantSubjectKind, roleFitsScope } from '@wbs/domain';
-import { and, asc, eq, inArray, isNull, or, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
 import type { SQLiteBunDatabase } from 'drizzle-orm/bun-sqlite';
 
 import { appendGrantAudit, readAccessActorId, readAccessOperationOrigin } from './access-audit';
@@ -121,25 +121,12 @@ export class AccessGrantRepository implements AccessGrants {
 
   async list(organizationId: string, filter: GrantFilter): Promise<readonly AccessGrantRecord[]> {
     await Promise.resolve();
-    const conditions: SQL[] = [eq(accessGrant.organizationId, organizationId)];
-    if (filter.scope !== undefined) {
-      const { scopeKind, scopeId } = scopeColumns(organizationId, filter.scope);
-      conditions.push(eq(accessGrant.scopeKind, scopeKind), eq(accessGrant.scopeId, scopeId));
-    }
-    if (filter.subject !== undefined) {
-      const { subjectKind, subjectId } = subjectColumns(organizationId, filter.subject);
-      conditions.push(
-        eq(accessGrant.subjectKind, subjectKind),
-        eq(accessGrant.subjectId, subjectId),
-      );
-    }
-    return this.db
-      .select()
-      .from(accessGrant)
-      .where(and(...conditions))
-      .orderBy(asc(accessGrant.createdAt), asc(accessGrant.id))
-      .all()
-      .map(recordOf);
+    return listGrantsIn(
+      this.db,
+      organizationId,
+      filter.scope,
+      filter.subject === undefined ? undefined : [filter.subject],
+    );
   }
 
   async listGroups(organizationId: string): Promise<readonly AccessGroupRecord[]> {
@@ -445,6 +432,49 @@ export function writeGrantIn(
     })
     .run();
   return { kind: 'granted', grant: recordOf(grantRow(tx, organizationId, draft.id)) };
+}
+
+/**
+ * The organization's grants at `scope` (any scope when absent) naming one of
+ * `subjects` (any subject when absent), oldest first, then by id, on the
+ * caller's connection. An empty `subjects` lists nothing.
+ */
+export function listGrantsIn(
+  reader: Reader,
+  organizationId: string,
+  scope: GrantScope | undefined,
+  subjects: readonly GrantSubject[] | undefined,
+): AccessGrantRecord[] {
+  if (subjects?.length === 0) return [];
+  const conditions: SQL[] = [eq(accessGrant.organizationId, organizationId)];
+  if (scope !== undefined) {
+    const { scopeKind, scopeId } = scopeColumns(organizationId, scope);
+    conditions.push(eq(accessGrant.scopeKind, scopeKind), eq(accessGrant.scopeId, scopeId));
+  }
+  if (subjects !== undefined) {
+    const named = subjects.map((subject) => {
+      const { subjectKind, subjectId } = subjectColumns(organizationId, subject);
+      return and(eq(accessGrant.subjectKind, subjectKind), eq(accessGrant.subjectId, subjectId));
+    });
+    conditions.push(or(...named) ?? sql`0`);
+  }
+  return reader
+    .select()
+    .from(accessGrant)
+    .where(and(...conditions))
+    .orderBy(asc(accessGrant.createdAt), asc(accessGrant.id))
+    .all()
+    .map(recordOf);
+}
+
+/** Grant `grantId` of `organizationId` on the caller's connection, or undefined for an absent or foreign one. */
+export function findGrantIn(
+  reader: Reader,
+  organizationId: string,
+  grantId: string,
+): AccessGrantRecord | undefined {
+  const row = findGrant(reader, organizationId, grantId);
+  return row === undefined ? undefined : recordOf(row);
 }
 
 /** Removes only this project's direct grants on the caller's owner; the caller audits each returned record before commit. */

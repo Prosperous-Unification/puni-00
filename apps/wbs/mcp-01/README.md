@@ -21,10 +21,19 @@ created by its ref. The directory has no work package, so its edits alone have
 `postApiDirectoryCommands`. Step edits may address a node with `stepNodeId` from
 a work-item read instead of the `workItemId`/`workItemRef` and `stepId` pair.
 
-100 tools in all:
+Use `getApiProjects` to find the destination Project ID. Pass it as `projectId` to
+`postApiWorkPackages` or `postApiWorkPackagesImport`. With otherwise valid input,
+omitting the destination returns `project_required`. Direct creation requires
+`organization.create_project`. Import requires `project.manage_packages` on the
+destination Project and `project.manage_settings` when a Step code is missing from
+its defaults. Set `defineMissing: true` to allow import to define new catalogue codes.
+
+111 tools in all:
 
 - the five engagement-project tools (create, list, detail, rename and delete); creation accepts an optional first work package, written atomically with the project and creator grants;
 - the separate engagement-project settings read and write;
+- the active Organization and addressed Space settings reads and writes, including timezone and locally owned calendar markers;
+- the Work Package catalogue settings read and write, with inherited provenance and package-owned marker edits;
 - person and service-team space membership add/remove tools; their identities are required path parameters, with no request body or query string. Space reads include `personIds` and `serviceTeamIds`. Links change no grants, capacity or scheduling facts;
 - the organization step catalogue read, scope binding/definition creation, definition metadata/default edit and retirement (`listStepCatalogue`, `bindCatalogueStep`, `patchStepDefinition`, `retireStepDefinition`);
 - project step resolution (`readProjectSteps`): omit `type` for untyped leaves or supply an owned type id; returns all matching scope provenance under that project’s read permission, without package units or allowances;
@@ -32,6 +41,10 @@ a work-item read instead of the `workItemId`/`workItemRef` and `stepId` pair.
 - project step usage (`readProjectStepUsage`): a required `stepId` query lists protected pairs even with redundant bindings; only readable child packages contribute to count and the first200pairs;
 - exact scoped binding order (`reorderCatalogueBindings`): `scopeKind`, `scopeId` and the complete `ids` across all types; stale lists refuse and inherited scopes retain their own order;
 - scoped binding removal (`unbindCatalogueStep`): `dryRun:true` previews protected pairs, and `dryRun:false` applies removal under that binding’s scope permission;
+- work item type preview (`previewWorkItemTypeChange`) requires `dryRun: true`. Set `choice.typeId` to an existing type ID, set it to `null` to clear the type, or set `choice.typeName` to preview creating and choosing a type. The tool reports protected Step facts and uses the same permissions as the corresponding commands. It changes nothing.
+- Work Item Type deletion preview (`previewWorkItemTypeDeletion`) takes the type ID, `dryRun: true` and a boolean `cascade`. It requires directory management and settings permission for every binding scope. A 200 response lists any protected Step facts that would block deletion. With `cascade: false`, a labelled type still returns the directory command’s `409 in_use` refusal.
+- Space deletion and Project removal previews (`previewSpaceDeletion` and `previewSpaceProjectRemoval`) use the same permissions as their apply operations. Set `dryRun` to `true`. A 200 response reports any protected Step facts that would block the change. Other refusals keep the apply status and details.
+- work item move preview (`previewWorkItemMove`) checks the proposed placement under the same permission as the move command. Set `dryRun` to `true`, `parentId` to the destination parent or `null` for the root, and `afterId` to the preceding sibling or `null` for the first position. A 200 response lists any protected Step facts that would block the move. Other refusals carry the move command’s status and details.
 - addressed work-package units and allowance basis points (`patchWorkPackageStepValues`); definition names and defaults use the catalogue tools;
 - the reads (the timezone list among them), the work-item page and single work-item reads;
 - bounded work package discovery, work-package-qualified dependency endpoint lookup and address resolution;

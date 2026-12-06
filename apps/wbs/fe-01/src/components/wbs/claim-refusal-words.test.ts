@@ -94,3 +94,14 @@ describe('a claim refused from the row menu (wbs-claim-display 11.3)', () => {
     }
   });
 });
+
+it('asks to release the parent’s subtree claim before moving its final child', () => {
+  const refusal = new WbsRequestError({
+    kind: 'refusal',
+    operation: 'postApiWorkPackagesByIdCommands',
+    refusal: { at: 0, kind: 'moveWorkItem', error: 'source_parent_claimed' },
+  });
+  expect(refusalSentence(refusal)).toBe(
+    'Release the parent’s subtree claim before moving its final child.',
+  );
+});

@@ -112,6 +112,13 @@ export const REQUEST_BODIES: Readonly<Record<string, unknown>> = {
   postApiOrganizationActive: { organizationId: ROUTE_ID },
   postApiOnboardingJoinRequests: { organizationId: ROUTE_ID },
   postApiOrganizationDomainsChallenges: { domain: 'example.org' },
+  postApiOrganizationGrants: {
+    scopeKind: 'organization',
+    scopeId: ROUTE_ID,
+    subjectKind: 'user',
+    subjectId: ROUTE_ID,
+    roleId: 'org-viewer',
+  },
   'postApiOrganizationSso-connections': {
     domainClaimId: ROUTE_ID,
     auth0Connection: 'route-probe',
@@ -154,6 +161,7 @@ export const REQUEST_BODIES: Readonly<Record<string, unknown>> = {
   patchApiWorkPackagesById: {
     pertWeights: { optimistic: 1, realistic: 4, pessimistic: 1 },
   },
+  patchApiWorkPackagesByIdSettings: { timezone: 'Europe/Kyiv' },
   postApiWorkPackagesByIdOptimizationRetry: { objective: 'pri', inputHash: 'route-probe' },
   postApiWorkPackagesByIdCommands: {
     commands: [
@@ -167,6 +175,11 @@ export const REQUEST_BODIES: Readonly<Record<string, unknown>> = {
       },
     ],
   },
+  previewSpaceDeletion: { dryRun: true },
+  previewSpaceProjectRemoval: { dryRun: true },
+  previewWorkItemMove: { dryRun: true, parentId: null, afterId: null },
+  previewWorkItemTypeChange: { choice: { typeId: null }, dryRun: true },
+  previewWorkItemTypeDeletion: { dryRun: true, cascade: true },
   postApiDirectoryCommands: {
     commands: [{ kind: 'createPerson', name: 'Route probe', teamIds: [] }],
   },
@@ -179,10 +192,12 @@ export const REQUEST_BODIES: Readonly<Record<string, unknown>> = {
   'postApiWorkPackagesByIdSaved-plans': {},
   postApiSpaces: { name: 'Route probe' },
   patchApiSpacesById: { name: 'Renamed route probe' },
+  patchApiSpacesByIdSettings: { timezone: 'Europe/Kyiv' },
   postApiSpacesByIdProjects: { projectId: ROUTE_ID },
   postApiSpacesByIdProjectsByProjectIdMove: {},
   postApiOrganizationWorkPackagesByIdRank: {},
   patchApiOrganization: { sharedPeople: true },
+  patchApiOrganizationSettings: { timezone: 'Europe/Kyiv' },
   postApiOrganizationSharedPeopleRestoreApprovals: {
     operationId: 'restore-1',
     backupDigest: 'a'.repeat(64),

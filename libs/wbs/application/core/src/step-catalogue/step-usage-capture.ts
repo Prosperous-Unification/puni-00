@@ -1,6 +1,7 @@
 import type { StepTypeState, WorkPackageChain } from '@wbs/domain';
 
 import type { StepFactKind } from '../ports/step-catalogue';
+import { WorkPackageStepMissing } from '../ports/step-store';
 import { readCatalogueId, type StepIdentity } from './step-catalogue';
 import type {
   StepUsageEndpoint,
@@ -105,20 +106,48 @@ export function readStepUsagePackages(
   });
 }
 
-/** Validates actual paired package/workItemCapture/definition/link identities before exposing typed endpoint shapes; whole and subtree nulls remain explicit. */
+/**
+ * Validates package, work item, definition and value identities for every captured endpoint.
+ * For a retype, definitions are the one package’s reached bindings. Both incident edge
+ * directions protect their local end. A Project incident capture applies this endpoint
+ * boundary to all of its actual packages without requiring unused explicit rows.
+ */
 export function readStepUsageFacts(
   packages: readonly StepUsagePackage[],
   definitions: ReadonlyMap<string, StepIdentity>,
   links: ReadonlySet<string>,
   rows: readonly StepUsageFactRecord[],
+  retypePackageId?: string,
+  boundary?: 'incident',
 ): readonly StepUsageFact[] {
+  // A package retype supplies precisely its reached binding definitions. Every one must have actual package values.
+  // Proof: removing both values let the Memory and SQLite retype proceed in the absent-explicit-values cases.
+  if (retypePackageId !== undefined)
+    for (const stepId of definitions.keys())
+      if (!links.has(encodeStepUsageLink(retypePackageId, stepId)))
+        throw new WorkPackageStepMissing(retypePackageId, stepId);
   const workItemsById = new Map(
     packages.flatMap(({ chain, workItems }) =>
       workItems.map((workItem) => [workItem.id, { chain, workItem }] as const),
     ),
   );
+  // Proof: dropping the incident boundary returned HTTP500 for an actual external endpoint in the peer Project.
+  const incidentPackages =
+    boundary === 'incident' ? new Set(packages.map(({ chain }) => chain.workPackageId)) : undefined;
   const facts: StepUsageFact[] = [];
   for (const row of rows) {
+    if (
+      retypePackageId !== undefined &&
+      row.kind === 'external_dependency' &&
+      row.workPackageId !== retypePackageId
+    )
+      continue;
+    if (
+      incidentPackages !== undefined &&
+      row.kind === 'external_dependency' &&
+      !incidentPackages.has(readCatalogueId(row.workPackageId, 'incident fact package'))
+    )
+      continue;
     const workItemId = readCatalogueId(row.workItemId, 'fact work item');
     const workItemCapture = workItemsById.get(workItemId);
     const workPackageId = readCatalogueId(row.workPackageId, 'fact package');
@@ -133,6 +162,7 @@ export function readStepUsageFacts(
         throw new Error('step usage endpoint scope is malformed');
       const stepId = readCatalogueId(row.stepId, 'fact step');
       const definition = definitions.get(stepId);
+      // Proof: skipping the definition/link check changed the diagnostic for a foreign Step on both actual move writers.
       if (
         definition?.organizationId !== workItemCapture.chain.organizationId ||
         !links.has(encodeStepUsageLink(workPackageId, stepId))
@@ -225,6 +255,7 @@ export function readStepUsageClaims(
       throw new Error('step usage claim work item/package is inconsistent');
     const personId = readCatalogueId(row.personId, 'claim holder'),
       accountId = readCatalogueId(row.accountId, 'claim writing account');
+    // Proof: dropping both organization checks returned an ordinary protected-pair refusal for an unmapped holder on both move writers.
     if (
       row.actualPersonId !== personId ||
       row.actualAccountId !== accountId ||

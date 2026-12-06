@@ -28,6 +28,109 @@ test('derives organization occupancy as a read tool with a resource path argumen
   });
 });
 
+test('derives the required dry run and nested type alternatives for a work item preview', () => {
+  const tool = toolsFromDocument(readDocument()).find(
+    (candidate) => candidate.name === 'previewWorkItemTypeChange',
+  );
+  expect(tool).toMatchObject({
+    method: 'post',
+    path: '/api/work-packages/{id}/work-items/{workItemId}/type-preview',
+    locations: { id: 'path', workItemId: 'path', dryRun: 'body', choice: 'body' },
+    inputSchema: {
+      required: ['id', 'workItemId', 'choice', 'dryRun'],
+      properties: {
+        dryRun: { const: true },
+        choice: {
+          anyOf: [
+            { required: ['typeId'], additionalProperties: false },
+            { required: ['typeName'], additionalProperties: false },
+          ],
+        },
+      },
+    },
+  });
+});
+
+test('derives the required cascade and literal dry run for a directory type deletion preview', () => {
+  const tool = toolsFromDocument(readDocument()).find(
+    (candidate) => candidate.name === 'previewWorkItemTypeDeletion',
+  );
+  expect(tool).toMatchObject({
+    method: 'post',
+    path: '/api/work-item-types/{typeId}/delete-preview',
+    locations: { typeId: 'path', cascade: 'body', dryRun: 'body' },
+    inputSchema: {
+      required: ['typeId', 'cascade', 'dryRun'],
+      additionalProperties: false,
+      properties: {
+        typeId: { type: 'string' },
+        cascade: { type: 'boolean' },
+        dryRun: { const: true },
+      },
+    },
+  });
+});
+
+test('derives both nullable placement arguments and the required dry run for a move preview', () => {
+  const tool = toolsFromDocument(readDocument()).find(
+    (candidate) => candidate.name === 'previewWorkItemMove',
+  );
+  expect(tool).toMatchObject({
+    method: 'post',
+    path: '/api/work-packages/{id}/work-items/{workItemId}/move-preview',
+    locations: {
+      id: 'path',
+      workItemId: 'path',
+      dryRun: 'body',
+      parentId: 'body',
+      afterId: 'body',
+    },
+    inputSchema: {
+      required: ['id', 'workItemId', 'afterId', 'dryRun', 'parentId'],
+      additionalProperties: false,
+      properties: { dryRun: { const: true } },
+    },
+  });
+  for (const field of ['parentId', 'afterId']) {
+    const placement = tool?.inputSchema.properties[field] as { anyOf?: unknown[] } | undefined;
+    expect(placement?.anyOf).toHaveLength(2);
+    expect(placement?.anyOf).toContainEqual({ type: 'string' });
+    expect(placement?.anyOf).toContainEqual({ type: 'null' });
+  }
+});
+
+test('derives the required dry run for deleting a Space', () => {
+  const tool = toolsFromDocument(readDocument()).find(
+    (candidate) => candidate.name === 'previewSpaceDeletion',
+  );
+  expect(tool).toMatchObject({
+    method: 'post',
+    path: '/api/spaces/{id}/delete-preview',
+    locations: { id: 'path', dryRun: 'body' },
+    inputSchema: {
+      required: ['id', 'dryRun'],
+      additionalProperties: false,
+      properties: { dryRun: { const: true } },
+    },
+  });
+});
+
+test('derives the required dry run for removing a Project from a Space', () => {
+  const tool = toolsFromDocument(readDocument()).find(
+    (candidate) => candidate.name === 'previewSpaceProjectRemoval',
+  );
+  expect(tool).toMatchObject({
+    method: 'post',
+    path: '/api/spaces/{id}/projects/{projectId}/remove-preview',
+    locations: { id: 'path', projectId: 'path', dryRun: 'body' },
+    inputSchema: {
+      required: ['id', 'projectId', 'dryRun'],
+      additionalProperties: false,
+      properties: { dryRun: { const: true } },
+    },
+  });
+});
+
 test('generated work package command tool exposes addTypedDependency with endpoints', () => {
   const tool = toolsFromDocument(readDocument()).find(
     (candidate) => candidate.name === 'postApiWorkPackagesByIdCommands',
@@ -130,6 +233,19 @@ test('keeps browser organization selection out of the generated MCP tools', () =
   expect(names).not.toContain('getApiOrganizationMemberships');
   expect(names).not.toContain('postApiOrganizationActive');
   expect(names).not.toContain('getApiOrganizationActive');
+});
+
+test('keeps grant administration out of the generated MCP tools', () => {
+  // Proof: with `/api/organization/grants` and its `/*` dropped from
+  // `EXCLUDED_PATHS`, this failed with getApiOrganizationGrants offered as a
+  // tool; watched 2026-11-30.
+  const names = toolsFromDocument(readDocument()).map((tool) => tool.name);
+  for (const operation of [
+    'getApiOrganizationGrants',
+    'postApiOrganizationGrants',
+    'deleteApiOrganizationGrantsById',
+  ])
+    expect(names).not.toContain(operation);
 });
 
 test('keeps provisioning-token administration out of the generated MCP tools', () => {
@@ -298,6 +414,7 @@ test('pins every generated MCP operation name independently of the registry', ()
     'getApiOrganization',
     'getApiOrganizationResourceAuthoritiesByAuthorityId',
     'getApiOrganizationResourcesByResourceIdOccupancy',
+    'getApiOrganizationSettings',
     'getApiOrganizationWorkPackage-rank',
     'getApiPeople',
     'getApiPeopleByPersonIdLoad',
@@ -312,6 +429,7 @@ test('pins every generated MCP operation name independently of the registry', ()
     'getApiSpacesById',
     'getApiSpacesByIdIn-progress',
     'getApiSpacesByIdRoll-ups',
+    'getApiSpacesByIdSettings',
     'getApiTags',
     'getApiTeams',
     'getApiTimezones',
@@ -333,6 +451,7 @@ test('pins every generated MCP operation name independently of the registry', ()
     'getApiWorkPackagesByIdResources',
     'getApiWorkPackagesByIdSaved-plans',
     'getApiWorkPackagesByIdSaved-plansCompare',
+    'getApiWorkPackagesByIdSettings',
     'getApiWorkPackagesByIdStartable',
     'getApiWorkPackagesByIdStep-references',
     'getApiWorkPackagesByIdWork-item-rows',
@@ -342,12 +461,15 @@ test('pins every generated MCP operation name independently of the registry', ()
     'getPlansBy-solutionBySlug',
     'listStepCatalogue',
     'lookupRuntimeReceipt',
+    'patchApiOrganizationSettings',
     'patchApiProjectsById',
     'patchApiProjectsByIdSettings',
     'patchApiSaved-plansById',
     'patchApiSpacesById',
+    'patchApiSpacesByIdSettings',
     'patchApiWorkPackagesById',
     'patchApiWorkPackagesByIdCalendar-markersByMarkerId',
+    'patchApiWorkPackagesByIdSettings',
     'patchStepDefinition',
     'patchWorkPackageStepValues',
     'postApiClaimsRenew',
@@ -372,6 +494,11 @@ test('pins every generated MCP operation name independently of the registry', ()
     'postApiWorkPackagesByIdSaved-plans',
     'postApiWorkPackagesByIdUndo',
     'postApiWorkPackagesImport',
+    'previewSpaceDeletion',
+    'previewSpaceProjectRemoval',
+    'previewWorkItemMove',
+    'previewWorkItemTypeChange',
+    'previewWorkItemTypeDeletion',
     'putApiCompute-providersByProviderIdResourcesByResourceIdCapacity-report',
     'putApiOrganizationResourceAuthoritiesByAuthorityId',
     'putApiResourceAuthoritiesByAuthorityIdAdmissions',

@@ -12,6 +12,9 @@ import {
   PLAN_COMMAND_KINDS,
   type PlanCommandKind,
   previewDirectoryCapacity,
+  previewWorkItemMove,
+  previewWorkItemTypeChange,
+  previewWorkItemTypeDeletion,
   readBudgetHeadroom,
   readClaimHistory,
   readPersonWork,
@@ -32,6 +35,7 @@ import type {
   AppliedCommand,
   BatchRefusal,
   PlanCommandRunner,
+  PreviewOutcome,
   WholeBatchRefusal,
 } from '../module/plan-commands/plan-commands.feature';
 import { runCommandBatch } from '../module/plan-commands/run-command-batch';
@@ -143,6 +147,8 @@ function answerUndo(outcome: ScopedUndoOutcome): HttpReply<typeof undoWorkPackag
       body: { done: outcome.value.done, detail: outcome.value.detail },
     };
   switch (outcome.reason) {
+    case 'type_not_allowed_in_project':
+      return { ok: false, status: 409, body: { error: outcome.reason, typeIds: outcome.typeIds } };
     // Proof (direct handler): zeroing count failed the step-usage conflict reply; a shallow facts copy failed its post-return mutation assertion. This does not certify mounted authority.
     case 'step_nodes_in_use':
       return {
@@ -299,6 +305,26 @@ function answerWholeBatch(
       };
 }
 
+/** Converts only a protected Step usage refusal into a successful preview answer. */
+function answerStepUsagePreview(outcome: PreviewOutcome): HttpReply<typeof previewWorkItemMove> {
+  if (outcome.ok) return { ok: true, status: 200, body: { wouldRefuse: null } };
+  if ('error' in outcome) return { ok: false, status: 403, body: { error: outcome.error } };
+  if ('refusal' in outcome) return answerWholeBatch(outcome);
+  // Proof: sending this protection through answerBatch returned 409 in
+  // `move preview lists protected destination estimates and apply rechecks after a clean preview`.
+  // The same fault returned 409 in the mounted protected type-preview test.
+  if (outcome.reason !== 'step_nodes_in_use') return answerBatch(outcome);
+  return {
+    ok: true,
+    status: 200,
+    body: {
+      wouldRefuse: outcome.reason,
+      count: outcome.detail.count,
+      pairs: outcome.detail.pairs.map((pair) => ({ ...pair, facts: [...pair.facts] })),
+    },
+  };
+}
+
 /** A finite status switch retains command detail; an unmodeled producer reason cannot acquire a default. */
 function answerBatch(
   outcome: BatchRefusal,
@@ -320,6 +346,12 @@ function answerBatch(
         ok: false,
         status: 409,
         body: { ...context, error: outcome.reason, ...outcome.detail },
+      };
+    case 'type_not_allowed_in_project':
+      return {
+        ok: false,
+        status: 409,
+        body: { ...context, error: outcome.reason, typeIds: outcome.detail.typeIds },
       };
     case 'in_use':
       return {
@@ -420,6 +452,7 @@ function answerBatch(
       return { ok: false, status: 422, body: { ...context, error: outcome.reason } };
     case 'last_super_admin':
     case 'cycle':
+    case 'source_parent_claimed':
       return { ok: false, status: 409, body: { ...context, error: outcome.reason } };
     case 'arrangement_positions_unavailable':
     case 'dependency_calendar_missing':
@@ -1107,5 +1140,56 @@ export function workItemRoutes(
         },
       };
     }),
+    bind(
+      previewWorkItemTypeChange,
+      async ({ params, body, principal }): Promise<HttpReply<typeof previewWorkItemTypeChange>> => {
+        const resolved = await organizations.resolve(principal);
+        if (!resolved.ok) return organizationRefusal(resolved);
+        const outcome = await commands.previewTypeChangeWithin(
+          params.id,
+          params.workItemId,
+          principal,
+          body.choice,
+          resolved.access,
+        );
+        return answerStepUsagePreview(outcome);
+      },
+    ),
+    bind(
+      previewWorkItemMove,
+      async ({ params, body, principal }): Promise<HttpReply<typeof previewWorkItemMove>> => {
+        const resolved = await organizations.resolve(principal);
+        if (!resolved.ok) return organizationRefusal(resolved);
+        const outcome = await commands.previewMoveWithin(
+          params.id,
+          params.workItemId,
+          principal,
+          body,
+          resolved.access,
+        );
+        return answerStepUsagePreview(outcome);
+      },
+    ),
+    bind(
+      previewWorkItemTypeDeletion,
+      async ({
+        params,
+        body,
+        principal,
+      }): Promise<HttpReply<typeof previewWorkItemTypeDeletion>> => {
+        const resolved = await organizations.resolve(principal);
+        if (!resolved.ok) return organizationRefusal(resolved);
+        // Proof: skipping the command returned 200 while SQLite suppressed the typed binding deletion.
+        // Forcing cascade:true also returned 200 instead of 409 in the confirmation parity test.
+        const outcome = await commands.previewTypeDeletionWithin(
+          params.typeId,
+          principal,
+          body.cascade,
+          resolved.access,
+        );
+        // Proof: forwarding the protected refusal directly returned 409 in the mounted type deletion preview.
+        return answerStepUsagePreview(outcome);
+      },
+    ),
   ] as const;
 }

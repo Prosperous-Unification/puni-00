@@ -41,6 +41,7 @@ const SRC = new URL('.', import.meta.url).pathname;
  * from controller/cross-work-package-dependency-fixture.ts.
  * `openSpaceDatabase` migrates and opens SQLite for the space and runtime controller suites.
  * `withinPackageSteps` opens a composed SQLite fixture with catalogue bindings.
+ * `withLegacyStepReplay` migrates an archived SQLite capture and mounts a composed harness.
  * `migrateOrganizationCatalogueFixture` and `migrateEmptyCatalogueFixture` run the
  * catalogue migration against a real SQLite file.
  */
@@ -52,8 +53,9 @@ const SRC = new URL('.', import.meta.url).pathname;
 // Proof: removing openSpaceDatabase reported the actual runtime-state/write/claim database suites as misfiled.
 // Proof: removing openFixture, seedIncidents or openSpaceDatabase independently misclassified real migrated suites (R10, 2026-10-26).
 // Proof: removing withinPackageSteps misclassified current-attempt-labels and other real catalogue suites.
+// Proof: omitting withLegacyStepReplay misfiles both mounted estimate and allowance replay suites.
 const OPENS_A_DATABASE =
-  /\b(openDrizzle|openDatabase|openConnection|openExistingConnection|openReadOnlyConnection|runMigrations|migrateOrganizationCatalogueFixture|migrateEmptyCatalogueFixture|OrganizationHarness\.open(Composed(With)?)?|BootedBrowserProcess\.open|openScimWorld|openFixture|seedIncidents|openSpaceDatabase|withinPackageSteps)\b/;
+  /\b(openDrizzle|openDatabase|openConnection|openExistingConnection|openReadOnlyConnection|runMigrations|migrateOrganizationCatalogueFixture|migrateEmptyCatalogueFixture|OrganizationHarness\.open(Composed(With)?)?|BootedBrowserProcess\.open|openScimWorld|openFixture|seedIncidents|openSpaceDatabase|withinPackageSteps|withLegacyStepReplay)\b/;
 
 /** Every `*.test.ts` under `src`, as a path relative to it. */
 function suites(dir = SRC, prefix = ''): string[] {

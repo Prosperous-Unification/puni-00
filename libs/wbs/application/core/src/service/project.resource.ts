@@ -2,13 +2,13 @@ import { prepareWorkPackageBirth } from '../module/work-package/work-package-bir
 import type { Clock } from '../ports/clock';
 import type { ProjectAdministration, ProjectCaller } from '../ports/project-administration';
 import type { ProjectRead } from '../ports/project-read';
-import type { ProjectSettingsPurpose } from './project-settings';
+import type { ProjectSettingsEdit, ProjectSettingsPurpose } from './project-settings';
 
 export interface ProjectResourceOptions {
   readonly administration: ProjectAdministration;
   readonly read: ProjectRead;
   readonly clock: Clock;
-  readonly settings: Pick<ProjectSettingsPurpose, 'read' | 'writeBudget'>;
+  readonly settings: Pick<ProjectSettingsPurpose, 'read' | 'write'>;
 }
 
 /**
@@ -24,8 +24,8 @@ export class ProjectResource {
     return await this.options.settings.read(caller, projectId);
   }
 
-  async writeSettings(caller: ProjectCaller, projectId: string, budgetFactor: number | null) {
-    return await this.options.settings.writeBudget(caller, projectId, budgetFactor);
+  async writeSettings(caller: ProjectCaller, projectId: string, edit: ProjectSettingsEdit) {
+    return await this.options.settings.write(caller, projectId, edit);
   }
 
   async create(caller: ProjectCaller, name: string, workPackage?: { readonly name: string }) {
@@ -70,7 +70,13 @@ export class ProjectResource {
   }
 
   /** Captures the complete caller and one audit act; current authority and atomic move belong to the port. */
-  async moveWorkPackage(caller: ProjectCaller, workPackageId: string, targetProjectId: string) {
+  async moveWorkPackage(
+    caller: ProjectCaller,
+    workPackageId: string,
+    targetProjectId: string,
+    isPreview?: boolean,
+    expectedSourceProjectId?: string,
+  ) {
     caller = structuredClone(caller);
     const act = { at: this.options.clock.now(), auditId: this.options.clock.newId() };
     return await this.options.administration.moveWorkPackage(
@@ -78,6 +84,8 @@ export class ProjectResource {
       workPackageId,
       targetProjectId,
       act,
+      isPreview,
+      expectedSourceProjectId,
     );
   }
 

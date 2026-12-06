@@ -1,3 +1,5 @@
+import type { TypeChoice } from '@/lib/wbs-api';
+
 import type { CreatablePickerProps } from './creatable-picker';
 import type { CommitOutcome } from './live-editing';
 
@@ -66,6 +68,8 @@ export interface ReferenceSetAdapter {
    * what the chip's `title` says instead.
    */
   inheritedEntries?: readonly InheritedReferenceEntry[];
+  /** Checks a type choice. Null permits the ordinary save, a sentence blocks it. */
+  preview?: (choice: TypeChoice) => Promise<string | null>;
   replace: (ids: string[]) => Promise<CommitOutcome>;
   create: (name: string, current: string[]) => Promise<CommitOutcome>;
 }

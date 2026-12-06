@@ -9,6 +9,7 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -1487,6 +1488,66 @@ describe('migration deploy entrypoints', () => {
     );
     expect(absentFile.exitCode).not.toBe(0);
     expect(absentFile.stderr).toContain('ENOENT');
+  }, 60_000);
+
+  it('requires an existing Space rollback database without creating a new file', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'wbs-spaces-missing-cli-'));
+    roots.push(root);
+    const dbPath = join(root, 'absent.db');
+    const archive = join(root, 'spaces.json');
+    const saved = await runCli('space-rollback-cli.ts', dbPath, 'save', archive);
+    expect(saved.exitCode).not.toBe(0);
+    expect(existsSync(dbPath)).toBe(false);
+    expect(existsSync(archive)).toBe(false);
+  }, 60_000);
+
+  it('leaves a prior v2 archive untouched when a stored Space header cannot be decoded', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'wbs-space-invalid-header-cli-'));
+    roots.push(root);
+    const dbPath = join(root, 'plan.db');
+    const archive = join(root, 'spaces.json');
+    const priorArchive = '{"format":"space-save","version":2,"spaces":[]}';
+    writeFileSync(archive, priorArchive);
+    runMigrations(dbPath, copyRecoveryPrefix(root, BEFORE_CATALOGUE));
+    const sqlite = openDatabase(dbPath);
+    try {
+      sqlite.run("INSERT INTO users (id,username,created_at) VALUES ('u','owner',1)");
+      sqlite.run("INSERT INTO organization (id,name,created_at) VALUES ('o','O',1)");
+      expect(
+        sqlite.run(
+          "INSERT INTO space (id,organization_id,name,revision,created_at,created_by) VALUES ('s','o','Q3',1.5,1,'u')",
+        ).changes,
+      ).toBe(1);
+    } finally {
+      sqlite.close();
+    }
+    const saved = await runCli('space-rollback-cli.ts', dbPath, 'save', archive);
+    expect(saved.exitCode).not.toBe(0);
+    expect(saved.stderr).toContain('invalid space save');
+    expect(readFileSync(archive, 'utf8')).toBe(priorArchive);
+  }, 60_000);
+
+  it('creates private Space archives and refuses to overwrite another archive or the SQLite database', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'wbs-space-exclusive-archive-cli-'));
+    roots.push(root);
+    const dbPath = join(root, 'plan.db');
+    const fresh = join(root, 'fresh.json');
+    const occupied = join(root, 'occupied.json');
+    const priorArchive = 'existing recovery bytes';
+    writeFileSync(occupied, priorArchive);
+    runMigrations(dbPath, copyRecoveryPrefix(root, BEFORE_CATALOGUE));
+    const databaseBytes = readFileSync(dbPath);
+    const saved = await runCli('space-rollback-cli.ts', dbPath, 'save', fresh);
+    const refused = [
+      await runCli('space-rollback-cli.ts', dbPath, 'save', occupied),
+      await runCli('space-rollback-cli.ts', dbPath, 'save', dbPath),
+    ];
+    expect(saved).toEqual({ exitCode: 0, stdout: 'spaces saved: 0\n', stderr: '' });
+    expect(refused.map(({ exitCode }) => exitCode)).toEqual([1, 1]);
+    expect(refused.every(({ stderr }) => stderr.includes('EEXIST'))).toBe(true);
+    expect(statSync(fresh).mode & 0o077).toBe(0);
+    expect(readFileSync(occupied, 'utf8')).toBe(priorArchive);
+    expect(readFileSync(dbPath)).toEqual(databaseBytes);
   }, 60_000);
 
   it('saves, removes and restores work package ranks through the rollback CLI', async () => {

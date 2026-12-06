@@ -416,6 +416,30 @@ credential policy.
 - **WHEN** that authorized caller deletes their project
 - **THEN** it answers `409 not_empty` with `workPackageIds: [W1, W2]` and nothing changes
 
+#### Scenario: First Project from the Projects page
+
+- **GIVEN** the browser has an active organization and its Projects list is empty
+- **WHEN** the user opens Projects from Organization
+- **THEN** the Projects page shows the successful empty list and a New project action
+- **AND** a refused or inactive list offers no creation action
+- **WHEN** the user chooses New project
+- **THEN** Plan opens its existing dialog once without sending a creation request
+- **AND** returning through browser history, reloading, or changing organization cannot revive the consumed intent
+- **WHEN** the user submits both names
+- **THEN** one current-organization request creates the pair and opens the committed Work Package
+- **AND** the Projects list links full Project records to settings and displays child-derived shells by name alone
+
+#### Scenario: Project settings manages the selected Project
+
+- **GIVEN** the browser has loaded the current Project in its selected organization
+- **WHEN** the user submits a different nonempty name
+- **THEN** the browser sends that name to the selected Project, publishes an admitted rename for the same Project and organization, and keeps the attempted name available on a duplicate-name refusal
+- **AND** an in-flight request blocks another submission
+- **WHEN** the user requests deletion
+- **THEN** the browser requires confirmation before sending DELETE, and a nonempty refusal explains that Work Packages must move even when the server can expose no child IDs
+- **AND** a successful deletion withdraws settings and offers the Work Package list, and a missing Project or lost organization authority withdraws the former Project content
+- **AND** a reply for a Project or organization the browser has since left cannot replace the current view
+
 #### Scenario: Project mutations refuse malformed trusted revisions
 
 - **GIVEN** an admitted project whose stored revision is negative, absent, null,
@@ -686,8 +710,12 @@ future settings/type and step-code policies SHALL NOT be fabricated in this slic
 
 - **WHEN** a work item of W carries type `spike` and the target project's allow-list is
   `{epic, story}`
-- **THEN** the move answers `409 type_not_allowed_in_project { typeIds: [<spike id>] }` and
-  W stays
+- **THEN** preview and apply both answer `409 type_not_allowed_in_project { typeIds: [<spike id>] }`
+- **AND** the IDs are unique and sorted, include disallowed direct types on historical multi-type rows,
+  and come from the moving Work Package's current committed contents
+- **AND** the admitted writer resolves the destination's nearest allow-list, treats an explicit
+  empty list as unrestricted, and rechecks it on apply even after a successful preview
+- **AND** refusal changes no placement, revisions, audits or announcements
 
 #### Scenario: A foreign target is not found
 
@@ -721,6 +749,20 @@ future settings/type and step-code policies SHALL NOT be fabricated in this slic
 - **THEN** an absent/foreign destination answers the identical404 before permission; a
   valid destination answers403 before incident dependency facts, even when one blocks
 - **AND** missing/hidden W does not inspect destination-side state
+
+### Requirement: A guarded move retains the expected source Project
+
+Preview and apply SHALL accept an optional nonempty `expectedSourceProjectId`. After
+scoped lookup and both write decisions, the SQLite writer SHALL compare it to the current
+parent before same-parent and content checks. A mismatch SHALL answer only
+`409 source_project_changed` without changes, pushes or disclosure of the current parent.
+Omission SHALL preserve existing behavior. A match SHALL still run current content checks.
+
+#### Scenario: The package moved after the caller selected its source
+
+- **WHEN** the package moved out of the expected source before the admitted writer reads it
+- **THEN** both preview and apply refuse, including an apply naming its newly current parent
+- **AND** the competing placement and its exact revisions and audit are preserved
 
 ### Requirement: Move dependency refusal and deferred policies
 
@@ -864,6 +906,16 @@ budgetFactor: 1.5 }`
 - **THEN** it answers `200`, and every work package W of P reads both values with
   provenance `{ project, P }`
 
+#### Scenario: A Project budget factor is edited and cleared in the browser
+
+- **GIVEN** the user has opened the actual Project settings and can change its budget factor
+- **WHEN** the user saves a factor or clears its Project override
+- **THEN** the editor shows the confirmed Project value or catalogue default with its provenance
+- **AND** the Work Package shows the inherited amount as Project-managed
+- **AND** an explicit Project override equal to the default remains distinguishable and clearable
+- **AND** a refresh waits for a budget write to settle and refreshes the other Project settings
+- **AND** losing edit authority leaves the readable factor available while losing read authority withdraws the Project content
+
 #### Scenario: A fixed setting refuses the work package
 
 - **WHEN** `PATCH /api/work-packages/W/settings { allowedWorkItemTypes: [...] }`
@@ -885,9 +937,19 @@ budgetFactor: 1.5 }`
 
 - **WHEN** organization O holds no project and space S of O holds no project, O sets
   timezone `Europe/Kyiv`, and `GET /api/organization/settings` and
-  `GET /api/spaces/S/settings` are read
+  `GET /api/spaces/S/settings` are read by an Organization administrator who
+  has effective Space management authority
 - **THEN** both answer every catalogue key, timezone `Europe/Kyiv` with provenance
   `{ organization, O }` and the rest with provenance `default`
+
+#### Scenario: A Space manager has no readable Project
+
+- **WHEN** a caller has effective Organization navigation and Space management authority
+  in the owning Organization and reads a Space with no readable Project
+- **THEN** the caller reads the resolved Space settings, including inherited values, with
+  the same response regardless of whether the Space is empty or holds hidden Projects
+- **AND** a navigation-only caller with no readable Project, an absent Space, and a foreign
+  Space receive the same `404 not_found` response
 
 #### Scenario: A corrupt stored value fails the read
 
@@ -1044,6 +1106,22 @@ type_not_allowed_in_project { typeIds }`. The slice 3a migration SHALL write no 
 - **WHEN** project P allows `{epic, story}` and a work item of W in P is given type `spike`
 - **THEN** `409 type_not_allowed_in_project { typeIds: [<spike id>] }`; and in a project with
   no allow-list the same write succeeds
+- **AND** a batch identifies the refused command and rolls back all writes in that batch
+
+#### Scenario: The Project narrows before a type assignment is replayed
+
+- **GIVEN** a history entry that would restore a type removed from a Work Item
+- **WHEN** the Project excludes that type before the entry is replayed
+- **THEN** replay refuses with `409 type_not_allowed_in_project { typeIds }`, writes nothing and leaves the entry available
+- **AND** a retry restores its exact prior type assignment when the Project allows it again
+
+#### Scenario: Copying or replaying a subtree uses the current Project policy
+
+- **GIVEN** a copy or history entry that would insert Work Items carrying types the destination Project now excludes
+- **WHEN** a caller duplicates the subtree, undoes its deletion, or redoes its duplication
+- **THEN** the operation refuses with `409 type_not_allowed_in_project { typeIds }` listing each surviving excluded type once
+- **AND** it preserves the rows, placement, revisions, journal and persisted events, emits no notification, and leaves a blocked replay available to retry
+- **AND** after the Project allows the types, replay restores the recorded Work Items and their exact type links, including the removed parent when a deletion promoted its children
 
 ### Requirement: A project sits in one space or none
 

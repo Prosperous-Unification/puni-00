@@ -4,7 +4,8 @@ export { checkPlanEventLimit, holdsCommand, PLAN_EVENT_RETENTION_DAYS } from './
 
 export interface PlanEventStore {
   /**
-   * One work package's history, **newest first**, narrowed by `filter`.
+   * One work package's history, **newest first**, narrowed by `filter`. Current owners
+   * apply {@link projectPlanEvents} with the selected package's historical aliases.
    *
    * There is no `append` here, and that absence is the design. A history row is
    * written by {@link CommandJournalStore.append}, inside the transaction that

@@ -39,7 +39,7 @@ import {
   type WriteStamp,
 } from '@wbs/core';
 import { retainStepDefinitionPatch } from '@wbs/core/step-catalogue/step-retirement';
-import type { ProjectChain, WorkPackageChain } from '@wbs/domain';
+import type { ProjectChain, SpaceChain, WorkPackageChain } from '@wbs/domain';
 import { sql } from 'drizzle-orm';
 
 import type { Drizzle } from './db';
@@ -103,13 +103,14 @@ function decodeBinding(
 function readBindingRowsIn(
   db: Pick<Drizzle, 'all'>,
   organizationId: string,
-  chain?: ProjectChain | WorkPackageChain,
+  chain?: SpaceChain | ProjectChain | WorkPackageChain,
 ): JoinedBindingRecord[] {
   const retirements = captureStepRetirementsIn(db, organizationId);
+  // Proof: selecting global bindings for Space deletion failed on the unrelated retained orphan binding.
   const selection =
     chain === undefined
       ? sql`b.organization_id=${organizationId}`
-      : sql`((b.scope_kind='organization' AND b.scope_id=${chain.organizationId}) OR (b.scope_kind='space' AND b.scope_id=${chain.spaceId}) OR (b.scope_kind='project' AND b.scope_id=${chain.projectId}))`;
+      : sql`((b.scope_kind='organization' AND b.scope_id=${chain.organizationId}) OR (b.scope_kind='space' AND b.scope_id=${chain.spaceId}) OR (b.scope_kind='project' AND ${chain.level === 'space' ? sql`p.space_id=${chain.spaceId}` : sql`b.scope_id=${chain.projectId}`}))`;
   const rows =
     db.all<JoinedBindingRecord>(sql`SELECT b.id AS "bindingId", b.organization_id AS "organizationId", b.scope_kind AS "scopeKind", b.scope_id AS "scopeId", b.step_id AS "stepId", b.work_item_type_id AS "workItemTypeId", b.position, b.origin,
       d.id AS "definitionId", d.organization_id AS "definitionOrganizationId", d.code AS "definitionCode", d.name AS "definitionName",
@@ -126,11 +127,15 @@ function readBindingRowsIn(
   return rows;
 }
 
-/** Strict reached binding/definition/type/scope joins on the supplied current writer. */
+/**
+ * Strict binding/definition/type/scope joins on the supplied current writer.
+ * A Space deletion captures its own bindings and those of its current member
+ * Projects as one census. This branch does not resolve Space inheritance.
+ */
 export function captureCatalogueBindingsIn(
   db: Pick<Drizzle, 'all'>,
   organizationId: string,
-  chain: ProjectChain | WorkPackageChain,
+  chain: SpaceChain | ProjectChain | WorkPackageChain,
 ) {
   const bindings: CatalogueStepBinding[] = [],
     identities = new Map<string, StepIdentity>();
@@ -140,6 +145,27 @@ export function captureCatalogueBindingsIn(
     identities.set(decoded.identity.id, decoded.identity);
   }
   return { bindings: projectCatalogueBindings(organizationId, bindings, identities), identities };
+}
+
+/** Validates the reached explicit package values on the supplied ownership snapshot. */
+export function readCataloguePackageIn(db: Drizzle, chain: WorkPackageChain): PackageSteps {
+  const { workPackageId: id, organizationId: owner } = chain;
+  const bindings: CatalogueStepBinding[] = [],
+    identities = new Map<string, StepIdentity>(),
+    values = new Map<string, PackageStepValues>();
+  for (const row of readBindingRowsIn(db, owner, chain)) {
+    const decoded = decodeBinding(row, owner);
+    bindings.push(decoded.binding);
+    identities.set(decoded.identity.id, decoded.identity);
+  }
+  const explicit =
+    db.all<PackageStepRecord>(sql`SELECT v.work_package_id AS "workPackageId", v.step_id AS "stepId", v.estimate_unit AS "estimateUnit", v.allowance_bps AS "allowanceBps", v.allowance_revision AS "allowanceRevision" FROM work_package_step v WHERE v.work_package_id=${id}
+    AND EXISTS(SELECT 1 FROM step_binding b WHERE b.step_id=v.step_id AND ((b.scope_kind='organization' AND b.scope_id=${chain.organizationId}) OR (b.scope_kind='space' AND b.scope_id=${chain.spaceId}) OR (b.scope_kind='project' AND b.scope_id=${chain.projectId})))`);
+  for (const row of explicit) {
+    const stepId = readCatalogueId(row.stepId, 'explicit package step');
+    values.set(stepId, readPackageStepValues(row, id, stepId));
+  }
+  return projectPackageSteps(chain, bindings, identities, values);
 }
 
 export function captureCatalogueChainsIn(
@@ -315,32 +341,6 @@ export class StepCatalogueRepository implements StepCatalogue {
           readSettingTargetIn(db, { level: 'project', id: scope.scopeId }, organizationId) !== null
         );
     }
-  }
-
-  private typeExists(db: Drizzle, organizationId: string, typeId: string | null): boolean {
-    if (typeId === null) return true;
-    const mapping = db
-      .all<{ organizationId: unknown; actualOrganizationId: unknown }>(
-        sql`SELECT m.organization_id AS "organizationId", o.id AS "actualOrganizationId" FROM work_item_type_organization m LEFT JOIN organization o ON o.id=m.organization_id WHERE m.resource_id=${typeId}`,
-      )
-      .at(0);
-    if (mapping !== undefined) {
-      const owner = readCatalogueId(mapping.organizationId, 'type organization');
-      if (mapping.actualOrganizationId !== owner)
-        throw new Error('catalogue type organization is absent');
-      if (owner !== organizationId) return false;
-    }
-    const actual = db
-      .all<{ id: unknown }>(sql`SELECT id FROM work_item_type WHERE id=${typeId}`)
-      .at(0);
-    if (actual === undefined) {
-      if (mapping !== undefined) throw new Error('catalogue owned type header is absent');
-      return false;
-    }
-    if (mapping === undefined) throw new Error('catalogue type ownership is absent');
-    if (readCatalogueId(actual.id, 'type identity') !== typeId)
-      throw new Error('catalogue type identity differs');
-    return true;
   }
 
   private ownedDefinition(
@@ -703,22 +703,7 @@ export class StepCatalogueRepository implements StepCatalogue {
     return await this.execute('read', (db) => {
       const target = readSettingTargetIn(db, { level: 'work_package', id }, owner);
       if (target === null) return null;
-      const bindings: CatalogueStepBinding[] = [],
-        identities = new Map<string, StepIdentity>(),
-        values = new Map<string, PackageStepValues>();
-      for (const row of this.bindingRows(db, owner, target.chain)) {
-        const decoded = decodeBinding(row, owner);
-        bindings.push(decoded.binding);
-        identities.set(decoded.identity.id, decoded.identity);
-      }
-      const explicit =
-        db.all<PackageStepRecord>(sql`SELECT v.work_package_id AS "workPackageId", v.step_id AS "stepId", v.estimate_unit AS "estimateUnit", v.allowance_bps AS "allowanceBps", v.allowance_revision AS "allowanceRevision" FROM work_package_step v WHERE v.work_package_id=${id}
-        AND EXISTS(SELECT 1 FROM step_binding b WHERE b.step_id=v.step_id AND ((b.scope_kind='organization' AND b.scope_id=${target.chain.organizationId}) OR (b.scope_kind='space' AND b.scope_id=${target.chain.spaceId}) OR (b.scope_kind='project' AND b.scope_id=${target.chain.projectId})))`);
-      for (const row of explicit) {
-        const stepId = readCatalogueId(row.stepId, 'explicit package step');
-        values.set(stepId, readPackageStepValues(row, id, stepId));
-      }
-      return projectPackageSteps(target.chain, bindings, identities, values);
+      return readCataloguePackageIn(db, target.chain);
     });
   }
 
@@ -738,7 +723,7 @@ export class StepCatalogueRepository implements StepCatalogue {
       if (
         !this.organizationExists(db, owner) ||
         !this.scopeExists(db, owner, boundDraft) ||
-        !this.typeExists(db, owner, boundDraft.workItemTypeId)
+        !catalogueTypeExistsIn(db, owner, boundDraft.workItemTypeId)
       )
         return { ok: false, reason: 'not_found' };
       for (const column of ['code', 'name'] as const) {
@@ -831,7 +816,7 @@ export class StepCatalogueRepository implements StepCatalogue {
       if (
         !this.organizationExists(db, owner) ||
         !this.scopeExists(db, owner, kept) ||
-        !this.typeExists(db, owner, kept.workItemTypeId)
+        !catalogueTypeExistsIn(db, owner, kept.workItemTypeId)
       )
         return { ok: false, reason: 'not_found' };
       if (this.ownedDefinition(db, owner, kept.stepId) === null)
@@ -863,14 +848,13 @@ export class StepCatalogueRepository implements StepCatalogue {
 }
 
 /** Complete current organization scope on this exact writer; no old-step capture or public-port reread. */
-export function captureFirstChildCatalogueIn(db: Drizzle, organizationId: string) {
+export function captureOrganizationStepUsageIn(db: Drizzle, organizationId: string) {
   const identities = new Map<string, StepIdentity>();
   for (const row of db.all<StepDefinitionRecord>(
     sql`SELECT ${definitionColumns} FROM step_definition WHERE organization_id=${organizationId} ORDER BY id COLLATE BINARY`,
   )) {
     const identity = readStepIdentity(row);
-    if (identities.has(identity.id))
-      throw new Error('first child definition identity is duplicated');
+    if (identities.has(identity.id)) throw new Error('catalogue definition identity is duplicated');
     identities.set(identity.id, identity);
   }
   const bindings = projectCatalogueBindings(
@@ -888,4 +872,35 @@ export function captureFirstChildCatalogueIn(db: Drizzle, organizationId: string
     identities,
     chains,
   };
+}
+
+/** Validates a proposed direct type against its actual organization mapping on the same writer. */
+export function catalogueTypeExistsIn(
+  db: Drizzle,
+  organizationId: string,
+  typeId: string | null,
+): boolean {
+  if (typeId === null) return true;
+  const mapping = db
+    .all<{ organizationId: unknown; actualOrganizationId: unknown }>(
+      sql`SELECT m.organization_id AS "organizationId", o.id AS "actualOrganizationId" FROM work_item_type_organization m LEFT JOIN organization o ON o.id=m.organization_id WHERE m.resource_id=${typeId}`,
+    )
+    .at(0);
+  if (mapping !== undefined) {
+    const owner = readCatalogueId(mapping.organizationId, 'type organization');
+    if (mapping.actualOrganizationId !== owner)
+      throw new Error('catalogue type organization is absent');
+    if (owner !== organizationId) return false;
+  }
+  const actual = db
+    .all<{ id: unknown }>(sql`SELECT id FROM work_item_type WHERE id=${typeId}`)
+    .at(0);
+  if (actual === undefined) {
+    if (mapping !== undefined) throw new Error('catalogue owned type header is absent');
+    return false;
+  }
+  if (mapping === undefined) throw new Error('catalogue type ownership is absent');
+  if (readCatalogueId(actual.id, 'type identity') !== typeId)
+    throw new Error('catalogue type identity differs');
+  return true;
 }

@@ -1,3 +1,5 @@
+import { rejects } from 'node:assert/strict';
+
 import type { RuntimeClaim, RuntimeReceipt2 } from '@wbs/contracts';
 import type { NewJournalEntry, PlanEvent, StepUnbindOutcome, TransactionalStores } from '@wbs/core';
 import { SavedPlanService } from '@wbs/core';
@@ -7,6 +9,7 @@ import { workItemRow } from '@wbs/core/testing/work-item-fixture';
 import { describe, expect, it } from 'bun:test';
 
 import { inMemoryClaims, memoryClaimTable } from './claim-fixture';
+import { bindStores, MemoryState } from './memory-stores';
 import { memoryProgressTable } from './progress-fixture';
 import {
   openMemorySource,
@@ -48,6 +51,45 @@ const STORE_BINDINGS = [
   'workItems',
   'workPackages',
 ] as const satisfies readonly (keyof TransactionalStores)[];
+
+describe('fixture-local subtree reattachment', () => {
+  const parent = workItemRow({ id: 'restored', workPackageId: 'package' });
+  const child = workItemRow({ id: 'surviving', workPackageId: 'package', position: 20 });
+  const copy = {
+    rows: [parent],
+    reparented: [{ id: child.id, parentId: parent.id, position: 5 }],
+    respaced: [],
+    estimates: [],
+    actuals: [],
+    progress: [],
+    measures: [],
+    demands: [],
+    assignments: [],
+    dependencies: [],
+    removedEstimates: [],
+    removedActuals: [],
+    removedProgress: [],
+    removedMeasures: [],
+  };
+
+  it('reattaches a surviving child to the restored parent', async () => {
+    const { workItems, subtrees } = bindStores(new MemoryState());
+    await workItems.insert(child, [], stamp);
+
+    expect(await subtrees.insertSubtree(copy, stamp)).toBe('written');
+    expect(await workItems.findById(parent.id)).toEqual(parent);
+    expect(await workItems.findById(child.id)).toEqual({
+      ...child,
+      parentId: parent.id,
+      position: 5,
+    });
+  });
+
+  it('throws when the child to reattach is absent', async () => {
+    const { subtrees } = bindStores(new MemoryState());
+    await rejects(subtrees.insertSubtree(copy, stamp), /cannot move unknown surviving/);
+  });
+});
 
 it('refuses scoped saved-plan writes without a transactional membership source', async () => {
   const source = openMemorySource();

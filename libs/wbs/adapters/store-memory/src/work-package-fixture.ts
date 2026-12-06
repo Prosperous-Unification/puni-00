@@ -201,18 +201,22 @@ export function inMemoryWorkPackages(
     packageIds: () => [...workPackages.keys()],
     readMarkers: () =>
       [...tables.markers.held.values()].map(({ scope, ...marker }) => ({ scope, marker })),
-    touchPackage: (id) => {
+    prepareTouchPackage: (id) => {
       const row = workPackages.get(id);
       if (row === undefined) throw new Error('settings descendant package is absent');
-      workPackages.set(id, { ...row, revision: row.revision + 1 });
-      return {
+      const next = { ...row, revision: row.revision + 1 };
+      const changed = {
         workPackageId: id,
         event: {
-          type: 'work_package_settings_changed',
+          type: 'work_package_settings_changed' as const,
           optimizationEnabled: row.optimizationEnabled,
           scheduleEngine: row.scheduleEngine,
           scheduleObjective: row.scheduleObjective,
         },
+      };
+      return () => {
+        workPackages.set(id, next);
+        return changed;
       };
     },
   });
@@ -245,7 +249,7 @@ export function inMemoryWorkPackages(
       packageIds: () => [...captured.packages.keys()],
       readMarkers: () =>
         [...captured.markers.held.values()].map(({ scope, ...marker }) => ({ scope, marker })),
-      touchPackage: () => {
+      prepareTouchPackage: () => {
         throw new Error('detached package projection cannot write settings');
       },
     });

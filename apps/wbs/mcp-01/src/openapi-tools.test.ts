@@ -43,6 +43,8 @@ const fixture = (): FixtureDocument => ({
     '/api/smoke/echo': { post: { operationId: 'postApiSmokeEcho' } },
     '/api/organization/memberships': { get: { operationId: 'getApiOrganizationMemberships' } },
     '/api/organization/active': { post: { operationId: 'postApiOrganizationActive' } },
+    '/api/organization/grants': { post: { operationId: 'postApiOrganizationGrants' } },
+    '/api/organization/grants/{id}': { delete: { operationId: 'deleteApiOrganizationGrantsById' } },
     '/api/auth/login': { post: { operationId: 'postApiAuthLogin' } },
     '/internal/forward': { post: { operationId: 'postInternalForward' } },
     '/api/work-packages/': {
@@ -130,6 +132,8 @@ describe('toolsFromDocument, on a fixture document', () => {
     expect(names).not.toContain('postInternalForward');
     expect(names).not.toContain('getApiOrganizationMemberships');
     expect(names).not.toContain('postApiOrganizationActive');
+    expect(names).not.toContain('postApiOrganizationGrants');
+    expect(names).not.toContain('deleteApiOrganizationGrantsById');
     expect([...names].sort()).toEqual(['getApiWorkPackages', 'getApiWorkPackagesById', 'putBand']);
   });
 
@@ -253,6 +257,8 @@ describe('toolsFromDocument, on the generated document', () => {
     expect(moved.inputSchema.properties).toEqual({
       id: { type: 'string', minLength: 1 },
       projectId: { type: 'string', minLength: 1 },
+      dryRun: { type: 'boolean' },
+      expectedSourceProjectId: { type: 'string', minLength: 1 },
     });
     expect(moved.inputSchema.required).toEqual(['id', 'projectId']);
     expect(moved.inputSchema.additionalProperties).toBe(false);
@@ -340,6 +346,16 @@ describe('toolsFromDocument, on the generated document', () => {
     );
   });
 
+  it('requires a Project destination when creating a Work Package', () => {
+    // Proof: making projectId optional in the create descriptor removed it from this generated tool's required fields.
+    const create = byName(tools, 'postApiWorkPackages');
+    expect(create.inputSchema.properties['projectId']).toMatchObject({
+      type: 'string',
+      minLength: 1,
+    });
+    expect([...(create.inputSchema.required ?? [])].sort()).toEqual(['name', 'projectId']);
+  });
+
   it('exposes the import document tool', () => {
     // Proof: removing importWorkPackage from httpShapes made this production-generated
     // lookup throw `no tool named postApiWorkPackagesImport was derived`.
@@ -356,7 +372,7 @@ describe('toolsFromDocument, on the generated document', () => {
       'projectId',
     ]);
     expect(JSON.stringify(importDocument.inputSchema)).not.toContain('"$ref"');
-    expect(EXCLUDED_PATHS).toHaveLength(4);
+    expect(EXCLUDED_PATHS).toHaveLength(6);
   });
 
   it('never offers the sign-in method list as a tool', () => {
@@ -371,6 +387,7 @@ describe('toolsFromDocument, on the generated document', () => {
     const names = tools.map((tool) => tool.name);
     expect(names).toContain('postApiWorkPackagesByIdCommands');
     expect(names).toContain('postApiDirectoryCommands');
+    expect(names).toContain('previewWorkItemTypeDeletion');
     expect(tools.filter((tool) => tool.path.startsWith('/api/work-items/'))).toHaveLength(0);
     for (const single of [
       'postApiWorkPackagesByIdWork-items',

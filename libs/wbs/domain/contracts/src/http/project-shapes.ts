@@ -4,7 +4,9 @@ import { type } from 'arktype';
 import { defineEndpointShape } from './endpoint-shape';
 import { organizationContextRefusal, organizationRefusal } from './organization-refusal';
 import { requestSchema, responseSchema } from './schema-shape';
+import { markerEdit, settingsReply } from './settings-shapes';
 import { stepShape } from './step-shapes';
+import { protectedUsage } from './step-usage-shapes';
 import { workPackage } from './work-package-response';
 
 const metadata = {
@@ -107,7 +109,15 @@ export const moveWorkPackage = defineEndpointShape({
   operationId: 'postApiWorkPackagesByIdMove',
   policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
   params,
-  body: requestSchema(type({ projectId: 'string > 0' })),
+  // Proof: accepting string dryRun made the mounted invalid move body return 200 instead of 422.
+  // Proof: allowing an empty expected source returned a conflict instead of the mounted 422.
+  body: requestSchema(
+    type({
+      projectId: 'string > 0',
+      'dryRun?': 'boolean',
+      'expectedSourceProjectId?': 'string > 0',
+    }),
+  ),
   bodyMedia,
   responses: [
     {
@@ -120,7 +130,11 @@ export const moveWorkPackage = defineEndpointShape({
           revision: 'number.integer >= 0',
           sourceProject: projectRevision,
           targetProject: projectRevision,
-        }),
+        })
+          // Proof: changing null to true made the mounted clean preview return 500 instead of 200.
+          .or({ wouldRefuse: 'null' })
+          // Proof: changing the protected discriminant made the mounted protected preview return 500.
+          .or({ wouldRefuse: "'step_nodes_in_use'", ...protectedUsage }),
       ),
     },
   ],
@@ -134,11 +148,25 @@ export const moveWorkPackage = defineEndpointShape({
         type({
           error: "'dependency_crosses_project'",
           dependencyIds: type('string > 0').array(),
-        }),
+        })
+          .or({ error: "'source_project_changed'" })
+          .or({
+            error: "'type_not_allowed_in_project'",
+            typeIds: type('string > 0').array().atLeastLength(1),
+          }),
       ),
     },
+    {
+      status: 409,
+      // Proof: breaking this discriminant made the mounted protected pair reply return 500 instead of 409.
+      schema: responseSchema(type({ error: "'step_nodes_in_use'", ...protectedUsage })),
+    },
   ],
-  document: { summary: 'Move a work package between projects of its current organization.' },
+  document: {
+    summary: 'Move a work package between projects of its current organization.',
+    description:
+      'Set dryRun to true to preview protected Step facts that would block the move. If the destination Project excludes types used in this work package, either call refuses with the excluded type IDs. Omit dryRun or set it to false to apply. Supply expectedSourceProjectId in both calls to refuse if the current parent differs. Re-read the work package after applying a move.',
+  },
 });
 
 /** Creates an empty project or its complete first package under one current E41 owner. */
@@ -223,34 +251,6 @@ export const deleteProject = defineEndpointShape({
   document: { summary: 'Delete an empty engagement project.' },
 });
 
-const settingProvenance = type({
-  level: "'organization' | 'space' | 'project' | 'work_package'",
-  id: 'string > 0',
-}).or({ level: "'default'" });
-const settingsReply = responseSchema(
-  type({
-    settings: {
-      timezone: { value: 'string', provenance: settingProvenance },
-      pertWeights: {
-        value: { optimistic: 'number >= 0', realistic: 'number >= 0', pessimistic: 'number >= 0' },
-        provenance: settingProvenance,
-      },
-      allowedWorkItemTypes: { value: type('string').array(), provenance: settingProvenance },
-      budgetFactor: { value: 'number > 0', provenance: settingProvenance },
-      calendarMarkers: type({
-        marker: {
-          id: 'string > 0',
-          date: 'string',
-          name: 'string',
-          color: 'string | null',
-          createdAt: 'number.integer',
-        },
-        provenance: settingProvenance,
-      }).array(),
-    },
-  }),
-);
-
 /** Resolves current project settings only after actual project.read admission. */
 export const readProjectSettings = defineEndpointShape({
   method: 'GET',
@@ -263,20 +263,36 @@ export const readProjectSettings = defineEndpointShape({
   document: { summary: 'Read resolved project settings and actual provenance.' },
 });
 
-/** Writes or clears only this project budget override under project.manage_settings. */
+/** Writes selected Project settings under project.manage_settings. */
 export const patchProjectSettings = defineEndpointShape({
   method: 'PATCH',
   path: '/api/projects/:id/settings',
   operationId: 'patchApiProjectsByIdSettings',
   policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
   params,
-  body: requestSchema(type({ '+': 'reject', budgetFactor: 'number | null' })),
+  body: requestSchema(
+    type.or(
+      type({ '+': 'reject', budgetFactor: 'number | null', 'calendarMarkers?': markerEdit }),
+      type({ '+': 'reject', 'budgetFactor?': 'number | null', calendarMarkers: markerEdit }),
+    ),
+  ),
   bodyMedia,
   responses: [{ kind: 'json', status: 200, schema: settingsReply }],
   refusals: [
     ...writing,
     invalidBody,
     notFound,
+    { status: 409, schema: responseSchema(type({ error: "'taken'" })) },
+    {
+      status: 422,
+      schema: responseSchema(
+        type({ error: "'malformed'", field: "'body' | 'markerId' | 'date' | 'name' | 'color'" }),
+      ),
+    },
+    {
+      status: 422,
+      schema: responseSchema(type({ error: "'contrast'", field: "'color'" })),
+    },
     {
       status: 422,
       schema: responseSchema(type({ error: "'invalid_value'", key: "'budgetFactor'" })),
@@ -288,5 +304,5 @@ export const patchProjectSettings = defineEndpointShape({
       ),
     },
   ],
-  document: { summary: 'Write the admitted project budget factor without a package-level alias.' },
+  document: { summary: 'Edit the Project budget factor and its own calendar markers.' },
 });

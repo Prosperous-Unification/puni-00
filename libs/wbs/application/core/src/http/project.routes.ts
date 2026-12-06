@@ -13,6 +13,7 @@ import type { OrganizationAccess } from '../ports/organization-access';
 import type { ProjectCaller, ProjectWriteRefusal } from '../ports/project-administration';
 import type { ProjectResource } from '../service/project.resource';
 import type { ProjectSettingsOutcome } from '../service/project-settings';
+import { checkMarkerEdit, markerBodyRefusal } from './calendar-marker.routes';
 import { bind, EMPTY, type HttpReply, type RequestFailure } from './endpoint';
 import { organizationRefusal } from './organization-refusal';
 
@@ -71,6 +72,8 @@ export function projectRoutes(projects: ProjectResource, organizations: Organiza
       return { ok: false, status: 404, body: { error: outcome.reason } };
     if (outcome.reason === 'invalid_value')
       return { ok: false, status: 422, body: { error: outcome.reason, key: outcome.key } };
+    if (outcome.reason === 'taken')
+      return { ok: false, status: 409, body: { error: outcome.reason } };
     return {
       ok: false,
       status: 409,
@@ -203,10 +206,16 @@ export function projectRoutes(projects: ProjectResource, organizations: Organiza
       patchProjectSettings,
       async ({ params, principal, body }): Promise<HttpReply<typeof patchProjectSettings>> => {
         const projectId = params.id;
-        const budgetFactor = body.budgetFactor;
         const caller = await callerOf(principal);
         if (!caller.ok) return organizationRefusal(caller);
-        return settingsReply(await projects.writeSettings(caller.caller, projectId, budgetFactor));
+        const markers = checkMarkerEdit(body.calendarMarkers);
+        if (markers != null && 'reason' in markers) return markerBodyRefusal(markers);
+        return settingsReply(
+          await projects.writeSettings(caller.caller, projectId, {
+            ...(body.budgetFactor === undefined ? {} : { budgetFactor: body.budgetFactor }),
+            ...(markers === undefined ? {} : { calendarMarkers: markers }),
+          }),
+        );
       },
       { classifyRequestFailure: classifyProjectRequestFailure },
     ),

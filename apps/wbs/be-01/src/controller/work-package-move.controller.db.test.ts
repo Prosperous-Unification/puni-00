@@ -2,9 +2,11 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { applyWorkPackageCommands, validateSchema } from '@wbs/contracts';
 import { expect, it } from 'bun:test';
 
 import { OrganizationHarness } from '../testing/organization-harness';
+import { PACKAGE_STEP_SEED, withinPackageSteps } from '../testing/package-step-values-fixture';
 
 /** Extracts only the real created identity from the actual HTTP fixture response. */
 function projectIdOf(body: unknown): string {
@@ -53,6 +55,172 @@ function snapshotTables(scope: OrganizationHarness) {
         .sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right))),
     }));
 }
+
+it('binds preview and apply to the expected source without exposing a concurrent move', async () => {
+  await withinPackageSteps(async ({ harness, pushes }) => {
+    const { workPackageId } = PACKAGE_STEP_SEED;
+    const source = 'current-http-project-a';
+    const destination = 'current-http-project-b';
+    const path = '/api/work-packages/' + workPackageId + '/move';
+    harness.grant('org-a', 'manager', 'org-admin');
+    const third = await harness.call('manager', 'POST', '/api/projects', {
+      name: 'Third destination',
+    });
+    expect(third.status).toBe(201);
+    const target = projectIdOf(third.body);
+    const baseline = snapshotTables(harness);
+    expect(
+      await harness.call('manager', 'POST', path, {
+        projectId: target,
+        expectedSourceProjectId: source,
+        dryRun: true,
+      }),
+    ).toEqual({ status: 200, body: { wouldRefuse: null } });
+    expect(snapshotTables(harness)).toEqual(baseline);
+    expect(await harness.call('manager', 'POST', path, { projectId: destination })).toMatchObject({
+      status: 200,
+      body: { sourceProject: { id: source }, targetProject: { id: destination } },
+    });
+    const before = snapshotTables(harness);
+    const priorPushes = [...pushes];
+    for (const projectId of [target, destination]) {
+      for (const dryRun of [true, false]) {
+        expect(
+          await harness.call('manager', 'POST', path, {
+            projectId,
+            expectedSourceProjectId: source,
+            dryRun,
+          }),
+        ).toEqual({
+          status: 409,
+          body: { error: 'source_project_changed' },
+        });
+      }
+    }
+    expect(snapshotTables(harness)).toEqual(before);
+    expect(pushes).toEqual(priorPushes);
+    expect(
+      await harness.call('manager', 'POST', path, {
+        projectId: target,
+        expectedSourceProjectId: destination,
+      }),
+    ).toMatchObject({
+      status: 200,
+      body: { sourceProject: { id: destination }, targetProject: { id: target } },
+    });
+  });
+});
+
+it('returns exact protected pairs when a work package move would lose an estimated Step', async () => {
+  await withinPackageSteps(async ({ harness, pushes }) => {
+    const { workPackageId, stepId } = PACKAGE_STEP_SEED;
+    const source = 'current-http-project-a',
+      target = 'current-http-project-b',
+      path = '/api/work-packages/' + workPackageId;
+    harness.grant('org-a', 'manager', 'org-admin');
+    expect(
+      await harness.call(
+        'manager',
+        'DELETE',
+        '/api/organization/step-bindings/' + stepId + ':binding',
+        {
+          dryRun: false,
+        },
+      ),
+    ).toEqual({ status: 204, body: null });
+    expect(
+      await harness.call('manager', 'POST', '/api/organization/step-bindings', {
+        stepId,
+        scopeKind: 'project',
+        scopeId: source,
+        workItemTypeId: null,
+        position: 10,
+      }),
+    ).toMatchObject({ status: 201 });
+    const created = await harness.call('manager', 'POST', path + '/commands', {
+      commands: [
+        { kind: 'createWorkItem', ref: 'leaf', name: 'Investigate', parentId: null, afterId: null },
+      ],
+    });
+    expect(created.status).toBe(200);
+    const decoded = await validateSchema(
+      applyWorkPackageCommands.responses[0].schema,
+      created.body,
+    );
+    if (decoded.issues !== undefined) throw new Error('Invalid work package move fixture reply');
+    const leafId = decoded.value.results[0]?.id;
+    if (leafId === undefined) throw new Error('Work package move fixture has no created leaf');
+    const targetStep = await harness.call('manager', 'POST', '/api/organization/step-bindings', {
+      scopeKind: 'project',
+      scopeId: target,
+      workItemTypeId: null,
+      position: 10,
+      define: {
+        code: 'target-step',
+        name: 'Target Step',
+        position: 20,
+        defaultEstimateUnit: 'workdays',
+        defaultAllowanceBps: 0,
+      },
+    });
+    expect(targetStep.status).toBe(201);
+    const beforePreview = snapshotTables(harness);
+    const beforePreviewPushes = [...pushes];
+    expect(
+      await harness.call('manager', 'POST', path + '/move', { projectId: target, dryRun: true }),
+    ).toEqual({ status: 200, body: { wouldRefuse: null } });
+    expect(snapshotTables(harness)).toEqual(beforePreview);
+    expect(pushes).toEqual(beforePreviewPushes);
+    harness.sqlite.run(
+      'CREATE TRIGGER suppress_preview_step BEFORE INSERT ON work_package_step BEGIN SELECT RAISE(IGNORE); END',
+    );
+    try {
+      expect(
+        (await harness.call('manager', 'POST', path + '/move', { projectId: target, dryRun: true }))
+          .status,
+      ).toBe(500);
+      expect(snapshotTables(harness)).toEqual(beforePreview);
+      expect(pushes).toEqual(beforePreviewPushes);
+    } finally {
+      harness.sqlite.run('DROP TRIGGER suppress_preview_step');
+    }
+    expect(
+      await harness.call('manager', 'POST', path + '/commands', {
+        commands: [
+          {
+            kind: 'setEstimate',
+            workItemId: leafId,
+            stepId,
+            days: { optimistic: 1, realistic: 2, pessimistic: 3 },
+          },
+        ],
+      }),
+    ).toMatchObject({ status: 200 });
+    const before = snapshotTables(harness);
+    const beforePushes = [...pushes];
+    expect(
+      await harness.call('contributor', 'POST', path + '/move', {
+        projectId: target,
+        dryRun: true,
+      }),
+    ).toEqual({
+      status: 403,
+      body: { error: 'forbidden', permission: 'organization.create_project' },
+    });
+    const usage = {
+      count: 1,
+      pairs: [{ id: leafId, name: 'Investigate', workPackageId, stepId, facts: ['estimate'] }],
+    };
+    expect(
+      await harness.call('manager', 'POST', path + '/move', { projectId: target, dryRun: true }),
+    ).toEqual({ status: 200, body: { wouldRefuse: 'step_nodes_in_use', ...usage } });
+    expect(
+      await harness.call('manager', 'POST', path + '/move', { projectId: target, dryRun: false }),
+    ).toEqual({ status: 409, body: { error: 'step_nodes_in_use', ...usage } });
+    expect(snapshotTables(harness)).toEqual(before);
+    expect(pushes).toEqual(beforePushes);
+  });
+});
 
 function describeFailure(failure: unknown): unknown {
   return failure instanceof Error
@@ -176,6 +344,7 @@ it('mounts current-authority work-package move with committed revisions and one 
       '/api/work-packages/' + workPackageId + '/move',
       {
         projectId: targetProjectId,
+        dryRun: false,
       },
     );
     moved = reply;
@@ -982,6 +1151,10 @@ it('rejects actual mounted move bodies without accepting caller authority or mal
       { projectId: world.targetProjectId, actor: world.scope.userId('Actor') },
       { projectId: world.targetProjectId, organizationId: FOREIGN_MOVE_ORGANIZATION },
       { projectId: world.targetProjectId, workPackageId: world.foreignWorkPackageId },
+      { projectId: world.targetProjectId, dryRun: 'true' },
+      { projectId: world.targetProjectId, dryRun: null },
+      { projectId: world.targetProjectId, expectedSourceProjectId: '' },
+      { projectId: world.targetProjectId, expectedSourceProjectId: 42 },
     ];
     for (const body of bodies) {
       const before = snapshotTables(world.scope);
@@ -1154,7 +1327,13 @@ for (const changed of ['membership', 'direct grant', 'restriction'] as const)
         expect((await invokeHumanMove(world, world.sourceProjectId)).status).toBe(200);
         const { reply, before } = await delayMountedMove(
           world,
-          () => invokeHumanMove(world),
+          () =>
+            changed === 'direct grant'
+              ? world.callHuman('Actor', 'POST', mountedMovePath(world), {
+                  projectId: world.targetProjectId,
+                  dryRun: true,
+                })
+              : invokeHumanMove(world),
           () => {
             if (changed === 'membership')
               world.scope.sqlite.run(
@@ -1453,7 +1632,14 @@ for (const direction of ['outgoing', 'incoming'] as const)
                 .status,
             ).toBe(200);
           }
-          const { reply, before } = await observeMountedMove(world, () => invokeHumanMove(world));
+          const { reply, before } = await observeMountedMove(world, () =>
+            direction === 'incoming' && held
+              ? world.callHuman('Actor', 'POST', mountedMovePath(world), {
+                  projectId: world.targetProjectId,
+                  dryRun: true,
+                })
+              : invokeHumanMove(world),
+          );
           expect(reply).toEqual({
             status: 409,
             body: { error: 'dependency_crosses_project', dependencyIds: [relationship.id] },
@@ -1552,3 +1738,118 @@ it('uses a current project grant for restricted same-parent and real moves witho
     const committed = await observeMountedMove(world, () => invokeHumanMove(world));
     expectCommittedMountedMove(world, committed.before, committed.reply);
   }));
+
+it('refuses a Work Package move when its destination excludes stored work item types', async () => {
+  await withinPackageSteps(async ({ harness, pushes, stamp }) => {
+    const { workPackageId } = PACKAGE_STEP_SEED;
+    const source = 'current-http-project-a';
+    const target = 'current-http-project-b';
+    const path = '/api/work-packages/' + workPackageId;
+    harness.grant('org-a', 'manager', 'org-admin');
+    const created = await harness.call('manager', 'POST', path + '/commands', {
+      commands: [
+        { kind: 'createWorkItemType', name: 'Move allowed', ref: 'allowed' },
+        { kind: 'createWorkItemType', name: 'Move outside first', ref: 'outside-first' },
+        { kind: 'createWorkItemType', name: 'Move outside second', ref: 'outside-second' },
+        { kind: 'createWorkItem', ref: 'first', name: 'First', parentId: null, afterId: null },
+        {
+          kind: 'createWorkItem',
+          ref: 'second',
+          name: 'Second',
+          parentRef: 'first',
+          afterId: null,
+        },
+        { kind: 'createWorkItem', ref: 'third', name: 'Third', parentId: null, afterId: null },
+        { kind: 'patchWorkItem', workItemRef: 'first', patch: { typeRefs: ['outside-first'] } },
+        { kind: 'patchWorkItem', workItemRef: 'second', patch: { typeRefs: ['allowed'] } },
+        { kind: 'patchWorkItem', workItemRef: 'third', patch: { typeRefs: ['outside-first'] } },
+      ],
+    });
+    expect(created.status).toBe(200);
+    const decoded = await validateSchema(
+      applyWorkPackageCommands.responses[0].schema,
+      created.body,
+    );
+    if (decoded.issues !== undefined) throw new Error('Invalid Work Package type setup reply');
+    const { results } = decoded.value;
+    function assigned(ref: string) {
+      const id = results.find((entry) => entry.ref === ref)?.id;
+      if (id === undefined) throw new Error('The Work Package fixture did not return ' + ref);
+      return id;
+    }
+    const allowed = assigned('allowed');
+    const typeIds = [assigned('outside-first'), assigned('outside-second')].sort();
+    // Historic rows can carry more than one direct type. Only this row has outside-second.
+    harness.sqlite.run(
+      'INSERT INTO work_item_work_item_type(work_item_id,type_id,created_at,created_by) VALUES(?,?,?,?)',
+      [assigned('first'), assigned('outside-second'), stamp.at, stamp.by],
+    );
+    async function setTypes(
+      scope: { level: 'organization' | 'project'; id: string },
+      value: readonly string[],
+    ) {
+      await harness.publicWrites().uow.run(async ({ stores }) => {
+        const selected = await stores.settings.readTarget(scope, 'org-a');
+        if (selected === null) throw new Error('Missing fixture Project');
+        expect(
+          await stores.settings.write(selected, { key: 'allowedWorkItemTypes', value }, stamp),
+        ).toEqual({ ok: true });
+        return { commit: true, value: undefined };
+      });
+    }
+    await setTypes({ level: 'organization', id: 'org-a' }, [allowed]);
+    await setTypes({ level: 'project', id: source }, []);
+    const destination = { level: 'project', id: target } as const;
+    const before = snapshotTables(harness);
+    const priorPushes = [...pushes];
+    const request = { projectId: target, expectedSourceProjectId: source };
+    expect(
+      await harness.call('manager', 'POST', path + '/move', { ...request, dryRun: true }),
+    ).toEqual({
+      status: 409,
+      body: { error: 'type_not_allowed_in_project', typeIds },
+    });
+    expect(await harness.call('manager', 'POST', path + '/move', request)).toEqual({
+      status: 409,
+      body: { error: 'type_not_allowed_in_project', typeIds },
+    });
+    expect(snapshotTables(harness)).toEqual(before);
+    expect(pushes).toEqual(priorPushes);
+
+    await setTypes(destination, []);
+    expect(
+      await harness.call('manager', 'POST', path + '/move', { ...request, dryRun: true }),
+    ).toEqual({
+      status: 200,
+      body: { wouldRefuse: null },
+    });
+    await setTypes(destination, [allowed]);
+    const afterPreview = snapshotTables(harness);
+    expect(await harness.call('manager', 'POST', path + '/move', request)).toEqual({
+      status: 409,
+      body: { error: 'type_not_allowed_in_project', typeIds },
+    });
+    expect(snapshotTables(harness)).toEqual(afterPreview);
+    expect(pushes).toEqual(priorPushes);
+
+    await setTypes({ level: 'project', id: source }, [allowed]);
+    const beforeNoOp = snapshotTables(harness);
+    expect(
+      await harness.call('manager', 'POST', path + '/move', { projectId: source, dryRun: true }),
+    ).toEqual({ status: 200, body: { wouldRefuse: null } });
+    expect(
+      await harness.call('manager', 'POST', path + '/move', { projectId: source }),
+    ).toMatchObject({
+      status: 200,
+      body: { workPackageId, projectId: source },
+    });
+    expect(snapshotTables(harness)).toEqual(beforeNoOp);
+    expect(pushes).toEqual(priorPushes);
+
+    await setTypes(destination, [allowed, ...typeIds]);
+    expect(await harness.call('manager', 'POST', path + '/move', request)).toMatchObject({
+      status: 200,
+      body: { workPackageId, projectId: target },
+    });
+  });
+});

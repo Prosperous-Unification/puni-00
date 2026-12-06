@@ -225,37 +225,22 @@ function retainScopedInputs(graph: ProjectGraph): ProjectGraph {
   };
 }
 
-/**
- * Uses Nx's task dependency expansion before its affected-project traversal. Retaining every
- * target would let lint-only workspace inputs select unrelated tests; retaining only root target
- * names would discard runtime inputs of dependency targets such as registry or test:unit.
- * Unknown paths require every module. Ownership, scoped runtime inputs and reviewed prose establish
- * known impact, as do regular active-change OpenSpec artifacts. Universal validation globs alone
- * cannot do so. Actual affected selection keeps every file and every declared runtime input.
- * Deletions and renames also widen because the candidate graph cannot prove former consumers.
- */
-export async function selectRuntimeProjectsFromGraph(
-  graph: ProjectGraph,
-  changes: Change[],
-  nxJson: NxJsonConfiguration,
-  packageJson: Record<string, unknown>,
-): Promise<RuntimeSelection> {
+/** Checks inferred Nx plugin configuration as well as the targets read from workspace files. */
+export function validateSelectionGraph(graph: ProjectGraph): void {
   for (const [name, project] of Object.entries(graph.nodes)) {
     validateConfiguration(validateProjectConfiguration, project.data, `project graph ${name}`);
   }
+}
+
+/** Retains selected task inputs and their prerequisite edges for native Nx affected selection. */
+export async function projectTaskInputs(
+  graph: ProjectGraph,
+  targets: string[],
+  projects = Object.keys(graph.nodes),
+): Promise<ProjectGraph> {
   const { createTaskGraph } = await import('nx/src/tasks-runner/create-task-graph');
-  const { filterAffected } = await import('nx/src/project-graph/affected/affected-project-graph');
-  const { WholeFileChange } = await import('nx/src/project-graph/file-utils');
   // Proof: excluding task dependencies broadened generated-contract/schema.json to every suite in the CLI test.
-  const tasks = createTaskGraph(
-    graph,
-    {},
-    Object.keys(graph.nodes),
-    RUNTIME_TARGETS,
-    undefined,
-    {},
-    false,
-  );
+  const tasks = createTaskGraph(graph, {}, projects, targets, undefined, {}, false);
   const retained = new Map<string, Set<string>>();
   for (const task of Object.values(tasks.tasks)) {
     const targets = retained.get(task.target.project) ?? new Set<string>();
@@ -280,7 +265,7 @@ export async function selectRuntimeProjectsFromGraph(
       }
     }
   }
-  const runtimeGraph: ProjectGraph = {
+  return {
     ...graph,
     dependencies,
     nodes: Object.fromEntries(
@@ -308,6 +293,27 @@ export async function selectRuntimeProjectsFromGraph(
       ]),
     ),
   };
+}
+
+/**
+ * Uses Nx's task dependency expansion before its affected-project traversal. Retaining every
+ * target would let lint-only workspace inputs select unrelated tests; retaining only root target
+ * names would discard runtime inputs of dependency targets such as registry or test:unit.
+ * Unknown paths require every module. Ownership, scoped runtime inputs and reviewed prose establish
+ * known impact, as do regular active-change OpenSpec artifacts. Universal validation globs alone
+ * cannot do so. Actual affected selection keeps every file and every declared runtime input.
+ * Deletions and renames also widen because the candidate graph cannot prove former consumers.
+ */
+export async function selectRuntimeProjectsFromGraph(
+  graph: ProjectGraph,
+  changes: Change[],
+  nxJson: NxJsonConfiguration,
+  packageJson: Record<string, unknown>,
+): Promise<RuntimeSelection> {
+  validateSelectionGraph(graph);
+  const { filterAffected } = await import('nx/src/project-graph/affected/affected-project-graph');
+  const { WholeFileChange } = await import('nx/src/project-graph/file-utils');
+  const runtimeGraph = await projectTaskInputs(graph, RUNTIME_TARGETS);
   const allProjects = Object.keys(graph.nodes)
     .filter((name) =>
       RUNTIME_TARGETS.some((target) => Object.hasOwn(graph.nodes[name].data.targets ?? {}, target)),
@@ -438,6 +444,18 @@ export function parseRuntimeSelection(content: string): RuntimeSelection {
   return { projects: selected['projects'], reasons: selected['reasons'] };
 }
 
+/** Reads and validates trusted configuration before Nx can infer affected task inputs. */
+export async function readSelectionGraph(repository: string) {
+  const nxJson = readConfiguration(repository, 'nx.json');
+  const packageJson = readConfiguration(repository, 'package.json');
+  validateConfiguration(validateRootConfiguration, nxJson, 'nx.json');
+  validateConfiguration(validatePackageDiscovery, packageJson, 'package.json');
+  await validateWorkspaceProjects(repository);
+  const { createProjectGraphAsync } = await import('nx/src/project-graph/project-graph');
+  const graph = await createProjectGraphAsync({ exitOnError: false });
+  return { graph, nxJson, packageJson };
+}
+
 if (import.meta.main) {
   const args = process.argv.slice(2);
   if (args.length !== 3) throw new Error('Expected base-sha, head-sha and repository');
@@ -450,13 +468,7 @@ if (import.meta.main) {
   // Proof: removing this reset accepted a broken project after cache warming in the stale-graph CLI negative.
   process.env['NX_FORCE_REUSE_CACHED_GRAPH'] = 'false';
   const selection = selectChanges(repository, base, head);
-  const nxJson = readConfiguration(repository, 'nx.json');
-  const packageJson = readConfiguration(repository, 'package.json');
-  validateConfiguration(validateRootConfiguration, nxJson, 'nx.json');
-  validateConfiguration(validatePackageDiscovery, packageJson, 'package.json');
-  await validateWorkspaceProjects(repository);
-  const { createProjectGraphAsync } = await import('nx/src/project-graph/project-graph');
-  const graph = await createProjectGraphAsync({ exitOnError: false });
+  const { graph, nxJson, packageJson } = await readSelectionGraph(repository);
   process.stdout.write(
     `${JSON.stringify(await selectRuntimeProjectsFromGraph(graph, selection.changes, nxJson, packageJson))}\n`,
   );

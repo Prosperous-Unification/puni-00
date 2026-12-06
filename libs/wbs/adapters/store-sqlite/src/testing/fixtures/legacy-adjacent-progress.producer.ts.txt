@@ -1,0 +1,227 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { servicesOver } from './libs/wbs/application/core/src/compose';
+import { createPlanCommandRunner } from './libs/wbs/application/core/src/module/plan-commands/composition';
+import { clockOf } from './libs/wbs/application/core/src/ports/clock';
+import { CREATOR_ADMISSION } from './libs/wbs/application/core/src/ports/edit-admission';
+import type { Broadcaster } from './libs/wbs/application/core/src/ports/project-event';
+import type { PlanTransactionalStores } from './libs/wbs/application/core/src/ports/stores';
+import { createLocalDependencyContext } from './libs/wbs/application/core/src/service/dependency-context';
+import { localCommandAccess } from './libs/wbs/application/core/src/testing/organization-access-fixture';
+import { fastScheduler } from './libs/wbs/application/core/src/testing/scheduler-fixture';
+import { workItemRow } from './libs/wbs/application/core/src/testing/work-item-fixture';
+import { projectRow } from './libs/wbs/adapters/store-memory/src/project-fixture';
+import { runMigrations } from './libs/wbs/adapters/store-sqlite/src/migrate';
+import { openSqliteSource } from './libs/wbs/adapters/store-sqlite/src/source';
+import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './libs/wbs/adapters/store-sqlite/src/testing/dependency-capability';
+import { activateTestStepBlockages } from './libs/wbs/adapters/store-sqlite/src/testing/step-blockage-activation';
+
+const [directory] = process.argv.slice(2);
+if (directory === undefined) throw new Error('Provide a new fixture output directory');
+mkdirSync(directory, { mode: 0o700 });
+const path = join(directory, 'producer.db');
+const scenario = 'adjacent-progress';
+const sourceCommit = 'c8018843e6ff6827f7d97b67ff986cc717656578';
+const wrote = { at: 1, by: 'legacy-author' };
+const packageId = 'legacy-package';
+const stepId = 'legacy-dev';
+let now = 100;
+const clock = clockOf({ now: () => now, newId: () => crypto.randomUUID() });
+
+const digest = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
+const json = (file: string, value: unknown) =>
+  writeFileSync(join(directory, file), JSON.stringify(value, null, 2) + '\n', {
+    flag: 'wx',
+    mode: 0o600,
+  });
+const open = (dbPath: string) =>
+  openSqliteSource({ dbPath, dependencyCapability: INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY });
+const snapshot = ({ db }: ReturnType<typeof open>) => ({
+  workItems: db.all('SELECT * FROM work_item ORDER BY id'),
+  progress: db.all(
+    'SELECT work_item_id,step_id,state,stated_at FROM step_progress ORDER BY work_item_id,step_id',
+  ),
+  journal: db.all('SELECT * FROM command_journal ORDER BY seq'),
+  events: db.all('SELECT * FROM plan_event ORDER BY rowid'),
+  ledger: db.all('SELECT name,hash FROM __drizzle_migrations ORDER BY name'),
+});
+const stack = ({ db }: ReturnType<typeof open>) =>
+  db.all<{ kind: string; undone: number; preconditions: string }>(
+    'SELECT kind,undone,preconditions FROM command_journal ORDER BY seq',
+  );
+const destinationSnapshot = ({ db }: ReturnType<typeof open>): unknown =>
+  JSON.parse(
+    db.get<{ progress: string }>(
+      "SELECT json_extract(preconditions, '$.moveProgress.destination') AS progress FROM command_journal WHERE kind='move'",
+    ).progress,
+  );
+
+const noAnnouncements: Broadcaster = { publish: async () => {}, latestSeq: async () => -1 };
+const compose = (stores: PlanTransactionalStores, announcements: Broadcaster = noAnnouncements) =>
+  servicesOver(stores, {
+    dependencyContext: createLocalDependencyContext(stores),
+    admission: CREATOR_ADMISSION,
+    clock,
+    broadcast: announcements,
+    scheduler: fastScheduler,
+  });
+const runner = (source: ReturnType<typeof open>) =>
+  createPlanCommandRunner({
+    commandAccess: localCommandAccess,
+    uow: source.uow,
+    announcements: noAnnouncements,
+    publicServices: compose(source.stores),
+    batchServices: (scope, announcements) => compose(scope.stores, announcements),
+  });
+const success = (outcome: { ok: boolean }) =>
+  assert.equal(outcome.ok, true, JSON.stringify(outcome));
+
+runMigrations(path, 'apps/wbs/be-01/drizzle');
+activateTestStepBlockages(path);
+const source = open(path);
+try {
+  source.db.run(
+    "INSERT INTO organization(id,name,created_at) VALUES('legacy-org','Legacy organization',1)",
+  );
+  assert.notEqual(
+    await source.stores.users.create(
+      {
+        id: wrote.by,
+        username: wrote.by,
+        passwordHash: 'x',
+        createdAt: 1,
+      },
+      wrote,
+    ),
+    null,
+  );
+  const created = await source.stores.projects.createInOrganization(
+    projectRow({ id: packageId, name: 'Legacy package', ownerId: wrote.by }),
+    [
+      {
+        id: stepId,
+        projectId: packageId,
+        name: 'Dev',
+        code: 'dev',
+        position: 10,
+        allowancePercent: 0,
+        estimateUnit: 'workdays',
+      },
+      {
+        id: 'legacy-qa',
+        projectId: packageId,
+        name: 'QA',
+        code: 'qa',
+        position: 20,
+        allowancePercent: 0,
+        estimateUnit: 'workdays',
+      },
+    ],
+    wrote,
+    'legacy-org',
+  );
+  assert(created !== null && typeof created !== 'string');
+  for (const [id, position] of [
+    ['parent', 10],
+    ['destination', 20],
+    ['moving', 30],
+  ] as const)
+    await source.stores.workItems.insert(
+      workItemRow({ id, projectId: packageId, parentId: null, position, name: id }),
+      [],
+      wrote,
+    );
+  for (const [workItemId, statedAt] of [
+    ['destination', 10],
+    ['moving', 11],
+  ] as const)
+    assert.equal(
+      await source.stores.progress.set(
+        { workItemId, stepId, state: 'in_progress', statedAt },
+        wrote,
+      ),
+      'written',
+    );
+
+  const commands = runner(source);
+  success(
+    await commands.run(packageId, wrote.by, [
+      { kind: 'setProgress', workItemId: 'destination', stepId, state: 'done' },
+    ]),
+  );
+  now++;
+  success(
+    await compose(source.stores).workItems.move(
+      'moving',
+      wrote.by,
+      { parentId: 'destination', afterId: null },
+      { kind: 'legacy' },
+    ),
+  );
+  now++;
+  success(await commands.undo(packageId, wrote.by));
+  assert.deepEqual(destinationSnapshot(source), [
+    { workItemId: 'destination', stepId, state: 'done', statedAt: 102 },
+  ]);
+  now++;
+  success(await commands.undo(packageId, wrote.by));
+  const before = snapshot(source);
+  assert.equal(before.ledger.length, 110);
+  assert.deepEqual(
+    stack(source).map(({ undone }) => undone),
+    [1, 1],
+  );
+  assert.deepEqual(destinationSnapshot(source), [
+    { workItemId: 'destination', stepId, state: 'done', statedAt: 102 },
+  ]);
+  assert.deepEqual(before.progress, [
+    { work_item_id: 'destination', step_id: stepId, state: 'in_progress', stated_at: 103 },
+    { work_item_id: 'moving', step_id: stepId, state: 'in_progress', stated_at: 11 },
+  ]);
+  json('producer.json', {
+    schema: 'puni-genuine-adjacent-progress-v1',
+    scenario,
+    sourceCommit,
+    runtime: { version: Bun.version, revision: Bun.revision },
+    before,
+  });
+} finally {
+  await source.close();
+}
+
+const pinned = digest(path);
+const controlPath = join(directory, 'control.db');
+copyFileSync(path, controlPath);
+const control = open(controlPath);
+try {
+  const commands = runner(control);
+  now = 104;
+  const progress = await commands.redo(packageId, wrote.by);
+  success(progress);
+  assert.deepEqual(destinationSnapshot(control), [
+    { workItemId: 'destination', stepId, state: 'done', statedAt: 104 },
+  ]);
+  const afterProgress = snapshot(control);
+  now++;
+  const move = await commands.redo(packageId, wrote.by);
+  success(move);
+  const afterMove = snapshot(control);
+  assert.deepEqual(
+    stack(control).map(({ undone }) => undone),
+    [0, 0],
+  );
+  assert.deepEqual(afterMove.progress, [
+    { work_item_id: 'moving', step_id: stepId, state: 'in_progress', stated_at: 11 },
+  ]);
+  assert.deepEqual(control.db.get("SELECT parent_id FROM work_item WHERE id='moving'"), {
+    parent_id: 'destination',
+  });
+  json('control.json', { scenario, progress, move, afterProgress, afterMove });
+} finally {
+  await control.close();
+}
+assert.equal(digest(path), pinned);
+console.log(JSON.stringify({ scenario, sourceCommit, sha256: pinned }));

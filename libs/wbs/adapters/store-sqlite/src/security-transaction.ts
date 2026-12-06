@@ -8,6 +8,8 @@ import { readOrganizationActivation } from './organization-activation';
 /**
  * Owns one async security operation on the gate's connection. Native synchronous
  * transaction callbacks cannot retain ownership across an awaited grant decision.
+ * An optional synchronous finalizer runs after preparation and settles in the
+ * same stack as commit or rollback, before another user of the connection can read.
  * Call only as an outer owner; borrowed identity/rank helpers never acquire a second gate.
  * @throws on trusted-state or SQLite failures; a failed rollback preserves both failures.
  */
@@ -15,7 +17,19 @@ export function runSecurityTransaction<T>(
   db: Drizzle,
   gate: Gate,
   work: (tx: Drizzle) => Promise<T>,
-): Promise<T> {
+): Promise<T>;
+export function runSecurityTransaction<Prepared, T>(
+  db: Drizzle,
+  gate: Gate,
+  prepare: (tx: Drizzle) => Promise<Prepared>,
+  finish: (prepared: Prepared) => T,
+): Promise<T>;
+export function runSecurityTransaction<Prepared, T>(
+  db: Drizzle,
+  gate: Gate,
+  prepare: (tx: Drizzle) => Promise<Prepared>,
+  finish?: (prepared: Prepared) => T,
+): Promise<Prepared | T> {
   // Proof: bypassing the gate settled the held invocation in 'rechecks a queued security grant before session-policy set'; killed/restored, 2026-11-09.
   // Proof: bypassing the current writer gate (owner-current-gate) failed `rechecks a queued security grant before session-policy set`; restored GREEN.
   return gate.enter(async () => {
@@ -26,7 +40,10 @@ export function runSecurityTransaction<T>(
     try {
       // Proof: dropping await left the policy after the late audit fault in that production-writer negative; killed/restored, 2026-11-09.
       // Proof: committing before the awaited operation settles (owner-current-await-work) failed `rolls session policy back when its audit write fails after the grant check`; restored GREEN.
-      const outcome = await work(db);
+      const prepared = await prepare(db);
+      // Proof: awaiting an async finalizer let queued same-connection reads see
+      // the preview destination after native writes and after a late audit failure.
+      const outcome = finish === undefined ? prepared : finish(prepared);
       // Proof: omitting commit hid the written policy from the independent mounted fixture connection; named PUT success failed, killed/restored, 2026-11-09.
       // Proof: omitting commit (owner-current-commit) failed `uses a minimal security grant instead of a viewer role for session-policy PUT`; restored GREEN.
       transaction.commit();
@@ -35,6 +52,7 @@ export function runSecurityTransaction<T>(
       try {
         // Proof: omitting rollback left policy state after 'rolls session policy back when its audit write fails after the grant check'; killed/restored, 2026-11-09.
         // Proof: omitting rollback after a late audit failure (owner-current-rollback) failed `rolls session policy back when its audit write fails after the grant check`; restored GREEN.
+        // Proof: omitting this rollback left the admitted preview without its outer ROLLBACK statement.
         transaction.rollback();
       } catch (rollbackFailure) {
         // Proof: discarding the original failure broke 'preserves both session-policy and rollback failures from the current owner'; killed/restored, 2026-11-09.

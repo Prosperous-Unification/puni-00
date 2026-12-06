@@ -77,8 +77,10 @@ if (role === 'payload') {
       'wrapper-TERM',
       'controller-eof',
     ].includes(scenario)
-  )
+  ) {
+    writeFileSync(join(root, 'payload-ready'), 'ready');
     while (!existsSync(join(root, 'release-payload'))) await Bun.sleep(5);
+  }
   process.exitCode = 37;
 } else if (role === 'controller') {
   const selected = ['queued-before-transition', 'environment-close-fault'].includes(scenario)
@@ -317,7 +319,9 @@ if (role === 'payload') {
           'controller-eof',
         ].includes(scenario)
       ) {
-        while (!existsSync(join(root, 'payload.json'))) await Bun.sleep(5);
+        // Proof: with a delay after payload.json, group-TERM fired before STDOUT and
+        // failed the native 0002ff30 assertion. Wait until both output writes complete.
+        while (!existsSync(join(root, 'payload-ready'))) await Bun.sleep(5);
         if (scenario === 'early-done' || scenario === 'duplicate-start')
           await write(controlSocket, scenario === 'early-done' ? 'done\n' : 'start\n');
         else if (scenario.startsWith('group-')) process.kill(-helperPid, 'SIG' + scenario.slice(6));

@@ -65,10 +65,13 @@ export class DrizzleEventLogStore implements EventLogStore, EventLogTransactiona
     );
     const row = rows.at(0);
     if (row === undefined) throw new Error(`event sequencer did not return ${subscription}`);
-    tx.run(sql`
+    const written = tx.run(sql`
         INSERT INTO event_log (subscription, seq, message, created_at)
         VALUES (${subscription}, ${row.next_seq}, ${payload}, ${createdAt})
-      `);
+      `).changes;
+    // Proof: a trigger-suppressed append returned success and committed a Work
+    // Package settings change without a replayable record.
+    if (written !== 1) throw new Error('event log append did not record its row');
     return { subscription, seq: row.next_seq, message, createdAt };
   }
 

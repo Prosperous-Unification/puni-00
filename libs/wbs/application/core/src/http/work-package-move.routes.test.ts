@@ -26,7 +26,7 @@ const MOVED = {
   sourceProject: { id: 'source', revision: 3 },
   targetProject: { id: 'target', revision: 4 },
 } as const;
-function input() {
+function input(dryRun?: boolean) {
   const principal: AuthenticatedUser = {
     id: 'actor',
     username: 'Actor',
@@ -37,7 +37,7 @@ function input() {
   return {
     principal,
     params: { id: 'moving' },
-    body: { projectId: 'target' },
+    body: { projectId: 'target', dryRun },
     query: undefined,
     request: {
       method: 'POST',
@@ -58,16 +58,15 @@ function fixture() {
     create: () => Promise.reject(new Error('unused create port')),
     rename: () => Promise.reject(new Error('unused rename port')),
     delete: () => Promise.reject(new Error('unused delete port')),
-    moveWorkPackage(caller, workPackageId, targetProjectId, act) {
-      calls.push({ caller, workPackageId, targetProjectId, act });
+    moveWorkPackage(caller, workPackageId, targetProjectId, act, isPreview) {
+      calls.push({ caller, workPackageId, targetProjectId, act, isPreview });
       return Promise.resolve(moved);
     },
   };
   const projects = new ProjectResource({
     settings: {
       read: () => Promise.reject(new Error('project settings reader is unused in this fixture')),
-      writeBudget: () =>
-        Promise.reject(new Error('project settings writer is unused in this fixture')),
+      write: () => Promise.reject(new Error('project settings writer is unused in this fixture')),
     },
     administration,
     read: {
@@ -111,15 +110,16 @@ it('projects only the explicit committed move fields for moved and same-parent s
   expect(await scope.endpoint.handle(input())).toEqual({ ok: true, status: 200, body: expected });
 });
 
-it('retains both move identities and complete authentication before the resolver await', async () => {
+it('retains both move identities, dryRun and complete authentication before the resolver await', async () => {
   const scope = fixture(),
-    asked = input(),
+    asked = input(true),
     retained = structuredClone(asked.principal),
     release = Promise.withResolvers<undefined>();
   scope.waitFor(() => release.promise);
   const pending = scope.endpoint.handle(asked);
   asked.params.id = 'replaced';
   asked.body.projectId = 'replaced';
+  asked.body.dryRun = false;
   Object.assign(asked.principal, { id: 'replaced', username: 'Replaced' });
   const authentication = asked.principal.authentication;
   if (authentication === undefined) throw new Error('retention fixture lacks authentication');
@@ -142,6 +142,7 @@ it('retains both move identities and complete authentication before the resolver
       workPackageId: 'moving',
       targetProjectId: 'target',
       act: { at: 42, auditId: 'move-audit' },
+      isPreview: true,
     },
   ]);
 });

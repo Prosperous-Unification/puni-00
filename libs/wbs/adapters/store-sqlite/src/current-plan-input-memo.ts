@@ -3,6 +3,7 @@ import { serialize } from 'node:v8';
 import type { ChainAccess, ResolvedPlanInputReads } from '@wbs/core';
 
 import { captureReadEpoch, type Drizzle, type ReadEpoch } from './db';
+import { fingerprintEvidence } from './snapshot-fingerprint';
 
 type AvailableEpoch = Extract<ReadEpoch, { readonly kind: 'available' }>;
 type CapturedRows = Omit<ResolvedPlanInputReads, 'workPackage'>;
@@ -65,7 +66,7 @@ export class CurrentPlanInputMemo {
         // Proof: read-clone omission let the second capture's888 overwrite the next estimate12 (V114).
         const reads = { ...structuredClone(entry.rows), workPackage };
         // Proof: omitting fresh workPackage from both fingerprint payloads hid a changed startDate (V114 settings-fingerprint).
-        this.fingerprints.set(reads, fingerprintOf({ workPackage, rows: entry.fingerprint }));
+        this.fingerprints.set(reads, fingerprintEvidence({ workPackage, rows: entry.fingerprint }));
         return reads;
       },
       remember: (reads) => {
@@ -76,8 +77,8 @@ export class CurrentPlanInputMemo {
         const { workPackage, ...rows } = reads;
         // Proof: row-fingerprint replacing these bytes with an empty object hid an estimate12→99 edit (V114).
         const encoded = serialize(rows);
-        const fingerprint = new Bun.CryptoHasher('sha256').update(encoded).digest('hex');
-        this.fingerprints.set(reads, fingerprintOf({ workPackage, rows: fingerprint }));
+        const fingerprint = fingerprintEvidence(rows);
+        this.fingerprints.set(reads, fingerprintEvidence({ workPackage, rows: fingerprint }));
         const preceding = selected.entries.get(address);
         if (preceding !== undefined) selected.bytes -= preceding.bytes;
         removeEntry(selected.entries, address);
@@ -112,8 +113,4 @@ function keyOf(epoch: AvailableEpoch): string {
 function removeEntry(entries: Map<string, RetainedRows>, address: string): void {
   // eslint-disable-next-line drizzle/enforce-delete-with-where -- entries is a typed in-memory Map; this boundary cannot issue SQL.
   entries.delete(address);
-}
-
-function fingerprintOf(value: unknown): string {
-  return new Bun.CryptoHasher('sha256').update(serialize(value)).digest('hex');
 }

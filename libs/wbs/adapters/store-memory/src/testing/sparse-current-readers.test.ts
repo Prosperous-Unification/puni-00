@@ -256,16 +256,34 @@ for (const family of ['blockage', 'parallel'] as const) {
         expect(await readFacts(source.stores, family, seed.workPackageId, null)).toEqual([
           createFact(family, LEAF, TYPED, 2),
         ]);
-        expect((await source.stores.workItems.patch(LEAF, { typeIds: [] }, seed.stamp)).ok).toBe(
-          true,
-        );
-        expect(await source.stores.estimates.readTarget(LEAF, TYPED)).toMatchObject({
+        const healthy = fixture.readEvidence();
+        expect(await source.stores.workItems.patch(LEAF, { typeIds: [] }, seed.stamp)).toEqual({
+          ok: false,
+          reason: 'step_nodes_in_use',
+          count: 1,
+          pairs: [
+            {
+              id: LEAF,
+              name: LEAF,
+              stepId: TYPED,
+              workPackageId: seed.workPackageId,
+              facts: [family],
+            },
+          ],
+        });
+        expect(fixture.readEvidence()).toEqual(healthy);
+
+        const state = ownMemoryState(fixture);
+        expect(state.tables.workItems.typesOf.delete(LEAF)).toBe(true);
+        const stores = bindStores(state);
+        expect(await stores.estimates.readTarget(LEAF, TYPED)).toMatchObject({
           kind: 'step_not_resolved',
         });
-        const before = fixture.readEvidence();
-        await rejects(readFacts(source.stores, family, seed.workPackageId, null), /resolved/);
-        await rejects(readFacts(source.stores, family, seed.workPackageId, [LEAF]), /resolved/);
-        expect(fixture.readEvidence()).toEqual(before);
+        const before = structuredClone(state.tables);
+        await rejects(readFacts(stores, family, seed.workPackageId, null), /resolved/);
+        await rejects(readFacts(stores, family, seed.workPackageId, [LEAF]), /resolved/);
+        expect(state.tables).toEqual(before);
+        expect(fixture.readEvidence()).toEqual(healthy);
       });
     },
     15000,

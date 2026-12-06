@@ -4,8 +4,11 @@ import {
   withinClaimFixture,
 } from '@wbs/core/testing/current-claim-observation';
 import {
+  assertProtectedRetype,
+  assertProtectedRetypeUndo,
   assertStepOrderLoanExpiry,
   assertStepOrderProjection,
+  assertUnchangedRetypes,
   STEP_ORDER_PROJECTION_CASES,
 } from '@wbs/core/testing/step-order-projection';
 import { expect, test } from 'bun:test';
@@ -78,6 +81,10 @@ test('actual SQLite step projection rejects absent explicit package values', asy
         () => store.resolveStepOrders(fixture.seed.workPackageId, projection),
         'explicit',
       );
+      await expectClaimFailure(
+        () => store.patch('claim-empty', { typeIds: [fixture.seed.typeId] }, fixture.seed.stamp),
+        'explicit',
+      );
       expect(fixture.readEvidence()).toEqual(before);
     },
   );
@@ -120,5 +127,43 @@ test('actual SQLite queued step projection retains its submitted direct types', 
         await pending;
       }
     },
+  );
+});
+
+test('actual sqlite refuses protected retyping of leaves and retained parent allocators', async () => {
+  const fixture = await openSqliteStepCatalogueCase(
+    'stepCatalogue.unbindStep:estimate-refusal-and-preview',
+  );
+  const { seed } = fixture;
+  await withinClaimFixture(
+    () => fixture.close(),
+    () => assertProtectedRetype(fixture.source, seed),
+  );
+});
+
+test('actual sqlite retains protected retype undo entry', async () => {
+  const fixture = await openSqliteStepCatalogueCase(
+    'stepCatalogue.unbindStep:estimate-refusal-and-preview',
+  );
+  const { seed } = fixture;
+  await withinClaimFixture(
+    () => fixture.close(),
+    () => assertProtectedRetypeUndo(fixture.source, seed),
+  );
+});
+
+test('actual SQLite unchanged imported types need no protected fact scan', async () => {
+  let captures = 0;
+  const fixture = await openSqliteStepCatalogueCase(
+    'stepCatalogue.unbindStep:estimate-refusal-and-preview',
+    {
+      logQuery(statement) {
+        if (statement.includes('FROM step_node_attempt_issued f LEFT JOIN work_item')) captures++;
+      },
+    },
+  );
+  await withinClaimFixture(
+    () => fixture.close(),
+    () => assertUnchangedRetypes(fixture.source, fixture.seed, () => captures),
   );
 });

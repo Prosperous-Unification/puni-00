@@ -85,7 +85,8 @@ export interface OpenApiDocument {
  * `/api/auth/*` would make this a credential factory; `/internal/*` is gw-01's
  * surface behind a different secret; smoke carries no plan. Browser
  * organization selection creates a cookie tied to a browser access credential,
- * not an MCP delegation. A trailing
+ * not an MCP delegation. Grant administration is an authority factory as
+ * `/api/auth/*` is a credential factory. A trailing
  * `/*` matches a prefix and nothing else does — no regex, because a pattern
  * that can match more than it reads is the wrong tool for a deny list.
  */
@@ -97,6 +98,10 @@ export const EXCLUDED_PATHS: readonly string[] = [
   // Proof: removing this path exposed getApiOrganizationActive and failed
   // the generated current-context discovery exclusion; watched 2026-10-13.
   '/api/organization/active',
+  // Grant administration writes authority itself (`wbs-permissions` "MCP and
+  // gw-01"): an agent holding such a tool could widen its own reach.
+  '/api/organization/grants',
+  '/api/organization/grants/*',
 ];
 
 /** One operation a `humanOnly` shape declares, as the document names it. */
@@ -247,11 +252,16 @@ function toTool(method: HttpMethod, path: string, operation: OpenApiOperation): 
     for (const [property, propertySchema] of inputs.properties) {
       claim(property, propertySchema, 'body');
     }
-    // Whole-body constraints apply before URL fields are stripped for transport.
-    // Refuse opaque projection rather than advertise a weaker or impossible schema.
-    if (hasUrlInputs && Object.keys(inputs.constraints).length > 0)
-      throw new Error(`${where} cannot preserve body constraints alongside URL inputs.`);
-    bodyConstraints = inputs.constraints;
+    // Proof: refusing all composition with URL inputs prevented registration of
+    // the generated Project settings tool; its composed-inputs truth table covers
+    // the projected requirements and the independent required path ID.
+    if (hasUrlInputs && Object.keys(inputs.constraints).length > 0) {
+      if (inputs.urlConstraints === undefined)
+        throw new Error(`${where} cannot preserve body constraints alongside URL inputs.`);
+      bodyConstraints = inputs.urlConstraints;
+    } else {
+      bodyConstraints = inputs.constraints;
+    }
     for (const property of inputs.required) {
       if (locations.get(property) !== 'body') {
         throw new Error(

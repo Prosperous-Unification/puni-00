@@ -59,9 +59,15 @@ export function spaceStoreConformance(open: () => SpaceStoreFixture): void {
       ok: true,
       space: { ...q3, name: 'Q4', revision: 1 },
     });
-    expect(await fixture.store.remove(a, 's-2', fixture.stamp)).toBe(true);
+    expect(await fixture.store.remove(a, 's-2', fixture.stamp)).toEqual({
+      ok: true,
+      projectIds: [],
+    });
     expect(await fixture.store.findIn(a, 's-2')).toBeNull();
-    expect(await fixture.store.remove(a, 's-2', fixture.stamp)).toBe(false);
+    expect(await fixture.store.remove(a, 's-2', fixture.stamp)).toEqual({
+      ok: false,
+      reason: 'not_found',
+    });
   });
 
   it('refuses a name twice in one organization and allows it in another', async () => {
@@ -93,6 +99,20 @@ export function spaceStoreConformance(open: () => SpaceStoreFixture): void {
 
     expect(await fixture.store.findIn(b, 's-1')).toBeNull();
     expect(await fixture.store.membersOf(b, 's-1')).toBeNull();
+    expect(
+      await fixture.store.projectIdsFor({
+        level: 'space',
+        spaceId: 's-1',
+        organizationId: fixture.organizations.a,
+      }),
+    ).toEqual([a1]);
+    expect(
+      await fixture.store.projectIdsFor({
+        level: 'space',
+        spaceId: 's-1',
+        organizationId: b,
+      }),
+    ).toEqual([]);
     expect(await fixture.store.rename(b, 's-1', 'Mine', fixture.stamp)).toEqual({
       ok: false,
       reason: 'not_found',
@@ -104,8 +124,14 @@ export function spaceStoreConformance(open: () => SpaceStoreFixture): void {
       ok: false,
       reason: 'not_found',
     });
-    expect(await fixture.store.removeProject(b, 's-1', a1, fixture.stamp)).toBe(false);
-    expect(await fixture.store.remove(b, 's-1', fixture.stamp)).toBe(false);
+    expect(await fixture.store.removeProject(b, 's-1', a1, fixture.stamp)).toEqual({
+      ok: false,
+      reason: 'not_found',
+    });
+    expect(await fixture.store.remove(b, 's-1', fixture.stamp)).toEqual({
+      ok: false,
+      reason: 'not_found',
+    });
     expect(await order(fixture, 's-1')).toEqual([a1]);
   });
 
@@ -240,7 +266,10 @@ export function spaceStoreConformance(open: () => SpaceStoreFixture): void {
       reason: 'project_in_other_space',
       spaceId: 's-1',
     });
-    expect(await fixture.store.remove(a, 's-1', fixture.stamp)).toBe(true);
+    expect(await fixture.store.remove(a, 's-1', fixture.stamp)).toEqual({
+      ok: true,
+      projectIds: [a1],
+    });
     expect(await fixture.store.membersOf(a, 's-1')).toBeNull();
     expect(await fixture.store.membersOf(a, 's-2')).toEqual([]);
     expect(await fixture.store.addProject(a, 's-2', a1, null, fixture.stamp)).toEqual({

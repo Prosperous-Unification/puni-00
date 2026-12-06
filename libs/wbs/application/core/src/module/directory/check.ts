@@ -20,6 +20,9 @@ export function installDirectory(requirements: DirectoryRequirements): Directory
       accessDecisions: DiBag.createProvider(() => requirements.accessDecisions, {
         factoryReturnKind: 'sync-value',
       }),
+      bindingStores: DiBag.createProvider(() => requirements.bindingStores, {
+        factoryReturnKind: 'sync-value',
+      }),
       directoryStore: DiBag.createProvider(() => requirements.directory, {
         factoryReturnKind: 'sync-value',
       }),

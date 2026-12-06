@@ -88,6 +88,10 @@ export default defineConfig(({ command, mode }) => ({
         ? { 'react-dom/client': 'react-dom/profiling' }
         : {}),
       '@': resolve(__dirname, 'src'),
+      '@wbs/domain/settings/catalogue': resolve(
+        __dirname,
+        '../../../libs/wbs/domain/domain/src/settings/catalogue.ts',
+      ),
       // Proof: omitting this leaf failed real app/suite alias parity; observed RED/GREEN, 2026-11-09.
       '@wbs/domain/access-role': resolve(
         __dirname,
@@ -100,6 +104,10 @@ export default defineConfig(({ command, mode }) => ({
       '@wbs/domain/work-package-address': resolve(
         __dirname,
         '../../../libs/wbs/domain/domain/src/work-package-address.ts',
+      ),
+      '@wbs/domain/resolve-steps': resolve(
+        __dirname,
+        '../../../libs/wbs/domain/domain/src/step-catalogue/resolve-steps.ts',
       ),
       '@wbs/domain/step-node': resolve(
         __dirname,

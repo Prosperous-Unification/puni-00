@@ -9,6 +9,7 @@ import {
   combineGrants,
   CONTRIBUTOR_CAP,
   type EffectiveRole,
+  grantPermissionOf,
   type GrantSubjectKind,
   type GrantTarget,
   kindOfPermission,
@@ -427,4 +428,30 @@ it('preserves project and package contributor roles at organization scope in the
     'project-contributor',
     'package-contributor',
   ]);
+});
+
+describe('grantPermissionOf (P11, CP13, P17)', () => {
+  it('names the grant permission by role kind, scope and subject, a credential as a person', () => {
+    for (const subjectKind of ['user', 'group', 'machine_credential'] as const) {
+      expect(grantPermissionOf('organization', 'organization', subjectKind)).toBe(
+        'organization.manage_organization_roles',
+      );
+      for (const scopeKind of ACCESS_OBJECT_KINDS.filter((kind) => kind !== 'work_package'))
+        expect(grantPermissionOf('project', scopeKind, subjectKind)).toBe(
+          'organization.manage_access',
+        );
+      expect(grantPermissionOf('work_package', 'organization', subjectKind)).toBe(
+        'organization.manage_access',
+      );
+      expect(grantPermissionOf('work_package', 'project', subjectKind)).toBe('project.grant');
+      expect(grantPermissionOf('work_package', 'work_package', subjectKind)).toBe('project.grant');
+    }
+  });
+
+  it('asks the organization-role permission for every grant to every member', () => {
+    for (const roleKind of ACCESS_OBJECT_KINDS)
+      expect(grantPermissionOf(roleKind, 'work_package', 'organization_members')).toBe(
+        'organization.manage_organization_roles',
+      );
+  });
 });

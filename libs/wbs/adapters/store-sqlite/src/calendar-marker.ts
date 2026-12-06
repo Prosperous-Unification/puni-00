@@ -1,6 +1,12 @@
-import type { CalendarMarker, CalendarMarkerStore, CalendarMarkerWritten } from '@wbs/core';
-import { resolveSetting } from '@wbs/domain';
-import { and, eq } from 'drizzle-orm';
+import type {
+  CalendarMarker,
+  CalendarMarkerEdit,
+  CalendarMarkerEdited,
+  CalendarMarkerStore,
+  CalendarMarkerWritten,
+} from '@wbs/core';
+import { resolveSetting, type SettingScope } from '@wbs/domain';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { SQLiteBunDatabase } from 'drizzle-orm/bun-sqlite';
 
 import { type Connection, observeCommitted } from './db';
@@ -26,6 +32,16 @@ const COLUMNS = {
 } as const;
 
 /**
+ * Seven bound columns per inserted marker. Keep each statement below even the
+ * older SQLite default variable limit of 999, within the same transaction.
+ * Proof: the unbatched insert exceeded the runtime limit in calendar-marker.db.test.ts.
+ */
+function* markerBatches<T>(values: readonly T[]): Iterable<T[]> {
+  for (let offset = 0; offset < values.length; offset += 128)
+    yield values.slice(offset, offset + 128);
+}
+
+/**
  * A work package's dated overlays, stored (task 4.1's storage half).
  *
  * Every method is scoped by `workPackageId` **in the `WHERE` clause and not by a
@@ -41,6 +57,73 @@ export class CalendarMarkerRepository implements CalendarMarkerStore {
     private readonly db: SQLiteBunDatabase,
     private readonly gate: Gate,
   ) {}
+
+  async editScope(scope: SettingScope, edit: CalendarMarkerEdit): Promise<CalendarMarkerEdited> {
+    scope = { ...scope };
+    edit = structuredClone(edit);
+    return await this.gate.enter(() =>
+      Promise.resolve(
+        // Proof: bypassing the transaction let the borrowed writer commit the
+        // earlier deletion when the marker insert was suppressed.
+        this.db.transaction((tx): CalendarMarkerEdited => {
+          // Proof: removing either predicate broke the mounted four-scope
+          // clear with a same-ID Space and a different-ID sibling Project.
+          const owns = and(
+            eq(calendarMarker.scopeKind, scope.level),
+            eq(calendarMarker.scopeId, scope.id),
+          );
+          const ownIds = tx
+            .select({ id: calendarMarker.id })
+            .from(calendarMarker)
+            .where(owns)
+            .all()
+            .map(({ id }) => id);
+          if (edit === null) {
+            const deleted = tx.delete(calendarMarker).where(owns).run();
+            // Proof: the suppressed-delete fixture returned success without this clear receipt.
+            if (deleted.changes !== ownIds.length)
+              throw new Error('Calendar marker removal did not remove its own set');
+            return { ok: true };
+          }
+          const remove = [...new Set(edit.remove)];
+          const own = new Set(ownIds);
+          if (remove.some((id) => !own.has(id))) return { ok: false, reason: 'not_found' };
+          const ids = edit.add.map(({ id }) => id);
+          if (new Set(ids).size !== ids.length) return { ok: false, reason: 'taken' };
+          for (const batch of markerBatches(ids)) {
+            const existing = tx
+              .select({ id: calendarMarker.id })
+              .from(calendarMarker)
+              .where(inArray(calendarMarker.id, batch))
+              .get();
+            if (existing !== undefined) return { ok: false, reason: 'taken' };
+          }
+          for (const batch of markerBatches(remove)) {
+            const deleted = tx
+              .delete(calendarMarker)
+              .where(and(owns, inArray(calendarMarker.id, batch)))
+              .run();
+            // Proof: the suppressed-delete fixture accepted the replacement without this receipt.
+            if (deleted.changes !== batch.length)
+              throw new Error('Calendar marker removal did not remove its own set');
+          }
+          for (const batch of markerBatches(edit.add)) {
+            const inserted = tx
+              .insert(calendarMarker)
+              .values(
+                batch.map((marker) => ({ ...marker, scopeKind: scope.level, scopeId: scope.id })),
+              )
+              .run();
+            // Proof: suppressing the INSERT with an actual trigger rolls back
+            // the earlier delete inside a caller that still commits its transaction.
+            if (inserted.changes !== batch.length)
+              throw new Error('Calendar marker addition did not write its own set');
+          }
+          return { ok: true };
+        }),
+      ),
+    );
+  }
 
   /**
    * This work package's markers, totally ordered by `(date, createdAt, id)`.
@@ -250,6 +333,7 @@ export function ownCalendarMarkerReads(
       observeCommitted(openConnection, (snapshot) =>
         new CalendarMarkerRepository(snapshot, OPEN).listFor(id),
       ),
+    editScope: writer.editScope.bind(writer),
     create: writer.create.bind(writer),
     rename: writer.rename.bind(writer),
     recolor: writer.recolor.bind(writer),

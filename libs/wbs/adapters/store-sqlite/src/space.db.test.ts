@@ -3,14 +3,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { spaceStoreConformance, type SpaceStoreFixture } from '@wbs/conformance';
-import type { WriteStamp } from '@wbs/core';
+import type { SpacePreviewStores, WriteStamp } from '@wbs/core';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 
-import { openDatabase, openDrizzle } from './db';
+import { type Connection, openConnection, openDatabase, openDrizzle } from './db';
 import { OPEN } from './gate';
 import { runMigrations } from './migrate';
 import { readMigrationFolders, rollbackTo } from './migrate-down';
+import { openSqliteSource } from './source';
 import { SpaceRepository } from './space';
+import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 import { copyRecoveryPrefix, readRecoveryState } from './testing/recovery-state';
 import { openSpaceDatabase } from './testing/space-database';
 
@@ -79,6 +81,252 @@ describe('spaces', () => {
     );
   const count = (table: 'space' | 'project' | 'work_package') =>
     raw((sqlite) => sqlite.query<{ n: number }, []>(`SELECT COUNT(*) AS n FROM ${table}`).get()?.n);
+
+  const sourceOptions = () => ({
+    dbPath: path,
+    dependencyCapability: INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY,
+  });
+
+  it('does not acquire a Space preview that is queued when the Source starts closing', async () => {
+    const entered = Promise.withResolvers<undefined>();
+    const release = Promise.withResolvers<undefined>();
+    let previews = 0;
+    const source = openSqliteSource({
+      ...sourceOptions(),
+      openSpacePreviewConnection(path) {
+        previews++;
+        return openConnection(path);
+      },
+    });
+    const held = source.gate.enter(async () => {
+      entered.resolve(undefined);
+      await release.promise;
+    });
+    await entered.promise;
+    try {
+      const pending = source.spacePreview.run(() => Promise.resolve('should not run'));
+      const outcome = pending.then(
+        () => null,
+        (cause: unknown) => cause,
+      );
+      const closed = source.close();
+      release.resolve(undefined);
+      await held;
+      await closed;
+      expect(await outcome).toHaveProperty('message', 'SQLite source is closed');
+      expect(previews).toBe(0);
+    } finally {
+      release.resolve(undefined);
+      await source.close();
+    }
+  });
+
+  for (const mode of ['same wrapper', 'alias wrapper', 'unknown identity'] as const) {
+    it(
+      'refuses a preview handle that cannot own an independent SQLite client: ' + mode,
+      async () => {
+        let primary: Connection | undefined;
+        let unexpectedCloses = 0;
+        const source = openSqliteSource({
+          ...sourceOptions(),
+          openConnection(path) {
+            primary = openConnection(path);
+            return primary;
+          },
+          openSpacePreviewConnection() {
+            const held = primary;
+            if (held === undefined) throw new Error('Missing primary handle');
+            const db =
+              mode === 'same wrapper'
+                ? held.db
+                : new Proxy(held.db, {
+                    get(target, key, receiver) {
+                      if (mode === 'unknown identity' && key === '$client') return undefined;
+                      const value: unknown = Reflect.get(target, key, receiver);
+                      return value;
+                    },
+                  });
+            return {
+              db,
+              close() {
+                unexpectedCloses++;
+                held.close();
+              },
+            };
+          },
+        });
+        let ran = false;
+        try {
+          const failure: unknown = await source.spacePreview
+            .run(() => {
+              ran = true;
+              return Promise.resolve(null);
+            })
+            .then(
+              () => null,
+              (cause: unknown) => cause,
+            );
+          expect(failure).toHaveProperty(
+            'message',
+            mode === 'unknown identity'
+              ? 'Space preview native connection identity is unavailable'
+              : 'Space preview requires its own SQLite connection',
+          );
+          expect(ran).toBe(false);
+          expect(unexpectedCloses).toBe(0);
+          expect(source.db.get<{ open: number }>('SELECT 1 AS open')).toEqual({ open: 1 });
+        } finally {
+          await source.close();
+        }
+      },
+    );
+  }
+
+  for (const phase of ['begin', 'rollback', 'close'] as const) {
+    it('discards the Space preview connection after native ' + phase + ' failure', async () => {
+      insertSpace('preview-space', 'org-a');
+      const actFailure = new Error('after the actual Space delete');
+      const rollbackFailure = new Error('preview rollback fault');
+      const beginFailure = new Error('preview begin fault');
+      const closeFailure = new Error('preview close fault');
+      let closed = 0;
+      let ran = false;
+      const source = openSqliteSource({
+        ...sourceOptions(),
+        openSpacePreviewConnection(path) {
+          const connection = openConnection(path, {
+            logQuery(query) {
+              if (query === 'BEGIN IMMEDIATE' && phase === 'begin') throw beginFailure;
+              if (query === 'ROLLBACK' && phase !== 'begin') throw rollbackFailure;
+            },
+          });
+          return {
+            db: connection.db,
+            close() {
+              connection.close();
+              closed++;
+              if (phase === 'close') throw closeFailure;
+            },
+          };
+        },
+      });
+      try {
+        const failure: unknown = await source.spacePreview
+          .run(async ({ spaces }) => {
+            ran = true;
+            expect(await spaces.remove('org-a', 'preview-space', wrote)).toEqual({
+              ok: true,
+              projectIds: [],
+            });
+            throw actFailure;
+          })
+          .then(
+            () => null,
+            (cause: unknown) => cause,
+          );
+        expect(closed).toBe(1);
+        expect(ran).toBe(phase !== 'begin');
+        if (phase === 'begin') {
+          expect(failure).toBe(beginFailure);
+        } else {
+          expect(failure).toBeInstanceOf(AggregateError);
+          if (!(failure instanceof AggregateError)) throw new Error('Missing native failure pair');
+          const pair: unknown = failure.errors;
+          if (phase === 'close') {
+            expect(failure.cause).toBe(closeFailure);
+            expect(pair).toEqual([
+              expect.objectContaining({ errors: [actFailure, rollbackFailure] }),
+              closeFailure,
+            ]);
+          } else {
+            expect(failure.cause).toBe(rollbackFailure);
+            expect(pair).toEqual([actFailure, rollbackFailure]);
+          }
+        }
+        const spaces = source.stores.spaces;
+        if (spaces === undefined) throw new Error('Missing primary Space writer');
+        expect(await spaces.findIn('org-a', 'preview-space')).toMatchObject({
+          id: 'preview-space',
+        });
+        expect(
+          await spaces.rename('org-a', 'preview-space', 'Native owner released', wrote),
+        ).toMatchObject({ ok: true });
+      } finally {
+        await source.close();
+      }
+    });
+  }
+
+  for (const operation of ['space', 'settings', 'decisions'] as const) {
+    it(
+      'expires the ' +
+        operation +
+        ' preview loan before a connection close that fails without closing',
+      async () => {
+        insertSpace('preview-space', 'org-a');
+        insertMember('preview-space', 'a1');
+        let leaked: SpacePreviewStores | undefined;
+        let disposal: Connection | undefined;
+        const closeFailure = new Error('preview close before native disposal');
+        const source = openSqliteSource({
+          ...sourceOptions(),
+          openSpacePreviewConnection(path) {
+            disposal = openConnection(path);
+            return {
+              db: disposal.db,
+              close() {
+                throw closeFailure;
+              },
+            };
+          },
+        });
+        try {
+          const failure: unknown = await source.spacePreview
+            .run(async (stores) => {
+              leaked = stores;
+              expect(await stores.spaces.remove('org-a', 'preview-space', wrote)).toEqual({
+                ok: true,
+                projectIds: ['a1'],
+              });
+              return null;
+            })
+            .then(
+              () => null,
+              (cause: unknown) => cause,
+            );
+          expect(failure).toBe(closeFailure);
+          const scope = leaked;
+          const pending = disposal;
+          if (scope === undefined || pending === undefined)
+            throw new Error('Missing actual preview owner');
+          expect(pending.db.get<{ open: number }>('SELECT 1 AS open')).toEqual({ open: 1 });
+          const target = await source.stores.settings.readTarget(
+            { level: 'project', id: 'a1' },
+            'org-a',
+          );
+          if (target === null) throw new Error('Missing original Project');
+          const decisions = scope.accessDecisions;
+          if (decisions === undefined) throw new Error('Missing preview decisions');
+          const escaped =
+            operation === 'space'
+              ? scope.spaces.remove('org-a', 'preview-space', wrote)
+              : operation === 'settings'
+                ? scope.settings.touchPackages(target, wrote)
+                : decisions.packageTargetOf('a1', 'org-a');
+          expect(
+            await escaped.then(
+              () => null,
+              (cause: unknown) => cause,
+            ),
+          ).toHaveProperty('message', 'read snapshot is closed');
+          expect(members()).toEqual([{ space_id: 'preview-space', project_id: 'a1' }]);
+        } finally {
+          disposal?.close();
+          await source.close();
+        }
+      },
+    );
+  }
 
   describe('the tables', () => {
     it('refuses a membership joining a space and a work package of different organizations', () => {

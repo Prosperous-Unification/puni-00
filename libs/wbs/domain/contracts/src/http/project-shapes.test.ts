@@ -2,6 +2,7 @@ import { PERMISSIONS } from '@wbs/domain/access-role';
 import { Ajv2020 } from 'ajv/dist/2020';
 import { expect, it } from 'bun:test';
 
+import { documentFromShapes } from './document-from-shapes';
 import {
   createProject,
   deleteProject,
@@ -31,6 +32,10 @@ it('requires a closed explicit move destination without accepting caller authori
   expect(await validateSchema(moveWorkPackage.body, { projectId: 'target' })).toEqual({
     value: { projectId: 'target' },
   });
+  for (const dryRun of [true, false])
+    expect(await validateSchema(moveWorkPackage.body, { projectId: 'target', dryRun })).toEqual({
+      value: { projectId: 'target', dryRun },
+    });
   for (const body of [
     {},
     { projectId: '' },
@@ -39,6 +44,8 @@ it('requires a closed explicit move destination without accepting caller authori
     { projectId: 'target', actor: 'other' },
     { projectId: 'target', organizationId: 'other' },
     { projectId: 'target', workPackageId: 'other' },
+    { projectId: 'target', dryRun: 'true' },
+    { projectId: 'target', dryRun: null },
   ])
     expect((await validateSchema(moveWorkPackage.body, body)).issues).toBeDefined();
   expect((await validateSchema(moveWorkPackage.params, { id: '' })).issues).toBeDefined();
@@ -54,10 +61,24 @@ it('requires the committed move revisions and typed dependency identifiers', asy
     targetProject: { id: 'target', revision: 3 },
   };
   expect((await validateSchema(schema, moved)).issues).toBeUndefined();
+  expect((await validateSchema(schema, { wouldRefuse: null })).issues).toBeUndefined();
+  expect(
+    (
+      await validateSchema(schema, {
+        wouldRefuse: 'step_nodes_in_use',
+        count: 1,
+        pairs: [
+          { id: 'leaf', name: 'Inspect', workPackageId: 'w', stepId: 'step', facts: ['estimate'] },
+        ],
+      })
+    ).issues,
+  ).toBeUndefined();
   for (const malformed of [
     { ...moved, sourceProject: null },
     { ...moved, targetProject: { id: 'target' } },
     { ...moved, revision: -1 },
+    { wouldRefuse: 'dependency_crosses_project' },
+    { wouldRefuse: 'step_nodes_in_use', count: 1 },
   ])
     expect((await validateSchema(schema, malformed)).issues).toBeDefined();
   const dependencyConflicts = moveWorkPackage.refusals.filter(
@@ -115,6 +136,32 @@ it('requires the committed move revisions and typed dependency identifiers', asy
       })
     ).issues,
   ).toBeDefined();
+});
+
+it('documents protected, dependency, type and context conflicts together for a package move', () => {
+  const document = documentFromShapes(httpShapes);
+  const operation = document.paths['/api/work-packages/{id}/move']?.['post'];
+  const response = operation?.responses['409']?.content?.['application/json']?.schema;
+  if (response === undefined) throw new Error('Move conflict response absent from OpenAPI');
+  const matches = new Ajv2020().compile(response);
+  const pair = {
+    id: 'leaf',
+    name: 'Estimate',
+    workPackageId: 'w',
+    stepId: 'dev',
+    facts: ['estimate'],
+  };
+  expect(matches({ error: 'step_nodes_in_use', count: 1, pairs: [pair] })).toBe(true);
+  expect(matches({ error: 'dependency_crosses_project', dependencyIds: ['edge'] })).toBe(true);
+  expect(matches({ error: 'type_not_allowed_in_project', typeIds: ['spike'] })).toBe(true);
+  expect(matches({ error: 'type_not_allowed_in_project', typeIds: [] })).toBe(false);
+  expect(matches({ error: 'type_not_allowed_in_project', typeIds: [''] })).toBe(false);
+  expect(matches({ error: 'organization_context_changed' })).toBe(true);
+  expect(matches({ error: 'step_nodes_in_use', count: 1, pairs: [] })).toBe(false);
+  expect(matches({ error: 'step_nodes_in_use', count: 0, pairs: [pair] })).toBe(false);
+  expect(matches({ error: 'step_nodes_in_use', count: 201, pairs: Array(201).fill(pair) })).toBe(
+    false,
+  );
 });
 
 it('registers exactly five ordinary project endpoints with distinct operation identities', () => {

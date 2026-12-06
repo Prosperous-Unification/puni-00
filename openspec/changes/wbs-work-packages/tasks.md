@@ -400,16 +400,33 @@ executed on dev.
       review when available. Keep the complete original browser/runtime/authority and parent
       acceptance open.
 
-- [ ] 3.7 mcp-01: the create and import tools (`postApiWorkPackages`,
-      `postApiWorkPackagesImport`) take a required `projectId` in their derived input
-      schema; the README tells an agent to list projects (`getApiProjects`) first. Tests:
-      `openapi-tools.test.ts` asserts `projectId` required on both tools; `server.test.ts`
-      calls the import tool without `projectId` over the in-memory MCP transport against a
-      mounted be-01 and receives the tool error naming `project_required`, with nothing
-      created (E44: the low-level `Server` does not validate arguments). R5 faults:
-      `projectId` made optional in the contract (the schema assertion fails); the be-01
-      classifier mutated as in 3.3 (the transport case receives `invalid_body`); each
-      watched.
+- [x] 3.6d.1 Verify captured import placement and definition consent in real Chromium, with mounted current project-settings authority controls. See [V122 browser and authority evidence](verify.md#v122-browser-placement-and-authority).
+
+- [x] 3.6e Add rename and confirmed deletion to current Project settings through the typed endpoints. Verify duplicate-name recovery, one pending submission, exact response identity, nonempty and authority refusals, empty deletion, and current Project/organization lifetime. Run the real Chromium owner and independent faults. Package move remains a separate workflow.
+
+- [x] 3.6f Bind the Project settings preview and confirmation to the selected Work Package, source and destination. Prove current-source drift in the admitted writer, preserve authorization and existing callers, and exercise the Project settings move and refusal flows in the real browser.
+
+- [x] 3.6g Verify the named Project and first Work Package are created together in the ordinary browser, the committed package is selected and retained after reload, and standalone creation requires an explicit destination.
+
+- [x] 3.6h Verify quiet initial loads of the plan, Organization, Spaces and Project settings
+      in the current authenticated Chromium cohort. Require the real selected account,
+      organization, captured Project and each screen’s ready surface. See
+      [current Chromium quiet loads](verify.md#current-chromium-quiet-loads).
+
+- [x] 3.6i Offer a Projects page from Organization with a distinct successful empty state,
+      visible Projects and settings links for full Project records. Start the existing Plan
+      dialog from the empty page with a single-use intent scoped to the current organization.
+      Prove exactly one combined POST, focus and browser-history cleanup, committed selection
+      and the mounted relationship on a genuine empty organization. Verify legacy and refusal
+      states, child-derived shells, foreign responses and independent faults. See
+      [first Project from the Projects page](verify.md#first-project-from-the-projects-page).
+
+- [x] 3.7 mcp-01: the Work Package create and import tools require an explicit Project
+      in their generated schema. The README explains Project discovery and current permissions.
+      `openapi-tools.test.ts` checks both generated inputs. `connected-command-parity.test.ts`
+      exercises both missing destinations and discovered destination authority against mounted
+      be-01 through the SDK transport, with exact effects. The independent optional-input and
+      classifier faults failed, then passed after restoration. See [MCP Project destinations](verify.md#mcp-project-destinations).
 - [ ] 3.8 Runbook window executed on dev (E36–E38 and 1.9: rehearsal, report, gate, admitted stopped transition, post-validation, startup/health/handoff;
       precondition: `wbs-permissions`' `add_access_grants` applied and its tasks 3.3 and 4.1
       merged, E41); `verify.md`.
@@ -466,6 +483,38 @@ Precondition (design "Dependency graph"): 3.8 executed and `wbs-permissions` 3.4
       allow-list check removed (a `spike` assignment succeeds); the level filter removed
       from `calendarMarkers: null` (clearing P's set deletes W's markers too); the level
       check removed from a lower level's delete (W deletes P's holiday); each watched.
+- [x] 4.4.1 Enforce the destination allow-list on Work Package move preview and apply.
+      Verify the mounted refusal and stale-preview recheck, historical multi-type rows,
+      explicit unrestricted override, preserved ownership and browser feedback.
+      See [destination work item types](verify.md#destination-work-item-types-on-work-package-moves).
+- [x] 4.4.2 Enforce the resolved allow-list on direct Work Item type assignment, including
+      a typed creation batch and replay of a type patch. Prove typed conflict details,
+      atomic rollback, an unrestricted Project override, and retryable history.
+- [x] 4.4.3 Apply the Project allow-list to subtree duplication and restoration, including
+      cascade undo, promoted-child undo and duplicate redo. Preserve removed-parent type
+      evidence, history retry, import refusal paths, and rollback within a borrowed writer.
+      See [subtree type policy](verify.md#subtree-type-policy-on-copy-and-replay).
+
+- [x] 4.4.4 Apply Project marker additions, removals and clear through the admitted
+      Project settings patch. Prove scope isolation, atomic mixed settings and marker edits,
+      the generated MCP input, and the lifetime of the borrowed storage writers.
+      See [Project calendar marker edits](verify.md#project-calendar-marker-edits).
+
+- [x] 4.4.5 Resolve and edit the Work Package's catalogue settings through its admitted
+      settings routes. Prove provenance, fixed-key refusals, inherited marker protection,
+      and atomic refresh recording. See [Work Package settings](verify.md#work-package-settings).
+
+- [x] 4.4.6 Resolve settings on the active Organization even when it has no Projects.
+      Apply its timezone and markers with the exact read and write grants, and prove
+      inheritance, fixed-key refusals and descendant-only announcements.
+      See [Organization settings](verify.md#organization-settings).
+
+- [x] 4.4.7 Resolve Space settings through current navigation and either Space management
+      or readable Project evidence. Apply timezone and marker edits under Space management.
+      Verify inherited values in empty and hidden-Project Spaces, fixed-key refusals,
+      and queued changes to the sole readable Project. See
+      [Space settings](verify.md#space-settings).
+
 - [ ] 4.5 Inherited changes (E48, settled 2026-10-25): a write at organization, space or project, a
       project entering or leaving a space and a space deletion announce
       `work_package_settings_changed` for each affected work package after the commit, and
@@ -514,9 +563,10 @@ Precondition (design "Dependency graph"): 3.8 executed and `wbs-permissions` 3.4
 - [x] 4.6.3 Expose the specified people/team membership paths through shared descriptors,
       current Source-admitted space writes and the current read; retain virtual, permission,
       organization opacity and closed body/query boundaries. Link changes do not touch packages.
-- [ ] 4.6.4 Generate and verify OpenAPI/MCP tools and count, then integrate actual named space
-      people/team management and project-folded reads in the browser. Preserve loaded-owner
-      lifetimes and server authority; raw membership supplies no access or scheduling authority.
+- [x] 4.6.4 Verify generated OpenAPI/MCP tools and count and exercise actual named-space
+      people/team management and project-folded reads in Chromium. The browser checks
+      committed member identities, read-only authority, reload, and sibling isolation.
+      See [live Space membership](verify.md#live-space-membership).
 - [ ] 4.6.5 Observe independent faults for every changed safety guard, restore exactly, and
       run compiler/format/lint/related products and actual Source checks. Complete directory
       deletion/cascade membership and revision invariants and Astra review before parent closure.
@@ -531,6 +581,10 @@ Precondition (design "Dependency graph"): 3.8 executed and `wbs-permissions` 3.4
       that renders `409 types_in_use` with its work item list as a state removed; the dry-run
       preview shown before a narrowing or a space change skipped; the browser tests naming those
       refusals fail; each watched. UI reviewed by eye.
+- [x] 4.8.1 Edit and clear the Project budget factor using the admitted Project settings
+      endpoints. Preserve current-Project write settlement, independent Step refreshes,
+      provenance and read-authority withdrawal. Verify the inherited value in the mounted
+      Work Package UI and read. See [Project budget-factor editor](verify.md#project-budget-factor-editor).
 - [ ] 4.9 Runbook window executed on dev (E36–E38 and 1.9, including admitted stopped transition and post-validation; precondition: one budget factor per
       project, E20); `verify.md`.
 

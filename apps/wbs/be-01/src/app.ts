@@ -17,6 +17,7 @@ import type {
   EmailDelivery,
   EmailVerification,
   EnterpriseConnections,
+  GrantAdministration,
   HistoryService,
   ImportService,
   Invitation,
@@ -30,6 +31,7 @@ import type {
   ScimUsers,
   SessionPolicies,
   SharedPeopleRestoreApprovals,
+  SpacePreview,
   SpaceRead,
   SpaceRollUpRead,
   SpaceStore,
@@ -48,6 +50,7 @@ import type {
 import {
   clockOf,
   INACTIVE_AGENT_POOLS,
+  INACTIVE_GRANT_ADMINISTRATION,
   INACTIVE_MACHINE_CREDENTIAL_ADMINISTRATION,
   INACTIVE_TRUSTED_ISSUER_ADMINISTRATION,
   NO_COMPUTE_PROVIDERS,
@@ -59,12 +62,14 @@ import { computeProviderRoutes } from '@wbs/core/http/compute-provider.routes';
 import { deliveryRoutes } from '@wbs/core/http/delivery.routes';
 import { domainRoutes } from '@wbs/core/http/domain.routes';
 import { emailVerificationRoutes } from '@wbs/core/http/email-verification.routes';
+import { grantRoutes } from '@wbs/core/http/grant.routes';
 import { invitationRoutes } from '@wbs/core/http/invitation.routes';
 import { joinRequestRoutes } from '@wbs/core/http/join-request.routes';
 import { machineCredentialRoutes } from '@wbs/core/http/machine-credential.routes';
 import { onboardingRoutes } from '@wbs/core/http/onboarding.routes';
 import { organizationRoutes } from '@wbs/core/http/organization.routes';
 import { organizationLimitsRoutes } from '@wbs/core/http/organization-limits.routes';
+import { organizationSettingsRoutes } from '@wbs/core/http/organization-settings.routes';
 import { personLoadRoutes } from '@wbs/core/http/person-load.routes';
 import { projectRoutes } from '@wbs/core/http/project.routes';
 import { provisioningTokenRoutes } from '@wbs/core/http/provisioning-token.routes';
@@ -74,12 +79,14 @@ import { runtimeCommandRoutes } from '@wbs/core/http/runtime-command.routes';
 import { sessionPolicyRoutes } from '@wbs/core/http/session-policy.routes';
 import { sharedPeopleRestoreRoutes } from '@wbs/core/http/shared-people-restore.routes';
 import { spaceRoutes } from '@wbs/core/http/space.routes';
+import { spaceSettingsRoutes } from '@wbs/core/http/space-settings.routes';
 import { ssoConnectionRoutes } from '@wbs/core/http/sso-connection.routes';
 import { stepCatalogueRoutes } from '@wbs/core/http/step-catalogue.routes';
 import { trustedIssuerRoutes } from '@wbs/core/http/trusted-issuer.routes';
 import { workPackageAddressRoutes } from '@wbs/core/http/work-package-address.routes';
 import { workPackageMoveRoutes } from '@wbs/core/http/work-package-move.routes';
 import { workPackageRankRoutes } from '@wbs/core/http/work-package-rank.routes';
+import { workPackageSettingsRoutes } from '@wbs/core/http/work-package-settings.routes';
 import type { LoginThrottle } from '@wbs/core/module/authentication/login-throttle';
 import type { CalendarMarkerService } from '@wbs/core/module/calendar-marker/calendar-marker.resource';
 import type { CapacityService } from '@wbs/core/module/capacity/capacity.resource';
@@ -108,14 +115,17 @@ import {
   DeliveryGate,
   type DeliveryGateLimits,
 } from '@wbs/core/service/delivery-gate';
+import { OrganizationSettingsPurpose } from '@wbs/core/service/organization-settings';
 import { PersonLoad } from '@wbs/core/service/person-load.feature';
 import type { ProjectResource } from '@wbs/core/service/project.resource';
 import { ScimService } from '@wbs/core/service/scim.feature';
 import { ScimAdmission } from '@wbs/core/service/scim-admission';
 import { RollUpCache, SpaceResource } from '@wbs/core/service/space.resource';
+import { SpaceSettingsPurpose } from '@wbs/core/service/space-settings';
 import { StepCataloguePurpose } from '@wbs/core/service/step-catalogue-purpose';
 import type { WorkPackageAddressSearch } from '@wbs/core/service/work-package-address-search';
 import { WorkPackageRankResource } from '@wbs/core/service/work-package-rank.resource';
+import { WorkPackageSettingsPurpose } from '@wbs/core/service/work-package-settings';
 import { type CapacityMode, SUPPORTED_CAPACITY_MODES } from '@wbs/domain';
 import { createLogger, type Logger, type MetricsScrape, scrapeMetrics } from '@wbs/observability';
 import { systemTimers } from '@wbs/runtime-portable';
@@ -242,6 +252,12 @@ export interface AppOptions {
    * 404 on the membership routes, which reads as a release without them.
    */
   memberships: MembershipAdministration;
+  /**
+   * Access grant administration (`wbs-permissions` task 4.2). Absent, every
+   * grant route answers as before activation; production and the
+   * organization harnesses wire the SQLite store (`boot.db.test.ts`).
+   */
+  grants?: GrantAdministration;
   /** Required personal restore consent boundary; production wires the shared SQLite writer. */
   sharedPeopleRestoreApprovals: SharedPeopleRestoreApprovals;
   /** Checked policy and transactional challenge storage; omission is a composition error. */
@@ -394,6 +410,8 @@ export interface AppOptions {
   spaces: SpaceStore;
   /** Complete current caller and grouped project/package observations on the committed read owner. */
   spaceRead: SpaceRead & SpaceRollUpRead;
+  /** The isolated writer for Space previews. Lightweight app fixtures may omit it. */
+  spacePreview?: SpacePreview;
   /**
    * The organizations' work package rank and capacity mode
    * (`share-people-across-work-packages`, slices 3 and 8). Required, like
@@ -444,7 +462,7 @@ export interface AppOptions {
    * could distinguish from "you missed nothing". An optional service would let
    * that answer come back by accident.
    */
-  replay: ReplayOrchestrator;
+  replay: Pick<ReplayOrchestrator, 'replay'>;
   /**
    * Asks the database whether it is the one this process was built for.
    *
@@ -661,6 +679,7 @@ export function mountedEndpoints(
     // receive 40 endpoints instead of 41 in app.routes.test.ts (2026-09-10).
     ...smokeRoutes(),
     ...organizationRoutes(opts.organizations, opts.memberships, opts.clock),
+    ...grantRoutes(opts.organizations, opts.grants ?? INACTIVE_GRANT_ADMINISTRATION, opts.clock),
     ...organizationSelectionRoutes(
       opts.organizationSelection ?? REFUSE_ORGANIZATION_SELECTION,
       opts.organizations,
@@ -674,6 +693,15 @@ export function mountedEndpoints(
     ...organizationLimitsRoutes(
       opts.organizations,
       opts.organizationLimits ?? INACTIVE_ORGANIZATION_LIMITS,
+    ),
+    ...organizationSettingsRoutes(
+      new OrganizationSettingsPurpose({
+        uow: opts.writes.uow,
+        commandAccess: opts.writes.commandAccess,
+        clock: spaceClock,
+        delivery: opts.writes.committedFanout,
+      }),
+      opts.organizations,
     ),
     ...ssoConnectionRoutes(opts.organizations, opts.enterpriseConnections, opts.clock),
     ...provisioningTokenRoutes(
@@ -792,6 +820,15 @@ export function mountedEndpoints(
       opts.workPackageObservation,
       opts.optimizer,
     ),
+    ...workPackageSettingsRoutes(
+      new WorkPackageSettingsPurpose({
+        uow: opts.writes.uow,
+        commandAccess: opts.writes.commandAccess,
+        clock: spaceClock,
+        delivery: opts.writes.committedFanout,
+      }),
+      opts.organizations,
+    ),
     ...projectRoutes(opts.projects, opts.organizations),
     ...stepCatalogueRoutes(
       new StepCataloguePurpose({
@@ -824,6 +861,15 @@ export function mountedEndpoints(
       opts.organizations,
     ),
     ...calendarMarkerRoutes(opts.calendarMarkers, opts.organizations, opts.writes),
+    ...spaceSettingsRoutes(
+      new SpaceSettingsPurpose({
+        uow: opts.writes.uow,
+        commandAccess: opts.writes.commandAccess,
+        clock: spaceClock,
+        delivery: opts.writes.committedFanout,
+      }),
+      opts.organizations,
+    ),
     ...spaceRoutes(
       new SpaceResource({
         settings: {
@@ -846,6 +892,7 @@ export function mountedEndpoints(
       opts.organizations,
       opts.writes,
       opts.spaceRead,
+      opts.spacePreview,
     ),
     ...savedPlanRoutes(
       opts.savedPlans,

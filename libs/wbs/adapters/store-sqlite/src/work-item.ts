@@ -19,8 +19,15 @@ import type {
   WorkItemStore,
   WriteStamp,
 } from '@wbs/core';
-import { retainFirstChildWrite, retainMoveWrite, retainSubtreeWrite } from '@wbs/core';
-import { isOrphanedNotBeforeReason } from '@wbs/domain';
+import {
+  compareStepUsageIds,
+  hasSameDirectTypes,
+  projectRetypeStepUsage,
+  retainFirstChildWrite,
+  retainMoveWrite,
+  retainSubtreeWrite,
+} from '@wbs/core';
+import { isOrphanedNotBeforeReason, resolveSetting } from '@wbs/domain';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { SQLiteBunDatabase } from 'drizzle-orm/bun-sqlite';
 
@@ -50,9 +57,12 @@ import {
   workItemType,
   workItemWorkItemType,
 } from './schema';
+import { captureSettingsIn, readSettingTargetIn } from './settings';
+import { captureCatalogueBindingsIn, catalogueTypeExistsIn } from './step-catalogue';
 import { basisColumns, factCondition, storedColumnsOf } from './step-measure';
 import { readSqliteStepOrderProjectionIn } from './step-order-projection';
 import { readSqliteStepTreeIn } from './step-tree-reads';
+import { captureSqliteStepUsage } from './step-usage';
 import { readSqliteStepWriteIn } from './step-write';
 import { writeSubtreeIn } from './subtree-write';
 
@@ -155,6 +165,10 @@ export const WORK_ITEM_COLUMNS = {
  * that does not move one: its `position` changed, and position is storage
  * detail — see the column's JSDoc in `schema.ts` for why the derived number is
  * deliberately outside what a revision covers.
+ *
+ * Existing-work moves are owned by {@link SubtreeRepository.writeMove}.
+ * Proof: restoring the raw method failed the SQLite work-item port absence
+ * case for the public Source and both ordinary and repair loans.
  */
 export class WorkItemRepository implements WorkItemStore {
   constructor(
@@ -703,6 +717,56 @@ export class WorkItemRepository implements WorkItemStore {
             .all();
           if (held.length < wantedSystems.length) return { ok: false, reason: 'unknown_system' };
         }
+        if (wantedTypes !== undefined) {
+          const row = tx
+            .select({ workPackageId: workItem.workPackageId })
+            .from(workItem)
+            .where(eq(workItem.id, id))
+            .get();
+          if (row === undefined) return { ok: false, reason: 'not_found' };
+          const target = readSettingTargetIn(
+            tx,
+            { level: 'work_package', id: row.workPackageId },
+            null,
+          );
+          if (target === null) throw new Error('retype package is absent');
+          const owner = target.chain.organizationId;
+          // Proof: removing the owned-type check changed the foreign-type refusal in the protected retype test.
+          if (wantedTypes.some((typeId) => !catalogueTypeExistsIn(tx, owner, typeId)))
+            return { ok: false, reason: 'unknown_type' };
+          // Proof: moving admission inside the type-change check let the import
+          // that already staged its types return 201 instead of rolling back.
+          if (wantedTypes.length > 0) {
+            const allowedTypes = new Set(
+              resolveSetting(target.chain, 'allowedWorkItemTypes', captureSettingsIn(tx, target))
+                .value,
+            );
+            const typeIds = [
+              ...new Set(wantedTypes.filter((typeId) => !allowedTypes.has(typeId))),
+            ].sort(compareStepUsageIds);
+            // Proof: without this refusal the mounted type update commits and returns 200.
+            if (allowedTypes.size > 0 && typeIds.length > 0)
+              return { ok: false, reason: 'type_not_allowed_in_project', typeIds };
+          }
+          const storedTypes = tx
+            .select({ typeId: workItemWorkItemType.typeId })
+            .from(workItemWorkItemType)
+            .where(eq(workItemWorkItemType.workItemId, id))
+            .all();
+          // Proof: the unchanged import fixture entered the usage scan without this equality. Its twelve label patches need zero scans.
+          if (
+            !hasSameDirectTypes(
+              storedTypes.map(({ typeId }) => typeId),
+              wantedTypes,
+            )
+          ) {
+            const { bindings, identities } = captureCatalogueBindingsIn(tx, owner, target.chain);
+            const captured = captureSqliteStepUsage(tx, owner, target.chain, identities);
+            const usage = projectRetypeStepUsage({ ...captured, bindings }, id, wantedTypes);
+            // Proof: the actual SQLite retype wrote the replacement name and removed both estimated steps before this check.
+            if (usage.count > 0) return { ok: false, reason: 'step_nodes_in_use', ...usage };
+          }
+        }
         const rows = tx
           .update(workItem)
           .set({
@@ -882,30 +946,6 @@ export class WorkItemRepository implements WorkItemStore {
     });
   }
 
-  async move(
-    id: string,
-    parentId: string | null,
-    position: number,
-    respaced: readonly Repositioned[],
-    stamp: WriteStamp,
-  ): Promise<void> {
-    await this.gate.enter(async () => {
-      await Promise.resolve();
-      this.db.transaction((tx) => {
-        for (const moved of respaced) {
-          tx.update(workItem)
-            .set({ position: moved.position, ...auditOnUpdate(stamp) })
-            .where(eq(workItem.id, moved.id))
-            .run();
-        }
-        tx.update(workItem)
-          .set({ parentId, position, revision: bumpedWorkItem, ...auditOnUpdate(stamp) })
-          .where(eq(workItem.id, id))
-          .run();
-      });
-    });
-  }
-
   async setPositions(
     placements: readonly Repositioned[],
     moved: readonly string[],
@@ -920,8 +960,7 @@ export class WorkItemRepository implements WorkItemStore {
           tx.update(workItem)
             .set({
               position: placed.position,
-              // Only the rows whose place in their group changed. The rest are
-              // respaced storage detail, exactly as in `move`.
+              // Only the rows whose place in their group changed gain a revision.
               ...(bumping.has(placed.id) ? { revision: bumpedWorkItem } : {}),
               ...auditOnUpdate(stamp),
             })
@@ -1045,11 +1084,7 @@ class FirstChildRollback extends Error {
 
 class SubtreeApplicabilityRollback extends Error {
   constructor(readonly refusal: Exclude<SubtreeWriteOutcome, 'written'>) {
-    super(
-      refusal.kind === 'estimate_refused'
-        ? 'subtree estimate applicability refused'
-        : 'subtree point applicability refused',
-    );
+    super('subtree write refused: ' + refusal.kind);
   }
 }
 
@@ -1252,11 +1287,43 @@ export class SubtreeRepository implements SubtreeStore {
                   .all()
                   .map((each) => each.id),
           );
-          const typed = copy.rows.flatMap((row) =>
-            [...new Set(row.typeIds ?? [])]
-              .filter((typeId) => heldTypes.has(typeId))
-              .map((typeId) => ({ workItemId: row.id, typeId })),
-          );
+          const typed: { workItemId: string; typeId: string }[] = [];
+          const policyByPackage = new Map<string, ReadonlySet<string>>();
+          const rejectedRows: string[] = [];
+          const rejectedTypes = new Set<string>();
+          for (const row of copy.rows) {
+            const types = [...new Set(row.typeIds ?? [])].filter((typeId) => heldTypes.has(typeId));
+            if (types.length === 0) continue;
+            let allowed = policyByPackage.get(row.workPackageId);
+            if (allowed === undefined) {
+              const target = readSettingTargetIn(
+                tx,
+                { level: 'work_package', id: row.workPackageId },
+                null,
+              );
+              if (target === null) throw new Error('Subtree type target is absent');
+              allowed = new Set(
+                resolveSetting(target.chain, 'allowedWorkItemTypes', captureSettingsIn(tx, target))
+                  .value,
+              );
+              policyByPackage.set(row.workPackageId, allowed);
+            }
+            const excluded =
+              allowed.size === 0 ? [] : types.filter((typeId) => !allowed.has(typeId));
+            if (excluded.length > 0) {
+              rejectedRows.push(row.id);
+              for (const typeId of excluded) rejectedTypes.add(typeId);
+            }
+            for (const typeId of types) typed.push({ workItemId: row.id, typeId });
+          }
+          // Proof: skipping the refusal returned 200 for the mounted cascade undo and authored duplicate.
+          if (rejectedTypes.size > 0) {
+            throw new SubtreeApplicabilityRollback({
+              kind: 'type_not_allowed_in_project',
+              workItemIds: rejectedRows,
+              typeIds: [...rejectedTypes].sort(compareStepUsageIds),
+            });
+          }
           if (typed.length > 0)
             tx.insert(workItemWorkItemType)
               .values(typed.map((each) => ({ ...each, ...auditOnCreate(stamp) })))

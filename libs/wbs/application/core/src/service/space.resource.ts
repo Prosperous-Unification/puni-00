@@ -1,4 +1,3 @@
-import type { Permission } from '@wbs/domain';
 import {
   type InProgressLeaf,
   inProgressLeavesOf,
@@ -13,15 +12,15 @@ import {
 import type { AccessDecisions } from '../ports/access-decisions';
 import type { Clock } from '../ports/clock';
 import type { ResourceAccess } from '../ports/organization-access';
-import type { SettingStore, SettingTarget } from '../ports/setting-store';
 import type { AccessRefused } from '../ports/shared-people-values';
-import type { Space, SpaceStore } from '../ports/space-store';
+import type { Space, SpaceSettings, SpaceStore } from '../ports/space-store';
+import type { StepNodesInUse } from '../ports/step-catalogue';
 import type { TreeRead } from '../ports/tree-read';
 import type { Broadcaster } from '../ports/work-package-event';
 import type { WorkPackageRead } from '../ports/work-package-read';
 import type { WorkPackageWithAccess } from '../ports/work-package-store';
 import type { WriteStamp } from '../ports/write-stamp';
-import { authorize } from './authorize';
+import { authorize, requireAccessDecisions } from './authorize';
 
 /** The address of the virtual All work packages space (spec `space-read`). */
 export const ALL_WORK_PACKAGES = 'all';
@@ -42,10 +41,21 @@ export type SpaceRefusal =
   | 'virtual_space'
   | 'malformed_name';
 
+interface SpaceManagementRefusal {
+  ok: false;
+  refusal: 'forbidden';
+  readonly permission: 'organization.manage_spaces';
+}
+
 /** A decision, or the refusals that method can answer and no others. */
 export type SpaceAnswer<T, R extends SpaceRefusal> =
   | { ok: true; value: T }
-  | { ok: false; refusal: Exclude<R, 'project_in_other_space'>; readonly permission?: Permission }
+  | {
+      ok: false;
+      refusal: Exclude<R, 'project_in_other_space' | 'forbidden'>;
+      readonly permission?: never;
+    }
+  | ('forbidden' extends R ? SpaceManagementRefusal : never)
   | ('project_in_other_space' extends R
       ? {
           ok: false;
@@ -82,13 +92,7 @@ export interface SpaceRow {
 export interface SpaceResourceOptions {
   readonly accessDecisions?: AccessDecisions;
   spaces: SpaceStore;
-  settings: {
-    readTarget(
-      scope: { readonly level: 'project'; readonly id: string },
-      organizationId: string | null,
-    ): Promise<Extract<SettingTarget, { readonly kind: 'project' }> | null>;
-    touchPackages: SettingStore['touchPackages'];
-  };
+  settings: SpaceSettings;
   announcements: Broadcaster;
   /**
    * The work package routes' own predicate: `listWithin` is what `GET
@@ -220,7 +224,7 @@ export class SpaceResource {
   over(
     spaces: SpaceStore,
     accessDecisions: AccessDecisions | undefined,
-    settings: SettingStore,
+    settings: SpaceSettings,
     announcements: Broadcaster,
   ): SpaceResource {
     return new SpaceResource({ ...this.opts, spaces, accessDecisions, settings, announcements });
@@ -645,17 +649,25 @@ export class SpaceResource {
     access: ResourceAccess,
     spaceId: string,
   ): Promise<
-    SpaceAnswer<null, 'organization_required' | 'forbidden' | 'not_found' | 'virtual_space'>
+    | SpaceAnswer<null, 'organization_required' | 'forbidden' | 'not_found' | 'virtual_space'>
+    | ({ ok: false; refusal: 'step_nodes_in_use' } & StepNodesInUse)
   > {
     if (spaceId === ALL_WORK_PACKAGES) return { ok: false, refusal: 'virtual_space' };
     const owner = await this.writableOwner(access);
     if (!owner.ok) return owner;
-    const members = await this.opts.spaces.membersOf(owner.organizationId, spaceId);
-    if (members === null) return { ok: false, refusal: 'not_found' };
     const stamp = this.opts.clock.stampFor(actorId);
-    if (!(await this.opts.spaces.remove(owner.organizationId, spaceId, stamp)))
-      return { ok: false, refusal: 'not_found' };
-    for (const { projectId } of members) await this.changedProject(projectId, access, stamp);
+    const written = await this.opts.spaces.remove(owner.organizationId, spaceId, stamp);
+    if (!written.ok) {
+      // Proof: omitting Project or package read independently leaked the protected reply to the hidden Project or capped package caller.
+      if (
+        written.reason === 'not_found' ||
+        (access.kind === 'scoped' && !(await this.canOpenAll(access, written.projectIds))) ||
+        !(await this.canReadProtectedPackages(access, written.workPackageIds))
+      )
+        return { ok: false, refusal: 'not_found' };
+      return { ok: false, refusal: written.reason, count: written.count, pairs: written.pairs };
+    }
+    for (const projectId of written.projectIds) await this.changedProject(projectId, access, stamp);
     return { ok: true, value: null };
   }
 
@@ -686,7 +698,7 @@ export class SpaceResource {
     // it were not a member` received `{ ok: true, value: 25 }`. Over SQLite
     // today the store's ownership read refuses a foreign work package too; this is
     // the gate a future read restriction on work packages relies on.
-    if (!(await this.canOpenAll(access, projectId, afterProjectId))) {
+    if (!(await this.canOpenAll(access, [projectId, afterProjectId]))) {
       return { ok: false, refusal: 'not_found' };
     }
     const stamp = this.opts.clock.stampFor(actorId);
@@ -711,17 +723,35 @@ export class SpaceResource {
     spaceId: string,
     projectId: string,
   ): Promise<
-    SpaceAnswer<null, 'organization_required' | 'forbidden' | 'not_found' | 'virtual_space'>
+    | SpaceAnswer<null, 'organization_required' | 'forbidden' | 'not_found' | 'virtual_space'>
+    | ({ ok: false; refusal: 'step_nodes_in_use' } & StepNodesInUse)
   > {
     if (spaceId === ALL_WORK_PACKAGES) return { ok: false, refusal: 'virtual_space' };
     const owner = await this.writableOwner(access);
     if (!owner.ok) return owner;
     // Proof, observed 2026-09-29: with this gate removed, `refuses to remove
     // it` in `space.resource.test.ts` received `{ ok: true, value: null }`.
-    if (!(await this.canOpenAll(access, projectId))) return { ok: false, refusal: 'not_found' };
+    if (!(await this.canOpenAll(access, [projectId]))) return { ok: false, refusal: 'not_found' };
     const stamp = this.opts.clock.stampFor(actorId);
-    if (!(await this.opts.spaces.removeProject(owner.organizationId, spaceId, projectId, stamp)))
-      return { ok: false, refusal: 'not_found' };
+    const written = await this.opts.spaces.removeProject(
+      owner.organizationId,
+      spaceId,
+      projectId,
+      stamp,
+    );
+    if (!written.ok) {
+      if (
+        written.reason === 'not_found' ||
+        !(await this.canReadProtectedPackages(access, written.workPackageIds))
+      )
+        return { ok: false, refusal: 'not_found' };
+      return {
+        ok: false,
+        refusal: 'step_nodes_in_use',
+        count: written.count,
+        pairs: written.pairs,
+      };
+    }
     await this.changedProject(projectId, access, stamp);
     return { ok: true, value: null };
   }
@@ -742,7 +772,7 @@ export class SpaceResource {
     // `refuses to move it, or to move another after it` in
     // `space.resource.test.ts` received `{ ok: true, value: 5 }`; with
     // `afterWorkPackageId` left out, the second move received `{ ok: true, value: 30 }`.
-    if (!(await this.canOpenAll(access, projectId, afterProjectId))) {
+    if (!(await this.canOpenAll(access, [projectId, afterProjectId]))) {
       return { ok: false, refusal: 'not_found' };
     }
     const written = await this.opts.spaces.moveProject(
@@ -787,16 +817,10 @@ export class SpaceResource {
     return isWritten ? { ok: true, value: null } : { ok: false, refusal: 'not_found' };
   }
 
-  /**
-   * Whether the caller can open every named work package through the work package
-   * routes' own read (`null` names none). A membership write addressing a
-   * work package the caller cannot open, as the member or as the anchor, answers
-   * that route's 404 exactly as if it were no member: the leak rule for
-   * writes, so a hidden member is neither movable, removable nor probeable.
-   */
+  /** Checks the actual Project read decision for every address. A null placement anchor names no Project. */
   private async canOpenAll(
     access: ResourceAccess,
-    ...projectIds: readonly (string | null)[]
+    projectIds: readonly (string | null)[],
   ): Promise<boolean> {
     for (const projectId of projectIds) {
       if (projectId === null) continue;
@@ -814,6 +838,19 @@ export class SpaceResource {
     return true;
   }
 
+  /** Complete contributing package visibility gates the protected details beyond the pair cap. */
+  private async canReadProtectedPackages(
+    access: ResourceAccess,
+    workPackageIds: readonly string[],
+  ): Promise<boolean> {
+    if (access.kind === 'legacy') return true;
+    const readable = await requireAccessDecisions(this.opts.accessDecisions).readablePackageIds(
+      access.principal,
+      access.scope.organizationId,
+    );
+    return workPackageIds.every((id) => readable.has(id));
+  }
+
   private async changedProject(
     projectId: string,
     access: ResourceAccess,
@@ -824,6 +861,7 @@ export class SpaceResource {
       access.kind === 'legacy' ? null : access.scope.organizationId,
     );
     if (target === null) throw new Error('space write lost its admitted project');
+    // Proof: bypassing the actual refresh returned 200 instead of 500 after suppressing a package update in both mounted previews.
     for (const changed of await this.opts.settings.touchPackages(target, stamp))
       await this.opts.announcements.publish(changed.workPackageId, changed.event);
   }
@@ -846,9 +884,7 @@ export class SpaceResource {
    * the viewer's create, and `refuses a viewer every write` in
    * `space.resource.test.ts` received the writes' answers instead of `forbidden`.
    */
-  private async writableOwner(
-    access: ResourceAccess,
-  ): Promise<Owner | { ok: false; refusal: 'forbidden'; readonly permission?: Permission }> {
+  private async writableOwner(access: ResourceAccess): Promise<Owner | SpaceManagementRefusal> {
     if (!(await this.mayWrite(access)))
       return { ok: false, refusal: 'forbidden', permission: 'organization.manage_spaces' };
     return this.ownerOf(access);

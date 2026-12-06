@@ -1,0 +1,23 @@
+{
+  "sourceCommit": "8c9b223a226b12ef62c5f47ff35b3d47ab15e012",
+  "runtime": {
+    "version": "1.4.4",
+    "revision": "38afee6c84fcf48c0edb2466aa4b27d287a59c30"
+  },
+  "ledgerEntries": 116,
+  "database": {
+    "file": "legacy-attempt-parent.sqlite.gz",
+    "sha256": "2ac22a0fc1c6aade5c4e973282881b70e16f81cc54353b7838e0b6fa622f93e2",
+    "gzipSha256": "3cf1ec4d21cdf00d1a740a736b4687bb3fc199be4bba91b7cdaf97f9e9b28413"
+  },
+  "producer": {
+    "file": "legacy-attempt-parent.producer.ts.txt",
+    "sha256": "0d34ca8849b01660e21a176be864a43379c2b306c3350eb981926f6d459a09bc"
+  },
+  "inputSha256": "29b66f72361a1bcd286e1b8f35c46dfbdce1d86d4d98666a699da7b7fbcf4f6e",
+  "capture": {
+    "childId": "a7878cfe-02e8-45c6-9503-0e6b256920f6",
+    "ownerRevision": 12,
+    "redoId": "8c78bc75-e0a4-4335-a843-6986e935728e"
+  }
+}

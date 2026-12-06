@@ -352,6 +352,8 @@ export interface WorkPackagePageProps {
   account?: ReactNode;
   /** The two-page navigation, from router context — see `app-router.tsx`. */
   nav?: ReactNode;
+  /** A one-use invitation to open the interactive dialog after leaving Projects. */
+  takeProjectDraft?: () => boolean;
 }
 
 /**
@@ -756,14 +758,25 @@ function WorkPackageActions({
   children,
   onNewProject,
   isProjectCurrent,
+  takeProjectDraft,
 }: {
   children: ReactNode;
   onNewProject: (summary: HTMLElement) => void;
   isProjectCurrent: () => boolean;
+  takeProjectDraft: (() => boolean) | undefined;
 }): ReactNode {
+  const summary = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (takeProjectDraft?.() !== true || !isProjectCurrent()) return;
+    const origin = summary.current;
+    if (origin === null) throw new Error('Work package actions has no project dialog focus origin');
+    origin.focus();
+    onNewProject(origin);
+  }, [isProjectCurrent, onNewProject, takeProjectDraft]);
   return (
     <details ref={useClosedOnDismiss()} className="relative shrink-0">
       <summary
+        ref={summary}
         aria-label="Work package actions"
         className="border-control-edge flex h-8 w-18 cursor-pointer items-center justify-center rounded-md border px-2 text-xs select-none max-md:h-11"
       >
@@ -798,6 +811,7 @@ export function WorkPackagePage({
   account,
   nav,
   viewerAccountId,
+  takeProjectDraft,
 }: WorkPackagePageProps) {
   const projectsReachable = useFeatureReachable('organizations');
   const currentProjectAvailability = useRef<ProjectAvailability>({ reachable: projectsReachable });
@@ -1371,28 +1385,31 @@ export function WorkPackagePage({
     setProjectDialog((current) => (isCurrent() ? null : current));
   };
 
-  const openProjectDialog = (summary: HTMLElement) => {
-    if (!isProjectCurrent()) return;
-    if (
-      activeProjectAttempt.current !== null &&
-      (activeProjectAttempt.current.catalog !== catalog ||
-        activeProjectAttempt.current.availability !== projectAvailability)
-    ) {
+  const openProjectDialog = useCallback(
+    (summary: HTMLElement) => {
+      if (!isProjectCurrent()) return;
+      if (
+        activeProjectAttempt.current !== null &&
+        (activeProjectAttempt.current.catalog !== catalog ||
+          activeProjectAttempt.current.availability !== projectAvailability)
+      ) {
+        activeProjectAttempt.current = null;
+        isProjectRequestPending.current = false;
+      }
+      if (isProjectRequestPending.current) return;
+      projectDialogOrigin.current = { availability: projectAvailability, summary, catalog };
       activeProjectAttempt.current = null;
-      isProjectRequestPending.current = false;
-    }
-    if (isProjectRequestPending.current) return;
-    projectDialogOrigin.current = { availability: projectAvailability, summary, catalog };
-    activeProjectAttempt.current = null;
-    setProjectDialog({
-      availability: projectAvailability,
-      catalog,
-      epoch: publicationEpoch,
-      projectName: '',
-      workPackageName: '',
-      kind: 'editing',
-    });
-  };
+      setProjectDialog({
+        availability: projectAvailability,
+        catalog,
+        epoch: publicationEpoch,
+        projectName: '',
+        workPackageName: '',
+        kind: 'editing',
+      });
+    },
+    [catalog, isProjectCurrent, projectAvailability, publicationEpoch],
+  );
 
   const editProjectCreation = (field: 'projectName' | 'workPackageName', name: string) => {
     setProjectDialog((current) => {
@@ -1997,7 +2014,11 @@ export function WorkPackagePage({
           }}
         />
       )}
-      <WorkPackageActions onNewProject={openProjectDialog} isProjectCurrent={isProjectCurrent}>
+      <WorkPackageActions
+        onNewProject={openProjectDialog}
+        isProjectCurrent={isProjectCurrent}
+        takeProjectDraft={takeProjectDraft}
+      >
         <ProjectPicker
           choices={visibleProjectChoices}
           selectedId={projectId}

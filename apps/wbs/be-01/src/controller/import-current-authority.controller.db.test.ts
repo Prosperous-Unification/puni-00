@@ -297,7 +297,10 @@ describe('current import authority on the process writer', () => {
             harness.sqlite.run(
               "INSERT INTO organization_session_policy (organization_id,max_session_seconds,reauthenticate_after_seconds,created_at,updated_at) VALUES ('org-a',300,NULL,1,1)",
             );
-            instant += 301_000;
+            if (principal.authentication?.kind !== 'first_party')
+              throw new Error('The session-age case requires the admitted first-party credential');
+            // Proof: measuring from before registration let a slower issue time produce HTTP 201.
+            instant = principal.authentication.issuedAt + 300_001;
             error = 'reauthentication_required';
           }
           const before = snapshotTables();
@@ -363,6 +366,104 @@ describe('current import authority on the process writer', () => {
       }, 15_000);
     }
 });
+
+test('mounted import rechecks queued Project Step-settings revocation while retaining package authority', async () => {
+  const { request } = await openHarness();
+  const scope = ['org-a', 'ada'] as const;
+  const projectId = 'import-parent-a';
+  const userId = harness.userId('ada');
+  harness.sqlite.run(
+    "DELETE FROM access_grant WHERE organization_id=? AND subject_kind='user' AND subject_id=?",
+    [scope[0], userId],
+  );
+  harness.grantPermissions(...scope, [
+    'organization.navigate',
+    'organization.manage_directory',
+    'project.read',
+    'project.manage_packages',
+  ]);
+  harness.sqlite.run(
+    "INSERT INTO access_role(id,name,object_kind,level,reaches_restricted,organization_id,created_at) VALUES('import-step-settings','Import Step settings','project',NULL,0,?,1)",
+    [scope[0]],
+  );
+  harness.sqlite.run(
+    "INSERT INTO access_role_permission(role_id,permission) VALUES('import-step-settings','project.manage_settings')",
+  );
+  const grantSettings = () => {
+    harness.grant(...scope, 'import-step-settings', 'project', projectId);
+  };
+  grantSettings();
+
+  const document = planDocumentFixture();
+  document.steps = document.steps.map((step) =>
+    step.code === 'impl' ? { ...step, code: 'ship', name: 'Ship' } : step,
+  );
+  const body = { projectId, document, defineMissing: true };
+  const importPath = '/api/work-packages/import';
+
+  const entered = Promise.withResolvers<undefined>();
+  const release = Promise.withResolvers<undefined>();
+  const queued = Promise.withResolvers<undefined>();
+  const held = harness.holdWriteTurn(release.promise, () => {
+    entered.resolve(undefined);
+  });
+  let pending: Promise<Response> | undefined;
+  try {
+    await entered.promise;
+    afterWriterAttempt = () => {
+      queued.resolve(undefined);
+    };
+    pending = request('POST', importPath, body);
+    await Promise.race([
+      queued.promise,
+      pending.then(() => {
+        throw new Error('Import settled before reaching its writer queue');
+      }),
+    ]);
+    afterWriterAttempt = undefined;
+    const revoked = harness.sqlite.run(
+      "DELETE FROM access_grant WHERE organization_id=? AND scope_kind='project' AND scope_id=? AND subject_kind='user' AND subject_id=? AND role_id='import-step-settings'",
+      [scope[0], projectId, userId],
+    );
+    expect(revoked.changes).toBe(1);
+    const before = snapshotTables();
+    const capturesBefore = observedCaptures;
+    const pushesBefore = observedPushes;
+    release.resolve(undefined);
+    await held;
+    const refusal = await pending;
+    expect(refusal.status).toBe(403);
+    expect(await refusal.json()).toEqual({
+      error: 'forbidden',
+      permission: 'project.manage_settings',
+    });
+    expect(snapshotTables()).toEqual(before);
+    // Package admission takes one read-only baseline. A refused Step write never takes the post-write capture.
+    expect(observedCaptures).toBe(capturesBefore + 1);
+    expect(observedPushes).toBe(pushesBefore);
+  } finally {
+    afterWriterAttempt = undefined;
+    release.resolve(undefined);
+    await held;
+    await pending;
+  }
+
+  const reuse = await request('POST', importPath, {
+    projectId,
+    document: planDocumentFixture(),
+  });
+  expect(reuse.status).toBe(201);
+  grantSettings();
+  const admitted = await request('POST', importPath, body);
+  expect(admitted.status).toBe(201);
+  expect(
+    harness.sqlite
+      .query(
+        "SELECT b.scope_id FROM step_binding b JOIN step_definition d ON d.id=b.step_id WHERE d.code='ship' AND b.scope_kind='project'",
+      )
+      .all(),
+  ).toEqual([{ scope_id: projectId }]);
+}, 15000);
 
 const credentialFaults = [
   'missing',

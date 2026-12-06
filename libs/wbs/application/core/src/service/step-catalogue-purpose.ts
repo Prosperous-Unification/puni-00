@@ -9,7 +9,7 @@ import {
   resolveSteps,
 } from '@wbs/domain';
 
-import type { AccessDecisions } from '../ports/access-decisions';
+import type { AccessDecisions, ScopedPrincipal } from '../ports/access-decisions';
 import type { Clock } from '../ports/clock';
 import type { CommandAccess } from '../ports/command-access';
 import type { RefusedOrganizationAccess } from '../ports/organization-access';
@@ -286,7 +286,12 @@ export class StepCataloguePurpose {
       const { stores } = scope;
       const admitted = await this.resolve(caller);
       if (!admitted.ok) return { commit: false, value: admitted };
-      const permission = await this.admitScope(stores, caller, admitted.organizationId, draft);
+      const permission = await authorizeStepBinding(
+        stores,
+        caller.principal,
+        admitted.organizationId,
+        draft,
+      );
       if (!permission.ok) return { commit: false, value: permission };
       const observation = this.observeWrite(scope, admitted.organizationId, events);
       const binding = {
@@ -427,9 +432,9 @@ export class StepCataloguePurpose {
       const { stores } = scope;
       const admitted = await this.resolve(caller);
       if (!admitted.ok) return { commit: false, value: admitted };
-      const permission = await this.admitScope(
+      const permission = await authorizeStepBinding(
         stores,
-        caller,
+        caller.principal,
         admitted.organizationId,
         bindingScope,
       );
@@ -475,7 +480,12 @@ export class StepCataloguePurpose {
       const binding = catalogue.bindings.find((binding) => binding.bindingId === bindingId);
       if (binding === undefined)
         return { commit: false, value: { ok: false, reason: 'not_found' } };
-      const permission = await this.admitScope(stores, caller, admitted.organizationId, binding);
+      const permission = await authorizeStepBinding(
+        stores,
+        caller.principal,
+        admitted.organizationId,
+        binding,
+      );
       // Proof: omitting this denial made the mounted stored-scope unbind admission test return200 for a reader instead of403; exact restore passed (verification-unbind-20261119.json).
       if (!permission.ok) return { commit: false, value: permission };
       const observation = this.observeWrite(scope, admitted.organizationId, events);
@@ -550,39 +560,35 @@ export class StepCataloguePurpose {
       return { ok: false, refusal: 'no_active_organization' } as const;
     return { ok: true, organizationId: resolved.access.scope.organizationId } as const;
   }
+}
 
-  private async admitScope(
-    stores: PlanTransactionalStores,
-    caller: ProjectCaller,
-    organizationId: string,
-    scope: StepScope,
-  ) {
-    if (scope.scopeKind === 'project') {
-      const target = await stores.settings.readTarget(
-        { level: 'project', id: scope.scopeId },
-        organizationId,
-      );
-      if (target === null) return { ok: false, reason: 'not_found' } as const;
-      return await authorize(
-        stores.accessDecisions,
-        caller.principal,
-        target,
-        'project.manage_settings',
-      );
-    }
-    const target =
-      scope.scopeKind === 'space'
-        ? await stores.settings.readTarget({ level: 'space', id: scope.scopeId }, organizationId)
-        : await stores.settings.readTarget(
-            { level: 'organization', id: scope.scopeId },
-            organizationId,
-          );
-    if (target === null) return { ok: false, reason: 'not_found' } as const;
-    return await authorize(
-      stores.accessDecisions,
-      caller.principal,
-      { kind: 'organization', organizationId: target.chain.organizationId },
-      scope.scopeKind === 'space' ? 'organization.manage_spaces' : 'organization.manage_settings',
+/** Authorizes a write to the actual organization, space or project that owns a binding. */
+export async function authorizeStepBinding(
+  stores: Pick<PlanTransactionalStores, 'settings' | 'accessDecisions'>,
+  principal: ScopedPrincipal,
+  organizationId: string,
+  scope: StepScope,
+) {
+  if (scope.scopeKind === 'project') {
+    const target = await stores.settings.readTarget(
+      { level: 'project', id: scope.scopeId },
+      organizationId,
     );
+    if (target === null) return { ok: false, reason: 'not_found' } as const;
+    return await authorize(stores.accessDecisions, principal, target, 'project.manage_settings');
   }
+  const target =
+    scope.scopeKind === 'space'
+      ? await stores.settings.readTarget({ level: 'space', id: scope.scopeId }, organizationId)
+      : await stores.settings.readTarget(
+          { level: 'organization', id: scope.scopeId },
+          organizationId,
+        );
+  if (target === null) return { ok: false, reason: 'not_found' } as const;
+  return await authorize(
+    stores.accessDecisions,
+    principal,
+    { kind: 'organization', organizationId: target.chain.organizationId },
+    scope.scopeKind === 'space' ? 'organization.manage_spaces' : 'organization.manage_settings',
+  );
 }

@@ -94,7 +94,8 @@ export async function sendRegistryAlert(
     if (!Number.isSafeInteger(milliseconds) || milliseconds <= 0 || milliseconds > 10000)
       throw new Error('Invalid alert request deadline');
     const remaining = Date.parse(prepared.firstAt) + 600000 - Date.parse(now());
-    // Proof: removing cancellation exceeded the real HTTP assertion under an external test watchdog; ignoring remaining horizon exceeded its separate250ms assertion.
+    // Proof: removing cancellation exceeded the real HTTP assertion under an external test watchdog.
+    // Ignoring the remaining horizon scheduled 1000ms instead of 20ms in "remaining durable horizon bounds the final actual request deadline".
     const deadline = setTimeout(
       () => {
         controller.abort(new Error('Alert request deadline exceeded'));

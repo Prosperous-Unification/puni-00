@@ -552,8 +552,22 @@ describe('OIDC browser routes', () => {
       }),
     );
 
+    const preview = await f.app.handle(
+      new Request('https://dev.wbs.test/api/work-item-types/blocked-type/delete-preview', {
+        body: JSON.stringify({ dryRun: true, cascade: true }),
+        headers: {
+          'content-type': 'application/json',
+          cookie: '__Host-wbs_access=reader-token',
+          origin: 'https://dev.wbs.test',
+        },
+        method: 'POST',
+      }),
+    );
+
     expect(write.status).toBe(403);
     expect(await write.json()).toEqual({ error: 'insufficient_scope' });
+    expect(preview.status).toBe(403);
+    expect(await preview.json()).toEqual({ error: 'insufficient_scope' });
     expect(read.status).toBe(200);
     expect(await read.json()).toEqual({ workPackages: [], nextCursor: null });
   });
@@ -595,6 +609,10 @@ describe('OIDC browser routes', () => {
       { method: 'POST', path: '/api/directory/commands' },
       { method: 'POST', path: '/api/work-packages/:id/commands' },
     ]);
+    expect(mutations).toContainEqual({
+      method: 'POST',
+      path: '/api/work-item-types/:typeId/delete-preview',
+    });
     expect(mutations.length).toBeGreaterThanOrEqual(10);
     for (const route of mutations) {
       const path = route.path.replace(/:[^/]+/g, 'test-id');

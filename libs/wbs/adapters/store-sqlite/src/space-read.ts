@@ -25,6 +25,7 @@ import { refusingSavedCurrentCapture, type SavedCurrentReader } from './saved-cu
 import { project } from './schema';
 import { SpaceRepository } from './space';
 import { captureSpaceRollUpsIn, finishSpaceRollUps } from './space-roll-up';
+import { SpaceRollUpMetadataMemo } from './space-roll-up-metadata';
 import { WorkPackageRepository } from './work-package';
 
 export interface SqliteSpaceReadOptions {
@@ -39,6 +40,8 @@ export interface SqliteSpaceReadOptions {
  * new observations refuse, and releasing the last active loan closes its physical connection.
  */
 export class SqliteSpaceRead implements SpaceRead, SpaceRollUpRead {
+  private readonly metadata = new SpaceRollUpMetadataMemo();
+
   constructor(
     private readonly options: SqliteSpaceReadOptions,
     private readonly currentCapture: SavedCurrentReader = refusingSavedCurrentCapture,
@@ -78,6 +81,7 @@ export class SqliteSpaceRead implements SpaceRead, SpaceRollUpRead {
         view.value,
         requested,
         this.currentCapture,
+        this.metadata,
       );
       // Proof: omitting prepared-absence forwarding lost required-hidden-endpoint not_found (space-project-rollup-fault-prepared-refusal-v3; availability only).
       return prepared === null

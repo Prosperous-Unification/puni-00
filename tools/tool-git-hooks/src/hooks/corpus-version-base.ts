@@ -6,6 +6,7 @@ export const CORPUS_BOUNDARY_EVENTS = [
   'pull_request',
   'push',
   'merge_group',
+  'schedule',
   'workflow_dispatch',
 ] as const;
 
@@ -46,6 +47,14 @@ function mergeBase(revision: string): string {
   return readGit(['merge-base', '--', revision, 'HEAD']);
 }
 
+function fullCheckoutParent(environment: Environment): string {
+  const head = requireSha(environment, 'GITHUB_SHA');
+  // Proof: omitting checkout equality admitted the stale SHA in the full corpus test.
+  if (readGit(['rev-parse', '--verify', 'HEAD']) !== head)
+    throw new Error('Full CI checkout does not match GITHUB_SHA');
+  return readGit(['rev-parse', '--verify', 'HEAD^']);
+}
+
 /**
  * Chooses the immutable revision that CI compares with `HEAD`.
  *
@@ -68,8 +77,17 @@ export function chooseCorpusBase(environment: Environment): string {
       return requireEnv(environment, 'PUSH_BEFORE');
     case 'merge_group':
       return mergeBase(requireSha(environment, 'MERGE_GROUP_BASE_SHA'));
-    case 'workflow_dispatch':
-      return mergeBase(requireEnv(environment, 'DISPATCH_BASE_REF'));
+    case 'schedule':
+      return fullCheckoutParent(environment);
+    case 'workflow_dispatch': {
+      const scope = environment['CI_DISPATCH_SCOPE'];
+      // Proof: using the dispatch base for p30 compared HEAD to itself and missed a real unbumped corpus edit.
+      if (scope === undefined || scope === '' || scope === 'p30')
+        return fullCheckoutParent(environment);
+      if (scope === 'p20') return mergeBase(requireEnv(environment, 'DISPATCH_BASE_REF'));
+      // Proof: using the full boundary for an unknown scope admitted p300 in the production selector test.
+      throw new Error('Unknown corpus comparison dispatch scope: ' + scope);
+    }
   }
 }
 

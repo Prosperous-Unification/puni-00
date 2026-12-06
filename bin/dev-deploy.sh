@@ -23,9 +23,12 @@ set -euo pipefail
 # with missing selection; restored caller refuses before its Git/SSH work.
 # Proof: removing NODE_OPTIONS erasure made the controlled preflight test in
 # be-probe-caller.test.ts exit 1 instead of reaching its controlled SSH exit 75.
-probe=(/usr/bin/env -u BUN_OPTIONS -u BUN_INSPECT_PRELOAD -u NODE_OPTIONS -u BUN_BE_BUN
-  bun --no-env-file --config=/dev/null "$(dirname "${BASH_SOURCE[0]}")/dev-be-probe.ts")
+protected_bun=(/usr/bin/env -u BUN_OPTIONS -u BUN_INSPECT_PRELOAD -u NODE_OPTIONS -u BUN_BE_BUN
+  bun --no-env-file --config=/dev/null)
+probe=("${protected_bun[@]}" "$(dirname "${BASH_SOURCE[0]}")/dev-be-probe.ts")
 "${probe[@]}" --preflight
+# Proof: omitting the MCP grammar check reached controlled Git and SSH with stale PUNI.
+"${probe[@]}" --mcp --preflight
 
 SHA=$(git rev-parse HEAD)
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
@@ -59,9 +62,25 @@ echo "[dev-deploy] $BRANCH @ ${SHA:0:8} -> dev"
 # old sync.ts is copied. The first deployment that introduces mcp-01 therefore
 # cannot bypass its environment prerequisite. Its one-byte result comes from a
 # persistent h2puni marker, so every post-cutover deploy runs semantic MCP health.
-MCP_EXPOSURE_EXPECTED=$(ssh h2puni \
+# Proof: post-substitution validation accepted an extra LF and a NUL in the
+# controlled SSH stream. The raw reader refuses both before the next SSH call.
+MCP_EXPOSURE_EXPECTED=$(
+  set +e
+  ssh h2puni \
   "bash -s -- /home/puni1/wbs-dev/src/apps/wbs/mcp-01/.env /home/puni1/wbs-dev/state/mcp-exposure" \
-  < "$(dirname "${BASH_SOURCE[0]}")/dev-mcp-preflight.sh")
+  < "$(dirname "${BASH_SOURCE[0]}")/dev-mcp-preflight.sh" |
+  "${protected_bun[@]}" -e '
+    const bytes = new Uint8Array(await Bun.stdin.arrayBuffer());
+    if (bytes.length !== 2 || bytes[1] !== 10 || (bytes[0] !== 48 && bytes[0] !== 49)) {
+      console.error("invalid MCP exposure from deployment preflight");
+      process.exit(1);
+    }
+    process.stdout.write(String.fromCharCode(bytes[0]));
+  '
+  statuses=("${PIPESTATUS[@]}")
+  if [ "${statuses[0]}" -ne 0 ]; then exit "${statuses[0]}"; fi
+  exit "${statuses[1]}"
+)
 export MCP_EXPOSURE_EXPECTED
 
 # Run the fetched target's sync from a snapshot outside the checkout it resets.
@@ -162,7 +181,17 @@ fi
 # MCP health is semantic, not a status-code probe: discovery must name the
 # canonical resource and authorization server, and an anonymous tool request
 # must return the RFC 9728 challenge that sends the client back to metadata.
-if ! "$(dirname "${BASH_SOURCE[0]}")/dev-mcp-probe.sh" https://dev.wbs.bulletpoints.club; then
+# Proof: forcing exposure 0 lost the exact enabled vector in be-probe-caller.test.ts.
+# Ignoring the MCP status made the same suite report healthy after selected status 37.
+mcp_probe=("${probe[@]}" --mcp https://dev.wbs.bulletpoints.club --exposure "$MCP_EXPOSURE_EXPECTED")
+if [ "$MCP_EXPOSURE_EXPECTED" = 1 ]; then
+  if [ "${MCP_PROBE_ONCE:-0}" = 1 ]; then
+    mcp_probe+=(--deadline-seconds 0)
+  elif [ -n "${MCP_PROBE_DEADLINE_SECONDS:-}" ]; then
+    mcp_probe+=(--deadline-seconds "$MCP_PROBE_DEADLINE_SECONDS")
+  fi
+fi
+if ! "${mcp_probe[@]}"; then
   fail=1
 fi
 

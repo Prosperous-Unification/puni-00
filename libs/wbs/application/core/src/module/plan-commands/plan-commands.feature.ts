@@ -63,6 +63,7 @@ import type {
 import type {
   BudgetExhaustedOutcome,
   Collected,
+  MoveWorkItem,
   UndoOutcome,
   WorkItemOutcome,
 } from '../work-item/work-item.resource';
@@ -158,6 +159,7 @@ export type AppliedCommand =
     }[EntityKind];
 
 export type Refusal =
+  | { reason: 'type_not_allowed_in_project'; detail: { typeIds: string[] } }
   | { reason: 'step_nodes_in_use'; detail: StepNodesInUse }
   | { reason: 'forbidden'; permission: Permission; detail?: never }
   | { reason: PlainReason; detail?: never }
@@ -234,6 +236,7 @@ export type Refusal =
 /** A runtime refusal always carries its command index and recognized kind. */
 export type BatchRefusal = { ok: false; at: number; kind: PlanCommandKind } & Refusal;
 export type ServiceRefusal =
+  | { ok: false; reason: 'type_not_allowed_in_project'; typeIds: string[] }
   | ({ ok: false; reason: 'step_nodes_in_use' } & StepNodesInUse)
   | {
       ok: false;
@@ -281,6 +284,13 @@ export type AuthorityRefusal =
 export type ScopedUndoOutcome = UndoOutcome | AuthorityRefusal;
 /** A command batch outcome or its whole-request authority refusal. */
 export type ScopedBatchOutcome = BatchOutcome | WholeBatchRefusal | AuthorityRefusal;
+
+interface PreviewAccepted {
+  ok: true;
+  preview: true;
+}
+
+export type PreviewOutcome = PreviewAccepted | Exclude<ScopedBatchOutcome, { ok: true }>;
 
 /**
  * A write that is not a command but must settle with a batch: a step rename
@@ -434,6 +444,69 @@ export class PlanCommandRunner {
       workPackageId,
       { kind: 'human', principal: actor, expectedAccess },
       commands,
+    );
+  }
+
+  /** Evaluates one retype using normal batch admission and discards the entire candidate. */
+  previewTypeChangeWithin(
+    workPackageId: string,
+    workItemId: string,
+    actor: AuthenticatedUser,
+    choice: { typeId: string | null } | { typeName: string },
+    expectedAccess: ResourceAccess,
+  ): Promise<PreviewOutcome> {
+    const selected: readonly PlanCommand[] =
+      'typeId' in choice
+        ? [
+            {
+              kind: 'patchWorkItem',
+              workItemId,
+              patch: { typeIds: choice.typeId === null ? [] : [choice.typeId] },
+            },
+          ]
+        : [
+            { kind: 'createWorkItemType', ref: 'type', name: choice.typeName },
+            { kind: 'patchWorkItem', workItemId, patch: { typeRefs: ['type'] } },
+          ];
+    return this.execute(
+      workPackageId,
+      { kind: 'human', principal: actor, expectedAccess },
+      selected,
+      undefined,
+      true,
+    );
+  }
+
+  /** Evaluates the directory deletion with its current write authority and rolls it back. */
+  previewTypeDeletionWithin(
+    typeId: string,
+    actor: AuthenticatedUser,
+    cascade: boolean,
+    expectedAccess: ResourceAccess,
+  ): Promise<PreviewOutcome> {
+    return this.execute(
+      null,
+      { kind: 'human', principal: actor, expectedAccess },
+      [{ kind: 'deleteWorkItemType', typeId, cascade }],
+      undefined,
+      true,
+    );
+  }
+
+  /** Evaluates the actual move under its write permission and rolls back the whole candidate. */
+  previewMoveWithin(
+    workPackageId: string,
+    workItemId: string,
+    actor: AuthenticatedUser,
+    { parentId, afterId }: MoveWorkItem,
+    expectedAccess: ResourceAccess,
+  ): Promise<PreviewOutcome> {
+    return this.execute(
+      workPackageId,
+      { kind: 'human', principal: actor, expectedAccess },
+      [{ kind: 'moveWorkItem', workItemId, parentId, afterId }],
+      undefined,
+      true,
     );
   }
 
@@ -634,12 +707,20 @@ export class PlanCommandRunner {
     caller: RuntimeCommandCaller,
     commands: readonly PlanCommand[],
   ): Promise<BatchOutcome | WholeBatchRefusal | RuntimeExecutionReply>;
+  private execute(
+    workPackageId: string | null,
+    caller: CommandCaller,
+    commands: readonly PlanCommand[],
+    prelude: undefined,
+    dryRun: true,
+  ): Promise<PreviewOutcome>;
   private async execute<R>(
     workPackageId: string | null,
     caller: CommandCaller | RuntimeCommandCaller,
     commands: readonly PlanCommand[],
     prelude?: BatchPrelude<R>,
-  ): Promise<ScopedBatchOutcome | PreludeRefusal<R> | RuntimeExecutionReply> {
+    dryRun?: true,
+  ): Promise<ScopedBatchOutcome | PreludeRefusal<R> | RuntimeExecutionReply | PreviewAccepted> {
     caller = retainCaller(caller);
     // Proof: replacing ordinary person derivation with null left Codex renamed after its undo; runtime null derivation wrote [null,null] for both machine and consent (R13, 2026-10-26).
     const actingPersonId =
@@ -667,6 +748,7 @@ export class PlanCommandRunner {
       | ScopedBatchOutcome
       | PreludeRefusal<R>
       | RuntimeExecutionReply
+      | PreviewAccepted
       | RuntimeApplied
       | Collected<AppliedCommand[]>;
     // Scoped writes are admitted only through this act's own grant; a
@@ -792,6 +874,14 @@ export class PlanCommandRunner {
                   reason: 'calendar_range',
                 };
               } else {
+                // Proof: with commit:true, the mounted `preview rolls back the candidate
+                // type, including a proposed new directory entry` test detected changed rows.
+                // Proof: commit:true also changed placement and revisions in both
+                // `clean move preview rolls back placement, revisions, journal and events without publishing`
+                // and the Memory runner's last-child blockage hand-up test.
+                // Proof: returning before calendar preflight answered 200 instead of 422 in
+                // the mounted `preview applies the command calendar preflight` test.
+                if (dryRun === true) return { commit: false, value: { ok: true, preview: true } };
                 // Onto the stack of the person the credential acts as, so an
                 // agent's batch never lands on its human's own undo.
                 // Proof: with `null` for the person, every case of
@@ -804,6 +894,9 @@ export class PlanCommandRunner {
                 applied = collected;
               }
             } else {
+              // Proof: deleting this branch in the mounted clean type deletion preview
+              // committed type, label and binding changes, advanced revisions and sent two pushes.
+              if (dryRun === true) return { commit: false, value: { ok: true, preview: true } };
               applied = collected;
             }
             // A committed batch by an agent renews its leases in this same

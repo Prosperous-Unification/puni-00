@@ -6,7 +6,7 @@ import { workPackageRow } from '@wbs/store-memory/work-package-fixture';
 import { migrateEmptyCatalogueFixture } from '@wbs/store-sqlite/testing/catalogue-database';
 import { expect } from 'bun:test';
 
-import { OrganizationHarness } from './organization-harness';
+import { type ComposedHarnessOptions, OrganizationHarness } from './organization-harness';
 
 export const PACKAGE_STEP_SEED = {
   workPackageId: 'current-http-a',
@@ -31,9 +31,19 @@ export interface PackageStepFixture {
   readonly pushes: unknown[];
 }
 
+export type PackageStepOwners = Pick<
+  ComposedHarnessOptions,
+  | 'openConnection'
+  | 'openSpacePreviewConnection'
+  | 'omitSpacePreview'
+  | 'onSpacePreviewQueued'
+  | 'afterResolve'
+>;
+
 /** Real composed HTTP/auth/Source ownership; no replacement router or permission decision. */
 export async function withinPackageSteps(
   exercise: (fixture: PackageStepFixture) => Promise<void>,
+  owners?: PackageStepOwners,
 ): Promise<void> {
   const custody = { hasUnknownOwner: false };
   const pushes: unknown[] = [];
@@ -41,6 +51,7 @@ export async function withinPackageSteps(
   let harness: OrganizationHarness;
   try {
     harness = OrganizationHarness.openComposedWith({
+      ...owners,
       migrate: (path) => {
         namespace = dirname(path);
         migrateEmptyCatalogueFixture({ path, directory: namespace, reportedAt: 100 }, custody);

@@ -54,6 +54,7 @@ import {
   verifyDomainClaim,
 } from './domain-shapes';
 import { gatewayDependencyAdmission } from './gateway-dependency-http-shapes';
+import { grantRole, listGrants, revokeRole } from './grant-shapes';
 import { readHistory } from './history-shapes';
 import { importWorkPackage } from './import-shapes';
 import { dependencyCapability, health, metrics } from './infrastructure-shapes';
@@ -96,6 +97,10 @@ import {
   submitOnboardingJoinRequest,
 } from './onboarding-shapes';
 import { readOrganizationLimits } from './organization-limits-shapes';
+import {
+  patchOrganizationSettings,
+  readOrganizationSettings,
+} from './organization-settings-shapes';
 import {
   listMembers,
   listOrganizationMemberships,
@@ -152,6 +157,7 @@ import { readSessionPolicy, setSessionPolicy } from './session-policy-shapes';
 import { approveSharedPeopleRestore } from './shared-people-restore-shapes';
 import { smokeEcho } from './smoke-shapes';
 import { readSolution } from './solution-shapes';
+import { patchSpaceSettings, readSpaceSettings } from './space-settings-shapes';
 import {
   addSpacePerson,
   addSpaceProject,
@@ -159,6 +165,8 @@ import {
   createSpace,
   listSpaces,
   moveSpaceProject,
+  previewSpaceDeletion,
+  previewSpaceProjectRemoval,
   readSpace,
   readSpaceInProgress,
   readSpaceRollUps,
@@ -195,6 +203,9 @@ import {
   getWorkItem,
   getWorkItemRows,
   getWorkItems,
+  previewWorkItemMove,
+  previewWorkItemTypeChange,
+  previewWorkItemTypeDeletion,
   redoWorkPackage,
   undoWorkPackage,
 } from './work-item-shapes';
@@ -210,7 +221,9 @@ import {
   exportWorkPackage,
   listWorkPackages,
   patchWorkPackage,
+  patchWorkPackageSettings,
   readWorkPackage,
+  readWorkPackageSettings,
   recordWorkPackageOpen,
   retryWorkPackageOptimization,
 } from './work-package-shapes';
@@ -256,6 +269,9 @@ const ordinaryHttpShapes = [
   readProjectStepManifest,
   listMembers,
   removeMember,
+  listGrants,
+  grantRole,
+  revokeRole,
   listOrganizationMemberships,
   selectActiveOrganization,
   readActiveOrganization,
@@ -287,6 +303,8 @@ const ordinaryHttpShapes = [
   readSessionPolicy,
   setSessionPolicy,
   readOrganizationLimits,
+  readOrganizationSettings,
+  patchOrganizationSettings,
   previewDirectoryCapacity,
   readResourceOccupancy,
   listSsoConnections,
@@ -335,7 +353,9 @@ const ordinaryHttpShapes = [
   exportWorkPackage,
   importWorkPackage,
   readWorkPackage,
+  readWorkPackageSettings,
   patchWorkPackage,
+  patchWorkPackageSettings,
   retryWorkPackageOptimization,
   getWorkItems,
   getWorkItemRows,
@@ -352,6 +372,9 @@ const ordinaryHttpShapes = [
   readWorkPackageResources,
   listMeasures,
   applyWorkPackageCommands,
+  previewWorkItemMove,
+  previewWorkItemTypeChange,
+  previewWorkItemTypeDeletion,
   applyDirectoryCommands,
   undoWorkPackage,
   redoWorkPackage,
@@ -368,6 +391,8 @@ const ordinaryHttpShapes = [
   listSpaces,
   createSpace,
   readSpace,
+  readSpaceSettings,
+  patchSpaceSettings,
   readSpaceRollUps,
   readSpaceInProgress,
   renameSpace,
@@ -379,6 +404,8 @@ const ordinaryHttpShapes = [
   removeSpacePerson,
   removeSpaceTeam,
   moveSpaceProject,
+  previewSpaceDeletion,
+  previewSpaceProjectRemoval,
   forwardInternal,
   resumeInternal,
   gatewayWorkPackageAccess,

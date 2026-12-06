@@ -44,6 +44,8 @@ function deriveTools(body: SchemaShape<unknown> = commands.body) {
     '/metrics',
     '/api/smoke/echo',
     '/api/organization/active',
+    '/api/organization/grants',
+    '/api/organization/grants/fixture',
   ] as const;
   const shapes = [
     { ...commands, body },

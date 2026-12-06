@@ -194,6 +194,7 @@ export function servicesOver(stores: PlanTransactionalStores, shared: ServicesOv
     }).steps,
     directory: installDirectory({
       accessDecisions: stores.accessDecisions,
+      bindingStores: { settings: stores.settings, stepCatalogue: stores.stepCatalogue },
       clock,
       directory: stores.directory,
       broadcast,

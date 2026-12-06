@@ -61,3 +61,32 @@ export function materializeMemoryPackageValuesIn(
   }
   readMemoryCataloguePackageIn(captured, context, chain);
 }
+
+/**
+ * Prepares missing values for all of an admitted Project's existing packages using its
+ * proposed Space. The caller publishes the private package maps with membership and
+ * revisions in its serialized turn only after every package has been validated.
+ */
+export function prepareMemoryProjectSpaceSteps(
+  catalogue: MemoryStepCatalogueTables,
+  context: MemoryStepCatalogueScope,
+  organizationId: string,
+  spaceId: string,
+  projectId: string,
+): () => void {
+  const packageValues: MemoryStepCatalogueTables['packageValues'] = new Map();
+  const prepared = { ...catalogue, packageValues };
+  const { projectPackageChains } = captureMemoryCatalogueScope(catalogue, context);
+  for (const chain of projectPackageChains(organizationId, projectId)) {
+    // Proof: omission regenerated a missing previously reached value on the real Memory attach writer.
+    readMemoryCataloguePackageIn(catalogue, context, chain);
+    const { workPackageId } = chain;
+    // Proof: using the live map exposed a new first-package value after a later package fault.
+    packageValues.set(workPackageId, new Map(catalogue.packageValues.get(workPackageId)));
+    materializeMemoryPackageValuesIn(prepared, context, { ...chain, spaceId });
+  }
+  return () => {
+    for (const [workPackageId, values] of packageValues)
+      catalogue.packageValues.set(workPackageId, values);
+  };
+}

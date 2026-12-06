@@ -2,6 +2,7 @@ import {
   type DependencyRuntimeCapability,
   parseDependencyRuntimeCapability,
 } from '@wbs/contracts/dependency-runtime';
+import type { SpacePreview } from '@wbs/core';
 import { guardSpaceStore, guardTreeReads } from '@wbs/core';
 import { retainPackageUnitWrites } from '@wbs/core';
 import {
@@ -27,22 +28,26 @@ import type { PlanExportReader } from '@wbs/core/ports/plan-export-reader';
 import type { ProjectRead } from '@wbs/core/ports/project-read';
 import type { SpaceRead, SpaceRollUpRead } from '@wbs/core/ports/space-read';
 import type { WorkPackageObservation } from '@wbs/core/ports/work-package-observation';
-import type { OrganizationLimitValues } from '@wbs/domain';
+import type { OrganizationLimitValues, StepIdentityRead } from '@wbs/domain';
 import type { Logger } from 'drizzle-orm';
 
 import { ActualRepository } from './actual';
 import { buildStores } from './build-stores';
-import { ownCalendarMarkerReads } from './calendar-marker';
+import { CalendarMarkerRepository, ownCalendarMarkerReads } from './calendar-marker';
 import { type CaptureReadSeam, inertSqliteCaptureReadSeam } from './capture-read-seam';
 import type { ConnectedCaptureOptions } from './captured-scheduler';
 import { type ChainSnapshotOptions, createLivePlanStore } from './chain-snapshot';
 import { readDependencyAuthoring } from './cross-work-package-dependency-activation';
 import {
   type Connection,
+  observeCommitted,
   openConnection as openDatabaseConnection,
+  openExistingConnection,
   openReadOnlyConnection,
   poolReadConnections,
+  sharesSqliteClient,
 } from './db';
+import { DirectoryRepository } from './directory';
 import { ownEstimateReads } from './estimate-read-owner';
 import {
   authorizeImportIn,
@@ -64,7 +69,7 @@ import type { ReadSnapshotLifetime } from './read-snapshot-lifetime';
 import { createSavedCurrentCapture, refusingSavedCurrentCapture } from './saved-current-capture';
 import { SavedPlanRepository } from './saved-plan';
 import { SavedPlanCaptureRepository } from './saved-plan-capture';
-import { SpaceRepository } from './space';
+import { previewSpacesOver, SpaceRepository } from './space';
 import { SqliteSpaceRead, type SqliteSpaceReadOptions } from './space-read';
 import { ownSpaceContents } from './space-read-owner';
 import { ownSparseStepReads } from './sparse-read-owner';
@@ -73,6 +78,7 @@ import { assertSqliteWriteUsable } from './sqlite-write-state';
 import { StepBlockageRepository } from './step-blockage';
 import { StepCatalogueRepository } from './step-catalogue';
 import { ownStepCatalogue } from './step-catalogue-owner';
+import { readStepIdentityIn } from './step-identity';
 import { StepMeasureRepository } from './step-measure';
 import { StepParallelRepository } from './step-parallel';
 import { StepProgressRepository } from './step-progress';
@@ -90,6 +96,8 @@ export interface SqliteSource extends Source<TransactionalStores> {
   readonly db: Connection['db'];
   /** Public repository write turns use this source's existing coordinator and current writer recovery fence. */
   readonly gate: Gate;
+  /** Runs Space previews on an isolated connection under this Source's own write coordinator. */
+  readonly spacePreview: SpacePreview;
   /** Creates a lazy reader over this source's pool; active loans finish after close, new loans refuse. */
   createProjectRead(options: Omit<SqliteProjectReadOptions, 'openConnection'>): ProjectRead;
   /** Groups projects and readable children with current authority on this Source's committed read pool. */
@@ -100,6 +108,8 @@ export interface SqliteSource extends Source<TransactionalStores> {
   createWorkPackageObservation(
     options: Omit<SqliteWorkPackageObservationOptions, 'openConnection' | 'currentCapture'>,
   ): WorkPackageObservation;
+  /** Reads the admitted Work Package's historical identities from one committed snapshot. */
+  readReplayStepIdentity(workPackageId: string): Promise<StepIdentityRead>;
   /** Installs public and command readers together over this source's two transaction owners. */
   bindLivePlans(
     options: Pick<ChainSnapshotOptions, 'schedulerOf' | 'optimization'> & {
@@ -116,6 +126,8 @@ export interface OpenSqliteSourceOptions {
   /** Exact immutable binary descriptor; schema, activation and configuration cannot grant support. */
   readonly dependencyCapability: DependencyRuntimeCapability;
   readonly openConnection?: (dbPath: string) => Connection;
+  /** Diagnostic connection factory for the isolated Space preview owner. */
+  readonly openSpacePreviewConnection?: (dbPath: string) => Connection;
   /** Read-only connection factory for owned live observations. */
   readonly openReadOnlyConnection?: (dbPath: string) => Connection;
   /** Optional Drizzle query observer for diagnostics such as statement-count tests. */
@@ -178,7 +190,9 @@ function openSqliteSourceWithSeams(
   );
   const connect =
     options.openConnection ?? ((dbPath: string) => openDatabaseConnection(dbPath, options.logger));
-  const process = connect(options.dbPath);
+  const dbPath = options.dbPath;
+  const openSpacePreview = options.openSpacePreviewConnection ?? openExistingConnection;
+  const process = connect(dbPath);
   const coordinator = new WriteCoordinator();
   let closed = false;
   let closing: Promise<void> | undefined;
@@ -192,7 +206,10 @@ function openSqliteSourceWithSeams(
         return work();
       }),
   };
-  /** Public repository turns recheck this writer after queueing; physical close and pooled reads retain their existing owners. */
+  /**
+   * Public repository turns recheck this writer after queueing; physical close and pooled reads retain their existing owners.
+   * Proof: bypassing the coordinator changed native storage during the held turn in both independent Step writer cases.
+   */
   const publicWriteGate: Gate = {
     enter: (work) =>
       coordinator.enter(() => {
@@ -218,7 +235,7 @@ function openSqliteSourceWithSeams(
   // every pooled one with the source` (claim-observation.db.test.ts) counted one connection
   // still open; watched 2026-10-28.
   const reads = poolReadConnections(() =>
-    (options.openReadOnlyConnection ?? openReadOnlyConnection)(options.dbPath),
+    (options.openReadOnlyConnection ?? openReadOnlyConnection)(dbPath),
   );
   const claimObservation = { openConnection: () => reads.acquire() };
   const rawStores = buildStores(
@@ -230,6 +247,7 @@ function openSqliteSourceWithSeams(
   );
   const stores = {
     ...rawStores,
+    directory: new DirectoryRepository(process.db, publicWriteGate, assertSourceOpen),
     // Proof: using the writer repository here leaked staged memberships to both public Source modes (space-membership-fault-committed-reader-v1).
     spaces: guardSpaceStore(
       ownSpaceContents(new SpaceRepository(process.db, publicWriteGate), () => reads.acquire()),
@@ -302,6 +320,24 @@ function openSqliteSourceWithSeams(
       lifetime.assertOpen();
     },
   });
+  const createDirectoryLoan = (lifetime: ReadSnapshotLifetime) =>
+    new DirectoryRepository(process.db, OPEN, () => {
+      // Proof: dropping the Source assertion let all four still-live loans delete
+      // the type after close started (type-deletion-lifetime.db.test.ts).
+      assertSourceOpen();
+      lifetime.assertOpen();
+    });
+  const createCalendarMarkerLoan = (lifetime: ReadSnapshotLifetime) =>
+    new CalendarMarkerRepository(process.db, {
+      enter: (write) =>
+        OPEN.enter(() => {
+          // Proof: every plain/bound ordinary/repair marker writer answered
+          // after expiry in calendar-marker.db.test.ts without the loan fence.
+          assertSourceOpen();
+          lifetime.assertOpen();
+          return write();
+        }),
+    });
   const createSubtreeLoan = (lifetime: ReadSnapshotLifetime) => {
     const assertOpen = (): void => {
       assertSourceOpen();
@@ -341,6 +377,8 @@ function openSqliteSourceWithSeams(
     createScope: (lifetime) => ({
       stores: {
         ...admitted,
+        directory: createDirectoryLoan(lifetime),
+        calendarMarkers: createCalendarMarkerLoan(lifetime),
         // Proof: bypassing loan space guards answered retained plain/bound ordinary loans after settlement (space-membership-fault-sqlite-loans-v1).
         spaces: guardSpaceStore(
           new SpaceRepository(process.db, OPEN),
@@ -394,6 +432,8 @@ function openSqliteSourceWithSeams(
     createRepairScope: (lifetime) => ({
       stores: {
         ...admitted,
+        directory: createDirectoryLoan(lifetime),
+        calendarMarkers: createCalendarMarkerLoan(lifetime),
         // Proof: bypassing only this binding answered the expired plain repair (space-membership-fault-sqlite-plain-repair-v2).
         spaces: guardSpaceStore(
           new SpaceRepository(process.db, OPEN),
@@ -452,6 +492,14 @@ function openSqliteSourceWithSeams(
   return {
     db: process.db,
     gate: publicWriteGate,
+    // Proof: bypassing this gate acquired a preview connection before the held turn committed its grant revocation.
+    spacePreview: previewSpacesOver(publicWriteGate, () => {
+      const connection = openSpacePreview(dbPath);
+      // Proof: comparing wrappers alone admitted an alias to the primary client in the native owner test.
+      if (sharesSqliteClient(connection.db, process.db))
+        throw new Error('Space preview requires its own SQLite connection');
+      return connection;
+    }),
     stores: guardPublicStores(stores, assertSourceOpen),
     createProjectRead(options) {
       return new SqliteProjectRead({ ...options, openConnection: () => reads.acquire() });
@@ -465,6 +513,12 @@ function openSqliteSourceWithSeams(
         openConnection: () => reads.acquire(),
         currentCapture: refusingSavedCurrentCapture,
       });
+    },
+    readReplayStepIdentity(workPackageId) {
+      return observeCommitted(
+        () => reads.acquire(),
+        (snapshot) => readStepIdentityIn(snapshot, workPackageId),
+      );
     },
     bindLivePlans(scheduling) {
       const publicPlans = createLivePlanStore({
@@ -494,6 +548,7 @@ function openSqliteSourceWithSeams(
         stores: guardPublicStores(
           {
             ...buildStores(process.db, publicWriteGate, lateWrite, publicPlans, claimObservation),
+            directory: stores.directory,
             spaces: stores.spaces,
             estimates: stores.estimates,
             measures: stores.measures,
@@ -527,6 +582,8 @@ function openSqliteSourceWithSeams(
               return {
                 stores: {
                   ...buildStores(process.db, OPEN, lateWrite, commandPlans, undefined, 'borrowed'),
+                  directory: createDirectoryLoan(lifetime),
+                  calendarMarkers: createCalendarMarkerLoan(lifetime),
                   // Proof: bypassing ordinary loan bindings answered retained bound loans after settlement (space-membership-fault-sqlite-loans-v1).
                   spaces: guardSpaceStore(
                     new SpaceRepository(process.db, OPEN),
@@ -633,6 +690,8 @@ function openSqliteSourceWithSeams(
             createRepairScope: (lifetime) => ({
               stores: {
                 ...admitted,
+                directory: createDirectoryLoan(lifetime),
+                calendarMarkers: createCalendarMarkerLoan(lifetime),
                 // Proof: bypassing only this binding answered the expired bound repair (space-membership-fault-sqlite-bound-repair-v2).
                 spaces: guardSpaceStore(
                   new SpaceRepository(process.db, OPEN),

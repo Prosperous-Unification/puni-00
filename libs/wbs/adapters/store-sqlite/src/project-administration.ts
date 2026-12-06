@@ -14,6 +14,7 @@ import type {
   ProjectCreatedView,
   ProjectCreation,
   ProjectMove,
+  ProjectMoveRefusal,
   ProjectRenamedView,
   ProjectWriteRefusal,
 } from '@wbs/core/ports/project-administration';
@@ -40,6 +41,20 @@ import { project } from './schema';
 import { runSecurityTransaction } from './security-transaction';
 import { LastSuperAdmin } from './super-admin';
 import { readWorkPackageCreationRefusal } from './work-package-creation';
+
+/** Carries the admitted preview reply through the security owner's rollback. */
+class MovePreviewRollback extends Error {
+  constructor(
+    readonly outcome: Extract<
+      ProjectMove,
+      { kind: 'preview' | 'dependency_crosses_project' | 'type_not_allowed_in_project' }
+    >,
+  ) {
+    super('roll back work package move preview');
+  }
+}
+
+type PreparedMove = ProjectMoveRefusal | 'not_found' | (() => ProjectMove);
 
 /** Copies validated metadata without forwarding an offline all-child summary. */
 function copyProjectView(project: Project, workPackageCount: number): ProjectView {
@@ -262,12 +277,15 @@ export class SqliteProjectAdministration implements ProjectAdministration {
    * readable W, scoped target and both exact interim permissions in that order.
    * Borrowed movement preserves no-op/content/revision/audit semantics; an
    * impossible post-admission storage refusal throws through the same rollback.
+   * Preview writes and rollback share the synchronous finish of the outer owner.
    */
   async moveWorkPackage(
     caller: ProjectCaller,
     workPackageId: string,
     targetProjectId: string,
     act: ProjectChange,
+    isPreview = false,
+    expectedSourceProjectId?: string,
   ): Promise<ProjectMove> {
     caller = structuredClone(caller);
     const retained = retainWorkPackageMove(
@@ -278,7 +296,7 @@ export class SqliteProjectAdministration implements ProjectAdministration {
     );
     if (!caller.principal.scopes.includes('write'))
       return { ok: false, error: 'insufficient_scope' };
-    return await runSecurityTransaction<ProjectMove>(this.db, this.gate, async (tx) => {
+    const prepare = async (tx: Drizzle): Promise<PreparedMove> => {
       const resolved = await this.commandAccess.resolve(caller);
       if (!resolved.ok) return resolved;
       const access = resolved.access;
@@ -325,16 +343,49 @@ export class SqliteProjectAdministration implements ProjectAdministration {
           throw new Error('admitted move package visibility changed inside its owner');
         return { ok: false, error: 'forbidden', permission: 'package.write' };
       }
-      const moved = moveWorkPackageIn(
-        tx,
-        access.scope.organizationId,
-        workPackageId,
-        targetProjectId,
-        { ...retained, actor: { kind: 'user', userId: access.scope.userId } },
-      );
-      if (moved === 'not_found' || moved === 'cross_organization')
-        throw new Error('admitted move lost its scoped package or target', { cause: moved });
-      return moved;
+      // Proof: moving this check above package.write returned a conflict to the denied caller.
+      // Proof: omitting this predicate let both queued stale-source cases succeed.
+      if (expectedSourceProjectId !== undefined && selected.projectId !== expectedSourceProjectId)
+        return { ok: false, error: 'source_project_changed' };
+      return () => {
+        // Proof: bypassing the native writer returned 200 over a suppressed Step-value insert.
+        const moved = moveWorkPackageIn(
+          tx,
+          access.scope.organizationId,
+          workPackageId,
+          targetProjectId,
+          { ...retained, actor: { kind: 'user', userId: access.scope.userId } },
+        );
+        if (moved === 'not_found' || moved === 'cross_organization')
+          throw new Error('admitted move lost its scoped package or target', { cause: moved });
+        // Proof: dropping preview mode committed placement, revisions and the move audit.
+        if (isPreview) {
+          // Proof: dropping this refusal returned 200 for the mounted incoming held blocker.
+          // Proof: dropping the type conflict also made the mounted destination preview report clear.
+          if (
+            moved.kind === 'dependency_crosses_project' ||
+            moved.kind === 'type_not_allowed_in_project'
+          )
+            throw new MovePreviewRollback(moved);
+          // Proof: replacing this usage with null hid the mounted estimate refusal.
+          const usage =
+            moved.kind === 'step_nodes_in_use' ? { count: moved.count, pairs: moved.pairs } : null;
+          throw new MovePreviewRollback({ kind: 'preview', usage });
+        }
+        return moved;
+      };
+    };
+    return await runSecurityTransaction(
+      this.db,
+      this.gate,
+      prepare,
+      // Proof: calling the prepared refusal as a writer turned mounted forbidden into 500.
+      (prepared) => (typeof prepared === 'function' ? prepared() : prepared),
+    ).catch((failure: unknown) => {
+      // Proof: dropping marker recognition rejected an otherwise successful rolled-back preview.
+      // Proof: unwrapping an aggregate marker hid a failed native outer rollback.
+      if (failure instanceof MovePreviewRollback) return failure.outcome;
+      throw failure;
     });
   }
 

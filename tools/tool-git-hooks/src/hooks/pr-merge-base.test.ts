@@ -570,6 +570,8 @@ exec '${process.execPath}' "$@"
     cwd: h.root,
     env: {
       ...process.env,
+      CI_DISPATCH_SCOPE: '',
+      DISPATCH_BASE_REF: '',
       ...h.env,
       GITHUB_OUTPUT: output,
       GITHUB_STEP_SUMMARY: summary,
@@ -1965,3 +1967,82 @@ test('only the tool-fleet leaf runs the recorder', async () => {
     ).toHaveLength(2);
   }
 }, 60_000);
+
+describe('manual complete affected boundary', () => {
+  it('selects the exact supplied ancestor of the checked-out dispatch commit', () => {
+    const h = history();
+    const invoked = invoke(h.root, {
+      ...h.env,
+      EVENT_NAME: 'workflow_dispatch',
+      CI_DISPATCH_SCOPE: 'p20',
+      DISPATCH_BASE_REF: h.stale,
+    });
+    expect(invoked.stderr.toString()).toBe('');
+    expect(invoked.exitCode).toBe(0);
+    expect(invoked.stdout.toString().trim()).toBe(h.stale);
+  });
+
+  it('refuses missing, mutable, equal, foreign, unreadable and stale-checkout boundaries', () => {
+    const h = history();
+    const foreign = git(h.root, 'commit-tree', h.tree, '-m', 'unrelated root');
+    const dispatch = {
+      ...h.env,
+      EVENT_NAME: 'workflow_dispatch',
+      CI_DISPATCH_SCOPE: 'p20',
+      DISPATCH_BASE_REF: h.stale,
+    };
+    for (const base of ['', 'origin/main', h.merge, foreign, '0'.repeat(40)])
+      refuse(invoke(h.root, { ...dispatch, DISPATCH_BASE_REF: base }));
+    refuse(invoke(h.root, { ...dispatch, GITHUB_SHA: h.head }));
+    refuse(invoke(h.root, { ...dispatch, CI_DISPATCH_SCOPE: 'p30' }));
+  });
+});
+
+test('manual p20 validates a tooling-only range and keeps full p10 as its integration prerequisite', () => {
+  const h = history();
+  mkdirSync(join(h.root, 'tools'));
+  writeFileSync(join(h.root, 'tools', 'example.ts'), 'export const revision = 1;');
+  git(h.root, 'add', 'tools/example.ts');
+  git(h.root, 'commit', '-qm', 'tooling only');
+  const head = git(h.root, 'rev-parse', 'HEAD');
+  const read = (overrides: Record<string, string>) =>
+    Bun.spawnSync(
+      [
+        process.execPath,
+        '-e',
+        'import { smokeComparison } from ' +
+          JSON.stringify(join(import.meta.dir, 'p10-selection.ts')) +
+          '; console.log(JSON.stringify(smokeComparison(process.env)))',
+      ],
+      {
+        cwd: h.root,
+        env: {
+          ...process.env,
+          EVENT_NAME: 'workflow_dispatch',
+          CI_DISPATCH_SCOPE: 'p20',
+          DISPATCH_BASE_REF: h.merge,
+          GITHUB_SHA: head,
+          ...overrides,
+        },
+        stdout: 'pipe',
+        stderr: 'pipe',
+      },
+    );
+  const manual = read({});
+  expect(manual.exitCode, manual.stderr.toString()).toBe(0);
+  expect(JSON.parse(manual.stdout.toString()) as unknown).toMatchObject({
+    head,
+    base: h.merge,
+    paths: null,
+  });
+  const push = read({ EVENT_NAME: 'push', PUSH_BEFORE: h.merge });
+  expect(push.exitCode, push.stderr.toString()).toBe(0);
+  expect(JSON.parse(push.stdout.toString()) as unknown).toMatchObject({
+    head,
+    base: h.merge,
+    paths: ['tools/example.ts'],
+  });
+  const empty = read({ DISPATCH_BASE_REF: head });
+  expect(empty.exitCode).toBe(1);
+  expect(empty.stderr.toString()).toContain('Affected dispatch must span distinct commits');
+});

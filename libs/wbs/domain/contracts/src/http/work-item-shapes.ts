@@ -14,7 +14,7 @@ import { planCommandsBody } from './plan-command-shapes';
 import { engineUnavailableRefusal } from './scheduler-shapes';
 import { requestSchema, responseSchema } from './schema-shape';
 import { stepBlockageInactiveRefusal } from './step-blockage-refusal';
-import { stepInUsePairSchema } from './step-usage-shapes';
+import { protectedUsage, stepInUsePairSchema } from './step-usage-shapes';
 import { treeResponseSchema } from './tree-response-schema';
 import { WORK_ITEM_OUTLINE } from './work-item-fields';
 import { mixedBases, numberedWorkItem, workItemSlice, workItemTree } from './work-item-response';
@@ -275,6 +275,7 @@ const batchRefusals = [
         plainRefusals(
           'type_conflict',
           'cycle',
+          'source_parent_claimed',
           'last_super_admin',
           // `patchResource.providerId` naming another organization's instance.
           'provider_not_in_organization',
@@ -482,6 +483,7 @@ const batchRefusals = [
           count: 'number.integer >= 1',
           pairs: stepInUsePairSchema.array(),
         }),
+        type({ ...context, error: "'type_not_allowed_in_project'", typeIds: 'string[]' }),
         type({ ...context, error: "'node_on_parent'", dependencyIds: 'string[]' }),
         type({ ...context, error: "'descendant_step_on_leaf'", dependencyIds: 'string[]' }),
         type({
@@ -740,6 +742,70 @@ export const applyWorkPackageCommands = defineEndpointShape({
   document: { summary: 'Apply a batch of commands to a work package, all or none.' },
 });
 
+const stepUsagePreviewResponses = [
+  {
+    kind: 'json',
+    status: 200,
+    schema: responseSchema(
+      type({ wouldRefuse: 'null' }).or({
+        wouldRefuse: "'step_nodes_in_use'",
+        ...protectedUsage,
+      }),
+    ),
+  },
+] as const;
+
+/** Exactly one selector, kept nested for the generated MCP tool. */
+// Proof: permitting typeName on the typeId branch accepted both with HTTP 200 in the mounted
+// `preview requires the actual write permissions and obscures foreign or missing targets` test.
+const typeChangeChoice = type({ typeId: type('string > 0').or('null') }).or({
+  typeName: 'string',
+});
+
+/** Evaluates the existing type-change commands with their write permissions and rolls them back. */
+export const previewWorkItemTypeChange = defineEndpointShape({
+  method: 'POST',
+  path: '/api/work-packages/:id/work-items/:workItemId/type-preview',
+  operationId: 'previewWorkItemTypeChange',
+  // Proof: classifying this as a read gave the missing-expectation browser request HTTP 404
+  // instead of 409 in the mounted `covers every mounted organization mutation` test.
+  policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
+  params: requestSchema(type({ id: 'string > 0', workItemId: 'string > 0' })),
+  // Proof: widening dryRun to boolean admitted false with HTTP 200 in the mounted
+  // `preview requires the actual write permissions and obscures foreign or missing targets` test.
+  body: requestSchema(type({ dryRun: 'true', choice: typeChangeChoice })),
+  responses: stepUsagePreviewResponses,
+  refusals: applyWorkPackageCommands.refusals,
+  document: {
+    summary: 'Preview a work item type change without writing.',
+    description:
+      'Set dryRun to true. Choose an existing typeId, null to clear, or typeName to preview creating or reusing a directory entry and selecting it. Requires the permissions of the corresponding commands. Returns protected Step facts that would block the change.',
+  },
+});
+
+/** Evaluates a work-item move with the normal write permission and rolls it back. */
+export const previewWorkItemMove = defineEndpointShape({
+  method: 'POST',
+  path: '/api/work-packages/:id/work-items/:workItemId/move-preview',
+  operationId: 'previewWorkItemMove',
+  // Proof: classifying this as a read returned 404 instead of 409 for a missing
+  // browser organization expectation in `covers every mounted organization mutation`.
+  policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
+  params: requestSchema(type({ id: 'string > 0', workItemId: 'string > 0' })),
+  // Proof: boolean dryRun admitted false, and making either placement field optional
+  // admitted its omission in the mounted move preview permission and precedence test.
+  body: requestSchema(
+    type({ dryRun: 'true', parentId: 'string | null', afterId: 'string | null' }),
+  ),
+  responses: stepUsagePreviewResponses,
+  refusals: applyWorkPackageCommands.refusals,
+  document: {
+    summary: 'Preview moving a work item without writing.',
+    description:
+      'Set dryRun to true. Set parentId to null for a root placement and afterId to null for first position. Requires the permission to move the work item. Returns protected Step facts that would block the move.',
+  },
+});
+
 /** Directory requests retain plan kinds so work_package_required keeps its command index. */
 export const applyDirectoryCommands = defineEndpointShape({
   policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
@@ -751,6 +817,27 @@ export const applyDirectoryCommands = defineEndpointShape({
   refusals: [...batchRefusals, stepBlockageInactiveRefusal],
   document: { summary: 'Apply a batch of directory commands, all or none.' },
 });
+/** Evaluates removal of the type, its direct labels and its typed Step bindings in a rolled-back directory command. */
+export const previewWorkItemTypeDeletion = defineEndpointShape({
+  method: 'POST',
+  path: '/api/work-item-types/:typeId/delete-preview',
+  operationId: 'previewWorkItemTypeDeletion',
+  // Proof: a read scope reached body validation (400 instead of 403) in the mounted OIDC write matrix.
+  // A read operation omitted the expected organization and reached 404 instead of 409 in the mounted mutation matrix.
+  // Omitting origin protection admitted a cross-origin cookie as far as a 404 instead of 403 in the mounted policy inventory.
+  policies: [...writePolicies, { kind: 'organization-resource', operation: 'mutation' }],
+  params: requestSchema(type({ typeId: 'string > 0' })),
+  // Proof: optional or boolean dryRun admitted a missing flag or false with 200.
+  // Optional cascade reached 409 and string cascade returned 200, both instead of the mounted 400.
+  body: requestSchema(type({ dryRun: 'true', cascade: 'boolean' })),
+  responses: stepUsagePreviewResponses,
+  refusals: applyDirectoryCommands.refusals,
+  document: {
+    summary: 'Preview deleting a Work Item Type without writing.',
+    description:
+      'Set dryRun to true. Set cascade to true to allow removing direct labels, or false to keep the in_use refusal for a labelled type. Requires directory management and settings permission on every scope with a binding to the type. Returns protected Step facts that would block deletion. Re-read the Work Item Type directory and affected work packages after applying a deletion.',
+  },
+});
 const undoResponses = [
   {
     kind: 'json',
@@ -759,6 +846,10 @@ const undoResponses = [
   },
 ] as const;
 const undoRefusals = [
+  {
+    status: 409,
+    schema: responseSchema(type({ error: "'type_not_allowed_in_project'", typeIds: 'string[]' })),
+  },
   stepBlockageInactiveRefusal,
   // Proof (schema validators): omitting this arm failed both undo/redo positive conflict payloads. Accepting count0 or dropping integer validation failed their independent malformed-count negatives.
   {

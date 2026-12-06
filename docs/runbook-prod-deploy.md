@@ -110,7 +110,7 @@ anything is migrated. Nothing deletes old backups; prune them by hand.
 
 ## Compose source, check and image verification
 
-An executed deployment now observes the selected source repository's latest applicable source-update verification before any remote preflight or swap. The first provider is public GitHub: the existing ci workflow's push to main on the exact source must have passed gate and pixels. A passing PR run or a nearby green commit cannot substitute. The adapter reads the current run/attempt and complete bounded job history; an explicitly carried successful check keeps its original attempt, while a newer failed, cancelled, skipped or incomplete check supersedes it.
+Before remote preflight or swap, Compose selects the latest eligible GitHub CI execution on main for the exact source commit. A scheduled or explicitly dispatched p30 run must have passed `gate`, `pixels` and `p30 full evidence`. Earlier full main-push runs qualify through `gate` and `pixels`. A newer eligible run takes precedence even while pending or failed. An affected p20 run cannot qualify for release. The reader rechecks the execution and attempt after reading its job history. An explicitly carried successful check keeps its original attempt, and a newer failed, cancelled, skipped or incomplete check supersedes it.
 
 Every selected release entry is validated and each image's manifest/config bytes are checked by digest. Its application WBS_SHA must equal the deployment source, including frontend. An inherited Bun/Caddy OCI revision is not application provenance. Partial tier publication is supported when every selected tier exists and passes; all selected tiers must pass before the first swap.
 
@@ -418,8 +418,8 @@ has run on a host yet; their behaviour is tested in `swap-mcp-preflight.db.test.
    `bootCommit` reads a git checkout (`readDeployedCommit`), and a prod image has none, so it
    answers null there. It is dev's deploy check and proves nothing on prod.
 2. **Discovery and challenge** (once an mcp-01 serves prod):
-   `MCP_EXPOSURE_EXPECTED=1 bin/dev-mcp-probe.sh https://wbs.bulletpoints.club`. The script
-   works for any origin. It requires both protected-resource documents, the authorization
+   `puni dash dev-probe mcp https://wbs.bulletpoints.club --exposure 1` from the reviewed installed
+   PUNI package. It requires both protected-resource documents, the authorization
    server metadata listing `client_credentials` and the JWT-bearer grant, and a bare
    `POST /mcp` answering `401` with `Bearer resource_metadata=…`. Missing machine grants mean
    mcp-01 lacks `MCP_BE_INTERNAL_SECRET` or runs in gateway mode (M11).
@@ -614,10 +614,17 @@ docker exec be-01-<colour> bun run src/<cli> restore <file>
   leaf a child the status read then refuses (ADR 0032). Only holds guard the down migration;
   readiness is dropped without a guard, as fact dates are. Restore refuses if a saved work item is
   gone or has become a parent.
-- **Space.** Dropping the `space` and `space_project` tables would lose every space and its order.
-  Remove compares every stored space and member. Restore refuses, naming the space, when a saved
-  organization is gone, a saved project is no longer owned by its space's organization, the
-  organization already holds a space of that name, or an author is no longer a user.
+- **Space.** The v2 archive captures Space headers and ordered Project assignments on
+  the Project-membership schema. Use a fresh filename for `save`. The command creates a
+  private file and refuses to overwrite an existing path. Remove checks the complete
+  current header and assignment set again, including changes made after the archive.
+  A Space with Step bindings, person or team engagements, Space settings or calendar
+  markers requires a verified full SQLite snapshot. Current catalogue save and removal
+  show the count and first 200 protected Step pairs if detaching the Projects would
+  strand them. Restore refuses unknown owners or authors, conflicting names or
+  memberships, and dangling state that the archive cannot attribute. The guarded
+  Project-membership migration reversal still requires its verified window snapshot.
+
 - **Project rank.** Dropping `project_rank` would lose every organization's project order. Restore
   refuses, naming the project, when a saved project is no longer owned by its organization or an
   author is no longer a user.

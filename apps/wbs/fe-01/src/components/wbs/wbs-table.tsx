@@ -28,6 +28,7 @@ import { createDepLights, type DepLights } from './dep-light-store';
 import { type DropLine, type DropZone, landingDepthFor, planMove, zoneFor } from './drag-drop';
 import { cellIn, cellKey, type CellLanding, cellRefOf, focusCellAt } from './editable-grid';
 import { EndAttemptDialog } from './end-attempt-dialog';
+import { readEstimateSteps } from './estimate-steps';
 import { ExternalRefsModal } from './external-refs-modal';
 import { GanttFaultBoundary } from './gantt-fault';
 import { appliedGanttHeight, DAY_PX, GanttPanel, isoToday } from './gantt-panel';
@@ -699,6 +700,7 @@ export function WbsTable({
     plan,
     activeWorkPackage,
     workItems,
+    addressRevision,
     treeReadWorkPackage,
     remoteBlockageLabels,
     stepNodes,
@@ -1479,13 +1481,14 @@ export function WbsTable({
     createTeamFor,
     createServiceFor,
     setTypesOf,
+    previewTypeChange,
     setExternalRefsOf,
     createTypeFor,
     createTagFor,
     assignTo,
     createPersonFor,
     chooseEstimateMethod,
-  } = useReferenceSets({ run, commands });
+  } = useReferenceSets({ run, commands, steps });
   const { enterFoldedCell, readFoldedCell, closeMention, leaveFoldedCell, mentionOptions } =
     useEstimateMentions({
       foldedBox,
@@ -1619,6 +1622,11 @@ export function WbsTable({
               .join(', '),
     }));
     const spans = new Map<string, ReturnType<typeof spanOf>>();
+    // ar2 describes the same leaf resolution used to produce the Step nodes.
+    const isPerLeaf = addressRevision?.startsWith('ar2:') === true;
+    const stepsById = new Map(steps.map((step, column) => [step.id, { step, column }]));
+    // Proof: omitting this guard let the missing-nodes View case render the plan.
+    if (isPerLeaf && stepNodes === undefined) throw new Error('Missing current plan step nodes');
     const nodesByRow =
       stepNodes === undefined
         ? null
@@ -1635,12 +1643,14 @@ export function WbsTable({
         ? null
         : new Map([...nodesByRow].map(([rowId, nodes]) => [rowId, [...nodes.keys()]]));
     const rows = attachRowReadings(workItems, (row) => {
+      const estimate = readEstimateSteps(row, steps, stepsById, isPerLeaf);
       if (nodesByRow !== null && !row.rolledUp) {
-        for (const step of steps) {
+        for (const step of estimate.steps) {
           // Proof: removing this throw made `routes a present collection missing a
           // leaf node to the Error Boundary` render the plan instead of its
           // fault alert when the injected read had `stepNodes: []`: Vitest
           // reported `Unable to find role="alert"` (2026-09-27).
+          // The current missing-node View case also failed without this check.
           if (!nodesByRow.get(row.id)?.has(step.id)) {
             throw new Error(`Missing step node for leaf ${row.id} and step ${step.id}`);
           }
@@ -1648,7 +1658,7 @@ export function WbsTable({
       }
       const dependencyPicker = depPicker?.rowId === row.id ? depPicker : null;
       const estimateReadings = new Map<string, EstimateReadings>();
-      for (const step of steps) {
+      for (const step of estimate.steps) {
         if (hiddenColumnIds.includes(step.id)) continue;
         const doing = assigneeOn(row, step.id);
         const anyAssignee = anyAssigneeOn(step.id);
@@ -1713,6 +1723,9 @@ export function WbsTable({
         editingFactStart: editingFactStart === row.id,
         editingNotBefore: editingNotBefore === row.id,
         externalSystems,
+        estimateSteps: estimate.steps,
+        estimateStepIds: estimate.ids,
+        estimateNotice: estimate.notice,
         estimateReadings,
         stepNodes:
           nodesByRow === null
@@ -1747,6 +1760,7 @@ export function WbsTable({
     anyAssigneeOn,
     anyClaimOn,
     assigneeOn,
+    addressRevision,
     busy,
     claimant,
     claimsOn,
@@ -1880,6 +1894,7 @@ export function WbsTable({
     setTagsOf,
     setServicesOf,
     setTypesOf,
+    previewTypeChange,
     createTeamFor,
     createServiceFor,
     createTagFor,
@@ -2954,6 +2969,8 @@ export function WbsTable({
               dependencyLookup={workPackage.dependencyLookup}
               rows={shownRows.map((row) => ({
                 row: row.original,
+                estimateSteps: row.original.readings.estimateSteps,
+                estimateNotice: row.original.readings.estimateNotice,
                 depth: row.depth,
                 // No triangle while a search is on, for the reason the Number
                 // column gives: what is open during a search is the search's own

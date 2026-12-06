@@ -35,6 +35,8 @@ const EXPECTED_PRODUCT_PROJECTS = [
   ['apps/wbs/mcp-01', 'wbs-mcp-01'],
   ['apps/website/be-01', 'website-be-01'],
   ['apps/website/fe-01', 'website-fe-01'],
+  // Proof: omitting the browser fixture failed both exact hosted inventories in p30 run 47509262625.
+  ['libs/shared/adapters/browser-fixture', 'shared-browser-fixture'],
   // Proof: omitting both delivery projects failed the root/identity and product-axis
   // inventory cases with these exact additional tuples (2026-10-23).
   ['libs/shared/adapters/bun-output', 'shared-bun-output'],

@@ -3,8 +3,13 @@ import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppFaultBoundary } from '@/components/chrome/app-fault';
-import { httpWorkPackageApi, WbsRequestError, type WorkItemView } from '@/lib/wbs-api';
-import { fakeWorkPackageApi as fakeApi } from '@/testing/fake-work-package-api';
+import {
+  httpWorkPackageApi,
+  WbsRequestError,
+  type WorkItemView,
+  type WorkPackageApi,
+} from '@/lib/wbs-api';
+import { DEV, fakeWorkPackageApi as fakeApi } from '@/testing/fake-work-package-api';
 import { publishApplicationRuntimeForEachTest, render } from '@/testing/live-application';
 import { recordCalls } from '@/testing/record-calls';
 import { WbsTableOverClient } from '@/testing/wbs-table-over-client';
@@ -2997,7 +3002,6 @@ describe('mounted reference creation after attachment refusal', () => {
     { name: 'team', box: 'Service or team for 010' },
     { name: 'service', box: 'Services for 010' },
     { name: 'tag', box: 'Tags for 010' },
-    { name: 'work-item type', box: 'Types for 010' },
     { name: 'person', box: 'Dev assignee for 010' },
   ] as const;
   const expectedReads = [
@@ -3011,8 +3015,7 @@ describe('mounted reference creation after attachment refusal', () => {
   ] as const;
 
   it.each(families)('keeps a new $name visible when its assignment refuses', async (family) => {
-    // All columns are visible so this drives the real type picker as well as
-    // the four controls that are visible by default.
+    // All columns are visible so this drives each reference picker.
     localStorage.setItem('wbs.hiddenColumns.p1', '[]');
     const api = fakeApi();
     await api.createWorkItem('p1', { parentId: null, afterId: null, name: 'Reference owner' });
@@ -3050,14 +3053,6 @@ describe('mounted reference creation after attachment refusal', () => {
     } else if (family.name === 'tag') {
       const create = api.addTag.bind(api);
       api.addTag = (name) =>
-        new Promise((resolve) => {
-          releaseCreate = () => {
-            void create(name).then(resolve);
-          };
-        });
-    } else if (family.name === 'work-item type') {
-      const create = api.addWorkItemType.bind(api);
-      api.addWorkItemType = (name) =>
         new Promise((resolve) => {
           releaseCreate = () => {
             void create(name).then(resolve);
@@ -3241,6 +3236,60 @@ itDom('capacity setting refreshes only tree without a socket', async () => {
 });
 
 describe('the mounted Type cell', () => {
+  itDom('checks a new type before requesting one atomic creation and assignment', async () => {
+    localStorage.setItem('wbs.hiddenColumns.p1', '[]');
+    const api = fakeApi();
+    const created = await api.createWorkItem('p1', {
+      parentId: null,
+      afterId: null,
+      name: 'Investigate',
+    });
+    const spike = await api.addWorkItemType('Spike');
+    await api.patchWorkItem(created.id, { typeIds: [spike.id] });
+    const previews = vi
+      .fn<WorkPackageApi['previewTypeChange']>()
+      .mockResolvedValueOnce({
+        wouldRefuse: 'step_nodes_in_use',
+        count: 1,
+        pairs: [
+          {
+            id: created.id,
+            name: 'Investigate',
+            workPackageId: 'p1',
+            stepId: DEV.id,
+            facts: ['estimate'],
+          },
+        ],
+      })
+      .mockResolvedValue({ wouldRefuse: null });
+    api.previewTypeChange = previews;
+    const creates = recordCalls(api, 'createTypeOnWorkItem');
+    render(
+      <WbsTableOverClient workPackageId="p1" workPackageServices={workPackageServicesOf(api)} />,
+    );
+    const box = await screen.findByRole('combobox', { name: 'Types for 010' });
+    const proposeType = () => {
+      fireEvent.focus(box);
+      fireEvent.change(box, { target: { value: 'Experiment' } });
+      fireEvent.keyDown(box, { key: 'Enter' });
+    };
+    proposeType();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Dev — saved estimate');
+    expect(previews).toHaveBeenCalledWith(created.id, { typeName: 'Experiment' });
+    expect(creates).toEqual([]);
+    expect(api.rows[0]?.typeIds).toEqual([spike.id]);
+    expect(await api.listWorkItemTypes()).toHaveLength(1);
+
+    proposeType();
+    await waitFor(() => {
+      expect(creates).toEqual([[created.id, 'Experiment']]);
+    });
+    await waitFor(() => {
+      expect(screen.getByText('Experiment')).toBeInTheDocument();
+    });
+    expect(await api.listWorkItemTypes()).toHaveLength(2);
+  });
+
   itDom('shows a stored type conflict flagged and keeps the type picked', async () => {
     localStorage.setItem('wbs.hiddenColumns.p1', '[]');
     const api = fakeApi();

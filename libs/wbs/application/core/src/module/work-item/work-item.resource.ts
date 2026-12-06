@@ -20,6 +20,7 @@ import {
   type Claim,
   CLAIM_LEASE_MS,
   type ClaimCaller,
+  claimChainOf,
   type ClaimRefusal,
   claimRunOf,
   type Days,
@@ -78,6 +79,7 @@ import {
   type PriorityBand,
   readBudgets,
   type Readiness,
+  refuseClaimSubtree,
   refuseDemand,
   refuseLimit,
   refuseOccupancy,
@@ -107,6 +109,7 @@ import {
   type SolverObjectiveName,
   type Span,
   spanOfAttempts,
+  type StepIdentityAlias,
   type StepNodeCycle,
   type StepNodeRef,
   type StepState,
@@ -279,6 +282,7 @@ import {
   workPackageConnectedTree,
 } from '../../service/connected-tree';
 import { type DependencyGraphChange, resolveDependencyGraph } from '../../service/dependency-graph';
+import { historicalFirstChildPair } from '../../service/historical-first-child-pair';
 import { workPackageNodeReadings } from '../../service/node-readings';
 import type { NumberedWorkItem } from '../../service/numbered-work-item';
 import {
@@ -286,6 +290,7 @@ import {
   type ReplayAuthorization,
   type ReplayPermission,
 } from '../../service/replay-authorization';
+import { projectReplayStepIdentity } from '../../service/replay-step-identity';
 import { prepareCapturedScheduleParts, prepareScheduleParts } from '../../service/schedule-parts';
 import { workItemStatusesOf } from '../../service/work-item-statuses';
 import type { FirstChildWrite } from '../../step-catalogue/first-child';
@@ -626,6 +631,7 @@ export type WorkItemRefusal =
   | 'forbidden'
   | 'strategy_required'
   | 'cycle'
+  | 'source_parent_claimed'
   /**
    * `arrangeBySchedule` on a work package whose selected engine is `optimized` and
    * whose displayed variant has not settled.
@@ -1157,6 +1163,13 @@ export type UndoOutcome =
   | ({ ok: false; reason: 'step_nodes_in_use'; detail: null; entryId?: never } & StepNodesInUse)
   | {
       ok: false;
+      reason: 'type_not_allowed_in_project';
+      typeIds: string[];
+      detail: null;
+      entryId?: never;
+    }
+  | {
+      ok: false;
       reason: UndoRefusal;
       permission?: Permission;
       detail: string | null;
@@ -1177,6 +1190,7 @@ type ApplyOutcome =
       detail: string;
       readonly authorization?: TypedWriteRefusal;
       readonly stepNodesInUse?: StepNodesInUse;
+      readonly excludedTypeIds?: string[];
     };
 
 /**
@@ -1607,6 +1621,7 @@ interface BatchCollector {
 interface ReplayNeighbor {
   entry: JournalEntry;
   preconditions: Preconditions;
+  encodePreconditions: (checks: Preconditions) => Preconditions;
   progress: { owner: string; expected: StoredProgress[]; before: StoredProgress[] }[];
 }
 
@@ -3351,6 +3366,73 @@ export class WorkItemService {
     };
   }
 
+  /** Transfers current facts through the admitted writer; captured recipes remain the journal evidence. */
+  private async applyHistoricalFirstChild(
+    workPackageId: string,
+    historical: NonNullable<ReturnType<typeof historicalFirstChildPair>>,
+    direction: 'undo' | 'redo',
+    stamp: WriteStamp,
+    access: ResourceAccess,
+  ): Promise<ApplyOutcome> {
+    const captured = historical.restore.rows.at(0);
+    if (!captured?.parentId) throw new Error('historical first child evidence is incomplete');
+    const { teamIds: _teams, typeIds: _types, ...child } = captured;
+    const move = direction === 'undo' ? historical.up : historical.down;
+    const claims = await this.claiming().claims.listByWorkPackage(workPackageId);
+    const liveIds = new Set(
+      claims.filter(({ workItemId }) => workItemId === move.fromWorkItemId).map(({ id }) => id),
+    );
+    const localDependencies = (
+      await this.opts.typedDependencies.listByWorkPackage(workPackageId)
+    ).filter(
+      ({ predecessor, successor }) =>
+        predecessor.workPackageId === workPackageId && successor.workPackageId === workPackageId,
+    );
+    // Proof: omitting this check relocated a peer-authored edge after the item revision was restamped.
+    const movesLocalNode = localDependencies.some(({ predecessor, successor }) =>
+      [predecessor, successor].some(
+        (endpoint) => endpoint.scope === 'node' && endpoint.workItemId === move.fromWorkItemId,
+      ),
+    );
+    if (
+      liveIds.size !== move.claims.length ||
+      move.claims.some(({ id }) => !liveIds.has(id)) ||
+      movesLocalNode
+    )
+      return {
+        ok: false,
+        detail: 'claims or relationships on the historical hand-off changed since this command.',
+      };
+    // Proof: legacy snapshot application reissued attempt 3 and restored archived progress
+    // time over a later valid stamp. The actual borrowed writer retained both.
+    return this.apply(
+      workPackageId,
+      {
+        do: 'transition_incident_nodes',
+        workPackageId,
+        fromWorkItemId: move.fromWorkItemId,
+        toWorkItemId: move.toWorkItemId,
+        receipts: [],
+        structural: {
+          do: 'transition_first_child',
+          direction: direction === 'undo' ? 'up' : 'down',
+          record: {
+            version: 1,
+            child: { ...child, parentId: captured.parentId },
+            parentStatements: { readiness: child.readiness, hold: child.hold },
+            stepIds: [
+              ...new Set(move.claims.flatMap(({ stepId }) => (stepId === null ? [] : [stepId]))),
+            ],
+          },
+          respaced: [],
+          localDependencies,
+        },
+      },
+      stamp,
+      access,
+    );
+  }
+
   /** Replay uses the actual incident owner's evidence and moves current rows without restoring expired leases or revoked claim state. */
   private async applyFirstChild(
     workPackageId: string,
@@ -3935,7 +4017,11 @@ export class WorkItemService {
     id: string,
     actorId: string,
     patch: WorkItemPatch,
-  ): Promise<WorkItemOutcome<WorkItem>> {
+  ): Promise<
+    | WorkItemOutcome<WorkItem>
+    | ({ ok: false; reason: 'step_nodes_in_use' } & StepNodesInUse)
+    | { ok: false; reason: 'type_not_allowed_in_project'; typeIds: string[] }
+  > {
     const context = await this.contextFor(id, actorId);
     if (!context.ok) return context;
     // The row as the **plan read** gave it, not as `findById` did: the tag set
@@ -4018,7 +4104,7 @@ export class WorkItemService {
     }
     const stamp = this.clock.stampFor(actorId);
     const written = await this.opts.workItems.patch(id, patch, stamp);
-    if (!written.ok) return { ok: false, reason: written.reason };
+    if (!written.ok) return written;
     const updated = written.workItem;
     await this.announceTree(updated.workPackageId);
     // A patch naming no field wrote nothing — the store returns the row it
@@ -5552,6 +5638,7 @@ export class WorkItemService {
     // Proof: omitting this return failed both actual Source 'move service refuses protected estimate' payload assertions.
     if (written.kind === 'step_nodes_in_use')
       return { ok: false, reason: 'step_nodes_in_use', count: written.count, pairs: written.pairs };
+    if (written.kind === 'source_parent_claimed') return { ok: false, reason: written.kind };
     if (written.kind !== 'written') return { ok: false, reason: 'not_found' };
     // Proof: substituting preflight statements failed both 'actual writer nonpoint before-image' undo cases (ready instead of admitted draft).
     const destination = written.record.destinationStatements;
@@ -5656,6 +5743,7 @@ export class WorkItemService {
   ): Promise<
     | WorkItemOutcome<{ id: string }>
     | { ok: false; reason: 'referenced_by_step_parallel'; nodes: readonly StepNodeRef[] }
+    | { ok: false; reason: 'type_not_allowed_in_project'; typeIds: string[] }
   > {
     const context = await this.contextFor(id, actorId);
     if (!context.ok) return context;
@@ -5886,7 +5974,10 @@ export class WorkItemService {
       },
       stamp,
     );
-    if (inserted !== 'written') return { ok: false, reason: inserted.reason };
+    if (inserted !== 'written')
+      return inserted.kind === 'type_not_allowed_in_project'
+        ? { ok: false, reason: inserted.kind, typeIds: inserted.typeIds }
+        : { ok: false, reason: inserted.reason };
     for (const dependency of copiedTyped) {
       await this.opts.typedDependencies.add(dependency, stamp);
     }
@@ -6759,7 +6850,8 @@ export class WorkItemService {
           {
             do: 'restore_subtree',
             deletionState,
-            rows: [workItem],
+            // Proof: the bare row omitted the type, so promoted-delete undo succeeded without restoring it.
+            rows: [{ ...workItem, typeIds: rowOf(rows, id).typeIds }],
             rootPosition: workItem.position,
             // Everyone the promotion rewrote, back where they were: the children
             // under the row coming back, and the former siblings at the positions
@@ -9121,9 +9213,15 @@ export class WorkItemService {
             if (!authority.ok) return { ...authority, detail: null };
           }
         }
-        const command = direction === 'undo' ? readCommand(entry.inverse) : payload.forward;
-        const preconditions = readPreconditions(entry.preconditions);
-        const bothDirections = [payload.forward, readCommand(entry.inverse)];
+        const aliases = await this.opts.journal.readReplayStepAliases(workPackageId);
+        const { forward, inverse, preconditions, encodePreconditions } = projectReplayStepIdentity(
+          payload.forward,
+          readCommand(entry.inverse),
+          readPreconditions(entry.preconditions),
+          aliases,
+        );
+        const command = direction === 'undo' ? inverse : forward;
+        const bothDirections = [forward, inverse];
         const external = requireExternalRevisions(preconditions, workPackageId, bothDirections);
         const endpointKeys = new Set<string>();
         // Proof: scanning both directions changed the SQLite other-direction
@@ -9198,13 +9296,10 @@ export class WorkItemService {
             };
           }
         }
-        const bindings = boundEstimateUnits(preconditions, [
-          payload.forward,
-          readCommand(entry.inverse),
-        ]);
+        const bindings = boundEstimateUnits(preconditions, bothDirections);
 
         // Proof: removing required metadata validation accepted a deletion whose progress snapshot was removed (200 vs 500); watched 2026-10-14.
-        for (const owner of deletionParentsOf([payload.forward, readCommand(entry.inverse)])) {
+        for (const owner of deletionParentsOf(bothDirections)) {
           if (
             preconditions.moveProgress === undefined ||
             !Object.hasOwn(preconditions.moveProgress, owner)
@@ -9274,6 +9369,7 @@ export class WorkItemService {
           const current = await this.opts.progress.listByWorkItems(workPackageId, [owner]);
           // Proof: bypassing this pre-batch comparison deleted changed recorded destination facts during mounted/memory redo; watched 2026-10-14.
           // Proof: bypassing this comparison lost peer deletion-parent progress (200 vs 409); watched 2026-10-14.
+          // Proof: bypassing this check failed all six genuine redo cases with revision-matched destination progress drift.
           if (!matchesProgress(current, expected)) {
             await this.opts.journal.discard(entry.id);
             return {
@@ -9289,6 +9385,7 @@ export class WorkItemService {
           entry,
           direction,
           workPackageId,
+          aliases,
         );
         // Proof: broadening these pairs to all owner facts accepted stale mounted/memory replay; watched 2026-10-14.
         const written = new Set(
@@ -9299,7 +9396,17 @@ export class WorkItemService {
         // undo is not itself journalled — so this stamp is spent only on the rows
         // {@link apply} rewrites.
         const stamp = this.clock.stampFor(actorId);
-        const applied = await this.apply(workPackageId, command, stamp, access);
+        const historical = historicalFirstChildPair(forward, inverse);
+        const applied =
+          historical === null
+            ? await this.apply(workPackageId, command, stamp, access)
+            : await this.applyHistoricalFirstChild(
+                workPackageId,
+                historical,
+                direction,
+                stamp,
+                access,
+              );
         if (!applied.ok) {
           // Proof: ignoring this payload changed both actual late-fact replay cases to stale_undo; injecting a discard kept the response but failed complete journal/state equality.
           if (applied.stepNodesInUse !== undefined)
@@ -9308,6 +9415,14 @@ export class WorkItemService {
               reason: 'step_nodes_in_use',
               detail: null,
               ...applied.stepNodesInUse,
+            };
+          // Proof: bypassing this refusal made the mounted undo return stale_undo and discard its entry.
+          if (applied.excludedTypeIds !== undefined)
+            return {
+              ok: false,
+              reason: 'type_not_allowed_in_project',
+              typeIds: applied.excludedTypeIds,
+              detail: null,
             };
           if (applied.authorization !== undefined)
             return { ...applied.authorization, detail: null };
@@ -9349,8 +9464,8 @@ export class WorkItemService {
           ...Object.keys(preconditions.expected),
           ...touchedBy(command),
           // Proof: omitting both direction owners let the second undo ignore a changed parent revision; watched 2026-10-14.
-          ...expectedProgressOwnersOf(payload.forward),
-          ...expectedProgressOwnersOf(readCommand(entry.inverse)),
+          ...expectedProgressOwnersOf(forward),
+          ...expectedProgressOwnersOf(inverse),
         ]);
         let externalNow: readonly ScopedRevision[] = [];
         if (external !== null) {
@@ -9359,25 +9474,30 @@ export class WorkItemService {
           externalNow = current.revisions;
         }
         dependencyContext.assertUsable(workPackageId, actorId);
-        await this.opts.journal.flip(stack, entry.id, direction === 'undo', {
-          ...(external === null
-            ? {}
-            : { externalRevisions: { expected: externalNow, from: external.expected } }),
-          expected: now,
-          from: preconditions.expected,
-          // Proof: dropping flip snapshots made changed known-step redo succeed; watched 2026-10-14.
-          ...(preconditions.moveProgress === undefined
-            ? {}
-            : {
-                moveProgress: await this.captureMoveProgress(
-                  workPackageId,
-                  Object.keys(preconditions.moveProgress),
-                ),
-              }),
-          // Proof: dropping this binding made chained minute redo refuse 409 instead of 200 (mounted unit replay, 2026-10-12).
-          // Proof: omitting repair retention broke chained current minute replay (409 versus200, 2026-11-20).
-          estimateUnits: bindings,
-        });
+        await this.opts.journal.flip(
+          stack,
+          entry.id,
+          direction === 'undo',
+          encodePreconditions({
+            ...(external === null
+              ? {}
+              : { externalRevisions: { expected: externalNow, from: external.expected } }),
+            expected: now,
+            from: preconditions.expected,
+            // Proof: dropping flip snapshots made changed known-step redo succeed; watched 2026-10-14.
+            ...(preconditions.moveProgress === undefined
+              ? {}
+              : {
+                  moveProgress: await this.captureMoveProgress(
+                    workPackageId,
+                    Object.keys(preconditions.moveProgress),
+                  ),
+                }),
+            // Proof: dropping this binding made chained minute redo refuse 409 instead of 200 (mounted unit replay, 2026-10-12).
+            // Proof: omitting repair retention broke chained current minute replay (409 versus200, 2026-11-20).
+            estimateUnits: bindings,
+          }),
+        );
         await this.rebase(
           neighbors,
           entry,
@@ -9399,20 +9519,25 @@ export class WorkItemService {
     selected: JournalEntry,
     direction: 'undo' | 'redo',
     workPackageId: string,
+    aliases: readonly StepIdentityAlias[],
   ): Promise<ReplayNeighbor[]> {
     const neighbors: ReplayNeighbor[] = [];
     for (const entry of stack) {
       if (entry.id === selected.id) continue;
       const ahead = direction === 'undo' ? entry.seq < selected.seq : entry.seq > selected.seq;
       if (!ahead) continue;
-      const preconditions = readPreconditions(entry.preconditions);
-      requireExternalRevisions(preconditions, workPackageId, [
+      // Proof: comparing the captured neighbor with live Step IDs kept its old progress time (102) instead of restamping to 1000.
+      const { forward, inverse, preconditions, encodePreconditions } = projectReplayStepIdentity(
         readPayload(entry.payload).forward,
         readCommand(entry.inverse),
-      ]);
+        readPreconditions(entry.preconditions),
+        aliases,
+      );
+      requireExternalRevisions(preconditions, workPackageId, [forward, inverse]);
       neighbors.push({
         entry,
         preconditions,
+        encodePreconditions,
         progress: await Promise.all(
           Object.entries(preconditions.moveProgress ?? {}).map(async ([owner, expected]) => ({
             owner,
@@ -9460,7 +9585,7 @@ export class WorkItemService {
     externalNow: readonly ScopedRevision[],
   ): Promise<void> {
     for (const neighbor of neighbors) {
-      const { entry: other, preconditions: their } = neighbor;
+      const { entry: other, preconditions: their, encodePreconditions } = neighbor;
       let changed = false;
       const expected: Revisions = { ...their.expected };
       const moveProgress = their.moveProgress === undefined ? undefined : { ...their.moveProgress };
@@ -9516,13 +9641,17 @@ export class WorkItemService {
         });
         externalRevisions = { ...externalRevisions, expected: revised };
       }
+      // Proof: omitting the neighbor encoder wrote a-legacy-dev in both genuine adjacency cases.
       if (changed)
-        await this.opts.journal.restamp(other.id, {
-          ...their,
-          ...(externalRevisions === undefined ? {} : { externalRevisions }),
-          expected,
-          ...(moveProgress === undefined ? {} : { moveProgress }),
-        });
+        await this.opts.journal.restamp(
+          other.id,
+          encodePreconditions({
+            ...their,
+            ...(externalRevisions === undefined ? {} : { externalRevisions }),
+            expected,
+            ...(moveProgress === undefined ? {} : { moveProgress }),
+          }),
+        );
     }
   }
 
@@ -9697,6 +9826,19 @@ export class WorkItemService {
         // stale_undo`. Watched 2026-09-27.
         const written = await this.opts.workItems.patch(command.workItemId, command.patch, stamp);
         if (!written.ok) {
+          // Proof: removing this arm turns protected retype undo into stale_undo and discards its entry.
+          if (written.reason === 'step_nodes_in_use')
+            return {
+              ok: false,
+              detail: 'The prior type would remove steps that still hold facts.',
+              stepNodesInUse: { count: written.count, pairs: written.pairs },
+            };
+          if (written.reason === 'type_not_allowed_in_project')
+            return {
+              ok: false,
+              detail: 'The Project no longer allows the type this entry would restore.',
+              excludedTypeIds: written.typeIds,
+            };
           // The label's team or service was removed after the command ran, or
           // the row was. Either way the state this entry describes is gone, and
           // putting the dead id back is exactly what the guarded path exists to
@@ -9941,15 +10083,51 @@ export class WorkItemService {
         // Watched 2026-10-20.
         const stepGone = await this.stepRemovedSince(workPackageId, command);
         if (stepGone !== null) return stepGone;
-        const replayed = new Set(command.claims.map(({ id }) => id));
-        const held = new Set((await claims.listByWorkPackage(workPackageId)).map(({ id }) => id));
-        if (
-          command.claims.some(
-            ({ parentClaimId }) =>
-              parentClaimId !== null && !replayed.has(parentClaimId) && !held.has(parentClaimId),
-          )
-        )
-          return { ok: false, detail: 'the claim it was delegated under has been released since.' };
+        for (const { workItemId, stepId } of command.claims) {
+          if (stepId === null) continue;
+          const refusal = await this.validateStepNode(workPackageId, workItemId, stepId);
+          // Proof: omitting this check made archived claim redo return 500 after real binding narrowing.
+          if (refusal !== null)
+            return {
+              ok: false,
+              detail: 'that Step is no longer applicable to the claimed Work Item.',
+            };
+        }
+        const held = await claims.listByWorkPackage(workPackageId);
+        const available = [...held, ...command.claims];
+        const stagedSubtrees = held.filter(({ stepId }) => stepId === null);
+        const claimsById = new Map(available.map((claim) => [claim.id, claim]));
+        const tree = await this.opts.workItems.listTreeByWorkPackage(workPackageId);
+        for (const claim of command.claims) {
+          const lineage = lineageOf(tree, claim.workItemId);
+          // Proof: omitting this check restored a null-Step claim after its subtree lost all children.
+          if (claim.stepId === null && lineage.isLeaf)
+            return { ok: false, detail: 'the claimed Work Item no longer has a subtree.' };
+          const parent = claim.parentClaimId === null ? null : claimsById.get(claim.parentClaimId);
+          if (parent === undefined)
+            return {
+              ok: false,
+              detail: 'the claim it was delegated under has been released since.',
+            };
+          // Proof: omitting this guard restored a delegation after its intermediate branch moved.
+          if (parent !== null && !lineage.ancestorIds.includes(parent.workItemId))
+            return {
+              ok: false,
+              detail: 'the claim it was delegated under is no longer on an ancestor.',
+            };
+          const custody = refuseClaimSubtree(
+            lineage,
+            claim.personId,
+            claimChainOf(parent, available),
+            claim.stepId === null ? stagedSubtrees : held,
+          );
+          // Proof: removing this check restored claims across a peer's later ancestor and descendant subtrees.
+          if (custody !== null) return { ok: false, detail: custody.reason };
+          // Restored subtrees constrain one another in the captured parent-first order.
+          // Point claims can legitimately predate a later subtree on one of their ancestors.
+          // Proof: omitting staged custody admitted both formerly independent delegates after nesting.
+          if (claim.stepId === null) stagedSubtrees.push(claim);
+        }
         // Proof: with this refusal removed, `refuses an undo of a delete once the
         // claimant was removed from the directory` (resource-occupancy.db.test.ts)
         // threw a foreign key failure on SQLite and answered ok on memory;
@@ -10112,8 +10290,22 @@ export class WorkItemService {
           : { ok: false, detail: 'that step is no longer in this work package.' };
       }
       case 'assign':
-        if (command.personId !== null && !(await this.holdsStep(workPackageId, command.stepId))) {
-          return { ok: false, detail: 'that step is no longer in this work package.' };
+        if (command.personId !== null) {
+          if (!(await this.holdsStep(workPackageId, command.stepId))) {
+            return { ok: false, detail: 'that step is no longer in this work package.' };
+          }
+          if (access !== undefined) {
+            const refusal = await this.validateStepNode(
+              workPackageId,
+              command.workItemId,
+              command.stepId,
+            );
+            // Proof: skipping the current leaf check let mounted historical redo return 200
+            // and restore an assignment after a real binding change made its Step inapplicable.
+            if (refusal !== null && refusal !== 'rolled_up') {
+              return { ok: false, detail: 'that step no longer applies to this work item.' };
+            }
+          }
         }
         {
           const reassigned = await this.opts.directory.assign(
@@ -10316,6 +10508,7 @@ export class WorkItemService {
       if (parentId !== null && !rows.some((row) => row.parentId === parentId)) {
         // Proof: bypassing snapshot equality accepted changed state/time, extra and missing facts in mounted and memory runner cases; watched 2026-10-14.
         const currentProgress = await this.opts.progress.listByWorkItems(workPackageId, [parentId]);
+        // Proof: dropping this comparison changed all eight archived state, time, extra and missing drift outcomes after matching the captured parent revision.
         if (!matchesProgress(currentProgress, expectedProgress)) {
           return { ok: false, detail: 'the destination leaf progress changed since this move.' };
         }
@@ -10356,6 +10549,9 @@ export class WorkItemService {
         detail: 'the destination now holds protected step facts.',
         stepNodesInUse: { count: written.count, pairs: written.pairs },
       };
+    // Proof: omitting this mapping failed both mounted replay diagnostics for a later subtree claim.
+    if (written.kind === 'source_parent_claimed')
+      return { ok: false, detail: 'the parent the work would leave holds a subtree claim.' };
     if (written.kind !== 'written')
       return { ok: false, detail: 'the move placement changed since this command.' };
     return { ok: true, detail: null };
@@ -10649,6 +10845,11 @@ export class WorkItemService {
   ): Promise<ApplyOutcome> {
     const refused = await this.attemptsRefusal(workPackageId, [attempt]);
     if (refused !== null) return refused;
+    // Proof: without current leaf admission, genuine migrated redo committed a
+    // running attempt on a parent and returned 500 while reading the response.
+    if ((await this.validateStepNode(workPackageId, attempt.workItemId, attempt.stepId)) !== null) {
+      return { ok: false, detail: 'that step no longer applies to this work item.' };
+    }
     const running = await this.runningAttempt(attempt.workItemId, attempt.stepId);
     if (
       attempt.endedAt === null &&
@@ -10994,6 +11195,13 @@ export class WorkItemService {
       },
       stamp,
     );
+    // Proof: suppressing this conversion made mounted duplicate redo return stale_undo.
+    if (inserted !== 'written' && inserted.kind === 'type_not_allowed_in_project')
+      return {
+        ok: false,
+        detail: 'The Project excludes a type this subtree would restore.',
+        excludedTypeIds: inserted.typeIds,
+      };
     if (inserted !== 'written')
       return {
         ok: false,

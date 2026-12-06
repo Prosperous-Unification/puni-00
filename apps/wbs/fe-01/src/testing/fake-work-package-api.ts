@@ -844,6 +844,16 @@ export function fakeWorkPackageApi(): WorkPackageApi & {
         workItemTypes.push(type);
         return Promise.resolve(type);
       },
+      previewTypeChange: () => Promise.resolve({ wouldRefuse: null }),
+      createTypeOnWorkItem(id, name) {
+        const row = rows.find((each) => each.id === id);
+        if (row === undefined) return Promise.reject(new Error('not_found'));
+        const existing = workItemTypes.find((each) => each.name === name);
+        const type = existing ?? { id: `type${String(workItemTypes.length + 1)}`, name };
+        if (existing === undefined) workItemTypes.push(type);
+        row.typeIds = [type.id];
+        return Promise.resolve();
+      },
       renameTag(tagId: string, name: string) {
         const tag = tags.find((each) => each.id === tagId);
         if (tag === undefined)

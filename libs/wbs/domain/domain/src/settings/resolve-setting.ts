@@ -47,7 +47,7 @@ type Resolution =
   | readonly ResolvedSettingMarker[];
 
 /** Walks precisely to the target's own level, nearest first; a null space adds no frame. */
-function readScopes(chain: ScopeChain): readonly SettingScope[] {
+function readScopes(chain: ScopeChain): readonly [SettingScope, ...SettingScope[]] {
   const organization: SettingScope = { level: 'organization', id: chain.organizationId };
   switch (chain.level) {
     case 'organization':

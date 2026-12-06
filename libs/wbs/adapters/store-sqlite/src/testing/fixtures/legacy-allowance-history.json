@@ -1,0 +1,18 @@
+{
+  "sourceCommit": "c8018843e6ff6827f7d97b67ff986cc717656578",
+  "runtime": {
+    "version": "1.4.4",
+    "revision": "38afee6c84fcf48c0edb2466aa4b27d287a59c30"
+  },
+  "ledgerEntries": 110,
+  "database": {
+    "file": "legacy-allowance-history.sqlite.gz",
+    "sha256": "70aa300ea8dde2666bc0a1caecf18b7e4b3e692505f5939eb0585250b53e5c24",
+    "gzipSha256": "609d005d9e101b4a9399856c5294bc9b89f04aa7c66d76e9a1c26a8f468e5c0a"
+  },
+  "producer": {
+    "file": "legacy-allowance-history.producer.ts.txt",
+    "sha256": "5897e055c5528a18d0a205091713d849ee3fe5f7c065303293d958da424cfd8e",
+    "commandIds": ["321620d6-2e34-48e8-8ed8-572dfeff7159", "fc405633-65a4-4d13-9956-32508fb1f945"]
+  }
+}

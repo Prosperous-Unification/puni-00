@@ -121,6 +121,7 @@ export type ParserRefusalCode =
 
 /** Service/runner refusals after a command kind has been recognized. */
 export type CommandRefusalCode =
+  | 'type_not_allowed_in_project'
   | 'step_nodes_in_use'
   // Proof: omission failed the closed command compiler fixture (mutation-closed-command-registry.txt).
   | 'referenced_by_step_parallel'
@@ -281,6 +282,8 @@ export type CommandRefusalCode =
   | 'not_claimed_by'
   /** `moveWorkItem` under a leaf whose steps are claimed; names the holders. */
   | 'destination_claimed'
+  /** A move would leave the previous parent with a subtree claim and no children. */
+  | 'source_parent_claimed'
   /**
    * `deleteWorkItem` promoting the parent while claims sit on more than one
    * deleted row, or on that parent as well; names the holders.
@@ -564,7 +567,9 @@ export type CommandRefusalDetail = {
                                           // and TS2578 for missing-bases negatives in assertMixedRateCardRefusalTypes.
                                           C extends 'mixed_rate_cards'
                                           ? { bases: typeof mixedBases.infer }
-                                          : Record<never, never>);
+                                          : C extends 'type_not_allowed_in_project'
+                                            ? { typeIds: string[] }
+                                            : Record<never, never>);
 };
 
 type BareRefusalCode =
@@ -701,6 +706,16 @@ type BareRefusalCode =
   // work package already in the space; a write addressed to the virtual All
   // work packages. `organization_required` is a shared command code below.
   | 'name_taken'
+  // Grant administration (`wbs-permissions` "Tables"): no role of that id, a
+  // role above its scope's kind, a duplicate grant, and an absent or foreign
+  // group or credential subject.
+  | 'unknown_role'
+  | 'role_scope_mismatch'
+  | 'already_granted'
+  | 'unknown_group'
+  | 'unknown_credential'
+  /** A guarded move no longer starts in its expected Project. */
+  | 'source_project_changed'
   | 'already_in_space'
   | 'virtual_space'
   // Work-item pages (`list-search-and-paging`): a cursor whose work item has
@@ -772,6 +787,7 @@ type BareRefusalCode =
   | 'delivery_busy';
 
 type SharedCommandCode =
+  | 'type_not_allowed_in_project'
   | 'step_nodes_in_use'
   | 'external_dependencies_inactive'
   | 'person_not_bound'
@@ -817,6 +833,8 @@ export type RefusalDetail = Record<BareRefusalCode, undefined> &
     not_empty: { workPackageIds: string[] };
     /** A readable admitted move names only its actual incident dependency blockers. */
     dependency_crosses_project: { dependencyIds: string[] };
+    type_not_allowed_in_project:
+      { typeIds: string[] } | CommandRefusalDetail['type_not_allowed_in_project'];
     /** Import compares the admitted project's factor without disclosing either value. */
     import_settings_conflict: { key: 'budgetFactor' };
     /** Import codes absent from the active catalogue, in semantic file order. */

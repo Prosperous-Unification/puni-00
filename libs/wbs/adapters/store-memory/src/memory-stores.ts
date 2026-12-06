@@ -1,4 +1,5 @@
 import type { Space, SpaceStore } from '@wbs/core';
+import { assertPackageTouchRevision } from '@wbs/core';
 import { type MoveWriteOutcome, retainMoveWrite } from '@wbs/core';
 import {
   type FirstChildWrite,
@@ -9,7 +10,14 @@ import {
 import { retainSubtreeWrite, type SubtreeStore, type SubtreeWriteOutcome } from '@wbs/core';
 import {
   claimIdentityOf,
+  type DirectoryUsageRows,
+  hasSameDirectTypes,
+  projectCatalogueBindings,
+  projectRetypeStepUsage,
+  projectTypeDeletionUsage,
+  readCatalogueId,
   readPackageStepValues,
+  retainCatalogueStamp,
   retainWorkPackageCreation,
   type StepUnitWritten,
   type TransactionalStores,
@@ -20,6 +28,10 @@ import {
   type WorkPackageWithSteps,
 } from '@wbs/core';
 import { INACTIVE_EXTERNAL_DEPENDENCIES } from '@wbs/core/ports/external-dependency-authoring';
+import {
+  projectSpaceRemovalUsage,
+  projectSpaceStepUsage,
+} from '@wbs/core/step-catalogue/step-usage';
 import type { OrganizationLimitValues } from '@wbs/domain';
 import { allowanceHundredthsOf, resolveSetting } from '@wbs/domain';
 
@@ -126,17 +138,27 @@ import { inMemorySpaces } from './space-fixture';
 import { createCurrentBlockageStore, createCurrentParallelStore } from './sparse-step-stores';
 import { type MemoryStepBlockageTable, memoryStepBlockageTable } from './step-blockage-fixture';
 import {
+  captureMemoryOrganizationStepUsage,
   inMemoryStepCatalogue,
   materializeMemoryPackageStepsIn,
   type MemoryStepCatalogueContext,
   type MemoryStepCatalogueTables,
   memoryStepCatalogueTables,
 } from './step-catalogue';
+import { captureMemoryCatalogueScope } from './step-catalogue-scope';
+import {
+  captureMemoryCatalogueTargets,
+  mergeMemoryCatalogueTargets,
+  prepareMemoryCatalogueTouches,
+} from './step-catalogue-touch';
 import { inMemorySteps, type MemoryStepTable, memoryStepTable } from './step-fixture';
+import { readMemoryStepIdentityIn } from './step-identity';
+import { prepareMemoryProjectSpaceSteps } from './step-materialization';
 import { readMemoryStepOrderProjectionIn } from './step-order-projection';
 import { readMemoryPackageStepsIn } from './step-package-reads';
 import { type MemoryStepParallelTable, memoryStepParallelTable } from './step-parallel-fixture';
 import { readMemoryTreeRowsIn } from './step-tree-reads';
+import { captureMemoryStepUsage } from './step-usage';
 import { inMemorySubtrees } from './subtree-fixture';
 import { applyMemorySubtreeIn } from './subtree-write';
 import {
@@ -786,6 +808,10 @@ export function bindStores(
   lateWrite: MemoryLateWriteSeam = inertMemoryLateWriteSeam,
   organizationDefaultLimits?: OrganizationLimitValues,
 ): TransactionalStores & { readonly spaces: SpaceStore } {
+  const stepAliasesOf = (workPackageId: string) =>
+    state.tables.stepCatalogue.identityHistory.size === 0
+      ? []
+      : readMemoryStepIdentityIn(state, workPackageId).aliases;
   const users = inMemoryUsers(state.tables.users);
   let workItems: TransactionalStores['workItems'] | null = null;
   const fixtureDirectory = inMemoryDirectory(
@@ -818,6 +844,31 @@ export function bindStores(
       const teamIds = state.tables.workItems.teamsOf.get(row.id);
       return teamIds?.includes(teamId) === true ? [{ ...row, teamIds: [...teamIds] }] : [];
     });
+  const typeLabels = (typeId: string) =>
+    [...state.tables.workItems.byId.values()].flatMap((row) => {
+      const typeIds = state.tables.workItems.typesOf.get(row.id);
+      return typeIds?.includes(typeId) === true ? [{ row, typeIds }] : [];
+    });
+  const typeUsage = (labelled: ReturnType<typeof typeLabels>): DirectoryUsageRows => {
+    const packageIds = new Set(labelled.map(({ row }) => row.workPackageId));
+    return {
+      workItems: [...packageIds].flatMap((id) =>
+        readMemoryWorkItemRowsIn(state.tables.workItems, id),
+      ),
+      workPackages: [...packageIds].map((id) => {
+        const found = state.tables.workPackages.workPackages.get(id);
+        if (found === undefined) throw new Error('type label names an absent work package');
+        return { id, name: found.name };
+      }),
+      assignments: [],
+      steps: [],
+      people: [],
+      members: [],
+      claims: [],
+      machineCredentials: 0,
+      capacityOf: new Map(),
+    };
+  };
   const directory: TransactionalStores['directory'] = {
     ...fixtureDirectory,
     /** Mirrors SQLite's pre-activation type root bridge on this actual Source state; idempotent adds do not remap an existing root. */
@@ -838,6 +889,86 @@ export function bindStores(
       if (activation === 'pre_activation' && legacy !== undefined)
         state.tables.directory.organizationOf.set(retained.id, legacy[0]);
       return pending;
+    },
+    async usageOfWorkItemType(typeId) {
+      return await Promise.resolve(typeUsage(typeLabels(typeId)));
+    },
+    /** Checks and prepares the entire type deletion synchronously before changing any map. */
+    async removeWorkItemType(typeId, cascade, stamp) {
+      // Proof: bypassing stamp validation let the borrowed invalid-stamp request answer successfully.
+      const act = retainCatalogueStamp(stamp);
+      const { directory, stepCatalogue, workItems } = state.tables;
+      const labelled = typeLabels(typeId);
+
+      const organizationId = directory.organizationOf.get(typeId);
+      const labelledPackages = [...new Set(labelled.map(({ row }) => row.workPackageId))];
+      // Proof: bypassing ownership returned native in_use in the raw unowned-package test.
+      if (
+        organizationId !== undefined &&
+        labelledPackages.some(
+          (id) =>
+            state.tables.organizationLimits.workPackageOrganization.get(id) !== organizationId,
+        )
+      )
+        throw new Error('catalogue work item type is carried by a foreign work package');
+      if (!cascade && labelled.length > 0)
+        return { ok: false, reason: 'in_use', usage: typeUsage(labelled) };
+      if (!directory.workItemTypes.has(typeId)) return { ok: false, reason: 'not_found' };
+      const bindings = [...stepCatalogue.bindings.values()].filter(
+        (binding) => binding.workItemTypeId === typeId,
+      );
+      const context = catalogueContextOf(state);
+      let targets: readonly string[] = [];
+      let touch: (() => void) | undefined;
+      if (organizationId !== undefined) {
+        const owner = readCatalogueId(organizationId, 'removed type organization');
+        if (bindings.length > 0) {
+          const captured = captureMemoryOrganizationStepUsage(stepCatalogue, context, owner);
+          const owned = captured.bindings.filter((binding) => binding.workItemTypeId === typeId);
+          // Proof: removing this comparison let the raw foreign binding test delete the type.
+          if (owned.length !== bindings.length)
+            throw new Error('catalogue work item type bindings are foreign');
+          const usage = projectTypeDeletionUsage(captured, typeId);
+          // Proof: skipping this refusal deleted the type in the leaf estimate and parent allocator tests.
+          if (usage.count > 0) return { ok: false, reason: 'step_nodes_in_use', ...usage };
+          targets = mergeMemoryCatalogueTargets(
+            owned.map((binding) =>
+              captureMemoryCatalogueTargets(stepCatalogue, context, owner, binding),
+            ),
+          ).workPackageIds;
+        }
+        const { projectIds } = captureMemoryCatalogueTargets(stepCatalogue, context, owner, {
+          scopeKind: 'organization',
+          scopeId: owner,
+        });
+        touch = prepareMemoryCatalogueTouches(
+          context,
+          { workPackageIds: targets, projectIds },
+          act,
+        );
+      } else if (bindings.length > 0) {
+        // Proof: removing this refusal let the raw unowned binding test delete the type.
+        throw new Error('catalogue binding has an unowned work item type');
+      }
+
+      for (const { row, typeIds } of labelled) {
+        workItems.typesOf.set(
+          row.id,
+          typeIds.filter((id) => id !== typeId),
+        );
+        workItems.byId.set(row.id, { ...row, revision: row.revision + 1 });
+      }
+      for (const binding of bindings) stepCatalogue.bindings.delete(binding.bindingId);
+      directory.workItemTypes.delete(typeId);
+      directory.organizationOf.delete(typeId);
+      touch?.();
+      return await Promise.resolve({
+        ok: true,
+        removal: {
+          workItemIds: labelled.map(({ row }) => row.id),
+          workPackageIds: [...new Set([...labelledPackages, ...targets])],
+        },
+      });
     },
     async renameTag(tagId, name, stamp) {
       const written = await fixtureDirectory.renameTag(tagId, name, stamp);
@@ -1171,7 +1302,31 @@ export function bindStores(
       }),
     };
   };
-  workItems = inMemoryWorkItems(directory, state.tables.workItems);
+  workItems = inMemoryWorkItems(directory, state.tables.workItems, (row, typeIds) => {
+    const catalogue = state.tables.stepCatalogue;
+    const context = catalogueContextOf(state);
+    const owner = readCatalogueId(
+      context.packageOrganization.get(row.workPackageId),
+      'retype package organization',
+    );
+    const scope = captureMemoryCatalogueScope(catalogue, context);
+    // Proof: removing the owned-type check changed the foreign-type refusal in the protected retype test.
+    if (typeIds.some((typeId) => !scope.typeExists(owner, typeId)))
+      return { ok: false, reason: 'unknown_type' };
+    const chain = scope.packageChain(owner, row.workPackageId);
+    if (chain === null) throw new Error('retype package is absent');
+    // Proof: removing this equality made the unchanged imported type test read an unrelated unresolved reservation.
+    if (hasSameDirectTypes(state.tables.workItems.typesOf.get(row.id) ?? [], typeIds)) return null;
+    const { bindings, identities } = scope.bindingRows(catalogue, owner, chain);
+    const captured = captureMemoryStepUsage(catalogue, context, chain, identities);
+    const usage = projectRetypeStepUsage(
+      { ...captured, bindings: projectCatalogueBindings(owner, bindings, identities) },
+      row.id,
+      typeIds,
+    );
+    // Proof: the actual Memory retype wrote the replacement name and removed both estimated steps before this check.
+    return usage.count > 0 ? { ok: false, reason: 'step_nodes_in_use', ...usage } : null;
+  });
   const dependencies = inMemoryDependencies([], state.tables.dependencies, workItems);
   const typedFixture = inMemoryTypedDependencies([], state.tables.typedDependencies);
   const typedDependencies = {
@@ -1488,18 +1643,24 @@ export function bindStores(
           };
     },
     packageIds: () => [...state.tables.workPackages.workPackages.keys()],
-    touchPackage: (id, _stamp) => {
+    prepareTouchPackage: (id, _stamp) => {
       const row = state.tables.workPackages.workPackages.get(id);
       if (row === undefined) throw new Error('settings descendant package is absent');
-      state.tables.workPackages.workPackages.set(id, { ...row, revision: row.revision + 1 });
-      return {
+      // Proof: omitting preflight let the borrowed settings touch publish an exhausted later package revision.
+      assertPackageTouchRevision(row.revision);
+      const next = { ...row, revision: row.revision + 1 };
+      const changed = {
         workPackageId: id,
         event: {
-          type: 'work_package_settings_changed',
+          type: 'work_package_settings_changed' as const,
           optimizationEnabled: row.optimizationEnabled,
           scheduleEngine: row.scheduleEngine,
           scheduleObjective: row.scheduleObjective,
         },
+      };
+      return () => {
+        state.tables.workPackages.workPackages.set(id, next);
+        return changed;
       };
     },
     readMarkers: () =>
@@ -1511,29 +1672,106 @@ export function bindStores(
   const capacity = inMemoryCapacity({}, state.tables.capacity);
   const priorityBands = inMemoryPriorityBands({}, state.tables.priorityBands);
   const stores: TransactionalStores & { readonly spaces: SpaceStore } = {
-    spaces: inMemorySpaces({
-      spaces: state.tables.spaces,
-      settings: state.tables.settings,
-      markers: state.tables.calendarMarkers,
-      projects: state.tables.workPackages.creation.projects,
-      personOrganization: {
-        // Proof: replacing the kind predicate by true admitted a team as a person (space-membership-fault-person-kind-v1).
-        get: (id) =>
-          state.tables.directory.people.has(id)
-            ? state.tables.directory.organizationOf.get(id)
-            : undefined,
+    spaces: inMemorySpaces(
+      {
+        spaces: state.tables.spaces,
+        settings: state.tables.settings,
+        markers: state.tables.calendarMarkers,
+        projects: state.tables.workPackages.creation.projects,
+        personOrganization: {
+          // Proof: replacing the kind predicate by true admitted a team as a person (space-membership-fault-person-kind-v1).
+          get: (id) =>
+            state.tables.directory.people.has(id)
+              ? state.tables.directory.organizationOf.get(id)
+              : undefined,
+        },
+        teamOrganization: {
+          // Proof: replacing the kind predicate by true admitted a person as a team (space-membership-fault-team-kind-v1).
+          get: (id) =>
+            state.tables.directory.teams.has(id)
+              ? state.tables.directory.organizationOf.get(id)
+              : undefined,
+        },
+        people: state.tables.spacePeople,
+        teams: state.tables.spaceTeams,
+        organizations: state.tables.directory.measureDefinitions.organizations,
       },
-      teamOrganization: {
-        // Proof: replacing the kind predicate by true admitted a person as a team (space-membership-fault-team-kind-v1).
-        get: (id) =>
-          state.tables.directory.teams.has(id)
-            ? state.tables.directory.organizationOf.get(id)
-            : undefined,
+      {
+        prepareRemove: (organizationId, spaceId, projectIds) => {
+          const catalogue = state.tables.stepCatalogue;
+          const context = catalogueContextOf(state);
+          const { packageChains, bindingRows } = captureMemoryCatalogueScope(catalogue, context);
+          const { bindings, identities } = bindingRows(catalogue, organizationId, {
+            level: 'space',
+            organizationId,
+            spaceId,
+          });
+          const chains = packageChains(organizationId, projectIds);
+          const captured = captureMemoryStepUsage(
+            catalogue,
+            context,
+            chains,
+            identities,
+            'incident',
+          );
+          const usage = projectSpaceRemovalUsage(
+            {
+              ...captured,
+              bindings: projectCatalogueBindings(organizationId, bindings, identities),
+            },
+            spaceId,
+          );
+          // Proof: deleting by ID alone removed the valid same-ID member Project binding in the actual Memory Source.
+          const bindingIds = bindings
+            .filter((binding) => binding.scopeKind === 'space' && binding.scopeId === spaceId)
+            .map(({ bindingId }) => bindingId);
+          return {
+            usage,
+            removeBindings: () => {
+              for (const bindingId of bindingIds) catalogue.bindings.delete(bindingId);
+            },
+          };
+        },
+        prepareAttach: (organizationId, spaceId, projectId) =>
+          prepareMemoryProjectSpaceSteps(
+            state.tables.stepCatalogue,
+            catalogueContextOf(state),
+            organizationId,
+            spaceId,
+            projectId,
+          ),
+        protectDetach: (organizationId, spaceId, projectId) => {
+          const catalogue = state.tables.stepCatalogue;
+          const context = catalogueContextOf(state);
+          const { projectPackageChains, bindingRows } = captureMemoryCatalogueScope(
+            catalogue,
+            context,
+          );
+          const chains = projectPackageChains(organizationId, projectId);
+          const { bindings, identities } = bindingRows(catalogue, organizationId, {
+            level: 'project',
+            organizationId,
+            projectId,
+            spaceId,
+          });
+          const captured = captureMemoryStepUsage(
+            catalogue,
+            context,
+            chains,
+            identities,
+            'incident',
+          );
+          return projectSpaceStepUsage(
+            {
+              ...captured,
+              bindings: projectCatalogueBindings(organizationId, bindings, identities),
+            },
+            projectId,
+            null,
+          );
+        },
       },
-      people: state.tables.spacePeople,
-      teams: state.tables.spaceTeams,
-      organizations: state.tables.directory.measureDefinitions.organizations,
-    }),
+    ),
     settings,
     runtimeCommands: inMemoryRuntimeCommands(state.tables.runtime),
     users,
@@ -1621,13 +1859,19 @@ export function bindStores(
         );
       },
     },
-    planEvents: inMemoryPlanEvents([], { held: state.tables.journal.events }),
+    // Proof: the genuine archived Memory observation returned ten old Step references before this binding.
+    planEvents: inMemoryPlanEvents([], { held: state.tables.journal.events }, stepAliasesOf),
     eventLog: inMemoryEventLog(state.tables.eventLog),
-    journal: inMemoryCommandJournal(state.tables.journal, (journalEventIds) => {
-      // Proof: omitting this forwarding failed `runs every Task 5.1 journal case`
-      // when the expected late rollback case did not pass (2026-10-16).
-      lateWrite.reach('journal-history-insert', { journalEventIds });
-    }),
+    journal: inMemoryCommandJournal(
+      state.tables.journal,
+      (journalEventIds) => {
+        // Proof: omitting this forwarding failed `runs every Task 5.1 journal case`
+        // when the expected late rollback case did not pass (2026-10-16).
+        lateWrite.reach('journal-history-insert', { journalEventIds });
+      },
+      // Proof: returning an empty roster made genuine Memory move undo discard the merged Step as stale.
+      stepAliasesOf,
+    ),
     subtrees: {
       async inspectFirstChild(write, stamp) {
         const kept = retainFirstChildWrite(write, stamp);
@@ -1651,6 +1895,7 @@ export function bindStores(
           directory,
           demands,
         },
+        state.tables.workItems.byId,
         (satelliteKeys) => {
           // Proof: omitting this forwarding failed `runs every subtree case` at
           // the expected late rollback outcome (2026-10-16).

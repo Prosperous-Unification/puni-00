@@ -68,7 +68,7 @@ export async function assertCatalogueImport(
           defaultAllowancePercent: 7,
         },
         {
-          bindingId: 'existing-' + code,
+          bindingId: purpose === 'overflow' && code === 'impl' ? '\u{10000}' : 'existing-' + code,
           scopeKind: hasTypes ? 'organization' : 'project',
           scopeId: hasTypes
             ? IMPORT_CATALOGUE_ORGANIZATION
@@ -98,6 +98,23 @@ export async function assertCatalogueImport(
           ),
         ).toMatchObject({ ok: true });
     }
+  }
+  if (purpose === 'overflow') {
+    await seedType('overflow-type', 'Overflow');
+    expect(
+      await source.stores.stepCatalogue.bindStep(
+        IMPORT_CATALOGUE_ORGANIZATION,
+        {
+          scopeKind: 'project',
+          scopeId: IMPORT_CATALOGUE_PROJECT,
+          bindingId: '\uE000',
+          stepId: 'global-impl',
+          workItemTypeId: 'overflow-type',
+          position: Number.MAX_SAFE_INTEGER,
+        },
+        stamp,
+      ),
+    ).toMatchObject({ ok: true });
   }
   if (purpose === 'reserved-known') retainReservedCode();
   if (purpose === 'retired' || purpose === 'retired-default') {
@@ -440,10 +457,11 @@ export async function assertCatalogueImport(
       after.bindings
         .filter((binding) => binding.scopeId === IMPORT_CATALOGUE_PROJECT)
         .toSorted((left, right) => left.position - right.position)
-        .map((binding) => [binding.stepId, binding.position]),
+        .map((binding) => [binding.stepId, binding.workItemTypeId, binding.position]),
     ).toEqual([
-      ['global-impl', 10],
-      ['global-qa', 20],
+      ['global-impl', 'overflow-type', 10],
+      ['global-impl', null, 20],
+      ['global-qa', null, 30],
     ]);
   if (purpose !== 'define') {
     expect(build.id).toBe('global-impl');

@@ -9,8 +9,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 
 import { openDatabase, openDrizzle } from './db';
 import { OPEN } from './gate';
+import { openSqliteSource } from './source';
 import { StepProgressRepository } from './step-progress';
 import { seedCurrentProjectFixture } from './testing/current-project-fixture';
+import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
 import { UserRepository } from './user';
 import { WorkItemRepository } from './work-item';
 import { WorkPackageRepository } from './work-package';
@@ -126,6 +128,105 @@ describe('StepProgressRepository', () => {
     expect(await repo.listByWorkPackage(workPackageId)).toEqual([
       { workItemId: stripId, stepId: devId, state: 'done', statedAt: 2_000 },
     ]);
+  });
+
+  for (const [kind, trigger, diagnostic] of [
+    [
+      'insert',
+      'CREATE TRIGGER suppress_progress BEFORE INSERT ON step_progress WHEN NEW.stated_at=42 BEGIN SELECT RAISE(IGNORE); END',
+      'step progress write did not affect exactly one row',
+    ],
+    [
+      'replacement',
+      'CREATE TRIGGER suppress_progress BEFORE UPDATE ON step_progress WHEN NEW.stated_at=42 BEGIN SELECT RAISE(IGNORE); END',
+      'step progress write did not affect exactly one row',
+    ],
+    [
+      'revision',
+      'CREATE TRIGGER suppress_progress BEFORE UPDATE OF revision ON work_item WHEN EXISTS(SELECT 1 FROM step_progress WHERE work_item_id=OLD.id AND stated_at=42) BEGIN SELECT RAISE(IGNORE); END',
+      'step progress write did not advance its work item revision',
+    ],
+  ] as const)
+    it(
+      'keeps the previous statement and revision after native suppression of ' + kind,
+      async () => {
+        if (kind !== 'insert')
+          await repo.set(
+            { workItemId: stripId, stepId: devId, state: 'in_progress', statedAt: 12 },
+            wrote(),
+          );
+        const before = await repo.listByWorkPackage(workPackageId);
+        const revision = await revisionOf(stripId);
+        const otherRevision = await revisionOf(sandId);
+        const next = { workItemId: stripId, stepId: devId, state: 'done', statedAt: 42 } as const;
+        const fixture = openDatabase(path);
+        try {
+          fixture.run(trigger);
+          let failure: unknown;
+          try {
+            await repo.set(next, wrote());
+          } catch (cause: unknown) {
+            failure = cause;
+          }
+          expect(failure).toHaveProperty('message', diagnostic);
+          expect(await repo.listByWorkPackage(workPackageId)).toEqual(before);
+          expect(await revisionOf(stripId)).toBe(revision);
+          expect(await revisionOf(sandId)).toBe(otherRevision);
+          fixture.run('DROP TRIGGER suppress_progress');
+          expect(await repo.set(next, wrote())).toBe('written');
+          expect(await repo.listByWorkPackage(workPackageId)).toEqual([next]);
+          expect(await revisionOf(stripId)).toBe(revision + 1);
+          expect(await revisionOf(sandId)).toBe(otherRevision);
+        } finally {
+          fixture.close();
+        }
+      },
+    );
+
+  it('rolls back the borrowed progress setter while the caller commits independent progress', async () => {
+    const original = {
+      workItemId: stripId,
+      stepId: devId,
+      state: 'in_progress',
+      statedAt: 12,
+    } as const;
+    const independent = { workItemId: sandId, stepId: devId, state: 'done', statedAt: 43 } as const;
+    expect(await repo.set(original, wrote())).toBe('written');
+    const revision = await revisionOf(stripId);
+    const otherRevision = await revisionOf(sandId);
+    const source = openSqliteSource({
+      dbPath: path,
+      dependencyCapability: INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY,
+    });
+    try {
+      source.db.run(
+        'CREATE TRIGGER suppress_progress BEFORE UPDATE OF revision ON work_item WHEN EXISTS(SELECT 1 FROM step_progress WHERE work_item_id=OLD.id AND stated_at=42) BEGIN SELECT RAISE(IGNORE); END',
+      );
+      const failure = await source.uow.run(async ({ stores }) => {
+        let failure: unknown;
+        try {
+          await stores.progress.set({ ...original, state: 'done', statedAt: 42 }, wrote());
+        } catch (cause: unknown) {
+          failure = cause;
+        }
+        expect(await stores.progress.set(independent, wrote())).toBe('written');
+        return { commit: true, value: failure };
+      });
+
+      expect(failure).toHaveProperty(
+        'message',
+        'step progress write did not advance its work item revision',
+      );
+      const statements = await repo.listByWorkPackage(workPackageId);
+      expect(statements.toSorted((left, right) => left.statedAt - right.statedAt)).toEqual([
+        original,
+        independent,
+      ]);
+      expect(await revisionOf(stripId)).toBe(revision);
+      expect(await revisionOf(sandId)).toBe(otherRevision + 1);
+    } finally {
+      await source.close();
+    }
   });
 
   it('removes one work item’s step without touching the other step or the same step elsewhere', async () => {

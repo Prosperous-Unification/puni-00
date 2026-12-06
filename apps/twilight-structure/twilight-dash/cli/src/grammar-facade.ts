@@ -5,6 +5,7 @@ import {
   constant,
   flag,
   type InferValue,
+  integer,
   message,
   multiple,
   object,
@@ -70,15 +71,50 @@ const devPorts = command(
  */
 const devProbe = command(
   'dev-probe',
+  or(
+    command(
+      'be',
+      object({
+        command: constant('dev-probe'),
+        service: constant('be'),
+        origin: argument(string({ metavar: 'ORIGIN', pattern: /^(?!--)(?=[\s\S]*\S)[\s\S]+$/u })),
+      }),
+    ),
+    command(
+      'mcp',
+      object({
+        command: constant('dev-probe'),
+        service: constant('mcp'),
+        origin: argument(string({ metavar: 'ORIGIN', pattern: /^(?!--)(?=[\s\S]*\S)[\s\S]+$/u })),
+        exposure: option('--exposure', choice(['0', '1'] as const)),
+        deadlineSeconds: withDefault(
+          option('--deadline-seconds', integer({ min: 0, metavar: 'SECONDS' })),
+          60,
+        ),
+      }),
+    ),
+  ),
+  { brief: message`Verify the mounted backend or MCP discovery.` },
+);
+
+/** Explicit MCP deployment preflight for the installed PUNI root. */
+const devPreflight = command(
+  'dev-preflight',
   command(
-    'be',
+    'mcp',
     object({
-      command: constant('dev-probe'),
-      service: constant('be'),
-      origin: argument(string({ metavar: 'ORIGIN', pattern: /^(?!--)(?=[\s\S]*\S)[\s\S]+$/u })),
+      command: constant('dev-preflight'),
+      environmentPath: option(
+        '--environment',
+        string({ metavar: 'FILE', pattern: /^(?!--)(?=[\s\S]*\S)[\s\S]+$/u }),
+      ),
+      exposurePath: option(
+        '--exposure-state',
+        string({ metavar: 'FILE', pattern: /^(?!--)(?=[\s\S]*\S)[\s\S]+$/u }),
+      ),
     }),
   ),
-  { brief: message`Verify the backend's mounted anonymous authentication response.` },
+  { brief: message`Verify the private MCP deployment environment and read its exposure marker.` },
 );
 
 /** Complete PUNI-only foreground development; standalone Dash keeps its original surface. */
@@ -155,6 +191,7 @@ export const parser = or(
   installPuni,
   devPorts,
   devProbe,
+  devPreflight,
   development,
   developmentEnvironment,
   browser,
@@ -171,6 +208,7 @@ export function findRefusal(request: InferValue<typeof parser>): string | undefi
   return request.command === 'install-puni' ||
     request.command === 'dev-ports' ||
     request.command === 'dev-probe' ||
+    request.command === 'dev-preflight' ||
     request.command === 'dev' ||
     request.command === 'dev-env' ||
     request.command === 'browser' ||

@@ -1,3 +1,8 @@
+import type { SpaceChain } from '@wbs/domain';
+
+import type { AccessDecisions } from './access-decisions';
+import type { SettingStore, SettingTarget } from './setting-store';
+import type { StepNodesInUse } from './step-catalogue';
 import type { WriteStamp } from './write-stamp';
 
 /**
@@ -40,6 +45,24 @@ export interface SpaceContents {
  */
 export type SpaceWritten =
   { ok: true; space: Space } | { ok: false; reason: 'not_found' | 'name_taken' };
+
+/** A detach refusal retains every protected package ID for disclosure checks, including pairs beyond the list cap. */
+export type ProjectDetached =
+  | { ok: true }
+  | { ok: false; reason: 'not_found' }
+  | ({
+      ok: false;
+      reason: 'step_nodes_in_use';
+      readonly workPackageIds: readonly string[];
+    } & StepNodesInUse);
+
+/** The writer returns the actual detached Projects for refreshes, or uncapped protected owners. */
+export type SpaceRemoved =
+  | { ok: true; readonly projectIds: readonly string[] }
+  | { ok: false; reason: 'not_found' }
+  | (Extract<ProjectDetached, { reason: 'step_nodes_in_use' }> & {
+      readonly projectIds: readonly string[];
+    });
 
 /**
  * A membership write's decision: the member's position, or why nothing was
@@ -86,13 +109,15 @@ export interface SpaceStore {
     name: string,
     stamp: WriteStamp,
   ): Promise<SpaceWritten>;
-  /** Deletes the space and its membership; no work package changes. False when absent. */
-  remove(organizationId: string, spaceId: string, stamp: WriteStamp): Promise<boolean>;
+  /** Deletes a Space, its membership and its Step bindings in the same protected write. */
+  remove(organizationId: string, spaceId: string, stamp: WriteStamp): Promise<SpaceRemoved>;
   /**
    * The members in display order: `position`, ties by `projectId` (ADR 0016's
    * rule, so two reads of unchanged rows agree). Null when the space is absent.
    */
   membersOf(organizationId: string, spaceId: string): Promise<SpaceMember[] | null>;
+  /** Project identities on the admitted chain, without interpreting display order. */
+  projectIdsFor(space: SpaceChain): Promise<readonly string[]>;
   /**
    * Every space's members in the organization, in {@link membersOf}'s order,
    * in one read: the space list counts them without one read per space. A
@@ -110,13 +135,13 @@ export interface SpaceStore {
     afterProjectId: string | null,
     stamp: WriteStamp,
   ): Promise<MembershipWritten>;
-  /** False when the space or the member is absent. */
+  /** Detaches an actual member only if its current protected Step facts remain applicable. */
   removeProject(
     organizationId: string,
     spaceId: string,
     projectId: string,
     stamp: WriteStamp,
-  ): Promise<boolean>;
+  ): Promise<ProjectDetached>;
   /** Moves a member after `afterProjectId`, or first on null. */
   moveProject(
     organizationId: string,
@@ -153,6 +178,38 @@ export interface SpaceStore {
   ): Promise<boolean>;
 }
 
+/** Project settings operations that a Space change requires. */
+export interface SpaceSettings {
+  readTarget(
+    scope: { readonly level: 'project'; readonly id: string },
+    organizationId: string | null,
+  ): Promise<Extract<SettingTarget, { readonly kind: 'project' }> | null>;
+  touchPackages: SettingStore['touchPackages'];
+}
+
+/** The catalogue and access decisions used by the actual Space resource on its preview owner. */
+export interface SpacePreviewStores {
+  readonly spaces: SpaceStore;
+  readonly settings: SpaceSettings;
+  readonly accessDecisions: AccessDecisions | undefined;
+}
+
+/** Runs the same Space resource on a private writer, returning only after rollback and release. */
+export interface SpacePreview {
+  run<T>(act: (stores: SpacePreviewStores) => Promise<T>): Promise<T>;
+}
+
+/** Verifies a Project can retain its placement revision semantics when its Space is deleted. */
+export function assertProjectDetachRevision(revision: unknown): void {
+  if (
+    typeof revision !== 'number' ||
+    !Number.isSafeInteger(revision) ||
+    revision < 0 ||
+    revision === Number.MAX_SAFE_INTEGER
+  )
+    throw new Error('space deletion cannot advance Project revision');
+}
+
 /** Keeps every asynchronous space operation within its Source or borrowed loan, including continuations. */
 export function guardSpaceStore(store: SpaceStore, assertOpen: () => void): SpaceStore;
 export function guardSpaceStore(
@@ -163,12 +220,34 @@ export function guardSpaceStore(
   store: SpaceStore | undefined,
   assertOpen: () => void,
 ): SpaceStore | undefined {
-  if (store === undefined) return undefined;
+  return store === undefined ? undefined : guardSpaceLoan(store, assertOpen);
+}
+
+/** Expires every borrowed Space preview capability independently of native connection cleanup. */
+export function guardSpacePreviewStores(
+  stores: SpacePreviewStores,
+  assertOpen: () => void,
+): SpacePreviewStores {
+  return {
+    // Proof: removing any one wrapper let its escaped port act after injected native close failure.
+    spaces: guardSpaceStore(stores.spaces, assertOpen),
+    settings: guardSpaceLoan(stores.settings, assertOpen),
+    accessDecisions:
+      stores.accessDecisions === undefined
+        ? undefined
+        : guardSpaceLoan(stores.accessDecisions, assertOpen),
+  };
+}
+
+function guardSpaceLoan<Store extends SpaceStore | SpaceSettings | AccessDecisions>(
+  store: Store,
+  assertOpen: () => void,
+): Store {
   return new Proxy(store, {
     get(target, key, receiver) {
       const operation: unknown = Reflect.get(target, key, receiver);
       if (typeof operation !== 'function') return operation;
-      // SpaceStore's protocol contains only Promise operations; preserve their repository receiver at this dynamic boundary.
+      // The borrowed ports contain only Promise operations. Preserve the repository receiver at this dynamic boundary.
       return async (...args: unknown[]): Promise<unknown> => {
         // Proof: omitting entry allowed a closed actual Memory Source to store a membership before rejecting (space-membership-fault-entry-v1).
         assertOpen();

@@ -134,7 +134,9 @@ describe('the CI pixels gate', () => {
       'apps/wbs/fe-01/test-results/\napps/wbs/fe-01/playwright-report/\napps/wbs/fe-01/test-results-local/\napps/wbs/fe-01/playwright-report-local/\ntmp/junit/wbs-fe-01.browser.local.xml\n',
     );
     expect(summaryJob?.needs).toEqual(['pixels_mode', 'pixels_shard']);
-    expect(summaryJob?.if).toBe('${{ always() }}');
+    expect(summaryJob?.if).toBe(
+      "${{ always() && (vars.PUNI_CI_P10_ONLY != 'true' || github.event_name != 'pull_request') && (vars.PUNI_CI_MAIN_P10_ONLY != 'true' || github.event_name != 'push') }}",
+    );
   });
 });
 
@@ -232,7 +234,9 @@ describe('the CI pixels scope', () => {
     // the `on:` block's key order is not the arm order and neither is a contract.
     const arms = caseArmEvents(script);
     expect(arms.filter((event) => event === '*')).toEqual(['*']);
-    expect(arms.filter((event) => event !== '*').sort()).toEqual(subscribedEvents(workflow).sort());
+    expect(arms.filter((event) => event !== '*').sort()).toEqual(
+      [...subscribedEvents(workflow), 'affected_dispatch'].sort(),
+    );
     expect(oneLine(commandsOf(script))).toContain(
       `printf 'no browser-stack rule for event %s\\n' "$EVENT_NAME" >&2 exit 1`,
     );

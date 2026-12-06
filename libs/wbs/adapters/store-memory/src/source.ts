@@ -24,6 +24,7 @@ import type {
   UnitOfWork,
 } from '@wbs/core';
 import type { CapturedScheduler, LivePlanExportRead, ResourceAccess } from '@wbs/core';
+import { guardSpacePreviewStores, type SpacePreview } from '@wbs/core';
 import { guardSpaceStore, guardTreeReads } from '@wbs/core';
 import { retainPackageUnitWrites } from '@wbs/core';
 import { guardClaimObservation } from '@wbs/core';
@@ -45,6 +46,7 @@ import {
 import {
   type AccessGrantRecord,
   type OrganizationAuditRecord,
+  retainCatalogueStamp,
   retainWorkPackageCreation,
 } from '@wbs/core';
 import { previewCapacity } from '@wbs/core/module/work-item/capacity-preview';
@@ -214,10 +216,44 @@ function ownPointWrites(stores: PointStores, assertOpen: () => void): PointStore
   };
 }
 
+/** Checks the lifetime of only the directory mutation that can alter the catalogue. */
+function guardTypeDeletion(
+  directory: TransactionalStores['directory'],
+  assertOpen: () => void,
+): TransactionalStores['directory'] {
+  return {
+    ...directory,
+    async removeWorkItemType(typeId, cascade, stamp) {
+      assertOpen();
+      return await directory.removeWorkItemType(typeId, cascade, stamp);
+    },
+  };
+}
+
+/** The new scope owner cannot outlive its ordinary or repair loan. */
+function guardMarkerEdit(
+  markers: TransactionalStores['calendarMarkers'],
+  assertOpen: () => void,
+): TransactionalStores['calendarMarkers'] {
+  return {
+    ...markers,
+    async editScope(scope, edit) {
+      assertOpen();
+      return await markers.editScope(scope, edit);
+    },
+  };
+}
+
 function coordinatedStores(
   stores: ReturnType<typeof bindStores>,
   coordinator: MemoryCoordinator,
+  assertOpen: () => void,
 ): TransactionalStores {
+  const calendarMarkers = coordinatedStore(
+    stores.calendarMarkers,
+    ['create', 'rename', 'recolor', 'remove'],
+    coordinator,
+  );
   return {
     stepCatalogue: stores.stepCatalogue,
     settings: coordinatedStore(stores.settings, ['write', 'touchPackages'], coordinator),
@@ -275,48 +311,70 @@ function coordinatedStores(
         );
       },
     },
-    directory: coordinatedStore(
-      stores.directory,
-      [
-        'addTag',
-        'renameTag',
-        'removeTag',
-        'addWorkItemType',
-        'addExternalSystem',
-        'renameWorkItemType',
-        'removeWorkItemType',
-        'addService',
-        'renameService',
-        'removeService',
-        'addTeam',
-        'patchTeam',
-        'addPerson',
-        'patchPerson',
-        'removePerson',
-        'removeTeam',
-        'assign',
-        'addResource',
-        'patchResource',
-        'setResourceProvider',
-        'setDirectoryCapacity',
-        'removeResource',
-      ],
-      coordinator,
-    ),
+    directory: {
+      ...coordinatedStore(
+        stores.directory,
+        [
+          'addTag',
+          'renameTag',
+          'removeTag',
+          'addWorkItemType',
+          'addExternalSystem',
+          'renameWorkItemType',
+          'addService',
+          'renameService',
+          'removeService',
+          'addTeam',
+          'patchTeam',
+          'addPerson',
+          'patchPerson',
+          'removePerson',
+          'removeTeam',
+          'assign',
+          'addResource',
+          'patchResource',
+          'setResourceProvider',
+          'setDirectoryCapacity',
+          'removeResource',
+        ],
+        coordinator,
+      ),
+      async removeWorkItemType(typeId, cascade, stamp) {
+        assertOpen();
+        // Proof: forwarding the caller's stamp made the queued audit test reject
+        // the mutated author before reaching the expected successful removal.
+        const act = retainCatalogueStamp(stamp);
+        return await coordinator.run(() => {
+          // Proof: bypassing this fence let the queued-before-close test remove the type.
+          assertOpen();
+          return stores.directory.removeWorkItemType(typeId, cascade, act);
+        });
+      },
+    },
     capacity: coordinatedStore(stores.capacity, ['set'], coordinator),
     resourceCapacity: coordinatedStore(stores.resourceCapacity, ['set'], coordinator),
     priorityBands: coordinatedStore(stores.priorityBands, ['replace'], coordinator),
-    calendarMarkers: coordinatedStore(
-      stores.calendarMarkers,
-      ['create', 'rename', 'recolor', 'remove'],
-      coordinator,
-    ),
+    calendarMarkers: {
+      ...calendarMarkers,
+      async editScope(scope, edit) {
+        assertOpen();
+        // Proof: forwarding the original arguments made the queued Memory edit
+        // refuse the mutated removal ID in calendar-marker-scope.test.ts.
+        const retainedScope = { ...scope };
+        const retainedEdit = structuredClone(edit);
+        return await coordinator.run(() => {
+          // Proof: without the fence the queued edit answered after Source closure.
+          assertOpen();
+          return calendarMarkers.editScope(retainedScope, retainedEdit);
+        });
+      },
+    },
     eventLog: coordinatedStore(stores.eventLog, ['recordEvent', 'pruneBeyond'], coordinator),
     planEvents: coordinatedStore(stores.planEvents, ['pruneOlderThan'], coordinator),
     steps: coordinatedStore(stores.steps, ['add', 'rename', 'patchUnit', 'remove'], coordinator),
     workItems: coordinatedStore(
       stores.workItems,
-      ['insert', 'patch', 'move', 'setPositions', 'setFrozenNumbers', 'remove'],
+      ['insert', 'patch', 'setPositions', 'setFrozenNumbers', 'remove'],
       coordinator,
     ),
     estimates: coordinatedStore(stores.estimates, ['set', 'remove', 'moveAll'], coordinator),
@@ -366,6 +424,7 @@ function coordinatedStores(
 
 /** Concrete Source-owned export capability; generic Source/history capabilities remain unchanged. */
 export interface MemorySource extends Source<TransactionalStores> {
+  readonly spacePreview: SpacePreview;
   createPlanExports(scheduler: CapturedScheduler): PlanExportReader;
 }
 
@@ -720,6 +779,10 @@ function openMemorySourceWithSeams(
             return await act({
               stores: {
                 ...borrowed,
+                // Proof: the expired ordinary marker writer answered without this binding.
+                calendarMarkers: guardMarkerEdit(borrowed.calendarMarkers, assertLoanOpen),
+                // Proof: bypassing this binding admitted retained type deletion after ordinary commit and rollback.
+                directory: guardTypeDeletion(borrowed.directory, assertLoanOpen),
                 // Proof: bypassing this binding answered retained commit/rollback loans after expiry (space-membership-fault-memory-loans-v1).
                 spaces: guardSpaceStore(borrowed.spaces, assertLoanOpen),
                 // Proof: bypassing this tree binding admitted the actual committed owner (current-step-tree.test.ts).
@@ -812,6 +875,10 @@ function openMemorySourceWithSeams(
             await decision.afterRollback({
               stores: {
                 ...repair,
+                // Proof: the expired repair marker writer answered without this binding.
+                calendarMarkers: guardMarkerEdit(repair.calendarMarkers, assertRepairOpen),
+                // Proof: bypassing this binding admitted retained repair type deletion against committed maps.
+                directory: guardTypeDeletion(repair.directory, assertRepairOpen),
                 // Proof: bypassing this repair binding answered after repair settlement (space-membership-fault-memory-repair-v2).
                 spaces: guardSpaceStore(repair.spaces, assertRepairOpen),
                 // Proof: bypassing this tree binding admitted the actual repair owner (current-step-tree.test.ts).
@@ -891,6 +958,7 @@ function openMemorySourceWithSeams(
       workPackages: retainPackageUnitWrites(publicStores.workPackages, assertSourceOpen),
     },
     coordinator,
+    assertSourceOpen,
   );
   const pointWrites = ownPointWrites(coordinated, assertSourceOpen);
   const stores: TransactionalStores = {
@@ -945,7 +1013,9 @@ function openMemorySourceWithSeams(
       },
       async writeMove(write, stamp) {
         assertSourceOpen();
+        // Proof: bypassing the coordinator reparented before either pending estimate could write in both independent Step writer cases.
         // Proof: retaining references instead failed the actual public queued-input case after caller mutation.
+        // Proof: skipping admission inside the queued writer preserved a closed response but changed both committed close-case snapshots.
         const kept = retainMoveWrite(write, stamp);
         const written = await coordinator.run(() =>
           createMemorySubtreeStore(committed, assertSourceOpen, lateWrite).writeMove(
@@ -1778,6 +1848,23 @@ function openMemorySourceWithSeams(
       );
     },
     source: {
+      spacePreview: {
+        run: (act) =>
+          uow.run(async ({ stores: { spaces, settings, accessDecisions } }) => {
+            if (spaces === undefined) throw new Error('Memory preview loan lacks its Space writer');
+            let open = true;
+            const preview = guardSpacePreviewStores({ spaces, settings, accessDecisions }, () => {
+              if (!open) throw new Error('memory Space preview loan is closed');
+              assertSourceOpen();
+            });
+            try {
+              // Proof: committing here published the actual membership and settings changes in both Memory preview tests.
+              return { commit: false, value: await act(preview) };
+            } finally {
+              open = false;
+            }
+          }),
+      },
       createPlanExports(scheduler) {
         return {
           async readExport(workPackageId, caller) {

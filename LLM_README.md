@@ -39,13 +39,12 @@ Product releases use [Nx product scope and deployment checks](docs/runbook-relea
 
 **Rules: `AGENTS.md`** (symlinked to CLAUDE.md/GEMINI.md) — read it, it governs every change.
 
-`.github/workflows/ci.yml` runs the gate above plus the secrets scan, migration lint and
-`openspec validate`. PRs select document checks or affected runtime modules from the validated
-synthetic merge first parent; `merge_group`/`push`/`workflow_dispatch` run the full gate and unmapped events fail.
-Routing: [change-aware CI](openspec/changes/change-aware-ci/design.md); identity: [PR merge base](openspec/changes/ci-pr-merge-base/design.md). Job `pixels` runs `bun run e2e`, one chromium measuring the WBS
-table against the real stack, and its shards run only when a PR reaches fe-01, be-01 or
-gw-01. lefthook runs a subset pre-commit and `--no-verify` skips it; CI is not. Format uses
-`--all`: the base-ref default checks nothing.
+`.github/workflows/ci.yml` requires `p10 smoke` on every run. Routine runs fail if Nx selects no smoke targets. Integration checks use the
+validated PR merge or manual `p20` affected range. Scheduled `p30` and main pushes run the full gate.
+See [CI priorities and rollout](docs/runbook-release-validation.md#ci-test-priorities),
+[affected selection](openspec/changes/change-aware-ci/design.md), and [PR merge identity](openspec/changes/ci-pr-merge-base/design.md).
+Full browser coverage runs through `pixels`. Its PR shards apply when the affected scope reaches the
+WBS browser stack. CI formatting for the full gate uses `--all`.
 
 ## Deploy
 

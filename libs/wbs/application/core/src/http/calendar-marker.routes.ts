@@ -49,7 +49,7 @@ type BodyProblem =
   | { reason: 'malformed'; field: 'body' | 'markerId' | 'date' | 'name' | 'color' }
   | { reason: 'contrast'; field: 'color' };
 
-function refuse(problem: BodyProblem) {
+export function markerBodyRefusal(problem: BodyProblem) {
   // Proof: omitting color from this detail made the mounted contrast test return 500, expected 422.
   if (problem.reason === 'contrast')
     return { ok: false, status: 422, body: { error: 'contrast', field: 'color' } } as const;
@@ -176,7 +176,7 @@ interface NewMarkerBody {
  * The narrowed object retains only declared create fields. The request schema
  * rejects undeclared properties before this semantic parser runs.
  */
-function createProblem(fields: MarkerFields): NewMarkerBody | BodyProblem {
+function checkMarkerCreate(fields: MarkerFields): NewMarkerBody | BodyProblem {
   if (fields.markerId !== undefined && !UUID_V4.test(fields.markerId))
     return { reason: 'malformed', field: 'markerId' };
   // `isIsoDate` rather than a regexp of this file's own: it rejects
@@ -195,6 +195,26 @@ function createProblem(fields: MarkerFields): NewMarkerBody | BodyProblem {
   if (fields.markerId !== undefined) created.markerId = fields.markerId;
   if (fields.color !== undefined) created.color = fields.color;
   return created;
+}
+
+/** Validates every proposed addition before the scoped settings writer starts. */
+export function checkMarkerEdit(
+  edit:
+    | {
+        readonly add?: readonly MarkerFields[];
+        readonly remove?: readonly string[];
+      }
+    | null
+    | undefined,
+) {
+  if (edit === null || edit === undefined) return edit;
+  const add: NewMarkerBody[] = [];
+  for (const marker of edit.add ?? []) {
+    const parsed = checkMarkerCreate(marker);
+    if ('reason' in parsed) return parsed;
+    add.push(parsed);
+  }
+  return { add, remove: edit.remove ?? [] };
 }
 
 const isCreateProblem = (parsed: NewMarkerBody | BodyProblem): parsed is BodyProblem =>
@@ -256,15 +276,15 @@ function classify(failure: RequestFailure, creating: boolean) {
       return { ok: false, status: 400, body: { error: 'invalid_query' } } as const;
     case 'invalid_body': {
       const fields = fieldsFrom(failure.rejected, creating ? CREATE_FIELDS : PATCH_FIELDS);
-      if (isProblem(fields)) return refuse(fields);
+      if (isProblem(fields)) return markerBodyRefusal(fields);
       if (creating) {
-        const created = createProblem(fields);
-        if (isCreateProblem(created)) return refuse(created);
+        const created = checkMarkerCreate(fields);
+        if (isCreateProblem(created)) return markerBodyRefusal(created);
       } else {
         const problem = patchProblem(fields);
-        if (isProblem(problem)) return refuse(problem);
+        if (isProblem(problem)) return markerBodyRefusal(problem);
       }
-      return refuse({ reason: 'malformed', field: 'body' });
+      return markerBodyRefusal({ reason: 'malformed', field: 'body' });
     }
   }
 }
@@ -323,8 +343,8 @@ export function calendarMarkerRoutes(
     bind(
       createCalendarMarker,
       async ({ params, body, principal }) => {
-        const created = createProblem(body);
-        if (isCreateProblem(created)) return refuse(created);
+        const created = checkMarkerCreate(body);
+        if (isCreateProblem(created)) return markerBodyRefusal(created);
         const resolved = await organizations.resolve(principal);
         if (!resolved.ok) return organizationRefusal(resolved);
         const outcome = await write(
@@ -357,7 +377,7 @@ export function calendarMarkerRoutes(
       updateCalendarMarker,
       async ({ params, body, principal }) => {
         const change = patchProblem(body);
-        if (isProblem(change)) return refuse(change);
+        if (isProblem(change)) return markerBodyRefusal(change);
         const resolved = await organizations.resolve(principal);
         if (!resolved.ok) return organizationRefusal(resolved);
         const outcome =

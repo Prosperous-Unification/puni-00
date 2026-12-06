@@ -152,12 +152,19 @@ test.describe('the steps surface, in a browser', () => {
     await expect(
       page.getByRole('alert').filter({ hasText: '1 protected steps would lose this binding.' }),
     ).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Protected work', exact: true })).toBeVisible();
+    const protectedLink = page.getByRole('link', { name: 'Protected work', exact: true });
+    const workItemId = seeded.rowIds['row'];
+    expect(workItemId).toBeTruthy();
+    await expect(protectedLink).toHaveAttribute(
+      'href',
+      `/?workPackage=${encodeURIComponent(seeded.workPackageId)}&workItem=${encodeURIComponent(workItemId)}`,
+    );
     await expect(
       page.getByRole('button', { name: 'Confirm binding removal', exact: true }),
     ).toHaveCount(0);
     await expect(page.getByLabel('Delete them along with the step')).toHaveCount(0);
-    await openSeededPlan(page, seeded);
+    await protectedLink.click();
+    await expect(page.getByLabel('Name of 010')).toBeFocused();
     await expect(page.getByLabel('QA estimate for 010')).toHaveValue('2/3/8');
   });
 });

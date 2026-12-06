@@ -1,0 +1,34 @@
+{
+  "sourceCommit": "8c9b223a226b12ef62c5f47ff35b3d47ab15e012",
+  "runtime": {
+    "version": "1.4.4",
+    "revision": "38afee6c84fcf48c0edb2466aa4b27d287a59c30"
+  },
+  "ledgerEntries": 116,
+  "database": {
+    "file": "legacy-attempt-history.sqlite.gz",
+    "sha256": "29b66f72361a1bcd286e1b8f35c46dfbdce1d86d4d98666a699da7b7fbcf4f6e",
+    "gzipSha256": "4d8f93e7f435d22e837c243cdd43e1cba18220926ceba0003e2dcb7de54b29d9"
+  },
+  "producer": {
+    "file": "legacy-attempt-history.producer.ts.txt",
+    "sha256": "a552a8d04a4badf77ffd3683e37cb90dbd0a83b8bd0277250970bd1765628d0a"
+  },
+  "inputSha256": "d851ce9aba5f8961544780c0f219671cb7bb24fbdb5394c0d21fa770e365178b",
+  "capture": {
+    "workPackageId": "32a06672-331e-429b-b59f-78d597338f08",
+    "stepId": "0f269414-e68d-4e77-a34f-5930b925e47d",
+    "workItemId": "5edcab3e-7e45-4b85-bbb5-f3c7315bf563",
+    "organizationId": "org-reconnect",
+    "username": "resume-capture",
+    "userId": "cee6c07e-ae32-43ce-a8b8-8e826e35b090",
+    "commandIds": [
+      "8c78bc75-e0a4-4335-a843-6986e935728e",
+      "6397569a-24ae-4cc7-9852-3dea7107d0db",
+      "91173699-2b80-4bf1-87c6-07c5a8cccdeb",
+      "afed1d0f-eb5b-4eba-b7ea-4dc9109b1726",
+      "08b4b856-6fdb-499c-abaa-a12472c70254"
+    ],
+    "executorPersonId": "ac6cb242-af19-496c-9994-0beecd3a4b60"
+  }
+}

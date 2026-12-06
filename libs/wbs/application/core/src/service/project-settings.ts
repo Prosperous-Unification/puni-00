@@ -1,10 +1,4 @@
-import {
-  type Permission,
-  type PertWeights,
-  type ResolvedSetting,
-  type ResolvedSettingMarker,
-  resolveSetting,
-} from '@wbs/domain';
+import type { Permission } from '@wbs/domain';
 
 import { AnnouncementCollector } from '../ports/announcement-collector';
 import type { Clock } from '../ports/clock';
@@ -16,20 +10,23 @@ import type { PlanTransactionalStores } from '../ports/stores';
 import type { UnitOfWork } from '../ports/unit-of-work';
 import type { Broadcaster } from '../ports/work-package-event';
 import { authorize } from './authorize';
+import {
+  captureResolvedSettings,
+  type ResolvedSettings,
+  type ScopedMarkerEdit,
+  stampMarkerEdit,
+} from './resolved-settings';
 
-/** All catalogue values are detached and carry their actual captured provenance. */
-export interface ProjectSettings {
-  readonly timezone: ResolvedSetting<string>;
-  readonly pertWeights: ResolvedSetting<PertWeights>;
-  readonly allowedWorkItemTypes: ResolvedSetting<string[]>;
-  readonly budgetFactor: ResolvedSetting<number>;
-  readonly calendarMarkers: readonly ResolvedSettingMarker[];
+export interface ProjectSettingsEdit {
+  readonly budgetFactor?: number | null;
+  readonly calendarMarkers?: ScopedMarkerEdit;
 }
 
 export type ProjectSettingsOutcome =
-  | { readonly ok: true; readonly settings: ProjectSettings }
+  | { readonly ok: true; readonly settings: ResolvedSettings }
   | RefusedOrganizationAccess
   | { readonly ok: false; readonly reason: 'not_found' }
+  | { readonly ok: false; readonly reason: 'taken' }
   | { readonly ok: false; readonly reason: 'forbidden'; readonly permission: Permission }
   | { readonly ok: false; readonly reason: 'insufficient_scope' }
   | { readonly ok: false; readonly reason: 'invalid_value'; readonly key: 'budgetFactor' }
@@ -78,17 +75,18 @@ export class ProjectSettingsPurpose {
       if (permission !== null) return { commit: false, value: permission };
       return {
         commit: false,
-        value: { ok: true, settings: await this.project(scope.stores, target) },
+        value: { ok: true, settings: await captureResolvedSettings(scope.stores.settings, target) },
       };
     });
   }
 
-  async writeBudget(
+  async write(
     caller: ProjectCaller,
     projectId: string,
-    budgetFactor: number | null,
+    edit: ProjectSettingsEdit,
   ): Promise<ProjectSettingsOutcome> {
     caller = structuredClone(caller);
+    edit = structuredClone(edit);
     if (!caller.principal.scopes.includes('write'))
       return { ok: false, reason: 'insufficient_scope' };
     const stamp = retainSettingStamp(
@@ -115,28 +113,37 @@ export class ProjectSettingsPurpose {
         'project.manage_settings',
       );
       if (!permitted.ok) return { commit: false, value: permitted };
-      const written = await scope.stores.settings.write(
-        target,
-        { key: 'budgetFactor', value: budgetFactor },
-        stamp,
-      );
-      if (!written.ok) {
-        if (written.reason === 'invalid_value')
+      if (edit.budgetFactor !== undefined) {
+        const written = await scope.stores.settings.write(
+          target,
+          { key: 'budgetFactor', value: edit.budgetFactor },
+          stamp,
+        );
+        if (!written.ok) {
+          if (written.reason === 'invalid_value')
+            return {
+              commit: false,
+              value: { ok: false, reason: 'invalid_value', key: 'budgetFactor' },
+            };
           return {
             commit: false,
-            value: { ok: false, reason: 'invalid_value', key: 'budgetFactor' },
+            value: {
+              ok: false,
+              reason: 'not_overridable_here',
+              key: 'budgetFactor',
+              level: 'project',
+            },
           };
-        return {
-          commit: false,
-          value: {
-            ok: false,
-            reason: 'not_overridable_here',
-            key: 'budgetFactor',
-            level: 'project',
-          },
-        };
+        }
       }
-      const settings = await this.project(scope.stores, target);
+      if (edit.calendarMarkers !== undefined) {
+        const edited = await scope.stores.calendarMarkers.editScope(
+          { level: 'project', id: target.chain.projectId },
+          stampMarkerEdit(edit.calendarMarkers, this.options.clock, stamp),
+        );
+        if (!edited.ok) return { commit: false, value: edited };
+      }
+      const settings = await captureResolvedSettings(scope.stores.settings, target);
       for (const changed of await scope.stores.settings.touchPackages(target, stamp))
         await announcements.publish(changed.workPackageId, changed.event);
       return { commit: true, value: { ok: true, settings } };
@@ -171,19 +178,5 @@ export class ProjectSettingsPurpose {
     return children.some((id) => readable.has(id))
       ? { ok: false, reason: 'forbidden', permission: 'project.read' }
       : { ok: false, reason: 'not_found' };
-  }
-
-  private async project(
-    stores: PlanTransactionalStores,
-    target: Extract<SettingTarget, { readonly kind: 'project' }>,
-  ): Promise<ProjectSettings> {
-    const snapshot = await stores.settings.capture(target);
-    return {
-      timezone: resolveSetting(target.chain, 'timezone', snapshot),
-      pertWeights: resolveSetting(target.chain, 'pertWeights', snapshot),
-      allowedWorkItemTypes: resolveSetting(target.chain, 'allowedWorkItemTypes', snapshot),
-      budgetFactor: resolveSetting(target.chain, 'budgetFactor', snapshot),
-      calendarMarkers: resolveSetting(target.chain, 'calendarMarkers', snapshot),
-    };
   }
 }

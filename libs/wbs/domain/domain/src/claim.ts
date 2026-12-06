@@ -195,11 +195,11 @@ function refused(refusal: ClaimRefusal): ClaimDecision {
 }
 
 /**
- * The claim ids from `start` up its parent chain, `start` included. A chain
- * that names a claim not in `claims` stops there; a cycle cannot be stored
- * (each parent lies on a strict ancestor) and is cut by the visited set.
+ * Walks the recorded delegation chain, including `start`, against the supplied
+ * claim rows. A missing parent stops the walk. Each valid parent lies on a
+ * strict ancestor, and the visited set cuts any cycle in the supplied rows.
  */
-function chainOf(start: Claim | null, claims: readonly Claim[]): Claim[] {
+export function claimChainOf(start: Claim | null, claims: readonly Claim[]): Claim[] {
   const byId = new Map(claims.map((each) => [each.id, each]));
   const chain: Claim[] = [];
   const seen = new Set<string>();
@@ -282,6 +282,32 @@ export function isHeldUnderRun(held: Pick<Claim, 'runId'>, run: ClaimRun): boole
   return held.runId === run.runId || (run.adoptsNoRun && held.runId === null);
 }
 
+/** Applies the same ancestor and overlapping-subtree custody rule to fresh and restored claims. */
+export function refuseClaimSubtree(
+  target: Pick<ClaimTarget, 'ancestorIds' | 'descendantIds' | 'isLeaf'>,
+  personId: string,
+  parentChain: readonly Claim[],
+  claims: readonly Claim[],
+): Extract<ClaimRefusal, { reason: 'inside_subtree_claim' | 'overlaps_subtree_claim' }> | null {
+  const delegatedFrom = new Set(parentChain.map((each) => each.id));
+  const foreignSubtree = (each: Claim): boolean =>
+    each.stepId === null && each.personId !== personId && !delegatedFrom.has(each.id);
+  const ancestors = new Set(target.ancestorIds);
+  const above = claims.find((each) => ancestors.has(each.workItemId) && foreignSubtree(each));
+  // Proof: with this check removed, `inside_subtree_claim: a stranger claims
+  // inside a claimed subtree` claimed; watched 2026-10-19.
+  if (above !== undefined) return { reason: 'inside_subtree_claim', holder: holderOf(above) };
+  if (!target.isLeaf) {
+    const descendants = new Set(target.descendantIds);
+    const below = claims.find((each) => descendants.has(each.workItemId) && foreignSubtree(each));
+    if (below !== undefined) {
+      return { reason: 'overlaps_subtree_claim', holder: holderOf(below) };
+    }
+  }
+
+  return null;
+}
+
 /**
  * Decides one `claimWorkItem`: the rows to write and the progress to state,
  * `alreadyHeld`, or exactly one refusal, checked in the spec's order
@@ -327,7 +353,7 @@ export function isHeldUnderRun(held: Pick<Claim, 'runId'>, run: ClaimRun): boole
 export function decideClaim(request: ClaimRequest): ClaimDecision {
   const { target, caller, claimant, claims } = request;
   if (request.stepIds?.length === 0) throw new Error('a claim names no steps');
-  const parentChain = chainOf(request.parentClaim, claims);
+  const parentChain = claimChainOf(request.parentClaim, claims);
   const identity = refuseIdentity(caller, claimant, (pinned) =>
     parentChain.some((each) => each.personId === pinned),
   );
@@ -447,22 +473,8 @@ export function decideClaim(request: ClaimRequest): ClaimDecision {
     acquired = acquiredUnitsOf(held, carried);
   }
 
-  const delegatedFrom = new Set(parentChain.map((each) => each.id));
-  const foreignSubtree = (each: Claim): boolean =>
-    each.stepId === null && each.personId !== claimant.personId && !delegatedFrom.has(each.id);
-  const ancestors = new Set(target.ancestorIds);
-  const above = claims.find((each) => ancestors.has(each.workItemId) && foreignSubtree(each));
-  // Proof: with this check removed, `inside_subtree_claim: a stranger claims
-  // inside a claimed subtree` claimed; watched 2026-10-19.
-  if (above !== undefined)
-    return refused({ reason: 'inside_subtree_claim', holder: holderOf(above) });
-  if (!target.isLeaf) {
-    const descendants = new Set(target.descendantIds);
-    const below = claims.find((each) => descendants.has(each.workItemId) && foreignSubtree(each));
-    if (below !== undefined) {
-      return refused({ reason: 'overlaps_subtree_claim', holder: holderOf(below) });
-    }
-  }
+  const custody = refuseClaimSubtree(target, claimant.personId, parentChain, claims);
+  if (custody !== null) return refused(custody);
 
   const progressOf = new Map(target.steps.map((each) => [each.stepId, each.progress]));
   return {
@@ -567,7 +579,7 @@ export function decideRelease(request: ReleaseRequest): ReleaseDecision {
     claimant,
     (pinned) =>
       removed.length > 0 &&
-      removed.every((each) => chainOf(each, claims).some((link) => link.personId === pinned)),
+      removed.every((each) => claimChainOf(each, claims).some((link) => link.personId === pinned)),
   );
   if (identity !== null) return { kind: 'refused', refusal: identity };
   if (!target.isLeaf && request.stepIds !== null) {

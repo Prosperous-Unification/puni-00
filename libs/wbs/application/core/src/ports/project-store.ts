@@ -1,4 +1,5 @@
 import { type AccessActor, type GrantRefusal, retainAccessAct } from './access-grants';
+import type { StepNodesInUse } from './step-catalogue';
 import type { Step } from './step-store';
 import type { NewWorkPackage, WorkPackage, WorkPackageCreatorGrant } from './work-package-store';
 import { retainWorkPackageCreation } from './work-package-store';
@@ -61,7 +62,9 @@ export interface WorkPackageMoved {
 export type WorkPackageMoveRefusal =
   | 'not_found'
   | 'cross_organization'
-  | { readonly kind: 'dependency_crosses_project'; readonly dependencyIds: readonly string[] };
+  | { readonly kind: 'dependency_crosses_project'; readonly dependencyIds: readonly string[] }
+  | { readonly kind: 'type_not_allowed_in_project'; readonly typeIds: readonly string[] }
+  | ({ readonly kind: 'step_nodes_in_use' } & StepNodesInUse);
 
 /** Identity and organization are explicit; a project does not acquire a package implicitly. */
 export interface ProjectDraft {

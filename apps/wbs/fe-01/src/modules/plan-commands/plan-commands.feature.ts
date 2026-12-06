@@ -50,6 +50,8 @@ export function createPlanCommands({ workPackageId, routes }: PlanCommandPorts):
     // `passes every work-item command through unchanged, leaving out what the caller left out`:
     // the route received `p1` where `w1` was expected.
     patchWorkItem: (...args) => routes.patchWorkItem(...args),
+    previewTypeChange: (...args) => routes.previewTypeChange(...args),
+    createTypeOnWorkItem: (...args) => routes.createTypeOnWorkItem(...args),
     // Proof: on 2026-09-24, passing `setStatus` all four parameters by name, so a left-out
     // `factStart` arrived as `undefined`, failed `passes every work-item command through unchanged,
     // leaving out what the caller left out`: the recorded call gained a trailing `undefined`.

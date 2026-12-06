@@ -29,8 +29,10 @@ import {
 const workspace = resolve(import.meta.dir, '../../../../..');
 const roots: string[] = [];
 afterAll(() => {
+  // Proof: injecting 31 seconds into the actual removal callback exhausted the inherited
+  // 30-second hook. This hook budget let both scratch roots be removed and verified.
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
-});
+}, 60_000);
 function git(repository: string, args: string[], raw = false) {
   const child = Bun.spawnSync(['/usr/bin/git', '-C', repository, ...args], {
     env: { PATH: '/usr/bin:/bin', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' },
@@ -260,6 +262,42 @@ it('packs and installs the captured PUNI package outside its checkout with prote
   roots.push(root);
   rmSync(repository, { recursive: true, force: true });
   rmSync(destination, { recursive: true, force: true });
+  const mcpEnvironment = join(candidate, 'private MCP environment');
+  const mcpExposure = join(candidate, 'MCP exposure marker');
+  writeFileSync(
+    mcpEnvironment,
+    [
+      'PORT=3300',
+      'MCP_AUTH_MODE=standalone',
+      'WBS_API_URL=http://localhost:3100',
+      'MCP_PUBLIC_URL=https://wbs.test/mcp',
+      'MCP_SIGNING_KEY_CURRENT=fixture-signing',
+      'MCP_STORE_KEY_CURRENT=fixture-store',
+      'MCP_STORE_PATH=/data/mcp-session.sqlite',
+      'MCP_ACCESS_TOKEN_TTL=3600',
+      'MCP_TRUSTED_PROXY_HOPS=1',
+    ].join('\n'),
+    { mode: 0o600 },
+  );
+  for (const namespace of ['dash', 'd']) {
+    const args = [
+      namespace,
+      'dev-preflight',
+      'mcp',
+      '--environment',
+      'private MCP environment',
+      '--exposure-state',
+      'MCP exposure marker',
+    ];
+    expect(invoke(args)).toBe('0\n');
+    writeFileSync(mcpExposure, 'enabled\n');
+    expect(invoke(args)).toBe('1\n');
+    rmSync(mcpExposure);
+    chmodSync(mcpEnvironment, 0o644);
+    expect(invoke(args, 1)).toBe('');
+    chmodSync(mcpEnvironment, 0o600);
+  }
+  rmSync(mcpEnvironment);
   const backendRequests: {
     readonly path: string;
     readonly authorization: string | null;
@@ -282,6 +320,12 @@ it('packs and installs the captured PUNI package outside its checkout with prote
       return Response.json(backendIdentity, { status: backendStatus });
     },
   });
+  const backendCaller = join(workspace, 'bin/dev-be-probe.ts');
+  const backendCallerEnvironment = {
+    ...environment,
+    PUNI_EXECUTABLE: join(install, 'node_modules/puni/dist/puni.mjs'),
+  };
+  const probe = createLaunch(process.execPath, backendCaller);
   try {
     for (const namespace of ['dash', 'd']) {
       for (const scenario of ['healthy', 'wrong-status', 'authenticated']) {
@@ -328,12 +372,130 @@ it('packs and installs the captured PUNI package outside its checkout with prote
   } finally {
     await backend.stop(true);
   }
-  const backendCaller = join(workspace, 'bin/dev-be-probe.ts');
-  const backendCallerEnvironment = {
-    ...environment,
-    PUNI_EXECUTABLE: join(install, 'node_modules/puni/dist/puni.mjs'),
-  };
-  const probe = createLaunch(process.execPath, backendCaller);
+  const mcpPaths = [
+    '/.well-known/oauth-protected-resource',
+    '/.well-known/oauth-protected-resource/mcp',
+    '/.well-known/oauth-authorization-server/mcp/oauth',
+    '/mcp',
+  ] as const;
+  const mcpCalls: string[] = [];
+  let challengeCorrect = true;
+  const mcp = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch(request) {
+      const { origin, pathname } = new URL(request.url);
+      if (request.headers.has('authorization') || request.headers.has('cookie'))
+        return new Response(null, { status: 500 });
+      mcpCalls.push(request.method + ' ' + pathname);
+      const resource = origin + '/mcp';
+      const issuer = resource + '/oauth';
+      if (pathname === mcpPaths[0] || pathname === mcpPaths[1])
+        return Response.json({ resource, authorization_servers: [issuer] });
+      if (pathname === mcpPaths[2])
+        return Response.json({
+          issuer,
+          authorization_endpoint: issuer + '/authorize',
+          token_endpoint: issuer + '/token',
+          registration_endpoint: issuer + '/register',
+          jwks_uri: issuer + '/jwks',
+          grant_types_supported: [
+            'authorization_code',
+            'refresh_token',
+            'client_credentials',
+            'urn:ietf:params:oauth:grant-type:jwt-bearer',
+          ],
+          token_endpoint_auth_methods_supported: [
+            'none',
+            'client_secret_basic',
+            'client_secret_post',
+          ],
+          code_challenge_methods_supported: ['S256'],
+        });
+      return new Response(null, {
+        status: 401,
+        headers: {
+          'WWW-Authenticate': `Bearer resource_metadata="${origin}${challengeCorrect ? mcpPaths[0] : mcpPaths[1]}"`,
+        },
+      });
+    },
+  });
+  try {
+    for (const namespace of ['dash', 'd']) {
+      const args = [
+        namespace,
+        'dev-probe',
+        'mcp',
+        mcp.url.origin,
+        '--deadline-seconds',
+        '0',
+        '--exposure',
+      ];
+      const previous = mcpCalls.length;
+      expect(invoke([...args, '0'])).toContain('MCP exposure not expected');
+      expect(mcpCalls).toHaveLength(previous);
+      for (const shouldPass of [true, false]) {
+        challengeCorrect = shouldPass;
+        const count = mcpCalls.length;
+        const child = Bun.spawn([executable, ...args, '1'], {
+          cwd: candidate,
+          env: { ...environment, AUTHORIZATION: 'must-not-be-sent', COOKIE: 'must-not-be-sent' },
+          stdin: 'ignore',
+          stdout: 'pipe',
+          stderr: 'pipe',
+          timeout: 20000,
+        });
+        const [status, stdout, stderr] = await Promise.all([
+          child.exited,
+          new Response(child.stdout).text(),
+          new Response(child.stderr).text(),
+        ]);
+        expect(child.signalCode, stderr).toBeNull();
+        expect(status, stderr).toBe(shouldPass ? 0 : 1);
+        if (shouldPass) expect(stdout).toContain('MCP discovery and challenge');
+        else expect(stderr).toContain('unexpected WWW-Authenticate');
+        expect(mcpCalls.slice(count)).toEqual(
+          mcpPaths.map((path, index) => (index === 3 ? 'POST ' : 'GET ') + path),
+        );
+        expect(existsSync(sentinel)).toBe(false);
+      }
+    }
+    const priorCalls = mcpCalls.length;
+    challengeCorrect = true;
+    for (const operands of [
+      ['--preflight'],
+      [mcp.url.origin, '--deadline-seconds', '0', '--exposure', '1'],
+    ]) {
+      const child = Bun.spawn([...probe, '--mcp', ...operands], {
+        cwd: candidate,
+        env: backendCallerEnvironment,
+        stdin: 'ignore',
+        stdout: 'pipe',
+        stderr: 'pipe',
+        timeout: 20000,
+      });
+      const [status, stdout, stderr] = await Promise.all([
+        child.exited,
+        new Response(child.stdout).text(),
+        new Response(child.stderr).text(),
+      ]);
+      expect(child.signalCode).toBeNull();
+      expect(status, stderr).toBe(0);
+      expect(stderr).toBe('');
+      if (operands[0] === '--preflight') {
+        expect(stdout).toBe('');
+        expect(mcpCalls).toHaveLength(priorCalls);
+      } else {
+        expect(stdout).toContain('MCP discovery and challenge');
+        expect(mcpCalls.slice(priorCalls)).toEqual(
+          mcpPaths.map((path, index) => (index === 3 ? 'POST ' : 'GET ') + path),
+        );
+      }
+      expect(existsSync(sentinel)).toBe(false);
+    }
+  } finally {
+    await mcp.stop(true);
+  }
   const preflight = Bun.spawn([...probe, '--preflight'], {
     cwd: candidate,
     env: backendCallerEnvironment,
