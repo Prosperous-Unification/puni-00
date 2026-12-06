@@ -63,3 +63,20 @@ Qualification SHALL measure only named existing isolated leaves at a clean immut
 - **WHEN** a named worker exits unsuccessfully or lacks its valid terminal receipt
 - **THEN** qualification stops admission, settles the active work and exits unsuccessfully
 - **AND** the operator cannot consume a successful qualification receipt for the run
+
+#### Scenario: An operator selects memory-backed scratch
+
+- **WHEN** a qualification requests `--scratch=tmpfs` for `model`, `model-continuation`,
+  `source`, `source-restoration` or `participant-policy`
+- **THEN** each worker uses its own verified, writable tmpfs for temporary fixtures, capped
+  at 768 MiB and 65,536 inodes, with the original UID and GID
+- **AND** the scope requires disabled swap and enough memory for the selected lanes' scratch caps
+- **AND** the outcome binds the temporary filesystem to the existing leaf receipt while leaving
+  the terminal evidence on the original filesystem
+
+#### Scenario: The selected memory trial cannot be established
+
+- **WHEN** a required mount or resource limit is missing, the mount or memory settings differ
+  from those requested, exhausted scratch causes a worker failure, or a storage or complete
+  activation leaf is selected for the memory trial
+- **THEN** qualification refuses or fails without publishing a successful trial receipt
