@@ -18,7 +18,7 @@ export interface CatalogueFixtureCustody {
 
 /**
  * Empty exclusively owned fixture database: normal116, actual report/E37/private117,
- * then ordinary additive118 and119. Exact name/hash ledgers and absent legacy inventory
+ * then ordinary additive118,119 and the audit vocabulary bridge. Exact name/hash ledgers and absent legacy inventory
  * are checked before a Source opens. It supplies no host/session/barrier authority
  * and never grants pending117 to the default migrator.
  */
@@ -132,10 +132,20 @@ export function migrateEmptyCatalogueFixture(
     custody.hasUnknownOwner = true;
     throw cause;
   }
+  const audit = '20261206120000_add_organization_audit_vocabulary';
+  const audits = readMigrationFolders(MIGRATIONS_FOLDER).filter(({ name }) => name === audit);
+  strictEqual(audits.length, 1);
+  cpSync(join(MIGRATIONS_FOLDER, audit), join(migrations, audit), { recursive: true });
+  try {
+    runMigrations(path, migrations);
+  } catch (cause: unknown) {
+    custody.hasUnknownOwner = true;
+    throw cause;
+  }
   withinConnection((db) => {
     deepStrictEqual(
       db.all('SELECT name,hash FROM __drizzle_migrations ORDER BY name'),
-      [...parents, ...addition, ...locations, ...retirements].map(({ name, hash }) => ({
+      [...parents, ...addition, ...locations, ...retirements, ...audits].map(({ name, hash }) => ({
         name,
         hash,
       })),

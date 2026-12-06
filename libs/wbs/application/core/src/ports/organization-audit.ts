@@ -1,8 +1,8 @@
 import type { WriteStamp } from './write-stamp';
 
 /**
- * Every act `organization_audit` records (`organization-audit`). The table's
- * CHECK holds the same list; an act outside it is refused by the store.
+ * Acts this release can write and interpret. The store admits explicit action/kind pairs;
+ * its frozen legacy CHECK and additive vocabulary route preserve outgoing writers.
  */
 export const ORGANIZATION_AUDIT_ACTIONS = [
   'restricted_work_package_recovery',
@@ -50,7 +50,7 @@ export const ORGANIZATION_AUDIT_ACTIONS = [
 
 export type OrganizationAuditAction = (typeof ORGANIZATION_AUDIT_ACTIONS)[number];
 
-/** What an audit row is about; the table's CHECK holds the same list. */
+/** Subject kinds this release can write and interpret; future reads remain explicitly opaque. */
 export const ORGANIZATION_AUDIT_SUBJECT_KINDS = [
   'work_package',
   'project',
@@ -96,10 +96,24 @@ export interface AuditedAct {
 
 /** Reads an organization's audit rows, newest last; for administration and tests. */
 export interface OrganizationAuditLog {
-  list(organizationId: string): Promise<readonly OrganizationAuditRecord[]>;
+  list(organizationId: string): Promise<readonly OrganizationAuditEntry[]>;
 }
 
-/** One stored audit row. */
+/**
+ * Read evidence without pretending this release understands a future action or subject kind.
+ * Opaque records retain identity and literal vocabulary, but do not expose uninterpreted detail.
+ */
+export type OrganizationAuditEntry =
+  | { readonly kind: 'known'; readonly record: OrganizationAuditRecord }
+  | {
+      readonly kind: 'opaque';
+      readonly record: Omit<OrganizationAuditRecord, 'action' | 'subjectKind' | 'detail'> & {
+        readonly action: string;
+        readonly subjectKind: string;
+      };
+    };
+
+/** One known audit row; write vocabulary remains closed independently of forward-compatible reads. */
 export interface OrganizationAuditRecord {
   readonly id: string;
   readonly organizationId: string;
