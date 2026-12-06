@@ -1,12 +1,17 @@
 import { readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'bun:test';
+import { afterAll, describe, expect, it } from 'bun:test';
 import ts from 'typescript';
 
 const coreRoot = fileURLToPath(new URL('../..', import.meta.url));
 const coreSource = `${coreRoot}src/`;
 const configPath = `${coreRoot}tsconfig.lib.json`;
+
+// Release the whole-core TypeScript checker before the next file runs.
+afterAll(() => {
+  Bun.gc(true);
+});
 
 /**
  * One owner a group of files may not reach, and where its contracts live now.

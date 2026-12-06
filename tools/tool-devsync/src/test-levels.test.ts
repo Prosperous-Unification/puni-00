@@ -454,6 +454,92 @@ describe('the adopted projects', () => {
 });
 
 describe('declared level targets', () => {
+  it('requires ordinary coverage and every architecture file in the serial core aggregate', () => {
+    const root = mkdtempSync(join(tmpdir(), 'core-aggregate-'));
+    const runner = new URL('../../../libs/wbs/application/core/run-tests.ts', import.meta.url)
+      .pathname;
+    const files = [
+      'src/module-boundaries.test.ts',
+      'src/ports/event-port-boundaries.test.ts',
+      'src/ports/sideways-type-boundaries.test.ts',
+    ];
+    const ordinary = 'src/another/module-boundaries.test.ts';
+    const writeCase = (path: string, skipped = false) => {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(
+        join(root, path),
+        [
+          "import {test} from 'bun:test';",
+          "import {appendFileSync} from 'node:fs';",
+          path === ordinary ? "import './subject';" : '',
+          `test${skipped ? '.skip' : ''}('case', () => appendFileSync('executed', ${JSON.stringify(path + '\n')}));`,
+        ].join('\n'),
+      );
+    };
+    const run = () =>
+      Bun.spawnSync([process.execPath, runner], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
+    try {
+      for (const path of [...files, ordinary]) writeCase(path);
+      writeFileSync(join(root, 'src/another/subject.ts'), 'export const subject = 1;');
+      const healthy = run();
+      expect(healthy.exitCode, healthy.stderr.toString()).toBe(0);
+      expect(readFileSync(join(root, 'coverage/lcov.info'), 'utf8')).toContain(
+        'SF:src/another/subject.ts',
+      );
+      expect(readFileSync(join(root, 'executed'), 'utf8').trim().split('\n').sort()).toEqual(
+        [...files, ordinary].sort(),
+      );
+      writeCase(files[0], true);
+      const skipped = run();
+      expect(skipped.exitCode).not.toBe(0);
+      expect(skipped.stderr.toString()).toContain(
+        'Architecture cases missing or not passed in ' + files[0],
+      );
+      rmSync(join(root, files[0]));
+      const missing = run();
+      expect(missing.exitCode).not.toBe(0);
+      expect(missing.stderr.toString()).toContain(
+        'Architecture cases missing or not passed in ' + files[0],
+      );
+      writeCase(files[0]);
+      writeCase(ordinary, true);
+      const empty = run();
+      expect(empty.exitCode).not.toBe(0);
+      expect(empty.stderr.toString()).toContain('No ordinary core case passed');
+      writeCase(ordinary);
+      writeFileSync(
+        join(root, ordinary),
+        readFileSync(join(root, ordinary), 'utf8') +
+          "\ntest('other failed case', () => { throw new Error('native core refusal'); });",
+      );
+      const failed = run();
+      expect(failed.exitCode).not.toBe(0);
+      expect(failed.stderr.toString()).toContain('Core test run failed: src');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('requires the serial core aggregate command through the production manifest audit', async () => {
+    const root = 'libs/wbs/application/core';
+    const manifest = await readManifest(root);
+    const entry = manifest.targets['test'];
+    if (entry === undefined) throw new Error('core test aggregate is absent');
+    await verifyTargetInventory(root, manifest);
+    const changed = auditManifest(root, {
+      ...manifest,
+      targets: {
+        ...manifest.targets,
+        test: {
+          ...entry,
+          options: { ...entry.options, command: 'bun test src/module-boundaries.test.ts' },
+        },
+      },
+    });
+    expect(changed.exitCode).toBe(1);
+    expect(changed.stderr).toContain('wbs-core:test aggregate members differ from declaration');
+  });
+
   it('refuses legacy aggregate Nx envelope drift through the production CLI', async () => {
     const root = 'libs/wbs/adapters/store-memory';
     const manifest = await readManifest(root);

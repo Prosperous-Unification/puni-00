@@ -1,11 +1,16 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
-import { expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 import ts from 'typescript';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const sourceRoot = `${root}src/`;
+
+// Each compiler fixture builds a TypeScript checker. Reclaim its graph before building the next.
+afterEach(() => {
+  Bun.gc(true);
+});
 /**
  * The baseline permits only removal; a new feature cannot nominate itself as debt.
  * Empty since WBS 040.11 closed Plan import and Plan commands, so every audited
@@ -361,7 +366,7 @@ test('closed feature modules do not reference repository ports and debt stays li
   if (config.errors.length > 0)
     throw new Error(config.errors.map((error) => error.code).join(', '));
   const files = (await readdir(sourceRoot, { recursive: true }))
-    .filter((path) => path.endsWith('.ts'))
+    .filter((path) => path.endsWith('.ts') && !path.endsWith('.test.ts'))
     .map((path) => `${sourceRoot}${path}`);
   const program = ts.createProgram({
     rootNames: files,
@@ -411,7 +416,7 @@ test('closed feature modules do not reference repository ports and debt stays li
   expect(failed).toEqual([]);
 }, 120_000);
 
-/** Build the real core program with one source change visible only to this test. */
+/** Builds each edited source and its resolved imports with the real compiler options. */
 async function createProgramWith(
   path: string,
   addition: string,
@@ -423,9 +428,6 @@ async function createProgramWith(
   const config = ts.parseJsonConfigFileContent(read.config, ts.sys, root);
   if (config.errors.length > 0)
     throw new Error(config.errors.map((error) => error.code).join(', '));
-  const files = (await readdir(sourceRoot, { recursive: true }))
-    .filter((file) => file.endsWith('.ts'))
-    .map((file) => `${sourceRoot}${file}`);
   const additions = new Map<string, string>();
   for (const change of [{ path, addition }, ...extras]) {
     const target = `${sourceRoot}${change.path}`;
@@ -435,7 +437,11 @@ async function createProgramWith(
   const host = ts.createCompilerHost({ ...config.options, noEmit: true });
   const readSource = host.readFile.bind(host);
   host.readFile = (file) => additions.get(file) ?? readSource(file);
-  return ts.createProgram({ rootNames: files, options: { ...config.options, noEmit: true }, host });
+  return ts.createProgram({
+    rootNames: [...additions.keys()],
+    options: { ...config.options, noEmit: true },
+    host,
+  });
 }
 
 test('resolved alias type from a repository port is refused', async () => {
@@ -637,8 +643,9 @@ test('a closed module with no directory is refused', async () => {
 }, 120_000);
 
 test('every feature module is closed or recorded as debt', async () => {
-  const program = await createProgramWith('module/plan-history/plan-history.feature.ts', '');
-  const files = program.getSourceFiles().map((source) => source.fileName);
+  const files = (await readdir(sourceRoot, { recursive: true })).map(
+    (file) => `${sourceRoot}${file}`,
+  );
   expect(findCoverageFailures(files, new Set(['plan-history']), new Set())).toContain(
     'authentication: unlisted feature module',
   );

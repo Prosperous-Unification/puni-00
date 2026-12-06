@@ -5814,3 +5814,44 @@ The first named verifier exited zero with the declared-collection
 and Nx success markers. It reached a sampled peak of 128 tasks
 and three task-limit events in both counters. The stock JUnit
 observations still require their committed candidate run.
+
+### WBS core aggregate memory (#959)
+
+`wbs-core:test` runs the ordinary suite and the three TypeScript architecture
+files in serial Bun children. The ordinary child owns the existing
+`coverage/lcov.info`. The architecture checks inspect source text with the real
+compiler and their own process. The full positive module audit still enumerates
+every production module. Each edited negative fixture compiles its actual files
+and their resolved imports. Relative path exclusions distinguish the three
+architecture files from ordinary tests with the same basename in other folders.
+The explicit `wbs-core:test:unit` command and its published JUnit report keep
+their existing contract.
+
+Local Linux, Bun 1.4.4, uncached Nx, both measured with GNU time:
+
+| Measurement                    | Original aggregate | Serial aggregate |
+| ------------------------------ | -----------------: | ---------------: |
+| Maximum resident size (KiB)    |          8,172,128 |        3,509,256 |
+| Wall time (seconds)            |             133.20 |           147.25 |
+| Passed cases / collected files |        2,167 / 171 |      2,167 / 171 |
+
+`/usr/bin/time -v bunx nx run wbs-core:test --skip-nx-cache` exited zero. The
+ordinary child passed 2,150 cases in 168 files and the architecture child
+passed 17 in three. The named cases and their source files matched the
+original aggregate. The generated property cases perform a variable number
+of assertions. GNU time reports the largest process RSS observed through
+wait accounting; this measurement does not sum simultaneous processes.
+
+Native LCOV matched all 657 source paths, 76,364 executable line positions,
+6,916 functions and 5,369 hit functions. This run hit 59,429 lines against
+59,431 in the original sample. The two differing lines were the descending
+progress work-item ID comparison in the memory adapter. Earlier unsplit runs
+also recorded that branch both covered and uncovered. The independently run
+ordinary split sample hit 59,431 lines.
+
+The Devsync regression ran the real aggregate with temporary test files.
+Falsifying either the ordinary-pass check or the architecture JUnit check
+admitted a skipped fixture and made the regression fail. Removing a listed
+file while the other two still passed also failed the aggregate. A manifest
+replaced with an architecture-only command failed the production manifest
+audit. The genuine command retained the registered unit-level membership.

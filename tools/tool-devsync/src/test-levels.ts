@@ -838,7 +838,9 @@ export async function assertAggregateMembership(
   const expectedCommand =
     scope === 'all'
       ? 'bun test --coverage --coverage-reporter=lcov --timeout=30000'
-      : 'bun test src --coverage --coverage-reporter=lcov --timeout=10000';
+      : aggregate.qualified === 'wbs-core:test'
+        ? 'bun run run-tests.ts'
+        : 'bun test src --coverage --coverage-reporter=lcov --timeout=10000';
   // Proof: removing this envelope check made the memory aggregate's missing
   // executor and options.args CLI faults miss their named refusals.
   if (
