@@ -367,11 +367,14 @@ planner, overrulable by id:_ #698 adds settings at the organization and at space
 organization-kind permission `organization.manage_settings` (level 4, held by
 `org-admin` and `org-super-admin`) gates `PATCH /api/organization/settings`, whose read
 `GET /api/organization/settings` is `organization.read`. `PATCH /api/spaces/:id/settings`
-is `organization.manage_spaces`. `GET /api/spaces/:id/settings` is a space read, listed
-with the other space reads under `package.read` in permission-matrix.md: it needs
-`organization.navigate` and a readable project in that space, and otherwise answers
-`404 not_found` as P10 (_split 2026-10-25 after the Codex review of #723, F11: both rows sat
-under `organization.manage_spaces`_). Project settings stay `project.manage_settings`. The combined create
+is `organization.manage_spaces`. `GET /api/spaces/:id/settings` requires effective
+`organization.navigate` and either a readable Project in that Space or
+`organization.manage_spaces` in the owning Organization. The management grant supplies
+navigation through CP16. Managers receive the Space and Organization settings even when
+there are no readable Projects, with the same response for an empty Space and a Space
+with hidden Projects. Other Space reads retain their existing visibility rules.
+Unadmitted, foreign and absent settings targets answer `404 not_found` as P10.
+Project settings stay `project.manage_settings`. The combined create
 `POST /api/projects { name, workPackage? }` (#698 E30) is `organization.create_project` and
 writes both the creator's `project-manager` grant and, for the first work package, their
 `package-manager` grant (P6), in the same transaction.

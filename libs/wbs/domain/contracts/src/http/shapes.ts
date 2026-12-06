@@ -157,6 +157,7 @@ import { readSessionPolicy, setSessionPolicy } from './session-policy-shapes';
 import { approveSharedPeopleRestore } from './shared-people-restore-shapes';
 import { smokeEcho } from './smoke-shapes';
 import { readSolution } from './solution-shapes';
+import { patchSpaceSettings, readSpaceSettings } from './space-settings-shapes';
 import {
   addSpacePerson,
   addSpaceProject,
@@ -390,6 +391,8 @@ const ordinaryHttpShapes = [
   listSpaces,
   createSpace,
   readSpace,
+  readSpaceSettings,
+  patchSpaceSettings,
   readSpaceRollUps,
   readSpaceInProgress,
   renameSpace,

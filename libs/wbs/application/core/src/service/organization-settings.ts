@@ -2,22 +2,16 @@ import type { Clock } from '../ports/clock';
 import type { CommandAccess, CommandCaller } from '../ports/command-access';
 import type { CommittedFanoutDelivery, CommittedWorkPackageEvent } from '../ports/committed-fanout';
 import type { RefusedOrganizationAccess } from '../ports/organization-access';
-import type { SettingWrite } from '../ports/setting-store';
 import type { UnitOfWork } from '../ports/unit-of-work';
 import { type Authorization, authorize } from './authorize';
+import { captureResolvedSettings, type ResolvedSettings } from './resolved-settings';
 import {
-  captureResolvedSettings,
-  type ResolvedSettings,
-  type ScopedMarkerEdit,
-} from './resolved-settings';
-import { type ScopedSettingsRefusal, writeScopedSettings } from './write-scoped-settings';
+  type AncestorSettingsEdit,
+  type ScopedSettingsRefusal,
+  writeScopedSettings,
+} from './write-scoped-settings';
 
 type Caller = Extract<CommandCaller, { readonly kind: 'human' }>;
-
-export interface OrganizationSettingsEdit {
-  readonly nearest: readonly Exclude<SettingWrite, { readonly key: 'allowedWorkItemTypes' }>[];
-  readonly calendarMarkers?: ScopedMarkerEdit;
-}
 
 export type OrganizationSettingsReadOutcome =
   | { readonly ok: true; readonly settings: ResolvedSettings }
@@ -41,11 +35,8 @@ export class OrganizationSettingsPurpose {
   constructor(private readonly options: OrganizationSettingsOptions) {}
 
   apply(caller: Caller): Promise<OrganizationSettingsReadOutcome>;
-  apply(caller: Caller, edit: OrganizationSettingsEdit): Promise<OrganizationSettingsOutcome>;
-  async apply(
-    caller: Caller,
-    edit?: OrganizationSettingsEdit,
-  ): Promise<OrganizationSettingsOutcome> {
+  apply(caller: Caller, edit: AncestorSettingsEdit): Promise<OrganizationSettingsOutcome>;
+  async apply(caller: Caller, edit?: AncestorSettingsEdit): Promise<OrganizationSettingsOutcome> {
     caller = structuredClone(caller);
     edit = structuredClone(edit);
     if (edit !== undefined && !caller.principal.scopes.includes('write'))
