@@ -1,6 +1,8 @@
+import { PERMISSIONS } from '@wbs/domain/access-role';
 import { type } from 'arktype';
 
-import { responseSchema } from './schema-shape';
+import { organizationContextRefusal, organizationRefusal } from './organization-refusal';
+import { requestSchema, responseSchema } from './schema-shape';
 
 const settingProvenance = type({
   level: "'organization' | 'space' | 'project' | 'work_package'",
@@ -49,3 +51,85 @@ export const weightsEdit = type({
   pessimistic: 'number',
 }).or('null');
 export const factorEdit = type('number | null');
+
+const scopedSettingsCommon = [
+  { status: 400, schema: responseSchema(type({ error: "'invalid_params' | 'invalid_query'" })) },
+  { status: 401, schema: responseSchema(type({ error: "'unauthenticated'" })) },
+  organizationRefusal,
+  organizationContextRefusal,
+  {
+    status: 403,
+    schema: responseSchema(
+      type({
+        error: "'forbidden'",
+        permission: type.enumerated(...PERMISSIONS.map(({ id }) => id)),
+      }),
+    ),
+  },
+  { status: 404, schema: responseSchema(type({ error: "'not_found'" })) },
+] as const;
+
+export const readScopedSettingsRefusals = [
+  ...scopedSettingsCommon,
+  { status: 400, schema: responseSchema(type({ error: "'invalid_body'" })) },
+] as const;
+
+export const ancestorSettingsEdit = requestSchema(
+  type.or(
+    type({
+      timezone: timezoneEdit,
+      'calendarMarkers?': markerEdit,
+      'budgetFactor?': factorEdit,
+      'pertWeights?': weightsEdit,
+    }),
+    type({
+      'timezone?': timezoneEdit,
+      calendarMarkers: markerEdit,
+      'budgetFactor?': factorEdit,
+      'pertWeights?': weightsEdit,
+    }),
+    type({
+      'timezone?': timezoneEdit,
+      'calendarMarkers?': markerEdit,
+      budgetFactor: factorEdit,
+      'pertWeights?': weightsEdit,
+    }),
+    type({
+      'timezone?': timezoneEdit,
+      'calendarMarkers?': markerEdit,
+      'budgetFactor?': factorEdit,
+      pertWeights: weightsEdit,
+    }),
+  ),
+);
+
+export const ancestorSettingKey = type(
+  "'timezone' | 'pertWeights' | 'allowedWorkItemTypes' | 'budgetFactor'",
+);
+
+export const writeAncestorSettingsRefusals = [
+  ...scopedSettingsCommon,
+  { status: 400, schema: responseSchema(type({ error: "'invalid_json'" })) },
+  {
+    status: 403,
+    schema: responseSchema(type({ error: "'invalid_origin' | 'insufficient_scope'" })),
+  },
+  { status: 409, schema: responseSchema(type({ error: "'taken'" })) },
+  { status: 422, schema: responseSchema(type({ error: "'invalid_body'" })) },
+  {
+    status: 422,
+    schema: responseSchema(
+      type({
+        error: "'invalid_value'",
+        key: "'timezone' | 'pertWeights' | 'allowedWorkItemTypes' | 'budgetFactor'",
+      }),
+    ),
+  },
+  {
+    status: 422,
+    schema: responseSchema(
+      type({ error: "'malformed'", field: "'body' | 'markerId' | 'date' | 'name' | 'color'" }),
+    ),
+  },
+  { status: 422, schema: responseSchema(type({ error: "'contrast'", field: "'color'" })) },
+] as const;

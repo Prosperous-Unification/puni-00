@@ -23,6 +23,11 @@ export interface ScopedSettingsEdit {
   readonly calendarMarkers?: ScopedMarkerEdit;
 }
 
+export interface AncestorSettingsEdit {
+  readonly nearest: readonly Exclude<SettingWrite, { readonly key: 'allowedWorkItemTypes' }>[];
+  readonly calendarMarkers?: ScopedMarkerEdit;
+}
+
 export type ScopedSettingsRefusal<L extends SettingLevel> =
   | Extract<SettingWritten, { readonly reason: 'invalid_value' }>
   | (Extract<SettingWritten, { readonly reason: 'not_overridable_here' }> & {

@@ -1,3 +1,5 @@
+import type { SpaceChain } from '@wbs/domain';
+
 import type { AccessDecisions } from './access-decisions';
 import type { SettingStore, SettingTarget } from './setting-store';
 import type { StepNodesInUse } from './step-catalogue';
@@ -114,6 +116,8 @@ export interface SpaceStore {
    * rule, so two reads of unchanged rows agree). Null when the space is absent.
    */
   membersOf(organizationId: string, spaceId: string): Promise<SpaceMember[] | null>;
+  /** Project identities on the admitted chain, without interpreting display order. */
+  projectIdsFor(space: SpaceChain): Promise<readonly string[]>;
   /**
    * Every space's members in the organization, in {@link membersOf}'s order,
    * in one read: the space list counts them without one read per space. A

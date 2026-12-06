@@ -17,6 +17,7 @@ import {
   projectSpaceRemovalUsage,
   projectSpaceStepUsage,
 } from '@wbs/core/step-catalogue/step-usage';
+import type { SpaceChain } from '@wbs/domain';
 import { placeAfter } from '@wbs/domain';
 import { and, asc, eq, isNotNull, ne, sql } from 'drizzle-orm';
 
@@ -297,6 +298,20 @@ export class SpaceRepository implements SpaceStore {
       this.db.transaction((tx) =>
         findSpace(tx, organizationId, spaceId) === null ? null : membersOf(tx, spaceId),
       ),
+    );
+  }
+
+  projectIdsFor({ organizationId, spaceId }: SpaceChain): Promise<readonly string[]> {
+    // Proof: reading ordered membership reached a hidden unsafe rank and
+    // turned the mounted settings refusal from 404 into 500. Dropping the
+    // organization predicate returned the injected foreign-owned Project ID.
+    return Promise.resolve(
+      this.db
+        .select({ id: project.id })
+        .from(project)
+        .where(and(eq(project.organizationId, organizationId), eq(project.spaceId, spaceId)))
+        .all()
+        .map(({ id }) => id),
     );
   }
 

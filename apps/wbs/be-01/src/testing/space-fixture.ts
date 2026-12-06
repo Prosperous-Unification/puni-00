@@ -17,6 +17,7 @@ export const refusingSpaces: SpaceStore = {
   rename: unused,
   remove: unused,
   membersOf: unused,
+  projectIdsFor: unused,
   membersIn: unused,
   peopleOf: unused,
   teamsOf: unused,

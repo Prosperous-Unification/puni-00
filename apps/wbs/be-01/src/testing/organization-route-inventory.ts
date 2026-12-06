@@ -559,6 +559,12 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
   { operationId: 'getApiSpaces', method: 'GET', path: '/api/spaces', kind: 'read' },
   { operationId: 'getApiSpacesById', method: 'GET', path: '/api/spaces/:id', kind: 'read' },
   {
+    operationId: 'getApiSpacesByIdSettings',
+    method: 'GET',
+    path: '/api/spaces/:id/settings',
+    kind: 'read',
+  },
+  {
     operationId: 'getApiSpacesByIdIn-progress',
     method: 'GET',
     path: '/api/spaces/:id/in-progress',
@@ -642,6 +648,12 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     kind: 'mutation',
   },
   { operationId: 'patchApiSpacesById', method: 'PATCH', path: '/api/spaces/:id', kind: 'mutation' },
+  {
+    operationId: 'patchApiSpacesByIdSettings',
+    method: 'PATCH',
+    path: '/api/spaces/:id/settings',
+    kind: 'mutation',
+  },
   { operationId: 'postApiAuthContext', method: 'POST', path: '/api/auth/context', kind: 'control' },
   {
     operationId: 'postApiAuthLinkAuth0',

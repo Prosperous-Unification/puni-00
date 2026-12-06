@@ -192,6 +192,7 @@ export const REQUEST_BODIES: Readonly<Record<string, unknown>> = {
   'postApiWorkPackagesByIdSaved-plans': {},
   postApiSpaces: { name: 'Route probe' },
   patchApiSpacesById: { name: 'Renamed route probe' },
+  patchApiSpacesByIdSettings: { timezone: 'Europe/Kyiv' },
   postApiSpacesByIdProjects: { projectId: ROUTE_ID },
   postApiSpacesByIdProjectsByProjectIdMove: {},
   postApiOrganizationWorkPackagesByIdRank: {},

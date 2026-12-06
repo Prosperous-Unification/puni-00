@@ -196,3 +196,19 @@ it('derives active Organization settings writes without a caller-supplied target
   expect(validate({}).valid).toBe(false);
   expect(validate({ organizationId: 'other', calendarMarkers: null }).valid).toBe(false);
 });
+
+it('derives Space settings writes with the addressed Space ID and at least one setting', () => {
+  const tool = toolsFromDocument(documentFromShapes(httpShapes)).find(
+    ({ name }) => name === 'patchApiSpacesByIdSettings',
+  );
+  if (tool === undefined) throw new Error('Space settings tool is absent');
+  const validate = new CfWorkerJsonSchemaValidator().getValidator(
+    tool.inputSchema as JsonSchemaType,
+  );
+  const id = 'space';
+  expect(validate({ id, timezone: 'Europe/Kyiv' }).valid).toBe(true);
+  expect(validate({ id, calendarMarkers: null }).valid).toBe(true);
+  expect(validate({ id, timezone: null, calendarMarkers: { remove: ['point'] } }).valid).toBe(true);
+  expect(validate({ id }).valid).toBe(false);
+  expect(validate({ calendarMarkers: null }).valid).toBe(false);
+});

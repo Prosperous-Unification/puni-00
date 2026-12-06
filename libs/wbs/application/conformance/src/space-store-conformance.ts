@@ -99,6 +99,20 @@ export function spaceStoreConformance(open: () => SpaceStoreFixture): void {
 
     expect(await fixture.store.findIn(b, 's-1')).toBeNull();
     expect(await fixture.store.membersOf(b, 's-1')).toBeNull();
+    expect(
+      await fixture.store.projectIdsFor({
+        level: 'space',
+        spaceId: 's-1',
+        organizationId: fixture.organizations.a,
+      }),
+    ).toEqual([a1]);
+    expect(
+      await fixture.store.projectIdsFor({
+        level: 'space',
+        spaceId: 's-1',
+        organizationId: b,
+      }),
+    ).toEqual([]);
     expect(await fixture.store.rename(b, 's-1', 'Mine', fixture.stamp)).toEqual({
       ok: false,
       reason: 'not_found',
