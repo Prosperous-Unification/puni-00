@@ -1,5 +1,10 @@
 import type { CredentialAuthentication } from '@wbs/contracts';
-import { type Connection, type Drizzle, openConnection } from '@wbs/store-sqlite/db';
+import {
+  type Connection,
+  type Drizzle,
+  hasSqliteTransaction,
+  openConnection,
+} from '@wbs/store-sqlite/db';
 import { WriteCoordinator } from '@wbs/store-sqlite/gate';
 import { SqliteOrganizationAccess } from '@wbs/store-sqlite/organization-access';
 import { SessionPolicyRepository } from '@wbs/store-sqlite/session-policy';
@@ -327,13 +332,15 @@ it('preserves both session-policy and rollback failures from the current owner',
   harness.sqlite.run(
     "CREATE TRIGGER fail_policy_audit BEFORE INSERT ON organization_audit BEGIN SELECT RAISE(ABORT, 'injected policy audit failure'); END",
   );
-  const db = openSecurityDb();
-  const originalRun = db.run.bind(db);
-  let statements = 0;
-  const run = spyOn(db, 'run').mockImplementation((query) => {
-    statements += 1;
-    if (statements === 2) throw new Error('injected rollback failure');
-    return originalRun(query);
+  let armed = true;
+  const db = openSecurityDb({
+    logQuery(query) {
+      // Proof: counting statements injected on the audit INSERT, leaving only one error.
+      if (armed && query === 'ROLLBACK') {
+        armed = false;
+        throw new Error('injected rollback failure');
+      }
+    },
   });
   const repository = new SessionPolicyRepository(db, new WriteCoordinator());
   const principal = { id: harness.userId('security') };
@@ -353,8 +360,8 @@ it('preserves both session-policy and rollback failures from the current owner',
       ],
     });
   } finally {
-    run.mockRestore();
-    db.run('ROLLBACK');
+    armed = false;
+    if (hasSqliteTransaction(db)) db.run('ROLLBACK');
   }
   expect(policyRows()).toEqual([[], []]);
 });

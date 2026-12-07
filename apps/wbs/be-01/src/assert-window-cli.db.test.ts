@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stripVTControlCharacters } from 'node:util';
 
 import { openDatabase } from '@wbs/store-sqlite/db';
 import { runMigrations } from '@wbs/store-sqlite/migrate';
@@ -293,7 +294,8 @@ for (const state of [
           : state === 'directory' || state === 'fifo'
             ? 'reportPath is not a readable regular file'
             : 'reportPath cannot be opened';
-      expect(verified.stderr).toContain('error: ' + refusal);
+      // Proof: comparing raw stderr failed all six cases with FORCE_COLOR=1.
+      expect(stripVTControlCharacters(verified.stderr)).toContain('error: ' + refusal);
       expect(readFileSync(paths.sourcePath)).toEqual(sourceBefore);
       expect(readFileSync(paths.snapshotPath)).toEqual(snapshotBefore);
     } finally {
