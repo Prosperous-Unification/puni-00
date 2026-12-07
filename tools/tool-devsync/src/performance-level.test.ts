@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/
 import { get } from 'node:http';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 
 import { createLaunch } from '@shared/bun-startup';
@@ -1356,10 +1356,17 @@ describe('Performance level target production boundary', () => {
       runtime: process.execPath,
     });
     expect(launches[0].environment).toEqual({ ...selection, E2E_TEST_DATABASE: null });
+    const checkout = launches[0].cwd;
     const database = launches[1].environment.E2E_TEST_DATABASE;
-    expect(database).toMatch(
-      /^\/tmp\/puni-performance-[^/]+\/candidate\/tmp\/e2e-performance-[0-9a-f-]+\.db$/,
-    );
+    if (checkout === null) throw new Error('Performance setup launch omitted its checkout');
+    if (database === null) throw new Error('Performance service launch omitted its database');
+    const archive = dirname(checkout);
+    expect(dirname(archive)).toBe(tmpdir());
+    expect(basename(archive)).toMatch(/^puni-performance-[^/]+$/);
+    expect(basename(checkout)).toBe('candidate');
+    // Proof: moving the production database out of the checkout's tmp directory failed p10-performance.
+    expect(dirname(database)).toBe(join(checkout, 'tmp'));
+    expect(basename(database)).toMatch(/^e2e-performance-[0-9a-f-]+\.db$/);
     expect(database).not.toBe('/tmp/foreign-performance.db');
     for (const [index, phase] of [
       'service-0',

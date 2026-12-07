@@ -6,6 +6,9 @@ import { decodeBrowserJson, readJUnitReport } from '@shared/test-evidence';
 
 const backendFile = 'apps/wbs/be-01/src/controller/work-package.controller.db.test.ts';
 const oauthFile = 'apps/wbs/mcp-01/src/oauth.test.ts';
+const performanceFile = 'tools/tool-devsync/src/performance-level.test.ts';
+const performanceCase =
+  'passes one exact selection environment to child setup, services, discovery and execution despite mutation and descriptor overrides';
 const refreshCases = [
   'renews the client at each refresh, so it outlives a lapsed family for re-authorization',
   'renews a client only on a successful refresh',
@@ -57,15 +60,23 @@ async function run(command: string[], env = process.env): Promise<void> {
   if (status !== 0) throw new Error(`${command.join(' ')} exited ${String(status)}`);
 }
 
-async function runBunCases(files: string[], report: string, filter: string[] = []) {
-  await run([
-    process.execPath,
-    'test',
-    ...files.map((file) => './' + file),
-    ...filter,
-    '--reporter=junit',
-    '--reporter-outfile=' + report,
-  ]);
+async function runBunCases(
+  files: string[],
+  report: string,
+  options: string[] = [],
+  env = process.env,
+) {
+  await run(
+    [
+      process.execPath,
+      'test',
+      ...files.map((file) => './' + file),
+      ...options,
+      '--reporter=junit',
+      '--reporter-outfile=' + report,
+    ],
+    env,
+  );
   return readJUnitReport(await Bun.file(report).text());
 }
 
@@ -100,6 +111,19 @@ async function runSmoke(lane: string): Promise<void> {
         throw new Error('Remote exec smoke reported another file');
       // Proof: skipping the real stderr-contract case left Bun green but failed this Nx target.
       assertSmokeCases('Remote exec', remoteCases, cases);
+    } else if (lane === 'performance') {
+      const cases = await runBunCases(
+        [performanceFile],
+        join(directory, 'performance.xml'),
+        ['--preload', './tools/test/scratch/preload.ts', '-t', performanceCase],
+        { ...process.env, TMPDIR: directory },
+      );
+      // Proof: a named Bun skip still exits zero and fails the Performance smoke fixture.
+      const reported = cases.filter(
+        (test) => test.outcome !== 'skipped' || test.name === performanceCase,
+      );
+      assertSmokeCases('Performance', [performanceCase], reported);
+      console.log('Performance smoke passed the selection environment case.');
     } else if (lane === 'steps') {
       const cases = await runBunCases(stepFiles, join(directory, 'steps.xml'));
       // Proof: Bun returned success with the replay file absent or skipped; require both files and every outcome.
@@ -140,7 +164,10 @@ async function runSmoke(lane: string): Promise<void> {
           outcome: status,
         })),
       );
-    } else throw new Error('Expected http, browser, steps, mcp-refresh or remote-exec smoke');
+    } else
+      throw new Error(
+        'Expected http, browser, steps, mcp-refresh, remote-exec or performance smoke',
+      );
   } finally {
     rmSync(directory, { force: true, recursive: true });
   }

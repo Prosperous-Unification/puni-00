@@ -222,3 +222,35 @@ test('MCP refresh smoke validates the two named cases despite native filtered sk
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('Performance smoke runs the named Devsync case with private scratch and refuses a skip', () => {
+  const root = scratchSync('p10-performance-');
+  const file = join(root, 'tools/tool-devsync/src/performance-level.test.ts');
+  const preload = join(root, 'tools/test/scratch/preload.ts');
+  const script = join(import.meta.dir, 'pr-functional-smoke.ts');
+  const name =
+    'passes one exact selection environment to child setup, services, discovery and execution despite mutation and descriptor overrides';
+  const run = (definition: string) => {
+    writeFileSync(file, `import { expect, test } from 'bun:test';\n${definition}`);
+    return Bun.spawnSync([process.execPath, script, 'performance'], {
+      cwd: root,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+  };
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    mkdirSync(dirname(preload), { recursive: true });
+    writeFileSync(preload, '');
+    const passing = `test(${JSON.stringify(name)}, () => {
+      expect(process.env.TMPDIR).toContain('/puni-functional-smoke-');
+    });`;
+    const complete = run(passing + "test('unrelated case', () => { throw Error('unexpected'); });");
+    expect(complete.exitCode, complete.stderr.toString()).toBe(0);
+    const skipped = run(passing.replace('test(', 'test.skip('));
+    expect(skipped.exitCode).not.toBe(0);
+    expect(skipped.stderr.toString()).toContain('Performance smoke did not pass');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

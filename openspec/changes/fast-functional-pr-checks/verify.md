@@ -218,3 +218,9 @@ left the underlying Bun process successful with four passes and one skip. The
 same Nx command then failed the exact-case check. Restoring the real case
 returned five passes. The isolated long-running observer models retain their
 integration coverage.
+
+### Devsync Performance selection environment
+
+Exact `567d6bdfcfa3a42c9d715177a2cb4a6c0dc71fdc` passed the WBS backend, SQLite and Fleet targets on h2puni before the Devsync suite reached 1,767 passes and one failure. The failed assertion expected a literal `/tmp` prefix, though Dash supplied a private scratch root. The same native case failed locally with a private `TMPDIR`. The revised case verifies the service database is in `tmp` under the immutable checkout captured from the setup launch and passes with both default and private scratch roots.
+
+`bunx nx run tool-devsync:p10-performance --skip-nx-cache` ran one real case with 33 assertions in 4.9 seconds. Redirecting the fixture database to the checkout root made that target fail at the directory assertion. The actual Nx selector and workflow tests passed 11 cases with 107 assertions, including a real Bun report with the required case skipped. The projection retains Nx project edges, so a Remote or WBS backend change can select the Performance smoke as well.

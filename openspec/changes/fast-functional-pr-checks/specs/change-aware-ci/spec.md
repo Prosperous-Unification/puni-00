@@ -78,6 +78,11 @@ Every CI event SHALL produce a p10 verdict. PRs, main pushes and merge groups SH
 - **THEN** p10 selects its catalogue smoke, validates it with the production parser,
   and requires the measured gate entry to retain its gate-tree reservation
 
+#### Scenario: A comparison changes the Performance selection environment
+
+- **WHEN** a routine comparison affects the Devsync Performance smoke target
+- **THEN** p10 runs the existing selection environment case with a private temporary root and requires the named case to pass exactly once
+
 #### Scenario: A comparison removes or renames a path
 
 - **WHEN** a comparison includes a deletion or rename and the candidate graph cannot prove the former consumers
