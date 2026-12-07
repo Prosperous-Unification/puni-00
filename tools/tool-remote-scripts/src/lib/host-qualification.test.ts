@@ -9,6 +9,7 @@ import {
   assertPrivateNamespaces,
   joinLanes,
   qualificationArguments,
+  qualificationWorkerSignal,
   readLeafReceipt,
   readWorkerEvidence,
   verifyAdmittedRemoteLimits,
@@ -54,6 +55,31 @@ test('the gate selects the complete canonical isolated roster with no caller ove
   expect(() =>
     qualificationArguments(['--gate', head, '/tmp/private-evidence', 'storage']),
   ).toThrow();
+});
+
+test('admitted gate workers use the parent lifetime and standalone workers keep a local deadline', () => {
+  const parent = new AbortController();
+  const deadline = new DOMException('Standalone work expired', 'TimeoutError');
+  const limits: number[] = [];
+  const expired = (limitMs: number) => {
+    limits.push(limitMs);
+    return AbortSignal.abort(deadline);
+  };
+  const gate = qualificationWorkerSignal('gate', parent.signal, expired);
+  expect(gate.aborted).toBe(false);
+  expect(limits).toEqual([]);
+  const standalone = qualificationWorkerSignal('standalone', parent.signal, expired);
+  expect(standalone.reason).toBe(deadline);
+  expect(limits).toEqual([4_500_000]);
+  const standaloneBeforeExpiry = qualificationWorkerSignal(
+    'standalone',
+    parent.signal,
+    () => new AbortController().signal,
+  );
+  const interrupted = new Error('Parent cancelled');
+  parent.abort(interrupted);
+  expect(gate.reason).toBe(interrupted);
+  expect(standaloneBeforeExpiry.reason).toBe(interrupted);
 });
 
 test('the gate accepts only the exact Remote sibling of the current payload group', () => {

@@ -20,6 +20,10 @@ the selected graph and successful execution still cover it. Caddy and rest are t
 tasks. Isolated tests reuse the closed seven-leaf registration and `runRemoteTests`. Adopt any
 memory-backed scratch only for the model leaves and account for it under the nested cap.
 
+Admitted workers inherit gate cancellation and run under Dash's fixed 480-minute job deadline.
+Standalone qualification keeps its own 75-minute worker timeout. Each worker outcome observed by the coordinator
+identifies the leaf and its elapsed time in the outer log, which survives scratch settlement.
+
 Keep the qualification mode explicit until an ordinary supported h2puni gate invocation
 completes with exact matched source, coverage, and settlement. Trial measurements choose the
 worker caps and scheduling. Qualifying one host does not qualify another host.

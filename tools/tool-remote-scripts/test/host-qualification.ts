@@ -46,6 +46,7 @@ const hierarchy = '/sys/fs/cgroup';
 const controllers = ['cpu', 'memory', 'pids'];
 const scratchBytes = 768 * 1024 * 1024;
 const scratchInodes = 65536;
+const standaloneWorkerLimitMs = 75 * 60000;
 const tmpfsMagic = 0x01021994;
 const memoryFilesystems = [tmpfsMagic, 0x858458f6, 0x958458f6];
 
@@ -382,6 +383,19 @@ export function readWorkerEvidence(evidence: string, medium: ScratchMedium) {
   return { namespace, mountNamespace, scratch: { medium, filesystem } };
 }
 
+/** Selects the worker deadline from the admitted qualification kind. */
+export function qualificationWorkerSignal(
+  kind: QualificationKind,
+  parent: AbortSignal,
+  standaloneDeadline = (limitMs: number) => AbortSignal.timeout(limitMs),
+): AbortSignal {
+  // Proof: applying the expired standalone timer to gate workers aborted the admitted lifetime test.
+  // Dash owns the absolute runtime bound of the admitted gate and its descendant scopes.
+  return kind === 'gate'
+    ? parent
+    : AbortSignal.any([parent, standaloneDeadline(standaloneWorkerLimitMs)]);
+}
+
 async function runLeaf(
   group: string,
   directory: string,
@@ -392,8 +406,7 @@ async function runLeaf(
   parentSignal: AbortSignal,
   start: number,
 ) {
-  // The existing CI leaf step caps work at 75 minutes, including subprocess admission.
-  const signal = AbortSignal.any([parentSignal, AbortSignal.timeout(75 * 60000)]);
+  const signal = qualificationWorkerSignal(kind, parentSignal);
   await mkdir(group);
   await mkdir(directory, { mode: 0o700 });
   const temporary = medium === 'tmpfs' ? join(directory, 'scratch') : directory;
@@ -781,8 +794,9 @@ async function qualify(args: string[]) {
   const failures: unknown[] = [];
   try {
     await joinLanes(leaves, lanes, controller, async (leaf) => {
-      completed.push(
-        await runLeaf(
+      const started = performance.now();
+      try {
+        const qualified = await runLeaf(
           join(group, leaf),
           join(directory, leaf),
           head,
@@ -795,8 +809,25 @@ async function qualify(args: string[]) {
           kind,
           controller.signal,
           start,
-        ),
-      );
+        );
+        completed.push(qualified);
+        console.error(
+          'Remote qualification leaf passed: ' +
+            JSON.stringify({
+              ...qualified.receipt,
+              wallMs: qualified.wallMs,
+            }),
+        );
+      } catch (cause) {
+        const outcome =
+          controller.signal.aborted && cause === controller.signal.reason ? 'cancelled' : 'failed';
+        const wallMs = Math.round(performance.now() - started);
+        const detail = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
+        throw new Error(
+          `Remote qualification leaf ${leaf} ${outcome} after ${String(wallMs)} ms: ${detail}`,
+          { cause },
+        );
+      }
     });
     controller.signal.throwIfAborted();
     checkSource(head);

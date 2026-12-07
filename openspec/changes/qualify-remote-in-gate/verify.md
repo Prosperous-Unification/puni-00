@@ -58,3 +58,21 @@ Remote rest graph. The gate parser read one fresh rest receipt at the selected h
 invocation's stdout. The scoped Dash, Git hooks and Remote TypeScript checks passed. OpenSpec
 validated all 370 entries. These receipts qualify the integration boundaries. Ticket #945
 also requires an entire eligible h2puni gate with canonical Remote workloads within 480 minutes.
+
+## Admitted worker lifetime
+
+On 2026-12-07, h2puni job `a2635adf-da86-461d-92dd-5fe02ce872ad` ran exact
+`8220cd2c72c12cbe37204bf9d8642f0fe2f449e3`. The ordinary Nx phase passed in 260m41s,
+and Remote lint, typecheck and build passed in 55s. The two initial isolated workers
+were still logging passing cases before the qualifier failed 75 minutes into its run.
+Dash recorded exit 1 after 20,445,232 ms and released compute, scratch, the tree and the
+lock. The repeated anonymous timeout messages do not identify which leaf expired first.
+
+The worker now uses the enclosing Dash lifetime in the admitted gate and the existing
+75-minute cap in a standalone trial. Restoring the shared local timer made the focused
+admitted lifetime assertion fail with an unexpectedly aborted worker. The restored worker
+tests passed 13 cases and 66 assertions. They also covered standalone expiry, parent
+cancellation and stopping new dispatch while a failed lane's sibling settles. Nine existing
+Dash timeout cases passed with 68 assertions under a simulated monotonic deadline, including
+recording exit 124 and terminating descendants. The runtime envelope and all canonical
+workloads still require the complete actual host qualification.
