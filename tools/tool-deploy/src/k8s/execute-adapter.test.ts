@@ -1,4 +1,5 @@
-import { copyFileSync, existsSync, mkdirSync, rmSync, symlinkSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
@@ -46,6 +47,27 @@ const roots: string[] = [];
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
+
+/** Reads expected ledger identities from the checked-in SQL, ahead of any schema Job report. */
+function migrationTree() {
+  const drizzle = join(BACKEND, 'drizzle');
+  const names = readdirSync(drizzle, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map(({ name }) => name)
+    .sort();
+  return names.map((name) => {
+    const stamp = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})_/.exec(name);
+    if (stamp === null) throw new Error(`Expected a UTC migration timestamp in ${name}`);
+    const [, year, month, day, hour, minute, second] = stamp;
+    const created_at = Date.parse(`${year}-${month}-${day}T${hour}:${minute}:${second}Z`);
+    if (!Number.isFinite(created_at)) throw new Error(`Invalid migration timestamp in ${name}`);
+    const digest = (file: string) =>
+      createHash('sha256')
+        .update(readFileSync(join(drizzle, name, file)))
+        .digest('hex');
+    return { name, hash: digest('migration.sql'), created_at, downHash: digest('down.sql') };
+  });
+}
 
 function task(env: Record<string, string>, cwd: string = BACKEND): BackendTaskReport {
   const child = Bun.spawnSync({
@@ -125,7 +147,8 @@ describe('BACKEND_TASK_SCRIPT against the real be-01 migrations', () => {
     } finally {
       observed.close();
     }
-    expect(ledger).toHaveLength(119);
+    // Proof: omitting the audit row from the lab seed failed this comparison before ordinary migration.
+    expect(ledger).toEqual(migrationTree().map(({ downHash, ...row }) => row));
     expect(task(ordinary(db)).applied).toEqual(ledger);
   }, 30_000);
 
@@ -542,9 +565,15 @@ describe('BACKEND_TASK_SCRIPT against the real be-01 migrations', () => {
     expect(() => task({ DB_PATH: db, PUNI_TASK: 'status' })).toThrow('does not exist');
     migrateCatalogueStore(db);
 
-    // Start the schema Job at the completed catalogue. The next two migrations
-    // are additive and can be rolled back with the exact-set migration owner.
+    // Start the schema Job at the completed catalogue and reverse every subsequent addition.
     const baseline = '20261115130000_add_step_catalogue';
+    const tree = migrationTree();
+    const boundary = tree.findIndex(({ name }) => name === baseline);
+    expect(boundary).toBeGreaterThanOrEqual(0);
+    const prefix = tree.slice(0, boundary + 1);
+    const suffix = tree.slice(boundary + 1);
+    expect(suffix.length).toBeGreaterThan(0);
+    const baselineLedger = prefix.map(({ downHash, ...row }) => row);
     const legacy = Bun.spawnSync({
       cmd: ['bun', 'run', 'src/migrate-down-cli.ts', `--to=${baseline}`],
       cwd: BACKEND,
@@ -554,9 +583,7 @@ describe('BACKEND_TASK_SCRIPT against the real be-01 migrations', () => {
     });
     expect(legacy.exitCode, legacy.stderr.toString()).toBe(0);
     const predecessor = task({ DB_PATH: db, PUNI_TASK: 'status' });
-    const names = predecessor.folders.map((f) => f.name);
-    expect(names.at(-3)).toBe(baseline);
-    expect(predecessor.applied.map((a) => a.name)).toEqual(names.slice(0, -2));
+    expect(predecessor.applied).toEqual(baselineLedger);
     mkdirSync(join(root, 'snapshots'));
     const captured = captureFromReport(
       task({
@@ -569,12 +596,14 @@ describe('BACKEND_TASK_SCRIPT against the real be-01 migrations', () => {
       CAPTURE_ID,
     );
     expect(captured.capture.baseline).toBe(baseline);
-    expect(captured.capture.pending.map((p) => p.name)).toEqual(names.slice(-2));
+    expect(captured.capture.applied).toEqual(prefix.map(({ name, hash }) => ({ name, hash })));
+    // Proof: omitting the audit migration from the schema Job capture failed this comparison.
+    expect(captured.capture.pending).toEqual(suffix.map(({ created_at, ...row }) => row));
     expect(captured.snapshot.path).toBe(join(root, 'snapshots', 'r1.sqlite'));
     expect(captured.snapshot.sha256).toMatch(/^[0-9a-f]{64}$/);
 
     const restored = task({ DB_PATH: db, PUNI_TASK: 'migrate' });
-    expect(restored.applied.map((a) => a.name)).toEqual(names);
+    expect(restored.applied).toEqual(tree.map(({ downHash, ...row }) => row));
     const rollbackEnv = {
       DB_PATH: db,
       PUNI_TASK: 'rollback',
@@ -602,9 +631,7 @@ describe('BACKEND_TASK_SCRIPT against the real be-01 migrations', () => {
       }),
     ).toThrow('migration capture SHA-256 differs from the recorded deploy attempt');
     expect(task({ DB_PATH: db, PUNI_TASK: 'status' }).applied).toEqual(restored.applied);
-    expect(task(rollbackEnv).applied.map(({ name, hash }) => ({ name, hash }))).toEqual([
-      ...captured.capture.applied,
-    ]);
+    expect(task(rollbackEnv).applied).toEqual(baselineLedger);
   }, 60_000);
 });
 

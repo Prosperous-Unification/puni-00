@@ -24,6 +24,8 @@ p10 covers critical repository and product behavior, with a required verdict on 
 
 The Devsync Performance case verifies that setup, services and the Playwright phases receive the intended environment when the host supplies a private scratch directory. Reuse the existing case in affected p10 so the check runs on PRs that reach the Performance path.
 
+The Kubernetes schema smoke reuses the existing seed and rollback cases to catch drift between the migration files, the seeded database ledger and the captured rollback set.
+
 ## Ordinary browser teardown
 
 The ordinary WBS browser stack can report passing cases with its SQLite fixture still present. Give the smoke, Nx and Dash runners a per-invocation fixture directory and require release before accepting results. Preserve unresolved state for diagnosis and retain the existing Performance service descriptors.

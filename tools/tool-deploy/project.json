@@ -5,6 +5,24 @@
   "projectType": "library",
   "tags": ["scope:infra", "type:scripts", "runtime:bun", "ring:adapter"],
   "targets": {
+    "p10-schema": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "inputs": [
+        "smokeSelection",
+        "sharedGlobals",
+        "{projectRoot}/project.json",
+        "{projectRoot}/src/k8s/**/*",
+        "{workspaceRoot}/apps/wbs/be-01/drizzle/**/*",
+        "{workspaceRoot}/apps/wbs/be-01/src/migrate*.ts",
+        "{workspaceRoot}/libs/wbs/adapters/store-sqlite/src/testing/catalogue-database.ts",
+        "{workspaceRoot}/tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts",
+        "{workspaceRoot}/libs/shared/domain/test-evidence/**/*"
+      ],
+      "options": {
+        "command": "bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts schema"
+      }
+    },
     "deploy": {
       "executor": "nx:run-commands",
       "options": {

@@ -83,6 +83,11 @@ Every CI event SHALL produce a p10 verdict. PRs, main pushes and merge groups SH
 - **WHEN** a routine comparison affects the Devsync Performance smoke target
 - **THEN** p10 runs the existing selection environment case with a private temporary root and requires the named case to pass exactly once
 
+#### Scenario: A comparison affects the Kubernetes schema smoke
+
+- **WHEN** a routine comparison affects Kubernetes schema deployment or changes a WBS migration file
+- **THEN** p10 requires the named catalogue seed and exact-set rollback cases to pass exactly once against the checked-in SQL
+
 #### Scenario: A comparison removes or renames a path
 
 - **WHEN** a comparison includes a deletion or rename and the candidate graph cannot prove the former consumers
