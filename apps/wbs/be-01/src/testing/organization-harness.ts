@@ -152,7 +152,7 @@ import { testHistoryService } from './history-fixture';
 import { testLoginThrottle } from './login-throttle-fixture';
 import { TEST_MCP_AUTHORIZATION_SERVER } from './machine-grant-fixture';
 import { requestGrant } from './mcp-forwarded-call';
-import { migrateOrganizationCatalogueFixture } from './organization-catalogue-fixture';
+import { copyOrganizationCatalogueFixture } from './organization-catalogue-fixture';
 import { TEST_ORGANIZATION_DEFAULT_LIMITS } from './organization-limits-fixture';
 import { inMemoryPriorityBands, testPriorityBandService } from './priority-band-fixture';
 import { testReplay } from './replay-fixture';
@@ -447,7 +447,7 @@ export class OrganizationHarness {
    * their TXT lookups.
    */
   static open({
-    migrate = migrateOrganizationCatalogueFixture,
+    migrate = copyOrganizationCatalogueFixture,
     admitDependencyClient = () => null,
     delegationKey,
     directSigningKey,
@@ -865,7 +865,7 @@ export class OrganizationHarness {
     machineGrants,
     logDestination,
     delegationKey,
-    migrate = migrateOrganizationCatalogueFixture,
+    migrate = copyOrganizationCatalogueFixture,
   }: ComposedHarnessOptions): OrganizationHarness {
     if (provider !== undefined && upstreamCredential !== undefined)
       throw new Error('a harness takes a fake provider or an upstream credential, not both');
@@ -1696,9 +1696,9 @@ export interface ComposedHarnessOptions {
   /** Verifies upstream Bearer tokens; see {@link OrganizationHarnessOptions}. */
   upstreamCredential?: OrganizationHarnessOptions['upstreamCredential'];
   /**
-   * Migrates the fresh, empty file at `dbPath` before anything opens it; the default
-   * uses the real catalogue report, backup and atomic apply owner. A rehearsal can
-   * supply its own migration boundary without granting the ordinary migrator cutover authority.
+   * Prepares the fresh file before anything opens it. The default copies a closed
+   * catalogue built by the real report, backup and apply owner. A rehearsal can
+   * supply its own migration callback at `dbPath`.
    */
   migrate?: (dbPath: string) => void;
   /**
