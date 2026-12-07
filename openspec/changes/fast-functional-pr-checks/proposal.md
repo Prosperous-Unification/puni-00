@@ -22,6 +22,8 @@ Application behavior changes, automatic publication or changes to the existing f
 
 p10 covers critical repository and product behavior, with a required verdict on every CI run, affected smoke targets on routine comparisons, and all smoke targets for manual p20 and full p30. p20 runs complete Nx-affected validation on demand. p30 validates the full workspace daily and on demand.
 
+The Devsync Performance case verifies that setup, services and the Playwright phases receive the intended environment when the host supplies a private scratch directory. Reuse the existing case in affected p10 so the check runs on PRs that reach the Performance path.
+
 ## Ordinary browser teardown
 
 The ordinary WBS browser stack can report passing cases with its SQLite fixture still present. Give the smoke, Nx and Dash runners a per-invocation fixture directory and require release before accepting results. Preserve unresolved state for diagnosis and retain the existing Performance service descriptors.

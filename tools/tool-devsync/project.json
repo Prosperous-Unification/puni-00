@@ -5,6 +5,23 @@
   "projectType": "library",
   "tags": ["scope:infra", "type:scripts", "runtime:bun", "ring:adapter"],
   "targets": {
+    "p10-performance": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "inputs": [
+        "smokeSelection",
+        "sharedGlobals",
+        "{projectRoot}/project.json",
+        "{projectRoot}/src/performance-*.ts",
+        "{projectRoot}/src/process-owner-test.ts",
+        "{workspaceRoot}/apps/twilight-structure/twilight-dash/cli/src/test-levels/**/*",
+        "{workspaceRoot}/tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts",
+        "{workspaceRoot}/libs/shared/domain/test-evidence/**/*"
+      ],
+      "options": {
+        "command": "bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts performance"
+      }
+    },
     "check:docs": {
       "executor": "nx:run-commands",
       "cache": false,
