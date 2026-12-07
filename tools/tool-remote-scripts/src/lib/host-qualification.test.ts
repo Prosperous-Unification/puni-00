@@ -5,11 +5,13 @@ import { join } from 'node:path';
 import { expect, test } from 'bun:test';
 
 import {
+  admittedGateRemoteScope,
   assertPrivateNamespaces,
   joinLanes,
   qualificationArguments,
   readLeafReceipt,
   readWorkerEvidence,
+  verifyAdmittedRemoteLimits,
   verifyMemoryScratchScope,
 } from '../../test/host-qualification';
 
@@ -32,6 +34,68 @@ test('qualification owns a nonempty unique selection of existing isolated leaves
     [...valid, '--timeout=999999'],
   ])
     expect(() => qualificationArguments(args)).toThrow();
+});
+
+test('the gate selects the complete canonical isolated roster with no caller overrides', () => {
+  expect(qualificationArguments(['--gate', head, '/tmp/private-evidence'])).toMatchObject({
+    kind: 'gate',
+    lanes: 2,
+    medium: 'mixed',
+    leaves: [
+      'model',
+      'source-restoration',
+      'model-continuation',
+      'storage',
+      'source',
+      'complete-activation',
+      'participant-policy',
+    ],
+  });
+  expect(() =>
+    qualificationArguments(['--gate', head, '/tmp/private-evidence', 'storage']),
+  ).toThrow();
+});
+
+test('the gate accepts only the exact Remote sibling of the current payload group', () => {
+  const id = '08d1f1fc-998f-480b-a36b-6e9f9fe5fb8b';
+  const scope = `/sys/fs/cgroup/user.slice/dash-job-${id}.scope`;
+  const env = { DASH_JOB_ID: id, DASH_JOB_TYPE: 'gate', DASH_JOB_REMOTE_SCOPE: `${scope}/remote` };
+  expect(admittedGateRemoteScope(`${scope}/payload`, env)).toBe(env.DASH_JOB_REMOTE_SCOPE);
+  expect(() =>
+    admittedGateRemoteScope(`${scope}/payload`, {
+      ...env,
+      DASH_JOB_REMOTE_SCOPE: `${scope}/other`,
+    }),
+  ).toThrow();
+  expect(() => admittedGateRemoteScope(`${scope}/other`, env)).toThrow();
+  expect(() =>
+    admittedGateRemoteScope(`${scope}/payload`, { ...env, DASH_JOB_ID: 'another' }),
+  ).toThrow();
+  expect(() =>
+    admittedGateRemoteScope(`${scope}/payload`, { ...env, DASH_JOB_TYPE: 'test-queued' }),
+  ).toThrow();
+});
+
+test('a changed finite worker limit differs from the admitted limits', async () => {
+  const scope = await mkdtemp(join(tmpdir(), 'gate-remote-limits-'));
+  const caps = {
+    'cpu.max': '400000 100000',
+    'memory.max': '6442450944',
+    'memory.swap.max': '0',
+    'pids.max': '2048',
+  };
+  try {
+    for (const [file, value] of Object.entries(caps)) await writeFile(join(scope, file), value);
+    expect(() => {
+      verifyAdmittedRemoteLimits(scope, JSON.stringify(caps));
+    }).not.toThrow();
+    await writeFile(join(scope, 'cpu.max'), '200000 100000');
+    expect(() => {
+      verifyAdmittedRemoteLimits(scope, JSON.stringify(caps));
+    }).toThrow('differ from admission');
+  } finally {
+    await rm(scope, { recursive: true, force: true });
+  }
 });
 
 test('memory-backed scratch is explicit and restricted to the model leaves', () => {

@@ -325,11 +325,72 @@ if (insideOpsNamespace(import.meta.path)) {
   }
 
   describe('the catalogue at the payload revision (task 3.1, J2)', () => {
+    test('Remote qualification refuses an alternate executable with valid gate arguments', async () => {
+      const { config, base } = pool();
+      const checkout = catalogueCheckout(join(base, 'remote-catalogue'), [
+        {
+          id: 'gate',
+          cpuCores: 6,
+          memoryGib: 9,
+          argumentProfile: '<sha>',
+          maxRuntimeMinutes: 480,
+        },
+      ]);
+      const refused = await refusal(
+        runHostJob(
+          {
+            ...request(config, 'gate', ['/bin/true', 'a'.repeat(40)]),
+            remoteQualification: true,
+          },
+          runDependencies(checkout, []),
+        ),
+      );
+      expect(refused.exitCode).toBe(64);
+      expect(refused.message).toContain('requires the canonical gate payload');
+      expect(ledger(config).listHostJobs()).toEqual([]);
+    });
+
+    test('Remote qualification refuses modified canonical launcher bytes', async () => {
+      const { config, base } = pool();
+      const checkout = catalogueCheckout(join(base, 'remote-dirty-launcher'), [
+        {
+          id: 'gate',
+          cpuCores: 6,
+          memoryGib: 9,
+          argumentProfile: '<sha>',
+          maxRuntimeMinutes: 480,
+        },
+      ]);
+      const payload = join(checkout, 'bin', 'h2puni-gate-payload.sh');
+      writeFileSync(payload, '#!/bin/bash\nexit 0\n', { mode: 0o755 });
+      fixtureGit(checkout, 'add', 'bin/h2puni-gate-payload.sh');
+      fixtureGit(checkout, 'commit', '--quiet', '-m', 'add gate payload');
+      writeFileSync(payload, '#!/bin/bash\nexit 1\n');
+
+      const refused = await refusal(
+        runHostJob(
+          {
+            ...request(config, 'gate', [payload, fixtureGit(checkout, 'rev-parse', 'HEAD')]),
+            remoteQualification: true,
+          },
+          runDependencies(checkout, []),
+        ),
+      );
+      expect(refused.exitCode).toBe(64);
+      expect(refused.message).toContain('requires the committed gate payload bytes');
+      expect(ledger(config).listHostJobs()).toEqual([]);
+    });
+
     test('an uncatalogued type exits 64 naming the type and the catalogue, admitting nothing', async () => {
       const { config, checkout } = pool();
       const stderr: string[] = [];
       const code = await runOps(
-        { command: 'ops', words: 'job run', ...request(config, 'nightly', ['true']) },
+        {
+          command: 'ops',
+          words: 'job run',
+          ...request(config, 'nightly', ['true']),
+          remoteQualification: undefined,
+        },
         opsDependencies(checkout, [], stderr),
       );
       expect(code).toBe(64);

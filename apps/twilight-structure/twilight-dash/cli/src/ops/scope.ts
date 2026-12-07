@@ -239,6 +239,7 @@ export function scopeArguments(
   unit: string,
   descriptor: JobTypeDescriptor,
   isCalibration: boolean,
+  remoteQualification = false,
 ): string[] {
   const memory = `${String(descriptor.memoryBoundGib ?? descriptor.envelope.memoryGib)}G`;
   // Proof: dropping the calibration branch failed `a calibration scope sets no memory bound …`
@@ -260,7 +261,22 @@ export function scopeArguments(
     '--unit',
     unit,
     ...bounds,
+    ...(remoteQualification ? ['-p', 'Delegate=yes'] : []),
   ];
+}
+
+/** Read the actual transient scope's delegation before the launcher opens the private gate. */
+export function isDelegatedScope(
+  unit: string,
+  environment: Readonly<Record<string, string | undefined>>,
+): boolean {
+  const systemctl = Bun.which('systemctl', { PATH: environment['PATH'] ?? '' });
+  if (systemctl === null) return false;
+  const status = Bun.spawnSync(
+    [systemctl, '--user', 'show', '--property=Delegate', '--value', `${unit}.scope`],
+    { env: { ...environment }, timeout: 3000, stdin: 'ignore', stderr: 'pipe' },
+  );
+  return status.exitCode === 0 && status.stdout.toString().trim() === 'yes';
 }
 
 /** The fix J8 names whenever the user manager cannot create a scope. */
@@ -281,6 +297,7 @@ export function checkScopeAvailable(
   probeUnit: string,
   user: string,
   isCalibration: boolean,
+  remoteQualification = false,
 ): string {
   const systemdRun = Bun.which('systemd-run', { PATH: environment['PATH'] ?? '' });
   // Proof: without it `refuses 70 before admission when systemd-run is absent`
@@ -291,7 +308,12 @@ export function checkScopeAvailable(
       `ops job run: systemd-run is not on PATH; host jobs run measured in a user scope (dash-host-jobs J8); install systemd and ${lingerFix(user)}`,
     );
   const probe = Bun.spawnSync(
-    [systemdRun, ...scopeArguments(probeUnit, descriptor, isCalibration), '--', 'true'],
+    [
+      systemdRun,
+      ...scopeArguments(probeUnit, descriptor, isCalibration, remoteQualification),
+      '--',
+      'true',
+    ],
     {
       env: { ...environment },
       stdin: 'ignore',

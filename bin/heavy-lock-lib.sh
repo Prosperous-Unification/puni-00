@@ -1448,6 +1448,11 @@ run_enrolled_heavy_job() {
   local operation=$1 job_type=$2
   shift 2
   local entrypoint
+  local -a gate_options=()
+  # Proof: removing the option failed the selected Remote launcher argv assertion.
+  if [[ $operation == run && $job_type == gate && ${H2PUNI_REMOTE_QUALIFICATION:-} == 1 ]]; then
+    gate_options+=(--remote-qualification)
+  fi
   entrypoint=$(resolve_dash_entrypoint)
   # Proof (observed 2026-11-02): removed, a checkout without the entrypoint handed `bun` a path
   # that does not exist — `46a … want exit 70, got 0` against the fake Dash
@@ -1477,13 +1482,14 @@ run_enrolled_heavy_job() {
   trap 'if [[ -n $dash_pid ]]; then kill -HUP "$dash_pid" 2>/dev/null; else pending_signal=HUP; fi' HUP
   # `<&0` keeps the caller's stdin: without job control bash gives a background command
   # /dev/null instead.
-  env -u HEAVY_LOCK_WAIT_SECONDS -u HEAVY_LOCK_POLL_SECONDS \
+  env -u HEAVY_LOCK_WAIT_SECONDS -u HEAVY_LOCK_POLL_SECONDS -u H2PUNI_REMOTE_QUALIFICATION \
     bun "$entrypoint" ops job "$operation" \
     --type "$job_type" \
     --config "$(resolve_host_pool_config_path)" \
     --wait-seconds "${HEAVY_LOCK_WAIT_SECONDS:-0}" \
     --poll-seconds "${HEAVY_LOCK_POLL_SECONDS:-5}" \
     --label "${HEAVY_LOCK_LABEL:-unlabeled}" \
+    "${gate_options[@]}" \
     -- "$@" <&0 &
   dash_pid=$!
   if [[ -n $pending_signal ]]; then

@@ -134,7 +134,7 @@ function requirePrivateMounts(): string {
 
 /** What an enclosing gate or host job exports that a launcher under test must not inherit. */
 const INHERITED_JOB_VARIABLE =
-  /^(HEAVY_LOCK_(LABEL|WAIT_SECONDS|POLL_SECONDS|JOB_TYPE)|DASH_JOB_(ID|TYPE|UNIT_.+)|HEAVY_JOB_ENROLLMENT)$/;
+  /^(HEAVY_LOCK_(LABEL|WAIT_SECONDS|POLL_SECONDS|JOB_TYPE)|DASH_JOB_(ID|TYPE|UNIT_.+|REMOTE_.+)|H2PUNI_REMOTE_QUALIFICATION|HEAVY_JOB_ENROLLMENT)$/;
 
 /**
  * `environment` without the heavy-lock and Dash job variables: run inside a real gate, this
@@ -315,6 +315,9 @@ try {
       'if [[ -n ${LAUNCHER_TEST_STAGE_LOG:-} ]]; then',
       '  test -f "$TMPDIR/.dash-tmp-identity"',
       '  printf "%s\\n" "$PWD" "$(git rev-parse HEAD)" "$TMPDIR" >> "$LAUNCHER_TEST_STAGE_LOG"',
+      'fi',
+      'if [[ -n ${LAUNCHER_TEST_STAGE_REVISION:-} ]]; then',
+      '  printf "%s\\n" "$2" >> "$LAUNCHER_TEST_STAGE_REVISION"',
       'fi',
       'if [[ -n ${LAUNCHER_TEST_WIKI_ORDER:-} ]]; then',
       '  printf "stage\\n" >> "$LAUNCHER_TEST_WIKI_ORDER"',
@@ -721,6 +724,40 @@ try {
       }
     }, 20000);
 
+    test('selected Remote gate forwards the opt-in and the immutable revision to its steps', async () => {
+      const barrier = barrierDirectory('remote-qualification');
+      const dispatch = join(base, 'remote-argv.jsonl');
+      const revision = join(base, 'remote-stage-revision');
+      const invocation = await launch(gate, barrier, 1, {
+        H2PUNI_REMOTE_QUALIFICATION: '1',
+        LAUNCHER_TEST_DASH_ARGV: dispatch,
+        LAUNCHER_TEST_DASH_LOG: '/dev/null',
+        LAUNCHER_TEST_STAGE_REVISION: revision,
+      });
+      expect(invocation.exitCode, invocation.stderr).toBe(0);
+      const words: unknown = JSON.parse(readFileSync(dispatch, 'utf8').trim());
+      expect(words).toEqual([
+        'ops',
+        'job',
+        'run',
+        '--type',
+        'gate',
+        '--config',
+        CONFIG,
+        '--wait-seconds',
+        '1800',
+        '--poll-seconds',
+        '5',
+        '--label',
+        `gate:${launchedSha.slice(0, 8)}`,
+        '--remote-qualification',
+        '--',
+        join(checkout, 'bin', 'h2puni-gate-payload.sh'),
+        launchedSha,
+      ]);
+      expect(readFileSync(revision, 'utf8')).toBe(launchedSha + '\n');
+    }, 120000);
+
     async function refusesCalibration(
       name: string,
       arguments_: string[],
@@ -1022,6 +1059,24 @@ try {
   });
 
   describe('the launchers on one host (dash-host-jobs 6.1, 6.2)', () => {
+    test('the Remote selection refuses before dispatch without a top-level enrolled gate', async () => {
+      expect(existsSync(CONFIG)).toBe(false);
+      const dispatch = join(base, 'refused-remote-argv.jsonl');
+      const barrier = barrierDirectory('refused-remote');
+      const options = {
+        H2PUNI_REMOTE_QUALIFICATION: '1',
+        LAUNCHER_TEST_DASH_ARGV: dispatch,
+      };
+      const invalid = await launch(gate, barrier, 1, { ...options, DASH_JOB_ID: '' });
+      expect(invalid.exitCode).toBe(64);
+      expect(invalid.stderr).toContain('requires a top-level ordinary gate');
+      const unenrolled = await launch(gate, barrier, 1, options);
+      expect(unenrolled.exitCode).toBe(70);
+      expect(unenrolled.stderr).toContain('Remote qualification requires an enrolled host');
+      expect(existsSync(dispatch)).toBe(false);
+      expect(readdirSync(barrier)).toEqual([]);
+    }, 20000);
+
     test('an unenrolled host runs the gate on the legacy lock in the launcher checkout', async () => {
       expect(existsSync(CONFIG)).toBe(false);
       const barrier = barrierDirectory('legacy');

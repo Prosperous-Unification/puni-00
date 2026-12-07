@@ -2,6 +2,7 @@ import { createOutputs } from '@shared/bun-output';
 
 import type { GatedPayloadCommand } from '../cli-parser';
 import type { Monotonic } from '../clock';
+import { gateRemoteScope, prepareRemoteGate, verifyRemoteGateCoverage } from './gate-remote-scope';
 import { type GateReader, openGatedDescriptors } from './gated-payload-native';
 import {
   decodeGatedEnvironment,
@@ -285,6 +286,10 @@ export async function runGatedPayload(
         uncertainCloses.push(cause);
         throw cause;
       }
+      prepareRemoteGate(values);
+      drainControl(owned.control);
+      if (hasFault() || isControlEnded())
+        throw new GatedProtocolFailure('gated payload: startup refused');
       clearTimeout(timer);
       phase = 'running';
       const native = Promise.withResolvers<number>();
@@ -392,6 +397,16 @@ export async function runGatedPayload(
       await pauseControl();
       drainControl(owned.control, true);
       resumeControl(owned.control);
+      // Proof: bypassing coverage made the real protected gate return zero with no witness.
+      if (status === 0 && Object.hasOwn(values, gateRemoteScope)) {
+        try {
+          verifyRemoteGateCoverage(values);
+        } catch (cause) {
+          refuse();
+          const message = cause instanceof Error ? cause.message : String(cause);
+          process.stderr.write(`gated payload: ${message}\n`);
+        }
+      }
       if (!hasFault()) {
         try {
           await owned.status.write(

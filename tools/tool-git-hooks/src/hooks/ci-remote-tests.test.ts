@@ -502,7 +502,23 @@ test('actual noncached Nx leaf targets preserve environment and run dependency b
     );
     expect(child.exitCode, `${child.stdout.toString()}\n${child.stderr.toString()}`).toBe(0);
     expect(child.stdout.toString()).toContain('"fresh":true');
-    if (leaf !== 'rest') expect(existsSync(caddyMarker)).toBe(false);
+    if (leaf !== 'rest') {
+      expect(existsSync(caddyMarker)).toBe(false);
+    } else {
+      const collector = join(ROOT, PROJECT, 'test/gate-remote.ts');
+      const collected = Bun.spawnSync(
+        [
+          process.execPath,
+          '-e',
+          `import { readRestReceipt } from ${JSON.stringify(collector)};
+          console.log(JSON.stringify(readRestReceipt(await Bun.stdin.text(), ${JSON.stringify(head)})));`,
+        ],
+        { stdin: child.stdout, stdout: 'pipe', stderr: 'pipe', timeout: 3000 },
+      );
+      expect(collected.exitCode, collected.stderr.toString()).toBe(0);
+      const receipt: unknown = JSON.parse(collected.stdout.toString());
+      expect(receipt).toMatchObject({ head, leaf: 'rest', fresh: true, exitCode: 0 });
+    }
   }
   expect(readFileSync(dependencyMarker, 'utf8').trim().split('\n')).toHaveLength(7);
   expect(readFileSync(caddyMarker, 'utf8')).toBe('caddy\n');

@@ -2,6 +2,22 @@ import { expect, it } from 'bun:test';
 
 import { parseDashCommand, readDashInvocation, UsageRefusal } from '../cli-parser';
 
+it('selects Remote qualification explicitly without changing payload operands', () => {
+  const argv = ['--config', '/pool', '--type', 'gate', '--', 'launcher', 'a'.repeat(40)];
+  expect(parseDashCommand(['ops', 'job', 'run', '--remote-qualification', ...argv])).toMatchObject({
+    words: 'job run',
+    remoteQualification: true,
+    argv: argv.slice(5),
+  });
+  expect(parseDashCommand(['ops', 'job', 'run', ...argv])).not.toHaveProperty(
+    'remoteQualification',
+    true,
+  );
+  expect(() =>
+    parseDashCommand(['ops', 'job', 'calibrate', '--remote-qualification', ...argv]),
+  ).toThrow(UsageRefusal);
+});
+
 it('parses one hidden payload request with an explicit separator and exact empty/metacharacter argv', () => {
   const argv: readonly [string, ...string[]] = [
     '/path with spaces/bun',

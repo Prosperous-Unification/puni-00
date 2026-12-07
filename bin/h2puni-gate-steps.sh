@@ -119,6 +119,9 @@ bunx nx run-many -t test lint typecheck build --parallel=1 --skip-nx-cache \
   --exclude=twilight-burokrat,twilight-dash,tool-remote-scripts
 bunx nx run-many -t lint typecheck build -p tool-remote-scripts --parallel=1 --skip-nx-cache \
   --excludeTaskDependencies
+if [[ -n ${DASH_JOB_REMOTE_SCOPE+set} ]]; then
+  bun tools/tool-remote-scripts/test/gate-remote.ts "$2"
+fi
 bunx nx run-many -t test typecheck build -p twilight-burokrat,twilight-dash --parallel=1 \
   --skip-nx-cache
 bunx nx run twilight-burokrat:lint:source --skip-nx-cache

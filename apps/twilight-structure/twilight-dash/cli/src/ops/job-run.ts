@@ -33,6 +33,13 @@ import {
 import { checkDockerAvailable, ContainerWatch, dockerContainerEvidence } from './containers';
 import type { SubscribeControl } from './gate-control';
 import {
+  gateRemoteRequest,
+  hasRemoteGateKeeper,
+  remoteCpuCores,
+  remoteMemoryGib,
+  verifyRemoteGateLauncher,
+} from './gate-remote-scope';
+import {
   encodeGatedEnvironment,
   type GatedStatus,
   parseGatedStatus,
@@ -51,6 +58,7 @@ import {
   checkScopeAvailable,
   describeLeftover,
   directoryUsage,
+  isDelegatedScope,
   leftoverMembers,
   type LeftoverProcess,
   scopeArguments,
@@ -67,6 +75,7 @@ export interface JobRunRequest {
   readonly label: string;
   readonly waitSeconds: number;
   readonly pollSeconds: number;
+  readonly remoteQualification?: true;
   readonly argv: readonly string[];
 }
 
@@ -117,6 +126,7 @@ function jobEnvironment(
   environment: Readonly<Record<string, string | undefined>>,
   job: HostJob,
   label: string,
+  remoteHead: string | undefined,
 ): Record<string, string> {
   // Proof: assignment-map replacement loses caller __proto__ in the actual selected
   // payload test `native payload preserves the exact supplied unusual environment names
@@ -130,6 +140,14 @@ function jobEnvironment(
   variables['DASH_JOB_ID'] = job.id;
   variables['DASH_JOB_TYPE'] = job.descriptor.id;
   variables['HEAVY_LOCK_LABEL'] = label;
+  delete variables['DASH_JOB_REMOTE_QUALIFICATION'];
+  delete variables['DASH_JOB_REMOTE_SCOPE'];
+  delete variables['DASH_JOB_REMOTE_HEAD'];
+  delete variables['DASH_JOB_REMOTE_LIMITS'];
+  if (remoteHead !== undefined) {
+    variables[gateRemoteRequest] = '1';
+    variables['DASH_JOB_REMOTE_HEAD'] = remoteHead;
+  }
   for (const exclusiveId of job.descriptor.envelope.exclusive) {
     const unit = job.units.find((held) => held.exclusiveId === exclusiveId);
     if (unit === undefined) throw new Error(`host job ${job.id} holds no ${exclusiveId} unit`);
@@ -189,6 +207,7 @@ interface Launched {
 interface BoundJob extends CataloguedJob {
   readonly memoryBound: ScopeMemoryBound;
   readonly ceiling: ScopeCeiling;
+  readonly remoteQualification: boolean;
 }
 
 /** The launcher's report of a clamped entry's `MemoryHigh` and the figure that set it. */
@@ -213,18 +232,30 @@ function boundLine(job: BoundJob): string {
 function launchGated(
   systemdRun: string,
   unit: string,
-  catalogued: CataloguedJob,
+  catalogued: BoundJob,
   job: HostJob,
   argv: readonly string[],
   label: string,
   deps: JobRunDependencies,
 ): Launched {
-  const frame = encodeGatedEnvironment(jobEnvironment(deps.environment, job, label));
+  const frame = encodeGatedEnvironment(
+    jobEnvironment(
+      deps.environment,
+      job,
+      label,
+      catalogued.remoteQualification ? argv[1] : undefined,
+    ),
+  );
   const startupDeadline = deps.monotonic.now() + SCOPE_START_BUDGET_MS;
   const child = spawn(
     systemdRun,
     [
-      ...scopeArguments(unit, catalogued.descriptor, job.calibration === true),
+      ...scopeArguments(
+        unit,
+        catalogued.descriptor,
+        job.calibration === true,
+        catalogued.remoteQualification,
+      ),
       '--',
       ...deps.helperPrefix,
       'ops',
@@ -460,7 +491,7 @@ async function settle(
   jobId: string,
   containers: ContainerEvidence,
   deps: JobRunDependencies,
-): Promise<void> {
+): Promise<HostJob['state']> {
   const deadline = deps.monotonic.now() + deps.settleBudgetMs;
   let job = runtime.settleHostJob(jobId, containers);
   // Immediately, then 250 ms (the Bun gate helper is usually just exiting), then once a second:
@@ -483,6 +514,7 @@ async function settle(
     deps.report(
       `ops job: ${job.id} ${name} ${entry.state}: ${entry.reason}${entry.state === 'released' ? '' : '; watch settles it'}`,
     );
+  return job.state;
 }
 
 /** An empty-safe sample built at `observedAt` from whatever the readings answered. */
@@ -492,6 +524,7 @@ function readSample(
   telemetry: ScopeTelemetry,
   cgroup: string,
   tmpDirectory: string,
+  keeperPid?: number,
 ): RunSample {
   const failures: string[] = [];
   let counters: RunSample['counters'] = null;
@@ -499,7 +532,12 @@ function readSample(
     // The exit sample needs a live scope: an emptied one is torn down underneath the reading.
     // Proof: never refusing here made `a scope torn down early is a recorded telemetry failure`
     // (job-run.test.ts) record no telemetry failure (2026-11-01, Slice 3).
-    if (kind === 'exit' && telemetry.members(cgroup).length === 0)
+    if (
+      kind === 'exit' &&
+      (keeperPid === undefined
+        ? telemetry.members(cgroup).length === 0
+        : !hasRemoteGateKeeper(telemetry, cgroup, keeperPid))
+    )
       throw new Error(`scope ${cgroup} torn down before the exit sample`);
     counters = telemetry.read(cgroup);
   } catch (cause) {
@@ -647,7 +685,17 @@ async function executeControlledHostJob(
   isCalibration: boolean,
   interruption: JobControl,
 ): Promise<number> {
+  const remoteQualification = request.remoteQualification === true;
+  if (remoteQualification && (isCalibration || request.type !== 'gate'))
+    throw new OpsRefusal(64, 'ops job run: Remote qualification requires the gate job type');
   const read = readCataloguedJob(deps.cwd, request.type, request.argv);
+  if (remoteQualification) {
+    try {
+      verifyRemoteGateLauncher(read, request.argv);
+    } catch (cause) {
+      throw new OpsRefusal(64, `ops job run: ${causeText(cause)}`, { cause });
+    }
+  }
   // One total wait (J12): the pool's admission and, in observe mode, the shell lock's queue.
   const arrivedAt = deps.clock.read();
   const toolchain = toolchainOf(deps.environment);
@@ -680,6 +728,7 @@ async function executeControlledHostJob(
         : { ...read.descriptor, memoryBoundGib: memoryBound.memoryGib },
     memoryBound,
     ceiling,
+    remoteQualification,
   };
   let records: HostJobRunRecords;
   try {
@@ -699,6 +748,7 @@ async function executeControlledHostJob(
       `dash-probe-${randomUUID()}`,
       deps.user,
       isCalibration,
+      remoteQualification,
     );
     const admission = await runtime.admitHostJob(
       {
@@ -1194,6 +1244,16 @@ async function runAdmitted(
   interruption: Interruption,
   onSignal: (handler: (signal: NodeJS.Signals) => void) => void,
 ): Promise<number> {
+  if (
+    catalogued.remoteQualification &&
+    (admitted.reserved.cpuCores < remoteCpuCores ||
+      admitted.reserved.memoryGib < remoteMemoryGib ||
+      catalogued.memoryBound.memoryGib < remoteMemoryGib)
+  ) {
+    const reason = 'gate reservation cannot hold the Remote qualification limits';
+    runtime.withdrawUnlaunchedHostJob(admitted.id, reason);
+    throw new OpsRefusal(73, `ops job run: ${reason}`);
+  }
   let job: HostJob;
   try {
     job = runtime.prepareHostJob(admitted.id);
@@ -1299,6 +1359,9 @@ async function runAdmitted(
     // runs` (job-run.test.ts) refuse "scope counters unreadable" on a null cgroup (2026-11-02, F2a).
     return refuseAtGate(70, `systemd-run did not start scope ${unit}`);
   }
+  if (catalogued.remoteQualification && !isDelegatedScope(unit, deps.environment))
+    return refuseAtGate(70, `systemd did not delegate Remote qualification scope ${unit}`);
+  await refuseIfInterrupted();
   let transferTimer: ReturnType<typeof setTimeout> | undefined;
   const interruptedTransfer = Promise.withResolvers<{ readonly kind: 'interrupted' }>();
   const interruptTransfer = () => {
@@ -1345,6 +1408,13 @@ async function runAdmitted(
       64,
       `${catalogued.checkout} moved from ${catalogued.revision} to ${head ?? 'no HEAD'} while the job waited; rerun from the new commit`,
     );
+  if (catalogued.remoteQualification) {
+    try {
+      verifyRemoteGateLauncher(catalogued, request.argv);
+    } catch (cause) {
+      return refuseAtGate(64, causeText(cause));
+    }
+  }
   try {
     records.begin(
       {
@@ -1508,7 +1578,14 @@ async function runAdmitted(
       }
     }
   }
-  const exitSample = readSample('exit', deps.clock.read(), deps.telemetry, cgroup, job.locator);
+  const exitSample = readSample(
+    'exit',
+    deps.clock.read(),
+    deps.telemetry,
+    cgroup,
+    job.locator,
+    catalogued.remoteQualification ? pid : undefined,
+  );
   if (watch !== null) exitSample.containers = await watch.sample();
   persist(exitSample);
   const verdicts = watch === null ? [] : await watch.finish(deps.clock.read());
@@ -1556,7 +1633,8 @@ async function runAdmitted(
     // Proof: omitting this latch returned124 instead of refusal70 in gated job observation
     // control-kill-callback, after genuine raw137, ACK and native keeper join.
     killControlFailure !== undefined ||
-    (helperSignal === null && (acknowledgementFailed || leaderStatus !== payloadStatus));
+    (helperSignal === null && (acknowledgementFailed || leaderStatus !== payloadStatus)) ||
+    (catalogued.remoteQualification && (helperSignal !== null || exitSample.failure !== null));
   if (helperSignal !== null) {
     const loss =
       'private helper ended by ' +
@@ -1633,6 +1711,7 @@ async function runAdmitted(
     deps.report(
       `ops job: ${job.id} attribution incomplete: ${verdict.id.slice(0, 12)} ${verdict.verdict}: ${verdict.reason}`,
     );
+  let recorded = false;
   try {
     records.finish(job.id, {
       // Proof: reading the clock here, after the leftover ending, made `a leftover's grace is
@@ -1652,11 +1731,13 @@ async function runAdmitted(
       ...(endedByLauncher === undefined ? {} : { endedByLauncher }),
       ...(leftoverProcesses === undefined ? {} : { leftoverProcesses }),
     });
+    recorded = true;
   } catch (cause) {
     deps.report(`ops job: ${job.id} run record outcome unrecorded: ${causeText(cause)}`);
   }
+  let released = false;
   try {
-    await settle(runtime, job.id, containers, deps);
+    released = (await settle(runtime, job.id, containers, deps)) === 'released';
   } catch (cause) {
     deps.report(`ops job: ${job.id} settlement failed: ${causeText(cause)}; watch settles it`);
   }
@@ -1679,6 +1760,21 @@ async function runAdmitted(
         : leaderObservation.kind === 'failed'
           ? { cause: leaderObservation.cause }
           : undefined,
+    );
+  if (
+    catalogued.remoteQualification &&
+    status === 0 &&
+    (!recorded ||
+      !released ||
+      telemetryFailure !== null ||
+      ledgerFailure !== null ||
+      incomplete.length > 0 ||
+      guardLost !== undefined ||
+      deps.monotonic.now() - startedMonotonic > 480 * 60_000)
+  )
+    throw new OpsRefusal(
+      70,
+      'ops job run: Remote qualification lacks complete settlement within the gate envelope',
     );
   return status;
 }

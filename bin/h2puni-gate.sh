@@ -157,6 +157,20 @@ require_buildkit_when_enrolled() {
 # an unenrolled host and runs the payload in this checkout, or, on an enrolled one, asks Dash to
 # admit a `gate` job, which hands the payload its own gate tree as `DASH_JOB_UNIT_GATE_TREE`.
 # Job type `gate` in infra/jobs/catalogue.json.
+if [[ -n ${H2PUNI_REMOTE_QUALIFICATION+set} ]]; then
+  # Proof: removing the nested-job check returned 70 instead of the pre-dispatch refusal 64.
+  if [[ $H2PUNI_REMOTE_QUALIFICATION != 1 || $is_calibration == true || -n ${DASH_JOB_ID+set} ]]; then
+    printf 'h2puni gate: Remote qualification requires a top-level ordinary gate with H2PUNI_REMOTE_QUALIFICATION=1\n' >&2
+    exit 64
+  fi
+  enrollment=$(read_host_pool_enrollment)
+  # Proof: bypassing enrollment ran the legacy gate and returned zero in the launcher fixture.
+  if [[ $enrollment != enrolled ]]; then
+    printf 'h2puni gate: Remote qualification requires an enrolled host\n' >&2
+    exit 70
+  fi
+fi
+
 if [[ $is_calibration == true ]]; then
   # Proof: dropping this guard let the set-but-empty Dash identity fixture calibrate and exit 0.
   if [[ -n ${DASH_JOB_ID+set} ]]; then

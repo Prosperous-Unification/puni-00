@@ -636,7 +636,14 @@ const opsNamespace = command(
           'run',
           'job run',
           'Admit a host job from the host pool, run it measured in its own scope, settle it.',
-          launchFields('unlabeled', 0),
+          {
+            ...launchFields('unlabeled', 0),
+            remoteQualification: optional(
+              flag('--remote-qualification', {
+                description: message`Run the gate with a delegated Remote qualification scope.`,
+              }),
+            ),
+          },
         ),
         opsCommand(
           'calibrate',
