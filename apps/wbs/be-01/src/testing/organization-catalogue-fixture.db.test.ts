@@ -1,11 +1,14 @@
-import { existsSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 import type { SqliteSource } from '@wbs/store-sqlite';
 import * as sqlite from '@wbs/store-sqlite/db';
 import { expect, spyOn, test } from 'bun:test';
 
-import { migrateOrganizationCatalogueFixture } from './organization-catalogue-fixture';
+import {
+  copyOrganizationCatalogueFixture,
+  migrateOrganizationCatalogueFixture,
+} from './organization-catalogue-fixture';
 import { OrganizationHarness } from './organization-harness';
 
 for (const composed of [false, true])
@@ -31,6 +34,43 @@ for (const composed of [false, true])
       await harness.closeComposed();
     }
   });
+
+test('copies the complete current catalogue into independent routine organization fixtures', async () => {
+  const owned: OrganizationHarness[] = [];
+  const own = (harness: OrganizationHarness) => {
+    owned.push(harness);
+    return harness;
+  };
+  const catalogue = (harness: OrganizationHarness) => ({
+    ledger: harness.sqlite.query('SELECT name, hash FROM __drizzle_migrations ORDER BY name').all(),
+    schema: harness.sqlite
+      .query('SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name')
+      .all(),
+    foreignKeyViolations: harness.sqlite.query('PRAGMA foreign_key_check').all(),
+  });
+  try {
+    const real = own(OrganizationHarness.open({ migrate: migrateOrganizationCatalogueFixture }));
+    const expected = catalogue(real);
+    expect(existsSync(join(dirname(real.databasePath()), 'before-catalogue.db'))).toBe(true);
+    const standalone = own(OrganizationHarness.open());
+    const composed = own(OrganizationHarness.openComposedWith({}));
+    for (const harness of [standalone, composed]) {
+      expect(catalogue(harness)).toEqual(expected);
+      expect(existsSync(join(dirname(harness.databasePath()), 'before-catalogue.db'))).toBe(false);
+    }
+    const path = standalone.databasePath();
+    const bytes = readFileSync(path);
+    expect(() => {
+      copyOrganizationCatalogueFixture(path);
+    }).toThrow('EEXIST');
+    expect(readFileSync(path)).toEqual(bytes);
+    standalone.sqlite.run('CREATE TABLE harness_isolation_probe (id INTEGER)');
+    expect(catalogue(composed)).toEqual(expected);
+    expect(catalogue(own(OrganizationHarness.open()))).toEqual(expected);
+  } finally {
+    for (const harness of owned.reverse()) await harness.closeComposed();
+  }
+});
 
 test('current uncomposed organization fixture closes its actual application writer before removal', () => {
   const open = sqlite.openConnection;

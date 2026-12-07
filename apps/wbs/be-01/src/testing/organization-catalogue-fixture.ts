@@ -1,4 +1,6 @@
-import { dirname } from 'node:path';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 
 import { migrateEmptyCatalogueFixture } from '@wbs/store-sqlite/testing/catalogue-database';
 import { applyHistoricalCatalogueFixture } from '@wbs/store-sqlite/testing/historical-catalogue';
@@ -18,6 +20,26 @@ export function migrateOrganizationCatalogueFixture(path: string): void {
     { path, directory: dirname(path), reportedAt: 1 },
     { hasUnknownOwner: false },
   );
+}
+
+let catalogueImage: Buffer | undefined;
+
+/**
+ * Gives each routine harness an exclusive file from one real, closed catalogue migration.
+ * A failed template remains available for diagnosis and is never published.
+ * Proof: replaying each default migration recreated its per-harness before-catalogue artifact.
+ */
+export function copyOrganizationCatalogueFixture(path: string): void {
+  if (catalogueImage === undefined) {
+    const directory = mkdtempSync(join(tmpdir(), 'wbs-organization-template-'));
+    const template = join(directory, 'catalogue.db');
+    migrateOrganizationCatalogueFixture(template);
+    const image = readFileSync(template);
+    rmSync(directory, { recursive: true });
+    catalogueImage = image;
+  }
+  // Proof: using overwrite made the existing-target case return without the required EEXIST.
+  writeFileSync(path, catalogueImage, { flag: 'wx', mode: 0o600 });
 }
 
 /** Migrates a restored runtime database through rename111, exposes the read-only rename checkpoint, then applies the catalogue and subsequent additive migrations. */
