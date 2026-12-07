@@ -51,6 +51,8 @@ for (const command of ['backup', 'assert'] as const) {
         const child = Bun.spawn(
           [
             process.execPath,
+            // Proof: restoring dotenv lookup let the missing-DB cases use the fixture's .env DB_PATH.
+            '--no-env-file',
             'run',
             'src/' + (command === 'backup' ? 'backup-db-cli.ts' : 'assert-window-cli.ts'),
             ...args,
