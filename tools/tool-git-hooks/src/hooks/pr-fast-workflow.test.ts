@@ -254,3 +254,40 @@ test('Performance smoke runs the named Devsync case with private scratch and ref
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('Kubernetes schema smoke runs the named cases with private scratch and refuses a skip', () => {
+  const root = scratchSync('p10-k8s-schema-');
+  const file = join(root, 'tools/tool-deploy/src/k8s/execute-adapter.test.ts');
+  const preload = join(root, 'tools/test/scratch/preload.ts');
+  const script = join(import.meta.dir, 'pr-functional-smoke.ts');
+  const seed =
+    'requires the explicit catalogue owner for a new k3s fixture before ordinary migration';
+  const rollback = 'migrates, captures a verified snapshot and rolls back to the captured baseline';
+  const run = (mode: 'test' | 'test.skip') => {
+    writeFileSync(
+      file,
+      `import { expect, test } from 'bun:test';
+      test(${JSON.stringify(seed)}, () => {
+        expect(process.env.TMPDIR).toContain('/puni-functional-smoke-');
+      });
+      ${mode}(${JSON.stringify(rollback)}, () => {});`,
+    );
+    return Bun.spawnSync([process.execPath, script, 'schema'], {
+      cwd: root,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+  };
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    mkdirSync(dirname(preload), { recursive: true });
+    writeFileSync(preload, '');
+    const complete = run('test');
+    expect(complete.exitCode, complete.stderr.toString()).toBe(0);
+    const skipped = run('test.skip');
+    expect(skipped.exitCode).not.toBe(0);
+    expect(skipped.stderr.toString()).toContain('Kubernetes schema smoke did not pass');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

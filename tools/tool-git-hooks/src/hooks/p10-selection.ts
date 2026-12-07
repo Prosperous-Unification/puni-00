@@ -17,6 +17,7 @@ const inventory = [
   ['wbs-mcp-01', 'p10-refresh'],
   ['tool-remote-scripts', 'p10-exec'],
   ['tool-devsync', 'p10-performance'],
+  ['tool-deploy', 'p10-schema'],
 ] as const;
 
 /** Each projection resolves one executable target with its complete prerequisite graph. */

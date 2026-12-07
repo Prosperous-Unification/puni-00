@@ -32,4 +32,5 @@
 - [x] Select the declared p10 targets using their native Nx affected graph and validated event comparisons. Refuse missing targets and empty selections, including documentation-only changes. Run the full p10 inventory on a validated manual p20 and on p30.
 - [x] Cover Remote scripts changes with the five real Docker exec boundary and subprocess cleanup cases, and prove a native skipped case fails the target.
 - [x] Reproduce the Devsync selection environment failure with a private temporary root. Run that case in affected p10 and prove both a skipped case and a misplaced database fail.
+- [x] Verify the Kubernetes schema seed and rollback against the checked-in migration identities. Run both cases in affected p10 and prove a skipped rollback is rejected.
 - [ ] Verify hosted affected execution and zero-selection refusal on their tested candidates.

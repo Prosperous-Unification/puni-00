@@ -9,6 +9,11 @@ const oauthFile = 'apps/wbs/mcp-01/src/oauth.test.ts';
 const performanceFile = 'tools/tool-devsync/src/performance-level.test.ts';
 const performanceCase =
   'passes one exact selection environment to child setup, services, discovery and execution despite mutation and descriptor overrides';
+const schemaFile = 'tools/tool-deploy/src/k8s/execute-adapter.test.ts';
+const schemaCases = [
+  'requires the explicit catalogue owner for a new k3s fixture before ordinary migration',
+  'migrates, captures a verified snapshot and rolls back to the captured baseline',
+];
 const refreshCases = [
   'renews the client at each refresh, so it outlives a lapsed family for re-authorization',
   'renews a client only on a successful refresh',
@@ -124,6 +129,20 @@ async function runSmoke(lane: string): Promise<void> {
       );
       assertSmokeCases('Performance', [performanceCase], reported);
       console.log('Performance smoke passed the selection environment case.');
+    } else if (lane === 'schema') {
+      // Proof: without TMPDIR the real seed left its copied migrations after smoke and the fixture failed.
+      const cases = await runBunCases(
+        [schemaFile],
+        join(directory, 'schema.xml'),
+        ['--preload', './tools/test/scratch/preload.ts', '-t', schemaCases.join('|')],
+        { ...process.env, TMPDIR: directory },
+      );
+      // Proof: the schema smoke fixture passed with both cases and failed when Bun reported rollback as skipped.
+      const reported = cases.filter(
+        (test) => test.outcome !== 'skipped' || schemaCases.includes(test.name),
+      );
+      assertSmokeCases('Kubernetes schema', schemaCases, reported);
+      console.log('Kubernetes schema smoke passed the seed and rollback cases.');
     } else if (lane === 'steps') {
       const cases = await runBunCases(stepFiles, join(directory, 'steps.xml'));
       // Proof: Bun returned success with the replay file absent or skipped; require both files and every outcome.
@@ -166,7 +185,7 @@ async function runSmoke(lane: string): Promise<void> {
       );
     } else
       throw new Error(
-        'Expected http, browser, steps, mcp-refresh, remote-exec or performance smoke',
+        'Expected http, browser, steps, mcp-refresh, remote-exec, performance or schema smoke',
       );
   } finally {
     rmSync(directory, { force: true, recursive: true });

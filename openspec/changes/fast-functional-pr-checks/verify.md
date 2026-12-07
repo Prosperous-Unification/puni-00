@@ -224,3 +224,9 @@ integration coverage.
 Exact `567d6bdfcfa3a42c9d715177a2cb4a6c0dc71fdc` passed the WBS backend, SQLite and Fleet targets on h2puni before the Devsync suite reached 1,767 passes and one failure. The failed assertion expected a literal `/tmp` prefix, though Dash supplied a private scratch root. The same native case failed locally with a private `TMPDIR`. The revised case verifies the service database is in `tmp` under the immutable checkout captured from the setup launch and passes with both default and private scratch roots.
 
 `bunx nx run tool-devsync:p10-performance --skip-nx-cache` ran one real case with 33 assertions in 4.9 seconds. Redirecting the fixture database to the checkout root made that target fail at the directory assertion. The actual Nx selector and workflow tests passed 11 cases with 107 assertions, including a real Bun report with the required case skipped. The projection retains Nx project edges, so a Remote or WBS backend change can select the Performance smoke as well.
+
+### Kubernetes schema affected smoke
+
+The exact h2puni candidate `1e843e0fa63d61914399ba9a20543fd13e36136b` reached the Kubernetes deployment suite with 1,816 passes and two failures. The seed expected 119 ledger rows and the rollback test assumed two migrations followed Step Catalogue. The checked-in tree has 120 migrations, with three additions after that boundary. Both failures reproduced on Bun 1.4.4.
+
+The `tool-deploy:p10-schema` target ran both existing cases against disposable databases. The test derives names, UTC stamps and SHA-256 identities from the migration files and checks the seed before ordinary migration. The round trip checks the captured additions, including down-script hashes, and verifies the full restored baseline ledger. Omitting the audit migration from the seed ledger and from the capture each failed its corresponding native assertion. A native Bun report with a skipped rollback case also failed smoke evidence verification.
