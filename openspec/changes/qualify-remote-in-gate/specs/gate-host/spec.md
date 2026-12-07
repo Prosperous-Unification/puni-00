@@ -32,3 +32,9 @@ same checkout, host job identity, resource ownership, and deadline through termi
 - **WHEN** any worker receipt, required build, rest outcome, or Caddy outcome is missing,
   repeated, stale, or unsuccessful, or the complete gate exceeds the envelope
 - **THEN** the gate cannot publish success for the qualified route
+
+#### Scenario: An admitted worker exceeds the standalone timeout
+
+- **WHEN** a Remote worker remains active inside the exact admitted gate and Dash has not reached the gate deadline
+- **THEN** the worker continues until its own test outcome, cancellation, or the admitted deadline
+- **AND** standalone qualification retains its worker timeout
