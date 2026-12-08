@@ -48,16 +48,15 @@ test('ordinary storage callbacks retain their bodies without native owner bootst
   expect(callbacks).toHaveLength(42);
   if (callbacks.some((call) => call.arguments.length < 2))
     throw new Error('ordinary test callback absent');
-  // f2d72ee4c adds five historical extractor assertions to the invalid-build callback.
-  // Independent preservation proof retains the other41 bodies, titles, cleanup and owner loop.
-  // Proof: a source-as-text callback fault failed this digest; unchanged source passed (2026-11-07).
+  // #1102 strengthened the foreign-owner case inside the initial preparation callback.
+  // Proof: restoring the pre-#1102 callback failed this digest (2026-12-08).
   expect(
     sha256(
       callbacks
         .map((call) => `${call.arguments[0].getText(source)}\0${call.arguments[1].getText(source)}`)
         .join('\0'),
     ),
-  ).toBe('53302ae9c08262fc8d925eb2ad984332534760edc1bd3b2eb1ac70b9b67670da');
+  ).toBe('29b04052f406543f059fa774b9fc4d2ebafe63916ebb0ae3413b8b257d1451dd');
   const cleanup = callsNamed(source, 'afterEach');
   expect(cleanup).toHaveLength(1);
   if (cleanup[0].arguments.length !== 1) throw new Error('ordinary cleanup callback absent');
