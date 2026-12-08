@@ -6,16 +6,16 @@ import { join } from 'node:path';
 import { createLaunch } from '@shared/bun-startup';
 import { expect, test } from 'bun:test';
 
-import { monotonicClock, wallClock } from '../clock';
-import { ampleHost, fixtureGit, hostPoolFixture } from '../resources/host-pool.test.fixture';
-import { privateLegacyLock } from '../resources/legacy-lock.test.fixture';
-import { opsHandlers } from './commands';
-import { gateRemoteScope, prepareRemoteGate, verifyRemoteGateCoverage } from './gate-remote-scope';
-import { runHostJob } from './job-run';
-import { catalogueCheckout, catalogueOf } from './ops.test.fixture';
-import { OpsRefusal } from './refusal';
-import { HostJobRunRecords } from './run-records';
-import { linuxScopeTelemetry, scopeUnitOf } from './scope';
+import { monotonicClock, wallClock } from '../../clock';
+import { ampleHost, fixtureGit, hostPoolFixture } from '../../resources/host-pool.test.fixture';
+import { privateLegacyLock } from '../../resources/legacy-lock.test.fixture';
+import { opsHandlers } from '../commands';
+import { gateRemoteScope, prepareRemoteGate, verifyRemoteGateCoverage } from '../gate-remote-scope';
+import { runHostJob } from '../job-run';
+import { catalogueCheckout, catalogueOf } from '../ops.test.fixture';
+import { OpsRefusal } from '../refusal';
+import { HostJobRunRecords } from '../run-records';
+import { linuxScopeTelemetry, scopeUnitOf } from '../scope';
 
 test('an ordinary helper does not pass on a supplied Remote scope', () => {
   const values: Record<string, string> = {
@@ -91,8 +91,8 @@ test('Remote gate evidence rejects missing, repeated, stale or failed coverage',
 test('native Dash scope keeps attribution to the original helper after delegation', () => {
   const script = `
     import { readFileSync } from 'node:fs';
-    import { gateRemoteRequest, gateRemoteScope, hasRemoteGateKeeper, prepareRemoteGate } from ${JSON.stringify(join(import.meta.dir, 'gate-remote-scope.ts'))};
-    import { isDelegatedScope, linuxScopeTelemetry, scopeSubtreeMembers } from ${JSON.stringify(join(import.meta.dir, 'scope.ts'))};
+    import { gateRemoteRequest, gateRemoteScope, hasRemoteGateKeeper, prepareRemoteGate } from ${JSON.stringify(join(import.meta.dir, '../gate-remote-scope.ts'))};
+    import { isDelegatedScope, linuxScopeTelemetry, scopeSubtreeMembers } from ${JSON.stringify(join(import.meta.dir, '../scope.ts'))};
     const [id, unit, fault] = process.argv.slice(1);
     if (!isDelegatedScope(unit, process.env)) throw Error('native scope is not delegated');
     const telemetry = linuxScopeTelemetry();
@@ -226,7 +226,7 @@ test('protected Remote gate settles a complete witness and refuses a zero exit w
       host: ampleHost,
       user: userInfo().username,
       telemetry: linuxScopeTelemetry(),
-      helperPrefix: createLaunch(process.execPath, join(import.meta.dir, '../entrypoint.ts')),
+      helperPrefix: createLaunch(process.execPath, join(import.meta.dir, '../../entrypoint.ts')),
     };
     expect(
       opsHandlers['pool init'](
