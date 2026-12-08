@@ -67,3 +67,10 @@ same checkout, host job identity, resource ownership, and deadline through termi
 - **WHEN** the eligible host launches the qualified Remote route
 - **THEN** it verifies the installed real Node executable and version from the gate toolchain lock before dependency installation
 - **AND** missing or shadowed Node, a different version or an unreadable runtime lock stops the qualification before work starts
+
+#### Scenario: Gate Source Restoration uses the measured fixture profile
+
+- **WHEN** the admitted gate dispatches its Source Restoration leaf
+- **THEN** it supplies the existing closed source restoration trial profile to that worker and records the selected profile with a successful leaf receipt
+- **AND** hosted jobs, standalone qualification and the other gate leaves retain their existing profiles
+- **AND** qualification rejects an inherited profile before admission and retains Dash's existing whole-gate bound

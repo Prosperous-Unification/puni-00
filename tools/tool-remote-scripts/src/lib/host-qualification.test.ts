@@ -10,13 +10,16 @@ import {
   assertPrivateNamespaces,
   joinGateLanes,
   joinLanes,
+  leaves,
   qualificationArguments,
+  qualificationWorkerEnvironment,
   qualificationWorkerSignal,
   readLeafReceipt,
   readWorkerEvidence,
   verifyAdmittedOverlapLimits,
   verifyAdmittedRemoteLimits,
   verifyMemoryScratchScope,
+  verifyWorkerRestorationProfile,
 } from '../../test/host-qualification';
 
 const head = 'a'.repeat(40);
@@ -58,6 +61,40 @@ test('the gate selects the complete canonical isolated roster with no caller ove
   expect(() =>
     qualificationArguments(['--gate', head, '/tmp/private-evidence', 'storage']),
   ).toThrow();
+});
+
+test('only the admitted gate Source Restoration worker receives the measured profile', () => {
+  const caller = { PATH: '/usr/bin:/bin' };
+  for (const kind of ['gate', 'standalone'] as const)
+    for (const leaf of leaves) {
+      const env = qualificationWorkerEnvironment(kind, leaf, '/tmp/qualified-worker', caller);
+      expect(env['PATH']).toBe(caller.PATH);
+      expect(env['TMPDIR']).toBe('/tmp/qualified-worker');
+      const selector = env['PUNI_SOURCE_RESTORATION_PROFILE'];
+      if (kind === 'gate' && leaf === 'source-restoration')
+        expect(selector).toBe('source-qualification-trial-v1');
+      else expect(selector).toBeUndefined();
+    }
+  expect(caller).toEqual({ PATH: '/usr/bin:/bin' });
+});
+
+test('native worker admission checks the exact owned restoration profile', () => {
+  const trial = { PUNI_SOURCE_RESTORATION_PROFILE: 'source-qualification-trial-v1' };
+  expect(() => {
+    verifyWorkerRestorationProfile('gate', 'source-restoration', trial);
+  }).not.toThrow();
+  expect(() => {
+    verifyWorkerRestorationProfile('standalone', 'source-restoration', {});
+  }).not.toThrow();
+  for (const [kind, leaf, env] of [
+    ['gate', 'source-restoration', {}],
+    ['gate', 'source-restoration', { PUNI_SOURCE_RESTORATION_PROFILE: 'substituted' }],
+    ['gate', 'source', trial],
+    ['standalone', 'source-restoration', trial],
+  ] as const)
+    expect(() => {
+      verifyWorkerRestorationProfile(kind, leaf, env);
+    }).toThrow('Worker source restoration profile differs from qualification');
 });
 
 test('admitted gate workers use the parent lifetime and standalone workers keep a local deadline', () => {
@@ -396,14 +433,17 @@ test('overlapping receipts require distinct kernel namespace identities', () => 
 });
 
 test('qualification rejects inherited restoration profiles before checkout or scope admission', () => {
-  const child = Bun.spawnSync(
-    [process.execPath, join(import.meta.dir, '../../test/host-qualification.ts'), ...valid],
-    { env: { ...process.env, PUNI_SOURCE_RESTORATION_PROFILE: 'trial' }, stderr: 'pipe' },
-  );
-  expect(child.exitCode).not.toBe(0);
-  expect(child.stderr.toString()).toContain(
-    'Qualification requires the default source restoration profile',
-  );
+  for (const args of [valid, ['--gate', head, '/tmp/private-evidence']])
+    for (const profile of ['', 'trial', 'source-qualification-trial-v1']) {
+      const child = Bun.spawnSync(
+        [process.execPath, join(import.meta.dir, '../../test/host-qualification.ts'), ...args],
+        { env: { ...process.env, PUNI_SOURCE_RESTORATION_PROFILE: profile }, stderr: 'pipe' },
+      );
+      expect(child.exitCode).not.toBe(0);
+      expect(child.stderr.toString()).toMatch(
+        /^error: Qualification rejects a caller-supplied source restoration profile$/m,
+      );
+    }
 });
 
 test('Storage runs only after six Remote workers settle and WBS releases it, in either order', async () => {

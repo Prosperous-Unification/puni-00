@@ -33,6 +33,13 @@ installation. The gate role's Node pin matches the hosted Source jobs. The gate 
 puts the versioned binary from that role first among Node runtimes. Use a non-login shell to
 launch the gate so login profile changes cannot select a tool-manager shim.
 
+The gate dispatches its Source Restoration worker with the fixed profile from
+[the Source Restoration trial](../qualify-source-restoration-profile/design.md). Its
+23 original fixture cases use the measured host allocation. Dash still enforces the same
+whole-gate deadline, and production observer reserves and outcome checks remain in force.
+The coordinator rejects inherited selectors. The isolated worker checks the owned selection
+before test discovery, and its successful receipt identifies the profile.
+
 ## Overlap selected tests with isolated Remote
 
 The serial attempt settled after 440m46s with only three isolated Remote workers accepted.

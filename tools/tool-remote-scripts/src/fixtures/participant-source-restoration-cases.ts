@@ -1,3 +1,5 @@
+export const sourceRestorationTrial = 'source-qualification-trial-v1';
+
 export const PARTICIPANT_POLICY_CASES = [
   {
     kind: 'policy-released',
