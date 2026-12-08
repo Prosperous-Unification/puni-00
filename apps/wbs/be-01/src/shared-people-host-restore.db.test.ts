@@ -350,7 +350,7 @@ it('holds flock during a live Docker inspection child and releases it when the o
   const marker = join(directory, 'inspection-pid');
   writeFileSync(
     docker,
-    `#!/bin/sh\ncase "$1" in\nps) printf 'be-01-blue\\nbe-01-green\\n';;\ninspect) echo $$ > '${marker}'; exec sleep 30;;\nesac\n`,
+    `#!/bin/sh\ncase "$1" in\nps) printf 'be-01-blue\\nbe-01-green\\n';;\ninspect) echo $$ > '${marker}.tmp' && mv '${marker}.tmp' '${marker}'; exec sleep 30;;\nesac\n`,
   );
   const fixture = join(directory, 'inspection-owner.ts');
   const module = new URL('./shared-people-host-restore.ts', import.meta.url).pathname;
@@ -359,12 +359,24 @@ it('holds flock during a live Docker inspection child and releases it when the o
     `import { restoreSharedPeopleOnHost } from ${JSON.stringify(module)}; await restoreSharedPeopleOnHost(${JSON.stringify({ backup, approvalIds: [] })}, ${JSON.stringify({ database, lock: join(directory, 'deploy.lock'), docker })});`,
   );
   const owner = Bun.spawn([process.execPath, fixture], { stdout: 'pipe', stderr: 'pipe' });
+  const stderr = new Response(owner.stderr).text();
   let inspectionPid: number | undefined;
   try {
-    const deadline = Date.now() + 5000;
-    while (!(await Bun.file(marker).exists()) && Date.now() < deadline) await Bun.sleep(5);
-    inspectionPid = Number(await Bun.file(marker).text());
-    expect(Number.isInteger(inspectionPid)).toBe(true);
+    const deadline = performance.now() + 10_000;
+    while (!(await Bun.file(marker).exists())) {
+      if (owner.exitCode !== null || owner.signalCode !== null) {
+        throw new Error(
+          `Restore owner exited (${String(await owner.exited)}) before Docker inspection: ${await stderr}`,
+        );
+      }
+      if (performance.now() >= deadline)
+        throw new Error('Docker inspector did not publish its PID within 10 seconds');
+      await Bun.sleep(10);
+    }
+    const pid = Number(await Bun.file(marker).text());
+    if (!Number.isSafeInteger(pid) || pid <= 1)
+      throw new Error(`Docker inspector published an invalid PID (${String(pid)})`);
+    inspectionPid = pid;
     expect(
       await Bun.spawn(['flock', '--nonblock', join(directory, 'deploy.lock'), 'true']).exited,
     ).toBe(1);
@@ -383,9 +395,9 @@ it('holds flock during a live Docker inspection child and releases it when the o
     }
     if (inspectionPid !== undefined) process.kill(inspectionPid, 'SIGKILL');
     await new Response(owner.stdout).text();
-    await new Response(owner.stderr).text();
+    await stderr;
   }
-}, 10000);
+}, 15_000);
 
 const dockerProof = process.env['WBS_HOST_RESTORE_REAL_DOCKER'] === '1' ? it : it.skip;
 dockerProof(
