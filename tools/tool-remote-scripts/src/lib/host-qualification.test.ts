@@ -2,10 +2,11 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 
 import {
   admittedGateRemoteScope,
+  assertLeafSettlement,
   assertPrivateNamespaces,
   joinLanes,
   qualificationArguments,
@@ -193,6 +194,48 @@ test('memory-backed scratch requires reserved room and no swap in its actual sco
       verifyMemoryScratchScope(scope, 2);
     }).toThrow('ENOENT');
   } finally {
+    await rm(scope, { recursive: true, force: true });
+  }
+});
+
+test('worker failures retain the child exit and distinguish surviving cgroup members', async () => {
+  const scope = await mkdtemp(join(tmpdir(), 'qualification-exit-'));
+  const events = join(scope, 'cgroup.events');
+  const report = spyOn(console, 'error').mockImplementation(() => undefined);
+  try {
+    await writeFile(events, 'populated 0\n');
+    const exited = Bun.spawn([process.execPath, '-e', 'process.exit(23)']);
+    const status = await exited.exited;
+    expect(() => {
+      assertLeafSettlement('storage', status, exited.signalCode, scope);
+    }).toThrow('Remote leaf storage process failed (exit=23, signal=none)');
+    expect(() => {
+      assertLeafSettlement('storage', 143, 'SIGTERM', scope);
+    }).toThrow('Remote leaf storage process failed (exit=143, signal=SIGTERM)');
+    expect(() => {
+      assertLeafSettlement('storage', 0, null, scope);
+    }).not.toThrow();
+    await writeFile(events, 'populated 1\n');
+    expect(() => {
+      assertLeafSettlement('storage', 0, null, scope);
+    }).toThrow('Remote leaf storage cgroup remained populated after successful process exit');
+    await rm(events);
+    expect(() => {
+      assertLeafSettlement('storage', 0, null, scope);
+    }).toThrow('ENOENT');
+    expect(report).toHaveBeenCalledTimes(4);
+    expect(report).toHaveBeenNthCalledWith(
+      1,
+      'Remote qualification terminal check failed:',
+      new Error('Remote leaf storage process failed (exit=23, signal=none)'),
+    );
+    expect(report).toHaveBeenNthCalledWith(
+      3,
+      'Remote qualification terminal check failed:',
+      new Error('Remote leaf storage cgroup remained populated after successful process exit'),
+    );
+  } finally {
+    report.mockRestore();
     await rm(scope, { recursive: true, force: true });
   }
 });

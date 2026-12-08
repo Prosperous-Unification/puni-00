@@ -221,6 +221,31 @@ function populated(group: string) {
   return populated === 1;
 }
 
+/** Distinguishes an unsuccessful worker process from incomplete cgroup settlement. */
+export function assertLeafSettlement(
+  leaf: Leaf,
+  status: number,
+  signal: string | null,
+  group: string,
+) {
+  try {
+    // Proof: replacing the exit guard let the real worker exiting 23 pass this check.
+    if (status !== 0 || signal !== null)
+      throw new Error(
+        `Remote leaf ${leaf} process failed (exit=${String(status)}, signal=${signal ?? 'none'})`,
+      );
+    // Proof: replacing the population guard let the populated cgroup fixture pass.
+    if (populated(group))
+      throw new Error(
+        `Remote leaf ${leaf} cgroup remained populated after successful process exit`,
+      );
+  } catch (cause) {
+    // Proof: removing the report left the terminal evidence test with zero stderr calls.
+    console.error('Remote qualification terminal check failed:', cause);
+    throw cause;
+  }
+}
+
 function enable(group: string) {
   const available = readFileSync(join(group, 'cgroup.controllers'), 'utf8').trim().split(/\s+/);
   if (!controllers.every((name) => available.includes(name)))
@@ -480,8 +505,7 @@ async function runLeaf(
           { flag: 'wx', mode: 0o600 },
         );
         signal.throwIfAborted();
-        if (status !== 0 || child.signalCode !== null || populated(group))
-          throw new Error('Leaf exit or cgroup settlement unproved: ' + leaf);
+        assertLeafSettlement(leaf, status, child.signalCode, group);
         const metrics = usage(group);
         if (metrics.memoryEvents['oom_kill'] || metrics.pidEvents['max'])
           throw new Error('Qualification resource limit reached: ' + leaf);

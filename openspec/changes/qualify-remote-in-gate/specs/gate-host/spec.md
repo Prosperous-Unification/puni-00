@@ -38,3 +38,8 @@ same checkout, host job identity, resource ownership, and deadline through termi
 - **WHEN** a Remote worker remains active inside the exact admitted gate and Dash has not reached the gate deadline
 - **THEN** the worker continues until its own test outcome, cancellation, or the admitted deadline
 - **AND** standalone qualification retains its worker timeout
+
+#### Scenario: A worker process fails or a cgroup remains populated
+
+- **WHEN** a Remote worker exits unsuccessfully or a successful process exit leaves its cgroup populated
+- **THEN** the gate fails and records the process exit status and signal or the surviving cgroup condition before cleanup

@@ -76,3 +76,18 @@ cancellation and stopping new dispatch while a failed lane's sibling settles. Ni
 Dash timeout cases passed with 68 assertions under a simulated monotonic deadline, including
 recording exit 124 and terminating descendants. The runtime envelope and all canonical
 workloads still require the complete actual host qualification.
+
+## Storage worker terminal evidence
+
+On 2026-12-08, h2puni job `e99ac803-61f0-46e7-841f-ca73161706cf` on
+`74d9af8df3a586b88025f494b21c7d7c57a5f4a5` passed the ordinary Nx phase and three
+isolated Remote workers. Its storage worker failed after 5,238,660 ms, the source sibling was
+cancelled, and Dash released the gate. The shared terminal diagnostic did not distinguish a
+process error from a populated cgroup, and cleanup removed the private worker logs.
+
+A real Bun child exiting 23 reproduced the shared message before the change. The production
+verdict now reports the child exit and signal, or identifies members remaining after a successful
+process exit. It emits the diagnostic before worker settlement. A synthetic cgroup events file
+exercised populated and missing counters. Disabling either guard or removing stderr reporting
+failed the focused test. All 14 focused tests passed with 74 assertions. The
+historical storage failure's exact cause and full host coverage remain unverified.
