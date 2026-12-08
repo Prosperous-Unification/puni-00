@@ -28,6 +28,11 @@ Keep the qualification mode explicit until an ordinary supported h2puni gate inv
 completes with exact matched source, coverage, and settlement. Trial measurements choose the
 worker caps and scheduling. Qualifying one host does not qualify another host.
 
+The qualified route checks the gate host's real Node executable and version before dependency
+installation. The gate role's Node pin matches the hosted Source jobs. The gate environment
+puts the versioned binary from that role first among Node runtimes. Use a non-login shell to
+launch the gate so login profile changes cannot select a tool-manager shim.
+
 ## Overlap selected tests with isolated Remote
 
 The serial attempt settled after 440m46s with only three isolated Remote workers accepted.

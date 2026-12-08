@@ -20,6 +20,7 @@
         "{workspaceRoot}/lefthook.yml",
         "{workspaceRoot}/.github/workflows/ci.yml",
         "{workspaceRoot}/.github/workflows/ci-requeue.yml",
+        "{workspaceRoot}/infra/versions/toolchain.json",
         "{workspaceRoot}/libs/wbs/adapters/store-sqlite/project.json"
       ],
       "options": {

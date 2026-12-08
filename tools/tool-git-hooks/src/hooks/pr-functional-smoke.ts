@@ -19,6 +19,9 @@ const refreshCases = [
   'renews a client only on a successful refresh',
 ];
 const remoteFile = 'tools/tool-remote-scripts/src/lib/docker-exec.test.ts';
+const remoteGateFile = 'tools/tool-remote-scripts/test/gate-node.test.ts';
+const remoteGateCase =
+  'the qualified Remote gate checks Node identity and version before frozen install';
 const remoteCases = [
   'production streaming boundary refuses incomplete frames from its exact CLI before ACK',
   'production streaming boundary refuses stdout-bound',
@@ -111,11 +114,21 @@ async function runSmoke(lane: string): Promise<void> {
       assertSmokeCases('MCP refresh', refreshCases, reported);
       console.log('MCP refresh smoke passed both named OAuth cases.');
     } else if (lane === 'remote-exec') {
-      const cases = await runBunCases([remoteFile], join(directory, 'remote-exec.xml'));
-      if (cases.some((test) => test.file !== remoteFile))
+      const files = [remoteFile, remoteGateFile];
+      const cases = await runBunCases(files, join(directory, 'remote-exec.xml'));
+      if (cases.some((test) => !files.includes(test.file)))
         throw new Error('Remote exec smoke reported another file');
       // Proof: skipping the real stderr-contract case left Bun green but failed this Nx target.
-      assertSmokeCases('Remote exec', remoteCases, cases);
+      assertSmokeCases(
+        'Remote exec',
+        remoteCases,
+        cases.filter((test) => test.file === remoteFile),
+      );
+      assertSmokeCases(
+        'Remote gate',
+        [remoteGateCase],
+        cases.filter((test) => test.file === remoteGateFile),
+      );
     } else if (lane === 'performance') {
       const cases = await runBunCases(
         [performanceFile],

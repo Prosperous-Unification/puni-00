@@ -61,3 +61,9 @@ same checkout, host job identity, resource ownership, and deadline through termi
 - **WHEN** a Remote qualification requests a revision with an incompatible scope layout, or qualified steps receive the legacy scope handoff
 - **THEN** the gate refuses before installing dependencies or running Nx
 - **AND** an otherwise eligible requested commit with the same layout can differ from the launcher commit
+
+#### Scenario: The qualified gate starts with the locked Source runtime
+
+- **WHEN** the eligible host launches the qualified Remote route
+- **THEN** it verifies the installed real Node executable and version from the gate toolchain lock before dependency installation
+- **AND** missing or shadowed Node, a different version or an unreadable runtime lock stops the qualification before work starts
