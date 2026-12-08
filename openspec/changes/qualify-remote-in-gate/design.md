@@ -33,8 +33,12 @@ worker caps and scheduling. Qualifying one host does not qualify another host.
 The serial attempt settled after 440m46s with only three isolated Remote workers accepted.
 Measured durations put the serial route beyond its 480-minute admission. Run the existing
 workspace builds and MCP document preparation before starting the isolated Remote workers and
-the WBS backend, SQLite, frontend, and MCP test cohort. The two workloads join before the
-remaining workspace targets and Remote rest start. Retain the original serial route for the
+the WBS backend, SQLite, frontend, and MCP test cohort. The coordinator runs the six Remote
+leaves other than Storage with WBS. After WBS exits zero, drains its output and leaves an
+empty cgroup, the gate sends one completion byte and closes the Remote child's input pipe.
+The Remote coordinator accepts it only after the six workers have settled and both worker
+and WBS cgroups are empty. Storage then runs alone with host-backed scratch under the same
+admission. The two workloads join before the remaining workspace targets and Remote rest start. Retain the original serial route for the
 unqualified invocation.
 
 Dash provisions a common overlap cgroup next to its existing payload keeper. The two test

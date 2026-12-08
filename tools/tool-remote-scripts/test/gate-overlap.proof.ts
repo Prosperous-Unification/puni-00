@@ -23,8 +23,12 @@ test('native overlap joins successful peers and retires both scopes on any failu
         argv: scopedCommand(group, [process.execPath, '-e', code]),
       };
     };
-    const remote = peer('remote', 'console.log("fresh Remote output")');
     const wbs = peer('wbs', 'await Bun.sleep(50)');
+    const released = 'const input = new Uint8Array(await Bun.stdin.arrayBuffer());' +
+      'if (input.length !== 1 || input[0] !== 1) throw Error("missing native WBS completion");' +
+      'if (!(await Bun.file(' + JSON.stringify(join(wbs.scope,'cgroup.events')) +
+      ').text()).includes("populated 0")) throw Error("WBS was still active at release");';
+    const remote = peer('remote', released + 'console.log("fresh Remote output")');
     if ((await runOverlap(overlap, remote, wbs)).trim() !== 'fresh Remote output')
       throw Error('Remote witness missing');
     const command = (workload, code) => ({
@@ -47,6 +51,8 @@ test('native overlap joins successful peers and retires both scopes on any failu
     await refuse(command(remote, 'await Bun.sleep(150); process.exit(23)'),
       command(wbs, detach + linger), 'Remote exited 23');
     await refuse(remote, command(wbs, 'await Bun.sleep(150); process.exit(24)'), 'WBS exited 24');
+    await refuse(remote, command(wbs, detach + 'process.exit(0)'),
+      'WBS left members in its gate scope after exit');
     await refuse(command(remote, detach + 'process.exit(0)'), command(wbs, linger),
       'Remote left members in its gate scope after exit');
     await refuse(command(remote, linger),
@@ -71,6 +77,12 @@ test('native overlap joins successful peers and retires both scopes on any failu
   );
   expect(child.exitCode, child.stderr.toString()).toBe(0);
   expect(child.stdout.toString()).toContain('native peers settled');
+  expect(
+    child.stdout
+      .toString()
+      .split('\n')
+      .filter((line) => line === 'fresh Remote output'),
+  ).toHaveLength(1);
 }, 30000);
 
 test('the Remote checkout subprocess starts inside its assigned cgroup', () => {

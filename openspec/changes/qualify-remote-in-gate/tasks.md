@@ -15,5 +15,7 @@
 - [ ] Provision and prove the shared bounded scope and its separate Remote and WBS children
       through the protected Dash helper. Run the two workloads with joint cancellation and prove
       distinct terminal evidence, no later phases on failure, and the retained keeper.
+- [x] Prove that both completion orders release Storage exactly once after WBS and the other
+      Remote leaves settle, and that invalid release, surviving members or cancellation prevent dispatch.
 - [ ] Measure the candidate on eligible h2puni under the existing gate pool. Verify the entire
       supported invocation within 480 minutes before removing the applicable Remote exclusion.

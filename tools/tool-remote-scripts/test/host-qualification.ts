@@ -761,6 +761,60 @@ export async function joinLanes(
   controller.signal.throwIfAborted();
 }
 
+export const gateWbsComplete = 1;
+
+/** Join the other workers before admitting Storage against a settled WBS scope. */
+export async function joinGateLanes(
+  lanes: number,
+  controller: AbortController,
+  input: ReadableStream<Uint8Array>,
+  scopes: { wbs: string; workers: string },
+  run: (leaf: Leaf) => Promise<void>,
+) {
+  // Proof: skipping the join dispatched Storage while the last worker was still held.
+  await joinLanes(
+    leaves.filter((leaf) => leaf !== 'storage'),
+    lanes,
+    controller,
+    run,
+  );
+  const signal = controller.signal;
+  signal.throwIfAborted();
+  const reader = input.getReader();
+  const interrupted = Promise.withResolvers<undefined>();
+  const interrupt = () => {
+    interrupted.resolve(undefined);
+  };
+  signal.addEventListener('abort', interrupt, { once: true });
+  try {
+    let released = false;
+    for (;;) {
+      // Proof: without the interrupt race, the cancellation test timed out on the open pipe.
+      const next = await Promise.race([reader.read(), interrupted.promise]);
+      if (next === undefined) throw signal.reason;
+      if (next.done) break;
+      for (const byte of next.value) {
+        // Proof: accepting a repeat or wrong byte dispatched Storage in the release-refusal test.
+        if (released || byte !== gateWbsComplete) throw new Error('Invalid WBS completion');
+        released = true;
+      }
+    }
+    // Proof: accepting EOF without the release dispatched Storage in the release-refusal test.
+    if (!released) throw new Error('Missing WBS completion');
+  } finally {
+    signal.removeEventListener('abort', interrupt);
+    try {
+      await reader.cancel();
+    } finally {
+      reader.releaseLock();
+    }
+  }
+  // Proof: omitting either population check dispatched Storage with a live peer.
+  if (populated(scopes.wbs) || populated(scopes.workers))
+    throw new Error('Storage requires both gate peer cgroups to be empty');
+  await joinLanes(['storage'], 1, controller, run);
+}
+
 /** Concurrent leaves must report distinct kernel network namespace identities. */
 export function assertPrivateNamespaces(
   completed: readonly {
@@ -839,7 +893,7 @@ async function qualify(args: string[]) {
   const start = performance.now();
   const failures: unknown[] = [];
   try {
-    await joinLanes(leaves, lanes, controller, async (leaf) => {
+    async function run(leaf: Leaf) {
       const started = performance.now();
       try {
         const qualified = await runLeaf(
@@ -874,7 +928,16 @@ async function qualify(args: string[]) {
           { cause },
         );
       }
-    });
+    }
+    if (kind === 'gate')
+      await joinGateLanes(
+        lanes,
+        controller,
+        Bun.stdin.stream(),
+        { wbs: join(dirname(scope), 'wbs'), workers: group },
+        run,
+      );
+    else await joinLanes(leaves, lanes, controller, run);
     controller.signal.throwIfAborted();
     checkSource(head);
     assertPrivateNamespaces(completed);

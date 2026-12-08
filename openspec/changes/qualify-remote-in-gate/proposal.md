@@ -8,7 +8,8 @@ entry still needs a way to run that coverage within one admitted job.
 ## Outcome
 
 The existing gate launcher can qualify the complete Remote suite at the exact accepted checkout.
-Its seven isolated leaves run in private workers accounted to the admitted Dash scope. The
+Its seven isolated leaves run in private workers accounted to the admitted Dash scope.
+Six leaves overlap WBS tests. Storage runs alone after those workloads settle. The
 normal rest target and real Caddy check run once and report their actual outcomes. The gate can
 restore Remote coverage for an eligible host once that host completes the supported route within
 the existing 480-minute and resource bounds.
