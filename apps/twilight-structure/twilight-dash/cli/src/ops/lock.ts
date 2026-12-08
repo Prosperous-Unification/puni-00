@@ -1,4 +1,5 @@
 import { isAbsolute } from 'node:path';
+import { setImmediate } from 'node:timers/promises';
 
 import {
   createInterrupts,
@@ -233,6 +234,8 @@ export function createLockOwner(selectPath: () => Promise<string>) {
                 status = 0;
                 break;
               case 'exited':
+                // Proof: skipping this turn returned payload status 37 with SIGTERM pending in the owner.
+                await setImmediate();
                 status = outcome.value.status;
                 break;
               case 'not-started':
