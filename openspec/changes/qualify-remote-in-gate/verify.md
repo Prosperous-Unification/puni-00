@@ -185,3 +185,21 @@ weakening the wrapper identity, symlink identity, or probe exit checks each reac
 the installer and failed the focused fixture. The restored smoke passed the correct
 runtime through to frozen install and refused wrong-version, failed, wrapper, shim,
 symlink and missing runtimes, and missing and unreadable locks before install.
+
+## Admitted Source Restoration fixture timing
+
+After the runtime pin, the default h2puni attempt at `80218989` reached original
+solver, backend and gateway readiness. The genuine Source-ready case then refused
+at 264.88 seconds. A separate disposable h2puni diagnostic reproduced the refusal
+by inserting a fixed delay before the original Source continuation. Its retained
+gateway observer reported 29,515 ms remaining against its 40,000 ms reserve. The
+original child exited 1 with both output streams joined.
+
+The gate now assigns the existing measured profile only to its owned Source
+Restoration worker. The selector, worker admission and original-child timing
+suites passed 38 tests and 314 assertions. Assigning the profile to a neighboring
+leaf or omitting it failed the worker environment test. Inverting the worker
+profile check failed its admission test. Removing the coordinator's inherited
+selector check failed the exact child diagnostic assertion before scratch validation.
+Production observation reserves, the original 23 Source Restoration cases and
+Dash's whole-gate deadline remain in force.

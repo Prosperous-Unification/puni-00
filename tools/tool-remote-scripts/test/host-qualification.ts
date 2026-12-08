@@ -20,6 +20,7 @@ import {
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
+import { sourceRestorationTrial } from '../src/fixtures/participant-source-restoration-cases';
 import { runRemoteTests } from './ci-leaf';
 
 const modelLeaves = [
@@ -441,6 +442,41 @@ export function qualificationWorkerSignal(
     : AbortSignal.any([parent, standaloneDeadline(standaloneWorkerLimitMs)]);
 }
 
+function restorationProfileForWorker(kind: QualificationKind, leaf: Leaf) {
+  // Proof: the owned worker environment test fails without selection or with an adjacent leaf.
+  return kind === 'gate' && leaf === 'source-restoration' ? sourceRestorationTrial : undefined;
+}
+
+/** Supply the measured fixture profile only to the admitted Source Restoration worker. */
+export function qualificationWorkerEnvironment(
+  kind: QualificationKind,
+  leaf: Leaf,
+  temporary: string,
+  environment: NodeJS.ProcessEnv = process.env,
+): NodeJS.ProcessEnv {
+  const profile = restorationProfileForWorker(kind, leaf);
+  return {
+    ...environment,
+    TMPDIR: temporary,
+    TMP: temporary,
+    TEMP: temporary,
+    CLAUDECODE: '0',
+    AGENT: '0',
+    ...(profile === undefined ? {} : { PUNI_SOURCE_RESTORATION_PROFILE: profile }),
+  };
+}
+
+/** Confirm the isolated test process received the profile selected by its admitted owner. */
+export function verifyWorkerRestorationProfile(
+  kind: QualificationKind,
+  leaf: Leaf,
+  environment: NodeJS.ProcessEnv,
+): void {
+  // Proof: the worker admission test injects a missing, substituted, or wrongly scoped profile.
+  if (environment['PUNI_SOURCE_RESTORATION_PROFILE'] !== restorationProfileForWorker(kind, leaf))
+    throw new Error('Worker source restoration profile differs from qualification');
+}
+
 async function runLeaf(
   group: string,
   directory: string,
@@ -464,6 +500,7 @@ async function runLeaf(
     try {
       signal.throwIfAborted();
       const started = performance.now();
+      const environment = qualificationWorkerEnvironment(kind, leaf, temporary);
       const child = Bun.spawn(
         [
           '/bin/sh',
@@ -493,14 +530,7 @@ async function runLeaf(
         ],
         {
           cwd: repository,
-          env: {
-            ...process.env,
-            TMPDIR: temporary,
-            TMP: temporary,
-            TEMP: temporary,
-            CLAUDECODE: '0',
-            AGENT: '0',
-          },
+          env: environment,
           stdin: 'ignore',
           stdout: output.fd,
           stderr: errors.fd,
@@ -537,6 +567,7 @@ async function runLeaf(
         return {
           receipt,
           ...workerEvidence,
+          sourceRestorationProfile: environment['PUNI_SOURCE_RESTORATION_PROFILE'],
           metrics,
           startedAfterMs: Math.round(started - start),
           wallMs: Math.round(performance.now() - started),
@@ -701,6 +732,7 @@ async function worker(args: string[]) {
     processMask() !== mask
   )
     throw new Error('Worker qualification identity differs');
+  verifyWorkerRestorationProfile(kind, name, process.env);
   const status = readFileSync('/proc/self/status', 'utf8');
   for (const field of ['CapInh', 'CapPrm', 'CapEff', 'CapBnd', 'CapAmb'])
     if (!new RegExp('^' + field + ':\\s+0+$', 'm').test(status))
@@ -839,9 +871,9 @@ export function assertPrivateNamespaces(
 
 async function qualify(args: string[]) {
   const { head, scratch, lanes, leaves, medium, kind } = qualificationArguments(args);
-  // Proof: omitting the profile fence reached checkout admission with a trial profile.
+  // Proof: omitting the profile fence reached scratch validation and lost the refusal diagnostic.
   if (Object.hasOwn(process.env, 'PUNI_SOURCE_RESTORATION_PROFILE'))
-    throw new Error('Qualification requires the default source restoration profile');
+    throw new Error('Qualification rejects a caller-supplied source restoration profile');
   const owner = await lstat(scratch);
   if (
     (await realpath(scratch)) !== scratch ||
@@ -915,6 +947,7 @@ async function qualify(args: string[]) {
           'Remote qualification leaf passed: ' +
             JSON.stringify({
               ...qualified.receipt,
+              sourceRestorationProfile: qualified.sourceRestorationProfile,
               wallMs: qualified.wallMs,
             }),
         );
