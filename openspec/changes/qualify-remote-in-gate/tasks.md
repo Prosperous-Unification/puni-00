@@ -10,5 +10,10 @@
       their local timeout, and cancellation stops dispatch while active workers settle.
 - [x] Verify that an unsuccessful process and a surviving worker cgroup produce distinct
       diagnostics before cleanup releases the worker evidence.
+- [x] Check the phased Nx owner and dependency graph, including fail-closed tests for missing,
+      duplicate or late prerequisites. Finish MCP document preparation before overlap.
+- [ ] Provision and prove the shared bounded scope and its separate Remote and WBS children
+      through the protected Dash helper. Run the two workloads with joint cancellation and prove
+      distinct terminal evidence, no later phases on failure, and the retained keeper.
 - [ ] Measure the candidate on eligible h2puni under the existing gate pool. Verify the entire
       supported invocation within 480 minutes before removing the applicable Remote exclusion.

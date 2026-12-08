@@ -5,6 +5,12 @@ repo=${1:?repository is required}
 : "${2:?committed revision is required}"
 cd "$repo"
 
+# Proof: without the handoff check, the legacy fixture reached Node tool setup and exited 78.
+if [[ -n ${DASH_JOB_REMOTE_SCOPE+set} && -z ${DASH_JOB_OVERLAP_LIMITS:-} ]]; then
+  printf 'h2puni gate: refresh the launcher for the Remote overlap layout\n' >&2
+  exit 64
+fi
+
 # Every Node process the gate starts (Nx itself, `bunx eslint`, `bunx vitest` and its forks, all
 # `#!/usr/bin/env node`) runs with a 4096 MiB old space (assumption A-NODE-HEAP-1, `dash-host-jobs`
 # task 6.26, awaiting Dany). Node sizes its default heap from the cgroup's memory constraint, and
@@ -115,12 +121,13 @@ bunx nx format:check --all
 # Proof (2026-11-18): toolchain-pins.test.ts `runs the h2puni gate with the same Twilight split
 # as CI` failed on the --parallel=2 script (`Expected: 1 · Received: 0`) and, with only the
 # remote-scripts or only the Twilight line back at --parallel=2, on `Expected to contain: ...`.
-bunx nx run-many -t test lint typecheck build --parallel=1 --skip-nx-cache \
-  --exclude=twilight-burokrat,twilight-dash,tool-remote-scripts
-bunx nx run-many -t lint typecheck build -p tool-remote-scripts --parallel=1 --skip-nx-cache \
-  --excludeTaskDependencies
 if [[ -n ${DASH_JOB_REMOTE_SCOPE+set} ]]; then
   bun tools/tool-remote-scripts/test/gate-remote.ts "$2"
+else
+  bunx nx run-many -t test lint typecheck build --parallel=1 --skip-nx-cache \
+    --exclude=twilight-burokrat,twilight-dash,tool-remote-scripts
+  bunx nx run-many -t lint typecheck build -p tool-remote-scripts --parallel=1 --skip-nx-cache \
+    --excludeTaskDependencies
 fi
 bunx nx run-many -t test typecheck build -p twilight-burokrat,twilight-dash --parallel=1 \
   --skip-nx-cache

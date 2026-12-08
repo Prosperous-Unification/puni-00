@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -13,6 +13,7 @@ import {
   qualificationWorkerSignal,
   readLeafReceipt,
   readWorkerEvidence,
+  verifyAdmittedOverlapLimits,
   verifyAdmittedRemoteLimits,
   verifyMemoryScratchScope,
 } from '../../test/host-qualification';
@@ -83,15 +84,19 @@ test('admitted gate workers use the parent lifetime and standalone workers keep 
   expect(standaloneBeforeExpiry.reason).toBe(interrupted);
 });
 
-test('the gate accepts only the exact Remote sibling of the current payload group', () => {
+test('the gate accepts only the exact Remote child of its overlap group', () => {
   const id = '08d1f1fc-998f-480b-a36b-6e9f9fe5fb8b';
   const scope = `/sys/fs/cgroup/user.slice/dash-job-${id}.scope`;
-  const env = { DASH_JOB_ID: id, DASH_JOB_TYPE: 'gate', DASH_JOB_REMOTE_SCOPE: `${scope}/remote` };
+  const env = {
+    DASH_JOB_ID: id,
+    DASH_JOB_TYPE: 'gate',
+    DASH_JOB_REMOTE_SCOPE: `${scope}/overlap/remote`,
+  };
   expect(admittedGateRemoteScope(`${scope}/payload`, env)).toBe(env.DASH_JOB_REMOTE_SCOPE);
   expect(() =>
     admittedGateRemoteScope(`${scope}/payload`, {
       ...env,
-      DASH_JOB_REMOTE_SCOPE: `${scope}/other`,
+      DASH_JOB_REMOTE_SCOPE: `${scope}/remote`,
     }),
   ).toThrow();
   expect(() => admittedGateRemoteScope(`${scope}/other`, env)).toThrow();
@@ -122,6 +127,49 @@ test('a changed finite worker limit differs from the admitted limits', async () 
     }).toThrow('differ from admission');
   } finally {
     await rm(scope, { recursive: true, force: true });
+  }
+});
+
+test('overlap caps prove both the aggregate and the WBS child before execution', async () => {
+  const overlap = await mkdtemp(join(tmpdir(), 'gate-overlap-limits-'));
+  const wbs = join(overlap, 'wbs');
+  const aggregate = {
+    'cpu.max': '550000 100000',
+    'memory.max': '9126805504',
+    'memory.swap.max': '0',
+    'pids.max': '4096',
+  };
+  const ordinary = {
+    'cpu.max': '200000 100000',
+    'memory.max': '5368709120',
+    'memory.swap.max': '0',
+    'pids.max': '2048',
+  };
+  const declared = JSON.stringify({ overlap: aggregate, wbs: ordinary });
+  try {
+    await mkdir(wbs);
+    for (const [group, limits] of [
+      [overlap, aggregate],
+      [wbs, ordinary],
+    ] as const)
+      for (const [file, value] of Object.entries(limits)) await writeFile(join(group, file), value);
+    expect(() => {
+      verifyAdmittedOverlapLimits(overlap, declared);
+    }).not.toThrow();
+    expect(() => {
+      verifyAdmittedOverlapLimits(overlap, undefined);
+    }).toThrow('Missing admitted Dash overlap limits');
+    await writeFile(join(overlap, 'memory.max'), '9663676416');
+    expect(() => {
+      verifyAdmittedOverlapLimits(overlap, declared);
+    }).toThrow('Dash overlap limits differ from admission');
+    await writeFile(join(overlap, 'memory.max'), aggregate['memory.max']);
+    await writeFile(join(wbs, 'cpu.max'), '300000 100000');
+    expect(() => {
+      verifyAdmittedOverlapLimits(overlap, declared);
+    }).toThrow('Dash WBS limits differ from admission');
+  } finally {
+    await rm(overlap, { recursive: true, force: true });
   }
 });
 

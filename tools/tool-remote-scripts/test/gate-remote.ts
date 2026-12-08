@@ -1,16 +1,32 @@
+import { readFileSync, statfsSync } from 'node:fs';
 import { mkdtemp, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 
-async function run(argv: string[]) {
+import { createProjectGraphAsync } from 'nx/src/project-graph/project-graph';
+
+import { runOverlap, scopedCommand } from './gate-overlap';
+import { phases, verifyGatePlan, workspaceCommand } from './gate-plan';
+import {
+  admittedGateRemoteScope,
+  membership,
+  populated,
+  usage,
+  verifyAdmittedOverlapLimits,
+  verifyAdmittedRemoteLimits,
+} from './host-qualification';
+
+async function run(argv: string[], workspace = false) {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     FORCE_COLOR: '0',
     NO_COLOR: '1',
     PYTHON_COLORS: '0',
   };
-  delete env['NODE_OPTIONS'];
-  delete env['BUN_OPTIONS'];
+  if (!workspace) {
+    delete env['NODE_OPTIONS'];
+    delete env['BUN_OPTIONS'];
+  }
   const child = Bun.spawn(argv, { env, stdin: 'ignore', stdout: 'pipe', stderr: 'inherit' });
   async function consume() {
     const decoder = new TextDecoder();
@@ -60,6 +76,49 @@ export function readRestReceipt(output: string, head: string): unknown {
   return matches[0];
 }
 
+function overlapScopes(payload: string) {
+  const remote = admittedGateRemoteScope(payload, process.env);
+  return { remote, overlap: dirname(remote), wbs: join(dirname(remote), 'wbs') };
+}
+
+function verifyOverlap(scopes: ReturnType<typeof overlapScopes>) {
+  for (const scope of Object.values(scopes)) {
+    if (statfsSync(scope).type !== 0x63677270 || populated(scope))
+      throw new Error('Expected an empty admitted overlap cgroup: ' + scope);
+  }
+  verifyAdmittedRemoteLimits(scopes.remote, process.env['DASH_JOB_REMOTE_LIMITS']);
+  verifyAdmittedOverlapLimits(scopes.overlap, process.env['DASH_JOB_OVERLAP_LIMITS']);
+}
+
+function verifyOverlapUsage(scopes: ReturnType<typeof overlapScopes>) {
+  for (const [name, scope] of Object.entries(scopes)) {
+    const metrics = usage(scope);
+    if (
+      !Object.hasOwn(metrics.memoryEvents, 'oom') ||
+      metrics.memoryEvents['oom'] !== 0 ||
+      metrics.memoryEvents['oom_kill'] !== 0 ||
+      metrics.pidEvents['max'] !== 0 ||
+      readFileSync(join(scope, 'memory.swap.peak'), 'utf8').trim() !== '0' ||
+      metrics.memoryPeakBytes <= 0 ||
+      metrics.tasksPeak <= 0 ||
+      metrics.cpu['usage_usec'] <= 0
+    )
+      throw new Error('Incomplete or exhausted gate overlap resources: ' + name);
+    console.error('Remote gate overlap usage: ' + JSON.stringify({ name, ...metrics }));
+  }
+}
+
+async function runWbs(head: string | undefined) {
+  const remote = process.env['DASH_JOB_REMOTE_SCOPE'];
+  if (!head || head !== process.env['DASH_JOB_REMOTE_HEAD'] || !remote)
+    throw new Error('WBS tests require the admitted gate head and Remote scope');
+  const { wbs } = overlapScopes(join(dirname(dirname(remote)), 'payload'));
+  if (membership() !== wbs || process.cwd() !== process.env['DASH_JOB_UNIT_GATE_TREE'])
+    throw new Error('WBS tests require their admitted checkout and cgroup');
+  await run(workspaceCommand(phases.backend), true);
+  await run(workspaceCommand(phases.frontend), true);
+}
+
 /** Reuse the closed worker roster and the ordinary Nx rest target, including its Caddy edge. */
 async function qualify(head: string | undefined) {
   const {
@@ -73,16 +132,51 @@ async function qualify(head: string | undefined) {
   // Proof: removing the override refusal reached scratch creation and failed with ENOENT.
   if (process.env['MCP_CADDY_BINARY'] !== undefined)
     throw new Error('Remote gate requires the pinned Caddy container');
-  const evidence = await mkdtemp(join(scratch, 'gate-remote-'));
-  const isolated = isolatedReceipts(
-    await run([
-      process.execPath,
-      join(import.meta.dir, 'host-qualification.ts'),
-      '--gate',
-      head,
-      evidence,
-    ]),
+  const scopes = overlapScopes(membership());
+  verifyOverlap(scopes);
+  verifyGatePlan(await createProjectGraphAsync());
+  await run(workspaceCommand(phases.build), true);
+  await run(workspaceCommand(phases.prepare), true);
+  await run(
+    workspaceCommand({
+      targets: ['lint', 'typecheck', 'build'],
+      projects: ['tool-remote-scripts'],
+      prepared: true,
+    }),
+    true,
   );
+
+  const evidence = await mkdtemp(join(scratch, 'gate-remote-'));
+  const temporary = await mkdtemp(join(scratch, 'gate-wbs-'));
+  const env = { ...process.env };
+  delete env['NODE_OPTIONS'];
+  delete env['BUN_OPTIONS'];
+  verifyOverlap(scopes);
+  const isolated = isolatedReceipts(
+    await runOverlap(
+      scopes.overlap,
+      {
+        argv: [
+          process.execPath,
+          join(import.meta.dir, 'host-qualification.ts'),
+          '--gate',
+          head,
+          evidence,
+        ],
+        scope: scopes.remote,
+        env,
+      },
+      {
+        argv: scopedCommand(scopes.wbs, [process.execPath, import.meta.path, '--wbs', head]),
+        scope: scopes.wbs,
+        env: { ...process.env, TMPDIR: temporary, TMP: temporary, TEMP: temporary },
+      },
+    ),
+  );
+  verifyOverlap(scopes);
+  verifyOverlapUsage(scopes);
+  await run(workspaceCommand(phases.remaining), true);
+  await run(workspaceCommand(phases.checks), true);
   const rest = readRestReceipt(
     await run([
       process.execPath,
@@ -105,9 +199,13 @@ async function qualify(head: string | undefined) {
       isolated,
       rest,
       caddy: 'passed',
+      wbs: 'passed',
     }) + '\n',
     { flag: 'wx', mode: 0o600 },
   );
 }
 
-if (import.meta.main) await qualify(process.argv[2]);
+if (import.meta.main) {
+  if (process.argv[2] === '--wbs') await runWbs(process.argv[3]);
+  else await qualify(process.argv[2]);
+}

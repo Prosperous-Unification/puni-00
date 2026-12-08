@@ -33,10 +33,9 @@ import {
 import { checkDockerAvailable, ContainerWatch, dockerContainerEvidence } from './containers';
 import type { SubscribeControl } from './gate-control';
 import {
+  gateOverlapReservation,
   gateRemoteRequest,
   hasRemoteGateKeeper,
-  remoteCpuCores,
-  remoteMemoryGib,
   verifyRemoteGateLauncher,
 } from './gate-remote-scope';
 import {
@@ -144,6 +143,7 @@ function jobEnvironment(
   delete variables['DASH_JOB_REMOTE_SCOPE'];
   delete variables['DASH_JOB_REMOTE_HEAD'];
   delete variables['DASH_JOB_REMOTE_LIMITS'];
+  delete variables['DASH_JOB_OVERLAP_LIMITS'];
   if (remoteHead !== undefined) {
     variables[gateRemoteRequest] = '1';
     variables['DASH_JOB_REMOTE_HEAD'] = remoteHead;
@@ -1244,11 +1244,12 @@ async function runAdmitted(
   interruption: Interruption,
   onSignal: (handler: (signal: NodeJS.Signals) => void) => void,
 ): Promise<number> {
+  // Proof: restoring the smaller Remote-only thresholds admitted the native 5-CPU and 8-GiB faults.
   if (
     catalogued.remoteQualification &&
-    (admitted.reserved.cpuCores < remoteCpuCores ||
-      admitted.reserved.memoryGib < remoteMemoryGib ||
-      catalogued.memoryBound.memoryGib < remoteMemoryGib)
+    (admitted.reserved.cpuCores < gateOverlapReservation.cpuCores ||
+      admitted.reserved.memoryGib < gateOverlapReservation.memoryGib ||
+      catalogued.memoryBound.memoryGib < gateOverlapReservation.memoryGib)
   ) {
     const reason = 'gate reservation cannot hold the Remote qualification limits';
     runtime.withdrawUnlaunchedHostJob(admitted.id, reason);

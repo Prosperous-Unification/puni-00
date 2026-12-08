@@ -724,6 +724,34 @@ try {
       }
     }, 20000);
 
+    test('a selected Remote gate refuses a target revision without its overlap layout', async () => {
+      const tree = gateTree(join(base, 'remote-layout-tree'));
+      fixtureGit(tree, 'fetch', '--quiet', checkout, launchedSha);
+      fixtureGit(tree, 'checkout', '--detach', '--quiet', 'FETCH_HEAD');
+      const marker = join('bin', 'h2puni-gate-layout');
+      writeFileSync(join(tree, marker), 'overlap-v1\n');
+      fixtureGit(tree, 'add', marker);
+      fixtureGit(tree, 'commit', '--quiet', '-m', 'fixture overlap layout');
+      const supported = fixtureGit(tree, 'rev-parse', 'HEAD');
+      const barrier = barrierDirectory('remote-layout');
+      const stage = join(base, 'remote-layout-stage');
+      const environment = {
+        DASH_JOB_UNIT_GATE_TREE: tree,
+        DASH_JOB_REMOTE_SCOPE: '/fixture/overlap/remote',
+        LAUNCHER_TEST_STAGE_REVISION: stage,
+      };
+      const payload = ['bash', 'bin/h2puni-gate-payload.sh'];
+      const incompatible = await launch([...payload, launchedSha], barrier, 1, environment);
+      expect(incompatible.exitCode, incompatible.stderr).toBe(64);
+      expect(incompatible.stderr).toContain('does not support the admitted Remote overlap layout');
+      expect(existsSync(stage)).toBe(false);
+
+      const compatible = await launch([...payload, supported], barrier, 1, environment);
+      expect(compatible.exitCode, compatible.stderr).toBe(0);
+      expect(readFileSync(stage, 'utf8')).toBe(supported + '\n');
+      expect(fixtureGit(tree, 'rev-parse', 'HEAD')).toBe(supported);
+    }, 20000);
+
     test('selected Remote gate forwards the opt-in and the immutable revision to its steps', async () => {
       const barrier = barrierDirectory('remote-qualification');
       const dispatch = join(base, 'remote-argv.jsonl');
