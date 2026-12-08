@@ -20,8 +20,9 @@ import {
   verifyAdmittedOverlapLimits,
   verifyAdmittedRemoteLimits,
   verifyMemoryScratchScope,
-  verifyWorkerRestorationProfile,
+  verifyWorkerProfiles,
 } from '../../test/host-qualification';
+import { storageFixtureTiming } from '../fixtures/storage-qualification-profile';
 
 const head = 'a'.repeat(40);
 const valid = [head, '/tmp/private-evidence', '2', 'source', 'storage'];
@@ -82,10 +83,10 @@ test('only the admitted gate Source Restoration worker receives the measured pro
 test('native worker admission checks the exact owned restoration profile', () => {
   const trial = { PUNI_SOURCE_RESTORATION_PROFILE: 'source-qualification-trial-v1' };
   expect(() => {
-    verifyWorkerRestorationProfile('gate', 'source-restoration', trial);
+    verifyWorkerProfiles('gate', 'source-restoration', trial);
   }).not.toThrow();
   expect(() => {
-    verifyWorkerRestorationProfile('standalone', 'source-restoration', {});
+    verifyWorkerProfiles('standalone', 'source-restoration', {});
   }).not.toThrow();
   for (const [kind, leaf, env] of [
     ['gate', 'source-restoration', {}],
@@ -94,8 +95,69 @@ test('native worker admission checks the exact owned restoration profile', () =>
     ['standalone', 'source-restoration', trial],
   ] as const)
     expect(() => {
-      verifyWorkerRestorationProfile(kind, leaf, env);
+      verifyWorkerProfiles(kind, leaf, env);
     }).toThrow('Worker source restoration profile differs from qualification');
+});
+
+test('Storage fixture timing extends only its two-environment success cases', () => {
+  const ordinary = { operationMs: 180_000, testMs: 180_000 } as const;
+  const trial = 'storage-qualification-trial-v1';
+  expect(storageFixtureTiming(undefined, 1)).toEqual(ordinary);
+  expect(storageFixtureTiming(undefined, 2)).toEqual(ordinary);
+  expect(storageFixtureTiming(trial, 1)).toEqual(ordinary);
+  expect(storageFixtureTiming(trial, 2)).toEqual({ operationMs: 420_000, testMs: 450_000 });
+  for (const invalid of ['', 'substituted', trial + ' ']) {
+    expect(() => storageFixtureTiming(invalid, 2)).toThrow('Unknown Storage test profile');
+  }
+});
+
+test('only admitted Storage receives its measured fixture timing', () => {
+  const caller = { PATH: '/usr/bin:/bin' };
+  const profile = { PUNI_STORAGE_TEST_PROFILE: 'storage-qualification-trial-v1' };
+  for (const kind of ['gate', 'standalone'] as const) {
+    for (const leaf of leaves) {
+      const environment = qualificationWorkerEnvironment(
+        kind,
+        leaf,
+        '/tmp/qualified-worker',
+        caller,
+      );
+      expect(environment['PUNI_STORAGE_TEST_PROFILE']).toBe(
+        kind === 'gate' && leaf === 'storage' ? profile.PUNI_STORAGE_TEST_PROFILE : undefined,
+      );
+    }
+  }
+  expect(() => {
+    verifyWorkerProfiles('gate', 'storage', profile);
+  }).not.toThrow();
+  for (const [kind, leaf, env] of [
+    ['gate', 'storage', {}],
+    ['gate', 'storage', { PUNI_STORAGE_TEST_PROFILE: 'substituted' }],
+    ['gate', 'source', profile],
+    ['standalone', 'storage', profile],
+  ] as const) {
+    expect(() => {
+      verifyWorkerProfiles(kind, leaf, env);
+    }).toThrow('Worker Storage test profile differs from qualification');
+  }
+});
+
+test('qualification rejects inherited Storage timing before checkout or scope admission', () => {
+  const env: NodeJS.ProcessEnv = { ...process.env, FORCE_COLOR: '1' };
+  delete env['NO_COLOR'];
+  delete env['PUNI_SOURCE_RESTORATION_PROFILE'];
+  for (const args of [valid, ['--gate', head, '/tmp/private-evidence']]) {
+    for (const profile of ['', 'trial', 'storage-qualification-trial-v1']) {
+      const child = Bun.spawnSync(
+        [process.execPath, join(import.meta.dir, '../../test/host-qualification.ts'), ...args],
+        { env: { ...env, PUNI_STORAGE_TEST_PROFILE: profile }, stderr: 'pipe' },
+      );
+      expect(child.exitCode).not.toBe(0);
+      expect(stripVTControlCharacters(child.stderr.toString())).toMatch(
+        /^error: Qualification rejects a caller-supplied Storage test profile$/m,
+      );
+    }
+  }
 });
 
 test('admitted gate workers use the parent lifetime and standalone workers keep a local deadline', () => {

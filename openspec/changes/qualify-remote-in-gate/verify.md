@@ -203,3 +203,29 @@ profile check failed its admission test. Removing the coordinator's inherited
 selector check failed the exact child diagnostic assertion before scratch validation.
 Production observation reserves, the original 23 Source Restoration cases and
 Dash's whole-gate deadline remain in force.
+
+## Admitted Storage fixture timing
+
+The exact h2puni qualification of `270bc63d3352c569a71897cac4ee9b0d51aa5af5`
+passed all four WBS suites and the six prerequisite Remote leaves. After WBS
+drained, the two prod+dev Storage success cases each hit Bun's 180-second
+limit. The same tests passed inside the hosted 69-case Storage leaf. The
+replay on h2puni used Node 24.20.0, Bun 1.4.4, private mount and network
+namespaces, host-backed scratch, four CPUs and 6 GiB of memory. With an
+80-second wait inside the fixture's caller deadline, its default authority
+test reproduced the timeout at 180.51 seconds. With the same delay,
+the trial used a 420-second caller budget and a 450-second Bun budget. The
+authority and initial handoff cases passed in 258.97 and 252.41 seconds
+respectively, with 502 assertions. The bounded replay service exited zero.
+
+The routing checksum still covers all 42 inline callback bodies. An AST
+comparison found 40 byte-identical callbacks and two callbacks whose only
+semantic edit was substituting the fixture deadline. Changing the timed
+authority case's owner assertion failed the updated checksum. Omitting the
+worker or coordinator profile check failed its scope or caller rejection
+test. Omitting the fixture selector check admitted malformed selection
+and failed its timing test.
+
+The actual candidate profile passed both prod+dev tests locally with 502
+assertions. Admission and routing passed 24 tests. The whole-gate test still
+requires the committed source and an exact terminal record.

@@ -68,3 +68,9 @@ direction refuses the trial. MCP prepares its ignored generated artifact before 
 read it. Fleet, Devsync and other ordinary checks remain serial after both participants settle.
 The existing Caddy and Remote rest command, subsequent Twilight checks and solver smoke keep
 their original owners. One failed participant cancels its peer and cannot publish coverage.
+
+The admitted Storage worker uses its own closed fixture profile. Both prod+dev
+success fixtures revisit the source and database bindings across both commits
+and finalization. Their caller budgets include that work on h2puni. The
+qualification coordinator rejects inherited overrides and records the profile
+in the successful receipt. The worker verifies the scope before discovery.

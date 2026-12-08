@@ -50,13 +50,14 @@ test('ordinary storage callbacks retain their bodies without native owner bootst
     throw new Error('ordinary test callback absent');
   // #1102 strengthened the foreign-owner case inside the initial preparation callback.
   // Proof: restoring the pre-#1102 callback failed this digest (2026-12-08).
+  // Proof: changing the timed authority callback owner assertion failed the revised digest.
   expect(
     sha256(
       callbacks
         .map((call) => `${call.arguments[0].getText(source)}\0${call.arguments[1].getText(source)}`)
         .join('\0'),
     ),
-  ).toBe('29b04052f406543f059fa774b9fc4d2ebafe63916ebb0ae3413b8b257d1451dd');
+  ).toBe('c8160636dfe0fde014583dd80ea065dcbb8c5d9227b5c625050be734ae1cd90c');
   const cleanup = callsNamed(source, 'afterEach');
   expect(cleanup).toHaveLength(1);
   if (cleanup[0].arguments.length !== 1) throw new Error('ordinary cleanup callback absent');
