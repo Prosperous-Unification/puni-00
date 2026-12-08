@@ -74,3 +74,11 @@ same checkout, host job identity, resource ownership, and deadline through termi
 - **THEN** it supplies the existing closed source restoration trial profile to that worker and records the selected profile with a successful leaf receipt
 - **AND** hosted jobs, standalone qualification and the other gate leaves retain their existing profiles
 - **AND** qualification rejects an inherited profile before admission and retains Dash's existing whole-gate bound
+
+#### Scenario: Gate Storage uses the measured fixture timing
+
+- **WHEN** the admitted gate dispatches its Storage leaf after both protected peers settle
+- **THEN** it supplies the closed Storage trial profile and records it in the successful leaf receipt
+- **AND** only the selected prod+dev authority and prod+dev initial handoff fixtures use the trial timing
+- **AND** an inherited or incorrectly scoped profile fails admission before discovery
+- **AND** the canonical roster, production guards, ordinary fixture timing, and Dash's whole-gate deadline remain in force
