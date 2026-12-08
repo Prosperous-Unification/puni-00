@@ -641,7 +641,7 @@ else:
 print('/proc/' + str(os.getpid()) + '/fd/' + str(descriptor), flush=True)
 sys.stdin.readline()
 `;
-  const child = Bun.spawn(['python', '-c', script, kind, directory], {
+  const child = Bun.spawn(['python3', '-c', script, kind, directory], {
     stdin: 'pipe',
     stdout: 'pipe',
     stderr: 'pipe',
