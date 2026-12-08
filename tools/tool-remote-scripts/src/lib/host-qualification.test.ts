@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 
 import { expect, spyOn, test } from 'bun:test';
 
@@ -433,14 +434,17 @@ test('overlapping receipts require distinct kernel namespace identities', () => 
 });
 
 test('qualification rejects inherited restoration profiles before checkout or scope admission', () => {
+  const env: NodeJS.ProcessEnv = { ...process.env, FORCE_COLOR: '1' };
+  delete env['NO_COLOR'];
   for (const args of [valid, ['--gate', head, '/tmp/private-evidence']])
     for (const profile of ['', 'trial', 'source-qualification-trial-v1']) {
       const child = Bun.spawnSync(
         [process.execPath, join(import.meta.dir, '../../test/host-qualification.ts'), ...args],
-        { env: { ...process.env, PUNI_SOURCE_RESTORATION_PROFILE: profile }, stderr: 'pipe' },
+        { env: { ...env, PUNI_SOURCE_RESTORATION_PROFILE: profile }, stderr: 'pipe' },
       );
       expect(child.exitCode).not.toBe(0);
-      expect(child.stderr.toString()).toMatch(
+      // Proof: the hosted Remote rest job failed this exact diagnostic with forced Bun colors.
+      expect(stripVTControlCharacters(child.stderr.toString())).toMatch(
         /^error: Qualification rejects a caller-supplied source restoration profile$/m,
       );
     }
