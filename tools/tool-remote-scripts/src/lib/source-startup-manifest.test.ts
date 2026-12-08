@@ -28,6 +28,9 @@ afterEach(async () => {
 });
 test('independent prepared artifact verifies after copying with relative dependency links', async () => {
   const prepared = await installed();
+  expect(
+    await git(prepared.root, 'config', '--default=true', '--bool', '--get', 'maintenance.auto'),
+  ).toBe('false');
   expect(decodeSourceStartupManifest(prepared.contents, prepared.pins)).toEqual(prepared.manifest);
   await verifySourceStartupTree(prepared.root, prepared.manifest, performance.now() + 10000);
 });
