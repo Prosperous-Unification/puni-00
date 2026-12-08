@@ -141,7 +141,6 @@ else {
     const login = operatorLogin();
     // Proof: with the store absent, the eager entry failed to load and the deferred entry returned malformed (2026-12-08).
     const { runCommand } = await import('./access-grant-cli-store');
-    const refusal = await runCommand(command, dbPath, login);
-    if (refusal !== null) refuse(refusal);
+    await runCommand(command, dbPath, login, refuse);
   }
 }

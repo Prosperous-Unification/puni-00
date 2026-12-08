@@ -106,19 +106,25 @@ async function revokeSuperAdmin(
   return { refusal: 'not_granted', organizationId, userId };
 }
 
-/** Applies the operator command and prints its receipt on success, or returns its refusal. */
+/** Applies the operator command and prints its receipt or reports a modeled refusal. */
 export async function runCommand(
   command: Command,
   dbPath: string,
   login: string,
-): Promise<StoreRefusal | null> {
+  refuse: (refusal: StoreRefusal) => void,
+): Promise<void> {
   const connection = openExistingConnection(dbPath);
   try {
     const refusal = operatorSubjectRefusal(connection.db, command.organizationId, command.userId);
-    if (refusal === 'unknown_organization')
-      return { refusal, organizationId: command.organizationId };
-    if (refusal !== null)
-      return { refusal, organizationId: command.organizationId, userId: command.userId };
+    // Proof: an injected close error lost the modeled refusal when output waited until after close.
+    if (refusal === 'unknown_organization') {
+      refuse({ refusal, organizationId: command.organizationId });
+      return;
+    }
+    if (refusal !== null) {
+      refuse({ refusal, organizationId: command.organizationId, userId: command.userId });
+      return;
+    }
     // `OPEN`: this process is the only writer it coordinates, and each
     // write takes SQLite's own write lock (`BEGIN IMMEDIATE`).
     const grants = new AccessGrantRepository(connection.db, OPEN);
@@ -133,7 +139,10 @@ export async function runCommand(
       command.kind === 'grant-super-admin'
         ? await grantSuperAdmin(grants, command, act)
         : await revokeSuperAdmin(grants, command, act);
-    if ('refusal' in outcome) return outcome;
+    if ('refusal' in outcome) {
+      refuse(outcome);
+      return;
+    }
     process.stdout.write(
       `${JSON.stringify({
         command: command.kind,
@@ -149,7 +158,6 @@ export async function runCommand(
         }),
       })}\n`,
     );
-    return null;
   } finally {
     connection.close();
   }
