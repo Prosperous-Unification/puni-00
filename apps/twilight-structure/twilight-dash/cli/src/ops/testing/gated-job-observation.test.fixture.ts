@@ -1,6 +1,6 @@
 import * as childProcess from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Readable, Writable } from 'node:stream';
 
@@ -28,6 +28,14 @@ if (
   scenario === undefined
 )
   throw new Error('missing job observer operands');
+/** Publish a complete observation before existence releases its polling test parent. */
+function publishObservation(path: string, observation: Record<string, unknown>): void {
+  const pending = path + '.pending';
+  // Proof: a pause after opening the watched path reproduced the hosted fd4-empty JSON EOF.
+  writeFileSync(pending, JSON.stringify(observation), { flag: 'wx' });
+  renameSync(pending, path);
+}
+
 const killScenario = scenario.startsWith('control-kill-');
 const combinedKillFailure = scenario === 'control-kill-callback-leader-error';
 const deliveryCause = new Error('controlled actual control callback failure');
@@ -57,10 +65,12 @@ await mock.module('node:child_process', () => ({
         if (scenario === 'control-kill-ordering')
           writeFileSync(join(root, 'keeper-native-joined'), 'actual native exit observed');
         if (scenario !== 'leader-error')
-          writeFileSync(
-            join(root, 'fd4-held.json'),
-            JSON.stringify({ hex: fd4.toString('hex'), fd4Ended, signal, trace }),
-          );
+          publishObservation(join(root, 'fd4-held.json'), {
+            hex: fd4.toString('hex'),
+            fd4Ended,
+            signal,
+            trace,
+          });
       });
       if (scenario.startsWith('control-')) {
         const control = child.stdio.at(3);
@@ -282,20 +292,17 @@ if (scenario.startsWith('control-')) {
   if (scenario === 'control-kill-before-delivery') {
     while (!existsSync(join(root, 'control-callback-injected'))) await Bun.sleep(1);
     await Bun.sleep(30);
-    writeFileSync(
-      join(root, 'kill-pending.json'),
-      JSON.stringify({
-        finished: isFinished(),
-        nativeEnded: trace.some((entry) => entry.startsWith('native-exit:')),
-        fd4Hex: fd4.toString('hex'),
-      }),
-    );
+    publishObservation(join(root, 'kill-pending.json'), {
+      finished: isFinished(),
+      nativeEnded: trace.some((entry) => entry.startsWith('native-exit:')),
+      fd4Hex: fd4.toString('hex'),
+    });
   }
   await operation;
 } else if (scenario === 'leader-error') {
   while (!existsSync(join(root, 'leader-error-injected'))) await Bun.sleep(1);
   await Bun.sleep(30);
-  writeFileSync(join(root, 'leader-observation.json'), JSON.stringify({ finished: isFinished() }));
+  publishObservation(join(root, 'leader-observation.json'), { finished: isFinished() });
   while (!existsSync(join(root, 'release-leader-payload'))) await Bun.sleep(1);
   const owned = readManager();
   if (isFinished() && owned !== undefined) {
@@ -305,10 +312,7 @@ if (scenario.startsWith('control-')) {
 } else {
   await nativeEnded.promise;
   await Bun.sleep(scenario === 'fd4-unconfirmed' ? 1300 : 30);
-  writeFileSync(
-    join(root, 'fd4-pending.json'),
-    JSON.stringify({ finished: isFinished(), reports }),
-  );
+  publishObservation(join(root, 'fd4-pending.json'), { finished: isFinished(), reports });
 }
 const outcome = await operation;
 await nativeEnded.promise;
