@@ -3,13 +3,7 @@ import { userInfo } from 'node:os';
 import { parseArgs } from 'node:util';
 
 import type { AccessAct } from '@wbs/core';
-import {
-  AccessGrantRepository,
-  directSuperAdminCount,
-  operatorSubjectRefusal,
-} from '@wbs/store-sqlite/access-grant';
-import { openExistingConnection } from '@wbs/store-sqlite/db';
-import { OPEN } from '@wbs/store-sqlite/gate';
+import type { AccessGrantRepository } from '@wbs/store-sqlite/access-grant';
 
 /**
  * The host operator's one path to an organization's super-admins outside the
@@ -242,6 +236,11 @@ else {
   if (unopenable !== null) refuse(unopenable);
   else {
     const login = operatorLogin();
+    // Proof: with the store absent, the eager entry failed to load and the deferred entry returned malformed (2026-12-08).
+    const { AccessGrantRepository, directSuperAdminCount, operatorSubjectRefusal } =
+      await import('@wbs/store-sqlite/access-grant');
+    const { openExistingConnection } = await import('@wbs/store-sqlite/db');
+    const { OPEN } = await import('@wbs/store-sqlite/gate');
     const connection = openExistingConnection(dbPath);
     try {
       const refusal = operatorSubjectRefusal(connection.db, command.organizationId, command.userId);
