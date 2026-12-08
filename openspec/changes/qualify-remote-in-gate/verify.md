@@ -168,3 +168,20 @@ After the change the native peer received one byte and proved WBS had left its c
 fixture also refused a WBS process that exited successfully with a surviving descendant.
 Both native tests passed. The full h2puni gate still has to measure this scheduling change
 through completion within the existing deadline.
+
+## Source runtime preflight
+
+The h2puni trial on `d9cbef1e` recorded 11 Source failures. The nine cleanup cases
+reported Node 24.18.1 where their pinned evidence requires 24.20.0. Two namespace
+parents refused the Volta shim selected by the service's login shell. The same 11
+parents passed with the real Node 24.20.0 binary in a focused native Bun run, with
+230 assertions and 71 unrelated cases filtered. The release archive and extracted
+binary each matched their verified SHA-256 values.
+
+The parsed hosted workflow test failed with the former gate host version and passed
+with the synchronized lock. The actual qualified gate steps reached the fixture
+installer without the preflight on wrong, shadowed, or missing runtimes. Independently
+weakening the wrapper identity, symlink identity, or probe exit checks each reached
+the installer and failed the focused fixture. The restored smoke passed the correct
+runtime through to frozen install and refused wrong-version, failed, wrapper, shim,
+symlink and missing runtimes, and missing and unreadable locks before install.

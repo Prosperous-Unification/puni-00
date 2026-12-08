@@ -11,6 +11,25 @@ if [[ -n ${DASH_JOB_REMOTE_SCOPE+set} && -z ${DASH_JOB_OVERLAP_LIMITS:-} ]]; the
   exit 64
 fi
 
+if [[ -n ${DASH_JOB_REMOTE_SCOPE+set} ]]; then
+  if ! gate_node_version=$(jq -er '.binaries.gateNode.version | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' \
+      infra/versions/toolchain.json); then
+    printf 'h2puni gate: the qualified gate requires the locked Node version\n' >&2
+    exit 78
+  fi
+  gate_node="$HOME/.node-$gate_node_version/bin/node"
+  # Proof: gate-node.test.ts reached install without the preflight and with a failed probe
+  # whose expected-looking stdout hid a nonzero exit.
+  if [[ $(type -P node) != "$gate_node" || $(readlink -f -- "$gate_node") != "$gate_node" ]] ||
+    ! gate_node_identity=$(NODE_OPTIONS='' timeout 5s "$gate_node" -p 'process.execPath + "\n" + process.version') ||
+    [[ $gate_node_identity != "$gate_node"$'\n'"v$gate_node_version" ]]; then
+    printf 'h2puni gate: qualified Remote requires Node v%s at %s first on PATH\n' \
+      "$gate_node_version" "$gate_node" >&2
+    exit 78
+  fi
+  printf 'h2puni gate: qualified Remote Node v%s at %s\n' "$gate_node_version" "$gate_node"
+fi
+
 # Every Node process the gate starts (Nx itself, `bunx eslint`, `bunx vitest` and its forks, all
 # `#!/usr/bin/env node`) runs with a 4096 MiB old space (assumption A-NODE-HEAP-1, `dash-host-jobs`
 # task 6.26, awaiting Dany). Node sizes its default heap from the cgroup's memory constraint, and
