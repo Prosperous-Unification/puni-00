@@ -1055,8 +1055,6 @@ for (const fault of [
 ] as const)
   test(`initial original preparation ${fault} preserves one-shot authority and releases actual raw descriptions`, async () => {
     const fixture = await participantActivationFixture(['prod']);
-    const foreign =
-      fault === 'foreign-owner' ? await participantActivationFixture(['prod']) : undefined;
     bindFixtureLayouts(fixture);
     process.env['WBS_EDGE_STATE'] = fixture.root;
     const observe = initialGraph.captureInitialHandoffArtifacts;
@@ -1113,12 +1111,21 @@ for (const fault of [
           expect(rawDescriptions.size).toBeGreaterThan(0);
           if (fault === 'expired-owner') return;
           if (fault === 'foreign-owner') {
-            if (foreign === undefined) throw new Error('foreign actual fixture absent');
+            const foreign = scratchSync('activation-foreign-owner-');
+            await writeFile(join(foreign, 'edge.lock'), '', { mode: 0o600 });
             await withDependencyOwner(
-              foreign.request.owner,
-              (foreignOwner) =>
-                rejects(consumePreparedDependencyActivation(foreignOwner, prepared)),
-              foreign.root,
+              {
+                sha: fixture.request.owner.sha,
+                layouts: [{ ...fixture.layouts.prod, root: foreign, stateDir: foreign }],
+              },
+              async (foreignOwner) => {
+                expect(foreignOwner).not.toBe(owner);
+                await rejects(
+                  consumePreparedDependencyActivation(foreignOwner, prepared),
+                  /preparation is not live and unused/,
+                );
+              },
+              foreign,
             );
             const context = await consumePreparedDependencyActivation(owner, prepared);
             expect(context.owner).toBe(owner);
