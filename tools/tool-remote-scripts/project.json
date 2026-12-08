@@ -87,6 +87,7 @@
         "!{workspaceRoot}/libs/wbs/domain/validation/src/*.test.ts",
         "{workspaceRoot}/deploy/compose/site-dev.caddy.candidate",
         "{workspaceRoot}/deploy/compose/base.yml",
+        "{workspaceRoot}/bin/h2puni-gate-steps.sh",
         "{workspaceRoot}/docs/runbook-dev-deploy.md",
         "{workspaceRoot}/infra/jobs/catalogue.json",
         "{workspaceRoot}/node_modules/nx/dist/src/**/*"
@@ -318,6 +319,7 @@
         "!{workspaceRoot}/libs/wbs/domain/validation/src/*.test.ts",
         "{workspaceRoot}/deploy/compose/site-dev.caddy.candidate",
         "{workspaceRoot}/deploy/compose/base.yml",
+        "{workspaceRoot}/bin/h2puni-gate-steps.sh",
         "{workspaceRoot}/docs/runbook-dev-deploy.md",
         "{workspaceRoot}/infra/jobs/catalogue.json",
         "{workspaceRoot}/node_modules/nx/dist/src/**/*"
