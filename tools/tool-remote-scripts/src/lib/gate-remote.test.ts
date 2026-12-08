@@ -1,3 +1,5 @@
+import { stripVTControlCharacters } from 'node:util';
+
 import { expect, test } from 'bun:test';
 import { createProjectGraphAsync } from 'nx/src/project-graph/project-graph';
 
@@ -19,7 +21,8 @@ test('Remote gate command refuses a present Caddy binary override before startin
     stderr: 'pipe',
   });
   expect(child.exitCode).toBe(1);
-  expect(child.stderr.toString()).toMatch(
+  // Proof: forced CI color hid the text of the real Caddy refusal without normalization.
+  expect(stripVTControlCharacters(child.stderr.toString())).toMatch(
     /^error: Remote gate requires the pinned Caddy container$/m,
   );
   expect(child.stdout.toString()).toBe('');

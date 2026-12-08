@@ -72,7 +72,7 @@
         ],
         "executor": "nx:run-commands",
         "options": {
-          "command": "bun test src --coverage --coverage-reporter=lcov --timeout=10000",
+          "command": "bun run run-tests.ts",
           "cwd": "libs/wbs/application/core"
         },
         "outputs": ["{projectRoot}/coverage"],

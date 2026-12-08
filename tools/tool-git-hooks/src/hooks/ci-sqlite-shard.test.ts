@@ -1,6 +1,7 @@
 import { deepStrictEqual } from 'node:assert';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 
 import { createProjectGraphAsync } from '@nx/devkit';
 import { scratchSync } from '@tools/test-scratch';
@@ -88,9 +89,11 @@ test('three native SQLite CI leaves reproduce canonical discovery and coverage, 
     );
     const run = (args: string[]) =>
       Bun.spawnSync([process.execPath, ...args], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
+    // Proof: without removing CI escapes and group markers the canonical file list was empty.
     const paths = (output: string) =>
-      output
+      stripVTControlCharacters(output)
         .split('\n')
+        .map((line) => line.replace(/^::group::/, ''))
         .filter((line) => line.startsWith('src/') && line.endsWith(':'))
         .map((line) => line.slice(0, -1));
     const canonical = run(['test']);
