@@ -72,6 +72,8 @@ export async function artifact() {
     await writeFile(join(root, 'apps/wbs', tier, 'src/main.ts'), 'export {};\n');
   }
   await git(root, 'init', '-q');
+  // Proof: without this setting the fixture trace spawned maintenance and the artifact assertion received true.
+  await git(root, 'config', '--local', 'maintenance.auto', 'false');
   await git(root, 'add', '.');
   await git(
     root,
