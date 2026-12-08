@@ -142,3 +142,29 @@ the keeper's payload cgroup. The same native test now observes the Git subproces
 the Remote child before failing the WBS peer and settling the aggregate. The planner
 also refuses the actual project graph when the frontend test target is removed or the
 Remote rest target loses its Caddy dependency. Both mutations previously passed.
+
+## Storage scheduling
+
+On 2026-12-08, h2puni job `df60e51d-c6ef-499f-aa83-2bfdf694fe64` on `ee06d7d8`
+ran Storage alongside SQLite and the other Remote workers. The two positive prod+dev cases
+each reached the 180-second Bun deadline. The same two cases completed in about 156 seconds
+each in the earlier h2puni standalone storage run. Host counters showed CPU contention and
+little I/O pressure during overlap. A local diagnostic extending only Bun's deadline reached
+the independently enforced solver scope deadline. An experiment extending the caller deadline
+still had one refusal. The test budgets are unchanged.
+
+The admitted gate now overlaps six Remote leaves with WBS. The Storage coordinator requires
+an exact byte and EOF from the gate after the WBS process and output settle. It independently
+checks both settled cgroups before starting Storage. All seven leaves retain their one
+admission, and Storage retains host-backed scratch. The scoped Bun verification passed 19
+tests and 127 assertions, including both completion orders and cancellation on an open pipe.
+Removing the other workers' join dispatched Storage while a worker was still held. Accepting
+an absent, repeated or wrong byte each dispatched Storage in its refused-input test.
+Removing either population check admitted a live peer. Removing the abort race made the
+open-pipe cancellation case time out.
+
+The delegated user-systemd proof initially rejected the missing release on the gate's pipe.
+After the change the native peer received one byte and proved WBS had left its cgroup. The
+fixture also refused a WBS process that exited successfully with a surviving descendant.
+Both native tests passed. The full h2puni gate still has to measure this scheduling change
+through completion within the existing deadline.

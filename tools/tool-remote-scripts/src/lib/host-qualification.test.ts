@@ -8,6 +8,7 @@ import {
   admittedGateRemoteScope,
   assertLeafSettlement,
   assertPrivateNamespaces,
+  joinGateLanes,
   joinLanes,
   qualificationArguments,
   qualificationWorkerSignal,
@@ -403,4 +404,132 @@ test('qualification rejects inherited restoration profiles before checkout or sc
   expect(child.stderr.toString()).toContain(
     'Qualification requires the default source restoration profile',
   );
+});
+
+test('Storage runs only after six Remote workers settle and WBS releases it, in either order', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'remote-storage-barrier-'));
+  try {
+    const wbs = join(root, 'wbs');
+    const workers = join(root, 'workers');
+    await mkdir(wbs);
+    await mkdir(workers);
+    await writeFile(join(wbs, 'cgroup.events'), 'populated 0\n');
+    await writeFile(join(workers, 'cgroup.events'), 'populated 0\n');
+    for (const wbsFirst of [true, false]) {
+      const calls: string[] = [];
+      const release = Promise.withResolvers<ReadableStreamDefaultController<Uint8Array>>();
+      const waiting = Promise.withResolvers<undefined>();
+      const input = new ReadableStream<Uint8Array>(
+        {
+          start(controller) {
+            release.resolve(controller);
+          },
+          pull() {
+            waiting.resolve(undefined);
+          },
+        },
+        { highWaterMark: 0 },
+      );
+      const dispatched = Promise.withResolvers<undefined>();
+      const settle = Promise.withResolvers<undefined>();
+      const running = joinGateLanes(2, new AbortController(), input, { wbs, workers }, (leaf) => {
+        calls.push(leaf);
+        if (calls.length === 6) {
+          dispatched.resolve(undefined);
+          return settle.promise;
+        }
+        return Promise.resolve();
+      });
+      await dispatched.promise;
+      if (!wbsFirst) {
+        settle.resolve(undefined);
+        await waiting.promise;
+      }
+      expect(calls).toHaveLength(6);
+      expect(calls).not.toContain('storage');
+      const writer = await release.promise;
+      writer.enqueue(Uint8Array.of(1));
+      writer.close();
+      if (wbsFirst) {
+        await Bun.sleep(0);
+        expect(calls).not.toContain('storage');
+        settle.resolve(undefined);
+      }
+      await running;
+      expect(calls).toHaveLength(7);
+      expect(calls.at(-1)).toBe('storage');
+    }
+  } finally {
+    await rm(root, { recursive: true });
+  }
+});
+
+test('invalid WBS release, a live peer or cancellation suppresses Storage', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'remote-storage-refusal-'));
+  try {
+    const wbs = join(root, 'wbs');
+    const workers = join(root, 'workers');
+    await mkdir(wbs);
+    await mkdir(workers);
+    for (const [bytes, active, expected] of [
+      [[], undefined, 'WBS completion'],
+      [[2], undefined, 'WBS completion'],
+      [[1, 1], undefined, 'WBS completion'],
+      [[1], wbs, 'gate peer'],
+      [[1], workers, 'gate peer'],
+    ] as const) {
+      await writeFile(join(wbs, 'cgroup.events'), `populated ${String(active === wbs ? 1 : 0)}\n`);
+      await writeFile(
+        join(workers, 'cgroup.events'),
+        `populated ${String(active === workers ? 1 : 0)}\n`,
+      );
+      const calls: string[] = [];
+      const input = new ReadableStream<Uint8Array>({
+        start(controller) {
+          if (bytes.length) controller.enqueue(Uint8Array.from(bytes));
+          controller.close();
+        },
+      });
+      const failure = await joinGateLanes(
+        2,
+        new AbortController(),
+        input,
+        { wbs, workers },
+        (leaf) => {
+          calls.push(leaf);
+          return Promise.resolve();
+        },
+      ).then(
+        () => 'unexpected success',
+        (cause: unknown) => String(cause),
+      );
+      expect(failure).toContain(expected);
+      expect(calls).toHaveLength(6);
+      expect(calls).not.toContain('storage');
+    }
+    const gate = new AbortController();
+    const requested = Promise.withResolvers<undefined>();
+    const input = new ReadableStream<Uint8Array>(
+      {
+        pull() {
+          requested.resolve(undefined);
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const calls: string[] = [];
+    const running = joinGateLanes(2, gate, input, { wbs, workers }, (leaf) => {
+      calls.push(leaf);
+      return Promise.resolve();
+    }).then(
+      () => 'unexpected success',
+      (cause: unknown) => String(cause),
+    );
+    await requested.promise;
+    gate.abort(new Error('gate cancelled'));
+    expect(await running).toContain('gate cancelled');
+    expect(calls).not.toContain('storage');
+  } finally {
+    await rm(root, { recursive: true });
+  }
 });

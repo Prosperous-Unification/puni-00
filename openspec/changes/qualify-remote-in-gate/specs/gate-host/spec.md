@@ -47,12 +47,13 @@ same checkout, host job identity, resource ownership, and deadline through termi
 #### Scenario: The admitted gate schedules overlapping tests
 
 - **WHEN** the explicitly selected qualification proves the full current Nx owner graph and its preparation barrier
-- **THEN** the immutable build and MCP preparation finish before the isolated Remote workers and the four WBS test owners run as separate children of one admitted resource scope
+- **THEN** the immutable build and MCP preparation finish before the isolated Remote workers other than Storage and the four WBS test owners run as separate children of one admitted resource scope
+- **AND** Storage starts only after the six Remote leaves and WBS finish successfully and their worker cgroups are empty
 - **AND** the remaining ordinary checks and Remote rest start only after both children settle successfully
 
 #### Scenario: Scheduling evidence or a concurrent workload fails
 
-- **WHEN** a required phase owner is absent, duplicated or ordered before its prerequisite, the reserved limits differ, or a concurrent workload fails or outlives its successful process exit
+- **WHEN** a required phase owner is absent, duplicated or ordered before its prerequisite, the reserved limits differ, a concurrent workload fails or outlives its successful process exit, or the Storage release is invalid
 - **THEN** the gate refuses success, stops further work and settles both children before releasing their scope
 
 #### Scenario: The launcher and requested revision use different scope layouts

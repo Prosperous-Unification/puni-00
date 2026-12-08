@@ -1,4 +1,4 @@
-import { populated, settle } from './host-qualification';
+import { gateWbsComplete, populated, settle } from './host-qualification';
 
 interface Workload {
   readonly argv: string[];
@@ -39,6 +39,7 @@ export async function runOverlap(scope: string, remote: Workload, wbs: Workload)
   const children = new Set<Bun.Subprocess>();
   const failures: unknown[] = [];
   let escalation: Promise<void> | undefined;
+  let remoteInput: Bun.FileSink | undefined;
 
   function signalChildren(signal: 'SIGTERM' | 'SIGKILL') {
     for (const child of children) {
@@ -79,11 +80,12 @@ export async function runOverlap(scope: string, remote: Workload, wbs: Workload)
       controller.signal.throwIfAborted();
       const child = Bun.spawn(workload.argv, {
         env: workload.env,
-        stdin: 'ignore',
+        stdin: name === 'Remote' ? 'pipe' : 'ignore',
         stdout: 'pipe',
         stderr: 'inherit',
       });
       children.add(child);
+      if (name === 'Remote') remoteInput = child.stdin;
       const reader = child.stdout.getReader();
       let timeout: ReturnType<typeof setTimeout> | undefined;
       let eof = false;
@@ -136,8 +138,22 @@ export async function runOverlap(scope: string, remote: Workload, wbs: Workload)
     }
   }
 
+  async function completeWbs() {
+    await run(wbs, 'WBS');
+    try {
+      controller.signal.throwIfAborted();
+      // Proof: withholding the completion byte made the native Remote peer reject its input.
+      if (remoteInput?.write(Uint8Array.of(gateWbsComplete)) !== 1)
+        throw new Error('Remote Storage release could not be sent');
+      await remoteInput.end();
+    } catch (cause) {
+      controller.abort(cause);
+      throw cause;
+    }
+  }
+
   try {
-    const [isolated, ordinary] = await Promise.allSettled([run(remote, 'Remote'), run(wbs, 'WBS')]);
+    const [isolated, ordinary] = await Promise.allSettled([run(remote, 'Remote'), completeWbs()]);
     if (!controller.signal.aborted && populated(scope))
       controller.abort(
         new Error('The overlap cgroup remained populated after both workers exited'),
