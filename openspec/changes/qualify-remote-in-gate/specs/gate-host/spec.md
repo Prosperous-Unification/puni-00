@@ -43,3 +43,20 @@ same checkout, host job identity, resource ownership, and deadline through termi
 
 - **WHEN** a Remote worker exits unsuccessfully or a successful process exit leaves its cgroup populated
 - **THEN** the gate fails and records the process exit status and signal or the surviving cgroup condition before cleanup
+
+#### Scenario: The admitted gate schedules overlapping tests
+
+- **WHEN** the explicitly selected qualification proves the full current Nx owner graph and its preparation barrier
+- **THEN** the immutable build and MCP preparation finish before the isolated Remote workers and the four WBS test owners run as separate children of one admitted resource scope
+- **AND** the remaining ordinary checks and Remote rest start only after both children settle successfully
+
+#### Scenario: Scheduling evidence or a concurrent workload fails
+
+- **WHEN** a required phase owner is absent, duplicated or ordered before its prerequisite, the reserved limits differ, or a concurrent workload fails or outlives its successful process exit
+- **THEN** the gate refuses success, stops further work and settles both children before releasing their scope
+
+#### Scenario: The launcher and requested revision use different scope layouts
+
+- **WHEN** a Remote qualification requests a revision with an incompatible scope layout, or qualified steps receive the legacy scope handoff
+- **THEN** the gate refuses before installing dependencies or running Nx
+- **AND** an otherwise eligible requested commit with the same layout can differ from the launcher commit

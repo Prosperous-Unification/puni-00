@@ -36,6 +36,13 @@ if [[ $enrollment == enrolled ]]; then
 fi
 pinned=$(resolve_gate_commit "$tree" "$checkout" "$1")
 
+# Proof: without the commit check, the mismatched revision actually ran the fixture gate steps.
+if [[ -n ${DASH_JOB_REMOTE_SCOPE+set} ]] &&
+  [[ $(git -C "$tree" show "$pinned:bin/h2puni-gate-layout" 2>/dev/null) != overlap-v1 ]]; then
+  printf 'h2puni gate: %s does not support the admitted Remote overlap layout\n' "$pinned" >&2
+  exit 64
+fi
+
 # Proof: passing the wiki HEAD operand to gate steps failed the immutable revision assertion.
 # shellcheck disable=SC2016 # Single quotes are the point: `$1`-`$5` belong to the inner shell.
 run_pinned_checkout "$tree" "$pinned" "$settle" \

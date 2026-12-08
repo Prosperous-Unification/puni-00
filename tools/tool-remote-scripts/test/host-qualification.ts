@@ -29,7 +29,7 @@ const modelLeaves = [
   'source-restoration',
   'participant-policy',
 ] as const;
-const leaves = [
+export const leaves = [
   'model',
   'source-restoration',
   'model-continuation',
@@ -169,7 +169,7 @@ function checkSource(head: string) {
     throw new Error('Qualification requires the clean exact checkout');
 }
 
-function membership() {
+export function membership() {
   const entries = readFileSync('/proc/self/cgroup', 'utf8').trim().split('\n');
   if (entries.length !== 1 || !entries[0].startsWith('0::/'))
     throw new Error('Qualification requires unified cgroup membership');
@@ -196,7 +196,7 @@ function count(file: string) {
   return Number(raw);
 }
 
-function usage(group: string) {
+export function usage(group: string) {
   const memoryEvents = values(join(group, 'memory.events'));
   const pidEvents = values(join(group, 'pids.events'));
   const cpu = values(join(group, 'cpu.stat'));
@@ -215,7 +215,7 @@ function usage(group: string) {
   };
 }
 
-function populated(group: string) {
+export function populated(group: string) {
   const populated = values(join(group, 'cgroup.events'))['populated'];
   if (populated !== 0 && populated !== 1) throw new Error('Missing cgroup population evidence');
   return populated === 1;
@@ -256,7 +256,7 @@ function enable(group: string) {
   );
 }
 
-/** Prove the delegated remote group belongs to the process's actual admitted gate. */
+/** Prove the Remote child belongs to the actual gate's shared overlap group. */
 export function admittedGateRemoteScope(payload: string, env: Readonly<NodeJS.ProcessEnv>) {
   const { DASH_JOB_ID: id, DASH_JOB_TYPE: type, DASH_JOB_REMOTE_SCOPE: remote } = env;
   const scope = dirname(payload);
@@ -268,18 +268,15 @@ export function admittedGateRemoteScope(payload: string, env: Readonly<NodeJS.Pr
     type !== 'gate' ||
     basename(scope) !== `dash-job-${id}.scope` ||
     basename(payload) !== 'payload' ||
-    join(scope, 'remote') !== remote
+    join(scope, 'overlap', 'remote') !== remote
   )
     throw new Error('Remote qualification requires the admitted Dash gate subtree');
   return remote;
 }
 
-/** Compare every admitted worker cap with the live kernel values, including after all joins. */
-export function verifyAdmittedRemoteLimits(scope: string, declared: string | undefined) {
-  if (declared === undefined) throw new Error('Missing admitted Dash Remote limits');
-  const limits: unknown = JSON.parse(declared);
+function verifyLimits(scope: string, limits: unknown, label: string) {
   if (!limits || typeof limits !== 'object')
-    throw new Error('Malformed admitted Dash Remote limits');
+    throw new Error('Malformed admitted Dash ' + label + ' limits');
   const files = ['cpu.max', 'memory.max', 'memory.swap.max', 'pids.max'];
   const entries = Object.entries(limits);
   // Proof: comparing only lengths accepted a changed finite limit in the worker-limit test.
@@ -292,7 +289,30 @@ export function verifyAdmittedRemoteLimits(scope: string, declared: string | und
         limit !== readFileSync(join(scope, file), 'utf8').trim(),
     )
   )
-    throw new Error('Dash Remote limits differ from admission');
+    throw new Error('Dash ' + label + ' limits differ from admission');
+}
+
+/** Compare every admitted worker cap with the live kernel values, including after all joins. */
+export function verifyAdmittedRemoteLimits(scope: string, declared: string | undefined) {
+  if (declared === undefined) throw new Error('Missing admitted Dash Remote limits');
+  verifyLimits(scope, JSON.parse(declared), 'Remote');
+}
+
+/** Verify both live limits that guard concurrent workspace and Remote execution. */
+export function verifyAdmittedOverlapLimits(overlap: string, declared: string | undefined) {
+  if (declared === undefined) throw new Error('Missing admitted Dash overlap limits');
+  const limits: unknown = JSON.parse(declared);
+  if (
+    !limits ||
+    typeof limits !== 'object' ||
+    !('overlap' in limits) ||
+    !('wbs' in limits) ||
+    Object.keys(limits).length !== 2
+  )
+    throw new Error('Malformed admitted Dash overlap limits');
+  // Proof: dropping either comparison let the altered aggregate memory or WBS CPU cap pass.
+  verifyLimits(overlap, limits.overlap, 'overlap');
+  verifyLimits(join(overlap, 'wbs'), limits.wbs, 'WBS');
 }
 
 function verifyScope(scope: string, kind: QualificationKind) {
@@ -323,7 +343,7 @@ export function verifyMemoryScratchScope(scope: string, lanes: number) {
     throw new Error('Memory-backed scratch requires capacity for every lane and disabled swap');
 }
 
-async function settle(group: string) {
+export async function settle(group: string) {
   if (!populated(group)) return;
   writeFileSync(join(group, 'cgroup.kill'), '1');
   const end = performance.now() + 10000;
@@ -668,7 +688,7 @@ async function worker(args: string[]) {
     (kind === 'standalone' &&
       !/^puni-remote-qualify-[a-zA-Z0-9-]+\.scope$/.test(basename(scope))) ||
     (kind === 'gate' &&
-      admittedGateRemoteScope(join(dirname(scope), 'payload'), process.env) !== scope) ||
+      admittedGateRemoteScope(join(dirname(dirname(scope)), 'payload'), process.env) !== scope) ||
     basename(directory) !== name ||
     (medium !== 'host' && medium !== 'tmpfs') ||
     ['TMPDIR', 'TMP', 'TEMP'].some((name) => process.env[name] !== temporary) ||
@@ -787,16 +807,18 @@ async function qualify(args: string[]) {
       (await realpath(repository)) !== repository)
   )
     throw new Error('Remote qualification requires the admitted gate checkout and head');
-  checkSource(head);
   const current = membership();
   const scope = kind === 'gate' ? admittedGateRemoteScope(current, process.env) : current;
   if (kind === 'gate') {
     verifyAdmittedRemoteLimits(scope, process.env['DASH_JOB_REMOTE_LIMITS']);
+    verifyAdmittedOverlapLimits(dirname(scope), process.env['DASH_JOB_OVERLAP_LIMITS']);
     if (statfsSync(scope).type !== 0x63677270 || populated(scope))
       throw new Error('The admitted Dash Remote subtree is not idle');
     writeFileSync(join(scope, 'cgroup.procs'), String(process.pid));
   }
   verifyScope(scope, kind);
+  // Proof: an earlier Git check started a blocking child in the payload cgroup.
+  checkSource(head);
   if (medium !== 'host') verifyMemoryScratchScope(scope, Math.min(lanes, leaves.length));
   const directory = await mkdtemp(join(scratch, 'remote-qualify-'));
   console.error('Qualification evidence: ' + directory);
@@ -904,7 +926,10 @@ async function qualify(args: string[]) {
     )
       throw new Error('Qualification cgroup has incomplete or exhausted resource evidence');
     if (medium !== 'host') verifyMemoryScratchScope(scope, Math.min(lanes, leaves.length));
-    if (kind === 'gate') verifyAdmittedRemoteLimits(scope, process.env['DASH_JOB_REMOTE_LIMITS']);
+    if (kind === 'gate') {
+      verifyAdmittedRemoteLimits(scope, process.env['DASH_JOB_REMOTE_LIMITS']);
+      verifyAdmittedOverlapLimits(dirname(scope), process.env['DASH_JOB_OVERLAP_LIMITS']);
+    }
     if (!failures.length) {
       writeFileSync(join(directory, 'qualified.pending'), serialized, { flag: 'wx', mode: 0o600 });
       renameSync(join(directory, 'qualified.pending'), join(directory, 'qualified.json'));

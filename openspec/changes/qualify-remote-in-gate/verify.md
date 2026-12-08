@@ -91,3 +91,54 @@ process exit. It emits the diagnostic before worker settlement. A synthetic cgro
 exercised populated and missing counters. Disabling either guard or removing stderr reporting
 failed the focused test. All 14 focused tests passed with 74 assertions. The
 historical storage failure's exact cause and full host coverage remain unverified.
+
+## Workspace phase coverage
+
+The existing ordinary workspace graph resolved 218 task owners and 83 prerequisite edges.
+The isolated Remote roots have 18 build prerequisites that belong to the workspace build phase.
+The qualified plan computes the ordinary and phased graphs with the pinned Nx task-graph API.
+It credits the MCP preparation edges only when the preparation phase precedes both concurrent
+workloads. The frontend unit target stays in the frontend test graph.
+
+With phase verification absent, the focused test accepted a missing frontend phase. With
+verification restored, the actual workspace graph passed. Removing or duplicating frontend
+coverage, moving MCP preparation after its consumers, and requiring a late Fleet task from
+the storage worker all refused. The phase check has yet to run through the full host entrypoint.
+
+## Overlap scope admission
+
+A native delegated user-systemd run observed the original keeper in its payload subgroup,
+with Remote and WBS children under the aggregate cgroup. The old direct Remote layout failed
+that proof. The native fixture checked all three scopes' CPU, memory, swap and process limits.
+The original keeper still supplies final attribution after another member survives.
+
+Restoring the earlier Remote-only reservation checks admitted synthetic 5-CPU and 8-GiB
+gate requests that the overlap route must refuse. Removing either worker-side comparison
+also accepted a changed aggregate memory limit or WBS CPU limit. These are scope checks.
+The concurrent workloads and final gate duration still require an actual qualified run.
+
+## Handoff compatibility
+
+Without the committed layout check, a qualified launcher successfully ran steps from a
+different revision that lacked the overlap layout. The private launcher namespace test
+now refuses that revision before dispatching its steps and runs a distinct supported
+revision. Without the reciprocal check, a legacy handoff reached the conflicting Node
+heap setup. The restored guard refuses it before tool setup.
+
+## Concurrent completion
+
+The disposable user-systemd overlap fixture joined two successful peers and drained their
+outputs. It also refused a late WBS exit, a Remote exit while the
+WBS peer held a detached descendant, a zero Remote exit with a surviving descendant, and a
+failed second launch. Each failure settled the actual aggregate cgroup before returning.
+
+The protected gate fixture submitted a zero payload exit with a complete Remote and Caddy
+witness but without WBS completion. Before the WBS check, the witness was accepted. The
+restored check refuses this payload and keeps its exit unqualified. The protected fixture
+still accepts the complete witness and refuses a missing file or missing isolated leaf.
+
+A blocking Git fixture confirmed the production Remote startup originally spawned Git in
+the keeper's payload cgroup. The same native test now observes the Git subprocess inside
+the Remote child before failing the WBS peer and settling the aggregate. The planner
+also refuses the actual project graph when the frontend test target is removed or the
+Remote rest target loses its Caddy dependency. Both mutations previously passed.

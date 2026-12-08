@@ -12,13 +12,16 @@ import { privateLegacyLock } from '../resources/legacy-lock.test.fixture';
 import { opsHandlers } from './commands';
 import { gateRemoteScope, prepareRemoteGate, verifyRemoteGateCoverage } from './gate-remote-scope';
 import { runHostJob } from './job-run';
-import { catalogueCheckout } from './ops.test.fixture';
+import { catalogueCheckout, catalogueOf } from './ops.test.fixture';
 import { OpsRefusal } from './refusal';
 import { HostJobRunRecords } from './run-records';
 import { linuxScopeTelemetry, scopeUnitOf } from './scope';
 
 test('an ordinary helper does not pass on a supplied Remote scope', () => {
-  const values: Record<string, string> = { [gateRemoteScope]: '/outside' };
+  const values: Record<string, string> = {
+    [gateRemoteScope]: '/outside',
+    DASH_JOB_OVERLAP_LIMITS: '{}',
+  };
   prepareRemoteGate(values);
   expect(values).toEqual({});
 });
@@ -48,6 +51,7 @@ test('Remote gate evidence rejects missing, repeated, stale or failed coverage',
         isolated,
         rest,
         caddy: 'passed',
+        wbs: 'passed',
         ...overrides,
       }),
     );
@@ -71,6 +75,12 @@ test('Remote gate evidence rejects missing, repeated, stale or failed coverage',
       run({ caddy: 'failed' });
     }).toThrow('admitted coverage');
     expect(() => {
+      run({ wbs: undefined });
+    }).toThrow('admitted coverage');
+    expect(() => {
+      run({ wbs: 'failed' });
+    }).toThrow('admitted coverage');
+    expect(() => {
       run({ job: randomUUID() });
     }).toThrow('admitted coverage');
   } finally {
@@ -90,8 +100,25 @@ test('native Dash scope keeps attribution to the original helper after delegatio
     const values = { [gateRemoteRequest]: '1', [gateRemoteScope]: '/outside', DASH_JOB_ID: fault === 'identity' ? 'a'.repeat(32) : id, DASH_JOB_TYPE: 'gate' };
     prepareRemoteGate(values);
     const remote = values[gateRemoteScope];
-    if (remote !== '/sys/fs/cgroup' + scope + '/remote' || gateRemoteRequest in values)
-      throw Error('Remote scope handoff is not bound to its root');
+    const overlap = '/sys/fs/cgroup' + scope + '/overlap';
+    if (remote !== overlap + '/remote' || gateRemoteRequest in values)
+      throw Error('Remote scope handoff is not bound to its overlap group');
+    const limits = JSON.parse(values.DASH_JOB_OVERLAP_LIMITS);
+    const expected = {
+      [overlap]: ['550000 100000', '9126805504', '0', '4096'],
+      [overlap + '/remote']: ['400000 100000', '6442450944', '0', '2048'],
+      [overlap + '/wbs']: ['200000 100000', '5368709120', '0', '2048'],
+    };
+    const names = ['cpu.max', 'memory.max', 'memory.swap.max', 'pids.max'];
+    for (const [path, values] of Object.entries(expected)) {
+      for (const [index, name] of names.entries()) {
+        if (readFileSync(path + '/' + name, 'utf8').trim() !== values[index])
+          throw Error('Unexpected native overlap limit: ' + name);
+      }
+    }
+    if (limits.overlap['memory.max'] !== expected[overlap][1] ||
+        limits.wbs['cpu.max'] !== expected[overlap + '/wbs'][0])
+      throw Error('Overlap handoff differs from its live controls');
     if (telemetry.members(scope).length !== 0 || !hasRemoteGateKeeper(telemetry, scope, process.pid))
       throw Error('Remote keeper is not at its exact payload subgroup');
     const counters = telemetry.read(scope);
@@ -182,7 +209,8 @@ test('protected Remote gate settles a complete witness and refuses a zero exit w
         'participant-policy', 'complete-activation', 'storage'].map(receipt);
       if (witness === 'missing-leaf') isolated.pop();
       if (witness !== 'absent') writeFileSync(join(scratch, 'remote-gate-coverage.json'),
-        JSON.stringify({ head, job, isolated, rest: receipt('rest'), caddy: 'passed' }));
+        JSON.stringify({ head, job, isolated, rest: receipt('rest'), caddy: 'passed',
+          wbs: witness === 'missing-wbs' ? undefined : 'passed' }));
     `,
     );
     fixtureGit(checkout, 'add', 'bin/h2puni-gate-payload.sh', 'witness.ts');
@@ -214,7 +242,7 @@ test('protected Remote gate settles a complete witness and refuses a zero exit w
         },
       ),
     ).toBe(0);
-    const run = (witness: string) =>
+    const run = (witness: string, revision = head) =>
       runHostJob(
         {
           config: pool.config,
@@ -222,7 +250,7 @@ test('protected Remote gate settles a complete witness and refuses a zero exit w
           label: 'proof:remote:' + witness,
           waitSeconds: 0,
           pollSeconds: 1,
-          argv: [payload, head],
+          argv: [payload, revision],
           remoteQualification: true,
         },
         {
@@ -242,15 +270,41 @@ test('protected Remote gate settles a complete witness and refuses a zero exit w
     };
     expect(await run('absent').catch(refuseCoverage)).toBe(70);
     expect(await run('missing-leaf').catch(refuseCoverage)).toBe(70);
+    expect(await run('missing-wbs').catch(refuseCoverage)).toBe(70);
     const records = HostJobRunRecords.open(pool.root, true);
     try {
       const runs = records.list();
-      expect(runs.map((run) => run.exitCode)).toEqual([0, null, null]);
+      expect(runs.map((run) => run.exitCode)).toEqual([0, null, null, null]);
       expect(runs[0]?.telemetryFailure).toBeNull();
       expect(runs[0]?.attributionIncomplete).toBe(false);
-      expect(report.filter((line) => line.includes('tmp released'))).toHaveLength(3);
+      expect(report.filter((line) => line.includes('tmp released'))).toHaveLength(4);
     } finally {
       records.close();
+    }
+    for (const [cpuCores, memoryGib] of [
+      [5, 9],
+      [6, 8],
+    ]) {
+      const type = {
+        id: 'gate',
+        cpuCores,
+        memoryGib,
+        argumentProfile: '<sha>',
+        maxRuntimeMinutes: 480,
+      };
+      const catalogue = 'infra/jobs/catalogue.json';
+      writeFileSync(join(checkout, catalogue), JSON.stringify(catalogueOf([type])));
+      fixtureGit(checkout, 'add', catalogue);
+      fixtureGit(checkout, 'commit', '--quiet', '-m', 'Insufficient overlap reservation');
+      const revision = fixtureGit(checkout, 'rev-parse', 'HEAD');
+      const refused = await run('complete', revision).catch((cause: unknown) => {
+        if (!(cause instanceof OpsRefusal)) throw cause;
+        expect(cause.message).toBe(
+          'ops job run: gate reservation cannot hold the Remote qualification limits',
+        );
+        return cause.exitCode;
+      });
+      expect(refused).toBe(73);
     }
   } finally {
     pool.remove();

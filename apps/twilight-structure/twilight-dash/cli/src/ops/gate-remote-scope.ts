@@ -17,8 +17,10 @@ import { linuxScopeTelemetry, type ScopeTelemetry, scopeUnitOf } from './scope';
 
 export const gateRemoteRequest = 'DASH_JOB_REMOTE_QUALIFICATION';
 export const gateRemoteScope = 'DASH_JOB_REMOTE_SCOPE';
-export const remoteCpuCores = 4;
-export const remoteMemoryGib = 6;
+export const gateOverlapReservation = { cpuCores: 6, memoryGib: 9 } as const;
+const overlapLimits = { cpuCores: 5.5, memoryGib: 8.5, tasks: 4096 } as const;
+const remoteLimits = { cpuCores: 4, memoryGib: 6, tasks: 2048 } as const;
+const wbsLimits = { cpuCores: 2, memoryGib: 5, tasks: 2048 } as const;
 const root = '/sys/fs/cgroup';
 const payloadGroup = 'payload';
 const controllers = '+cpu +memory +pids';
@@ -76,7 +78,7 @@ function successfulLeaf(receipt: unknown, head: string): receipt is { leaf: stri
   );
 }
 
-/** A successful gate payload must have retained fresh evidence for every Remote owner. */
+/** A successful gate payload must prove both the WBS phase and every fresh Remote receipt. */
 export function verifyRemoteGateCoverage(values: Readonly<Record<string, string | undefined>>) {
   const { TMPDIR: scratch, DASH_JOB_REMOTE_HEAD: head, DASH_JOB_ID: job } = values;
   if (!scratch || !head || !job) throw new Error('Remote gate evidence lacks its launch identity');
@@ -103,6 +105,9 @@ export function verifyRemoteGateCoverage(values: Readonly<Record<string, string 
     evidence.head !== head ||
     !('caddy' in evidence) ||
     evidence.caddy !== 'passed' ||
+    // Proof: omitting the WBS witness let the incomplete coverage fixture pass.
+    !('wbs' in evidence) ||
+    evidence.wbs !== 'passed' ||
     !('rest' in evidence) ||
     !successfulLeaf(evidence.rest, head) ||
     evidence.rest.leaf !== 'rest' ||
@@ -136,6 +141,7 @@ export function hasRemoteGateKeeper(telemetry: ScopeTelemetry, scope: string, pi
 export function prepareRemoteGate(values: Record<string, string | undefined>): void {
   delete values['DASH_JOB_REMOTE_SCOPE'];
   delete values['DASH_JOB_REMOTE_LIMITS'];
+  delete values['DASH_JOB_OVERLAP_LIMITS'];
   const selection = values['DASH_JOB_REMOTE_QUALIFICATION'];
   delete values['DASH_JOB_REMOTE_QUALIFICATION'];
   if (selection === undefined) return;
@@ -166,20 +172,35 @@ export function prepareRemoteGate(values: Record<string, string | undefined>): v
     throw new Error('Remote qualification helper did not enter its payload subgroup');
   writeFileSync(join(directory, 'cgroup.subtree_control'), controllers);
 
-  const remote = join(directory, 'remote');
-  mkdirSync(remote);
+  // Proof: the old direct Remote child failed the native overlap path and limit witness.
+  const overlap = join(directory, 'overlap');
+  const shared = limitGroup(overlap, overlapLimits);
+  writeFileSync(join(overlap, 'cgroup.subtree_control'), controllers);
+
+  const remote = join(overlap, 'remote');
+  const isolated = limitGroup(remote, remoteLimits);
+  const wbs = limitGroup(join(overlap, 'wbs'), wbsLimits);
+  values[gateRemoteScope] = remote;
+  values['DASH_JOB_REMOTE_LIMITS'] = JSON.stringify(isolated);
+  values['DASH_JOB_OVERLAP_LIMITS'] = JSON.stringify({ overlap: shared, wbs });
+}
+
+function limitGroup(
+  group: string,
+  { cpuCores, memoryGib, tasks }: { cpuCores: number; memoryGib: number; tasks: number },
+) {
+  mkdirSync(group);
   const limits = {
-    'cpu.max': `${String(remoteCpuCores * 100_000)} 100000`,
-    'memory.max': String(remoteMemoryGib * 1024 ** 3),
+    'cpu.max': `${String(cpuCores * 100_000)} 100000`,
+    'memory.max': String(memoryGib * 1024 ** 3),
     'memory.swap.max': '0',
-    'pids.max': '2048',
+    'pids.max': String(tasks),
   };
   for (const [name, value] of Object.entries(limits)) {
-    const file = join(remote, name);
+    const file = join(group, name);
     writeFileSync(file, value);
     if (readFileSync(file, 'utf8').trim() !== value)
       throw new Error('Remote qualification limit did not apply: ' + name);
   }
-  values[gateRemoteScope] = remote;
-  values['DASH_JOB_REMOTE_LIMITS'] = JSON.stringify(limits);
+  return limits;
 }

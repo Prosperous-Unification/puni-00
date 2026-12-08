@@ -27,3 +27,28 @@ identifies the leaf and its elapsed time in the outer log, which survives scratc
 Keep the qualification mode explicit until an ordinary supported h2puni gate invocation
 completes with exact matched source, coverage, and settlement. Trial measurements choose the
 worker caps and scheduling. Qualifying one host does not qualify another host.
+
+## Overlap selected tests with isolated Remote
+
+The serial attempt settled after 440m46s with only three isolated Remote workers accepted.
+Measured durations put the serial route beyond its 480-minute admission. Run the existing
+workspace builds and MCP document preparation before starting the isolated Remote workers and
+the WBS backend, SQLite, frontend, and MCP test cohort. The two workloads join before the
+remaining workspace targets and Remote rest start. Retain the original serial route for the
+unqualified invocation.
+
+Dash provisions a common overlap cgroup next to its existing payload keeper. The two test
+children share a hard 5.5 CPU and 8.5 GiB bound with swap disabled. The Remote child keeps its
+4 CPU and 6 GiB bounds and the existing isolated lanes. The WBS child gets 2 CPU and 5 GiB as
+individual ceilings inside the common cap. The difference from the planning reservation leaves
+room for the gate coordinator. Require the reserved 6 CPU and 9 GiB before selecting overlap.
+Scratch and process ownership stay distinct for both workloads. Check population and resource
+events for their admitted groups before accepting either outcome.
+
+Prove the phase plan against the exact current Nx task graph before any work launches. Where
+the cohort omits automatic dependencies, prove those tasks already belong to the preparation
+barrier. A missing owner, duplicate owner or dependency that crosses the barrier in the wrong
+direction refuses the trial. MCP prepares its ignored generated artifact before Remote can
+read it. Fleet, Devsync and other ordinary checks remain serial after both participants settle.
+The existing Caddy and Remote rest command, subsequent Twilight checks and solver smoke keep
+their original owners. One failed participant cancels its peer and cannot publish coverage.
