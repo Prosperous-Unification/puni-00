@@ -92,3 +92,65 @@ test('qualified workspace phases preserve every Nx owner and reject missing or l
     verifyGatePlan(altered, complete);
   }).toThrow('Isolated Remote requires tool-fleet:test before concurrent tests');
 });
+
+test('late gate peers cannot depend on the other peer or an unplanned preparation task', async () => {
+  const graph = await createProjectGraphAsync();
+  for (const [project, target, prerequisite, required] of [
+    ['tool-remote-scripts', 'test:ci:rest', 'twilight-dash', 'test'],
+    ['twilight-dash', 'test', 'tool-remote-scripts', 'test:caddy'],
+    ['tool-remote-scripts', 'test:ci:rest', 'tool-fleet', 'lint'],
+  ] as const) {
+    const altered = structuredClone(graph);
+    const task = altered.nodes[project].data.targets?.[target];
+    if (!task) throw new Error('Missing late gate fixture target ' + project + ':' + target);
+    task.dependsOn = [...(task.dependsOn ?? []), { projects: [prerequisite], target: required }];
+    expect(() => {
+      verifyGatePlan(altered);
+    }).toThrow(
+      `Late gate task ${project}:${target} requires ${prerequisite}:${required} before it runs`,
+    );
+  }
+});
+
+test('the late gate refuses a repeated Caddy owner, a live prerequisite, or an absent Twilight build', async () => {
+  const graph = await createProjectGraphAsync();
+  const repeated = structuredClone(graph);
+  const fleetTest = repeated.nodes['tool-fleet'].data.targets?.['test'];
+  if (!fleetTest) throw new Error('Missing Fleet fixture test');
+  fleetTest.dependsOn = [
+    ...(fleetTest.dependsOn ?? []),
+    { projects: ['tool-remote-scripts'], target: 'test:caddy' },
+  ];
+  expect(() => {
+    verifyGatePlan(repeated);
+  }).toThrow('Repeated late gate task tool-remote-scripts:test:caddy');
+  const concurrent = structuredClone(graph);
+  const check = concurrent.nodes['tool-fleet'].data.targets?.['lint'];
+  if (!check) throw new Error('Missing Fleet fixture lint');
+  check.dependsOn = [
+    ...(check.dependsOn ?? []),
+    { projects: ['tool-remote-scripts'], target: 'test:caddy' },
+  ];
+  expect(() => {
+    verifyGatePlan(concurrent);
+  }).toThrow('Repeated late gate task tool-remote-scripts:test:caddy');
+
+  const live = structuredClone(graph);
+  const rest = live.nodes['tool-remote-scripts'].data.targets?.['test:ci:rest'];
+  const fleetLint = live.nodes['tool-fleet'].data.targets?.['lint'];
+  if (!rest || !fleetLint) throw new Error('Missing live prerequisite fixture targets');
+  fleetLint.continuous = true;
+  rest.dependsOn = [...(rest.dependsOn ?? []), { projects: ['tool-fleet'], target: 'lint' }];
+  expect(() => {
+    verifyGatePlan(live);
+  }).toThrow(
+    'Late gate task tool-remote-scripts:test:ci:rest requires continuous task tool-fleet:lint',
+  );
+
+  const unbuilt = structuredClone(graph);
+  for (const [source, edges] of Object.entries(unbuilt.dependencies))
+    unbuilt.dependencies[source] = edges.filter((edge) => edge.target !== 'twilight-burokrat');
+  expect(() => {
+    verifyGatePlan(unbuilt);
+  }).toThrow('Missing Twilight build before the late gate peers: twilight-burokrat');
+});

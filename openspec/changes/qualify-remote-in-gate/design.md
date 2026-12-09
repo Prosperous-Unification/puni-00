@@ -45,13 +45,14 @@ before test discovery, and its successful receipt identifies the profile.
 The serial attempt settled after 440m46s with only three isolated Remote workers accepted.
 Measured durations put the serial route beyond its 480-minute admission. Run the existing
 workspace builds and MCP document preparation before starting the isolated Remote workers and
-the WBS backend, SQLite, frontend, and MCP test cohort. The coordinator runs the six Remote
-leaves other than Storage with WBS. After WBS exits zero, drains its output and leaves an
+the WBS backend, SQLite, frontend, and MCP test cohort. The coordinator runs up to three of the
+six Remote leaves other than Storage with WBS. The gate owns that width. Standalone
+qualification retains its one- or two-worker selection. After WBS exits zero, drains its output and leaves an
 empty cgroup, the gate sends one completion byte and closes the Remote child's input pipe.
 The Remote coordinator accepts it only after the six workers have settled and both worker
 and WBS cgroups are empty. Storage then runs alone with host-backed scratch under the same
-admission. The two workloads join before the remaining workspace targets and Remote rest start. Retain the original serial route for the
-unqualified invocation.
+admission. The two workloads join before the remaining ordinary workspace tests. Retain the
+original serial route for the unqualified invocation.
 
 Dash provisions a common overlap cgroup next to its existing payload keeper. The two test
 children share a hard 5.5 CPU and 8.5 GiB bound with swap disabled. The Remote child keeps its
@@ -65,12 +66,28 @@ Prove the phase plan against the exact current Nx task graph before any work lau
 the cohort omits automatic dependencies, prove those tasks already belong to the preparation
 barrier. A missing owner, duplicate owner or dependency that crosses the barrier in the wrong
 direction refuses the trial. MCP prepares its ignored generated artifact before Remote can
-read it. Fleet, Devsync and other ordinary checks remain serial after both participants settle.
-The existing Caddy and Remote rest command, subsequent Twilight checks and solver smoke keep
-their original owners. One failed participant cancels its peer and cannot publish coverage.
+read it. Fleet, Devsync and the other workspace tests stay serial after both participants settle.
+One failed participant cancels its peer and cannot publish coverage.
 
 The admitted Storage worker uses its own closed fixture profile. Both prod+dev
 success fixtures revisit the source and database bindings across both commits
 and finalization. Their caller budgets include that work on h2puni. The
 qualification coordinator rejects inherited overrides and records the profile
 in the successful receipt. The worker verifies the scope before discovery.
+
+## Overlap Remote rest with static and Twilight checks
+
+The first complete 53-project workspace test phase on the candidate ended at gate minute 394.
+The measured native Remote rest phase and the historical Twilight and solver tail add 127
+minutes before workspace static checks. Three isolated workers alone cannot reach the deadline
+because Storage must still wait for WBS.
+
+After the ordinary workspace tests, run the Caddy owner once and let it settle its Docker
+container before starting the late peers. The peers reuse the already completed Twilight
+builds. Verify the native Nx graphs of the original phases. Their build and MCP prerequisites
+must already belong to the earlier workspace preparation. One peer runs canonical Remote rest
+in the existing Remote manager subgroup. The other runs the ordinary workspace lint/typechecks and existing Twilight
+test, typecheck and lint targets. Both keep the same checkout. Keep their Nx state and scratch
+separate. Check each completed process and its cgroup before accepting its output. Let one
+failure stop both peers and drain their scopes. The coverage receipt and solver smoke follow
+both successful settlements. The gate keeps the existing resource caps and deadline.

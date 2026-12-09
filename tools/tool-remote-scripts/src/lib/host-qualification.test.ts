@@ -48,7 +48,7 @@ test('qualification owns a nonempty unique selection of existing isolated leaves
 test('the gate selects the complete canonical isolated roster with no caller overrides', () => {
   expect(qualificationArguments(['--gate', head, '/tmp/private-evidence'])).toMatchObject({
     kind: 'gate',
-    lanes: 2,
+    lanes: 3,
     medium: 'mixed',
     leaves: [
       'model',
@@ -63,6 +63,7 @@ test('the gate selects the complete canonical isolated roster with no caller ove
   expect(() =>
     qualificationArguments(['--gate', head, '/tmp/private-evidence', 'storage']),
   ).toThrow();
+  expect(() => qualificationArguments(['--gate', head, '/tmp/private-evidence', '4'])).toThrow();
 });
 
 test('only the admitted gate Source Restoration worker receives the measured profile', () => {
@@ -472,6 +473,63 @@ test('a failed lane stops further leaf admission and waits for live sibling sett
   expect(joined).toEqual(['storage']);
   expect(failure).toBeInstanceOf(AggregateError);
   expect(controller.signal.reason).toEqual(new Error('source fault'));
+});
+
+test('the gate stops admission and drains both siblings after one of three workers fails', async () => {
+  const { lanes } = qualificationArguments(['--gate', head, '/tmp/private-evidence']);
+  const gate = new AbortController();
+  const source = Promise.withResolvers<undefined>();
+  const model = Promise.withResolvers<undefined>();
+  const continuation = Promise.withResolvers<undefined>();
+  const cancelled = Promise.withResolvers<undefined>();
+  gate.signal.addEventListener(
+    'abort',
+    () => {
+      cancelled.resolve(undefined);
+    },
+    { once: true },
+  );
+  const calls: string[] = [];
+  let settled = false;
+  const running = joinGateLanes(
+    lanes,
+    gate,
+    new ReadableStream({
+      start(controller) {
+        controller.close();
+      },
+    }),
+    { wbs: '/not-used', workers: '/not-used' },
+    (leaf) => {
+      calls.push(leaf);
+      if (leaf === 'model') return model.promise;
+      if (leaf === 'model-continuation') return continuation.promise;
+      return source.promise;
+    },
+  ).then(
+    () => 'unexpected success',
+    (cause: unknown) => {
+      settled = true;
+      return String(cause);
+    },
+  );
+  try {
+    expect(calls).toEqual(['model', 'source-restoration', 'model-continuation']);
+    source.reject(new Error('restoration failed'));
+    await cancelled.promise;
+    model.resolve(undefined);
+    await Bun.sleep(0);
+    expect(settled).toBe(false);
+    expect(calls).toHaveLength(3);
+    continuation.resolve(undefined);
+    expect(await running).toContain('Remote qualification lane failed');
+    expect(calls).toHaveLength(3);
+  } finally {
+    source.resolve(undefined);
+    model.resolve(undefined);
+    continuation.resolve(undefined);
+    await running;
+  }
 });
 
 test('overlapping receipts require distinct kernel namespace identities', () => {

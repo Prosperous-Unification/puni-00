@@ -47,9 +47,17 @@ same checkout, host job identity, resource ownership, and deadline through termi
 #### Scenario: The admitted gate schedules overlapping tests
 
 - **WHEN** the explicitly selected qualification proves the full current Nx owner graph and its preparation barrier
-- **THEN** the immutable build and MCP preparation finish before the isolated Remote workers other than Storage and the four WBS test owners run as separate children of one admitted resource scope
+- **THEN** the immutable build and MCP preparation finish before up to three isolated Remote workers and the four WBS test owners run as separate children of one admitted resource scope
 - **AND** Storage starts only after the six Remote leaves and WBS finish successfully and their worker cgroups are empty
-- **AND** the remaining ordinary checks and Remote rest start only after both children settle successfully
+- **AND** the remaining ordinary workspace tests start only after both children settle successfully
+
+#### Scenario: The gate joins the late peers
+
+- **WHEN** the ordinary workspace tests, required builds and preparation, and one Caddy acceptance have passed
+- **THEN** one bounded child runs canonical Remote rest using the completed Caddy result
+- **AND** another bounded child runs the workspace and Twilight checks
+- **AND** the gate accepts coverage and starts its solver smoke only after both children finish
+  successfully with empty cgroups
 
 #### Scenario: Scheduling evidence or a concurrent workload fails
 

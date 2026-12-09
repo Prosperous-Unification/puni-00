@@ -19,5 +19,11 @@
       Remote leaves settle, and that invalid release, surviving members or cancellation prevent dispatch.
 - [x] Reproduce both native Storage timing failures and verify the two-fixture trial,
       exact profile admission, and ordinary timing.
+- [x] Admit three isolated Remote workers only through the existing qualified gate.
+      Prove the standalone width fence, cancellation with two active siblings, and the
+      unchanged WBS completion and empty-scope requirements for Storage.
+- [ ] Prove the late task graph before running shared prerequisite owners once.
+      Run Remote rest and the remaining static and Twilight checks as two bounded peers.
+      Prove one Caddy execution, independent settlement and refusal on either failure.
 - [ ] Measure the candidate on eligible h2puni under the existing gate pool. Verify the entire
       supported invocation within 480 minutes before removing the applicable Remote exclusion.

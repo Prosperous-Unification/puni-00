@@ -147,11 +147,11 @@ else
     --exclude=twilight-burokrat,twilight-dash,tool-remote-scripts
   bunx nx run-many -t lint typecheck build -p tool-remote-scripts --parallel=1 --skip-nx-cache \
     --excludeTaskDependencies
+  bunx nx run-many -t test typecheck build -p twilight-burokrat,twilight-dash --parallel=1 \
+    --skip-nx-cache
+  bunx nx run twilight-burokrat:lint:source --skip-nx-cache
+  bunx nx run twilight-dash:lint --skip-nx-cache
 fi
-bunx nx run-many -t test typecheck build -p twilight-burokrat,twilight-dash --parallel=1 \
-  --skip-nx-cache
-bunx nx run twilight-burokrat:lint:source --skip-nx-cache
-bunx nx run twilight-dash:lint --skip-nx-cache
 # The solver smoke's BuildKit cache is pruned after every gate, whatever the smoke's result
 # (assumption A-GATE-SMOKE-CACHE-1, `dash-host-jobs` task 6.27, awaiting Dany). The pool admits a
 # calibration on h2puni (150 GB disk) only with 23.62 GB free: the pool's pinned diskBudgetUnits

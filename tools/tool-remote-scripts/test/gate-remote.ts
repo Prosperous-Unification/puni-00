@@ -6,7 +6,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { createProjectGraphAsync } from 'nx/src/project-graph/project-graph';
 
 import { runOverlap, scopedCommand } from './gate-overlap';
-import { phases, verifyGatePlan, workspaceCommand } from './gate-plan';
+import { latePhases, phases, verifyGatePlan, workspaceCommand } from './gate-plan';
 import {
   admittedGateRemoteScope,
   membership,
@@ -90,7 +90,7 @@ function verifyOverlap(scopes: ReturnType<typeof overlapScopes>) {
   verifyAdmittedOverlapLimits(scopes.overlap, process.env['DASH_JOB_OVERLAP_LIMITS']);
 }
 
-function verifyOverlapUsage(scopes: ReturnType<typeof overlapScopes>) {
+function verifyOverlapUsage(scopes: ReturnType<typeof overlapScopes>, label: string) {
   for (const [name, scope] of Object.entries(scopes)) {
     const metrics = usage(scope);
     if (
@@ -104,19 +104,65 @@ function verifyOverlapUsage(scopes: ReturnType<typeof overlapScopes>) {
       metrics.cpu['usage_usec'] <= 0
     )
       throw new Error('Incomplete or exhausted gate overlap resources: ' + name);
-    console.error('Remote gate overlap usage: ' + JSON.stringify({ name, ...metrics }));
+    console.error(label + JSON.stringify({ name, ...metrics }));
   }
 }
 
-async function runWbs(head: string | undefined) {
+type GatePeer = '--wbs' | '--rest' | '--checks';
+
+export function gatePeerGroup(scopes: { remote: string; wbs: string }, peer: GatePeer) {
+  // Proof: the native reuse test failed to write cgroup.procs on the Remote parent
+  // after isolated qualification enabled its child controllers.
+  return peer === '--rest' ? join(scopes.remote, 'manager') : scopes.wbs;
+}
+
+async function runPeer(peer: GatePeer, head: string | undefined) {
   const remote = process.env['DASH_JOB_REMOTE_SCOPE'];
   if (!head || head !== process.env['DASH_JOB_REMOTE_HEAD'] || !remote)
-    throw new Error('WBS tests require the admitted gate head and Remote scope');
-  const { wbs } = overlapScopes(join(dirname(dirname(remote)), 'payload'));
-  if (membership() !== wbs || process.cwd() !== process.env['DASH_JOB_UNIT_GATE_TREE'])
-    throw new Error('WBS tests require their admitted checkout and cgroup');
+    throw new Error('Gate peer requires the admitted head and Remote scope');
+  const scopes = overlapScopes(join(dirname(dirname(remote)), 'payload'));
+  const scope = gatePeerGroup(scopes, peer);
+  if (membership() !== scope || process.cwd() !== process.env['DASH_JOB_UNIT_GATE_TREE'])
+    throw new Error('Gate peer requires its admitted checkout and cgroup');
+  if (peer === '--rest') {
+    await run([...workspaceCommand(latePhases.rest), `--head=${head}`]);
+    return;
+  }
+  if (peer === '--checks') {
+    await run(workspaceCommand(phases.checks), true);
+    await run(workspaceCommand(latePhases.twilight), true);
+    await run(workspaceCommand(latePhases.burokratLint), true);
+    await run(workspaceCommand(latePhases.dashLint), true);
+    return;
+  }
   await run(workspaceCommand(phases.backend), true);
   await run(workspaceCommand(phases.frontend), true);
+}
+
+async function lateWorkload(
+  peer: '--rest' | '--checks',
+  head: string,
+  scopes: ReturnType<typeof overlapScopes>,
+  scratch: string,
+) {
+  const temporary = await mkdtemp(join(scratch, peer === '--rest' ? 'gate-rest-' : 'gate-checks-'));
+  return {
+    scope: peer === '--rest' ? scopes.remote : scopes.wbs,
+    argv: scopedCommand(gatePeerGroup(scopes, peer), [
+      process.execPath,
+      import.meta.path,
+      peer,
+      head,
+    ]),
+    env: {
+      ...process.env,
+      TMPDIR: temporary,
+      TMP: temporary,
+      TEMP: temporary,
+      NX_CACHE_DIRECTORY: join(temporary, 'nx-cache'),
+      NX_WORKSPACE_DATA_DIRECTORY: join(temporary, 'nx-workspace'),
+    },
+  };
 }
 
 /** Reuse the closed worker roster and the ordinary Nx rest target, including its Caddy edge. */
@@ -174,23 +220,19 @@ async function qualify(head: string | undefined) {
     ),
   );
   verifyOverlap(scopes);
-  verifyOverlapUsage(scopes);
+  verifyOverlapUsage(scopes, 'Remote gate overlap usage: ');
   await run(workspaceCommand(phases.remaining), true);
-  await run(workspaceCommand(phases.checks), true);
-  const rest = readRestReceipt(
-    await run([
-      process.execPath,
-      'x',
-      'nx',
-      'run',
-      'tool-remote-scripts:test:ci:rest',
-      `--head=${head}`,
-      '--parallel=1',
-      '--skip-nx-cache',
-      '--output-style=stream',
-    ]),
-    head,
-  );
+  // Caddy owns a Docker container outside the test cgroups. Keep its cleanup serial.
+  await run(workspaceCommand(latePhases.caddy));
+  verifyOverlap(scopes);
+  const [remote, ordinary] = await Promise.all([
+    lateWorkload('--rest', head, scopes, scratch),
+    lateWorkload('--checks', head, scopes, scratch),
+  ]);
+  const remoteOutput = await runOverlap(scopes.overlap, remote, ordinary, 'independent');
+  verifyOverlap(scopes);
+  verifyOverlapUsage(scopes, 'Remote gate late overlap usage: ');
+  const rest = readRestReceipt(remoteOutput, head);
   await writeFile(
     join(scratch, 'remote-gate-coverage.json'),
     JSON.stringify({
@@ -206,6 +248,8 @@ async function qualify(head: string | undefined) {
 }
 
 if (import.meta.main) {
-  if (process.argv[2] === '--wbs') await runWbs(process.argv[3]);
-  else await qualify(process.argv[2]);
+  const peer = process.argv[2];
+  if (peer === '--wbs' || peer === '--rest' || peer === '--checks')
+    await runPeer(peer, process.argv[3]);
+  else await qualify(peer);
 }
