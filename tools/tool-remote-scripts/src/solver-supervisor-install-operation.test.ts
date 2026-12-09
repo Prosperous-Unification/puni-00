@@ -22,14 +22,25 @@ import {
   verifyControllerFile,
   writeControllerPreload,
 } from './fixtures/controller-account';
+import { mapSolverInstallPaths } from './fixtures/solver-install-paths';
 import { initializeOrdinaryEdgePolicy } from './lib/edge-policy';
 import { buildSolverSupervisorInstallOperation } from './lib/solver-supervisor-install-operation';
 
 const roots: string[] = [];
+const pathMapper = join(import.meta.dir, 'fixtures/solver-install-paths.ts');
 const listeners: ReturnType<typeof Bun.listen>[] = [];
 afterEach(async () => {
   for (const listener of listeners.splice(0)) listener.stop(true);
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+});
+
+test('translates controller paths without remapping owned gate scratch under the controller home', () => {
+  const root = '/home/puni1/.local/share/dash/host-pool/job/gate-rest';
+  const script = [root + '/stage', '/home/puni1/wbs/state/edge.lock', '/home/puni1/.config/wbs'];
+  const translated = [root + '/stage', root + '/state/edge.lock', root + '/home/.config/wbs'];
+  expect(mapSolverInstallPaths(script.join('\n'), root, root + '/state')).toBe(
+    translated.join('\n'),
+  );
 });
 
 async function fixture(preparedReader = true) {
@@ -216,18 +227,20 @@ if [ "\${FAULT:-}" = readiness ] && [[ "$*" = *is-active* ]]; then exit 1; fi
   const preload = join(root, 'account-preload.ts');
   writeControllerPreload(preload);
   const shell = (local: boolean) =>
-    mapControllerShell(
-      buildSolverSupervisorInstallOperation(
-        files,
-        hashes,
-        staging,
-        socket,
-        local,
-        createdStageIdentity,
+    mapSolverInstallPaths(
+      mapControllerShell(
+        buildSolverSupervisorInstallOperation(
+          files,
+          hashes,
+          staging,
+          socket,
+          local,
+          createdStageIdentity,
+        ),
       ),
-    )
-      .replaceAll('/home/puni1/wbs/state', state)
-      .replaceAll('/home/puni1/', `${root}/home/`);
+      root,
+      state,
+    );
   return {
     root,
     preload,
@@ -487,13 +500,13 @@ for (const [local, fault] of [
       sh: `#!/bin/bash
 set -eu
 script="$2"
-script="$(printf '%s' "$script" | sed "s|/home/puni1/|$HOST_ROOT/home/|g; s|/run/user/1000/wbs-solver/supervisor.sock|$HOST_ROOT/ready.sock|g")"
+script="$(printf '%s' "$script" | "$FIXTURE_BUN" "$FIXTURE_PATH_MAPPER" "$HOST_ROOT")"
 exec /bin/sh -c "$script"
 `,
       cp: `#!/bin/bash
 set -eu
 remote="\${@: -1}"
-remote="$(printf '%s' "$remote" | sed "s|/home/puni1/|$HOST_ROOT/home/|g")"
+remote="$(printf '%s' "$remote" | "$FIXTURE_BUN" "$FIXTURE_PATH_MAPPER" "$HOST_ROOT")"
 test "$(stat -c %a "$(dirname "$remote")")" = 700
 /bin/cp -- "$2" "$remote"
 if [[ "$remote" != *'.solver-'* ]]; then printf '%s\\n' "$remote" >> "$HOST_ROOT/uploads"; fi
@@ -502,7 +515,7 @@ if [[ "$remote" != *'.solver-'* ]]; then printf '%s\\n' "$remote" >> "$HOST_ROOT
 set -eu
 shift
 script="$1"
-script="$(printf '%s' "$script" | sed "s|/home/puni1/wbs/state|$WBS_EDGE_STATE|g; s|/home/puni1/|$HOST_ROOT/home/|g; s|/run/user/1000/wbs-solver/supervisor.sock|$HOST_ROOT/ready.sock|g")"
+script="$(printf '%s' "$script" | "$FIXTURE_BUN" "$FIXTURE_PATH_MAPPER" "$HOST_ROOT" "$WBS_EDGE_STATE")"
 if [ "\${FAULT:-}" = prepare ]; then exit 78; fi
 /bin/bash -c "$script"
 if [ "\${FAULT:-}" = disconnect ] && [[ "$script" = *publishing=0* ]]; then exit 255; fi
@@ -510,7 +523,7 @@ if [ "\${FAULT:-}" = disconnect ] && [[ "$script" = *publishing=0* ]]; then exit
       scp: `#!/bin/bash
 set -eu
 remote="\${2#*:}"
-remote="$(printf '%s' "$remote" | sed "s|/home/puni1/|$HOST_ROOT/home/|g")"
+remote="$(printf '%s' "$remote" | "$FIXTURE_BUN" "$FIXTURE_PATH_MAPPER" "$HOST_ROOT")"
 test "$(stat -c %a "$(dirname "$remote")")" = 700
 if [ "\${FAULT:-}" = upload ]; then exit 79; fi
 printf '%s\\n' "$remote" >> "$HOST_ROOT/uploads"
@@ -554,6 +567,8 @@ if [ "\${FAULT:-}" = staged-config ] && [[ "$remote" = */2 ]]; then printf corru
           ...process.env,
           WBS_EDGE_STATE: host.state,
           HOST_ROOT: root,
+          FIXTURE_BUN: process.execPath,
+          FIXTURE_PATH_MAPPER: pathMapper,
           FAULT: fault,
           PATH: `${root}/commands:${process.env['PATH'] ?? ''}`,
         },
