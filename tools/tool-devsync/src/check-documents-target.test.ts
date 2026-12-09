@@ -7,7 +7,6 @@ import { expect, test } from 'bun:test';
 
 const CHECKOUT = fileURLToPath(new URL('../../../', import.meta.url));
 const NX = fileURLToPath(import.meta.resolve('nx/bin/nx.js'));
-// A selected checkout took over 150 seconds after all historical replay tests passed.
 const TARGET_TIMEOUT_MS = 300_000;
 const TEST_TIMEOUT_MS = TARGET_TIMEOUT_MS + 30_000;
 
@@ -48,6 +47,8 @@ async function invokeTarget(repository: string): Promise<{ code: number; output:
       'tool-devsync:check:docs',
       '--skip-nx-cache',
       '--output-style=stream',
+      // Each mutation exercises the structural commands. The evidence dependency runs once in CI.
+      '--excludeTaskDependencies',
     ],
     {
       cwd: repository,
@@ -70,6 +71,19 @@ async function invokeTarget(repository: string): Promise<{ code: number; output:
   ]);
   return { code, output: stdout + stderr };
 }
+
+// Proof: removing test.dependsOn in a clone failed this assertion on the missing replay target.
+test('both docs and Devsync integration schedule the evidence replay', async () => {
+  const project: unknown = JSON.parse(
+    await readFile(join(CHECKOUT, 'tools/tool-devsync/project.json'), 'utf8'),
+  );
+  expect(project).toMatchObject({
+    targets: {
+      'check:docs': { dependsOn: ['check:docs:evidence'] },
+      test: { dependsOn: ['check:docs:evidence'] },
+    },
+  });
+});
 
 test(
   'the actual docs target executes documents, ADRs, retired roots and root provenance',
