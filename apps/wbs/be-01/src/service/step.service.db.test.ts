@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
+import { type } from '@shared/validation';
 import { StepService } from '@wbs/core/module/step/step.resource';
 import { WorkPackageService } from '@wbs/core/module/work-package/work-package.resource';
 import { StepParallelRepository } from '@wbs/store-sqlite/step-parallel';
@@ -33,6 +34,16 @@ async function run(command: string[], cwd: string, env = process.env): Promise<s
   return stdout + stderr;
 }
 
+const ReplayLock = type({
+  workspaces: { '': { devDependencies: 'Record<string, string>' } },
+  packages: 'Record<string, unknown>',
+});
+
+async function readReplayLock(directory: string) {
+  const lock: unknown = Bun.JSONC.parse(await Bun.file(join(directory, 'bun.lock')).text());
+  return ReplayLock.assert(lock);
+}
+
 /** Exercises the archived cascade and revision proofs with their original service and package-owned step storage. */
 it('runs the original step service and cascade revision cases on their exact pre-rename source and migration ledger', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'wbs-step-predecessor-'));
@@ -56,9 +67,21 @@ it('runs the original step service and cascade revision cases on their exact pre
       repository,
     );
     await run(['tar', '-xf', archive, '-C', directory], repository);
-    expect(await Bun.file(join(directory, 'bun.lock')).text()).toBe(
-      await Bun.file(join(repository, 'bun.lock')).text(),
-    );
+    const historicalLock = await readReplayLock(directory);
+    const installedLock = await readReplayLock(repository);
+    const archivedRoot = historicalLock.workspaces[''];
+    const installedRoot = installedLock.workspaces[''];
+    // Extra root tooling may name already-locked packages. Reusing the installed tree still
+    // requires every historical declaration and the complete resolution and integrity table.
+    expect(installedRoot.devDependencies).toMatchObject(archivedRoot.devDependencies);
+    // Proof: replacing arktype's installed integrity entry failed before the archive ran.
+    expect({
+      ...installedLock,
+      workspaces: {
+        ...installedLock.workspaces,
+        '': { ...installedRoot, devDependencies: archivedRoot.devDependencies },
+      },
+    }).toEqual(historicalLock);
     symlinkSync(join(repository, 'node_modules'), join(directory, 'node_modules'));
     const backend = join(directory, 'apps/wbs/be-01');
     const path = join(directory, 'predecessor.db');

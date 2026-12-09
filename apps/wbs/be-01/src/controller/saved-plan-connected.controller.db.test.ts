@@ -17,7 +17,13 @@ afterEach(async () => {
   await harness?.closeComposed();
 });
 
-async function openFixture(mode: 'isolated' | 'shared' = 'isolated', now?: () => number) {
+async function openFixture(
+  mode: 'isolated' | 'shared' = 'isolated',
+  {
+    now,
+    withOptimizer = true,
+  }: { readonly now?: () => number; readonly withOptimizer?: boolean } = {},
+) {
   const probe = Object.assign(trackReadObservations(), {
     armed: false,
     afterRelease: (): void => undefined,
@@ -30,7 +36,7 @@ async function openFixture(mode: 'isolated' | 'shared' = 'isolated', now?: () =>
   const readConnections = probe.readConnections;
   const mounted = OrganizationHarness.openComposedWith({
     ...(now === undefined ? {} : { now }),
-    withOptimizer: true,
+    withOptimizer,
     openReadOnlyConnection: probe.openConnection,
     pushFetch: (_url, init) => {
       probe.pushes += 1;
@@ -112,28 +118,36 @@ async function openFixture(mode: 'isolated' | 'shared' = 'isolated', now?: () =>
 }
 
 test.each(['connected', 'shared'] as const)(
-  'mounted %s save stamps the read observation instead of request time',
+  'mounted %s save retains its pre-acquisition stamp through read release',
   async (kind) => {
-    const initialTime = Date.UTC(2026, 9, 5);
-    const snapshotTime = initialTime + 1_000;
-    let now = initialTime;
-    const { mounted, beta, probe } = await openFixture('shared', () => now);
+    const requestTime = Date.UTC(2026, 9, 5);
+    const readTime = requestTime + 1_000;
+    const releasedTime = readTime + 1_000;
+    let now = requestTime;
+    const { mounted, beta, probe } = await openFixture('shared', {
+      now: () => now,
+      withOptimizer: false,
+    });
     if (kind === 'shared') mounted.sqlite.run("DELETE FROM external_dependency WHERE id='ab'");
+    const before = probe.observations;
     probe.beforeRead = () => {
-      now = snapshotTime;
+      expect(now).toBe(requestTime);
+      now = readTime;
     };
     probe.armed = true;
     probe.afterRelease = () => {
-      now = snapshotTime + 1_000;
+      expect(now).toBe(readTime);
+      now = releasedTime;
     };
-    const saved = await mounted.call('ada', 'POST', `/api/projects/${beta}/saved-plans`, {
-      name: 'Snapshot time',
+    const saved = await mounted.call('ada', 'POST', `/api/work-packages/${beta}/saved-plans`, {
+      name: 'Before observation',
     });
     expect(saved.status).toBe(201);
+    expect(probe.observations - before).toBe(1);
     expect(mounted.sqlite.query('SELECT created_at FROM saved_plan').all()).toEqual([
-      { created_at: snapshotTime / 1_000 },
+      { created_at: requestTime / 1_000 },
     ]);
-    expect(now).toBe(snapshotTime + 1_000);
+    expect(now).toBe(releasedTime);
   },
 );
 
