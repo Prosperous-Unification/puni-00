@@ -1,3 +1,5 @@
+import { rejects } from 'node:assert/strict';
+
 import { defaultSavedPlanName } from '@wbs/domain';
 import { openMemorySource } from '@wbs/store-memory';
 import { openMemorySourceFixture } from '@wbs/store-memory/source';
@@ -270,14 +272,15 @@ describe('the Saved plans module', () => {
       },
     });
 
-    await expect(
+    await rejects(
       savedPlans.save({
         workPackageId,
         access: LEGACY_ACCESS,
         createdBy: owner.username,
         createdById: owner.id,
       }),
-    ).rejects.toThrow('saved-plan capture did not report its snapshot');
+      /saved-plan capture did not report its snapshot/,
+    );
     expect(await requirements.plans.listOf(workPackageId)).toEqual([]);
   });
 
