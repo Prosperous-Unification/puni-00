@@ -228,6 +228,7 @@ afterEach(() => {
   rmSync(directory, { recursive: true, force: true });
 });
 // Proof: legacy dispatch failed lost-output exit/receipt; bypassed receipt retry failed cold retry after later edits.
+// Delaying both cold owners reproduced the native 10-second case timeout.
 it('recovers authenticated two-organization evidence in a cold host process and retries lost output without writes', async () => {
   const child = start('lost-output');
   const lost = await collect(child);
@@ -314,7 +315,7 @@ it('recovers authenticated two-organization evidence in a cold host process and 
     completedAt: (receipts[0] as { completed_at: number }).completed_at,
   });
   expect(snapshot()).toEqual(before);
-});
+}, 30_000);
 for (const organization of ['org-a', 'org-b'] as const)
   for (const loss of ['grant', 'membership'] as const)
     it(
