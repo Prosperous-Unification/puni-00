@@ -359,7 +359,7 @@ Exact committed review and the canonical `bin/h2puni-gate.sh <sha>` remain requi
 The five receipt rollback cases originally compared the entire pre-call migration
 ledger. Adding the newer sparse Step migration exposed that this expectation
 asserted whole-selection atomicity. The existing
-[recovery contract](../restore-applied-migration-set/specs/applied-migration-set-rollback/spec.md#requirement-recovery-preserves-script-integrity-and-resumability)
+[recovery contract](/openspec/changes/restore-applied-migration-set/specs/applied-migration-set-rollback/spec.md#requirement-recovery-preserves-script-integrity-and-resumability)
 commits each successful down script with its ledger deletion and permits retry
 after partial rollback. The receipt requirement protects the refused receipt
 migration's schema and ledger; it does not undo an earlier committed reversal.

@@ -1,14 +1,6 @@
 ## Commands
 
-| Command                                                                       | Expectation                |
-| ----------------------------------------------------------------------------- | -------------------------- |
-| `bunx nx run-many -t test:unit,lint,typecheck -p wbs-core,wbs-domain`         | exit 0                     |
-| `bunx nx run wbs-core:build:portable`                                         | exit 0                     |
-| `bunx nx run wbs-be-01:typecheck`                                             | exit 0                     |
-| `bunx nx run wbs-be-01:test:unit`                                             | planner-only, exit 0       |
-| `bunx nx run tool-devsync:test`                                               | planner-only, exit 0       |
-| `OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate --all --json` | strict jq contract exits 0 |
-| `bin/h2puni-gate.sh <sha>`                                                    | planner-only, exit 0       |
+Section 10.5 of the [implementation plan](/docs/superpowers/plans/2026-09-21-batch-6/040-6-a-di-composition-first-module.md) lists the planned commands and expected outcomes. The dated slices below record what ran.
 
 ## Failure proofs
 

@@ -916,65 +916,8 @@ export * from '../module/authentication/login-throttle';
 
 `contract.ts`:
 
-```ts
-import type { AuthService, AuthServiceOptions } from './authentication.feature';
-import type { LoginThrottle } from './login-throttle';
-
-/**
- * What a host must supply to install {@link authenticationModule}.
- *
- * `account` narrows {@link AuthServiceOptions} at exactly one field: `users`
- * must satisfy both `UserStore` and `OidcIdentityStore`, matching the map's
- * own Authentication row ("accountful `users: UserStore & OidcIdentityStore`")
- * and `ports/stores.ts`'s own `TransactionalStores.users`. The legacy
- * `AuthServiceOptions.identities?: OidcIdentityStore` field stays optional on
- * the constructor itself (unchanged, still directly constructible), but this
- * module's own `module.ts` never leaves it unset: its private `authOptions`
- * binding always derives `identities` from `account.users`, so a host of this
- * module cannot supply
- * an `oidc` verifier over a store that cannot resolve OIDC identities — the
- * map's own "verifier-without-identity-store is unrepresentable" requirement,
- * enforced at this module's own boundary rather than by widening
- * `AuthServiceOptions` itself, which extraction preserves unchanged.
- *
- * **Preserved K3 debt.** `AuthService` directly calls `users.create`,
- * `findByUsername`, `findById` and `identities.resolveOidcIdentity` — all
- * `ports/user-store.ts` repository ports, not a resource-service contract.
- * This extraction moves the file; it does not close that debt. Tracked under
- * task 7.4 of `openspec/changes/adopt-di-composition/tasks.md`, the same
- * disposition Plan import's own `PlanImportRequirements` records for its own
- * preserved direct-store calls.
- *
- * `now` and `maxConcurrentLogins` build {@link LoginThrottle}'s own options;
- * they stay two flat requirements, not `AuthServiceOptions`'s own `clock`
- * reused, because the throttle was already built from a bare `() => number`
- * callback before this extraction and this packet preserves that shape
- * exactly rather than widening it to depend on the whole `Clock` port.
- */
-export interface AuthenticationRequirements {
-  readonly account: Omit<AuthServiceOptions, 'identities'> & {
-    readonly users: AuthServiceOptions['users'] & NonNullable<AuthServiceOptions['identities']>;
-  };
-  readonly now: () => number;
-  readonly maxConcurrentLogins: number;
-}
-
-/** What installing {@link authenticationModule} adds to a host graph. */
-export interface AuthenticationExports {
-  readonly auth: AuthService;
-  readonly loginThrottle: LoginThrottle;
-}
-
-/**
- * The DI Bag label this module's private bindings are named under.
- *
- * `application` is the ring, matching `module.application.plan-history`'s,
- * `module.application.bounded-replay-sweep`'s, `module.application.realtime`'s
- * and `module.application.plan-import`'s; the wiki module identifier is
- * `module.application.authentication` and the label drops the `module.`
- * prefix.
- */
-export const AUTHENTICATION_LABEL = 'application.authentication';
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e4-authentication/920-contract.ts
 ```
 
 `module.ts`:
@@ -1076,465 +1019,50 @@ export function installAuthentication(
 
 `README.md` (slice 1 — no `module-index` block, no "Wiki registration" section):
 
-```md
-# Authentication
-
-The fifth sealed DI Bag module in the core, following Plan history's, Bounded replay sweep's,
-Realtime's and Plan import's pattern: `module.ts` seals the graph, `check.ts` is the only place
-that builds a bag, and `contract.ts` states the combined account store and the throttle's two
-runtime values a host must supply.
-
-`authentication.feature.ts` (the moved `service/auth.service.ts`) registers and signs in password
-and OIDC accounts and resolves a session token to the caller's principal. `login-throttle.ts` (the
-moved `service/login-throttle.ts`) is its own admission collaborator: a fixed-window failure limit
-and bounded per-process concurrency cap over password verification, exported alongside `auth` as a
-second current compatibility value rather than folded into one interface — see `module.ts`'s own
-note on why. Private bindings are named under the `application.authentication` label, so a DI
-failure says which module asked.
-
-## Checks
-
-The applicable check is the `wbs-core:test` target declared in
-`libs/wbs/application/core/project.json`.
-
-## Consumers
-
-`libs/wbs/application/core/src/compose.ts` installs the module;
-`libs/wbs/application/core/src/index.ts`, `libs/wbs/application/core/src/service/auth.service.ts`
-and `libs/wbs/application/core/src/service/login-throttle.ts` keep the former `@wbs/core`
-deep-import names.
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py --document 76b49c19ee1009abdfdd3c4de39595bf5a95c13b:libs/wbs/application/core/src/module/authentication/README.md
 ```
 
 ### 10.5 Sideways-boundary rows diff (slice 1, step 6 — `git apply --check`ed, see section 15)
 
-```diff
-diff --git a/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts b/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-index 72b3a90e..d61702a7 100644
---- a/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-+++ b/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-@@ -81,6 +81,20 @@ const configPath = `${coreRoot}tsconfig.lib.json`;
-  * '../../service/auth.service'` into the same file failed this suite with only
-  * the `service/auth.service.ts` violation and no `http/endpoint.ts` entry
-  * (0 pass, 1 fail).
-+ *
-+ * The tenth through thirteenth rows are the same rule re-scoped to
-+ * Authentication's own new real file path: once `auth.service.ts` moved to
-+ * `module/authentication/authentication.feature.ts`, the four existing rows
-+ * above (targeting the compatibility shim `service/auth.service.ts`) no
-+ * longer catch a direct import of the module's own real path, only an import
-+ * that still goes through the shim. The fourteenth row is preparation 4's own
-+ * half re-scoped to Authentication's own directory (it must not import the
-+ * HTTP endpoint for a principal either).
-+ *
-+ * (No `Proof:` comments here yet — this diff is applied in slice 1 step 6,
-+ * before step 7 rehearses rows 8 through 12's faults. Slice 1 step 7 gives
-+ * the exact five comments to insert here, in order, once each fault is
-+ * actually observed.)
-  */
- const routes = [
-   { reaches: 'service/auth.service.ts', from: (path: string) => path.startsWith('use-cases/') },
-@@ -113,6 +127,26 @@ const routes = [
-     reaches: 'http/endpoint.ts',
-     from: (path: string) => path.startsWith('module/plan-import/'),
-   },
-+  {
-+    reaches: 'module/authentication/authentication.feature.ts',
-+    from: (path: string) => path.startsWith('use-cases/'),
-+  },
-+  {
-+    reaches: 'module/authentication/authentication.feature.ts',
-+    from: (path: string) => path.startsWith('module/bounded-replay-sweep/'),
-+  },
-+  {
-+    reaches: 'module/authentication/authentication.feature.ts',
-+    from: (path: string) => path.startsWith('module/realtime/'),
-+  },
-+  {
-+    reaches: 'module/authentication/authentication.feature.ts',
-+    from: (path: string) => path.startsWith('module/plan-import/'),
-+  },
-+  {
-+    reaches: 'http/endpoint.ts',
-+    from: (path: string) => path.startsWith('module/authentication/'),
-+  },
- ] as const;
-
- function underSrc(fileName: string): string {
+```sh
+gzip -dc docs/superpowers/plans/2026-09-21-batch-6/patches/authentication-sideways-boundaries.patch.gz
 ```
 
 ### 10.6 `compose.ts`, `compose.test.ts` and `index.ts` diff (slice 2 — `git apply --check`ed, see section 15)
 
-```diff
-diff --git a/libs/wbs/application/core/src/compose.test.ts b/libs/wbs/application/core/src/compose.test.ts
-index 085fefaf..d8c27c54 100644
---- a/libs/wbs/application/core/src/compose.test.ts
-+++ b/libs/wbs/application/core/src/compose.test.ts
-@@ -140,6 +140,8 @@ test('accountless composition has no auth capability', () => {
-   // satisfy this negative by making the whole fixture unknown.
-   // @ts-expect-error An accountless composition deliberately has no auth capability.
-   expect(graph.auth).toBeUndefined();
-+  // @ts-expect-error An accountless composition deliberately has no throttle capability either.
-+  expect(graph.loginThrottle).toBeUndefined();
-
-   const accountRuntime = {
-     ...runtime,
-@@ -184,6 +192,7 @@ test('accountful composition exposes auth when its source and runtime both offer
-   });
-
-   expect((await graph.auth.register('account', 'password')).ok).toBe(true);
-+  expect(graph.loginThrottle.canAttempt('account', '192.0.2.1')).toBe(true);
- });
-
- describe('composeServices', () => {
-diff --git a/libs/wbs/application/core/src/compose.ts b/libs/wbs/application/core/src/compose.ts
-index c746b0b0..449ae165 100644
---- a/libs/wbs/application/core/src/compose.ts
-+++ b/libs/wbs/application/core/src/compose.ts
-@@ -1,5 +1,8 @@
- import type { AuthenticatedUser, Logger } from '@wbs/contracts';
-
-+import type { AuthService } from './module/authentication/authentication.feature';
-+import { installAuthentication } from './module/authentication/check';
-+import type { LoginThrottle } from './module/authentication/login-throttle';
- import { installBoundedReplaySweep } from './module/bounded-replay-sweep/check';
- import type { RetentionTimer } from './module/bounded-replay-sweep/retention-timer';
- import { installPlanHistory } from './module/plan-history/check';
-@@ -20,11 +23,9 @@ import type { Source } from './ports/source';
- import type { PlanTransactionalStores, TransactionalStores } from './ports/stores';
- import type { Intervals, Timers } from './ports/timers';
- import type { Scope } from './ports/unit-of-work';
--import { AuthService } from './service/auth.service';
- import { CalendarMarkerService } from './service/calendar-marker.service';
- import { CapacityService } from './service/capacity.service';
- import { DirectoryService } from './service/directory.service';
--import { LoginThrottle } from './service/login-throttle';
- import { OptimizerTriggerBroadcaster } from './service/optimizer-trigger-broadcaster';
- import { PriorityBandService } from './service/priority-band.service';
- import { ProjectService } from './service/project.service';
-@@ -140,14 +141,23 @@ interface CommonServices extends WritingServices {
-   readonly savedPlans: SavedPlanService;
-   readonly replay: ReplayOrchestrator;
-   readonly retention: RetentionTimer;
--  readonly loginThrottle: LoginThrottle;
-   readonly imports: ImportService;
- }
-
- export type AccountlessServices = CommonServices;
-
-+/**
-+ * `auth` and `loginThrottle` both come from the Authentication module and
-+ * both stay accountful-only: {@link LoginThrottle} throttles password
-+ * verification, which does not exist without an account graph to verify
-+ * against. Moving it here (it previously sat on {@link CommonServices},
-+ * unconditionally constructed even for the accountless graph) closes the
-+ * map's own "Accountless exports neither Authentication nor throttle"
-+ * requirement.
-+ */
- export interface AccountfulServices extends CommonServices {
-   readonly auth: AuthService;
-+  readonly loginThrottle: LoginThrottle;
- }
-
- export type AccountlessSource = Source<PlanTransactionalStores & { readonly users?: never }>;
-@@ -254,10 +264,6 @@ export function composeServices(
-         shared.logger.error({ err: error }, 'retention sweep failed');
-       },
-     }).retention,
--    loginThrottle: new LoginThrottle({
--      now: () => runtime.clock.now(),
--      maxConcurrent: shared.maxConcurrentLogins ?? 8,
--    }),
-   };
-
-   const hasAccounts = hasAccountStores(source);
-@@ -266,11 +272,9 @@ export function composeServices(
-     throw new Error('account stores and account runtime must be supplied together');
-   }
-   if (!hasAccounts || !hasRuntime) return common;
--  return {
--    ...common,
--    auth: new AuthService({
-+  const { auth, loginThrottle } = installAuthentication({
-+    account: {
-       users: source.stores.users,
--      identities: source.stores.users,
-       passwords: runtime.passwords,
-       tokens: runtime.tokens,
-       clock: runtime.clock,
-@@ -279,8 +283,11 @@ export function composeServices(
-         ? {}
-         : { passwordSessions: runtime.passwordSessions }),
-       ...(runtime.localIdentity === undefined ? {} : { localIdentity: runtime.localIdentity }),
--    }),
--  };
-+    },
-+    now: () => runtime.clock.now(),
-+    maxConcurrentLogins: shared.maxConcurrentLogins ?? 8,
-+  });
-+  return { ...common, auth, loginThrottle };
- }
-
- function hasAccountRuntime(
-diff --git a/libs/wbs/application/core/src/index.ts b/libs/wbs/application/core/src/index.ts
-index b265a0cb..f7f6ee46 100644
---- a/libs/wbs/application/core/src/index.ts
-+++ b/libs/wbs/application/core/src/index.ts
-@@ -16,6 +16,8 @@
-  */
- export * from './compose';
- export * from './http/import.routes';
-+export * from './module/authentication/contract';
-+export * from './module/authentication/module';
- export * from './module/bounded-replay-sweep/contract';
- export * from './module/bounded-replay-sweep/module';
- export * from './module/plan-history/contract';
+```sh
+gzip -dc docs/superpowers/plans/2026-09-21-batch-6/patches/authentication-composition.patch.gz
 ```
 
 ### 10.7 `kinds.json` diff (slice 2 — `git apply --check`ed, see section 15)
 
-```diff
-diff --git a/docs/code-organization/kinds.json b/docs/code-organization/kinds.json
-index 5202cf01..72631b8c 100644
---- a/docs/code-organization/kinds.json
-+++ b/docs/code-organization/kinds.json
-@@ -240,9 +240,8 @@
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/auth.service.ts",
--      "kind": "feature",
--      "capability": "authentication",
--      "rationale": "composeServices and the backend authentication delivery call it to coordinate user and identity stores with verifier, password, token and clock ports for registration and sign-in"
-+      "kind": "support",
-+      "disposition": "re-export shim; delete when importers use @wbs/core or the authentication module directly"
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/broadcast.ts",
-@@ -322,8 +321,7 @@
-     {
-       "path": "libs/wbs/application/core/src/service/login-throttle.ts",
-       "kind": "support",
--      "disposition": "authentication admission throttle; move to the authentication module",
--      "rationale": "composeServices constructs it and auth-password-endpoints.ts applies its injected-clock failure windows and bounded admission around password verification"
-+      "disposition": "re-export shim; delete when importers use @wbs/core or the authentication module directly"
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/numbered-work-item.ts",
+```sh
+git diff --no-color --no-ext-diff --no-renames --abbrev=8 a5ae36a3fd1a8c89ab1fca169a3586faad9f9a4c^! -- docs/code-organization/kinds.json
 ```
 
 ### 10.8 The final README (slice 3, step 5 — full content)
 
-```md
-# Authentication
-
-<!-- module-index {"schemaVersion":1,"moduleId":"module.application.authentication","memberships":[{"kind":"path","path":"authentication.feature.ts"},{"kind":"path","path":"check.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"login-throttle.ts"},{"kind":"path","path":"login-throttle.test.ts"},{"kind":"path","path":"module.test.ts"},{"kind":"path","path":"module.ts"}],"relationshipSelectors":[],"applicableChecks":["check.core.test"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; Consumers below names every reader this packet verified by reading compose.ts and index.ts."},{"section":"invariants","reason":"The commit-then-issue and fail-closed-verifier invariants are documented on AuthService and LoginThrottle; neither spans more than one file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"libs/wbs/application/core/src/compose.ts"},{"kind":"path","path":"libs/wbs/application/core/src/index.ts"},{"kind":"path","path":"libs/wbs/application/core/src/service/auth.service.ts"},{"kind":"path","path":"libs/wbs/application/core/src/service/login-throttle.ts"}],"knowledgeLimit":"Only the composition root, the core barrel and the two compatibility shims are declared; the be-01 app-layer shims (apps/wbs/be-01/src/service/auth.service.ts, .../login-throttle.ts) and their own downstream consumers deep-import through @wbs/core and are not tracked here."}} -->
-
-The fifth sealed DI Bag module in the core, following Plan history's, Bounded replay sweep's,
-Realtime's and Plan import's pattern: `module.ts` seals the graph, `check.ts` is the only place
-that builds a bag, and `contract.ts` states the combined account store and the throttle's two
-runtime values a host must supply.
-
-`authentication.feature.ts` (the moved `service/auth.service.ts`) registers and signs in password
-and OIDC accounts and resolves a session token to the caller's principal. `login-throttle.ts` (the
-moved `service/login-throttle.ts`) is its own admission collaborator: a fixed-window failure limit
-and bounded per-process concurrency cap over password verification, exported alongside `auth` as a
-second current compatibility value rather than folded into one interface — see `module.ts`'s own
-note on why. Private bindings are named under the `application.authentication` label, so a DI
-failure says which module asked.
-
-## Checks
-
-The applicable check is the `wbs-core:test` target declared in
-`libs/wbs/application/core/project.json`, recorded above as `check.core.test`.
-
-## Consumers
-
-`libs/wbs/application/core/src/compose.ts` installs the module;
-`libs/wbs/application/core/src/index.ts`, `libs/wbs/application/core/src/service/auth.service.ts`
-and `libs/wbs/application/core/src/service/login-throttle.ts` keep the former `@wbs/core`
-deep-import names.
-
-## Wiki registration
-
-A full member of `docs/wiki-policy/modules.json`'s content-review pilot, as
-`module.application.authentication` (`docs/wiki-policy/policy.json`'s
-`boundary.application.authentication`). The boundary's `sourceSelector` binds this new directory
-to `authentication.feature.ts`'s own single pre-namespacing predecessor, the file
-`docs/code-organization/kinds.json` classified `capability: authentication` before the move, which
-existed at the pilot's frozen `sourceRevision` — the same mechanism `boundary.application.realtime`
-uses for its own `replay.ts` predecessor. `login-throttle.ts` is not separately named in the source
-selector: the wiki registration's guarantee is one predecessor per module directory, not one per
-file it holds, exactly as Realtime's own `gateway-broadcaster.ts`, `replay-buffer.ts` and
-`replay-orchestrator.ts` have no separate baseline entry either.
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py --document 71212661a8084018472f30715dcaa6c06f989325:libs/wbs/application/core/src/module/authentication/README.md
 ```
 
 ### 10.9 Registration diff — `modules.json`, `policy.json`, `pilotPaths` (slice 3, steps 1, 3, 5 — `git apply --check`ed, see section 15)
 
-```diff
-diff --git a/apps/wiki/cli/src/policy/pilot-policy.test.ts b/apps/wiki/cli/src/policy/pilot-policy.test.ts
-index 5a4f143a..e66c403b 100644
---- a/apps/wiki/cli/src/policy/pilot-policy.test.ts
-+++ b/apps/wiki/cli/src/policy/pilot-policy.test.ts
-@@ -35,6 +35,7 @@ const pilotPaths = [
-   'docs/wiki-policy/bootstrap-policy.json',
-   'docs/wiki-policy/relationships.json',
-   'docs/wiki-policy/relationships.bootstrap.json',
-+  'libs/wbs/application/core/src/module/authentication/README.md',
-   'libs/wbs/application/core/src/module/bounded-replay-sweep/README.md',
-   'libs/wbs/application/core/src/module/plan-history/README.md',
-   'libs/wbs/application/core/src/module/realtime/README.md',
-diff --git a/docs/wiki-policy/modules.json b/docs/wiki-policy/modules.json
-index 01806b72..cfadaa72 100644
---- a/docs/wiki-policy/modules.json
-+++ b/docs/wiki-policy/modules.json
-@@ -29,6 +29,28 @@
-         ]
-       }
-     },
-+    {
-+      "moduleId": "module.application.authentication",
-+      "name": "Authentication sealed DI Bag module",
-+      "memberships": [
-+        {
-+          "kind": "directory-prefix",
-+          "prefix": "libs/wbs/application/core/src/module/authentication",
-+          "exclusions": []
-+        }
-+      ],
-+      "predecessorModuleIds": [],
-+      "indexPath": "libs/wbs/application/core/src/module/authentication/README.md",
-+      "externalConsumers": {
-+        "kind": "declared",
-+        "memberships": [
-+          { "kind": "path", "path": "libs/wbs/application/core/src/compose.ts" },
-+          { "kind": "path", "path": "libs/wbs/application/core/src/index.ts" },
-+          { "kind": "path", "path": "libs/wbs/application/core/src/service/auth.service.ts" },
-+          { "kind": "path", "path": "libs/wbs/application/core/src/service/login-throttle.ts" }
-+        ]
-+      }
-+    },
-     {
-       "moduleId": "module.application.bounded-replay-sweep",
-       "name": "Bounded replay sweep sealed DI Bag module",
-diff --git a/docs/wiki-policy/policy.json b/docs/wiki-policy/policy.json
-index 2bb2cf10..9142af16 100644
---- a/docs/wiki-policy/policy.json
-+++ b/docs/wiki-policy/policy.json
-@@ -935,6 +935,25 @@
-         }
-       ],
-       "obligationIds": []
-+    },
-+    {
-+      "boundaryId": "boundary.application.authentication",
-+      "selector": {
-+        "kind": "prefix",
-+        "value": "libs/wbs/application/core/src/module/authentication"
-+      },
-+      "sourceSelector": {
-+        "kind": "prefix",
-+        "value": "libs/core/src/service/auth.service.ts"
-+      },
-+      "baselineEntries": [
-+        {
-+          "mode": "100644",
-+          "blob": "73c84b20a377349c4fd215cb90a4807ef3370267",
-+          "path": "libs/core/src/service/auth.service.ts"
-+        }
-+      ],
-+      "obligationIds": []
-     }
-   ],
-   "obligations": [],
+```sh
+git diff --no-color --no-ext-diff --no-renames --abbrev=8 71212661a8084018472f30715dcaa6c06f989325^! -- apps/wiki/cli/src/policy/pilot-policy.test.ts docs/wiki-policy/modules.json docs/wiki-policy/policy.json
 ```
 
 ### 10.10 `tools/tool-devsync` legacy-pin diff (slice 3, step 7 — `git apply --check`ed, see section 15)
 
-```diff
-diff --git a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-index 9f3c64b6..3394fcaa 100644
---- a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-+++ b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-@@ -621,7 +621,7 @@ test('every legacy source occurrence and relevant text family is pinned', async
-       'current recursive selector': 31,
-       'frozen migration evidence': 19,
-       'historical bootstrap policy or mapping': 44,
--      'historical policy selector or baseline': 45,
-+      'historical policy selector or baseline': 47,
-       'production proof or revision transition': 18,
-       'test fixture or proof': 106,
-     },
-@@ -812,8 +812,13 @@ test('every legacy source occurrence and relevant text family is pinned', async
-     // `libs/core/src/use-cases/replay.ts` this module was extracted from; raised `historical policy
-     // selector or baseline` from 43 to 45 and occurrences from 261 to 263, no unclassified entries
-     // (2026-09-23).
--    digest: 'a3db8f9766fa58137d1067c35e0628fd9020100aac871e07c0137a28ac772cd4',
--    occurrences: 263,
-+    // Proof: registering `module.application.authentication` added its
-+    // `boundary.application.authentication`'s `sourceSelector` and one `baselineEntries` path, both
-+    // naming the pre-move `libs/core/src/service/auth.service.ts` this module was extracted from;
-+    // raised `historical policy selector or baseline` from 45 to 47 and occurrences from 263 to 265,
-+    // no unclassified entries (2026-09-23).
-+    digest: '3eca3cf1a2f8d1703b42edfd40be279a5a144034c000a812d7b70eb8b2cfef62',
-+    occurrences: 265,
-     unclassified: [],
-   });
- });
+```sh
+gzip -dc docs/superpowers/plans/2026-09-21-batch-6/patches/authentication-handoff.patch.gz
 ```
 
 ### 10.11 `tasks.md` diff (slice 3, step 8 — `git apply --check`ed, see section 15)
 
-```diff
-diff --git a/openspec/changes/adopt-di-composition/tasks.md b/openspec/changes/adopt-di-composition/tasks.md
-index 5e8d4d09..0001d184 100644
---- a/openspec/changes/adopt-di-composition/tasks.md
-+++ b/openspec/changes/adopt-di-composition/tasks.md
-@@ -88,8 +88,24 @@
-       returned `ImportService`, the private `importOptions` binding exported, and the label
-       dropped. Wiki registration (task 7.5) is **not** landed for this module; see 7.5's own note
-       below.
--- [ ] 3.5 Authentication, absorbing the login throttle and covering the password-only and OIDC
--      graphs; the accountless graph exports neither.
-+- [x] 3.5 Authentication, absorbing the login throttle and covering the password-only and OIDC
-+      graphs; the accountless graph exports neither. Landed 2026-09-23 as
-+      `libs/wbs/application/core/src/module/authentication/`, with `service/auth.service.ts` and
-+      `service/login-throttle.ts` kept as compatibility re-export shims, and
-+      `docs/code-organization/kinds.json`'s two rows for them rewritten in place (95 entries,
-+      unchanged). `loginThrottle` moved off `CommonServices` onto `AccountfulServices`, alongside
-+      `auth`, so the accountless graph exports neither, watched by a new `@ts-expect-error`
-+      negative in `compose.test.ts`. The module's own `AuthenticationRequirements['account']`
-+      requires `users: UserStore & OidcIdentityStore` unconditionally — the map's own "verifier
-+      without identity store is unrepresentable" requirement — watched by a compile-negative
-+      fixture; `identities` is always derived from that combined store, never supplied separately.
-+      `auth` and `loginThrottle` remain two current compatibility values rather than one
-+      `Authentication` feature contract; the map's own single-contract target and the delivery-side
-+      throttle-orchestration move (K2) are not this task's scope. Proof: negatives for the
-+      installer leaking its bag, its resolver leaking through the returned `AuthService`, each of
-+      the two private bindings (`authOptions`, `throttleOptions`) exported independently, and the
-+      label dropped. Wiki registration (task 7.5) IS landed for this module; see 7.5's own note
-+      below.
- - [ ] 3.6 Optimization, with its repository ports and event projections.
-
- ## 4. Plan document and the adapter-side modules
-@@ -160,7 +160,18 @@
-       bound to the pre-move `libs/core/src/use-cases/replay.ts` alone — the file `kinds.json`
-       classified `capability: realtime` before the move. `gateway-broadcaster.ts`,
-       `replay-buffer.ts` and `replay-orchestrator.ts` have no separate baseline entry, for the same
--      reason. **Not landed for Plan import (task 3.4).** Every existing pilot boundary under the
-+      reason. Landed again 2026-09-23 for Authentication as
-+      `libs/wbs/application/core/src/module/authentication/README.md`,
-+      `docs/wiki-policy/modules.json`'s `module.application.authentication` row and
-+      `docs/wiki-policy/policy.json`'s `boundary.application.authentication`, using a
-+      `sourceSelector` bound to the pre-namespacing `libs/core/src/service/auth.service.ts`
-+      alone — the file `kinds.json` classified `capability: authentication` before the move.
-+      `login-throttle.ts` has no separate baseline entry, for the same reason as Realtime's own
-+      satellite files above. This withdraws review round 1's own finding that a multi-file
-+      module cannot register (040-6 packet E4, first revision): Realtime's own precedent above
-+      already refutes it, and the second rehearsed experiment's own failure was a missing
-+      `pilotPaths` overlay entry — packet D's own lesson — not a mechanism limit.
-+      **Not landed for Plan import (task 3.4).** Every existing pilot boundary under the
-       namespaced tree is registered through a `sourceSelector` bound to a pre-namespacing
-       predecessor file that existed at the pilot's frozen `sourceRevision`. Both of Plan import's
-       own files existed before namespacing — `libs/core/src/service/import.service.ts` introduced
+```sh
+gzip -dc docs/superpowers/plans/2026-09-21-batch-6/patches/authentication-tasks.patch.gz
 ```
 
 Task 7.5's own running note gains one further paragraph, inserted by the second hunk above between
@@ -1661,10 +1189,7 @@ separate, unverified transcription.
 
 ## 16. Deferred: label agreement
 
-Whether this module's own `module-index` block's `moduleId` names the same label
-`authenticationModule`'s own `buildModule` call seals its bag under is explicitly **not** checked by
-this packet, matching every prior 040.6 module's own deferral (packet D's own "Deferred: label
-agreement"). That check is a later task with its own design.
+[Packet I](040-6-i-label-agreement.md) later implemented the check.
 
 ## 17. Disposition of review 1
 

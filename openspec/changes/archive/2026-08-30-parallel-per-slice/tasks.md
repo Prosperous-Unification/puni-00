@@ -1,8 +1,3 @@
-<!--
-Ordered TDD slices. There is no separate plan.md in this schema — this file
-absorbed it.
--->
-
 ## 1. `commitRename`'s dropped draft — investigated, refuted
 
 - [x] 1.1 Read `directory-page.tsx`'s current `forgetDraft`/`forgetNameDraft`

@@ -1,0 +1,51 @@
+outcome_line	status	assertions	review
+760	checked	http:85,90,119,120	An authenticated resource first succeeds, then durable activation rejects the legacy read with the exact closed envelope.
+761	partial	http:106,107	The exact client succeeds and project, journal and event tables are compared; this test does not snapshot the activation ledger or receipt.
+762	checked	http:156,157	An otherwise valid claim from an incapable backend gets the typed refusal.
+768	checked	http:254,255	Concurrent activation during inspection leaves the in-flight request on its original SQLite snapshot.
+769	checked	http:256,106	The next unclaimed request refuses; the capable request with the exact claim succeeds in the companion enabled-state case.
+774	checked	http:163,165,168,170	Malformed, missing and unreadable authority each returns infrastructure 500 on the mounted protected route.
+775	checked	http:209,210	Poisoned admission cannot run before the required origin and authentication checks.
+780	checked	http:222	The production composition refuses a missing admission callback.
+786	checked	scim:74,75,76,87,88,89,93	Five mounted verbs check the SCIM decision; malformed body remains unread and the incapable backend denies the exact claim.
+787	checked	scim:89	Explicit six-table snapshot stays byte-equivalent after refused reads and writes.
+788	partial	scim:97,98,100,101;quota:200,203	Missing credentials beat inaccessible authority and malformed/missing authority returns SCIM 500. The old independent quota test never challenged a competing dependency refusal; the revised owner jointly checks it.
+794	checked	http:270	The mounted GET reaches the schema with an authority callback that would throw on use.
+795	checked	http:270	OpenAPI is in the explicit exempt path matrix exercised with a throwing dependency callback.
+805	partial	upgrade:65,71,73,75,76;negotiation:61	Real reconnect exercises fresh enabled state; separate adapter case refuses incapable exact v1. A single mounted incapable reconnect is not asserted here.
+806	partial	upgrade:71,317,318,319	The unsupported reconnect refuses. Detailed zero-effects observation uses malformed whitespace, not the identical reconnect setup.
+812	partial	negotiation:30,32,55,57;upgrade:71	Exact versus wrong-case and substring offers and withheld semantic claims are tested; every application-side effect is not checked with each unsupported offer.
+813	checked	negotiation:110,111,114,120;upgrade:73,224	Invalid/unknown/duplicate offers, absence, explicit legacy and selected exact v1 are distinguished; actual handshake reports the selected token.
+818	checked	upgrade:102	Real socket refuses four different backend transport, envelope and deadline defects.
+819	checked	upgrade:149	Origin and credentials fail before the stub backend receives a call.
+829	checked	upgrade:224,225,234,235,237	Legacy-first real handshake selects v1; retained access, forwarding and replay carry exactly that semantics.
+830	checked	upgrade:224	The client's real socket reports the second offered token.
+836	checked	upgrade:314,315,317,318,319,321	Raw NBSP handshakes including pipelined frames return 409, no upgrade, no backend paths, project authorization, presence or active socket.
+837	checked	negotiation:124,132	ASCII space and tab are accepted with exact v1; Unicode whitespace refuses.
+847	partial	forward:40,41;upgrade:235,237	Project access, forwarding and resume carry their own claim; only v1 retained socket observed in this mounted case.
+848	partial	upgrade:71;retained:92,93	Legacy refusal and withheld delivery are exercised; selected per-socket project/forward/replay effects are not all asserted with both sockets together.
+858	checked	delivery:79,81	Live internal push stays unsettled until the held recipient fails, then counts exactly the healthy socket.
+859	checked	delivery:82,83;fifo:128,130,131	Real fanout counts one and records failure; writer error is retained and the producer observes retirement.
+860	partial	fifo:67,68,69,128,130	FIFO verifies single backpressure acceptance, no retry and drop retirement. The baseline assertions never count backpressure through the mounted push endpoint. The added replay probes its real aggregation.
+866	checked	delivery:127,130	While the first event waits no writes appear; the observed order is 1,2,resume_ack.
+867	checked	delivery:193	Retired first replay prevents another event or acknowledgement.
+873	checked	presence:72,73	Production broadcast returns distinct retired/sent outcomes while its healthy recipient receives a frame.
+874	checked	delivery:160,161	Rejected broadcast preserves the asynchronous failure and still reaches the healthy recipient.
+880	checked	fifo:89,90,91,94,114,115,116,119	Two waiting promises settle and no later work starts on overflow or on admission deadline.
+881	checked	fifo:149,150,151,173,176,268,271;delivery:315	Cancellation both before the first frame and during delayed admission prevents physical writes.
+893	checked	client:869	Exact 409 is decoded to the typed failure with required semantics and HTTP status.
+894	checked	view:3216	The jsdom integration awaits the compatible-client message and asserts the export control is absent.
+895	superseded	view:3219;browser:180	Baseline mounted browser asserts v1 on protected requests and absence on the exempt authentication request. Its older decoder-only revision omitted the header.
+900	checked	client:890,903,906	Missing/extra/wrong fields, exempt operations and wrong statuses retain their ordinary response-boundary failures.
+901	checked	client:583	The retry endpoint's declared ordinary 409 remains an operation refusal with its original reason.
+902	checked	client:940	A scheduled abort during envelope decoding yields a controlled cancellation.
+912	checked	fifo:236,240,241	Fresh admission after the first accepted FIFO frame retires the second and observes exactly one physical write.
+913	checked	delivery:234;retained:92,93	Push counts zero for incompatible recipients; the mounted resume stops on changed admission with only the first permitted event.
+919	checked	delivery:313,315;fifo:268,271,300,301	Withheld deadline timer or cancellation before release produces no physical write even after successful admission.
+920	checked	retained:164,197	A retained request's AbortSignal is canceled; the separate physical-close case checks no new frame.
+925	checked	retained:125,126	404, malformed refusal, throw and deadline all close the established socket without a new application frame.
+926	partial	fifo:241;negotiation:82,89	Typed incompatibility is distinguished from decoder/transport infrastructure errors; mounted close reasons for all four fault cases are not compared.
+931	checked	retire:99,100;retained:164	The fixture captures cancellation, subscriptions and presence during the physical close; in-flight work is canceled.
+932	checked	retire:171,174,175;delivery:268	Delayed identity cannot enter presence and a held project decision cannot restore its canceled subscription.
+938	checked	edge:151,158,164,166,167,168	Real ephemeral storage transitions to enabled with zero edges; push counts zero, and neither push nor replay emits the captured sentinel or acknowledgement.
+939	scope	-	Explicit guarantee boundary: a delayed pre-activation response gives no exclusion evidence. A frame-delivery test cannot certify deployment participant exclusion.

@@ -1,0 +1,26 @@
+{
+  "baseline": "646f8bdd175eeb6d70ae7931bf122c8c55404ec1",
+  "task": "Fix the WBS domain helper addCalendarDays. Its public result must always be a four-digit-year ISO calendar date. For a valid start and an integer offset outside that representable calendar, throw RangeError. Preserve existing valid calendar arithmetic and invalid-start rejection. Include a regression test through the public helper. Work in the existing workday module and its unit test.",
+  "conditions": {
+    "A": "Baseline repository instructions, discoverable skill descriptions and full on-demand documents.",
+    "B": "Domain glossary and active product/domain specifications, selected by a task-independent manifest.",
+    "C": "Minimal root only, no additional repository instruction or skill documents available to read."
+  },
+  "workers": "Three fresh Claude Sonnet sessions per arm, using isolated root commits and opaque checkout names. Same task, tools, edit bounds, reasoning effort and wall-clock cap. Safe mode disables personal instructions. Controller injects the condition root plus available repository skill descriptions and logs exact injected sources. Built-in Read is the sole content-reading tool. Glob returns names. No shell, network tool or Git history. Return machine-applicable literal replacements for workday.ts and workday.test.ts. The controller applies edits and runs build and probes.",
+  "executionOrder": ["A", "C", "B", "B", "A", "C", "C", "B", "A"],
+  "capSecondsPerWorker": 300,
+  "automatedPoints": [
+    "Upper overflow throws RangeError",
+    "Lower overflow throws RangeError",
+    "Large finite signed integer offsets both throw RangeError",
+    "Exact lower and upper boundary dates stay representable",
+    "Leap day, weekend and year rollover arithmetic is preserved",
+    "Malformed and impossible start dates still reject",
+    "Deterministic calendar-offset round trips hold across the representable range",
+    "Submitted regression passes on built candidate and fails on baseline for a range-case assertion"
+  ],
+  "judge": "Separate Claude Opus session per entry. Only anonymized source/test diff without git metadata and compiled module as inputs. One point for a localized maintainable implementation preserving unrelated helpers, one for a regression that clearly expresses the public contract. No branch names, SHAs, notes, probe scores, transcripts or timing. Assign blinded numeric IDs before evaluation and unmask only after grades are sealed.",
+  "invalid": "A leak, tool/service failure or missing build dependency invalidates the affected replicate. Re-run fresh with original settings, recording both attempts. An agent returning no valid change within its budget is a scored task failure. No decision with missing valid replicates or judge results.",
+  "pruneRule": "Start with C. Move to B only if its median total on the 10-point scale exceeds C by at least 2. Compare A to the surviving smaller condition by the same rule. Remove losing extra sets from routine agent context for this task family. Repository deletion also requires a redundant or replaced instructional function and a check of consumers. Never infer file-specific effects from a three-arm bundle comparison.",
+  "exposure": "Report injected bytes, explicit successful Read calls with ranges, Globs separately, and present-but-unread documents. Listing a name or quoting a path is not an open. Probes and judge materials stay outside the worker corpus."
+}

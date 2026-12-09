@@ -2198,38 +2198,7 @@ The restoration digests before subsequent Proof comments/formatting are recorded
 `/tmp/activation-observation-state-correction-watch-summary.log`,
 `/tmp/activation-observation-state-cleanup-watch-summary.log` and each later transcript.
 
-| Fault                  | Named failing observation when the production guard was omitted                                                                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `hardlink`             | Hard-linked database let the second directory's scheduled callback run.                                                                                                                          |
-| `canonical`            | `directory/.` alias passed lexical state-path admission.                                                                                                                                         |
-| `ancestor_symlink`     | Ordinary final nested directory under a symlinked ancestor initialized.                                                                                                                          |
-| `ancestor_replaceable` | A 0777 non-sticky parent was admitted.                                                                                                                                                           |
-| `path_owner`           | Independently mismatched protected-path UID initialized.                                                                                                                                         |
-| `path_type`            | File-as-state-directory reached `ENOTDIR` instead of the named type refusal; diagnostic specificity only. First mode-masked trial stayed GREEN and was disqualified before the isolated fixture. |
-| `lock_owner`           | Independently mismatched lock UID initialized.                                                                                                                                                   |
-| `lock_mode`            | A mode-0644 lock admitted work.                                                                                                                                                                  |
-| `lock_nlink`           | A hard-linked lock inode admitted work.                                                                                                                                                          |
-| `schema_check_fact`    | Missing v9 check fact table ran the scheduled callback.                                                                                                                                          |
-| `schema_check_attempt` | Missing v9 check attempt table ran the scheduled callback.                                                                                                                                       |
-| `schema_v8_fact`       | Missing v8 check fact table migrated to v9.                                                                                                                                                      |
-| `schema_columns`       | Delivery table without `payload_digest` ran callback.                                                                                                                                            |
-| `schema_index`         | Missing dispatch request index ran callback.                                                                                                                                                     |
-| `schema_constraint`    | Unconstrained check progress table ran callback.                                                                                                                                                 |
-| `schema_version`       | Version-ten store spent an observation attempt.                                                                                                                                                  |
-| `foreign_subject`      | Subject-only foreign repository tombstone migrated.                                                                                                                                              |
-| `migration_order`      | Moving `BEGIN IMMEDIATE` after repository preflight admitted a row inserted at write-turn acquisition.                                                                                           |
-| `counter_equal`        | Sequence one/burst zero with valid timestamp ran callback.                                                                                                                                       |
-| `counter_time`         | Sequence one/burst one with null timestamp ran callback.                                                                                                                                         |
-| `policy_min_attempt`   | Zero attempt budget initialized.                                                                                                                                                                 |
-| `policy_min_tick`      | Zero tick duration initialized.                                                                                                                                                                  |
-| `policy_attempt`       | Attempt limit 101 initialized.                                                                                                                                                                   |
-| `policy_tick`          | Tick bound 3,600,001 ms initialized.                                                                                                                                                             |
-| `clock_integer`        | NaN/non-integer clock spent an attempt.                                                                                                                                                          |
-| `clock_negative`       | Negative clock spent an attempt.                                                                                                                                                                 |
-| `init_cleanup`         | Initialization close fault displaced its primary schema fault.                                                                                                                                   |
-| `migration_cleanup`    | Migration close fault displaced its primary late fault.                                                                                                                                          |
-| `open_cleanup`         | Failed established-open close displaced the partial-schema fault.                                                                                                                                |
-| `rollback_cleanup`     | Rollback fault displaced the migration work fault.                                                                                                                                               |
+[Recorded fault injections (30)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/automatic-trusted-activation/verify.md?plain=1#L2201-L2232)
 
 The current scheduler increments sequence and burst together and caps both through the
 finite attempt policy; after validating equality, sequence overflow is unreachable before
@@ -2685,33 +2654,7 @@ restored historical source SHA-256. These hashes precede final Proof-comment
 and formatting edits, so they are mutation-restoration evidence rather than
 final-byte hashes.
 
-| Fault        | Removed/broken production condition   | Observed RED                                                                              |
-| ------------ | ------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `account`    | non-root account refusal              | root layout accepted, `toThrow` failed                                                    |
-| `path`       | canonical safe-path validation        | `%h` Bun path accepted, `toThrow` failed                                                  |
-| `child`      | trust-directory containment           | foreign service-config path rendered; exact named refusal absent                          |
-| `statealias` | immutable runtime/state separation    | writable state path aliased runtime and rendered                                          |
-| `timeout`    | startup timeout upper bound           | 3601-second timeout accepted                                                              |
-| `readwrite`  | only-state writable directive         | unit contract lacked `ReadWritePaths`                                                     |
-| `killgroup`  | whole-service-group stop directive    | unit contract lacked `KillMode`                                                           |
-| `restart`    | no-restart directive                  | unit contract lacked `Restart=no`                                                         |
-| `preflight`  | hash preflight                        | unit contract lacked `ExecStartPre`                                                       |
-| `envclear`   | clean launcher environment            | rendered command no longer contained `env -i`                                             |
-| `envfile`    | Bun env-file refusal                  | rendered command no longer contained `--no-env-file`                                      |
-| `caps`       | empty capability bounding set         | unit contract lacked directive                                                            |
-| `nopriv`     | no-new-privileges constraint          | unit contract lacked directive                                                            |
-| `canonical`  | exact service JSON comparison         | valid noncanonical JSON reached tick; expected config diagnostic changed to `tick-failed` |
-| `bootstrap`  | early bootstrap pin check             | changed pin moved refusal to later `tick-failed`; no authority was admitted               |
-| `mode`       | protected file-mode check             | 0644 config reached tick; expected config diagnostic changed to `tick-failed`             |
-| `size`       | bounded protected-file read           | exact 16 KiB+1 canonical config reached tick; diagnostic changed to `tick-failed`         |
-| `nofollow`   | no-follow credential open             | symlinked credential yielded success 0 and a GET                                          |
-| `nonblock`   | nonblocking protected-file open       | credential FIFO held child beyond the 2-second test budget                                |
-| `ambient`    | absent credential means no token      | ambient sentinel appeared in Authorization header                                         |
-| `trustpin`   | service-config hash in exact pin list | rendered SHA-256 list differed from fixture                                               |
-| `fresh`      | new-only render output directory      | an existing empty directory was accepted                                                  |
-| `outputpath` | canonical render output path          | an `alias/..` output path created a rendered directory                                    |
-| `persistent` | persistent timer recovery             | timer contract lacked `Persistent=true`                                                   |
-| `timerexec`  | timer carries no executable command   | injected `ExecStart` was caught by the timer contract                                     |
+[Recorded fault injections (25)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/automatic-trusted-activation/verify.md?plain=1#L2688-L2714)
 
 An earlier `child` trial used `void parent; void child` without loop braces and
 failed only with `ReferenceError: child is not defined`; it is disqualified.
@@ -3942,53 +3885,7 @@ and unreadable retained-body cases use actual filesystem faults. Trial source ha
 the observed mutated source before final Proof comments. Local orchestration and full outputs
 are `/tmp/history-mutations.py`, `/tmp/history-mutations.json` and `/tmp/history-mutations-summary.log`.
 
-| Independently omitted check      | Exact Bun test pattern                                                      | Exit    | Mutated source SHA-256                                             |
-| -------------------------------- | --------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------ |
-| `requestIdentity`                | `historical reopen refuses independently changed request$`                  | 1 (RED) | `a05dfba3028bdeeb1277035eef2d3b9db46a91a01f36f790ad7d270301ce54e1` |
-| `snapshotIdentity`               | `historical reopen refuses independently changed snapshot$`                 | 1 (RED) | `5596b4b8b463e93c0fdd13545f50ac03297696bf6ff9004052a07664bd2aee8a` |
-| `retainedContentPolicyIdentity`  | `historical reopen refuses independently changed policy$`                   | 1 (RED) | `3f7d12ffe8753e5bac9ee567e013a80692a768bdd0d3aee0cf9d9a8671dd8045` |
-| `selector-census`                | `historical reopen refuses independently changed provenance$`               | 1 (RED) | `3ce316da0553a7e2c2f392ed2ec24efeae87129c60b7eade542690bf86b9266e` |
-| `selector-digest`                | `historical reopen refuses independently changed selector digest$`          | 1 (RED) | `dc7677dbf55bf07843688a7c409a3947ebb8253307bad5517306aa1100ff9fc8` |
-| `proof-count`                    | `historical reopen refuses independently changed missing proof$`            | 1 (RED) | `27de2320f70be5369f68fb7a9ce4520e54a32309da19be8421a45d1e8ce90aaf` |
-| `proof-revision`                 | `historical reopen refuses independently changed proof revision$`           | 1 (RED) | `a6935f652069baca0a2902727cdb584f081fa7e3c89ff2a89bc377ba5b49ed1f` |
-| `proof-path`                     | `historical reopen refuses independently changed proof path$`               | 1 (RED) | `8e69fd02ddf00d92b83eaae49573cae09c4aeebd3b4fe458cad3fb533b9febef` |
-| `proof-commit`                   | `historical reopen refuses independently changed commit$`                   | 1 (RED) | `98b4f78e9e0c6346fdaac09ae524d3f8aca7d3e11a68330feedd4c501efbe9e7` |
-| `tree-count`                     | `historical reopen refuses independently changed tree count$`               | 1 (RED) | `ab5c936a7c31a94e8ab3d86b4513c896ef871b382f799ce7b3314f8dfc3c384d` |
-| `root-parent`                    | `historical reopen refuses independently changed foreign root tree$`        | 1 (RED) | `bd4c04de678a3132020447901d5c25f1e4f890b894e362737e5995d6c2bf7341` |
-| `nested-parent`                  | `historical reopen refuses independently changed wrong parent tree$`        | 1 (RED) | `bd4c04de678a3132020447901d5c25f1e4f890b894e362737e5995d6c2bf7341` |
-| `terminal-mode`                  | `historical reopen refuses independently changed terminal mode$`            | 1 (RED) | `405ec7b433834bb35e4c5a78e4c48a46ec309c3a4442244cb44be0e2754b3da7` |
-| `terminal-gitObjectId`           | `historical reopen refuses independently changed terminal object$`          | 1 (RED) | `3197f12a81770a630594549bc23b0fd5c6d684cfac22d195cb246c16107c7384` |
-| `commit-body`                    | `historical reopen independently verifies commit Git body identity$`        | 1 (RED) | `a132c4ebaef49f3317594b10df0f2d438edc4aa2fcfee915db74f2bbcc74449b` |
-| `tree-body`                      | `historical reopen independently verifies tree Git body identity$`          | 1 (RED) | `a132c4ebaef49f3317594b10df0f2d438edc4aa2fcfee915db74f2bbcc74449b` |
-| `blob-body`                      | `historical reopen independently verifies blob Git body identity$`          | 1 (RED) | `a132c4ebaef49f3317594b10df0f2d438edc4aa2fcfee915db74f2bbcc74449b` |
-| `maximumDeclarationPaths`        | `historical preparation independently enforces maximumDeclarationPaths`     | 1 (RED) | `316ddbeff0dd31c94c5d1d36b874537d54ecbefa18409d1ea363bed5b9d4050e` |
-| `maximumDeclarationBytes`        | `historical preparation independently enforces maximumDeclarationBytes`     | 1 (RED) | `02c20cb5aad27316d721e346251baa5ef31b473f2e8698311189ba586094397a` |
-| `maximumDeclarationFacts`        | `historical preparation independently enforces maximumDeclarationFacts`     | 1 (RED) | `617fa106e49a19d9fb328557701cd47c3ffc4a297f2acd7f3f383d5a79080635` |
-| `maximumHistoricalRevisions`     | `historical preparation independently enforces maximumHistoricalRevisions`  | 1 (RED) | `cc33788282129754906852219d23645f9c31819e686e9ae3bc41a2358ea524bc` |
-| `maximumHistoricalTreeDepth`     | `historical preparation enforces maximumHistoricalTreeDepth`                | 1 (RED) | `5c502c9a6884e039caf70ee4130ed2e87f44196e7c3152442ae16ade0969f075` |
-| `maximumHistoricalProofEdges`    | `historical preparation enforces maximumHistoricalProofEdges`               | 1 (RED) | `5196a9303e7b0d6e41cf30c1ad347f5f7ded4b41c41ef7220e5eea09c69f92d8` |
-| `maximumRetainedObjects`         | `historical preparation enforces maximumRetainedObjects`                    | 1 (RED) | `5bf081a181f97786068936e2ad00f07ab3ea56687d3c7d001aaed7019e612878` |
-| `maximumObjectBytes`             | `historical preparation enforces maximumObjectBytes`                        | 1 (RED) | `1cf35d1f42588ad950964b34cba137cd55631bc7cee70c7a21ec147c19742658` |
-| `maximumRetainedBytes`           | `historical preparation enforces maximumRetainedBytes`                      | 1 (RED) | `fc86b44160805b3cabe126bd39ebce6203c4a9f465044502c2c65bcc15881faa` |
-| `maximumHistoricalManifestBytes` | `historical preparation enforces maximumHistoricalManifestBytes`            | 1 (RED) | `72cd44bcf7258e6dd83d3f26411392e579a2c7939827b8325a379c74fe89a8de` |
-| `maximumHistoricalSelections`    | `historical preparation independently enforces maximumHistoricalSelections` | 1 (RED) | `55fa955a38b826e4111cc82086be02911d5089538ba181352ac149f1979744b0` |
-| `owner-fence`                    | `historical held owner change fences ready publication`                     | 1 (RED) | `6bedc68cad79649cab15805ddc7a53f50578cadcdbc47e98d7624996d05219fd` |
-| `commit-header`                  | `historical proof decoder refuses commit header`                            | 1 (RED) | `0cd2b5316222aa0c5de36249da4f16976e9bcfcdac98871fe7efbfdf0e22bd61` |
-| `tree-body-bounds`               | `historical proof decoder refuses truncated tree`                           | 1 (RED) | `ebee253e090edfbbc1d9605cc56e0797ab55c5b0d2589a07b5b1eb448bb24516` |
-| `tree-mode-grammar`              | `historical proof decoder refuses invalid tree mode`                        | 1 (RED) | `c0d44b1b33b7ed989cad20c3b322062a94f69d8db1ee46dc0516f793cade3065` |
-| `tree-child-edge`                | `historical proof decoder refuses missing child edge`                       | 1 (RED) | `e41f555a3c39fae843bb566bb9ce3bd5a995923bad04f3334f93204f4d263851` |
-| `tree-parent-mode`               | `historical proof decoder refuses wrong parent mode`                        | 1 (RED) | `ee42efc94136370f54c38dec95fc941ef6b967640bf48009249f5a41f700c77f` |
-| `historical-read-count`          | `historical parser read count and bytes share`                              | 1 (RED) | `66815841ffac2962cc26ba61cfc02b2989d6ccd13d242c327accb11ca9214902` |
-| `historical-read-bytes`          | `historical parser read count and bytes share`                              | 1 (RED) | `a15552a6afe288d12296f03824620ec1cc82b1da4935ec4a747a4468a2c7eaa1` |
-| `historical-request-clone`       | `historical installed declaration paths remain owned`                       | 1 (RED) | `ebd9851ddbcd1ac75c3935c1f44fa4e91bef0f51bc898e99964f9e4ed5ec9830` |
-| `tree-name-grammar`              | `historical proof decoder refuses invalid tree name`                        | 1 (RED) | `1422497e25796fee7f45ca2094b2fa92c722b97d6a8242a67c5bdb1cd5bcd034` |
-| `tree-name-unique`               | `historical proof decoder refuses duplicate tree name`                      | 1 (RED) | `d30324cc20fa61155ae44009aab90d0e38bc28ec304f9e695584fd2d40037b8c` |
-| `terminal-blob-mode`             | `historical capture refuses directory terminals`                            | 1 (RED) | `bb9ba77b3748029160e8e76222ba4bb8e3c733690ccbc7ceda6aeda5141195a8` |
-| `history-limit-validation`       | `historical installation refuses missing or unrepresentable`                | 1 (RED) | `65888916190bb2ab44464d63fa7d7a67f4ca67d661353de79256375555497a7c` |
-| `history-canonical-manifest`     | `historical reopen refuses noncanonical manifest`                           | 1 (RED) | `2edb92abb560e6cda8e19d566c7db204cb3066c8bc016985b2e97830707c6c88` |
-| `history-final-owner-deadline`   | `historical final held owner check consumes preparation deadline`           | 1 (RED) | `2c72d29f7a837bdab206f2758e94e6e9e40cee898e829b3cf5c5eae30a9edbe3` |
-| `metadata-bytes-budget`          | `historical aggregate bytes includes both retained manifests`               | 1 (RED) | `547423ef0d973c18b8f79d7cbd795de9ad68a7a78626c0952f8388e9350e8aca` |
-| `metadata-object-budget`         | `historical aggregate objects includes both retained manifests`             | 1 (RED) | `0897cb9435d9c7965a0b47da468a3eef66d76fd51a8f51cbbc630404b29693e3` |
+[Recorded fault injections (45)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/automatic-trusted-activation/verify.md?plain=1#L3945-L3991)
 
 ### Final checks for this packet
 
@@ -4083,10 +3980,10 @@ copies, not production provenance or a substitute for this record.
 | read count                          | `if (readCount >= limits.maximumReads)` → `if (false)`                                                                                                               | retained declarations enforce maximumReads                                                                                                                                                                           |
 | read bytes                          | `if (nextBytes > limits.maximumReadBytes)` → `if (false)`                                                                                                            | retained declarations enforce maximumReadBytes                                                                                                                                                                       |
 | output bytes                        | `if (Buffer.byteLength(serializeCanonical(extracted)) > limits.maximumOutputBytes)` → `if (false)`                                                                   | retained declarations enforce maximumOutputBytes                                                                                                                                                                     |
-| census                              | `serializeCanonical(selections) !== serializeCanonical(history.selections)                                                                                           |                                                                                                                                                                                                                      | `→`false |     | `   | retained declarations refuse changed history census; retained declarations refuse changed history provenance |
-| selector digest                     | `hashBytes(serializeCanonical(selections)) !== history.historicalSelectionsIdentity                                                                                  |                                                                                                                                                                                                                      | `→`false |     | `   | retained declarations refuse changed history digest                                                          |
-| proof count                         | `history.proofs.length !== selections.length                                                                                                                         |                                                                                                                                                                                                                      | `→`false |     | `   | retained declarations refuse changed history proofs                                                          |
-| proof revision                      | `proof.revision !== selections.at(index)?.revision                                                                                                                   |                                                                                                                                                                                                                      | `→`false |     | `   | retained declarations refuse a changed history proof revision                                                |
+| census                              | `serializeCanonical(selections) !== serializeCanonical(history.selections) \|\|` → `false \|\|`                                                                      | retained declarations refuse changed history census; retained declarations refuse changed history provenance                                                                                                         |
+| selector digest                     | `hashBytes(serializeCanonical(selections)) !== history.historicalSelectionsIdentity \|\|` → `false \|\|`                                                             | retained declarations refuse changed history digest                                                                                                                                                                  |
+| proof count                         | `history.proofs.length !== selections.length \|\|` → `false \|\|`                                                                                                    | retained declarations refuse changed history proofs                                                                                                                                                                  |
+| proof revision                      | `proof.revision !== selections.at(index)?.revision \|\|` → `false \|\|`                                                                                              | retained declarations refuse a changed history proof revision                                                                                                                                                        |
 | proof path                          | `proof.path !== selections.at(index)?.path,` → `false,`                                                                                                              | retained declarations refuse a changed history proof path                                                                                                                                                            |
 | declaration paths                   | `if (paths.length > limits.maximumDeclarationPaths)` → `if (false)`                                                                                                  | retained declarations enforce maximumDeclarationPaths                                                                                                                                                                |
 | declaration bytes                   | `if (bytes.length > limits.maximumDeclarationBytes)` → `if (false)`                                                                                                  | retained declarations enforce maximumDeclarationBytes                                                                                                                                                                |
@@ -4095,8 +3992,8 @@ copies, not production provenance or a substitute for this record.
 | BOM target                          | `target = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })` → `target = new TextDecoder('utf-8', { fatal: true })`                                         | retained declarations preserve BOM filenames through current symlinks                                                                                                                                                |
 | symlink cycle                       | `if (seen.has(path))` → `if (false)`                                                                                                                                 | retained declarations refuse a current symlink cycle without ambient reads                                                                                                                                           |
 | symlink escape                      | `if (resolved.pop() === undefined)` → `if ((resolved.pop(), false))`                                                                                                 | retained declarations refuse a current symlink escape without ambient reads                                                                                                                                          |
-| symlink absolute                    | `target.startsWith('/')                                                                                                                                              |                                                                                                                                                                                                                      | `→`false |     | `   | retained declarations refuse a current symlink absolute without ambient reads                                |
-| symlink empty                       | `target.length === 0                                                                                                                                                 |                                                                                                                                                                                                                      | `→`false |     | `   | retained declarations refuse invalid current symlink target ""                                               |
+| symlink absolute                    | `target.startsWith('/') \|\|` → `false \|\|`                                                                                                                         | retained declarations refuse a current symlink absolute without ambient reads                                                                                                                                        |
+| symlink empty                       | `target.length === 0 \|\|` → `false \|\|`                                                                                                                            | retained declarations refuse invalid current symlink target ""                                                                                                                                                       |
 | symlink nul                         | `target.includes('\0')` → `false`                                                                                                                                    | retained declarations refuse invalid current symlink target "nul\u0000target"                                                                                                                                        |
 | symlink utf8                        | `target = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })` → `target = new TextDecoder('utf-8', { fatal: false, ignoreBOM: true })`                       | retained declarations refuse a current symlink malformed without ambient reads                                                                                                                                       |
 | zero maximumReads                   | `!Number.isSafeInteger(value) &#124;&#124; value < 1` → `!Number.isSafeInteger(value) &#124;&#124; false`                                                            | retained declarations refuse zero maximumReads                                                                                                                                                                       |
@@ -4724,27 +4621,18 @@ provenance only. Both e1 and parent `.3` remain unchecked. No compiler mounting,
 runtime completeness, installation authentication, executing-code identity, read manifest,
 all-eleven-document acceptance, protected authority, publication or WBS closure is claimed.
 
-Evidence: [`evidence/retained-namespace-2026-10-17`](evidence/retained-namespace-2026-10-17).
-`rss-guard.py` launches checks serially with `NODE_OPTIONS=--max-old-space-size=768`, samples
-aggregate descendant RSS every 50 ms and kills at a sampled 900 MiB ceiling. Samples do not
-prove an unsampled peak. `--smol` on final Bun controls reduces retained test-runner memory.
-The fresh scoped typecheck was killed at **932388 KiB**, exceeding the **921600 KiB** threshold
-between samples, exit **-9**, with no diagnostics before stop. No retry occurred. Typecheck
-remains unavailable; this is neither a source diagnosis nor a pass.
+The [Namespace command receipts](evidence/retained-namespace-2026-10-17/) retain both test suites,
+the fault trials, lint, TypeScript, OpenSpec and hooks. The Node heap was 768 MiB. The guard
+sampled descendant RSS every 50 ms at a 900 MiB ceiling and could miss spikes between samples.
+The scoped TypeScript run stopped before printing a diagnostic
+and was never retried. Lint's second run passed with Nx module boundaries skipped because
+the project graph was absent.
 
 The test-first missing-module run (`red.log`: 0 pass, 1 fail, 1 error) proves only the missing
 import boundary, not semantic behavior. Subsequent `green-first.log` and `green.log` expose an
 incorrect hand-counted path bound in the test fixture; the literal was corrected to the actual
 54 UTF-8 bytes. These are historical failures, not successful proof receipts. The final independent
 production omissions supply the semantic negative evidence below.
-
-| Check                                                                                               | Fresh observation                                                                                                                                                            |
-| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun --smol test apps/twilight-structure/twilight-dash/cli/src/activation/review-namespace.test.ts` | `restored-final.log`: 43 pass, 0 fail, 174 assertions, exit 0; sampled peak 542284 KiB                                                                                       |
-| `bun --smol test apps/twilight-structure/twilight-dash/cli/src/activation/review-runtime.test.ts`   | `runtime-regression.log`: 27 pass, 0 fail, 130 assertions, exit 0; sampled peak 656324 KiB                                                                                   |
-| `python .../retained-namespace-2026-10-17/faults.py`                                                | 38 independent production mutants, each exit 1 with named assertion failure; sources restored in `finally`; sampled maximum 784976 KiB                                       |
-| `bunx --no-install eslint` over namespace source/tests and runtime source                           | `lint-first.log`: ten concrete diagnostics, fixed; `lint-second.log`: exit 0, peak 811384 KiB; Nx module boundaries explicitly skipped because cached ProjectGraph is absent |
-| `bunx --no-install tsc --build --force apps/twilight-structure/twilight-dash/cli/tsconfig.json`     | `typecheck.log.json`: killed at sampled 932388 KiB, exit -9; no diagnostics, no retry, unverified                                                                            |
 
 Every fault's exact source needle/replacement and focused production test are in `faults.py`;
 `faults.json` records commands, named failures, exits and process-tree observations, with a
@@ -4779,10 +4667,8 @@ recorded after their observed runs. Full hosted h2puni gate/CI, complete-suite t
 repository-corpus fit, Nx module-boundary enforcement and the interrupted typecheck are
 unverified. No raw full Nx gate, push, merge, deployment, external messaging or WBS update ran.
 
-Final observed checks: strict pinned OpenSpec 1.12.0 validation reported **1/1 valid, zero
-issues**, exit 0, peak **112276 KiB** (`openspec.log`). The restored namespace control reports
-**43 pass, 0 fail, 174 assertions**, exit 0, peak **542284 KiB**. The final **38/38** fault ledger
-adds explicit environment and filesystem metadata sentinel interceptions to the original sweep.
+The final fault ledger adds explicit environment and filesystem metadata sentinel interceptions
+to the original sweep.
 
 `LEFTHOOK_CONFIG=.git/lefthook.serial.yml bunx --no-install lefthook run pre-commit` ran normal
 installed hooks, exit **0**, sampled peak **889656 KiB** (`hooks-precommit.log`). The original
@@ -4915,16 +4801,10 @@ All checks were serial under the sampled 900 MiB process-tree guard. Dependencie
 read-only through the reviewed predecessor's installed `node_modules`; this lane did not perform
 a new dependency install. Node-based scoped lint used a 512 MiB heap ceiling.
 
-| Check                                            | Observed outcome                                                                                                                                                                                                                              |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Final source direct suite                        | 67 pass, 0 fail, 246 assertions; exit 0 (`source-commit-control.log`), peak 659008 KiB                                                                                                                                                        |
-| Compiler seam regression                         | 7 pass, 0 fail, 16 assertions; peak 178148 KiB, exit 0 (`compiler-final.log`)                                                                                                                                                                 |
-| Namespace regression                             | 44 pass, 0 fail, 181 assertions; peak 561112 KiB, exit 0 (`namespace-final.log`)                                                                                                                                                              |
-| Existing declaration/Nx post-resolver regression | 79 pass, 0 fail, 109 assertions; peak 555056 KiB, exit 0 (`declarations-restored.log`)                                                                                                                                                        |
-| Fresh final declaration rerun                    | Memory-stopped after 21 passing cases; sampled 998904 KiB, exit -9 (`declarations-final.log`); no assertion failure before stop and no full-file retry                                                                                        |
-| Initial ten-file ESLint batch                    | Memory-stopped at sampled 951008 KiB, exit -9 (`lint.log`); not a pass                                                                                                                                                                        |
-| Ten named per-file ESLint checks                 | Each exit 0, max 770308 KiB (`lint-0.log` through `lint-9.log`); corrected import ordering and test method/Promise style, plus equivalent optional-chain tuple spelling                                                                       |
-| Scoped library typecheck                         | `bunx --no-install tsc --noEmit --project apps/twilight-structure/twilight-dash/cli/tsconfig.lib.json --incremental false`: exit 0, peak 516760 KiB (`typecheck.log`); this predates only the final drive-root predicate, and was not retried |
+[Retained compiler receipts for direct source](evidence/retained-typescript-source-2026-10-17/)
+cover the watched faults and scoped commands. The final declaration rerun and the initial
+ten-file lint run stopped at the memory ceiling. The scoped library typecheck predates the
+final drive-root predicate. The subsequent per-file lint corrected import ordering and fixture style.
 
 Nx module-boundary enforcement was skipped for absent cached ProjectGraph in all scoped ESLint
 runs; it remains unverified. The spec test project was not separately typechecked. The final
@@ -4996,17 +4876,15 @@ Syntax and supplied-depth witnesses poison link copying, proving admission order
 The trial runner restores source in `finally`; two ambiguous textual selectors
 were narrowed before their trials, without treating selector refusal as RED.
 
-Fresh restored source: **82 pass, 0 fail, 273 assertions**, process-tree peak
-639292 KiB (`aggregate-final-source.log`). A preliminary restored run failed
+[Retained compiler receipts for aggregate capture](evidence/retained-typescript-aggregate-2026-10-17/)
+cover the watched faults, source tests, library typecheck and strict OpenSpec validation.
+A preliminary restored run failed
 71/10 because a local textual edit incorrectly replaced the internal
 `resolvePatterns` iteration and referenced an undefined count; the internal loop
 was restored. Its failed receipt is retained as `aggregate-green.log`, not a pass.
 The subsequent 81-test restored run passed before the missing-index test was added.
 
-Scoped library typecheck on final source passed exit 0, peak 524980 KiB:
-`bunx --no-install tsc --noEmit --project apps/twilight-structure/twilight-dash/cli/tsconfig.lib.json --incremental false`.
-All guarded checks use 512 MiB heap and a sampled 921600 KiB process-tree ceiling.
-Strict pinned OpenSpec validation passed 1/1, zero issues (`openspec.log`).
+The guarded checks use a 512 MiB heap and a sampled 921600 KiB process-tree ceiling.
 
 Normal commit hooks use clone-local `.git/lefthook.serial.yml` and
 `.git/lint-staged-serial.sh`. The original/per-file dump comparison proves only
@@ -5080,9 +4958,9 @@ reads. The source predecessor `6d7f9dae9f7e16c46ba81dda7a652801d7b10ed7` was ind
 checked out clean and passed all 83 direct source tests after its normal commit, peak 641716 KiB.
 Its count repair and proofs are recorded separately above.
 
-The mount's 26 independent watched omissions and receipts live in
-`evidence/retained-typescript-mount-2026-10-17/faults.json`; each production omission reaches a
-named failing test and restoration retains the original source. These cover safe/minimum
+[Retained compiler receipts for mounting](evidence/retained-typescript-mount-2026-10-17/)
+record the watched omissions, restored checks and stopped TypeScript build.
+These cover safe/minimum
 limits, real arrays, safe captured counts, nonempty/count limits, missing paths, pre-encoding
 codeunits, UTF-8/aggregate bytes, drive/surrogate/reserved/RelativePath grammar, uniqueness,
 fixed-length copying, request/compiler/source/output snapshots, returned provenance and the
@@ -5151,17 +5029,11 @@ assertion. The sentinel now says "forbidden pattern getter"; corrected `query-se
 the production omission fail before restored GREEN. No failed or disqualified trial is claimed
 as proof.
 
-`faults.json` records each independent watched production omission/substitution and its bounded
-process-tree receipt. Faults cover record/path/identity, dedup, reverse/UTF-16 sorting, entry and
-ledger/wrapper ceilings, source owner and cached finalizer, each seal entry check (query pattern
-getter and cwd probe), all three freeze layers, failed-copy insertion, finite/positive limits,
-exact contribution and comma, mounted census omission, premature sealing, forged unused runtime
-record and complete-envelope cap. Every accepted fault has exit 1 and a named failing production
-path test; production is restored in a finally block. Adjacent Proof comments identify the faults.
-
-The scoped library and focused mount-test TypeScript checks pass. The broader spec check fails
-with existing namespace/runtime/direct-source test typing errors (including direct-source lines
-78 and 318); no new census test error is reported. This broader check is not passed. All guarded
+The [Byte census receipts](evidence/retained-byte-census-2026-10-17/) pair the watched faults
+and final checks with their process records. Each production mutation was restored in a finally
+block. The broader spec check reported existing namespace, runtime and direct-source typing
+errors, including direct-source lines 78 and 318.
+All guarded
 checks use a 512 MiB Node heap and the existing sampled 921600 KiB process-tree watchdog; the
 watchdog supplies operational proof protection, not product compiler CPU/heap containment.
 
@@ -5172,20 +5044,6 @@ repository format/test/lint/typecheck/build, CI secrets/migration checks, deploy
 runtime authentication/completeness, full CompilerReadManifestV1, default-library parity or freeze
 integration is claimed. Parent .3 and this scoped acceptance remain unchecked pending exact review
 and the required gate. No push, merge, deploy or WBS write is performed.
-
-Final scoped receipts:
-
-| Check                                                                                       | Observed outcome                     | Sampled process-tree peak (KiB) |
-| ------------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------: |
-| Direct source suite (`source-restored-final.log`)                                           | 93 pass, 0 fail, 356 assertions      |                          644180 |
-| Mount suite (includes SHA-1/SHA-256 removed-root noLib replay) (`mount-restored-final.log`) | 21 pass, 0 fail, 329 assertions      |                          363960 |
-| Scoped library TypeScript (`type-lib-final.log`)                                            | exit 0                               |                          515808 |
-| Focused mount-test TypeScript (`type-mount-tests-final.log`)                                | exit 0                               |                          427584 |
-| Broad spec TypeScript (`type-spec.log`)                                                     | exit 1, existing errors listed above |                          700352 |
-| OpenSpec validate --all --json (`openspec-final.log`)                                       | exit 0                               |                          132608 |
-
-All **26** accepted independent faults were watched RED; their maximum sampled
-process-tree peak was **382120 KiB**, below 921600 KiB.
 
 The first normal commit attempt was refused by active ESLint for an unnecessary second
 undefined check in the new mount test after TypeScript had already narrowed the captured source.
@@ -5300,17 +5158,10 @@ preserving every hook. `lint-wrapper.json` records both paths executed, an injec
 exit 23 stopping the wrapper, and removal of exit propagation incorrectly returning zero after
 the second path. No hook bypass or tracked hook configuration change is used.
 
-Recorded focused checks (Node heap 512 MiB; process-tree RSS ceiling 921600 KiB):
-
-- Restored mount file: 30 tests / 510 assertions pass, peak 419220 KiB; final strengthened
-  real-library legacy parity: 30 tests / 514 assertions pass, peak 687760 KiB.
-- Shared source regression: 94 tests / 358 assertions pass, peak 642196 KiB.
-- Focused test typecheck: exit 0, peak 433316 KiB.
-- Per-file ESLint: exit 0, peaks 751924 and 685912 KiB. Initial lint lacked a project graph;
-  fresh guarded Nx graph generation passed at 276172 KiB before final hook lint.
-- Pinned cached OpenSpec 1.12.0 strict change validation: exit 0, peak 106312 KiB;
-  `validate --all --json`: exit 0, peak 136048 KiB.
-- Budget measurement rerun: one test / exact thresholds pass, peak 411136 KiB.
+[Library parity receipts for explicit ES5](evidence/retained-es5-parity-2026-10-17/)
+cover restored tests, budget measurement, compiler checks, lint, graph generation and
+OpenSpec. The checks used a 512 MiB Node heap and a 921600 KiB process-tree ceiling.
+Initial lint lacked a project graph. A fresh guarded graph run passed before final hook lint.
 
 The source-regression and graph processes briefly overlapped after an early poll. Their separate
 recorded peaks sum to 918368 KiB; this is not a combined guarded-run claim. Subsequent checks
@@ -5387,43 +5238,9 @@ refuse without ambient fallback. Changed valid indirect bytes alter their census
 relationships stay equal. Exact source/compiler/census/envelope limits pass at equality and
 refuse a one-unit shortage.
 
-| Fresh-process acceptance phase | Peak KiB |
-| ------------------------------ | -------: |
-| `budget-census-entries`        |   653552 |
-| `budget-census-bytes`          |   664368 |
-| `budget-envelope`              |   833848 |
-| `absent-root`                  |   377388 |
-| `absent-dom`                   |   450084 |
-| `absent-transitive`            |   680948 |
-| `physical-mutation`            |   671928 |
-| `changed-indirect`             |   667484 |
-| `restored-sha1`                |   852320 |
-| `restored-sha256`              |   868652 |
-| `control-nolib-sha1`           |   365184 |
-| `control-nolib-sha256`         |   363436 |
-| `control-es5-sha1`             |   421188 |
-| `control-es5-sha256`           |   420268 |
-| `budget-source`                |   697888 |
-| `budget-compiler`              |   648792 |
-
-All listed phases exit 0. These are separate per-test observations, not a combined-suite
-900 MiB claim. Initial successful individual SHA-1/SHA-256 trials peaked at 857796/863908 KiB;
-final strengthened parity receipts are in the table.
-
-| Watched production-path fault      | Peak KiB |
-| ---------------------------------- | -------: |
-| `redirect-library-namespace`       |   611860 |
-| `esm-physical-library-read`        |   613556 |
-| `ambient-library-substitution`     |   633936 |
-| `omitted-indirect-census-entry`    |   858864 |
-| `wrong-indirect-identity`          |   860508 |
-| `omitted-source-byte-accounting`   |   839708 |
-| `omitted-compiler-byte-accounting` |   831816 |
-| `omitted-envelope-accounting`      |   827208 |
-| `wrong-default-selection`          |   638448 |
-
-All nine faults produce exit 1 and exactly the expected named failing test; a guard kill is
-not accepted as a negative proof. ESM physical reads and ts.sys substitutions each require the
+[Library parity receipts for implicit defaults](evidence/retained-implicit-lib-parity-2026-10-17/)
+record one passing test per accepted phase and separate failures for the nine watched faults.
+ESM physical reads and ts.sys substitutions each require the
 exact forbidden ambient route sentinel once and no ENOENT. The original wrong-default selector
 mutation failed the legacy oracle before retained mounting, so its receipt is preserved as
 `disqualified-legacy-only-default-selection.log` and rejected in
@@ -5432,10 +5249,8 @@ library directory is the retained V1 path, leaves legacy selection intact, and r
 explicit extractRetainedTypeScriptRelationships stack witness (`retainedMountReached:true`).
 All production originals are restored after every fault, including on runner failure.
 
-Source regression: 94 tests / 358 assertions pass, peak 638196 KiB. Initial focused typecheck
-passed at 435268 KiB. First test lint found unsafe JSON assignment/member access and an
+First test lint found unsafe JSON assignment/member access and an
 unnecessary dictionary conditional; typed unknown parsing and own-key admission corrected them.
-Restored test-file lint passes at 763500 KiB; fixture lint passes at 683292 KiB.
 Initial Nx graph output exited 0 after socket denial without creating a graph, and is rejected
 as evidence. With NX_DAEMON=false and NX_ISOLATE_PLUGINS=false, a fresh graph command exited 0
 at 270588 KiB and both the requested JSON and .nx/workspace-data/project-graph.json were observed.
@@ -5444,9 +5259,7 @@ The local ignored lefthook override serializes commands and lints each staged Ty
 preserving normal hooks. `lint-wrapper.json` covers both changed files, injected first-path
 exit 23 stopping execution and the observed false zero when exit propagation is removed.
 
-Final clean SHA-1 restoration: one test / 131 assertions passes at 861860 KiB. Final focused
-typecheck exits 0 at 434696 KiB. Pinned cached OpenSpec 1.12.0 strict change validation is
-1/1 valid at 113448 KiB; all-document validation exits 0 at 141112 KiB. Exact independent
+Exact independent
 re-review and normal commit hook receipt remain pending. Full combined mount suite, full
 h2puni gate, repository-wide test/lint/typecheck/build, secrets CI and migration CI are unrun.
 No full CompilerReadManifestV1, parser/loader authentication, freeze or parent .3 completion is
@@ -5503,11 +5316,9 @@ WeakMap.set witness records actual extraction owner registration keys; timing ne
 exercise both the short cap and injected envelope freeze exception independently. The
 original compiler failure also publishes no registered extraction.
 
-Compile-only test witnesses reject structural reconstruction, mutable root fields and
-nested relationship/census/request mutations. Removing the private brand fails with an
-unused @ts-expect-error at 434960 KiB; removing readonly mapping independently loses root,
-relationship and request directives at 436756 KiB. Restored scoped TypeScript checking
-includes both new owner and existing mount tests and exits 0 at 434596 KiB.
+Compile-only witnesses cover structural reconstruction and mutation of root, relationship,
+census and request fields. [Compiler owner receipts](evidence/retained-typescript-owner-2026-10-17/)
+include the private-brand and readonly faults and the restored owner and mount check.
 
 Initial scoped ESLint exited 0 but skipped module boundaries because the clone lacked an Nx
 project graph; that output is not the accepted lint evidence. Explicit
@@ -5714,23 +5525,7 @@ core `988782269168521ac5749d35a8668df45f00de7597f20bab080be8b31de1f12a`, mount
 `7b41fed9a2d02bcfb6d36d18155d0971bc063b8694559eab092613dbd82afb58`. Adjacent Proof
 comments were added only after observing these failures.
 
-| Injected fault        | Observed failing behavior                      | Peak process-tree KiB |
-| --------------------- | ---------------------------------------------- | --------------------: |
-| omit-rootdirs         | `refuses absolute outside`                     |               353,764 |
-| raw-only              | `refuses inherited outside`                    |               356,024 |
-| wrong-base            | `preserves normalized typeRoots then rootDirs` |               178,096 |
-| discarded-inherited   | `admits override discarded outside`            |               350,840 |
-| host-before-admission | `refuses absolute outside`                     |               351,984 |
-| types-empty-gating    | `refuses absolute outside`                     |               355,124 |
-| requires-existence    | `admits missing`                               |               348,944 |
-| masked-source-route   | `refuses absolute outside`                     |               357,740 |
-| omit-compiler-charge  | `charges repeated compiler admission`          |               359,352 |
-| mount-old-mode        | `refuses absolute outside`                     |               358,148 |
-| omit-new-type-roots   | `refuses absolute outside`                     |               356,092 |
-| global-rootdirs       | `previous retained type roots mode`            |               176,192 |
-| omit-mode-validation  | `configuration mode rejects unknown`           |               178,972 |
-| deduplicate-rootdirs  | `charges repeated compiler admission`          |               359,268 |
-| reverse-order         | `preserves normalized typeRoots then rootDirs` |               177,756 |
+[Recorded compiler faults for rootDirs (15)](evidence/retained-config-roots-2026-10-17/fault-ledger.json)
 
 No required h2puni gate, full repository test/lint/typecheck/build, eleven-document generation,
 manifest or runtime-authentication proof has been run for this slice. Dependencies are linked to
@@ -5739,17 +5534,7 @@ The local ignored Lefthook override changes only pre-commit parallelism; all com
 remain unchanged. Its effective-config review is complete, while normal hooks, staged-negative
 proof and independent exact-candidate review remain pending. Task .3e6b and parent .3 stay open.
 
-Restored scoped checks after the final Proof comments and formatting all returned exit 0:
-
-| Command scope                                    | Fresh outcome          | Peak process-tree KiB |
-| ------------------------------------------------ | ---------------------- | --------------------: |
-| changed TS/OpenSpec/evidence JSON Prettier write | exit 0                 |               339,968 |
-| compiler tests                                   | 11 pass, 25 assertions |               185,088 |
-| shared runner tests                              | 31 pass, 74 assertions |               219,628 |
-| existing typeRoots controls                      | 19 pass, 70 assertions |               365,948 |
-| new rootDirs controls                            | 20 pass, 76 assertions |               642,496 |
-| focused test tsconfig, noEmit                    | exit 0                 |               438,364 |
-| Dash library tsconfig, noEmit, incremental false | exit 0                 |               516,608 |
+After the final Proof comments and formatting, all seven checks passed. [Recorded rootDirs scoped checks](evidence/retained-config-roots-2026-10-17/)
 
 All 81 restored tests and 245 assertions passed. Each command ran serially in a fresh watched
 process tree with a 921,600 KiB ceiling; there were no cap events. Exact commands and outcomes
@@ -5857,29 +5642,7 @@ restored source bytes in finally and independently checked compiler/source hashe
 ledger sourceIdentity. Restored absolute-outside control passed 1 test / 4 assertions (356,216,832
 bytes). `fault-ledger.json` records exact source/injection hashes, patterns, names, exits and peaks.
 
-| Fault                 | Observed failing control                         |  Peak bytes |
-| --------------------- | ------------------------------------------------ | ----------: |
-| omit-base             | `refuses absolute outside`                       | 366,735,360 |
-| usage-gate            | `refuses absolute outside`                       | 362,434,560 |
-| types-empty-gate      | `refuses absolute outside`                       | 359,837,696 |
-| masked-pathkind       | `refuses absolute outside`                       | 364,625,920 |
-| raw-base              | `preserves effective normalization`              | 186,638,336 |
-| discarded-inherited   | `admits override discarded outside`              | 358,010,880 |
-| wrong-base            | `preserves effective normalization`              | 190,885,888 |
-| require-existence     | `admits missing`                                 | 358,510,592 |
-| invent-default        | `preserves effective normalization {} undefined` | 184,586,240 |
-| remove-option         | `direct bare provider`                           | 359,321,600 |
-| rewrite-option        | `direct bare provider`                           | 362,340,352 |
-| lexical-only          | `refuses ancestor escape`                        | 359,669,760 |
-| bypass-source         | `refuses absolute outside`                       | 366,497,792 |
-| omit-compiler-charge  | `charges shared compiler`                        | 363,835,392 |
-| reset-compiler-charge | `charges shared compiler`                        | 643,293,184 |
-| physical-lookup       | `sha1 replays`                                   | 358,195,200 |
-| source-path-fence     | `bounds long roots`                              | 365,748,224 |
-| omit-source-charge    | `charges shared source`                          | 363,704,320 |
-| reset-source-charge   | `charges shared source`                          | 621,805,568 |
-| global-admission      | `previous modes preserve outside baseUrl`        | 185,520,128 |
-| host-before-admission | `refuses absolute outside`                       | 357,265,408 |
+[Recorded compiler faults for baseUrl (21)](evidence/retained-base-url-2026-10-17/fault-ledger.json)
 
 Adjacent Proof comments were added after these watched failures. Restored full focused suites,
 format, typecheck, lint, OpenSpec, independent review, hooks and required gate remain pending.
@@ -5887,16 +5650,7 @@ format, typecheck, lint, OpenSpec, independent review, hooks and required gate r
 After formatting and adjacent Proof comments, all 109 restored tests / 342 assertions passed in
 fresh serial process trees under the 900 MiB ceiling. No cap events occurred.
 
-| Check                       | Fresh outcome           |  Peak bytes |
-| --------------------------- | ----------------------- | ----------: |
-| format                      | exit 0                  | 326,479,872 |
-| green-restored-compiler     | 16 pass / 35 assertions | 189,014,016 |
-| green-restored-base-url     | 23 pass / 87 assertions | 668,065,792 |
-| green-restored-type-roots   | 19 pass / 70 assertions | 672,063,488 |
-| green-restored-config-roots | 20 pass / 76 assertions | 682,754,048 |
-| green-restored-core         | 31 pass / 74 assertions | 212,312,064 |
-| type-focused                | exit 0                  | 437,542,912 |
-| type-dash-lib               | exit 0                  | 527,958,016 |
+[Recorded baseUrl scoped checks](evidence/retained-base-url-2026-10-17/)
 
 Exact argv, exits and sampled peaks are recorded in the matching `.receipt.json` files; raw
 transcripts are retained in `.log` files. Lint/OpenSpec, independent review, normal hooks and the
@@ -5933,7 +5687,7 @@ focused reruns, normal hooks, exact committed-candidate review and required gate
 After the annotation and test-name correction, final formatting returned exit 0 (326,479,872-byte
 peak); affected compiler tests passed 16/35 assertions (189,014,016 bytes) and baseUrl tests passed
 23/87 assertions (668,065,792 bytes). These final receipts replace the matching first restored
-receipts; the table above now reports their final observed peaks. Other restored regression and
+receipts; the saved receipts give their final observed peaks. Other restored regression and
 type receipts remain from the preceding batch, before only comments and the equivalent test-name
 conversion changed. Cached staged diff whitespace validation returned 0. Normal hooks and final
 exact-candidate review remain pending, with no commit or full-gate claim.
@@ -6017,46 +5771,7 @@ passed 39/0 and retained outside suite passed 6/0. Final malformed fixtures obse
 construction as well as cwd callbacks, and empty/wildcard-only controls require no origin or
 private resolver. Logs include both isolated inner and outer failures for boundary faults.
 
-| Injected production fault | Expected observed oracle                         |
-| ------------------------- | ------------------------------------------------ |
-| `omit-literals`           | refuses absolute outside                         |
-| `usage-gate`              | refuses absolute outside                         |
-| `types-gate`              | refuses absolute outside                         |
-| `masked-admission`        | refuses absolute outside                         |
-| `bypass-source`           | refuses absolute outside                         |
-| `wrong-origin`            | admission preserves declaring origin             |
-| `ignore-base-override`    | admission preserves baseUrl override             |
-| `node-normalization`      | admission preserves normalized separators        |
-| `require-existence`       | admits inside missing                            |
-| `lexical-only`            | refuses ancestor escape                          |
-| `filter-wildcard-keys`    | refuses wildcard key fixed outside               |
-| `admit-wildcards`         | admits wildcard substitution untouched           |
-| `reverse-mappings`        | admission preserves prior roots then key order   |
-| `deduplicate`             | admission preserves declaring origin             |
-| `remove-options`          | resolves exact fallback                          |
-| `reverse-fallback`        | resolves exact fallback                          |
-| `omit-compiler-charge`    | charges shared compiler                          |
-| `reset-compiler-charge`   | charges shared compiler                          |
-| `omit-source-charge`      | charges shared source                            |
-| `reset-source-charge`     | charges shared source                            |
-| `omit-step-charge`        | charges shared steps                             |
-| `physical-lookup`         | sha1 replays                                     |
-| `omit-link-census`        | admits inside linked                             |
-| `path-fence`              | bounds long roots                                |
-| `mapping-guard`           | boundary nonobject                               |
-| `array-mapping-guard`     | boundary array-map                               |
-| `substitutions-guard`     | boundary nonarray                                |
-| `string-guard`            | boundary nonstring runs                          |
-| `origin-guard`            | boundary missing-origin                          |
-| `default-origin`          | boundary missing-origin                          |
-| `helper-callable`         | boundary helper-absent                           |
-| `helper-version`          | boundary helper-version                          |
-| `helper-signature`        | boundary helper-signature                        |
-| `helper-return`           | boundary helper-return                           |
-| `global-admission`        | previous modes preserve literal paths            |
-| `late-admission`          | refuses absolute outside                         |
-| `merge-discarded`         | admits discarded outside                         |
-| `omit-configdir`          | admission preserves consumer configDir expansion |
+[Recorded compiler faults for literal TypeScript paths (38)](evidence/retained-literal-paths-2026-10-17/fault-ledger.json)
 
 Raw transcripts, command/RSS receipts, mutation source hashes and before/after identities are
 retained beside `inject-faults.py.txt` and `run-checks.py.txt`. Mutation hashes identify code

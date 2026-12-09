@@ -6,7 +6,7 @@
 
 ## Slice 1: deadlines, backfill and count-only report (2026-09-30)
 
-Implementation: migration `006_retention_subject` (paired `down.sql`), `libs/website/adapters/store-sqlite/src/request-retention.ts`, content-write anchoring in `store.ts`, the shared `checked-database.ts` validation, and `apps/website/be-01/src/request-retention-cli.ts` in the API bundle. The operator procedure is [request retention deadlines](../../../docs/website/request-retention.md).
+Implementation: migration `006_retention_subject` (paired `down.sql`), `libs/website/adapters/store-sqlite/src/request-retention.ts`, content-write anchoring in `store.ts`, the shared `checked-database.ts` validation, and `apps/website/be-01/src/request-retention-cli.ts` in the API bundle. The operator procedure is [request retention deadlines](/docs/website/request-retention.md).
 
 ### Tests added
 

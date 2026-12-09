@@ -49,20 +49,12 @@ runtime occupancy, not plan, so they stay out of `workItemTree` and the export. 
 second resource whose moment can differ from the tree's (C11). No ETag on either read: neither
 has one today and the claims read is small (non-goal).
 
-**C2. The claims read's rows.** `{ readAt, claims }`; each claim carries `claimId`,
-`workItemId`, `number`, `numberIsFrozen`, `name` (as the startable read addresses an item),
-`stepId` (`null` for a subtree claim), `holder { personId, name }`, `runId`, `parentClaimId`,
-`claimedAt`, `leaseExpiresAt` and `leaseRevokedAt` (both `number | null`). Ordered by the work
-item's tree position, a subtree claim before the step claims of the same item, steps in the
-project's step order. `readAt` is be-01's clock at the read. The revocation instant needs the
-stamped claim read to return `lease_revoked_at`, which slice 1 of leases stores but never reads.
-A holder the organization's person list lacks throws, as the startable read does today.
+**C2. The claims read's rows.** The [HTTP descriptor](/libs/wbs/domain/contracts/src/http/work-package-claims-shapes.ts)
+owns the wire fields. The [read tests](/libs/wbs/application/core/src/module/work-item/work-package-claims.test.ts)
+check ordering, addresses, server time, lease revocation and missing holders.
 
-**C3. Claims are a fifth plan-refresh resource.** `resourcesFor('tree_replaced')` answers
-`['tree', 'claims']`: every claim, release, reap and cascade already announces the tree, and a
-removed work item takes its claims. `plan_unavailable` stays `['tree']` (the claims read does
-not need the engine). `claims_changed` answers `['claims']`. Unknown events keep answering
-every resource, which now includes claims.
+**C3. Claims are a fifth plan-refresh resource.** The [refresh mapping](/apps/wbs/fe-01/src/lib/plan-refresh.ts)
+owns invalidation. A heartbeat needs only claims; row deletion also invalidates occupancy.
 
 **C4. The renew route publishes `claims_changed`.** After its turn commits, once for each
 project in which it moved at least one lease; a type-only event, so the announcement collector
@@ -88,18 +80,13 @@ refresh of claims the tree event already causes). Residual: a dirty batch whose 
 `plan_unavailable` refreshes the tree only; its own project's claims wait for the next
 heartbeat or tree change.
 
-**C21. `claims_changed` is transient.** It is pushed live to the project's subscribers and
-nowhere recorded: no `event_log` row, no replay-buffer entry, no sequence number consumed. The
-claims read is a complete snapshot, so replaying the announcement is worth nothing, and N
-agents' heartbeats would otherwise evict durable events from the replay window
-(`ReplayOrchestrator`'s `DEFAULT_MAX_EVENTS`, 32). be-01's internal push carries no `seq` for
-it, and gw-01 forwards the frame to the sockets without one. The client contract: a frame
-with no `seq` is a hint to reread the resource its type names. It never advances, reads or
-resets the client's resume point, and no `seen` follows it. Because a missed transient frame
-is never replayed, a client rereads claims whenever its stream synchronises: on every
-`resume_ack`, on `resume_denied`, and on a first subscribe. Push failures are reported and
-swallowed, as a durable push's are. Rejected: coalescing to one durable event per project per
-30 s (still evicts at swarm scale, and still a timer the coordinator does not own).
+**C21. Lease heartbeats are transient.** The next claims snapshot covers the gap. Logging each
+heartbeat would evict durable changes even if coalesced to one entry per project every 30 seconds.
+The [broadcaster](/libs/wbs/application/core/src/module/realtime/gateway-broadcaster.ts) owns
+delivery and push failures. The [project stream](/apps/wbs/fe-01/src/lib/work-package-stream.ts)
+routes `claims_changed` to subscribers that request it. Durable events require a sequence.
+The [page regression](/apps/wbs/fe-01/src/components/wbs/work-package-page.test.tsx) exercises the
+covering read on both accepted and refused resumes.
 
 **C5. fe-01 learns `claims_changed` before be-01 says it.** An fe-01 that does not know the
 event treats it as unknown and refreshes every resource, which at swarm scale is one full plan
@@ -109,47 +96,29 @@ frame (its stream reads only sequenced frames) instead of refreshing everything;
 stands so that viewers get the refresh at all. gw-01 must also deploy before be-01 sends it,
 since an older gw-01 refuses a push without `seq` (400, reported and swallowed by be-01).
 
-**C6. The lease clock is the server's.** On install the coordinator records `readAt` beside
-`performance.now()`; remaining time is `leaseExpiresAt − (readAt + elapsed)`. Shown in whole
-minutes rounded down (`14m`), `<1m` under sixty seconds, never seconds. One table-level ticker
-at 15 s runs only while at least one leased claim is drawn and the page is visible; no chip
-owns a timer. A healthy agent therefore reads `14m`, and a dying one counts down.
+**C6. The lease clock is the server's.** The [lease calculation](/apps/wbs/fe-01/src/components/wbs/claim-lease-view.ts)
+uses elapsed monotonic time. One visible-plan ticker advances drawn leases every 15 seconds.
 
-**C7. The step chip sits beside the assignee.** Folded cell: the chip shows the holder's
-initials in the assignee's spelling, drawn as a bordered token with a hold mark so it differs
-from the assignee by shape, not only by colour, in a `CLAIM_SLOT_PX` slot reserved only in
-step columns where some drawn row holds a claim (the `ASSIGNEE_SLOT_PX` rule: an unclaimed plan
-pays nothing). Remaining minutes are not in the folded chip: the folded cell's width already
-goes to the figure and the assignee. Unfolded `by` column: the chip follows the picker and adds
-the remaining minutes or `releasing`. The chip is not focusable and has no action.
+**C7. The step chip sits beside the assignee.** The folded cell spends its remaining width on
+the figure and assignee. Reserve a chip slot only in columns with a drawn claim. The
+[table cases](/apps/wbs/fe-01/src/components/wbs/plan-claims.test.tsx) cover placement, text and access.
 
-**C8. A subtree claim shows on its own row.** It has no step, so its chip sits in the Name
-cell after the name, before the marker lane, with the same lease text as an unfolded chip.
-Leaves under it carry nothing extra; a delegated claim's card names its parent. A collapsed
-parent does not aggregate the claims of hidden rows; the Claims sheet lists them.
+**C8. A subtree claim shows on its own row.** Put it before the Name cell's marker lane.
+The sheet keeps hidden rows discoverable without aggregating chips on collapsed parents.
 
-**C9. The card says it in full.** The folded step card (`folded-step-card.tsx`) gains a claim
-line: "Claimed by codex-fleet since 10:42, run `agent:claire:subagent:…`; lease 14 min left";
-a delegated claim adds "under claire's claim on 080". The chip's accessible name is the same
-sentence, so the folded chip is not withheld from a keyboard or screen-reader user.
+**C9. The card says it in full.** The card and chip share the claim description so a
+screen reader can identify the holder and any delegation without opening a card.
 
-**C10. Three lease states.** No lease (a human's claim): no time shown. In force: minutes.
-Ended (expired, or `leaseRevokedAt` set): **releasing**, muted with a dashed edge; the card
-adds "lease expired" or "credential revoked". Releasing lasts until the sweep's announcement
-refreshes claims (normally under 30 s).
+**C10. Three lease states.** The [lease view](/apps/wbs/fe-01/src/components/wbs/claim-lease-view.ts)
+defines the variants and their text. A muted dashed edge distinguishes a releasing claim
+while its removal is pending.
 
-**C11. Moment skew is drawn as absence.** The two resources install independently, so a claim
-may name a row or step the installed tree lacks, or the reverse. The table draws a chip only
-where the installed tree has the row and the step; the Claims sheet lists every claim by the
-claims read's own number and name. Not an error: the next covering read agrees.
+**C11. Moment skew is drawn as absence.** The claims read and tree install independently.
+The sheet can identify a claim before the table can place it.
 
-**C12. A failed claims read is a rendered state.** The table keeps the last installed claims;
-with no installed claims it draws no chips. Claims are optional, so their failure is not the
-plan's: the plan's stale alert ("This plan may be out of date") and the optimization cue's
-stale state read the plan's resources only. Claims show their own quiet status line, "Claims
-could not be read.", with a `Retry claims` button that rereads claims alone and clears it by
-succeeding. An older be-01 mid-swap answers its router miss (`404 NOT_FOUND`) for the route:
-same state. The Claims sheet renders the failure in place. Never the Error Boundary.
+**C12. A failed claims read is a rendered state.** Keep the last occupancy while the plan
+remains editable. The [table](/apps/wbs/fe-01/src/components/wbs/plan-claims.test.tsx) and
+[sheet](/apps/wbs/fe-01/src/components/wbs/claims-sheet.test.tsx) exercise local failure and retry.
 
 **C13. Release history is a projection, not a history view.** `GET
 /api/projects/:id/claim-history?limit=` (`getApiProjectsByIdClaim-history`) answers the
@@ -163,31 +132,21 @@ history (its `after` is opaque, it has no limit, and a claim's label does not na
 deferring it (a reaped chip would vanish with no reason anywhere on screen, the gap leases 2.1
 was meant to close).
 
-**C14. A history row's shape.** `{ eventId, act, at, kind, reason, claims[] }`; `reason` is
-`claimed` for a claim, `released` for a release command, and the stored `reason`
-(`lease_expired`, `credential_revoked`) for a reap; each claim names `claimId`, `workItemId`,
-`stepId`, `holder { personId, name | null }`, `runId`, and `item { number, numberIsFrozen,
-name } | null`. `null` means deleted since: history outlives people and rows. The stored command
-is decoded with the journal's own decoder; an entry it cannot decode is corrupt trusted state
-and throws. Undo and redo entries are not listed: the claims held now are the current answer.
+**C14. A history row's shape.** The [HTTP descriptor](/libs/wbs/domain/contracts/src/http/claim-history-shapes.ts)
+owns the wire format. History outlives people and items. The [journal projection](/libs/wbs/application/core/src/module/work-item/claim-history.ts)
+preserves their identities and refuses undecodable history.
 
 **C15. No control in the Claims sheet.** Amended 2026-10-27 by C23: the row menu claims and
 releases for the signed-in account's own person. The sheet stays a reading surface, and nobody
 releases another holder's claim from fe-01; the admin bypass of `wbs-team-claims` D5 stays an MCP
 or batch command.
 
-**C22. Distinct marks, per plan.** `assignInitials` over the people **one plan prints** — every
-row's assignees and assumed assignee (`(unknown)` for an id the directory lacks) and every claim
-holder — keeps each uncontested `initialsOf`; of a colliding group the shortest name (then
-code-unit order) keeps it and each other takes the first free of: its first letter with each later
-word's first letter, with each later letter, then with 2, 3, …. Still two characters, because
-`ASSIGNEE_SLOT_PX` and `CLAIM_SLOT_PX` hold two capitals (F-034); a mark depends on the set of
-names, not their order. Amended by the review of PR #763 (B1): first scoped to the whole
-organization directory, a namesake added anywhere changed a mark in every plan, and the seeded
-`Walter White` of `plan-table-review.spec.ts` read `WE`. Per plan, a collision is local and on
-screen; a mark moves only when somebody this plan prints shares its initials. Rejected: `CCW`
-(overflows the slot), `CC1`/`CC2` (both lose the plain mark although one name owns it). The
-Gantt bars keep `initialsOf`.
+**C22. Distinct marks, per plan.** Only names printed by the plan compete for initials. Using the
+whole directory changed Walter White's mark when a namesake joined another project. The
+[allocator](/apps/wbs/fe-01/src/components/wbs/initials.ts) owns precedence and fallbacks.
+Two capitals fit the assignee and claim slots. Numeric overflow and case expansion still
+violate that width; the [width probe](/experiments/instruction-audit/claim-mark-width.ts) reproduces both.
+Gantt bars keep ordinary initials.
 
 **C23. Claim from the row menu.** The account is `session.userId`; its person is the one directory
 person of kind `person` whose `accountId` names it (the people read already carries the
@@ -209,16 +168,11 @@ person row without `accountId` draws `Claim` refused (`aria-disabled`, its reaso
 fact) pointing at the Directory binding an organization admin makes (C25); a done row reads
 `Done — there is nothing left to claim`. Never hidden.
 
-**C25. Binding in the Directory.** Each person row of the Directory, in an organization, says
-whom the person is bound to. An admin or super-admin reads the members once and gets a picker of
-them with `Not bound`, and `Bind <name>` (`Unbind <name>` for `Not bound` on a bound person),
-enabled only for a change; it sends `patchPerson { accountId }`, null to unbind, through the
-directory's own write, and the row redraws from the reread. A member or viewer may not list the
-members, so reads it as `Bound to your account`, `Bound to another account` or `Not bound to an
-account`; a row without `accountId` says the server does not say. Refusals worded: `forbidden`
-(only an organization admin binds), `unknown_account` (no longer a member); a refused members
-read is drawn with Retry. Review of PR #763, S1: until this, C24's reason pointed at a control
-fe-01 did not have.
+**C25. Binding in the Directory.** The Directory owns binding accounts to people. Members can
+identify their own binding without listing organization members. The
+[binding tests](/apps/wbs/fe-01/src/components/organization/person-binding.test.tsx) cover
+selection, change-only submission, null to unbind, read-only display and failed member reads.
+The unbound claim action points here.
 
 **C16. Where the sheet opens.** A `Claims` toolbar button with the held count (no count at
 zero), and an entry in the phone `Plan actions` sheet. Held claims are grouped by holder, then
@@ -241,24 +195,13 @@ not recorded against its sequence: the event is acknowledged once its other reso
 covered. A claims read is a complete snapshot, so any later one covers whatever an acknowledged
 event changed, and a failed one stays visible as claims' own stale state (C12). This matches
 the baseline, which anchors without claims. Rejected: holding acknowledgment as markers do, which
-pins every reconnect to the baseline for as long as an older be-01 lacks the read. (C19 is not
-used.)
+pins every reconnect to the baseline for as long as an older be-01 lacks the read.
 
 ## Risks / Trade-offs
 
-- **Heartbeats are pushed, not logged** (C21, recorded by slice 3). Each renewal that moves a
-  lease pushes one transient `claims_changed` per project, at most one per agent per minute. It
-  never reaches the durable event log and a resume never replays it, so fe-01 rereads claims on
-  every synchronisation of its stream. Only the plan feed opts into the announcement; the
-  saved-plan shelf's socket never hears it.
-- **Page load reads claims twice.** `establish` reads claims beside the anchored reads, and the
-  stream's first synchronisation reads them again. The second read is the one that covers the
-  interval between the first read and the socket's registration, in which an announcement could
-  be pushed and lost. It cannot be skipped cheaply, because the first read always starts before
-  the socket registers. The cost is one small read per page load.
-- **A missed transient push is not replayed** (C21): a client whose socket drops between
-  heartbeats rereads claims on resume, and a client that stays connected but misses a push
-  (gw-01 unreachable) reads stale lease times until the next one.
+- **Page load costs two claims reads.** The second covers heartbeats missed between the
+  opening read and socket registration. If a live push fails while the connection stays up,
+  lease times can stay stale until the next successful read.
 - **A consent revocation is up to one tick stale** on screen (C4).
 - **Two moments on one screen** (C11): a chip may lag its row by one read.
 - **An undone claim stays in the history list** as claimed (C14); the held list is the truth.

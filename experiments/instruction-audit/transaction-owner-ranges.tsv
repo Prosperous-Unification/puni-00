@@ -1,0 +1,15 @@
+file_id	start_byte	end_byte	first_line	last_line	coverage	owner	reading	class	initial_class
+3138	6192	6242	94	94	partial	libs/wbs/application/core/src/module-boundaries.test.ts	WBS core has a checked scope and indirect transaction ownership still needs architectural review. The active requirement preserves it.	J	U
+3138	6243	6278	94	94	partial	libs/wbs/application/core/src/module-boundaries.test.ts	WBS core rejects borrowing the known transaction method in resources. Indirect wrappers and other projects retain review.	M	U
+3138	6279	6318	94	94	qualified	libs/wbs/application/core/src/module-boundaries.test.ts	The admitted Scope positive probe uses the existing typed store access without acquiring a unit of work.	R	U
+14246	1077	1150	19	19	qualified	libs/wbs/application/core/src/module-boundaries.test.ts	Current enforcement uses the WBS core suite for the resolved transaction method and leaves review on the remaining scope.	R	U
+14248	6743	6789	142	142	partial	libs/wbs/application/core/src/module-boundaries.test.ts	The selected feature can call two resource methods within a unit. The check does not establish ownership through arbitrary wrappers.	J	M
+14248	6790	6839	142	142	partial	libs/wbs/application/core/src/module-boundaries.test.ts	The production check catches static calls to or references of WBS core UnitOfWork.run in resource files. Other transaction owners still require review.	M	M
+14248	6840	6877	142	142	qualified	libs/wbs/application/core/src/module-boundaries.test.ts	The admitted Scope positive probe retains its typed store access.	R	U
+14248	6878	6999	142	142	qualified	libs/wbs/application/core/src/module-boundaries.test.ts	The former review-only clause is superseded for the resolved WBS core method. Other scopes retain review.	R	M
+14248	7072	7112	146	146	qualified	libs/wbs/application/core/src/module-boundaries.test.ts	The fixture selects both a suffix resource and a resource named by the kinds policy.	M	M
+14248	7113	7165	147	147	qualified	libs/wbs/application/core/src/module-boundaries.test.ts	The fixture resolves the same method through dot, bracket, bound and destructured access.	M	M
+14248	7166	7239	148	148	qualified	libs/wbs/application/core/src/module-boundaries.test.ts	The production check reports each injected violation with the resource path and line.	M	M
+14248	7324	7379	152	152	qualified	libs/wbs/application/core/src/module-boundaries.test.ts	The feature fixture opens the resolved UnitOfWork.run method.	M	M
+14248	7380	7438	153	153	qualified	libs/wbs/application/core/src/module-boundaries.test.ts	The feature fixture calls ProjectService and PlanEventService inside the closure.	M	M
+14248	7439	7490	154	154	qualified	libs/wbs/application/core/src/module-boundaries.test.ts	The same traversal leaves the feature fixture unflagged.	M	M

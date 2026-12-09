@@ -1,10 +1,23 @@
+import { rejects } from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readdir, readFile } from 'node:fs/promises';
+import {
+  copyFile,
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rename,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { expect, test } from 'bun:test';
 
+import { checkNamespacedMigrations } from './check-namespaced-migrations';
 import { createDocumentChecks } from './current-documents';
 
 const WORKSPACE = fileURLToPath(new URL('../../../', import.meta.url));
@@ -36,23 +49,6 @@ const {
   readCheckExemptions,
   rootRoutedDocuments,
 } = createDocumentChecks(WORKSPACE);
-
-async function filesBelow(directory: string): Promise<string[]> {
-  const files: string[] = [];
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) files.push(...(await filesBelow(path)));
-    else files.push(path);
-  }
-  return files.sort();
-}
-
-function gitBlob(bytes: Uint8Array): string {
-  return createHash('sha1')
-    .update(`blob ${String(bytes.byteLength)}\0`)
-    .update(bytes)
-    .digest('hex');
-}
 
 /**
  * Refuse an unmerged index. `git ls-files --cached` lists a conflicted path once per stage, so
@@ -357,28 +353,56 @@ test('every alias has an allowed prefix and resolves to a tracked file', async (
 });
 
 test('every inventoried migration keeps its expected namespaced path and Git blob', async () => {
-  const inventory = await readFile(
-    join(WORKSPACE, 'openspec/changes/repo-namespacing/preflight-inventory.md'),
-    'utf8',
-  );
-  const expected = [...inventory.matchAll(/^([0-9a-f]{40}) apps\/be-01\/drizzle\/(.+)$/gm)]
-    .map(([, blob, suffix]) => [`apps/wbs/be-01/drizzle/${suffix}`, blob] as const)
-    .sort(([left], [right]) => left.localeCompare(right));
-  const inventoriedPaths = new Set<string>(expected.map(([path]) => path));
-  const migrationRoot = join(WORKSPACE, 'apps/wbs/be-01/drizzle');
-  const observed = await Promise.all(
-    (await filesBelow(migrationRoot)).map(async (path) => {
-      const workspacePath = relative(WORKSPACE, path);
-      return [workspacePath, gitBlob(await readFile(path))] as const;
-    }),
-  );
+  expect(await checkNamespacedMigrations(WORKSPACE)).toBe(124);
+});
 
-  // Proof: omitting one moved `down.sql` made this actual-candidate manifest fail with the exact
-  // absent path while retaining the other 91 path/blob tuples (2026-09-14). Adding the B1
-  // revocation migration then failed the unfiltered historical comparison at the h2puni gate;
-  // with the filter, injecting omission of the inventoried add_spaces/down.sql still failed
-  // with that exact missing path and blob (2026-10-01).
-  expect(observed.filter(([path]) => inventoriedPaths.has(path))).toEqual(expected);
+test('the migration check refuses replaced and missing files and an incomplete manifest', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'migration-identity-'));
+  try {
+    const roster = 'tools/tool-devsync/fixtures/namespaced-migrations.tsv';
+    const directory = 'apps/wbs/be-01/drizzle';
+    await mkdir(join(root, 'tools/tool-devsync/fixtures'), { recursive: true });
+    await copyFile(join(WORKSPACE, roster), join(root, roster));
+    await cp(join(WORKSPACE, directory), join(root, directory), { recursive: true });
+    const suffix = '20260426171432_talented_smiling_tiger/migration.sql';
+    const migration = join(root, directory, suffix);
+    const original = await readFile(migration);
+    await writeFile(join(root, directory, 'later.sql'), '-- later migration');
+    expect(await checkNamespacedMigrations(root)).toBe(124);
+
+    await writeFile(migration, '-- changed');
+    await rejects(checkNamespacedMigrations(root), (error: Error) =>
+      error.message.includes(suffix),
+    );
+    await rm(migration);
+    await rejects(checkNamespacedMigrations(root), (error: Error) =>
+      error.message.includes(suffix),
+    );
+    const copy = join(root, 'original.sql');
+    await writeFile(copy, original);
+    await symlink(copy, migration);
+    await rejects(checkNamespacedMigrations(root), (error: Error) =>
+      error.message.includes(suffix),
+    );
+    await rm(migration);
+    await writeFile(migration, original);
+
+    const parent = join(root, directory, suffix.split('/')[0]);
+    const moved = join(root, 'original-directory');
+    await rename(parent, moved);
+    await symlink(moved, parent, 'dir');
+    await rejects(checkNamespacedMigrations(root), (error: Error) =>
+      error.message.includes(suffix.split('/')[0]),
+    );
+    await rm(parent);
+    await rename(moved, parent);
+    await writeFile(join(root, roster), '');
+    await rejects(checkNamespacedMigrations(root), (error: Error) =>
+      error.message.includes(roster),
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test('every legacy source occurrence and relevant text family is pinned', async () => {

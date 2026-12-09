@@ -2,7 +2,7 @@
 
 ### Requirement: Closed store-family inventory
 
-The shared conformance catalog SHALL enumerate projects, users, directory, capacity, priorityBands, calendarMarkers, eventLog, planEvents, steps, workItems, estimates, actuals, measures, progress, dependencies, subtrees and journal as seventeen transactional families, plus savedPlans and savedPlanCapture as two history families. The users family SHALL cover both UserStore and OidcIdentityStore when offered. Expected cases and registered kits SHALL be independently enumerated. Existing steps, estimates, directory and eventLog case IDs SHALL remain stable.
+The shared catalog SHALL cover every store family in the [conformance port type](/libs/wbs/application/conformance/src/case-manifest.ts), including the two independent saved-history stores. The users family SHALL cover both UserStore and OidcIdentityStore when offered. Expected cases and registered kits SHALL be independently enumerated. Existing steps, estimates, directory and eventLog case IDs SHALL remain stable.
 
 #### Scenario: A kit disappears from registration
 
@@ -30,7 +30,7 @@ Certification SHALL distinguish declaration from execution and SHALL give every 
 
 ### Requirement: Capability-specific offered contracts
 
-Each source SHALL explicitly declare every family offered or absent. An offered family with known missing behavior SHALL name exact case exclusions, reasons and actual failing assertion evidence. Certification SHALL report only passed offered cases as certified and SHALL print exclusions and absent families separately. SQLite SHALL offer all nineteen families without behavioral exclusions. Memory SHALL preserve D29's permitted lag without excluding core staged-source, independent-history or portable-composition obligations.
+Each source SHALL explicitly declare every family offered or absent. An offered family with known missing behavior SHALL name exact case exclusions, reasons and actual failing assertion evidence. Certification SHALL report only passed offered cases as certified and SHALL print exclusions and absent families separately. SQLite SHALL offer every catalog family without behavioral exclusions. Memory SHALL preserve D29's permitted lag without excluding core staged-source, independent-history or portable-composition obligations.
 
 #### Scenario: Accountless source
 
@@ -158,7 +158,7 @@ The savedPlans kit SHALL observe exact input/schedule bytes and metadata, UTF-8 
 
 ### Requirement: Coherent and detached saved capture
 
-The savedPlanCapture kit SHALL observe all seventeen PlanInputReads fields, including unassigned people, capacity-only teams and global directories, and null for an absent project. A capture SHALL represent one read epoch and SHALL NOT expose mutable backing arrays to its caller.
+The savedPlanCapture kit SHALL observe every [PlanInputReads field](/libs/wbs/domain/domain/src/saved-plan-capture-values.ts), including unassigned people, capacity-only teams and global directories, and null for an absent project. A capture SHALL represent one read epoch and SHALL NOT expose mutable backing arrays to its caller.
 
 #### Scenario: Directory changes during capture
 
@@ -177,7 +177,7 @@ Both sources SHALL prove successfully written saved plans survive command-batch 
 #### Scenario: Memory writes history during a staged batch
 
 - **WHEN** an interleaved memory history write returns written and the batch subsequently commits or rolls back
-- **THEN** `history.batch:interleaved-success-survives` SHALL read back that exact saved ID after each settlement
+- **THEN** the [history cases](/libs/wbs/application/conformance/src/stores/history-batch.ts) SHALL read back that exact saved ID after each settlement
 
 #### Scenario: SQLite reports lock contention
 

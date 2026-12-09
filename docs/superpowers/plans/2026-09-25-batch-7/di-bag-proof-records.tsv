@@ -1,0 +1,98 @@
+slice	ids	expected	runner	directory	test_file	assertion
+3	t1	fail	vitest	apps/wbs/fe-01	src/runtime/application-runtime.test.ts	hands DI Bag the budget of a runtime’s own close
+3	t1c	pass	vitest	apps/wbs/fe-01	src/runtime/application-runtime.test.ts	-
+3	t2	fail	vitest	apps/wbs/fe-01	src/runtime/application-runtime.test.ts	hands DI Bag the budget of a half-finished read’s release
+3	t2c	pass	vitest	apps/wbs/fe-01	src/runtime/application-runtime.test.ts	-
+3	t3	fail	vitest-budget	apps/wbs/fe-01	src/runtime/application-runtime.test.ts	hands DI Bag the budget of a runtime’s own close
+3	t3c	pass	vitest-budget	apps/wbs/fe-01	src/runtime/application-runtime.test.ts	-
+3	b1	fail	vitest	apps/wbs/fe-01	browser-packages.test.ts	externalizes no Node built-in for the browser
+3	b1c	pass	vitest	apps/wbs/fe-01	browser-packages.test.ts	-
+3	p1	fail	bun-devsync	tools/tool-devsync	src/toolchain-pins.test.ts	are pinned to exact versions in the root manifest
+3	p1c	pass	bun-devsync	tools/tool-devsync	src/toolchain-pins.test.ts	-
+4	w-auth	fail	bun	libs/wbs/application/core	src/module/authentication/module.test.ts	keeps its authOptions binding out of a host graph
+4	l-auth	fail	bun	libs/wbs/application/core	src/module/authentication/module.test.ts	labels its private bindings with the module name
+4	g-auth	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	w-brs	fail	bun	libs/wbs/application/core	src/module/bounded-replay-sweep/module.test.ts	keeps its private bindings out of a host graph
+4	l-brs	fail	bun	libs/wbs/application/core	src/module/bounded-replay-sweep/module.test.ts	labels its private bindings with the module name
+4	g-brs	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	w-cal	fail	bun	libs/wbs/application/core	src/module/calendar-marker/module.test.ts	keeps its private bindings out of a host graph
+4	l-cal	fail	bun	libs/wbs/application/core	src/module/calendar-marker/module.test.ts	labels its private bindings with the module name
+4	g-cal	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	w-cap	fail	bun	libs/wbs/application/core	src/module/capacity/module.test.ts	keeps its private bindings out of a host graph
+4	l-cap	fail	bun	libs/wbs/application/core	src/module/capacity/module.test.ts	labels its private bindings with the module name
+4	g-cap	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	w-dir	fail	bun	libs/wbs/application/core	src/module/directory/module.test.ts	keeps its private bindings out of a host graph
+4	l-dir	fail	bun	libs/wbs/application/core	src/module/directory/module.test.ts	labels its private bindings with the module name
+4	g-dir	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	w-pcm	fail	bun	libs/wbs/application/core	src/module/plan-commands/module.test.ts	keeps its private bindings out of a host graph
+4	l-pcm	fail	bun	libs/wbs/application/core	src/module/plan-commands/module.test.ts	labels its private bindings with the module name
+4	g-pcm	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	w-pdoc	fail	bun	libs/wbs/application/core	src/module/plan-document/module.test.ts	keeps its private bindings out of a host graph
+4	l-pdoc	fail	bun	libs/wbs/application/core	src/module/plan-document/module.test.ts	labels its private bindings with the module name
+4	g-pdoc	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	w-phist	fail	bun	libs/wbs/application/core	src/module/plan-history/module.test.ts	keeps its private bindings out of a host graph
+4	l-phist	fail	bun	libs/wbs/application/core	src/module/plan-history/module.test.ts	labels its private bindings with the module name
+4	g-phist	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	w-pimp	fail	bun	libs/wbs/application/core	src/module/plan-import/module.test.ts	keeps its private bindings out of a host graph
+4	l-pimp	fail	bun	libs/wbs/application/core	src/module/plan-import/module.test.ts	labels its private bindings with the module name
+4	g-pimp	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	w-pband	fail	bun	libs/wbs/application/core	src/module/priority-band/module.test.ts	keeps its private bindings out of a host graph
+4	l-pband	fail	bun	libs/wbs/application/core	src/module/priority-band/module.test.ts	labels its private bindings with the module name
+4	g-pband	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	w-proj	fail	bun	libs/wbs/application/core	src/module/project/module.test.ts	keeps its private bindings out of a host graph
+4	l-proj	fail	bun	libs/wbs/application/core	src/module/project/module.test.ts	labels its private bindings with the module name
+4	g-proj	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	w-rt	fail	bun	libs/wbs/application/core	src/module/realtime/module.test.ts	keeps its private bindings out of a host graph
+4	l-rt	fail	bun	libs/wbs/application/core	src/module/realtime/module.test.ts	labels its private bindings with the module name
+4	g-rt	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	w-saved	fail	bun	libs/wbs/application/core	src/module/saved-plans/module.test.ts	keeps its private bindings out of a host graph
+4	l-saved	fail	bun	libs/wbs/application/core	src/module/saved-plans/module.test.ts	labels its private bindings with the module name
+4	g-saved	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	w-step	fail	bun	libs/wbs/application/core	src/module/step/module.test.ts	keeps its private bindings out of a host graph
+4	l-step	fail	bun	libs/wbs/application/core	src/module/step/module.test.ts	labels its private bindings with the module name
+4	g-step	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	w-witem	fail	bun	libs/wbs/application/core	src/module/work-item/module.test.ts	keeps its private bindings out of a host graph
+4	l-witem	fail	bun	libs/wbs/application/core	src/module/work-item/module.test.ts	labels its private bindings with the module name
+4	g-witem	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	w-opt	fail	bun	apps/wbs/be-01	src/module/optimization/module.test.ts	keeps its private bindings out of a host graph
+4	l-opt	fail	bun	apps/wbs/be-01	src/module/optimization/module.test.ts	labels its private bindings with the module name
+4	g-opt	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	w-slaunch	fail	bun	apps/wbs/be-01	src/module/solver-launcher/module.test.ts	keeps its private bindings out of a host graph
+4	l-slaunch	fail	bun	apps/wbs/be-01	src/module/solver-launcher/module.test.ts	labels its private bindings with the module name
+4	g-slaunch	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	w-ssup	fail	bun	apps/wbs/be-01	src/module/solver-supervisor/module.test.ts	keeps its private bindings out of a host graph
+4	l-ssup	fail	bun	apps/wbs/be-01	src/module/solver-supervisor/module.test.ts	labels its private bindings with the module name
+4	g-ssup	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	w-dmgmt	fail	vitest	apps/wbs/fe-01	src/modules/directory-management/module.test.ts	keeps its directory resource out of a host graph
+4	l-dmgmt	fail	vitest	apps/wbs/fe-01	src/modules/directory-management/module.test.ts	names itself when a host omits the client
+4	w-prefs	fail	vitest	apps/wbs/fe-01	src/modules/preferences/module.test.ts	keeps its owned store out of a host graph
+4	l-prefs	fail	vitest	apps/wbs/fe-01	src/modules/preferences/module.test.ts	labels its owned store with the module name
+4	pf1	fail	vitest	apps/wbs/fe-01	src/modules/preferences/module.test.ts	gives the store back when its host graph closes
+4	pf2	fail	vitest	apps/wbs/fe-01	src/modules/preferences/module.test.ts	names itself when a host omits the browser store
+4	ar1	fail	vitest	apps/wbs/fe-01	src/runtime/application-runtime.test.ts	revokes the store it owns when the installation closes
+4	ar2 ar3	fail	vitest	apps/wbs/fe-01	src/runtime/application-runtime.test.ts	releases everything a half-finished read acquired
+4	ls1	fail	vitest	apps/wbs/fe-01	src/runtime/lifetime-slot.test.ts	fails the transition when the retirement outruns its budget, and keeps watching the disposal
+4	ls2	fail	vitest	apps/wbs/fe-01	src/runtime/lifetime-slot.test.ts	observes a late disposal that finishes after the wait expired, without publishing anything
+4	ls3	fail	vitest	apps/wbs/fe-01	src/runtime/lifetime-slot.test.ts	is terminal when the half-finished construction cannot be released
+4	ml1 ml2	fail	bun-devsync	tools/tool-devsync	src/module-labels.test.ts	seals every module under the label its location implies
+4	ts1	fail	tsc-core	.	-	module.test.ts(101,3): error TS2322: Type 'UserStore' is not assignable to type 'UserStore & OidcIdentityStore'.
+4	ts2	fail	tsc-core	.	-	error TS2578: Unused '@ts-expect-error' directive.
+4	d9	fail	vitest	apps/wbs/fe-01	src/delivery-boundaries.test.ts	refuses every route but the ones still owed
+4	j-o2	fail	vitest	apps/wbs/fe-01	src/runtime/project-runtime.test.ts	shows a retirement that fails as the fatal state, and refuses the next project
+4	j-o4	fail	vitest	apps/wbs/fe-01	src/runtime/project-runtime.test.ts	is terminal, and still settles, when a half-built runtime cannot be released
+4	i-o2	fail	vitest	apps/wbs/fe-01	src/runtime/session-runtime.test.ts	fails the session’s retirement when its project will not let go
+4	i-o3	fail	vitest	apps/wbs/fe-01	src/runtime/session-runtime.test.ts	settles a half-built session that cannot be released, and leaves the owner terminally fatal
+5	a-A1 a-A2 a-A3 a-A4	fail	vitest	apps/wbs/fe-01	src/runtime/lifetime-slot.model.test.ts	holds every invariant it claims
+5	a-A5	fail	vitest	apps/wbs/fe-01	src/runtime/lifetime-slot.test.ts	does not build for a request that a newer one overtook during the disposal
+5	a-A6	fail	vitest	apps/wbs/fe-01	src/runtime/lifetime-slot.test.ts	cannot be superseded by a subscriber running inside a transition
+5	b-ens	fail	vitest	apps/wbs/fe-01	src/runtime/lifetime-slot.model.test.ts	acquire, then retire a live runtime, then settled: the captured handle refuses afterward
+5	e-5 e-13 e-14 e-15	fail	vitest	apps/wbs/fe-01	src/runtime/application-bootstrap.model.test.tsx	only ever draws the page from the runtime the slot publishes
+5	f1-a f1-b f1-c f1-d f1-e f1-f f1-g	fail	vitest	apps/wbs/fe-01	src/lib/theme.model.test.tsx	shows and persists exactly what the model says, under generated interleavings
+5	f2-ha f2-hb f2-hc f2-hd f2-he f2-hh f2-hf f2-hg	fail	vitest	apps/wbs/fe-01	src/components/wbs/remembered-layout.model.test.ts	answers and stores exactly what the model says, under generated interleavings
+5	g-c1 g-c2 g-c3 g-c4 g-c5 g-c6	fail	vitest	apps/wbs/fe-01	src/modules/channel.model.test.ts	delivers exactly what the model says, under generated interleavings
+5	g-b1 g-b2 g-b3 g-b4	fail	vitest	apps/wbs/fe-01	src/modules/plan-writer/busy-store.model.test.ts	holds the last value raised or lowered, and says so once per change
+5	g-d1 g-d2 g-d3 g-d4 g-d5	fail	vitest	apps/wbs/fe-01	src/modules/plan-feed/delivered-plan-store.model.test.ts	folds every publication exactly as the model does, and changes only when it must
+5	g-r1 g-r2 g-r3 g-r4	fail	vitest	apps/wbs/fe-01	src/modules/plan-feed/presence-store.model.test.ts	shows exactly the last frame and connection, and changes only when they do
+5	i-m1 i-m2 i-m3 i-m4 i-m5 i-m6 i-m7 i-m8 i-m9 i-m10 i-m11 i-m12	fail	vitest	apps/wbs/fe-01	src/runtime/session-runtime.model.test.ts	keys one runtime by user, and nothing of a withdrawn one — nor its project — reaches anybody
+5	j-m1 j-m2 j-m3 j-m4 j-m5 j-m6 j-m7 j-m8 j-m9 j-m10	fail	vitest	apps/wbs/fe-01	src/runtime/project-runtime.model.test.ts	keeps one runtime current, and nothing of a withdrawn one reaches anybody
+5	k-x1 k-x2 k-x3 k-x4 k-x5 k-x6 k-x7	fail	vitest	apps/wbs/fe-01	src/runtime/session-exit.model.test.ts	retires the project and then the session, sends nothing, and settles within the budget — signed out only when both let go

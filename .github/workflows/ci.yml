@@ -1,8 +1,4 @@
-# The gate. Before this existed, lefthook pre-commit was the only mechanical
-# check in the repo and `--no-verify` bypassed all of it, so every rule in
-# AGENTS.md was advisory. This is what makes them binding.
-#
-# Every step here is proven to fail on a real fault, not assumed to:
+# Historical failure observations for three checks:
 #   secrets-scan   Proof: `plaintext-secrets.ts` on a file containing a literal
 #                  AWS access key id exits 1 naming that pattern. (The example
 #                  key is not reproduced here — the scanner reads this file and
@@ -22,8 +18,6 @@
 #                  skipping. The remaining control — a genuine semantic change
 #                  regenerated and watched red INSIDE a CI run rather than
 #                  through the script — is TASK-338 AC #2 and is still owed.
-# All three were run against the real scripts before this file was committed. See
-# AGENTS.md, "Non-vacuous checks".
 #
 # Run-many everywhere except `pull_request`, which runs `nx affected` against
 # its own merge base. This paragraph said "deliberately run-many, not affected"
@@ -436,23 +430,10 @@ jobs:
     # Evidence: openspec/changes/workspace-gate-time-budget/verify.md#120-minute-repair-local-evidence.
     timeout-minutes: 120
     steps:
-      # Full history: with the default depth of 1 the `main` ref is absent, and
-      # nx falls back to a different file scope rather than failing. Since
-      # 2026-09-16 depth 0 is load-bearing rather than precautionary — this said
-      # it kept `nx affected` usable "if this ever moves off run-many", and it
-      # has: `Gate mode` below resolves a validated PR synthetic merge base against
-      # this clone, which a depth-1 checkout does not contain. Pinned by
-      # `toolchain-pins.test.ts`, `checks the gate job out at full depth`.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
-      # Pinned, not `latest`. The coverage-report flake fixed in #6 was a timing
-      # race inside bun's own output write, so the runtime version is part of
-      # what this gate is testing. On `latest` a bun release can change the
-      # verdict with no commit to attribute it to, and the next person debugging
-      # a red main has no version to bisect against. The pin is `.bun-version`,
-      # the same file the Dockerfiles are held to by `toolchain-pins.test.ts`.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: .bun-version
@@ -1991,23 +1972,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 195
     steps:
-      # Full history: with the default depth of 1 the `main` ref is absent, and
-      # nx falls back to a different file scope rather than failing. Since
-      # 2026-09-16 depth 0 is load-bearing rather than precautionary — this said
-      # it kept `nx affected` usable "if this ever moves off run-many", and it
-      # has: `Gate mode` below resolves a validated PR synthetic merge base against
-      # this clone, which a depth-1 checkout does not contain. Pinned by
-      # `toolchain-pins.test.ts`, `checks the gate job out at full depth`.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
-      # Pinned, not `latest`. The coverage-report flake fixed in #6 was a timing
-      # race inside bun's own output write, so the runtime version is part of
-      # what this gate is testing. On `latest` a bun release can change the
-      # verdict with no commit to attribute it to, and the next person debugging
-      # a red main has no version to bisect against. The pin is `.bun-version`,
-      # the same file the Dockerfiles are held to by `toolchain-pins.test.ts`.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: .bun-version
@@ -2112,23 +2080,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      # Full history: with the default depth of 1 the `main` ref is absent, and
-      # nx falls back to a different file scope rather than failing. Since
-      # 2026-09-16 depth 0 is load-bearing rather than precautionary — this said
-      # it kept `nx affected` usable "if this ever moves off run-many", and it
-      # has: `Gate mode` below resolves a validated PR synthetic merge base against
-      # this clone, which a depth-1 checkout does not contain. Pinned by
-      # `toolchain-pins.test.ts`, `checks the gate job out at full depth`.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
-      # Pinned, not `latest`. The coverage-report flake fixed in #6 was a timing
-      # race inside bun's own output write, so the runtime version is part of
-      # what this gate is testing. On `latest` a bun release can change the
-      # verdict with no commit to attribute it to, and the next person debugging
-      # a red main has no version to bisect against. The pin is `.bun-version`,
-      # the same file the Dockerfiles are held to by `toolchain-pins.test.ts`.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: .bun-version
@@ -2247,23 +2202,10 @@ jobs:
             remote-storage,
           ]
     steps:
-      # Full history: with the default depth of 1 the `main` ref is absent, and
-      # nx falls back to a different file scope rather than failing. Since
-      # 2026-09-16 depth 0 is load-bearing rather than precautionary — this said
-      # it kept `nx affected` usable "if this ever moves off run-many", and it
-      # has: `Gate mode` below resolves a validated PR synthetic merge base against
-      # this clone, which a depth-1 checkout does not contain. Pinned by
-      # `toolchain-pins.test.ts`, `checks the gate job out at full depth`.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
-      # Pinned, not `latest`. The coverage-report flake fixed in #6 was a timing
-      # race inside bun's own output write, so the runtime version is part of
-      # what this gate is testing. On `latest` a bun release can change the
-      # verdict with no commit to attribute it to, and the next person debugging
-      # a red main has no version to bisect against. The pin is `.bun-version`,
-      # the same file the Dockerfiles are held to by `toolchain-pins.test.ts`.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: .bun-version
@@ -2375,23 +2317,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      # Full history: with the default depth of 1 the `main` ref is absent, and
-      # nx falls back to a different file scope rather than failing. Since
-      # 2026-09-16 depth 0 is load-bearing rather than precautionary — this said
-      # it kept `nx affected` usable "if this ever moves off run-many", and it
-      # has: `Gate mode` below resolves a validated PR synthetic merge base against
-      # this clone, which a depth-1 checkout does not contain. Pinned by
-      # `toolchain-pins.test.ts`, `checks the gate job out at full depth`.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
-      # Pinned, not `latest`. The coverage-report flake fixed in #6 was a timing
-      # race inside bun's own output write, so the runtime version is part of
-      # what this gate is testing. On `latest` a bun release can change the
-      # verdict with no commit to attribute it to, and the next person debugging
-      # a red main has no version to bisect against. The pin is `.bun-version`,
-      # the same file the Dockerfiles are held to by `toolchain-pins.test.ts`.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: .bun-version
@@ -2492,23 +2421,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      # Full history: with the default depth of 1 the `main` ref is absent, and
-      # nx falls back to a different file scope rather than failing. Since
-      # 2026-09-16 depth 0 is load-bearing rather than precautionary — this said
-      # it kept `nx affected` usable "if this ever moves off run-many", and it
-      # has: `Gate mode` below resolves a validated PR synthetic merge base against
-      # this clone, which a depth-1 checkout does not contain. Pinned by
-      # `toolchain-pins.test.ts`, `checks the gate job out at full depth`.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
-      # Pinned, not `latest`. The coverage-report flake fixed in #6 was a timing
-      # race inside bun's own output write, so the runtime version is part of
-      # what this gate is testing. On `latest` a bun release can change the
-      # verdict with no commit to attribute it to, and the next person debugging
-      # a red main has no version to bisect against. The pin is `.bun-version`,
-      # the same file the Dockerfiles are held to by `toolchain-pins.test.ts`.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: .bun-version
@@ -2714,17 +2630,17 @@ jobs:
           git ls-files -z | xargs -0 --no-run-if-empty \
             bun run tools/tool-git-hooks/src/hooks/private-nesting.ts
 
+      - name: Root documents
+        run: |
+          set -euo pipefail
+          bun run tools/tool-git-hooks/src/hooks/doc-caps.ts
+          bun test tools/tool-git-hooks/src/hooks/root-instructions.test.ts
+
       # The deploy artifacts. Neither Compose file nor the trigger script was
       # checked by any Nx target, so dev's whole container definition and the
       # command that deploys it could be syntactically broken while the gate
       # stayed green. `config -q` interpolates and validates without starting
       # anything. bin/dev-deploy.sh is shellchecked by tool-devsync:build.
-      # AGENTS.md caps LLM_README.md at 150 lines and nothing enforced it: the
-      # file reached 207. A stated rule with no check is advisory, which is the
-      # same category as a check that cannot fail.
-      - name: Doc caps
-        run: bun run tools/tool-git-hooks/src/hooks/doc-caps.ts
-
       - name: Compose files
         run: |
           set -euo pipefail
@@ -2740,21 +2656,13 @@ jobs:
       - name: Migration lint
         run: |
           set -euo pipefail
-          # These five frozen SQL-shape specimens are tested by migration-lint.test.ts.
-          # Future SQL remains selected until its role is reviewed explicitly.
-          # Proof: the old all-SQL selector reached five workspace refusals; the exact exclusions retain every migration/down pair.
-          files="$(git ls-files -- '*.sql' \
+          git ls-files -z -- '*.sql' \
             ':(top,exclude,literal)tools/tool-git-hooks/src/hooks/fixtures/window-migrations/add-project.sql' \
             ':(top,exclude,literal)tools/tool-git-hooks/src/hooks/fixtures/window-migrations/add-setting-value.sql' \
             ':(top,exclude,literal)tools/tool-git-hooks/src/hooks/fixtures/window-migrations/rename-project-to-work-package.sql' \
             ':(top,exclude,literal)tools/tool-git-hooks/src/hooks/fixtures/window-migrations/space-holds-projects-people-teams.sql' \
-            ':(top,exclude,literal)tools/tool-git-hooks/src/hooks/fixtures/window-migrations/widen-organization-audit-projects.sql')"
-          if [ -z "$files" ]; then
-            echo "no .sql files tracked — nothing to lint"
-            exit 0
-          fi
-          # shellcheck disable=SC2086
-          bun run tools/tool-git-hooks/src/hooks/migration-lint.ts $files
+            ':(top,exclude,literal)tools/tool-git-hooks/src/hooks/fixtures/window-migrations/widen-organization-audit-projects.sql' |
+            xargs -0 -r bun run tools/tool-git-hooks/src/hooks/migration-lint.ts
 
       # The two golden corpora each assert that the fixture's `contractVersion`
       # equals the tree's constant and that the fixture's cases equal the tree's
@@ -2772,7 +2680,8 @@ jobs:
       # and manual-dispatch boundaries retain their distinct contracts. The
       # selector's tests drive its production entry through real Git histories,
       # while `corpus-lint-workflow.test.ts` holds the selector's supported
-      # events to this workflow's subscriptions.
+      # events to this workflow's subscriptions. Changed intents and binding names
+      # use the same event boundary.
       - name: Corpus version lint
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -2785,42 +2694,13 @@ jobs:
           set -euo pipefail
           base="$(bun run tools/tool-git-hooks/src/hooks/corpus-version-base.ts)"
           bun run tools/tool-git-hooks/src/hooks/corpus-version-lint.ts "$base" HEAD
+          bun run tools/tool-git-hooks/src/hooks/doc-caps.ts --changed-intents "$base"
+          bun run tools/tool-git-hooks/src/hooks/binding-names.ts "$base"
+          bun run tools/tool-git-hooks/src/hooks/boundary-comments.ts "$base"
+          bun run tools/tool-git-hooks/src/hooks/scenario-content.ts "$base"
 
-      # package.json pins @fission-ai/openspec; the frozen install above provides
-      # its executable and locked dependencies. Use that path directly so an
-      # absent local installation cannot resolve a different package or CLI.
-      #
-      # `--json` used to only *emit* JSON. Nothing read it, so what actually
-      # gated was the process exit status — an inference from the command's own
-      # behaviour, which is the one thing a "parsed from JSON" gate exists to
-      # rule out. The verdict now comes from a named field.
-      #
-      # `passed > 0` is not decoration. `failed == 0` alone is also true of a
-      # run that validated nothing, which is what an empty checkout or an
-      # `--all` that stopped matching looks like from here.
-      #
-      # `pipefail` is load-bearing, not boilerplate: without it a validator that
-      # crashes after writing a well-formed green JSON goes green, because `tee`
-      # succeeds and `jq` reads the good bytes.
-      #
-      # Proof of the validator half: with a change's scenarios written `###`
-      # instead of `####`, it exits 1 with failed: 1. Restored, it exits 0 with
-      # passed: 2.
-      # Proof of the assertion half, against the real JSON this step emitted on
-      # CI 34083621444 (`summary.totals` = items 39 / passed 39 / failed 0):
-      # unmodified it exits 0; with `failed` forced to 1 it exits 1; with
-      # `passed` forced to 0 it exits 1; with the validator stubbed to exit 1
-      # the step reds through the pipe, and with `pipefail` removed that same
-      # case goes green. The field path is `.summary.totals.*` and not a
-      # top-level `.failed`/`.passed` — the latter is `null` on the real
-      # document and would make the assertion fail on a green run.
       - name: OpenSpec
-        run: |
-          set -euo pipefail
-          ./node_modules/.bin/openspec validate --all --json \
-            | tee "$RUNNER_TEMP/openspec-validate.json"
-          jq -e '.summary.totals.failed == 0 and .summary.totals.passed > 0' \
-            "$RUNNER_TEMP/openspec-validate.json" > /dev/null
+        run: bin/validate-openspec.sh "$RUNNER_TEMP/openspec-validate.json"
 
       # The integration target probes twilight-v1 against the same locked CLI
       # as validation. Its version assertion rejects a stale installation before
@@ -2863,10 +2743,13 @@ jobs:
         env:
           GIT_CONFIG_GLOBAL: /dev/null
           GIT_CONFIG_NOSYSTEM: '1'
+          INTENT_BASE: ${{ needs.gate_mode.outputs.base }}
         run: |
           set -euo pipefail
           started=$SECONDS
           bunx nx run tool-devsync:check:docs --skip-nx-cache
+          bun run tools/tool-git-hooks/src/hooks/doc-caps.ts --changed-intents "$INTENT_BASE"
+          bun run tools/tool-git-hooks/src/hooks/scenario-content.ts "$INTENT_BASE"
           printf 'documentation validation elapsed_seconds=%s\n' "$((SECONDS - started))"
 
       - name: Secrets scan
@@ -2883,16 +2766,14 @@ jobs:
           git ls-files -z | xargs -0 --no-run-if-empty \
             bun run tools/tool-git-hooks/src/hooks/private-nesting.ts
 
-      - name: Doc caps
-        run: bun run tools/tool-git-hooks/src/hooks/doc-caps.ts
-
-      - name: OpenSpec
+      - name: Root documents
         run: |
           set -euo pipefail
-          ./node_modules/.bin/openspec validate --all --json \
-            | tee "$RUNNER_TEMP/openspec-validate.json"
-          jq -e '.summary.totals.failed == 0 and .summary.totals.passed > 0' \
-            "$RUNNER_TEMP/openspec-validate.json" > /dev/null
+          bun run tools/tool-git-hooks/src/hooks/doc-caps.ts
+          bun test tools/tool-git-hooks/src/hooks/root-instructions.test.ts
+
+      - name: OpenSpec
+        run: bin/validate-openspec.sh "$RUNNER_TEMP/openspec-validate.json"
 
   # The Twilight shard: Twilight Burokrat's own targets, its explicit source lint and the packed
   # package suite — 28 minutes of the single job's 62 on main 262d006c, almost all of it one

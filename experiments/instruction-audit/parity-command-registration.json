@@ -1,0 +1,10 @@
+{
+  "revision": "d19be768ed3abc015e376260772c3e698994952d",
+  "report": "openspec/changes/observability-environment-parity/verify.md",
+  "originalStarts": [
+    850, 1028, 1101, 1919, 1935, 1973, 2009, 2096, 2197, 2256, 2335, 2393, 2433, 2631, 2651, 2942,
+    3005, 3029, 3073, 5778, 5857
+  ],
+  "selection": "All 21 complete top-level sh and bash blocks over 380 characters in the current journal occur verbatim under the same headings in the original. Each was reviewed in its surrounding checkpoint. Keep every outcome, limit, permission boundary and heading alongside its checkpoint.",
+  "decision": "Before measuring encodings, require exact byte reconstruction and a strict reduction for each replaced block and for the whole journal in both cl100k_base and o200k_base. A block failing either comparison stays inline. This measures delivery size only."
+}

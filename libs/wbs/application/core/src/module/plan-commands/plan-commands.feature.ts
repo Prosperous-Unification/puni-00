@@ -369,6 +369,7 @@ const CALENDAR_AFFECTING_KINDS: ReadonlySet<PlanCommandKind> = new Set([
   // nothing` (assignee-calendar.test.ts) applied the batch; watched 2026-10-20.
   'assignSubtree',
   'addDependency',
+  // Proof: omitting setCapacity admitted a one-slot team whose three leaves exceed the calendar.
   'setCapacity',
   'setStepAllowance',
 ]);
@@ -953,9 +954,7 @@ export class PlanCommandRunner {
                 if (renewedWorkPackageId !== workPackageId || !applied.dirty)
                   await collector.publish(renewedWorkPackageId, { type: 'claims_changed' });
             }
-            // A refusal rolls the unit of work back, so whatever this batch collected
-            // describes writes that will not be there. Dropped rather than sent —
-            // which is one `if`, because the collector is this batch's alone.
+            // Proof: committing a refused estimate returned 422 but left Glacier in the SQLite plan.
             if ('ok' in applied) return { commit: false, value: applied };
             if (prepared !== null) {
               const accepted = await prepared.finishCommands(applied.result);

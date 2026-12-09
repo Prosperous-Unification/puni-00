@@ -123,6 +123,7 @@ export type ParserRefusalCode =
 export type CommandRefusalCode =
   | 'type_not_allowed_in_project'
   | 'step_nodes_in_use'
+  | 'order_must_be_a_whole_number_from_0_to_1000000'
   // Proof: omission failed the closed command compiler fixture (mutation-closed-command-registry.txt).
   | 'referenced_by_step_parallel'
   | 'too_many_commands'

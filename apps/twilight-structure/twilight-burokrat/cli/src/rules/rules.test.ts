@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 
 import { afterEach, describe, expect, test } from 'bun:test';
 
@@ -713,15 +713,30 @@ describe('F7 the size ratchet', () => {
     ]);
   }, 15_000);
 
-  test('allows a pinned file under its pinned maximum', async () => {
-    const { repository, revision } = createSizedCandidate({ 'src/big.ts': 50 });
-    const invocation = await checkF7(repository, revision, {
-      ...ceilings,
-      pinned: [{ path: 'src/big.ts', maximum: 60 }],
-    });
-    expect(invocation.exitCode, stderrOf(invocation)).toBe(0);
-    expect(verdictOf(invocation).findings).toEqual([]);
-  }, 15_000);
+  test('measures the selected revision against the unchanged pin after shrinkage and regrowth', async () => {
+    const path = 'src/big.ts';
+    const { repository, revision } = createSizedCandidate({ [path]: 50 });
+    const policy = { ...ceilings, pinned: [{ path, maximum: 60 }] };
+    write(repository, path, 'export const value = 1;\n'.repeat(45));
+    const shrunk = commit(repository, 'shrink beneath the pin');
+    write(repository, path, 'export const value = 1;\n'.repeat(55));
+    const regrown = commit(repository, 'regrow within the pin');
+    write(repository, path, 'export const value = 1;\n'.repeat(61));
+    const oversize = commit(repository, 'exceed the pin');
+    // Proof: reading the working file judged all selected commits at 61 lines.
+    // Tightening the pin by six lines rejected only the 55-line regrowth.
+    for (const candidate of [revision, shrunk, regrown]) {
+      const invocation = await checkF7(repository, candidate, policy);
+      expect(invocation.exitCode, stderrOf(invocation)).toBe(0);
+      expect(verdictOf(invocation).findings).toEqual([]);
+      expect(verdictOf(invocation).unevaluated).toEqual([]);
+    }
+    // Proof: allowing one line above the pin made the expected finding disappear.
+    const invocation = await checkF7(repository, oversize, policy);
+    expect(verdictOf(invocation).findings).toEqual([
+      { ruleId: 'F7', path, message: '61 lines exceeds its pinned maximum 60', effect: 'debt' },
+    ]);
+  }, 30_000);
 
   test('reports a pinned file that has grown past its pin', async () => {
     const { repository, revision } = createSizedCandidate({ 'src/big.ts': 50 });
@@ -981,6 +996,64 @@ describe('MOD-LAYOUT', () => {
     );
   }, 15_000);
 });
+
+// Proof: allowing repository-to-feature imports or forbidding local same-kind imports changed the reported edge set.
+test('K2–K6 evaluate every pair of classified service kinds and exempt composition', async () => {
+  const kinds: readonly ServiceKind[] = ['delivery', 'feature', 'repository', 'resource'];
+  const suffix = (kind: ServiceKind, name: string) =>
+    kind === 'delivery' ? 'view/' + name + '.ts' : name + '.' + kind + '.ts';
+  const targets = ['local', 'other'].flatMap((module) =>
+    kinds.map((kind) => ({ kind, module, path: 'src/' + module + '/' + suffix(kind, 'target') })),
+  );
+  const sources: Record<string, string> = {};
+  for (const target of targets) sources[target.path] = 'export const value = 1;\n';
+  const servicePath = (kind: ServiceKind) => 'src/local/' + suffix(kind, 'caller');
+  for (const path of [...kinds.map(servicePath), 'src/local/composition.ts']) {
+    sources[path] = targets
+      .map((target) => {
+        const specifier = posix.relative(posix.dirname(path), target.path).replace(/\.ts$/, '');
+        return `import '${specifier.startsWith('.') ? specifier : './' + specifier}';`;
+      })
+      .join('\n');
+  }
+  const { repository, revision } = createKindedCandidate(sources);
+  const policy = writeCompleteRulePolicy(everyRuleObserving);
+  const expectedTargets: Readonly<Record<ServiceKind, readonly ServiceKind[]>> = {
+    delivery: ['repository', 'resource'],
+    feature: ['delivery', 'repository'],
+    resource: ['delivery', 'feature'],
+    repository: ['delivery', 'feature', 'resource'],
+  };
+  const sourceByRule = { K2: 'delivery', K3: 'feature', K4: 'resource', K5: 'repository' } as const;
+  for (const rule of ['K2', 'K3', 'K4', 'K5', 'K6'] as const) {
+    const response = await runCli([
+      'check',
+      'committed',
+      repository,
+      revision,
+      policy,
+      '--rule',
+      rule,
+    ]);
+    expect(response.exitCode, stderrOf(response)).toBe(0);
+    const verdict = verdictOf(response);
+    expect(verdict.unevaluated).toEqual([]);
+    const expected = kinds
+      .flatMap((from) =>
+        targets
+          .filter((to) =>
+            rule === 'K6'
+              ? from === to.kind && to.module === 'other'
+              : from === sourceByRule[rule] && expectedTargets[from].includes(to.kind),
+          )
+          .map((to) => [servicePath(from), to.path].join(' -> ')),
+      )
+      .sort();
+    expect(
+      verdict.findings.map((finding) => [finding.path, finding.subject].join(' -> ')).sort(),
+    ).toEqual(expected);
+  }
+}, 60_000);
 
 describe('K3 and K4', () => {
   const checkDirection = async (

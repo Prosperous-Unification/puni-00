@@ -46,6 +46,7 @@ import {
 } from '@/runtime/application-services-context';
 import { createLifetimeSlot, type LifetimeSlot } from '@/runtime/lifetime-slot';
 import { createWorkPackageOwner } from '@/runtime/work-package-runtime';
+import { claimedPlan } from '@/testing/claims-fixture';
 import { fakeWorkPackageApi } from '@/testing/fake-work-package-api';
 import mountedTransfer from '@/testing/fixtures/connected-transfer.json';
 import { publishApplicationRuntimeForEachTest, render } from '@/testing/live-application';
@@ -1215,7 +1216,7 @@ describe('opening an imported work package', () => {
   });
 
   itDom(
-    'submits the mounted v11 archival projection and keeps selection on inactive external import',
+    'submits the mounted v12 archival projection and keeps selection on inactive external import',
     async () => {
       const api = fakeWorkPackages(TWO);
       let submitted: PlanDocumentRequest | undefined;
@@ -1234,6 +1235,7 @@ describe('opening an imported work package', () => {
           'This server does not accept dependencies between work packages yet, so nothing was imported.',
         ]);
       });
+      expect(submitted?.document.version).toBe(12);
       expect(submitted?.typedDependencies).toEqual(mountedTransfer.typedDependencies);
       expect(submitted).not.toHaveProperty('connected');
       expect(submitted).not.toHaveProperty('connectedDependencies');
@@ -4442,6 +4444,82 @@ describe('a new work package opens with its name ready to be typed', () => {
     });
   });
 });
+
+itDom.each(['accepted', 'refused'] as const)(
+  'shows the claim acquired offline when the resume is %s',
+  async (resume) => {
+    const held: string[] = [];
+    const fixture = await claimedPlan(held);
+    const api = fakeWorkPackages(TWO);
+    api.tree = async (workPackageId) => ({ ...(await fixture.api.tree(workPackageId)), seq: 7 });
+    api.readClaims = (workPackageId) => fixture.api.readClaims(workPackageId);
+    const reads = recordCalls(api, 'readClaims');
+    const sockets: SocketHandlers[] = [];
+    const reconnect: (() => void)[] = [];
+    const sent: string[] = [];
+    const streamDeps: WorkPackageStreamDeps = {
+      openSocket: (socket) => {
+        sockets.push(socket);
+        return { send: (frame) => sent.push(frame), close: () => undefined };
+      },
+      schedule: (fn) => reconnect.push(fn),
+      cancel: () => undefined,
+      random: () => 0.5,
+    };
+    render(<WorkPackagePageOverOwner api={api} streamDeps={streamDeps} />);
+    await selectWorkPackage('p1');
+    await waitFor(() => {
+      expect(sockets).toHaveLength(1);
+    });
+    expect(reads).toEqual([['p1']]);
+    const acknowledgment = JSON.stringify({
+      type: 'resume_ack',
+      replayed: { 'work-package:p1': 0 },
+    });
+    await act(async () => {
+      sockets[0].onOpen();
+      sockets[0].onMessage(acknowledgment);
+      await Promise.resolve();
+    });
+    expect(screen.queryByRole('button', { name: 'Claims, 1 held' })).toBeNull();
+    expect(reads).toEqual([['p1'], ['p1']]);
+    const beforeGap = reads.length;
+
+    act(() => {
+      sockets[0].onClose();
+    });
+    held.push('c-claire');
+    expect(reconnect).toHaveLength(1);
+    act(reconnect[0]);
+    expect(sockets).toHaveLength(2);
+    sent.length = 0;
+    await act(async () => {
+      sockets[1].onOpen();
+      await Promise.resolve();
+    });
+    expect(sent.map((frame): unknown => JSON.parse(frame))).toContainEqual({
+      type: 'resume',
+      resume_points: { 'work-package:p1': 7 },
+    });
+    expect(reads).toHaveLength(beforeGap);
+    const response =
+      resume === 'accepted'
+        ? acknowledgment
+        : JSON.stringify({
+            type: 'resume_denied',
+            subscription: 'work-package:p1',
+            reason: 'out_of_range',
+          });
+    await act(async () => {
+      sockets[1].onMessage(response);
+      await Promise.resolve();
+    });
+
+    expect(await screen.findByRole('button', { name: 'Claims, 1 held' })).toBeDefined();
+    expect(reads.slice(beforeGap)).toContainEqual(['p1']);
+    if (resume === 'accepted') expect(reads).toHaveLength(beforeGap + 1);
+  },
+);
 
 itDom('resumes the table subscription from its covered positive anchor', async () => {
   const sent: string[] = [];

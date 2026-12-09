@@ -104,6 +104,27 @@ export function stepParallelConformance(
     );
     expect(await source.stores.stepParallels.listByWorkPackage('p')).toEqual(before);
   });
+  it('stores the maximum observed during validation when replacing a pair', async () => {
+    const { source, stamp } = open();
+    const store = source.stores.stepParallels;
+    await store.set({ workItemId: 'a', stepId: 'dev', maxParallel: 1 }, stamp);
+    let reads = 0;
+    await store.set(
+      {
+        workItemId: 'a',
+        stepId: 'dev',
+        get maxParallel() {
+          reads += 1;
+          return reads === 1 ? 2 : 1001;
+        },
+      },
+      stamp,
+    );
+    expect(await store.listByWorkPackage('p')).toEqual([
+      { workItemId: 'a', stepId: 'dev', maxParallel: 2 },
+    ]);
+    expect(reads).toBe(1);
+  });
 }
 
 /** Awaits the production operation itself before later state assertions run. */

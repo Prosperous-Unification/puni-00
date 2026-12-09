@@ -1,10 +1,10 @@
 # Compiled traversal sharing — PRIVATE, unapproved intent
 
-## Problem
+## Why
 
 Repeated ArkType compilation emits duplicate traversal wrappers for already compiled references. The existing HTTP-contract import test measures an RSS increment above its strict500MB bound with stock nested `@ark/schema@0.56.2`. A private qualified patch reduces that fixed increment, while retaining existing callback/table references and increasing validation cost.
 
-## Desired outcome
+## What Changes
 
 Review a version-specific native Bun patch registration for exactly the already qualified compiler bytes. Reuse eligible existing bound callbacks while preserving owning-scope generation, conservative alias/cycle/identity-conflict fallback and all union callback slots. Preserve contracts, types, producer behavior and consumer resolution on the exact integrated candidate before considering adoption.
 

@@ -1,7 +1,7 @@
 ## Context
 
 This change is the second of four that together are the new setup plan, in one pull
-request with [`separate-node-roles`](../separate-node-roles/design.md), which rebuilds the
+request with [`separate-node-roles`](/openspec/changes/separate-node-roles/design.md), which rebuilds the
 cluster, `add-agent-hosts` and `run-ci-on-argo-workflows`. It was decision 11 of an earlier draft of that change and was moved out
 on 2026-11-22, after a review recommended the split; text was moved, not rewritten,
 except where the review or the split required it ([verify.md](verify.md#where-this-came-from)).
@@ -16,7 +16,7 @@ database server is the growth step it later moves to (PG8).
 
 **Ids.** This change's own carry the prefix PG: assumptions PG1 to PG8, slices PG-S1 to
 PG-S6, attended steps PG-A1 to PG-A5, and decisions 1 to 5 of this file. Every other id is
-the core change's, [`separate-node-roles`](../separate-node-roles/design.md): R1 to R35, R45,
+the core change's, [`separate-node-roles`](/openspec/changes/separate-node-roles/design.md): R1 to R35, R45,
 R46, A1 to A25, slices 1.1 to 3.9, rules 2.4(a) to (n), guards 1 to 6, and what is written "core
 decision n". Rule (o) is this change's addition to that `delivery` family, and orders 18 to
 20 continue that order table.

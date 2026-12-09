@@ -2,14 +2,10 @@
 
 ### Requirement: Connected scheduling preserves task interleaving
 
-A schedule affected by external relationships SHALL derive from one captured
-connected step-node graph. It SHALL allow project-level cycles when the resolved
-step-node graph is acyclic and SHALL reject actual resolved cycles. Dependency
-eligibility and typed boundary inequalities SHALL precede project rank and
-work-item priority.
-
-The scheduling constraints SHALL be resolved after the existing hold reduction;
-authored cycle validation SHALL continue to use the unreduced graph.
+The scheduler SHALL derive the schedule from one captured connected step-node graph.
+Apply the [cross-project dependency contract](../cross-project-dependencies/spec.md)
+for authored cycle validation, eligibility and typed boundaries before priority,
+and the placement of held work.
 
 #### Scenario: A project resumes after another project's work
 
@@ -43,10 +39,8 @@ Each endpoint SHALL resolve against its owning project's tree and configured ste
 
 ### Requirement: Cross-project dates use actual project anchors
 
-Connected schedules SHALL translate dated projects through the shared workday
-axis and return project-relative projections using each project's own anchor.
-They SHALL preserve fractional workday boundaries and SHALL NOT substitute one
-project's start date for another's.
+Connected projections SHALL use the shared workday axis and each project's own anchor,
+preserving fractional boundaries.
 
 #### Scenario: Projects begin on different dates
 
@@ -72,12 +66,10 @@ omit the prerequisite or present incomplete dated placement as complete.
 
 ### Requirement: Mixed engines publish one coherent connected placement
 
-Projects affected by external relationships SHALL retain per-project engine,
-enablement and objective choices. Projections from one captured observation
-SHALL belong to one valid composite placement. The system SHALL start with
-combined Fast placement and consider selected optimizations in rank order while
-fixing all other project starts at each stage. A ready variant SHALL replace only
-its project's placement after validation of all component constraints.
+Connected projects SHALL retain per-project engine, enablement and objective choices. Each
+observation SHALL project one validated composite. Starting from combined Fast, each ranked
+stage SHALL fix foreign starts and replace only its own placement with a ready variant
+satisfying all component constraints.
 
 #### Scenario: A Fast project and an optimized project share a dependency
 
@@ -88,11 +80,9 @@ its project's placement after validation of all component constraints.
 
 ### Requirement: Optimizer refusals preserve valid connected placement
 
-Pending or failed optimization SHALL retain the current valid placement with
-its visible state; `boundary-infeasible` SHALL also retain that placement with
-its scoped explanation. An unavailable required engine SHALL remain explicit. A
-candidate violating any external constraint SHALL be refused before publication
-and SHALL NOT replace any part of the valid composite placement.
+Pending, failed and boundary-infeasible states SHALL retain the valid placement and visible
+disposition, including the scoped boundary explanation. Required engine unavailability SHALL be
+explicit. Publication SHALL reject the entire candidate on any external constraint violation.
 
 #### Scenario: A late optimizer moves an external predecessor too far
 
@@ -103,12 +93,11 @@ and SHALL NOT replace any part of the valid composite placement.
 
 ### Requirement: Fixed-boundary infeasibility has a scoped outcome
 
-A validated fixed-boundary quantized subproblem proved infeasible SHALL produce
-`boundary-infeasible`, including when it contains no authored deadline. Its
-certificate SHALL identify the captured question, project, objective, quantum,
-contract and effective boundary/local constraints. It SHALL NOT certify the
-whole plan or its authored deadlines infeasible. Unknown, timeout, malformed
-requests and invalid answers SHALL retain distinct failure dispositions.
+A proved infeasible quantized fixed-boundary subproblem SHALL yield `boundary-infeasible` with
+or without an authored deadline. Its certificate SHALL identify the exact question, project,
+objective, quantum, contract and effective local and boundary constraints. Only that subproblem
+is certified. Unknown, timeout, malformed request and invalid answer SHALL retain distinct
+dispositions.
 
 #### Scenario: Real placement fits between two solver quanta
 
@@ -127,12 +116,10 @@ requests and invalid answers SHALL retain distinct failure dispositions.
 
 ### Requirement: Boundary infeasibility is cached without retry loops
 
-The system SHALL persist `boundary-infeasible` separately with its scoped
-certificate and release the attempt's slot. Reads, capture and restart SHALL
-retain the valid composite and visible explanation. Automatic admission SHALL
-NOT re-enqueue the certified question; manual Retry SHALL return typed
-not-retryable for that identity. Changed placement-relevant inputs SHALL create
-a new question eligible for normal admission.
+A boundary certificate SHALL be persisted separately and release the slot. Reads, capture and
+restart SHALL retain placement and explanation. The certified identity SHALL suppress automatic
+admission and return typed not-retryable to Retry. Changed placement-relevant input SHALL admit
+a fresh question normally.
 
 #### Scenario: An unchanged boundary certificate survives restart
 
@@ -150,9 +137,9 @@ a new question eligible for normal admission.
 
 ### Requirement: Connected optimization has bounded and stated proof scope
 
-The optimization pass SHALL be bounded by the captured project count and SHALL
-NOT recursively derive live project trees. Optimization proof claims SHALL
-state their fixed external boundary scope and SHALL NOT claim global optimality.
+Each captured project SHALL have at most one optimization stage per pass without recursive live
+tree reads. Every proof SHALL state its fixed external boundary scope and exclude global
+optimality.
 
 #### Scenario: Interleaving does not recurse between project reads
 
@@ -163,9 +150,8 @@ state their fixed external boundary scope and SHALL NOT claim global optimality.
 
 ### Requirement: Boundary changes invalidate downstream optimization
 
-A selected upstream variant changing a later stage's captured boundaries SHALL
-invalidate the later optimization question. Pending replacement SHALL retain
-valid baseline placement. Later selected variants SHALL NOT feed back into
+An upstream selection that changes later boundaries SHALL invalidate the downstream question.
+Pending replacement SHALL retain valid baseline placement. Later selections SHALL preserve
 earlier stage identities.
 
 #### Scenario: An upstream selected variant changes
@@ -177,11 +163,9 @@ earlier stage identities.
 
 ### Requirement: Connected optimization identity is complete
 
-Optimization identity SHALL include every placement-relevant captured input,
-external relationship/type, project anchor, capacity mode, project rank, fixed
-boundary placement and scheduler contract version. Stage identity SHALL use
-the captured boundaries for that stage rather than recursively depending on
-later selected variants.
+Each [stage identity](/libs/wbs/domain/domain/src/canonical-connected-stage-input.ts) SHALL include all placement-relevant captured inputs, including external
+relationship/type, anchors, capacity mode, rank, fixed boundary placement and scheduler contract
+version. It SHALL depend only on boundaries captured for that stage.
 
 The hash SHALL include the stable owning project identities of both endpoints of an external relationship, alongside the typed relationship and its scoped endpoints.
 
@@ -194,14 +178,11 @@ The hash SHALL include the stable owning project identities of both endpoints of
 
 ### Requirement: Connected snapshot reads remain non-admitting
 
-Snapshot reads SHALL perform authorization, closure capture and cache selection
-coherently and SHALL NOT admit solver work, allocate generations or publish
-events. Missing required external state SHALL fail visibly rather than be
-treated as an empty graph.
-
-Externally connected components SHALL retain that snapshot through derivation
-and sequential cache selection even in isolated capacity mode, detaching before
-closure. Ordinary isolated captures SHALL retain their existing lifetime.
+Snapshot reads SHALL authorize and capture closure and cache selection coherently, throw on
+missing required external state, and allocate no work, generations or events. Connected
+components, even with isolated capacity, SHALL keep the snapshot through derivation and all
+stage selections and detach before closure. Ordinary isolated capture SHALL retain its existing
+lifetime.
 
 #### Scenario: Capture does not enqueue optimization
 
@@ -219,10 +200,9 @@ closure. Ordinary isolated captures SHALL retain their existing lifetime.
 
 ### Requirement: Solver boundaries are checked before connected publication
 
-Solver requests SHALL carry incoming lower bounds, outgoing upper bounds and
-shared-person bookings, with conservative quantization. Publication SHALL
-validate that foreign starts are unchanged and every real FS/SS/FF boundary
-remains satisfied. A violated boundary SHALL refuse the complete candidate.
+Requests SHALL conservatively quantize incoming lower bounds, outgoing upper bounds and
+shared-person bookings. Before publication, real replay SHALL check fixed foreign starts and
+every FS/SS/FF boundary and reject the entire candidate on violation.
 
 CP-SAT SHALL receive all resolved constraints with incoming and outgoing boundaries, or their exact fixed-boundary equivalents. Fast SHALL enforce each constraint at the selected successor step. Independent validation SHALL recheck every materialized real typed boundary, including the actual incoming and outgoing external boundaries, before publication.
 
@@ -248,18 +228,13 @@ CP-SAT SHALL receive all resolved constraints with incoming and outgoing boundar
 
 ### Requirement: Connected tree responses bind captured optimization evidence
 
-The tree response runtime validator SHALL bind each terminal objective's question
-project, objective key, input hash, contract version, budget, quantum, wire version
-and canonical stage bytes to their sibling captured optimization fields. A
-nonselected objective MAY carry terminal evidence; its objective SHALL be checked
-against its variant key. Question hash SHALL be preserved independently.
-
-Connected displayed objectives SHALL be ready. Finish and order comparisons SHALL
-both exist exactly for ready objectives. Fast MAY remain displayed with ready
-alternatives. Local response compatibility SHALL remain unchanged. Structural
-JSON Schema SHALL retain its descriptor; these additional runtime relations SHALL
-be enforced by the tree's Standard Schema validator after structural validation.
-The frontend HTTP adapter SHALL bind connected scope to the requested URL project.
+After structural validation, the tree's [Standard Schema validator](/libs/wbs/domain/contracts/src/http/tree-response-schema.ts) SHALL match each terminal
+question's project, objective, input hash, contract, budget, quantum, wire version and canonical
+stage bytes to captured siblings. Each objective uses its own variant key, including nonselected
+terminals. The question hash is independent. A displayed connected objective SHALL be ready.
+Finish and order comparisons SHALL both exist exactly for ready objectives. Fast may display
+beside ready alternatives. The structural descriptor and local response contract SHALL remain
+unchanged. The frontend SHALL bind scope to the URL project.
 
 #### Scenario: Correctly typed detached evidence contradicts its captured siblings
 
@@ -281,24 +256,18 @@ The frontend HTTP adapter SHALL bind connected scope to the requested URL projec
 
 ### Requirement: Connected manual Retry observes current scoped input before writer admission
 
-Manual Retry SHALL authorize the target before opening its connected input capture.
-The capture SHALL close its read transaction before the source-owned writer admits
-Retry, and SHALL return the target's immutable pre-selection stage rather than
-rebuilding a question from final composite dates. The coordinator SHALL compare
-the submitted input hash with the captured current hash before retained terminal
-lookup. The writer SHALL recheck current project and membership authority and
-SHALL consult retained terminal evidence before requiring a matching generation.
+Manual Retry SHALL authorize before capture, close the reader before writer admission, and
+return the immutable pre-selection stage. Before terminal lookup the coordinator SHALL compare
+the submitted and current hashes. The writer SHALL recheck project and membership authority and
+consult retained terminal evidence before requiring a matching generation.
 
-A terminal objective SHALL return HTTP 409 `not-retryable` with
-`boundary-infeasible` state without mutating optimizer state, audit or events and
-without launching a child. A failed sibling MAY be retried independently using
-the current connected hash. An idle target SHALL return 409 `not-retryable` with
-`idle` state. Missing required calendars SHALL return 409
-`schedule-input-unavailable`, reason `dependency_calendar_missing`, the addressed
-`projectId` and the captured list of missing projects with their IDs,
-abbreviations and names. Engine, cycle and calendar-range refusals SHALL preserve
-the existing typed unavailable contract. These observations SHALL NOT activate a
-production connected reader or dependency authoring.
+Terminal and idle objectives SHALL return 409 `not-retryable` with their respective
+`boundary-infeasible` or `idle` state. Terminal refusal SHALL leave optimizer state, audit,
+events and children untouched. A failed sibling may retry independently on the current hash.
+Missing calendars SHALL return 409 `schedule-input-unavailable` with
+`dependency_calendar_missing`, addressed projectId and each missing project's ID, abbreviation
+and name. Engine, cycle and calendar-range refusals SHALL retain their typed contract. This
+observation SHALL enable neither a production reader nor dependency authoring.
 
 #### Scenario: Stale request beside retained terminal evidence
 
@@ -329,11 +298,10 @@ production connected reader or dependency authoring.
 
 ### Requirement: Public connected tree reads admit their captured target after closure
 
-An installed connected public `treeWithin` read SHALL admit only the requested
-scheduled enabled target after its owned observation closes. It SHALL consume
-the retained pre-selection stage without recapture and return its already-derived
-projection. Existing coordinator admission, terminal and lifecycle policies SHALL
-remain authoritative.
+After its owned observation closes, public `treeWithin` SHALL admit only the requested
+scheduled, enabled target using its retained pre-selection stage. It SHALL return the projection
+already derived, without recapture. Coordinator admission, terminal and lifecycle rules SHALL
+apply.
 
 #### Scenario: Observation is unavailable or no admission was installed
 
@@ -372,18 +340,13 @@ remain authoritative.
 
 ### Requirement: Connected schedule arrangement consumes the captured placement
 
-`arrangeBySchedule` SHALL use the final connected target placement from the command's
-borrowed observation, preserving held rows and foreign projects. Held rows SHALL
-retain their positions, revisions and ordinal sibling slots; eligible rows SHALL
-reuse their original slots when their positions represent the requested order.
-Valid duplicate positions SHALL use finite replacement positions when possible;
-if immutable held anchors prevent the requested full reader order, the command
-SHALL return `arrangement_positions_unavailable` as an atomic 409 conflict. It SHALL refuse a
-selected enabled Optimized target whose retained selection has no published decision
-with `schedule_not_ready`, even when the read displays Fast provisionally. Missing
-component anchors SHALL return `dependency_calendar_missing` as a command conflict.
-Refusals SHALL preserve the entire command batch; successful changes SHALL use the
-existing single arrangement journal entry and stored-position undo/redo.
+`arrangeBySchedule` SHALL use the borrowed observation's final target placement. Foreign
+projects and held positions, revisions and sibling slots SHALL stay fixed. Eligible rows SHALL
+reuse suitable original slots or use finite replacements for duplicate positions. Impossible
+ordering between held anchors SHALL return 409 `arrangement_positions_unavailable`. Enabled
+Optimized selections without publication SHALL return `schedule_not_ready` even when Fast
+displays. Missing anchors SHALL yield `dependency_calendar_missing`. Conflicts SHALL roll back
+the batch. Success SHALL use one arrangement journal entry and replay stored positions.
 
 #### Scenario: Foreign prerequisite changes target sibling order
 

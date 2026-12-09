@@ -9,11 +9,7 @@ fe-01 only. No migration, no dependency, no be-01 or gw-01 change.
 Run from the repo root on this branch, 2026-08-10 — re-run whole after the
 review fixes below.
 
-| Command                                                      | Result                                                            |
-| ------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `bunx nx format:check --all`                                 | green, exit 0                                                     |
-| `bunx nx run-many -t test lint typecheck build --parallel=2` | green — 21 projects; fe-01: **1075 tests** in 45 files, all green |
-| `bunx @fission-ai/openspec@1.3.0 validate --all --json`      | green — 19 items, 19 passed, 0 failed                             |
+[Recorded command outcomes (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/deps-single-line/verify.md?plain=1#L12-L16)
 
 `nx` reported "detected a flaky task: gw-01:test" on the gate run while the
 run itself concluded `Successfully ran targets` for all 21 projects
@@ -71,13 +67,7 @@ Every check this change adds, the fault injected into it, and what was
 watched. All watched on 2026-08-10, locally, in the jsdom suite
 (`wbs-table.test.tsx`) — red first, then green with the fault restored.
 
-| Check                                                                 | Injected fault                                                                         | Observed                                                                                            |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `clamps the chips and the box onto one nowrap line at rest`           | **the strip loses nowrap** — the rest branch forced to `flexWrap: 'wrap'`              | `expected 'wrap' to be 'nowrap'`                                                                    |
-| `keeps the truncation fade on the rested strip, and off the open one` | **the fade removed** — both mask declarations deleted from the strip                   | `expected '' to contain 'linear-gradient'`, at the rest assertion                                   |
-| `keeps the truncation fade on the rested strip, and off the open one` | **the fade applied unconditionally** — masks taken out of the `picker === null` branch | `expected 'linear-gradient(to right, #000 calc(1…' to be ''`, at the assertion with the picker open |
-| `keeps clipped chips out of the tab order at rest`                    | **the rest condition dropped** — chips always focusable                                | `expected +0 to be -1`, at the rest assertion                                                       |
-| `keeps both popovers out of the clipper`                              | the strip's closing tag moved past the listbox — the listbox rendered in the clipper   | `expected <span …(2)>…(3)</span> to be <span …(1)>…(2)</span>` — the listbox's parent the strip     |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/deps-single-line/verify.md?plain=1#L74-L80)
 
 The fade test's first shape asserted the opposite open-state rule (fade
 present with the picker open, watched failing both ways on 2026-08-10 before

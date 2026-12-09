@@ -56,12 +56,7 @@ and 770px of the row's right half.
 
 ## Failure proofs
 
-| Check                                  | Injected fault                                | Watched failure                                                              |
-| -------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------- |
-| `card-lanes` — the row is clear        | the row offset replaced by `top: 0`           | `Start: the card covers its own row · Expected: >= 174.1875 · Received: 150` |
-| `hover-cards` — the reach              | `REACH_FOR_THE_CARD_MS` set to 0              | `the preview did not survive the reach · Expected: 1 · Received: 0`          |
-| `external-refs` — the reach, for links | the same                                      | `the card closed on the way over to it`                                      |
-| `hover-cards` — the writing panel      | the panel's `focus`/`input` listeners dropped | `waiting for getByLabel('Notes for 010, rendered while writing')`            |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cards-open-diagonally/verify.md?plain=1#L59-L64)
 
 ## Every other column, 2026-09-11
 
@@ -80,15 +75,7 @@ it was meant to leave alone — 12px of it, measured.
 
 ### Failure proofs
 
-| Check                                      | Injected fault                                 | Watched failure                                                                                          |
-| ------------------------------------------ | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `hover-card` — the side                    | the side fixed at right                        | `expected { left: 740, top: 226 } to deeply equal { left: 600, top: 226 }`                               |
-| `hover-card` — the edge                    | `underneath` fixed at true                     | `expected { left: 240, top: 740 } to deeply equal { left: 240, top: 710 }`                               |
-| `hover-card` — clamped into the frame      | both clamps taken back to the window           | `expected { left: 160, top: 90 } to deeply equal { left: 300, top: 100 }`                                |
-| `hover-card` — clamped rather than refused | a refusal in front of the clamp                | `expected null to deeply equal { left: +0, top: 40 }`                                                    |
-| `hints` — every column clears its row      | the aside placement back (`top` = `clear.top`) | `Reorder: the card covers its own row · Expected: >= -0.5 · Received: -26.1875`                          |
-| `hints` — every column clears its column   | `{ anchor }` for an in-frame mark              | `Reorder: the card stands over its own column · Expected: >= -0.5 · Received: -12`                       |
-| `hints` — one type for every card          | `[role='tooltip']` deleted from `styles.css`   | `the portalled card's type · Expected: "sans-serif / 13px / 18.2px" · Received: "Times / 16px / normal"` |
+[Recorded fault injections (7)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cards-open-diagonally/verify.md?plain=1#L83-L91)
 
 ### Where each column's card lands now, measured in Chromium
 

@@ -238,7 +238,8 @@ describe('the claim history read', () => {
   });
 
   it('answers the newest 50 by default and the newest limit when asked', async () => {
-    for (let index = 0; index < 60; index += 1)
+    const eventCount = 120;
+    for (let index = 0; index < eventCount; index += 1)
       writeEvent(own, `e-${String(index).padStart(2, '0')}`, 1_000 + index, 'release', {
         do: 'remove_claims',
         claims: [storedClaim(`c-${String(index)}`, 'w-080-1', 'pe-codex')],
@@ -247,10 +248,14 @@ describe('the claim history read', () => {
     const ids = (answer: { body: unknown }) =>
       (answer.body as { events: { eventId: string }[] }).events.map(({ eventId }) => eventId);
     const newest = (count: number) =>
-      Array.from({ length: count }, (_, index) => `e-${String(59 - index).padStart(2, '0')}`);
+      Array.from(
+        { length: count },
+        (_, index) => `e-${String(eventCount - 1 - index).padStart(2, '0')}`,
+      );
     expect(ids(await read('ada', own))).toEqual(newest(50));
     expect(ids(await read('ada', own, '?limit=2'))).toEqual(newest(2));
-    expect(ids(await read('ada', own, '?limit=100'))).toEqual(newest(60));
+    expect(ids(await read('ada', own, '?limit=1'))).toEqual(newest(1));
+    expect(ids(await read('ada', own, '?limit=100'))).toEqual(newest(100));
   });
 
   it('refuses a limit outside 1 to 100 and a repeated one', async () => {

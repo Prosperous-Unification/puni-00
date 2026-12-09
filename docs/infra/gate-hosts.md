@@ -521,7 +521,7 @@ the pool would always hand out `tbf2`, and two gates would serialise without say
 `bun apps/twilight-structure/twilight-dash/cli/src/entrypoint.ts ops job status --config ~/.config/dash/host-pool.json`
 from the launcher.
 
-The [Gate](../../AGENTS.md#gate) rules are the same as on h2puni:
+Both hosts use the [repository integration procedure](../runbook-release-validation.md#repository-integration).
 
 - Pass the sha. Do not check it out first.
 - Trust the printed `h2puni gate: running on <sha>`.

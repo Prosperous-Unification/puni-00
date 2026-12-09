@@ -417,6 +417,14 @@ export function drizzleReadTransaction(db: Drizzle): {
 
 const readOnlyOwners = new WeakMap<Database, object>();
 
+/** Pins the deferred transaction's database snapshot before notifying its observer. */
+export function markReadSnapshot(db: Drizzle, snapshotOpened?: () => void): void {
+  if (snapshotOpened === undefined) return;
+  // Proof: omitting the read let a concurrent deletion remove an item from the saved input.
+  db.get(sql`SELECT name FROM main.sqlite_schema LIMIT 1`);
+  snapshotOpened();
+}
+
 /**
  * A read-only connection to an existing database file, for reports that must
  * leave the file byte for byte as they found it: no file is created, no

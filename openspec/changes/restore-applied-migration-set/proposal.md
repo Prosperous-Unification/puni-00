@@ -38,7 +38,7 @@ a separately proven safe restamp can remove that prerequisite without completing
 
 ### Modified Capabilities
 
-None. Cross-reference [k3s-wbs-delivery F8/F11](../k3s-wbs-delivery/tasks.md); its release
+None. Cross-reference [k3s-wbs-delivery F8/F11](/openspec/changes/k3s-wbs-delivery/tasks.md); its release
 contract remains applicable.
 
 ## Domain Terms
@@ -48,7 +48,7 @@ business term is introduced into CONTEXT.md.
 
 ## Decisions Recorded
 
-[Proposed ADR 0041](../../../docs/adr/0041-deployment-rollback-restores-a-captured-migration-set.md).
+[Proposed ADR 0041](/docs/adr/0041-deployment-rollback-restores-a-captured-migration-set.md).
 
 ## Impact
 

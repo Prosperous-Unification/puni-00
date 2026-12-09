@@ -1,0 +1,95 @@
+file_id	start_byte	end_byte	first_line	last_line	scope	owner	observation	class	initial
+3002	3137	3391	31	31	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	9038	9600	62	62	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	10164	10726	64	64	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	10904	11164	65	65	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	11165	11293	65	65	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	11408	11856	66	66	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	12422	12782	68	68	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	12783	12984	68	68	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	15237	15799	73	73	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	M
+3002	17711	18051	77	77	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	18274	18614	78	78	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	19409	19475	84	84	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	19476	19751	85	85	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	19752	20027	86	86	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	20028	20303	87	87	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	20304	20579	88	88	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	21583	21624	92	92	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	21625	21683	92	92	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	21975	22055	97	97	qualified	apps/wbs/fe-01/src/app-router.tsx;apps/wbs/fe-01/src/app.tsx	The signed-in routes and the onboarding branch in App own the six named screens.	R	U
+3002	22056	22613	97	103	partial	apps/wbs/fe-01/e2e	The Playwright catalog and router replace the feature list. The individual capability claims have not all been exercised.	R	U
+3002	22614	22817	103	105	qualified	platform-progress.py;415fd7902:apps/wbs/fe-01/project.json;415fd7902:.github/workflows/ci.yml	Four shards at the dated revision, eight at the audit baseline. Unit used UTC and only the zoned subset repeated in Auckland. Native OpenSpec counts and multiline task text give sixteen named visual reviews.	H	U
+3002	23975	24225	113	113	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	24226	24256	113	113	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	24731	24820	115	115	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	24821	25069	116	116	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	25070	25102	116	116	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	25867	25948	119	119	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	29813	30026	131	131	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	31207	31646	133	133	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	31647	31700	133	133	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	34472	34677	166	166	qualified	docs/platform-map.md	Two column labels for the removed command inventory.	X	U
+3002	34884	35089	168	168	qualified	package.json	The unit script delegates target selection to Nx. The seventeen-second timing and every-library quantifier have no run identity.	H	U
+3002	35090	35295	169	169	qualified	apps/wbs/be-01/project.json;libs/wbs/adapters/store-sqlite/project.json	The named projects own the SQLite store and adapter API/conformance targets.	R	U
+3002	35296	35397	170	170	qualified	apps/wbs/fe-01/project.json;tools/tool-devsync/src/verify-test-levels-cli.ts	Target commands own the level names, JUnit paths and required artifacts.	R	U
+3002	35398	35501	170	170	qualified	tools/tool-devsync/project.json	test-levels:verify invokes the named verifier.	R	U
+3002	35502	35707	171	171	qualified	apps/wbs/fe-01/project.json	The three named targets are executable declarations. The current project also defines the cross-project suite.	R	U
+3002	35767	35791	172	172	qualified	.github/workflows/ci.yml	The whole-workspace formatting step explicitly passes --all.	R	U
+3002	35914	36119	173	173	qualified	tools/tool-deploy/project.json;tools/tool-devsync/project.json	These build targets check for shellcheck. A generic build label obscured which projects needed it.	H	U
+3002	36120	36325	174	174	qualified	.github/workflows/ci.yml	CI invokes the native validator with both flags.	R	M
+3002	36326	36497	175	175	qualified	lefthook.yml	The pre-commit mapping owns the hook list and per-path migration checks.	R	U
+3002	36498	36531	175	175	qualified	lefthook.yml	Trailer enforcement belongs to prepare-commit-msg and commit-msg. The pre-commit row grouped distinct phases.	H	U
+3002	36704	37026	182	185	partial	docs/runbook-release-validation.md;bin/h2puni-gate.sh	The published host choice omitted the calibration hold. Remote admission, lock timing and host state were not exercised.	H	U
+3002	37027	37221	185	187	partial	bin/h2puni-gate-payload.sh	This sequence belongs to the payload. The host gate was not run.	R	M
+3002	37222	37274	187	188	qualified	bin/h2puni-gate-lib.sh;docs/runbook-release-validation.md	The gate emits the checkout revision. Interpreting the run as proof for a release still requires matching source and artifacts.	J	U
+3002	37448	37497	190	190	qualified	.github/workflows/ci.yml	The event switch emits full mode for the three named events.	R	U
+3002	37498	37529	190	191	qualified	.github/workflows/ci.yml	The default event branch emits an error and exits one.	R	U
+3002	37581	37703	191	193	qualified	415fd7902:.github/workflows/ci.yml;tools/tool-git-hooks/src/hooks/pixels-workflow.test.ts	Four browser shards described the November snapshot. The current production workflow regression expects eight. CI defines check ownership.	H	U
+3002	37704	37737	193	193	qualified	.github/workflows/infra-check.yml	The checked-in workflow enumerates its trigger paths.	R	U
+3002	37738	37803	193	194	qualified	.github/workflows/twilight-burokrat-release.yml	The workflow declares its release tag trigger.	R	U
+3002	37804	37830	194	194	qualified	.github/workflows/trusted-wiki.yml	The job has a constant false condition at the audit baseline.	R	U
+3002	37869	38047	195	197	qualified	docs/findings/ci-gate-duration.md	The October observation records the ruleset identity, required checks and administrator scope. Current GitHub settings were not queried.	H	M
+3002	38048	38108	197	198	qualified	docs/runbook-release-validation.md	Release scope and repository integration have different procedures. The map duplicated an older convention.	J	U
+3002	38109	38203	199	199	qualified	HUMAN_README.md	This is an independent review convention. Naming preferred model providers in a dated map adds a second maintenance point.	J	U
+3002	38206	38258	200	200	qualified	HUMAN_README.md	The operator guide already provides the second-opinion commands.	R	U
+3002	38807	38895	209	210	qualified	bin/dev-deploy.sh;docs/runbook-dev-deploy.md	The entry point and operational runbook are the sources for a manual development rollout.	R	U
+3002	38896	39052	210	212	qualified	apps/twilight-structure/twilight-dash/cli/docs/releases.md	The abbreviated dev-fast example omits the required environment. The maintained CLI examples name the development environment and profile.	H	U
+3002	39075	39288	216	218	partial	docs/runbook-prod-deploy.md	The release procedure is routed to its runbook. Live host, registry and image identities were not exercised.	H	U
+3002	39720	39806	222	223	qualified	docs/runbook-prod-deploy.md	Possible boot exposure changes what an operator can safely restore. The runbook owns the attended recovery procedure.	J	U
+3002	39847	40034	228	229	qualified	415fd7902:docs/code-organization/rule-policy.json;415fd7902:docs/code-organization/kinds.json	Dated policy and kind counts depend on the revision. The machine inputs own the assignments and modes.	H	U
+3002	40035	40341	230	233	qualified	415fd7902:docs/wiki-policy/policy.json;415fd7902:docs/wiki-policy/modules.json;415fd7902:docs/wiki-policy/relationships.json	The pinned wiki inputs own the dated counts. Later module and boundary counts differ.	H	U
+3002	40342	40392	233	233	qualified	docs/wiki-policy/policy.json	The assertion about which error occurs first depends on the changes and invocation. No ordered failing run is cited.	H	U
+3002	40393	40450	233	234	qualified	docs/runbook-screen-design.md	The screen-design runbook already owns the new-kit checklist.	R	U
+3002	40961	40988	240	240	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	42076	42130	258	258	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	42131	42200	259	259	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	43523	43577	268	268	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	43804	44049	271	273	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	46364	46533	293	293	qualified	libs/wbs/domain/validation/src/index.ts;libs/wbs/domain/validation/src/fixtures/db.ts;platform-imports.mjs	The public re-export, bun:sqlite fixture and the 41 main plus two fixture imports reproduce this row.	R	U
+3002	46653	46703	294	294	qualified	apps/wbs/fe-01/src/lib/project-stream.ts	The FE has a WebSocket construction site.	R	U
+3002	46734	46872	298	298	qualified	docs/platform-map.md:298	Table labels.	X	U
+3002	47012	47152	300	300	qualified	AGENTS.md:16;LLM_README.md;HUMAN_README.md	The dated root sets the 150-line limit. The dated index has 145 lines. CI owns the cap; the table repeated the routes.	M	U
+3002	47153	47291	301	301	qualified	AGENTS.md	The root rule location is already the repository convention.	R	U
+3002	47292	47430	302	302	qualified	CONTEXT-MAP.md	Five tracked CONTEXT.md paths at this date. The context map names them and gained a sixth glossary later.	R	U
+3002	47431	47569	303	303	qualified	openspec;platform-progress.py	Native list and tree confirm 19 live specs, 304 active changes and 144 archive directories.	R	U
+3002	47570	47708	304	304	qualified	docs/adr	65 numbered Markdown ADRs existed. The topic labels are an editorial grouping; link the decision directory.	J	U
+3002	47709	47847	305	305	qualified	docs/findings;LLM_README.md	Repeats the findings route.	R	U
+3002	47848	47986	306	306	qualified	docs/infra;docs/runbook-dev-deploy.md;LLM_README.md	Both runbook locations exist. The repository index directs operators by task.	R	U
+3002	47987	48125	307	307	qualified	docs/plans;docs/superpowers/plans;docs/superpowers/specs;docs/refactoring/tasks.md;docs/twilight-structure	Repeats catalogue paths. The product and architecture routes are already indexed.	R	U
+3002	48126	48264	308	308	qualified	openspec/changes;docs/experiment-evidence;docs/twilight-structure/evidence	Seven of the 304 active changes had no verify.md. Both standalone evidence directories existed.	H	U
+3002	48265	48403	309	309	qualified	notes;experiments;docs/state	These paths exist. Classifying all experiments and stored state as scratch was editorial and gave no ownership rule.	J	U
+3002	48432	48455	313	313	qualified	docs/platform-map.md:313	The introductory phrases date the review, ask readers to verify before acting and explain why the item numbers are stable.	J	U
+3002	48456	48482	313	313	qualified	docs/platform-map.md:313	The introductory phrases date the review, ask readers to verify before acting and explain why the item numbers are stable.	J	U
+3002	48483	48523	313	313	qualified	docs/platform-map.md:313	The introductory phrases date the review, ask readers to verify before acting and explain why the item numbers are stable.	J	U
+3002	48528	48647	315	316	qualified	openspec/changes;platform-progress.py	110 complete in October. There were only 72 with a single open checkbox. Assignment and spec lag require independent review of tasks and deltas.	H	U
+3002	48648	48680	316	316	qualified	openspec/changes/archive	The latest Git change at the map date was September 29. Later archive commits refute a permanent stop.	H	U
+3002	48681	48896	316	319	qualified	openspec/changes;platform-progress.py	Archive priority was editorial. The dated growing-backlog observation holds by both methods, but the counts omitted ordered checklists.	J	U
+3002	48897	48950	319	320	qualified	openspec/changes/archive	144 archived directories at both dates. The archive path’s latest commit at the November revision was on September 29.	H	U
+3002	50022	50123	335	336	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U
+3002	51116	51162	349	349	qualified	libs/wbs/adapters/realtime/src/index.ts;platform-imports.mjs	No literal realtime alias import. This scan cannot rule out relative or computed imports.	H	U
+3002	51163	51190	349	349	qualified	libs/wbs/domain/validation/src/index.ts;platform-imports.mjs	The dated claim of no importers is contradicted by 41 main and two fixture imports.	H	U
+3002	51483	51559	352	353	qualified	apps;libs	Git tree lacks the named untracked outputs. No reconstruction can attest to the author’s working directory.	H	U
+3002	51564	51622	354	354	qualified	libs/wbs/adapters/solver-supervisor-protocol/src/index.ts	At the map revision the comment said three. The baseline lists five. The rationale for cross-colour compatibility remains on the export.	R	U
+3002	51623	51645	354	354	qualified	libs/wbs/adapters/solver-supervisor-protocol/src/index.ts	At the map revision the decoder used [1, 2, 3, 4]. The new schema check compares each admitted version against its solver contract.	R	U
+3002	54191	54311	386	387	partial	platform-progress-parts.tsv	Only the mechanical count(s) in the cited byte range are reviewed. Other capability assertions remain open.	R	U

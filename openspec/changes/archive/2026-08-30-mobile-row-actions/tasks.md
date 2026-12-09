@@ -1,10 +1,3 @@
-<!--
-Ordered TDD slices. There is no separate plan.md in this schema — this file
-absorbed it.
-
-Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The ⋯ button reaches 44px without moving the table's
 
 - [x] 1.1 `actions-menu.tsx`: optional `touchSized` prop on `ActionsMenuProps`, default `false`. When true, the button's inline style adds `minWidth`/`minHeight: 44` and centers the glyph. Test: "grows the ⋯ button to a 44px tap target only when asked to" — asserts the style is absent by default and present when the prop is set.

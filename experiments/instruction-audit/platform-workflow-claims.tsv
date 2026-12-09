@@ -1,0 +1,7 @@
+file_id	start_byte	end_byte	start_line	end_line	class	status	baseline_owners	rationale
+3002	33591	33639	151	151	R	index route	AGENTS.md:50	The root owns policy; its route survives.
+3002	33640	33964	151	154	M	route to owners (M+J)	openspec/config.yaml:1;openspec/schemas/sdd-lean/schema.yaml:20;AGENTS.md:50	The native schema and intent lint own artifact selection and size. The root and schema retain design judgments; this dated map duplicated them.
+3002	33965	34035	154	155	J	superseded standing instruction (J+M)	AGENTS.md:50	The universal adjacent comment requirement was removed after all three full-context calendar workers wrote provisional proofs. The map now routes to the empirical evidence policy.
+3002	34036	34138	155	156	R	generator ownership	tools/tool-workflows/src/generate.ts:6	The callable wrappers still come from the repository workflow generator.
+3002	34165	34421	160	162	J	repeated workflow	docs/runbook-screen-design.md:32	Retain the route to the screen-design workflow. The runbook names the reviewer, screen states, fixtures and review surfaces.
+3002	34422	34446	162	162	J	decision owner	docs/adr/0056-ui-kits-own-their-primitives.md:5;docs/runbook-screen-design.md:32	The choice to create a separate kit remains in the ADR and runbook.

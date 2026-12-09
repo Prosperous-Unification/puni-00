@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 Six slices, each its own PR against `main`. The order is the plan's (§4, Wave 2) and it is a
 dependency order, not a preference: nothing can hold a turn until the gate exists, and nothing
 can hand out an admitted scope until something holds a turn.

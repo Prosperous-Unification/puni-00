@@ -162,14 +162,6 @@ both wider rungs" was arithmetic that had not been done — and suppression is
 withheld there deliberately, because nine rules at one per ≥12px are separate
 lines, not a wash.
 
-**A second constant, for the band rather than the body.**
-`MARKER_BAND_MAX_PER_CELL` is how many chips one axis cell shows before it
-collapses to `+N`: **3** at 28px, **2** at 12px, **1** at 4px. It is a ladder
-and not one number because a four-pixel cell cannot hold three chips, so any
-single value is wrong at one end of the zoom range. `MARKER_RULE_MAX_PER_100PX`
-governs the rules down the body and is a different question with a different
-answer.
-
 **Why 6 — and it is an AVERAGE density, not a minimum separation.** 100px holds
 25 days at the 4px rung, so six rules across it average one per ~16px, about the
 spacing the gridline's own heavy/light ladder reads at. **Six occupied dates may
@@ -268,14 +260,7 @@ cases nothing to read (round-7 Gemini review, Minor 2).
 is indexed with `project_id` because "this project's markers, by date" is the
 only read.
 
-**The routes**, project-scoped like the rest of be-01's project surface:
-
-| verb     | path                                           | body                          | answers                                                 |
-| -------- | ---------------------------------------------- | ----------------------------- | ------------------------------------------------------- |
-| `GET`    | `/api/projects/:id/calendar-markers`           | —                             | the project's markers, ordered `(date, created_at, id)` |
-| `POST`   | `/api/projects/:id/calendar-markers`           | `{ id?, date, name, color? }` | the created marker                                      |
-| `PATCH`  | `/api/projects/:id/calendar-markers/:markerId` | `{ name?, color? }`           | the updated marker                                      |
-| `DELETE` | `/api/projects/:id/calendar-markers/:markerId` | —                             | no content                                              |
+The [calendar marker endpoint shapes](/libs/wbs/domain/contracts/src/http/calendar-marker-shapes.ts) define the four project-scoped operations. The create body uses `markerId` because MCP flattens the project path and body arguments into one object.
 
 **The first parameter is `:id`, not the `:projectId` that would read better**,
 and this is a startup crash rather than a style point (Gemini round-5 Critical
@@ -286,17 +271,7 @@ same constraint `saved-plan.controller.ts:137-143` records for
 `/projects/:id/saved-plans`, and `work-item.controller.ts:827` follows it too.
 The name is the router's to choose; only the JSDoc can say which id it is.
 
-Rename and recolour are one `PATCH` rather than two verbs: they are the same
-row's two mutable fields, and a `PATCH` that carried both would otherwise have
-no route. `id` is optional on create (§6.1) and `color` is optional throughout,
-`null` meaning automatic (above). Refusals take the project surface's refusal
-envelope with a **typed 4xx**, never a throw: an inbound body is untrusted data
-at the boundary, and answering a malformed date with a 500 blames the server for
-the client's mistake. **The status is per-failure, not per-surface** —
-`statusForRefusal(reason, otherwise)` (`refusal-status.ts:22-47`) shares only
-four arms and takes each route's own default as its second argument, so "the
-existing shape" names nothing on its own. The eight-row code/status/field table
-is in the spec's write requirement; the marker routes' `otherwise` is **422**.
+Rename and recolour share one PATCH endpoint. Each request changes one field. The [route binding](/libs/wbs/application/core/src/http/calendar-marker.routes.ts) validates that choice and maps parse or state failures to typed refusals. A null colour restores the automatic palette (§6).
 
 `id` is a v4 UUID **supplied by the composer** — see §6.1 for why, and for the
 `clock.newId()` fallback that keeps every other caller of the port unchanged. It
@@ -531,75 +506,9 @@ indexed query, so a delta protocol would be new surface bought with nothing.
 
 ## 8. Why the identity guarantee is structural
 
-`schedule()` in `libs/domain/src/schedule.ts` takes rows, edges, **slices**,
-`notBefore`, pool sizes and dependency reach (`:1802-1842`) — corrected after
-the round-3 Sol review, which read the signature; the earlier "rows, edges,
-durations and `notBefore`" named a parameter that is not there and omitted three
-that are. Markers appear in none of them, live in their own table, and are
-read only by the panel's overlay. There is no code path from a marker to the
-engine, so no scheduler test changes.
-
-**This is asserted, not assumed.** The oracle is the schedule response itself:
-capture it, add markers, capture again, compare — **a canonical projection of
-the schedule-bearing fields, not the response bytes.** `GET
-/projects/:id/work-items` spreads `tree()`, which carries the project's event
-`seq` (`work-item.service.ts:1147-1159`), and every marker mutation advances
-that sequence by design, so a whole-body comparison is guaranteed to fail for a
-reason that has nothing to do with the schedule: it would fail honestly and mean
-nothing.
-
-**The projection is the payload's complement, not a list of fields — and two
-rounds of enumerating are the reason.** An earlier draft projected start, finish
-and the critical flag: three of the eight fields on `Scheduled`
-(`schedule.ts:116-124`) and none of what `tree()` returns beside the rows. The
-round-4 answer widened it to every `workItems[].schedule` plus the slices,
-`scheduleError` and both waiting counts — **and that was still short**, because
-`NumberedWorkItem` carries `dates` _separately_ from `schedule`
-(`work-item.service.ts:512-525`: `schedule` is spans in workdays, `dates` is the
-calendar those spans land on), and the same read returns `teamCapacities`,
-`priorityBands`, `estimateMethod`, `pertWeights`, `estimateRounding`, `depReach`,
-`startDate` and `projectRevision` (`:1246-1293`). A list maintained by hand
-against a growing payload will be short again at the next field, and that — not
-any particular omission — is the defect.
-
-So the projection is stated as a complement: **the entire response body with
-`seq` deleted.** `seq` is the single exclusion, because `tree()` carries the
-project's event `seq` (`work-item.service.ts:1147-1159`) and every marker
-mutation advances it by design, so a literal whole-body comparison would fail
-honestly and mean nothing. The same test asserts that `seq` **did** advance,
-which proves the deletion removed a moving field rather than masking a stale
-one. `projectRevision` stays _inside_ the comparison: markers never touch the
-project row, so it must not move, and holding it proves that rather than
-assuming it.
-
-**And the identity claim is structural, so one assertion is structural too.**
-Comparing two captures proves markers did not move _this_ plan; it cannot prove
-there is no path from a marker to the engine, because a path that happens to be
-a no-op on the fixture passes. The adapter seam is a single call —
-`schedule(rows, edges, slices, notBefore, slotsOf, project.depReach)` at
-`work-item.service.ts:1458`, six arguments — so two of the three checks are
-cheap and exact: assert that call site still passes exactly those six arguments,
-and that `libs/domain/src/schedule.ts` contains no import from the marker module
-and no occurrence of the marker type. A source-level assertion is unusual and is
-justified here because the guarantee being sold _is_ a source-level one.
-
-**Those two are not enough, and the third is what closes it.** The six arguments
-are not built in `schedule.ts`; they are built in `WorkItemService.tree()` —
-`rows` at `:1298`, `edges` at `:1314`, `slotsOf` at `:1391`, `slices` at `:1400`,
-`notBefore` at `:1415`. Marker-derived data folded into `notBefore`, `slices` or
-`slotsOf` leaves the call at six arguments and `schedule.ts` marker-free, and
-both source assertions stay green. The third check is therefore a **runtime
-reach**: drive the schedule read against a project with markers through a
-repository opened with drizzle's `logQuery` hook, and assert **no logged
-statement names `calendar_marker`**. A source scan is bounded by the file it
-scans; a SQL log is transitive, so it holds however many helpers a fold hides
-behind. Slice 5.1a carries all three checks, each with its own negative.
-
-Note for anyone extending this — an earlier draft of this task cited a
-`fast-golden-corpus` serializer as the oracle. **No such corpus exists in this
-repo**; the nearest thing, `libs/domain/src/schedule-identity.test.ts`, compares
-the current engine against a copied older engine and is a different guarantee
-entirely. The projection above is what is actually available.
+Markers annotate absolute dates independently of work and resources. A write advances the project
+event sequence so other clients can refresh their overlays. The schedule and saved-plan bytes stay
+the same. [Mounted schedule and SQL checks](/apps/wbs/be-01/src/controller/calendar-marker-identity.db.test.ts) · [Saved-plan capture](/libs/wbs/adapters/store-sqlite/src/saved-plan-capture.db.test.ts)
 
 ## Assumptions
 

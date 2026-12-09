@@ -990,10 +990,9 @@ test('production selector preserves calendar ownership and all hover obligations
     aliases: [],
     scenarios: ganttHoverScenarios.map((title) => ({ title })),
   });
-  // Proof: removing the workday-date clause changed this production operation digest
-  // to 08296096...20db1b13 and made this exact-source assertion fail.
+  // Proof: removing the workday-arithmetic clause makes this exact-source assertion fail.
   expect(selection?.operations.find(({ title }) => title === ganttHoverTitle)?.digest).toBe(
-    'dd8666fee174ad716a958ee89f2ac8f6b02c71abf7c148a64557570e98eb08fc',
+    '73539afdddb2176b89669f8027c39d69aeec7aeb97e98fcf7766299ce506965a',
   );
   expect(
     selection?.effective

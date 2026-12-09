@@ -1,5 +1,5 @@
 import { unreachable } from '@/lib/http';
-import { savedPlanFailureCode } from '@/lib/saved-plan-api';
+import { savedPlanFailureCode, type SavedPlanListEntryView } from '@/lib/saved-plan-api';
 import { createChannel } from '@/modules/channel';
 
 import {
@@ -177,6 +177,34 @@ export function watchShelf(
   };
 }
 
+function sameShelfState(previous: SavedPlanListState, next: SavedPlanListState): boolean {
+  switch (next.kind) {
+    case 'ready':
+      return (
+        previous.kind === 'ready' &&
+        previous.rows.length === next.rows.length &&
+        next.rows.every((row, index) => {
+          const old = previous.rows[index];
+          const matches: Record<keyof SavedPlanListEntryView, boolean> = {
+            id: old.id === row.id,
+            name: old.name === row.name,
+            createdBy: old.createdBy === row.createdBy,
+            createdAt: old.createdAt === row.createdAt,
+            inputBytes: old.inputBytes === row.inputBytes,
+            scheduleBytes: old.scheduleBytes === row.scheduleBytes,
+            scheduleAbsentReason: old.scheduleAbsentReason === row.scheduleAbsentReason,
+          };
+          return Object.values(matches).every(Boolean);
+        })
+      );
+    case 'error':
+      return previous.kind === 'error' && previous.code === next.code;
+    case 'loading':
+    case 'unavailable':
+      return previous.kind === next.kind;
+  }
+}
+
 /**
  * Opens one work package's saved plans over their private port: reads its shelf now,
  * watches it until {@link OpenedSavedPlans.close}, and answers requests only while
@@ -221,7 +249,9 @@ export function openSavedPlans({
     // Proof: on 2026-09-27, publishing regardless here (s1) failed `changes nothing once its
     // runtime is withdrawn, not even with the read it had in flight` on `expected { kind: 'ready',
     // rows: [ { …(7) } ] } to deeply equal { kind: 'loading' }`.
-    if (!isCurrent()) return;
+    // Proof: removing the comparison replaced an equal shelf snapshot. Ignoring row order,
+    // schedule metadata or error codes hid visible changes in the same shelf test.
+    if (!isCurrent() || sameShelfState(current, next)) return;
     current = next;
     changes.publish(undefined);
   });

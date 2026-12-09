@@ -1,7 +1,5 @@
 # Password Login Beside SSO Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Let existing WBS password accounts sign in beside Auth0 while both paths use the hardened browser cookie and resolve to the same WBS identity/scopes.
 
 **Architecture:** Keep the existing local credential store and HS256 session issuer. In OIDC mode, explicitly enable that issuer with `AUTH_PASSWORD_LOGIN`, put its token in `__Host-wbs_access`, and teach be-01 and gw-01 to accept the local verifier as a controlled fallback after OIDC verification. Keep registration independently disabled unless `AUTH_PASSWORD_REGISTER=true`; throttle failed password attempts before exposing the route publicly.

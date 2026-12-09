@@ -62,36 +62,7 @@ failing, and the original source was restored. Refusal tests invoke the real ent
 the fleet dependency test invokes the real dispatcher. Their success assertions include
 empty stdout and no retained new output, except the explicit cleanup-failure case.
 
-| Boundary                    | Injected fault                                          | Observed test failure                                                                                     |
-| --------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Reference decoder           | Skip its contract decoder                               | `refuses planning fault referenceExtra`: expected exit 1, received 0                                      |
-| Task decoder                | Skip its contract decoder                               | `refuses planning fault tasksExtra`: expected exit 1, received 0                                          |
-| Receipt decoder             | Skip its contract decoder                               | `refuses malformed entries extra`: expected exit 1, received 0                                            |
-| Shared consistency          | Omit checker call                                       | `refuses planning fault unknownStep`: expected exit 1, received 0                                         |
-| Safe consistency diagnostic | Rethrow raw cause                                       | `consistency diagnostics never expose untrusted step text or newline`: raw SECRET and forged line escaped |
-| Flag allowlist              | Omit unknown-flag guard with all required flags present | `invocation unknown refuses before reading`: reached missing entries instead of usage                     |
-| Duplicate flag              | Omit duplicate guard                                    | `invocation repeated refuses before reading`: reached input read instead of usage                         |
-| Flag value                  | Omit value guard                                        | `invocation empty refuses before reading`: lost usage refusal                                             |
-| Required flags              | Omit presence guard                                     | `invocation missing refuses before reading`: lost usage refusal                                           |
-| Strict UTF-8                | Use replacement decoding                                | `entries input utf8 refuses safely`: lost entries-malformed diagnostic for quoted 0xff                    |
-| Required read               | Skip entries read                                       | `entries input missing refuses safely`: lost missing-file refusal                                         |
-| Exclusive output            | Replace wx with w                                       | `exclusive output preserves existing file`: expected refusal, received success/overwrite                  |
-| Owner-only mode             | Omit 0600                                               | Canonical-v9 test: expected 0600, received 0644                                                           |
-| Partial output removal      | Omit unlink                                             | Injected publication-write test: retained partial output                                                  |
-| Acknowledgement order       | Print digest before publication                         | Injected publication-write test: stdout was nonempty                                                      |
-| Clock                       | Inject Date.now                                         | Production effect canary: expected exit 0, received 1                                                     |
-| Network                     | Inject fetch                                            | Production effect canary: expected exit 0, received 1                                                     |
-| Subprocess                  | Inject Bun.spawnSync                                    | Production effect canary: expected exit 0, received 1                                                     |
-| Authority                   | Inject statically imported SQLite construction          | Production effect canary: expected exit 0, received 1                                                     |
-| Fleet                       | Inject dispatcher planner call                          | `dispatcher uses no clocks or fleet planner`: forbidden dependency threw                                  |
-| Import allowance            | Remove exact contracts allowance                        | Effective-policy test rejected the legitimate production import                                           |
-| Sibling import              | Widen contracts allowance to Burokrat namespace         | Effective-policy test accepted forbidden judge alias                                                      |
-| Relative import             | Add relative Burokrat contracts allowance               | Effective-policy test accepted forbidden relative import                                                  |
-| Peer path                   | Widen progress file selector to all Dash sources        | Effective-policy test accepted contracts import in peer entrypoint                                        |
-| Navigator cache input       | Remove Navigator workspace input                        | Native hash oracle omitted source entrypoint and v9 fixture                                               |
-| WBS contracts cache input   | Remove contracts workspace input                        | Native hash oracle omitted plan-document-shapes.ts                                                        |
-| WBS validation cache input  | Remove validation workspace input                       | Native hash oracle omitted validation/src/index.ts                                                        |
-| Dependency cache input      | Remove ^production                                      | Native hash oracle omitted shared validation/src/index.ts                                                 |
+[Recorded fault injections (28)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/dash-record-progress/verify.md?plain=1#L65-L94)
 
 The initial require-based SQLite probe was vacuous because Bun's ESM module mock did not
 intercept that probe. It was replaced with a static import matching production authority

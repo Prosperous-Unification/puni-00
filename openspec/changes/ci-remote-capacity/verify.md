@@ -320,15 +320,7 @@ Genuine tiny-Bun union RED 3292105 failed at the new unknown leaf after real can
 
 The exact reviewed seven-pair protocol c198858f/driver fdaea2a8/recipes 048d5e96 retained 27 source/saved/protocol controls and 105 fresh outputs. Original 80561 joined normal 0; each exact mutant exited 1, source bytes/mode/inode were restored, and the SAME consumer exited 0 with original stdout/stderr EOF and null signals. Independent actual review 7f84fe93 verified all 133 frozen bodies, 27 controls, seven mutants/inverses and 14 original/wrapper outcomes. Closed private receipts were not fsynced; no crash-durability claim follows.
 
-| New dependency       | Actual witness scope                                                                                                                         |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| singleton membership | MODEL dispatch broke actual restoration membership in canonical union                                                                        |
-| required parent      | missing-parent omission launched a real child; pre-dispatch marker assertion failed even though Bun later refused                            |
-| required target      | omitted new loop entry executed the actual model sentinel before absent-target refusal                                                       |
-| rest exclusion       | omitted exact ignore duplicated the restoration parent in actual complement                                                                  |
-| runtime mapping      | wrong source target broke the first affected-mode CLI ledger; restored consumer covers affected/full, with no separate full-mode fault claim |
-| matrix               | dropped fourth entry failed parsed metadata consumer; no hosted execution claim                                                              |
-| Node condition       | dropped only second source equality failed parsed metadata consumer; pinned version/action remain unchanged                                  |
+The [independent actual audit](evidence/source-restoration-ci-20261030/0092.txt) records all seven named failures and restorations with their witness limits. The runtime-mapping fault reached affected mode. Its restoration covered affected and full modes. The matrix and Node-condition receipts cover parsed workflow metadata. Hosted execution remains separate.
 
 [Flat proof/source/actual archive](evidence/source-restoration-ci-20261030/manifest.json) preserves exact tested bytes separately from final factual comments. Current owning type/lint receipts precede only comments; final source syntax/YAML equality, formatting, file inclusion and required OpenSpec checks bind them to the frozen current source. Earlier source/runtime proof archives and all actual long-parent bounds are untouched.
 
@@ -531,7 +523,7 @@ The restored policy/profile/CI implementation is being carried into a separate
 private branch based onb646, preserving the current Ubuntu24.04 Python jobs and
 workspace120m budget. Historical947f whole-parent acceptance above remains its
 own epoch; current policy8/inherited23 and all required leaves/aggregate remain
-pending. The canonical [integration scope and outstanding obligations](../cross-project-dependencies/verify-participant-policy.md#separate-current-source-integration-2026-10-31)
+pending. The canonical [integration scope and outstanding obligations](/openspec/changes/cross-project-dependencies/verify-participant-policy.md#separate-current-source-integration-2026-10-31)
 records the bindings and held proofs. No omission campaign or frozen input is
 resumed by this documentation reconciliation.
 

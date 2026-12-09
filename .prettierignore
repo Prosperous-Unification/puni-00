@@ -37,6 +37,9 @@ libs/wbs/adapters/solver-py/src/*.egg-info/
 # would change the release artifact bytes that the platform playbook verifies.
 infra/platform/flux/install.yaml
 
+# Exact registration bytes were sealed before any skill-link trial worker started.
+experiments/instruction-audit/skill-links-trial/registration.json
+
 # Performance evidence JSON is immutable and its exact bytes are bound by SHA-256
 # manifests and verification records. Proof: without this rule, the production
 # format scan exited 1 and listed these saved bundle/policy JSON files.

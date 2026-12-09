@@ -210,27 +210,7 @@ export function createLifetimeSlot<S>(
   let withdrawn: RetirableRuntime<S> | null = null;
   let late: Promise<void> | null = null;
   let lateEnded: LateCleanup = 'none';
-  /**
-   * The refusal that made this slot terminally fatal, rethrown to every later
-   * trigger.
-   *
-   * A holder rather than a `let`, and that is load-bearing: `refuse()` assigns it
-   * from another function, so the compiler narrows a plain variable to `null` for
-   * the whole of `transition` and `no-unnecessary-condition` then refuses the
-   * second check below as impossible — the very check whose removal let a queued
-   * request publish into a terminal slot.
-   */
-  const terminal: { refusal: unknown } = { refusal: null };
-  /**
-   * The refusal so far, read through a call.
-   *
-   * Not `terminal.refusal` inline: the compiler narrows that property to `null`
-   * for the whole of `transition` — `refuse()` assigns it from another function —
-   * and `no-unnecessary-condition` then refuses the second check in `transition`
-   * as impossible. It is not impossible: it is the check whose removal let a
-   * request that was already queued publish into a terminal slot.
-   */
-  const refusalSoFar = (): unknown => terminal.refusal;
+  let terminal: { readonly refusal: unknown } | null = null;
   /** The transition currently running, so the next one queues behind it. */
   let running: Promise<unknown> | null = null;
   /** The newest accepted request; an older one that has not published yet is superseded. */
@@ -282,7 +262,7 @@ export function createLifetimeSlot<S>(
   const refuse = (refusal: unknown): never => {
     // Proof: on 2026-09-22, dropping this assignment made 'refuses every later transition
     // of a slot whose retirement failed' resolve with the third runtime instead of rejecting.
-    terminal.refusal = refusal;
+    terminal = { refusal };
     observeLate(refusal);
     publish({ status: 'fatal', fault: discloseFault(refusal), terminal: true });
     // The boundary: `refusal` is a value DI Bag already threw, rethrown unchanged
@@ -314,7 +294,8 @@ export function createLifetimeSlot<S>(
       if (ahead !== null) await ahead.catch(() => undefined);
       // Proof: on 2026-09-22, dropping this check made 'refuses a request that was already
       // queued when the disposal failed' receive rejected then fulfilled.
-      if (refusalSoFar() !== null) throw terminal.refusal;
+      // Proof: treating a null rejection as an empty slot let a queued replacement publish.
+      if (terminal !== null) throw terminal.refusal;
       // A disposal that fails throws from here, through `refuse`, so a second
       // terminal check after it would be one no mutation could break.
       await disposeWithdrawn();

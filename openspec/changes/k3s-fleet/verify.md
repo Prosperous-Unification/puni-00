@@ -760,19 +760,7 @@ restored before validation. The mutation scripts and captured outputs remain at
 `/tmp/fleet-f5-mutations.py`, `/tmp/fleet-f5-reader-mutations.py` and
 `/tmp/fleet-f5-proof-*.log` in this execution environment.
 
-| Boundary                         | Injected fault                                                                                        | Observed test failure                                                                    |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Evidence identity and freshness  | Removed identity equality, then the age bound                                                         | Foreign target and yesterday's evidence were accepted; the corresponding negative failed |
-| Preserved state                  | Removed before/after field equality                                                                   | Changed marker and replacement Pod UID were accepted                                     |
-| Required protected refusal       | Individually removed exit, cordon, service, receipt, journal-state, phase and elapsed-time predicates | Each injected false success/lost-state/late-PDB case was accepted                        |
-| Journal progress                 | Removed exact completed-effect comparison                                                             | A preflight refusal with completed cordon was accepted                                   |
-| Idempotency                      | Removed second-apply equality                                                                         | Changed completed durable state was accepted                                             |
-| Fixture ownership and marker     | Removed namespace/target comparisons or marker restriction                                            | Foreign namespace/target and shell-bearing marker negatives failed                       |
-| Required evidence read/parse     | Substituted empty state for required read or JSON parse                                               | Missing/unreadable/malformed evidence lost its required boundary diagnostic              |
-| Managed forge and SQLite         | Independently removed each label from production `cluster-checks.py`                                  | Managed-Pod negatives observed exit 0 rather than refusal                                |
-| Local PV independent of affinity | Removed the `local` predicate                                                                         | Affinity-free local PV observed exit 0 rather than refusal                               |
-| Eviction protection              | Added `--disable-eviction` to production `retire.yml` argv                                            | New exact-argv assertion failed; the previous test had incorrectly passed this fault     |
-| Failure propagation and receipt  | Removed production command nonzero refusal                                                            | Injected blocked drain no longer rejected apply, failing the no-receipt negative         |
+[Recorded fault injections (11)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/k3s-fleet/verify.md?plain=1#L763-L775)
 
 ### Acceptance still blocked
 

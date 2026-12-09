@@ -1,8 +1,5 @@
 ## ADDED Requirements
 
-Written as ADDED because the `heavy-lock-queue` main spec has not been synced from
-`fifo-heavy-lock` yet; it adds the production entry beside that change's requirements.
-
 ### Requirement: Production callers enter through one entry that defers to the host pool
 
 `bin/heavy-lock-lib.sh` SHALL expose `run_heavy_job`, the only entry the production launchers

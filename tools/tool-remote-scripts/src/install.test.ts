@@ -17,6 +17,21 @@ import {
 const prodFiles = bundleFilesFor(envLayout('prod').root);
 
 describe('parseInstallArgs', () => {
+  it('requires a positive selection before installing remote bundles', () => {
+    expect(parseInstallArgs(['--execute=false'], { execute: true }).execute).toBe(false);
+    expect(parseInstallArgs(['--execute=true']).execute).toBe(true);
+    for (const raw of ['--execute=', '--execute=no', '--execute=0']) {
+      expect(() => parseInstallArgs([raw])).toThrow(/--execute/);
+    }
+    expect(() => parseInstallArgs(['--execute', 'false'])).toThrow(
+      /unrecognised install argument: false/,
+    );
+    expect(() => parseInstallArgs(['--execute', '--ennv=dev'])).toThrow(/--ennv/);
+    for (const prefix of [[], ['--execute']]) {
+      expect(() => parseInstallArgs([...prefix, '--execute=false\ninvalid'])).toThrow(/--execute/);
+    }
+  });
+
   it('defaults to h2puni, dry-run, and the environment WBS_ENV names', () => {
     const a = parseInstallArgs([]);
     expect(a.host).toBe('h2puni');

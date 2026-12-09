@@ -37,11 +37,7 @@ restored. The restored file was compared with `cmp` or rerun green.
 
 ## Review round 1 (Fable I1, M2–M5, M7)
 
-| Check                            | Injected fault                                    | Observed                                                                       |
-| -------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------ |
-| value shapes and Compose quoting | the `composeRewriteOf`/`VALUE_RULES` line skipped | 169 pass, 5 fail: 20-char key, `""`, `PORT=32o0`, `LOG_LEVEL=verbose` admitted |
-| live WAL moved aside on restore  | `-wal` left out of the displaced set              | `backup.db.test.ts` 6 pass, 1 fail                                             |
-| smoke failure output redacted    | JSON body restored in `responseSummary`           | `auth-read.test.ts` 9 pass, 1 fail on the printed username                     |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/prod-deploy-readiness/verify.md?plain=1#L40-L44)
 
 Review round 2 (Fable at `909067847`) closed two cases where the preflight admitted a value the
 loaders refused: an empty value for a key with a rule (`JWT_SIGNING_KEY_PREVIOUS=`) and leading

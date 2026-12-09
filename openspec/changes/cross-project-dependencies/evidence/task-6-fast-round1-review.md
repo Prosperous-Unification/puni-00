@@ -36,4 +36,4 @@ No full host gate, full build, installed live integration, release or deployment
 
 ## Durable artifacts
 
-Referenced reports/proof outputs are retained in [task-6-fast-proofs](task-6-fast-proofs/). Probe/driver source is stored as text, not discovered tests. Log trailing whitespace alone was normalized. Initial failing, diagnostic-only and superseded observations remain classified in these reports.
+[Retained files and capture conventions](task-6-fast.md#durable-artifacts)

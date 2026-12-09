@@ -1,26 +1,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import { NODE_SUITES } from '../vitest.node-suites';
 
-/** This file, by the path the list names it with — see {@link everySuite}. */
 const SELF = 'src/test-tiers.test.ts';
-
-/**
- * `apps/wbs/fe-01`, which is where both configs run and what the list is relative
- * to.
- *
- * `process.cwd()` and **not** `new URL('..', import.meta.url)`: this suite runs
- * in both tiers, and under jsdom Vite serves the module from a `/@fs/…` URL —
- * so the same expression that resolves correctly under `node` gave
- * `ENOENT: … scandir '/@fs/Users/…/apps/wbs/fe-01/src'`. Both configs set their cwd
- * here.
- */
 const APP = process.cwd();
+const SUITE_NAME = /\.(?:test|spec)\.tsx?$/;
 
-/** Every suite in the app, by the path the configs name it with. */
 function everySuite(): string[] {
   const found: string[] = [];
   const walk = (dir: string): void => {
@@ -30,108 +19,71 @@ function everySuite(): string[] {
         walk(path);
         continue;
       }
-      // Itself excluded, for be-01's guard's own reason: this file quotes the
-      // DOM globals in {@link DOM_EVIDENCE}, so it matches its own rule and
-      // would read as needing a browser it does not.
       if (path === SELF) continue;
-      if (/\.test\.tsx?$/.test(entry.name)) found.push(path);
+      if (SUITE_NAME.test(entry.name)) found.push(path);
     }
   };
   walk('src');
   for (const entry of readdirSync(APP, { withFileTypes: true })) {
-    // The two at the root, which `vitest.config.ts`'s second include pattern is
-    // for: `vite-config.test.ts` lives beside the config it describes.
-    if (entry.isFile() && /\.test\.tsx?$/.test(entry.name)) found.push(entry.name);
+    if (entry.isFile() && SUITE_NAME.test(entry.name)) found.push(entry.name);
   }
   return found.sort();
 }
 
-/**
- * What says a suite needs a browser: a component, a DOM matcher pack, or a
- * global only a browser has.
- *
- * **Deliberately generous.** A file that merely mentions `document` in prose is
- * read as needing one, and that is the safe direction to be wrong in: it leaves
- * a suite in the 69-second tier that could have been in the 1.9-second one.
- * Being wrong the other way puts a file in a tier it cannot run in, which is
- * what the tier's own run would then fail on.
- */
 const DOM_EVIDENCE =
   /@testing-library|\bdocument\b|\bwindow\b|\blocation\b|WebSocket|localStorage|matchMedia|getComputedStyle|HTMLElement|\bnavigator\b|jsdom/;
 
-/**
- * Suites whose need for a browser is **not** visible in them, found by running
- * the tier rather than by reading.
- *
- * `api.test.ts` names no DOM global; `websocketUrl` reads `location`, in
- * `api.ts`, and one case calls it. No rule over a file's own text can see that
- * — the need is one import away — so the honest thing is a short list with the
- * reason on it, and the tier's own run is what puts a file here: this one
- * arrived as `ReferenceError: location is not defined`, on the first run of
- * the tier that had it.
- */
-const INDIRECT_DOM_SUITES: readonly string[] = [
+const FULL_RUN_SUITES = new Set([
+  // These paths reach location through browserClient or websocketUrl.
   'src/lib/api.test.ts',
-  // `readAuthMethods` goes through `browserClient`, which reads `location.origin`.
   'src/components/auth/auth-methods.test.ts',
   // The actual undo/redo client reads location.origin before sending its protected request.
   'src/modules/plan-writer/plan-writer.test.ts',
-];
+  // Bundler probes run with their own Node directive in the full target.
+  'browser-packages.test.ts',
+  'vite-config.test.ts',
+  'src/styles.test.ts',
+]);
 
-/**
- * The third tier: suites `vitest.zoned.config.ts` collects and neither other
- * config does.
- *
- * They are DOM-free by nothing but coincidence — what puts a file here is the
- * zone its runner must have **started** under, which no rule over the file's
- * text could tell from a preference. The suffix is the mechanism for the same
- * reason the two configs disagree about exactly this pattern: a zoned suite
- * collected by the UTC run is a row of vacuous greens, because under UTC the
- * local-midnight fault these cases exist to catch returns the correct answer.
- */
-const isZoned = (suite: string): boolean => /\.zoned\.test\.tsx?$/.test(suite);
+const printer = ts.createPrinter({ removeComments: true });
+function hasBrowserEvidence(source: string): boolean {
+  // Vitest reads this directive before compiling the file, including in comments.
+  const environment = /@(?:vitest|jest)-environment\s+([\w-]+)\b/.exec(source)?.[1];
+  if (environment !== undefined && environment !== 'node') return true;
+  if (!DOM_EVIDENCE.test(source)) return false;
+  const parsed = ts.createSourceFile(
+    'suite.ts',
+    source,
+    ts.ScriptTarget.Latest,
+    false,
+    ts.ScriptKind.TS,
+  );
+  return DOM_EVIDENCE.test(printer.printFile(parsed));
+}
 
-const needsADom = (suite: string): boolean =>
+const isZoned = (suite: string): boolean =>
+  suite.startsWith('src/') && /\.zoned\.test\.tsx?$/.test(suite);
+const needsFullRun = (suite: string): boolean =>
   suite.endsWith('.tsx') ||
-  INDIRECT_DOM_SUITES.includes(suite) ||
-  DOM_EVIDENCE.test(readFileSync(join(APP, suite), 'utf8'));
+  FULL_RUN_SUITES.has(suite) ||
+  hasBrowserEvidence(readFileSync(join(APP, suite), 'utf8'));
 
-/**
- * fe-01's two tiers, and the rule that keeps the fast one honest.
- *
- * The whole suite is a **69-second** jsdom run; `vitest.node.config.ts` runs
- * the DOM-free files under `node` in **1.9 seconds** for 341 tests, which is
- * an inner-loop answer. W1-4 asked for that selection to come from a
- * `*.dom.test.tsx` suffix across 55 files; it comes from
- * {@link NODE_SUITES} instead, and this file is the reason a list is allowed
- * to be the mechanism — it walks the directory rather than trusting the list,
- * exactly as `be-01`'s `test-tiers.test.ts` does.
- *
- * What this file cannot say is that a listed suite really runs under `node`;
- * only running it can, and `nx run wbs-fe-01:test:unit` is that run. What it does
- * say is that the list has not drifted from the files, which is the fault a
- * list has and a suffix does not.
- */
 describe('fe-01’s test tiers', () => {
-  it('lists every DOM-free suite in the fast tier, and only those', () => {
-    // Proof, both directions, watched 2026-09-02. A `document.title` read
-    // added to the listed `short-date.test.ts` failed on `expected
-    // [ 'playwright-config.test.ts', …(18) ] to deeply equal
-    // [ 'playwright-config.test.ts', …(17) ]` — a listed suite that now needs a
-    // browser. And `pointed-row-store.test.ts` taken off the list failed the
-    // other way, `…(17) to deeply equal …(18)`: a DOM-free suite paying jsdom
-    // for nothing. The partition case failed with each of them too, on `80 to
-    // be 79` and `78 to be 79`.
-    // Both organization model suites exercise browserClient's `location.origin`
-    // through a stub, so the DOM-evidence rule places them in the View tier.
-    // Proof: listing them in NODE_SUITES failed this equality by those two
-    // names and the partition count by two; removing the entries restored both.
-    const domFree = [
-      ...everySuite().filter((suite) => !needsADom(suite) && !isZoned(suite)),
+  it('distinguishes browser code and environment directives from explanatory comments', () => {
+    expect(hasBrowserEvidence('// Read the OpenAPI document.\nconst count = 1;')).toBe(false);
+    expect(hasBrowserEvidence('/* window */ const title = document.title;')).toBe(true);
+    expect(hasBrowserEvidence("vi.stubGlobal('location', origin);")).toBe(true);
+    expect(hasBrowserEvidence('// @vitest-' + 'environment jsdom\nconst count = 1;')).toBe(true);
+  });
+
+  it('lists exactly the suites selected for the fast tier', () => {
+    // Proof: adding document.title to a fast suite or omitting a newly discovered .spec.ts file fails this comparison.
+    const fastSuites = [
+      ...everySuite().filter((suite) => !needsFullRun(suite) && !isZoned(suite)),
       SELF,
     ].sort();
 
-    expect([...NODE_SUITES].sort()).toEqual(domFree);
+    expect([...NODE_SUITES].sort()).toEqual(fastSuites);
   });
 
   it('partitions the suite — every file is in exactly one tier', () => {
@@ -140,9 +92,11 @@ describe('fe-01’s test tiers', () => {
     // "dropped" is silent.
     const all = [...everySuite(), SELF];
     const zonedTier = all.filter(isZoned);
-    const domTier = all.filter((suite) => suite !== SELF && !isZoned(suite) && needsADom(suite));
+    const fullTier = all.filter(
+      (suite) => suite !== SELF && !isZoned(suite) && needsFullRun(suite),
+    );
 
-    expect(NODE_SUITES.length + domTier.length + zonedTier.length).toBe(all.length);
+    expect(NODE_SUITES.length + fullTier.length + zonedTier.length).toBe(all.length);
     expect(new Set(NODE_SUITES).size).toBe(NODE_SUITES.length);
   });
 
@@ -194,13 +148,6 @@ describe('fe-01 lint inputs', () => {
   });
 });
 
-/**
- * The host gate and CI run `test`, never `test:unit`, and only here does the
- * fast tier differ from the full one in more than its file list: it runs under
- * `node`, where a browser global read in production code is an unhandled
- * `ReferenceError` that the jsdom run can never raise. So `test` depends on
- * `test:unit`, and every gated run runs both tiers.
- */
 describe('fe-01’s gated test target', () => {
   it('runs the node tier before the jsdom one', () => {
     // Proof: with `dependsOn` removed from `test` (2026-09-27), this failed on

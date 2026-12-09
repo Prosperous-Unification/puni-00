@@ -27,7 +27,4 @@ h1claw.
 
 ## Failure-proof table
 
-| Check                              | Injected fault                                   | Observed failure                                             |
-| ---------------------------------- | ------------------------------------------------ | ------------------------------------------------------------ |
-| Public mode disables HMR           | production `hmr` assignment absent at `f11a5a04` | expected `false`, received `undefined`                       |
-| Deploy process selects public mode | reverse-applied the compose wiring at `c29ec89c` | 1 failed, 16 passed; compose lacked `WBS_PUBLIC_DEV: 'true'` |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/stable-public-dev/verify.md?plain=1#L30-L33)

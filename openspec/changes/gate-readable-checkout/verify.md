@@ -17,13 +17,7 @@
 
 ## 3. R5 proofs (each fault injected into `bin/h2puni-gate-lib.sh`, then restored)
 
-| Fault                                             | Observed                                        |
-| ------------------------------------------------- | ----------------------------------------------- |
-| `umask 022` removed                               | case 37: exit 66, listing empty                 |
-| file scan removed                                 | case 38: exit 0, steps ran over the 0600 file   |
-| directory scan removed                            | case 38: exit 0 over the 0700 directory         |
-| both scans in one substitution, file scan failing | case 39: exit 0, steps ran, branch not restored |
-| repair branch removed                             | case 40: exit 66                                |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/gate-readable-checkout/verify.md?plain=1#L20-L26)
 
 ## 4. Not run
 

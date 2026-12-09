@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 # Shell honesty and accessibility nits, after the UI review
 
 ## Why

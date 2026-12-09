@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. Storage and the vocabulary
 
 - [x] 1.1 Migration: `external_system (id, name)` unique on name, seeded with the known systems; `work_item_external_ref (id, work_item_id, system_id, url, position)` cascading from the work item — additive forward, `down.sql` dropping both — test: `migrate-down.test.ts` round trip; migration lint green.

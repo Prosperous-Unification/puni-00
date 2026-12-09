@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 Dany, 2026-09-12: _"can you move the done btn to be near the note icon? it makes more sense to me

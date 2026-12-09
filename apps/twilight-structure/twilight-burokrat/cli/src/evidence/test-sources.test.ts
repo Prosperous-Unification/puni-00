@@ -365,39 +365,13 @@ function addIndexDebt(setup: ReturnType<typeof fixture>, indexPath: string): voi
 test('[TEST-AXES-048] production CLI binds exact nested owner and source', async () => {
   const setup = fixture();
   const report = await observation(setup);
-  const bindings = report['bindings'] as {
-    caseId: string;
-    file: string;
-    status: string;
-    source: { mode: string; contentDigest: string };
-    owner: { moduleId: string; indexPath: string; indexIdentity: string };
-    level: unknown;
-  }[];
-  expect(bindings).toHaveLength(1);
-  expect(bindings[0]?.caseId).toBe(hashCanonical([config, 'chromium', file, [title]]));
-  expect(bindings[0]?.file).toBe(file);
-  expect(bindings[0]?.status).toBe('passed');
-  expect(bindings[0]?.source).toEqual({
-    mode: '100644',
-    contentDigest: digestEvidenceBytes('test("example runs", () => {});\n'),
-  });
-  expect(bindings[0]?.owner.moduleId).toBe('module.nested');
-  expect(bindings[0]?.owner.indexPath).toBe('apps/alpha/nested/README.md');
-  expect(bindings[0]?.owner.indexIdentity).toMatch(/^[0-9a-f]{64}$/);
-  expect(bindings[0]?.level).toEqual({
-    kind: 'unresolved',
-    reason: 'complete-level-membership-unavailable',
-  });
-  expect(report['revision']).toBe(setup.revision);
-  expect(report['candidate']).toBe(setup.manifest['candidate']);
   const checked = checkIndexes(
     setup.root,
     readCandidate(setup.root, { kind: 'committed', revision: setup.revision }),
   );
-  expect(report['indexIdentity']).toBe(checked.identity);
   const nested = checked.indexes.find(({ moduleId }) => moduleId === 'module.nested');
   if (nested === undefined) throw new Error('fixture nested index absent');
-  expect(bindings[0]?.owner.indexIdentity).toBe(nested.identity);
+  expect(nested.identity).toMatch(/^[0-9a-f]{64}$/);
   const reportCall = await invokeCli([
     'inspect-test-reports',
     setup.root,
@@ -406,13 +380,36 @@ test('[TEST-AXES-048] production CLI binds exact nested owner and source', async
     mode,
   ]);
   expect(reportCall.exitCode, reportCall.stderr).toBe(0);
-  expect(report['reportObservationDigest']).toBe(
-    (JSON.parse(reportCall.stdout) as { observationDigest: string }).observationDigest,
-  );
-  expect(report['authentication']).toEqual({ kind: 'absent' });
-  expect(report['certifies']).toBe(false);
-  const { observationDigest, ...payload } = report;
-  expect(observationDigest).toBe(hashCanonical(payload));
+  const expected = {
+    schemaVersion: 1,
+    revision: setup.revision,
+    candidate: setup.manifest['candidate'],
+    reportObservationDigest: (JSON.parse(reportCall.stdout) as { observationDigest: string })
+      .observationDigest,
+    indexIdentity: checked.identity,
+    indexReviewDebt: [],
+    bindings: [
+      {
+        caseId: hashCanonical([config, 'chromium', file, [title]]),
+        file,
+        status: 'passed',
+        source: {
+          mode: '100644',
+          contentDigest: digestEvidenceBytes('test("example runs", () => {});\n'),
+        },
+        owner: {
+          moduleId: 'module.nested',
+          indexPath: 'apps/alpha/nested/README.md',
+          indexIdentity: nested.identity,
+        },
+        level: { kind: 'unresolved', reason: 'complete-level-membership-unavailable' },
+      },
+    ],
+    authentication: { kind: 'absent' },
+    certifies: false,
+  };
+  // Proof: adding a field to the emitted payload passed the per-field checks and its self-hash.
+  expect(report).toEqual({ ...expected, observationDigest: hashCanonical(expected) });
 });
 
 test('[TEST-AXES-049] a committed reported source outside every index refuses without JSON', async () => {

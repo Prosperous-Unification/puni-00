@@ -1,6 +1,6 @@
 # API-model Executor Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task with independent task and final whole-branch review. Steps use checkbox (`- [ ]`) syntax for tracking.
+Review each task independently and the branch as a whole.
 
 **Goal:** Deliver the shared executor contract and a real, locally testable API-model adapter without claiming durable dispatch integration or live authorization.
 

@@ -2,33 +2,24 @@
 
 ### Requirement: Bounded export value model
 
-The frontend SHALL define its six export model types in a framework-free scoped
-module and SHALL preserve their public type exports through `plan-export.ts`.
-Both production files SHALL contain fewer than 800 lines under the unchanged F7
-survey policy.
+The framework-free model SHALL remain importable through `plan-export.ts`. WBS lint limits both files. The [type and byte checks](/apps/wbs/fe-01/src/components/wbs/plan-export-bytes.test.ts) cover the public contract.
 
 #### Scenario: Installed evaluator accepts the extracted boundary
 
 - **WHEN** the installed Twilight Burokrat evaluates the exact committed candidate
   with the existing survey policy and F7 selector
-- **THEN** the production `plan-export.ts` F7 finding is absent
-- **AND** restoring the oversized production file in a disposable candidate makes
-  the selected-finding assertion fail
-- **AND** unrelated F7 findings and selected-rule unevaluated entries are unchanged
+- **THEN** only the writer finding SHALL disappear. Unevaluated entries stay identical. Restoring the oversized writer SHALL fail the comparison.
 
 ### Requirement: Export behavior survives model extraction
 
-The export writers SHALL preserve CSV, Markdown, Mermaid and bundled Mermaid
-bytes for the same input. Formatting, escaping, caches and filenames SHALL remain
-in the original modules.
+The four writers SHALL preserve document bytes. Formatting, escaping, caches and filenames stay with their existing owners.
 
 #### Scenario: Existing public consumers remain valid
 
 - **WHEN** the frontend typechecks existing table, action and Mermaid consumers
-- **THEN** their imports from `plan-export.ts` remain valid without caller edits
+- **THEN** all six public types SHALL compile at the original import path
 
 #### Scenario: Fixed input retains every document byte
 
-- **WHEN** the writers receive a fixed plan with row text requiring escaping
-- **THEN** all four generated documents match their pre-extraction byte fingerprints
-- **AND** the original export and Mermaid suites retain their assertions
+- **WHEN** the fixed plan contains quotes, pipes, newlines and fences
+- **THEN** CSV, Markdown, Mermaid and bundled Mermaid SHALL match the original fingerprints and writer suites

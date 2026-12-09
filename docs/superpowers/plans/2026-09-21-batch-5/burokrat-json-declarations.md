@@ -1,7 +1,5 @@
 # Burokrat JSON Declaration Omission Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Let relationship extraction accept TypeScript's declaration-only omission of imported JSON only when every candidate TypeScript declaration was emitted, while retaining JSON graph edges and refusing a JSON-bearing public declaration surface that has no stable identity.
 
 **Architecture:** Keep the existing compiler program, `ResolvedDeclaration` model and production CLI. For ordinary configs, classify JSON with the public `SourceFile.flags & ts.NodeFlags.JsonFile` API, deliberately omit only those sources, and call the public targeted `Program.emit(sourceFile, ..., true)` for every non-JSON, non-declaration candidate source. Every targeted emit must produce that source's mapped declaration. Keep a separate compatibility path for the measured single-source `outFile` case and explicitly refuse multi-source bundles. Do not synthesize a `.d.ts` or a dependency target for JSON.
@@ -77,45 +75,7 @@ Bundled/outFile configs use a separate compatibility path. Production CLI measur
 - Consumes: the existing `Kind direction over the import graph` requirement and the tasks file exactly as it exists when this branch is rebased.
 - Produces: one new declaration-JSON requirement and the next numbered task. Every existing task state is unchanged by this branch.
 
-- [ ] **Step 1: Add the delta requirement before implementation.**
-
-Append this requirement after the ambient non-code requirement, using the next heading position present at execution time:
-
-```markdown
-### Requirement: Declaration extraction distinguishes non-emitting JSON inputs
-
-When TypeScript declaration-only emit receives a compiler-recognized JSON source, relationship extraction SHALL omit that source from targeted declaration emit and SHALL succeed only if every non-declaration, non-JSON candidate source emits its own mapped declaration and pre-emit compiler diagnostics are empty. The real JSON source SHALL remain in forward and reverse import selectors. A JSON dependency retained by an emitted public declaration SHALL be refused by source and target unless the public selector carries a stable JSON identity. Other skipped emission and pre-emit compiler diagnostics SHALL remain failures. A bundled declaration whose emit callback names one workspace candidate source SHALL preserve the existing source mapping; a callback naming multiple workspace candidate sources SHALL be refused with the config path and sorted source paths.
-
-#### Scenario: Implementation-only JSON has no declaration output
-
-- **GIVEN** a configured program whose implementation imports a real JSON file and whose public declaration erases that import
-- **WHEN** Twilight Burokrat extracts relationships
-- **THEN** every TypeScript declaration is present, the JSON forward and reverse edges remain, and extraction succeeds
-
-#### Scenario: JSON remains in the public declaration
-
-- **GIVEN** an emitted public declaration that imports a real JSON file
-- **WHEN** Twilight Burokrat constructs the public declaration closure
-- **THEN** it refuses the closure and names the declaration source and JSON target rather than publishing an identity that omits the JSON
-
-#### Scenario: Non-JSON declaration coverage is incomplete
-
-- **GIVEN** a configured non-JSON TypeScript source whose declaration output is absent
-- **WHEN** declaration extraction checks the compiler output
-- **THEN** it refuses extraction and names the missing source even if emit diagnostics are empty
-
-#### Scenario: Single-source bundled declaration stays supported
-
-- **GIVEN** a valid declaration-only outFile configuration
-- **WHEN** its emit callback names one workspace candidate source
-- **THEN** relationship extraction preserves the existing bundled declaration mapping for that source
-
-#### Scenario: Multi-source bundled declaration is refused
-
-- **GIVEN** a valid declaration-only outFile configuration
-- **WHEN** its emit callback names multiple workspace candidate sources
-- **THEN** relationship extraction refuses the bundle and names the config path and sorted candidate source paths
-```
+- [ ] **Step 1.** Use the accepted declaration-extraction requirement after the ambient non-code requirement. [Declaration extraction distinguishes non-emitting JSON inputs](/openspec/changes/twilight-burokrat-kind-rules/specs/burokrat-rules/spec.md#requirement-declaration-extraction-distinguishes-non-emitting-json-inputs)
 
 - [ ] **Step 2: Add the next part to `tasks.md`.**
 
@@ -330,39 +290,8 @@ Do not inspect suffix alone: the accepted boundary is the configured compiler pr
 
 - [ ] **Step 2: Extract the existing writer mapping without widening it.** Add a helper that targets one ordinary source and records an actual callback output under that requested source. The targeted public `Program.emit(sourceFile, ...)` call supplies the source ownership; do not add callback-source cardinality or multiple-output policies that have no production fixture or accepted requirement. Preserve the current writer's emitted-path normalization. Require an actual callback output and preserve unconditional `emitSkipped` failure. Use:
 
-```ts
-function emitSourceDeclaration(
-  workspace: string,
-  project: ParsedProject,
-  sourceFile: ts.SourceFile,
-  emitted: Map<string, ResolvedDeclaration>,
-): void {
-  const sourcePath = workspacePath(workspace, sourceFile.fileName);
-  if (sourcePath === undefined) return;
-  let output: ResolvedDeclaration | undefined;
-  const emission = project.program.emit(
-    sourceFile,
-    (emittedPath, text) => {
-      const normalizedEmitted =
-        workspacePath(workspace, emittedPath) ??
-        `${sourcePath.slice(0, sourcePath.length - extname(sourcePath).length)}.d.ts`;
-      output = { sourcePath, emittedPath: normalizedEmitted, text };
-    },
-    undefined,
-    true,
-  );
-  if (emission.emitSkipped) {
-    throw new Error(
-      `TypeScript compiler declaration emit failed for ${project.configPath} source ${sourcePath}: ${emission.diagnostics.map(formatDiagnostic).join('; ') || 'no diagnostic'}`,
-    );
-  }
-  if (output === undefined) {
-    throw new Error(
-      `TypeScript declaration output missing for ${project.configPath}: ${sourcePath}`,
-    );
-  }
-  emitted.set(sourcePath, output);
-}
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py burokrat-json-declarations/334-typescript.ts
 ```
 
 The installed probe already measured targeted emit success for all 38 tool-fleet TypeScript sources. This helper preserves the existing contract: `emitSkipped` always fails and its diagnostics, when any, explain that failure. It does not add a second “emit returned diagnostics without skipping” policy that this JSON slice cannot exercise independently; ordinary compiler errors remain owned by the existing pre-emit diagnostic refusal.

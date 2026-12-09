@@ -1,6 +1,6 @@
 # Intent
 
-## Problem
+## Why
 
 The production desired fleet held documentation addresses and pending identities, while the two
 hosts chosen for the platform cluster already exist: h4claw and h3mon run Ubuntu 26.04, Docker
@@ -8,7 +8,7 @@ and, on h3mon, Victoria, Grafana and MLflow. The roles accepted only Ubuntu 24.0
 swap device, gave the kubelet the whole host's memory, and assumed a fresh machine. Nothing read a
 host before enrollment, and nothing returned one to its prior state.
 
-## Desired outcome
+## What Changes
 
 Desired state names the real placement (Twilight Dash WBS 070.1, 070.2): h4claw is the single
 platform server, h3mon an observability agent; h2puni and h1claw stay outside k3s. A read-only

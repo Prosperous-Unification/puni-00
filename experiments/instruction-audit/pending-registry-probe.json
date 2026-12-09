@@ -1,0 +1,22 @@
+{
+  "original_verdict_key": "8190:14892-14973",
+  "source_commit": "646f8bdd175eeb6d70ae7931bf122c8c55404ec1",
+  "source_path": "tools/tool-fleet/src/registry-partial-recovery.test.ts",
+  "source_blob": "c82833ac6ddb6abd4978933286779ad67878dad4",
+  "bun_version": "1.4.4",
+  "network": {
+    "interfaces": ["lo"],
+    "ipv4_routes": [],
+    "separate_namespace": true
+  },
+  "assertions": [
+    "current newer backed protection survives projection before restored census",
+    "current newer missing protection survives projection before restored census"
+  ],
+  "pass": 2,
+  "fail": 0,
+  "expect_calls": 22,
+  "test_filter": "current newer (backed|missing) protection survives projection before restored census",
+  "log_sha256": "f4db6038b367e8c1c68ab9f53e91d826362935ac5f7fb7d41313c21c1ce883c5",
+  "sealed_verdict_sha256": "01e94d3b7ed6181b5aa6412e15c547cd1be702ab4305158116c2d6d06d58a8a3"
+}

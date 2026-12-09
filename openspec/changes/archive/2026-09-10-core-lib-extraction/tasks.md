@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 Execute one numbered checkbox per reviewed slice. Read [design.md](design.md) and its
 linked ADRs first. Checked boxes below are the pre-existing execution record, not new
 verification. The 2026-09-08 preparation resolves the remaining decisions but does not

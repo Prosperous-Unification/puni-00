@@ -1695,6 +1695,44 @@ describe('the adopted capability', () => {
     expect(scenarioIdentifiers(specification)).toEqual(['EXAMPLE-1000']);
   });
 
+  it('joins citations only to scenario headings in the document', () => {
+    const specification = [
+      '### Requirement: Published',
+      '#### Scenario: [EXAMPLE-001] First',
+      '',
+      '```md',
+      '#### Scenario: [EXAMPLE-002] Example inside a fence',
+      '```',
+      '',
+      '<pre>',
+      '#### Scenario: Example without an identifier',
+      '</pre>',
+      '',
+      '   #### Scenario: [EXAMPLE-003] Second',
+    ].join('\r\n');
+    expect(scenariosWithoutIdentifier(specification)).toEqual([]);
+    expect(scenarioIdentifiers(specification)).toEqual(['EXAMPLE-001', 'EXAMPLE-003']);
+    expect(uncoveredScenarios(specification, new Set(['EXAMPLE-001']))).toEqual(['EXAMPLE-003']);
+  });
+
+  it('refuses a document whose only requirement or scenario is an example', () => {
+    const heading = '#### Scenario: [EXAMPLE-001] Example';
+    expect(() => scenarioIdentifiers('~~~md\n### Requirement: Example\n~~~\n' + heading)).toThrow(
+      'no `### Requirement:`',
+    );
+    expect(() => scenarioIdentifiers('### Requirement: Real\n~~~md\n' + heading + '\n~~~')).toThrow(
+      'no `#### Scenario:`',
+    );
+  });
+
+  it('refuses two scenario headings that would receive credit for one citation', () => {
+    const repeated =
+      '### Requirement: Two\n#### Scenario: [DEMO-001] One\n#### Scenario: [DEMO-001] Two';
+    expect(() => uncoveredScenarios(repeated, new Set(['DEMO-001']))).toThrow(
+      'duplicate scenario identifier: DEMO-001',
+    );
+  });
+
   it('refuses a specification that holds no scenario', () => {
     expect(() => scenariosWithoutIdentifier('### Requirement: alone\n')).toThrow(
       'no `#### Scenario:`',

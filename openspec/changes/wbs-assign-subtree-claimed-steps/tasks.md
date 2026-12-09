@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. assignSubtree reports the claimed steps it reassigns (issue #669 F6)
 
 - [x] 1.1 The applied-results wire schema gains optional `reassignedClaimedSteps`

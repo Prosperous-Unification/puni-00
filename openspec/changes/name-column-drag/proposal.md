@@ -1,10 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
-
-This file is named proposal.md because the OpenSpec CLI hardcodes that filename
-(item-discovery, archive, change commands). It holds the intent artifact.
--->
-
 ## Why
 
 `column-widths-drag` gave every declared-width column a handle and deliberately

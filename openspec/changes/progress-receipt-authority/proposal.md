@@ -30,7 +30,7 @@ None added. Reuse progress receipt, bound progress receipt, selected accepted re
 
 ## Decisions Recorded
 
-None. [ADR0052](../../../docs/adr/0052-dash-runs-activation-checks-and-burokrat-judges-their-receipts.md) records the missing signing trust root; [ADR0027](../../../docs/adr/0027-planning-commits-are-the-transaction-boundary.md) remains proposed planning authority.
+None. [ADR0052](/docs/adr/0052-dash-runs-activation-checks-and-burokrat-judges-their-receipts.md) records the missing signing trust root; [ADR0027](/docs/adr/0027-planning-commits-are-the-transaction-boundary.md) remains proposed planning authority.
 
 ## Impact
 

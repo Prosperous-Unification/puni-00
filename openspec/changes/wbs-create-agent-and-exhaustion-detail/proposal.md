@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 The swarm end-to-end test (PR #666) found two gaps an agent hits directly

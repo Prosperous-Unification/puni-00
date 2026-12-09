@@ -1,0 +1,13 @@
+file_id	start_byte	end_byte	class	status	owner	finding
+2828	64449	64501	X	anchor retained	docs/2026-09-02-refactoring-plan.md	Section heading has a stable navigation role.
+2828	64503	64560	X	removed prospective edit	AGENTS.md	Historical suggestion to change root instructions.
+2828	64562	64802	X	historical observation	docs/2026-09-02-refactoring-review/README.md	The review attributed four stale comments to its September snapshot. The current guide routes to the per-file records.
+2828	64803	64896	J	condensed caller guidance	AGENTS.md	Trace the current consumer before relying on a dated description.
+2828	64897	65035	M	obsolete workaround replaced	tools/tool-devsync/src/workspace-targets.test.ts	Ordinary Nx rejected injected TS2322. Both dry flags returned success and passed the old guard. The revised guard rejects both, including quoted forms.
+2828	65036	65192	X	historical observation	docs/2026-09-02-refactoring-review/README.md	The named dead-signpost examples are scoped to the original review.
+2828	65193	65267	J	condensed caller guidance	AGENTS.md	Checking which implementation and importer participate is contextual.
+2828	65268	65381	M	routed proof requirement	AGENTS.md	Root instructions and the actual owning tests give the proof requirement. The historical claim about the number of comments is attributed.
+2828	65382	65419	U	unqualified absence removed	docs/2026-09-02-refactoring-plan.md	No current whole-repository proof-to-test index search can establish what was absent on the historical date.
+2828	65420	65479	J	routed proof responsibility	AGENTS.md	The applicable guard and fault depend on the behavior under review.
+2828	65480	65638	M	observable examples	apps/wbs/fe-01/src/components/wbs/table-frame.test.ts	The UI suite asserts cell background values. The project-page suite observes data-modal-surface. The historical claim that grep is the only means is unsupported.
+2828	65639	65675	U	unsupported universal removed	docs/2026-09-02-refactoring-plan.md	The universal claim about every writer/reader pair was unnecessary for the historical navigation.

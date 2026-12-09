@@ -1,0 +1,8 @@
+path	baseline_byte_start	baseline_byte_end	first_line	last_line	old_bytes	new_bytes	span_ids
+docs/superpowers/plans/2026-09-21-batch-6/040-6-e4-authentication.md	166396	166733	1664	1667	337	67	3097:166396-166685 3097:166686-166733
+docs/superpowers/plans/2026-09-21-batch-6/040-6-e5-saved-plans.md	126866	126998	1816	1817	132	67	3098:126866-126998
+docs/superpowers/plans/2026-09-21-batch-6/040-6-e6-resource-modules.md	151461	151586	2118	2119	125	67	3099:151461-151586
+docs/superpowers/plans/2026-09-21-batch-6/040-6-e7-per-admission-resources.md	278448	278573	4728	4729	125	67	3100:278448-278573
+docs/superpowers/plans/2026-09-21-batch-6/040-6-e8-work-item.md	126039	126163	1673	1674	124	67	3101:126039-126163
+docs/superpowers/plans/2026-09-21-batch-6/040-6-g-plan-commands.md	170922	171046	2238	2239	124	67	3102:170922-171046
+docs/superpowers/plans/2026-09-21-batch-6/040-6-h-optimization.md	239019	239144	3674	3675	125	67	3103:239019-239144

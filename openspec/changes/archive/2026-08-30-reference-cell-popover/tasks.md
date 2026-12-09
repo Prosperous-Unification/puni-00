@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 0. Ordering
 
 Independent of the wave-1 chain. It touches `POPOVER_COLUMNS`, `CELL` and

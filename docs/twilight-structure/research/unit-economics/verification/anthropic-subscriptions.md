@@ -4,13 +4,14 @@
 
 Verification pass covered essentially every 'quoted' and 'derived' fact in the sheet (facts 1-10, 12, 14-16, 20-36, 38-41, 43) plus a spot-check of fact 12's exact-quote wording. The overwhelming majority (roughly 30 of 35 checked) are CONFIRMED verbatim against their cited primary sources, including all of the core structural claims underpinning the paper's convergence thesis: subscription list prices unchanged, usage credits at API rates with the 1h→5min cache-TTL penalty, the Fable-model carve-out, the paused Agent SDK credit-pool plan, the Enterprise seat+API-rate model, and the full live API pricing table (which matches the sheet exactly, tokenizer/1.1x/batch/cache multipliers included). Two X/Twitter-sourced facts (11, 17, 18) are UNVERIFIABLE — X returned HTTP 402 and web.archive.org is blocked for this tool entirely, so the two-attempt budget was exhausted without confirmation; their content is plausible and consistent with corroborating still-live pages but not independently checked. Fact 12's specific admin-quote wording is not found verbatim (page phrases the same idea differently) — CORRECTED to note the paraphrase gap. The two Viberank community-leaderboard facts (35, 36) are CORRECTED: all dollar/count figures have drifted 1-3% upward from the cited values, consistent with a live-updating dashboard still ingesting data rather than a sourcing error — the 89% figure in fact 35 reproduced exactly. OpenAI facts 39-40 are CORRECTED on minor completeness grounds (one Codex credit sub-rate not surfaced, one date not stated in the cited article) but not refuted. No fact was outright refuted (source said something materially different). 'Estimated' facts (13, 37, 42) were skipped per instructions. Six new material additions were found on the same official Anthropic pricing page the sheet already cites, all missed by the original sheet: Claude Managed Agents' separate $0.08/session-hour runtime charge, code-execution/web-search tool metering, Bedrock/Google-Cloud's independent 10% regional-endpoint premium (stacking differently than the 1.1x US-inference multiplier), AWS/Azure marketplace CCU billing mechanics, per-model tool-use token overhead, and Enterprise's 20/50-seat minimums — all directly relevant inputs to any serious cost model. None of the 'Not found' list items were newly located this pass (no new WebSearch quota was available to chase them further).
 
+For a confirmed verdict, omitted `corrected` means unchanged.
+
 ## Checks
 
 ### 1. Fact 1: Claude Pro $20/mo ($17/mo annual), 'at least 5x more usage' vs Free, Claude Code included, overflow via usage credits at API rates
 
 - verdict: confirmed
 - original: $20 monthly / $17 annual; 5x usage vs Free
-- corrected: same
 - evidence: https://claude.com/pricing
 - note: claude.com/pricing confirms '$20 if billed monthly' and '$17 per month with annual subscription discount ($200 billed up front)'.
 
@@ -18,7 +19,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: $100 / $200 per month
-- corrected: same
 - evidence: https://support.claude.com/en/articles/11049741-what-is-the-max-plan
 - note: Help center explicitly: 'Max 5x: $100/month', 'Max 20x: $200/month'; 'currently available as a monthly subscription only'; Claude Code and Cowork both listed as included.
 
@@ -26,7 +26,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: Standard 1.25x, Premium 6.25x (both vs Pro), 2-150 seats
-- corrected: same
 - evidence: https://support.claude.com/en/articles/9266767-what-is-the-team-plan
 - note: Exact wording confirmed: '1.25x more usage per session than the Pro plan' and '6.25x more usage per session than the Pro plan'; 'up to 150 seats' with 2-seat minimum. (Note: claude.com/pricing separately states Premium is '5x more usage than standard seats' — a different, non-conflicting comparison basis.)
 
@@ -34,7 +33,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: $20/seat + all usage at API rates; no plan/seat limits; legacy transitions at renewal
-- corrected: same
 - evidence: https://support.claude.com/en/articles/9797531-what-is-the-enterprise-plan
 - note: Confirmed 'Every token your team uses...is billed at standard API rates on top of your seat cost', 'no plan or seat-level usage limits', and legacy Chat/Chat+Code/Standard/Premium seats 'automatically transition...at your next contract renewal'. The literal '$20/seat' figure is corroborated by claude.com/pricing ('$20/seat. Usage cost scales with model and task') rather than appearing verbatim in this fetch's returned summary.
 
@@ -42,7 +40,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: API rates; $2,000/day cap; no expiry except Japan 6-month from 2026-09-10
-- corrected: same
 - evidence: https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans
 - note: Exact match: 'daily redemption limit of $2000'; Japan exception 'expire six months after purchase starting September 10, 2026'.
 
@@ -50,7 +47,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: 1 hour subscription / 5 min on credits / 5 min API default
-- corrected: same
 - evidence: https://code.claude.com/docs/en/costs
 - note: Exact quote: 'The lifetime is an hour on a subscription and drops to five minutes once you're drawing on usage credits...on an API key or cloud provider, it's five minutes by default.'
 
@@ -58,7 +54,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: Pro 40-80h; Max$100 140-280h Sonnet+15-35h Opus; Max$200 240-480h Sonnet+24-40h Opus; <5% affected
-- corrected: same
 - evidence: https://techcrunch.com/2025/07/28/anthropic-unveils-new-rate-limits-to-curb-claude-code-power-users/
 - note: All hour ranges and the <5% figure match exactly; rationale quotes (24/7 background use, account sharing, 'unprecedented demand') also confirmed.
 
@@ -66,7 +61,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: 50% higher, May 13-Sep 13 2026, Pro/Max/Team/legacy Enterprise
-- corrected: same
 - evidence: https://support.claude.com/en/articles/15910845
 - note: Confirmed verbatim: 'your weekly usage limit in Claude Code is 50% higher', validity 'From May 13, 2026 through September 13, 2026', 'After September 13, 2026, weekly usage limits...return to their standard levels.'
 
@@ -74,7 +68,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan
 - note: Confirmed: 'up to 50% of your weekly usage limits on Fable models at no extra cost' for seat-based Max/Premium; Pro/Standard 'not included in plan limits...available only through pay-as-you-go usage credits'; promo end 'July 19, 2026 at 11:59:59 PM PT', Fable 5.1 never part of the free offer.
 
@@ -82,7 +75,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://techcrunch.com/2025/04/09/anthropic-rolls-out-a-200-per-month-claude-subscription/
 - note: Date, both prices, and the ChatGPT Pro $200 competitive framing all confirmed.
 
@@ -114,7 +106,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://venturebeat.com/technology/anthropic-cracks-down-on-unauthorized-claude-usage-by-third-party-harnesses
 - note: Date, Shihipar quote ('tightened our safeguards against spoofing the Claude Code harness'), OpenCode and xAI/Cursor mentions, and the >$1,000/month API-cost comparison quote all confirmed (attributed by the article to a Hacker News commenter, consistent with 'developer dfabulich').
 
@@ -122,7 +113,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: as stated, dated 2026-02-20
-- corrected: same
 - evidence: https://www.theregister.com/software/2026/02/20/anthropic-clarifies-ban-on-third-party-tool-access-to-claude/5014546
 - note: Direct URL from the sheet 404'd on first attempt; the full URL with article ID (5014546) succeeded. Both quotes confirmed verbatim.
 
@@ -130,7 +120,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.theregister.com/2026/03/31/anthropic_claude_code_limits/
 - note: 7% figure, 6-hour peak window, March 28 promo end, and the exact quote all confirmed.
 
@@ -146,7 +135,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: Pro $20, Max5x $100, Max20x $200, Team Std $20, Team Prem $100, Enterprise Prem $200
-- corrected: same
 - evidence: https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan
 - note: All six credit amounts and the 'starting June 15, 2026' effective date confirmed; scope (Agent SDK, claude -p, GitHub Actions, third-party apps via Agent SDK) confirmed.
 
@@ -154,7 +142,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan
 - note: Exact quote confirmed: 'We're pausing the changes...For now, nothing has changed.' Independently corroborated by Zed's blog (both June-16 update text confirmed verbatim: 'no separate Agent SDK credit to claim, and subscription limits are unchanged').
 
@@ -162,7 +149,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://finance.yahoo.com/sectors/technology/articles/anthropic-faces-lawsuit-over-claude-150710669.html
 - note: Filing date, plaintiff, state, allegation, class scope (Max 5x/20x since April 2025 launch), and 'declined to comment' all confirmed.
 
@@ -170,7 +156,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://platform.claude.com/docs/en/about-claude/pricing
 - note: Exact note text confirmed verbatim on the live pricing page.
 
@@ -178,7 +163,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: Pro $20, Max $100/$200, Team $20-25/$100-125 unchanged since 2025
-- corrected: same
 - evidence: https://claude.com/pricing
 - note: Current live prices match exactly; no increase found in any source checked this pass.
 
@@ -186,7 +170,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://platform.claude.com/docs/en/about-claude/pricing
 - note: Full pricing table fetched live; every figure in facts 25-27 matches exactly, including cache-write multipliers and batch prices.
 
@@ -194,7 +177,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://platform.claude.com/docs/en/about-claude/pricing
 - note: All multipliers, the 1.1x data-residency note (specifically scoped to 'Claude 4.6 and later models'), and the ~30% tokenizer note confirmed verbatim.
 
@@ -202,7 +184,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://code.claude.com/docs/en/legal-and-compliance
 - note: All quoted clauses confirmed verbatim, including 'Advertised usage limits for Pro and Max plans assume ordinary, individual usage of Claude Code and the Agent SDK' and the no-prior-notice enforcement clause.
 
@@ -210,7 +191,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://code.claude.com/docs/en/agent-sdk/overview
 - note: Exact quote confirmed verbatim.
 
@@ -218,7 +198,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://code.claude.com/docs/en/headless
 - note: '--bare is the recommended mode for scripted and SDK calls, and will become the default for -p in a future release' and 'Claude Code never reads OAuth credentials or the system keychain' both confirmed verbatim. That plain claude -p (without --bare) draws on the subscription login is confirmed by contrast/implication rather than an isolated standalone sentence.
 
@@ -234,7 +213,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: as stated, published 2026-05-14 updated 2026-06-16
-- corrected: same
 - evidence: https://zed.dev/blog/anthropic-subscription-changes
 - note: Both the original-plan quote and the June-16 pause quote confirmed verbatim, including 'There is no separate Agent SDK credit to claim, and subscription limits are unchanged.'
 
@@ -242,7 +220,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://code.claude.com/docs/en/costs
 - note: Confirmed verbatim: 'the average cost is around $13 per developer per active day and $150-250 per developer per month, with costs remaining below $30 per active day for 90% of users.'
 
@@ -266,7 +243,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://techcrunch.com/2025/01/05/openai-is-losing-money-on-its-pricey-chatgpt-pro-plan-ceo-sam-altman-says/
 - note: Date and quote confirmed verbatim: 'I personally chose the price, and thought we would make some money.'
 
@@ -290,7 +266,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://venturebeat.com/technology/anthropic-says-it-hit-a-30-billion-revenue-run-rate-after-crazy-80x-growth
 - note: All figures and the quote confirmed verbatim, article dated 2026-05-08.
 
@@ -298,7 +273,6 @@ Verification pass covered essentially every 'quoted' and 'derived' fact in the s
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.infoworld.com/article/4171274/anthropic-puts-claude-agents-on-a-meter-across-its-subscriptions.html
 - note: Gogia quote confirmed verbatim (with a minor gist expansion — full sentence includes 'premium models, tool use, background tasks, and third party integrations', slightly longer than the sheet's excerpt but not in conflict). Attribution of the compute-strain line to Advait Patel (not Anthropic) independently reconfirmed.
 

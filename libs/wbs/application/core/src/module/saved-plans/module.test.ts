@@ -1,3 +1,5 @@
+import { rejects } from 'node:assert/strict';
+
 import { defaultSavedPlanName } from '@wbs/domain';
 import { openMemorySource } from '@wbs/store-memory';
 import { openMemorySourceFixture } from '@wbs/store-memory/source';
@@ -257,6 +259,29 @@ describe('the Saved plans module', () => {
     if (saved.outcome !== 'saved') throw new Error(`save answered ${saved.outcome}`);
 
     expect(await savedPlans.read(saved.record.id)).toHaveProperty('outcome', 'read');
+  });
+
+  it('refuses an isolated save when only the mode observation reports a snapshot', async () => {
+    const { workPackageId, requirements } = await seeded();
+    const { savedPlans } = installSavedPlans({
+      ...requirements,
+      capture: { readPlanInput: (id) => requirements.capture.readPlanInput(id) },
+      captureSharedPlan: (_workPackageId, _access, snapshotOpened) => {
+        snapshotOpened?.();
+        return Promise.resolve({ kind: 'isolated' });
+      },
+    });
+
+    await rejects(
+      savedPlans.save({
+        workPackageId,
+        access: LEGACY_ACCESS,
+        createdBy: owner.username,
+        createdById: owner.id,
+      }),
+      /saved-plan capture did not report its snapshot/,
+    );
+    expect(await requirements.plans.listOf(workPackageId)).toEqual([]);
   });
 
   it('refuses installed shared save and current before capture without admitted access', async () => {

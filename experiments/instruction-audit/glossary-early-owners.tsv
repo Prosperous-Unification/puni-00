@@ -1,0 +1,25 @@
+path	line_at_75331e0	term	old_definition_bytes	new_definition_bytes	linked_owners
+CONTEXT.md	59	Membership	281	269	(semantics retained within entry)
+CONTEXT.md	211	Space	298	201	(semantics retained within entry)
+CONTEXT.md	343	Step	232	253	openspec/changes/wbs-step-catalogue/specs/step-catalogue/spec.md
+CONTEXT.md	349	Step binding	336	357	openspec/changes/wbs-step-catalogue/specs/step-catalogue/spec.md
+CONTEXT.md	361	Step code	541	550	apps/wbs/be-01/drizzle/20260927150000_add_step_code/migration.sql|openspec/changes/wbs-step-catalogue/specs/step-catalogue/spec.md#requirement-steps-are-defined-once-per-organization-and-bound-per-scope-and-type|libs/wbs/domain/domain/src/step-code.ts
+CONTEXT.md	367	Step node	423	284	docs/adr/0031-a-step-node-is-a-pair-not-a-work-item.md
+CONTEXT.md	410	Step reference	498	444	libs/wbs/domain/domain/src/step-reference.test.ts
+CONTEXT.md	455	Service team	455	299	openspec/changes/archive/2026-08-30-capacity-per-project/specs/wbs-domain/spec.md
+CONTEXT.md	470	Work item type	450	326	docs/adr/0009-a-work-item-type-does-not-inherit-at-all.md
+CONTEXT.md	604	Claim	338	374	libs/wbs/application/core/src/module/work-item/project-claims.test.ts
+CONTEXT.md	708	Startable	423	359	libs/wbs/application/core/src/module/work-item/startable.test.ts
+CONTEXT.md	870	Add button	473	256	(semantics retained within entry)
+CONTEXT.md	890	Estimate	243	265	libs/wbs/domain/domain/src/estimate.test.ts
+CONTEXT.md	972	Measure definition	533	450	libs/wbs/domain/domain/src/measure-definition.ts|openspec/changes/wbs-measure-budgets/specs/measure-budgets/spec.md
+CONTEXT.md	981	Scheduling measure	236	321	openspec/changes/wbs-measure-budgets/specs/measure-budgets/spec.md
+CONTEXT.md	1003	Budget	450	346	openspec/changes/wbs-measure-budgets/specs/measure-budgets/spec.md
+CONTEXT.md	1138	Review	355	370	openspec/changes/wbs-questions/specs/wbs-domain/spec.md
+CONTEXT.md	1151	Question policy	284	421	openspec/changes/wbs-questions/specs/wbs-domain/spec.md#requirement-a-question-policy-is-read-per-project-inherited-parsed-and-snapshotted
+CONTEXT.md	1180	Phase profile	247	172	(semantics retained within entry)
+CONTEXT.md	1186	Hard gate	255	431	openspec/changes/wbs-questions/specs/wbs-domain/spec.md#requirement-disposition-follows-hard-gates-then-offline-then-the-phase-profile-then-topics
+CONTEXT.md	1192	Reviewer	267	370	openspec/changes/wbs-questions/specs/wbs-domain/spec.md#requirement-reviewers-are-accounts-on-a-project-list-and-notices-are-leased-out
+CONTEXT.md	1216	Unnoticed question	271	365	openspec/changes/wbs-questions/specs/wbs-domain/spec.md#requirement-question-priority-counts-and-visibility-are-derived-on-read
+CONTEXT.md	1263	Fact end	351	335	docs/adr/0024-a-done-work-item-draws-its-facts-not-its-slices.md
+CONTEXT.md	1300	Relationship type	296	398	openspec/changes/cross-project-dependencies/specs/cross-project-dependencies/spec.md

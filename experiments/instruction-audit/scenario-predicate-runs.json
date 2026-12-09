@@ -1,0 +1,282 @@
+{
+  "apps/twilight-structure/twilight-burokrat/cli/src/architecture-level.test.ts": {
+    "passed": 5,
+    "assertions": 29,
+    "caseNamesSha256": "a0f6b89cb1135a1f51674944d3dad865411544942f2544dadf29cb1ab0a08061",
+    "ids": {
+      "TEST-AXES-086": 3,
+      "TEST-AXES-091": 2
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-architecture.test.ts": {
+    "passed": 20,
+    "assertions": 361,
+    "caseNamesSha256": "3c1dd751ee006cd1187beefaa52fce1e4a2c5576c293f0cb252f0218d79a850c",
+    "ids": {
+      "TEST-AXES-108": 2,
+      "TEST-AXES-109": 4,
+      "TEST-AXES-110": 8,
+      "TEST-AXES-111": 6
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-conformance.test.ts": {
+    "passed": 24,
+    "assertions": 493,
+    "caseNamesSha256": "1d016bfc8250247e26376d1e45c1226c619454d81bc510c0c9b0107fb5b2e3c4",
+    "ids": {
+      "TEST-AXES-100": 3,
+      "TEST-AXES-101": 4,
+      "TEST-AXES-102": 5,
+      "TEST-AXES-103": 4,
+      "TEST-AXES-116": 1,
+      "TEST-AXES-117": 4,
+      "TEST-AXES-118": 1,
+      "TEST-AXES-119": 2
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-levels.test.ts": {
+    "passed": 15,
+    "assertions": 254,
+    "caseNamesSha256": "d9e306fd4cd54bd9d72322be6dc58290c9e54aa63f8825c04d886c8ab8035bb5",
+    "ids": {
+      "TEST-AXES-120": 1,
+      "TEST-AXES-121": 3,
+      "TEST-AXES-122": 3,
+      "TEST-AXES-123": 3,
+      "TEST-AXES-124": 4,
+      "TEST-AXES-125": 1
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-performance.test.ts": {
+    "passed": 21,
+    "assertions": 528,
+    "caseNamesSha256": "b7881baf78658ecfd6e4a016eb1c7f73ad91fae8391a4c1f2261f73c93276bf7",
+    "ids": {
+      "TEST-AXES-112": 2,
+      "TEST-AXES-113": 4,
+      "TEST-AXES-114": 3,
+      "TEST-AXES-115": 5,
+      "TEST-AXES-125": 2,
+      "TEST-AXES-126": 3,
+      "TEST-AXES-127": 2
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-scenario-ledger.test.ts": {
+    "passed": 160,
+    "assertions": 536,
+    "caseNamesSha256": "4e3b0268485d52338b409a2730e031faa57d4a50c08ea8a4ab94b90fd1ab926f",
+    "ids": {
+      "TEST-AXES-136": 1,
+      "TEST-AXES-137": 136,
+      "TEST-AXES-138": 17,
+      "TEST-AXES-139": 6
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-scenarios.test.ts": {
+    "passed": 29,
+    "assertions": 208,
+    "caseNamesSha256": "4945a77ecd0d0e669dfa46a93320eb0a6df89b3327a1bf1cb544a0011114ca4f",
+    "ids": {
+      "TEST-AXES-128": 3,
+      "TEST-AXES-129": 7,
+      "TEST-AXES-130": 16,
+      "TEST-AXES-131": 3
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-source-levels.test.ts": {
+    "passed": 11,
+    "assertions": 229,
+    "caseNamesSha256": "4ecae425bbb76dc6d43cc33f85d449e72a55c8d8a9fbb62fa02734b8a4601fa7",
+    "ids": {
+      "TEST-AXES-144": 2,
+      "TEST-AXES-145": 2,
+      "TEST-AXES-146": 2,
+      "TEST-AXES-147": 5
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-t2-policy.test.ts": {
+    "passed": 90,
+    "assertions": 359,
+    "caseNamesSha256": "345ecfbf87daa28687917558e32eb3741aaa51e9fcf1c9d0863f0a43048a0a29",
+    "ids": {
+      "BROWSER-T2-POLICY-PREVIEW-001": 3,
+      "BROWSER-T2-POLICY-PREVIEW-002": 5,
+      "BROWSER-T2-POLICY-PREVIEW-003": 10,
+      "BROWSER-T2-POLICY-PREVIEW-004": 6,
+      "BROWSER-T2-POLICY-PREVIEW-005": 24,
+      "BROWSER-T2-POLICY-PREVIEW-006": 8,
+      "BROWSER-T2-POLICY-PREVIEW-008": 1,
+      "BROWSER-T2-POLICY-PREVIEW-009": 29,
+      "BROWSER-T2-POLICY-PREVIEW-012": 3,
+      "BROWSER-T2-POLICY-PREVIEW-013": 1
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-t2.test.ts": {
+    "passed": 83,
+    "assertions": 288,
+    "caseNamesSha256": "75ca2c3ac4be25f69f548afc94a414c8acbe6b781a89c2a6450b0e883094cb7d",
+    "ids": {
+      "TEST-AXES-140": 2,
+      "TEST-AXES-141": 5,
+      "TEST-AXES-142": 53,
+      "TEST-AXES-143": 23
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/bun-test-reports.test.ts": {
+    "passed": 18,
+    "assertions": 254,
+    "caseNamesSha256": "9aa3e39caedde32853c449286a7f77b3480448dd1b3e835a7b1ffc0df2d280f2",
+    "ids": {
+      "TEST-AXES-150": 3,
+      "TEST-AXES-151": 13,
+      "TEST-AXES-152": 2
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/level-facts.test.ts": {
+    "passed": 37,
+    "assertions": 384,
+    "caseNamesSha256": "d3e59252450db53c71037114d35ba47d40b75a14fd4779f30ae25189ef1ae519",
+    "ids": {
+      "TEST-AXES-077": 1,
+      "TEST-AXES-078": 7,
+      "TEST-AXES-079": 4,
+      "TEST-AXES-080": 2,
+      "TEST-AXES-081": 6,
+      "TEST-AXES-082": 3,
+      "TEST-AXES-083": 4,
+      "TEST-AXES-084": 4,
+      "TEST-AXES-085": 3,
+      "TEST-AXES-086": 3
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/performance-bundle.test.ts": {
+    "passed": 121,
+    "assertions": 159,
+    "caseNamesSha256": "ff2233bd7ef79bf7c943a566e6a3cd13f869e1410ec9c10908ab010aa887fa59",
+    "ids": {
+      "TEST-AXES-057": 2,
+      "TEST-AXES-058": 72,
+      "TEST-AXES-059": 44,
+      "TEST-AXES-060": 1,
+      "TEST-AXES-076": 2
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/performance-levels.test.ts": {
+    "passed": 34,
+    "assertions": 171,
+    "caseNamesSha256": "e9b19fc8f3572ec10e306280d267692d81e3fbeb5519a41b8fc65357814c4d38",
+    "ids": {
+      "TEST-AXES-087": 5,
+      "TEST-AXES-088": 26,
+      "TEST-AXES-089": 1,
+      "TEST-AXES-090": 2
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/performance-scenarios.test.ts": {
+    "passed": 17,
+    "assertions": 81,
+    "caseNamesSha256": "8f8660acbeb9d30314f521ac50c61f6f5bc5c8c63e32962d0e37158aa92a6e61",
+    "ids": {
+      "TEST-AXES-096": 3,
+      "TEST-AXES-097": 5,
+      "TEST-AXES-098": 3,
+      "TEST-AXES-099": 6
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/scenario-ledger-browser.test.ts": {
+    "passed": 88,
+    "assertions": 304,
+    "caseNamesSha256": "73deafaf383a44dbaaa028304dc4e472265062733ae7e99dc426aaf630df1e64",
+    "ids": {
+      "TEST-AXES-132": 1,
+      "TEST-AXES-133": 80,
+      "TEST-AXES-134": 5,
+      "TEST-AXES-135": 2
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/scenario-ledger.test.ts": {
+    "passed": 59,
+    "assertions": 201,
+    "caseNamesSha256": "3e62ca04269c2509f1afc51493a139e949f2dd3dcca7abb262f23cdfc0423673",
+    "ids": {
+      "TEST-AXES-104": 2,
+      "TEST-AXES-105": 31,
+      "TEST-AXES-106": 3,
+      "TEST-AXES-107": 23
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/spec-sources.test.ts": {
+    "passed": 14,
+    "assertions": 75,
+    "caseNamesSha256": "3cbc5dfae61de96e52f5511dd495e08cd8711ca1f631fcf9405f11fe2d836c58",
+    "ids": {
+      "TEST-AXES-054": 1,
+      "TEST-AXES-055": 3,
+      "TEST-AXES-056": 9,
+      "TEST-AXES-073": 1
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/test-reports.test.ts": {
+    "passed": 20,
+    "assertions": 185,
+    "caseNamesSha256": "b8088a0bc6cb8f7209f588045fb0b86d737bf5e5fa1b9cea543647c8facd9b99",
+    "ids": {
+      "TEST-AXES-042": 2,
+      "TEST-AXES-043": 3,
+      "TEST-AXES-044": 2,
+      "TEST-AXES-045": 1,
+      "TEST-AXES-046": 2,
+      "TEST-AXES-047": 5,
+      "TEST-AXES-074": 1,
+      "TEST-AXES-093": 1,
+      "TEST-AXES-094": 1,
+      "TEST-AXES-095": 2
+    }
+  },
+  "apps/twilight-structure/twilight-burokrat/cli/src/evidence/test-sources.test.ts": {
+    "passed": 21,
+    "assertions": 132,
+    "caseNamesSha256": "b0668a9ddb69daa9078f00b0f6d769012d632a9e462622a32fb9ea195e0a88f4",
+    "ids": {
+      "TEST-AXES-048": 1,
+      "TEST-AXES-049": 3,
+      "TEST-AXES-050": 3,
+      "TEST-AXES-051": 8,
+      "TEST-AXES-052": 3,
+      "TEST-AXES-053": 2,
+      "TEST-AXES-075": 1
+    }
+  },
+  "tools/tool-devsync/src/shared-failures-level.test.ts": {
+    "passed": 10,
+    "assertions": 31,
+    "caseNamesSha256": "dc7acdda2713f5bb232000b5561df1284111953cf9978ac77150f47b5dc91316",
+    "ids": {}
+  },
+  "tools/tool-devsync/src/shared-test-evidence-level.test.ts": {
+    "passed": 10,
+    "assertions": 31,
+    "caseNamesSha256": "9720368dbf38187616819b50e6701dd05b8d0d71e17f38b910c821447f13fc94",
+    "ids": {}
+  },
+  "tools/tool-devsync/src/shared-test-levels-level.test.ts": {
+    "passed": 10,
+    "assertions": 31,
+    "caseNamesSha256": "0a1eacebede46715a67dfb8c900445e93032daf12d136a1d20a536e622d8c0e1",
+    "ids": {}
+  },
+  "tools/tool-devsync/src/shared-validation-level.test.ts": {
+    "passed": 10,
+    "assertions": 31,
+    "caseNamesSha256": "c2727aea7c7c40f32cd91072a015f6fa26bfe0fbee336670b3550a25f24757c2",
+    "ids": {}
+  },
+  "tools/tool-devsync/src/test-levels.test.ts": {
+    "passed": 10,
+    "assertions": 40,
+    "caseNamesSha256": "026f7b8d4fff740e31b4d6e52cd4c58b776c0b6f953b2a5dfbaaee3290889e39",
+    "ids": {
+      "TEST-AXES-092": 10
+    }
+  }
+}

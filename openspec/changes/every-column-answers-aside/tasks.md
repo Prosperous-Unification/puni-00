@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The hint layer
 
 - [x] 1.1 `asidePlacement` places an anchored card beside its mark: right, flipped left with no

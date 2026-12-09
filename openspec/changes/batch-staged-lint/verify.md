@@ -116,6 +116,6 @@ ESLint batches, lint 457.58s, total commit 459.758054s, maximum child RSS 3,065,
 This is the actual observed acceptance, without a heap override or fixed-memory guarantee.
 Task 2.1 is complete; no Task88 test/proof was replayed. Exact parents, trace, limitations,
 subsequent 180-test covering run, production docs target and OpenSpec validation are in
-[the owning Task89 record](../observability-environment-parity/verify.md#task89--reviewed-staged-lint-and-pinned-main-integration-2026-11-01)
+[the owning Task89 record](/openspec/changes/observability-environment-parity/verify.md#task89--reviewed-staged-lint-and-pinned-main-integration-2026-11-01)
 and `/tmp/puni-task89-evidence/`. Full repository/host gates, runtime acceptance, sync/archive,
 root integration review, push and packet publication remain separate and unclaimed.

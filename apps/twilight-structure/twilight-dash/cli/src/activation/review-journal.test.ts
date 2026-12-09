@@ -229,6 +229,18 @@ test('protected registration lookup binds frozen effect and registered cold phas
   }
 });
 
+test('protected registration refuses a UTF-8 BOM before looking up stored state', () => {
+  const source = fixture();
+  try {
+    writeFileSync(source.registrationPath, `\uFEFF${serializeCanonical(source.registration)}`, {
+      mode: 0o600,
+    });
+    expect(() => selectedRegistration(source)).toThrow('review journal registration malformed');
+  } finally {
+    rmSync(source.directory, { recursive: true, force: true });
+  }
+});
+
 test('protected registration lookup distinguishes absent registration and foreign phase', () => {
   const source = fixture();
   try {

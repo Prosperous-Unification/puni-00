@@ -234,7 +234,7 @@ stdout. `validate-record` remains the JSON-only alias. Acceptance establishes st
 and referenced-byte integrity; it grants no execution authority and does not establish backend
 availability, tool registration, approvals or spending authority. The strict version-1 contract
 and limits are in the [validator design](../../../../openspec/changes/burokrat-workflow-binding-validation/design.md);
-[durable acceptance and retention](../../../../openspec/changes/twilight-agentic-workflows/binding-design.md)
+[durable acceptance and retention](../../../../openspec/changes/twilight-agentic-workflows/specs/twilight/workflow-binding/spec.md#requirement-runs-retain-immutable-execution-binding-manifests)
 are specified separately.
 
 The offline manifest form is `validate workflow-binding workflows.yaml --manifest step-manifest.json`. Export the manifest from WBS `GET /api/projects/:id/step-manifest`, then name its exact project ID and revision in a version2 binding:

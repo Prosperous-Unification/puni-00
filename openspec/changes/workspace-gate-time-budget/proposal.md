@@ -1,11 +1,11 @@
-## Problem
+## Why
 
 Cold workspace runs have exhausted historical60/90-minute allowances and left
 required checks unfinished. Increasing a cap does not repair independent test
 failures or establish a completed gate verdict. The retained observations and
 local proofs live in [verification](verify.md).
 
-## Outcome
+## What Changes
 
 Retain the implemented whole-project partition: dedicated backend, remote and
 frontend ownership plus residual workspace coverage, with the fixed remote

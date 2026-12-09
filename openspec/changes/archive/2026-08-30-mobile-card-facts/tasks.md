@@ -1,10 +1,3 @@
-<!--
-Ordered TDD slices. There is no separate plan.md in this schema — this file
-absorbed it.
-
-Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. Slack joins the fact line
 
 - [x] 1.1 `cardSlackOf(row, showDay)` in `plan-cards.tsx`: `critical` and the

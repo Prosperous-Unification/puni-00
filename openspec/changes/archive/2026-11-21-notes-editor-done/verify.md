@@ -13,12 +13,7 @@
 
 ## Failure proofs
 
-| Check                                                                      | Injected fault                                             | Watched failure                                                                                   |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `Escape saves what was typed and closes the notes editor` (jsdom)          | the Escape branch removed from the Name cell's `onKeyDown` | `expected '## Risks' to be '## Risks\n\nand a mitigation'`                                        |
-| `Escape saves the note and closes the editor` (Chromium)                   | the same                                                   | `Escape left the notes panel up · Expected: 0 · Received: 1`                                      |
-| `the Done button beside the notes saves and closes the editor too` (jsdom) | the button's `blur()` removed                              | `expected '## Risks' to be '## Risks\n\n- one more'`                                              |
-| `Done is the thing under the pointer, and closes the editor` (Chromium)    | the button's `pointerEvents` left to the panel's `none`    | `Done is not what the pointer lands on · Expected: "Done writing notes for 010" · Received: "TD"` |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/notes-editor-done/verify.md?plain=1#L16-L21)
 
 The Chromium pointer-events check is the one jsdom cannot make: a button drawn over a
 `pointer-events: none` panel with the same declaration renders and reads as a button, and only a

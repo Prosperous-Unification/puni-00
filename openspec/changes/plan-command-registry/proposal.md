@@ -26,7 +26,7 @@ None.
 
 ## Decisions Recorded
 
-Existing [ADR 0014](../../../docs/adr/0014-ports-live-in-a-framework-free-core-lib.md), D21/D25; no new ADR.
+Existing [ADR 0014](/docs/adr/0014-ports-live-in-a-framework-free-core-lib.md), D21/D25; no new ADR.
 
 ## Impact
 

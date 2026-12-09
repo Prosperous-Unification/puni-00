@@ -42,13 +42,7 @@ The policy is `wbs.column-resize.recovery.f7.v1`, with all registered modes expl
 twib check committed <candidate-checkout> <revision> <external-recovery-policy> --rule F7
 ```
 
-| Committed selection       | F7 findings | Selected oversized hook | Unevaluated | Certifies |
-| ------------------------- | ----------: | ----------------------- | ----------- | --------- |
-| Exact public base         |          41 | 957 lines               | none        | false     |
-| Exact recovery ecf7b313   |          40 | absent                  | none        | false     |
-| Committed oversized fault |          41 | 957 lines               | none        | false     |
-
-The positive assertion compares the entire finding arrays after removing only the selected base finding. Every unrelated F7 finding remains identical. Observe-mode exit 0 and allowed=true do not prove closure; the selected finding assertion is the proof used here.
+The [three F7 captures](evidence/hosted-recovery/) show 41 findings at the base, 40 after extraction and 41 after restoration. The [comparison test](/tools/tool-devsync/src/wbs-survey-evidence.test.ts) checks every unrelated finding and unevaluated entry. All three observe-mode runs returned a non-certifying result.
 
 ## Failed hosted attempts retained
 

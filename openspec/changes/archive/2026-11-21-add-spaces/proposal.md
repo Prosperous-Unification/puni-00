@@ -52,7 +52,7 @@ Space, Space membership, All projects, Project roll-up, In progress now.
 
 ## Decisions Recorded
 
-[ADR 0033: A space is a lens](../../../docs/adr/0033-a-space-is-a-lens.md).
+[ADR 0033: A space is a lens](/docs/adr/0033-a-space-is-a-lens.md).
 
 ## Impact
 

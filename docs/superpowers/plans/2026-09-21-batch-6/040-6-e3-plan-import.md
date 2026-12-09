@@ -404,13 +404,7 @@ Also run the "OpenSpec validation" standard block (§2) once, before any edit:
 set -euo pipefail
 mkdir -p "$TMPDIR/evidence"
 report=$(mktemp "$TMPDIR/evidence/openspec-validation-baseline.XXXXXX.json")
-OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate --all --json | tee "$report"
-jq -s -e '
-  length == 1 and
-  (.[0] | type == "object") and
-  (.[0].summary.totals.failed | type == "number" and floor == . and . == 0) and
-  (.[0].summary.totals.passed | type == "number" and floor == . and . > 0)
-' "$report" >/dev/null
+bash docs/superpowers/plans/checks/validate-openspec.sh "$report"
 ```
 
 Expect exit 0. Record `jq -r '.summary.totals.passed' "$report"` as `N` (observed `114`; this
@@ -528,150 +522,8 @@ packet does not name.
 
 ### 10.1 `module.test.ts` (slice 1, step 1)
 
-```ts
-import { openMemorySource } from '@wbs/store-memory';
-import { describe, expect, it } from 'bun:test';
-import { DiBag } from 'di-bag';
-
-import { servicesOver } from '../../compose';
-import { clockOf } from '../../ports/clock';
-import type { Broadcaster } from '../../ports/project-event';
-import type { Scope } from '../../ports/unit-of-work';
-import { recordingBroadcaster } from '../../testing/broadcast-fixture';
-import { planDocumentFixture } from '../../testing/plan-document-fixture';
-import { fastScheduler } from '../../testing/scheduler-fixture';
-import { installPlanImport } from './check';
-import { PLAN_IMPORT_LABEL } from './contract';
-import { planImportModule } from './module';
-
-const STAMP_AT = 1_757_851_200_000;
-
-const requirements = () => {
-  const source = openMemorySource();
-  let next = 0;
-  const clock = clockOf({ now: () => STAMP_AT, newId: () => `imported-${String(++next)}` });
-  return {
-    clock,
-    scheduler: fastScheduler,
-    uow: source.uow,
-    announcements: recordingBroadcaster(),
-    batchServices: (scope: Scope, broadcast: Broadcaster) =>
-      servicesOver(scope.stores, { clock, broadcast, scheduler: fastScheduler }),
-  };
-};
-
-/**
- * A complete host graph over the same requirements.
- *
- * Written out rather than shared with the incomplete graph below: a helper
- * returning either registration object gives DI Bag's builder a union it
- * refuses at the type level, the same TS2345 Plan history's and Bounded
- * replay sweep's own `module.test.ts` record for their two graphs.
- */
-const completeHost = () =>
-  DiBag.createBuilder()
-    .installModule(planImportModule)
-    .register({
-      clock: DiBag.fromSyncFactory(() => clockOf({ now: () => STAMP_AT, newId: () => 'id' })),
-      scheduler: DiBag.fromSyncFactory(() => fastScheduler),
-      uow: DiBag.fromSyncFactory(() => openMemorySource().uow),
-      announcements: DiBag.fromSyncFactory(() => recordingBroadcaster()),
-      batchServices: DiBag.fromSyncFactory(
-        () => (scope: Scope, broadcast: Broadcaster) =>
-          servicesOver(scope.stores, {
-            clock: clockOf({ now: () => STAMP_AT, newId: () => 'id' }),
-            broadcast,
-            scheduler: fastScheduler,
-          }),
-      ),
-    })
-    .build();
-
-describe('the Plan import module', () => {
-  it('refuses a document whose deadline sits before the project start, without an admitted batch', async () => {
-    const { imports } = installPlanImport(requirements());
-    const document = planDocumentFixture();
-    const row = document.workItems.at(0);
-    if (row === undefined) throw new Error('fixture lost its own first work item');
-    row.deadline = '2026-09-13';
-
-    expect(await imports.import(document, 'importer')).toMatchObject({
-      ok: false,
-      code: 'deadline_before_project_start',
-      path: 'workItems[0].deadline',
-    });
-  });
-
-  it('admits a small document over the graph installPlanImport wires', async () => {
-    const announcements = recordingBroadcaster();
-    const { imports } = installPlanImport({ ...requirements(), announcements });
-
-    const outcome = await imports.import(planDocumentFixture(), 'importer');
-
-    expect(outcome).toMatchObject({ ok: true, rows: 1 });
-    expect(
-      announcements.published.some((entry) => entry.event.type === 'project_settings_changed'),
-    ).toBe(true);
-  });
-
-  /**
-   * The production installer hands out the contract's exports and nothing
-   * else. Same reasoning as Plan history's, Bounded replay sweep's and
-   * Realtime's own installer tests: an object with an extra property still
-   * satisfies `PlanImportExports`, so only enumerating the returned surface
-   * catches a leak the type checker would not.
-   */
-  it('exposes only the contract exports from its installer', () => {
-    const exposed: object = installPlanImport(requirements());
-
-    expect(Object.keys(exposed)).toEqual(['imports']);
-    expect(
-      Object.values(exposed).every((value) => !(value instanceof Object && 'resolve' in value)),
-    ).toBe(true);
-  });
-
-  /** A host that installs the module cannot name what the module did not export. */
-  it('keeps its private bindings out of a host graph', () => {
-    const host = completeHost();
-
-    expect(() =>
-      (host as unknown as { resolve: (key: string) => unknown }).resolve('importOptions'),
-    ).toThrow('DI_BAG_MISSING_REGISTRATION: Service "importOptions" is not registered.');
-  });
-
-  /** The label is what makes a private binding identifiable in any graph report. */
-  it('labels its private bindings with the module name', () => {
-    const host = completeHost();
-
-    expect(host.inspectGraph().bindings.map((binding) => binding.label)).toContain(
-      `${PLAN_IMPORT_LABEL}/importOptions`,
-    );
-  });
-
-  /**
-   * The label reaches a real DI failure message.
-   *
-   * A host that forgets a requirement is refused by the type checker, so the
-   * cast reaches the runtime path an untyped or generated host reaches.
-   */
-  it('names itself when a host omits a requirement', () => {
-    const partial = DiBag.createBuilder()
-      .installModule(planImportModule)
-      .register({
-        clock: DiBag.fromSyncFactory(() => clockOf({ now: () => STAMP_AT, newId: () => 'id' })),
-        scheduler: DiBag.fromSyncFactory(() => fastScheduler),
-        uow: DiBag.fromSyncFactory(() => openMemorySource().uow),
-        announcements: DiBag.fromSyncFactory(() => recordingBroadcaster()),
-      }) as unknown as {
-      build: () => { resolve: (key: string) => unknown };
-    };
-    const host = partial.build();
-
-    expect(() => host.resolve('imports')).toThrow(
-      `Cannot resolve "${PLAN_IMPORT_LABEL}/importOptions": dependency "batchServices" is not registered. Resolution path: imports -> ${PLAN_IMPORT_LABEL}/importOptions -> batchServices.`,
-    );
-  });
-});
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e3-plan-import/532-module.test.ts
 ```
 
 ### 10.2 The two moved files, illustrative relative-import diffs
@@ -743,79 +595,22 @@ apply. `plan-import.feature.ts` (the moved `service/import.service.ts`):
 
 `service/import.service.ts`:
 
-```ts
-/**
- * Compatibility re-export: Plan import moved into its own sealed module.
- *
- * Kept because `http/import.routes.ts`, `testing/import-service-source-contract.ts`
- * and `testing/writes-fixture.ts` deep-import this path by relative import, and
- * the store-sqlite and store-memory adapters reach `import-service-source-contract.ts`
- * through `@wbs/core/testing/import-service-source-contract`. It goes when every
- * importer names the module.
- */
-export * from '../module/plan-import/plan-import.feature';
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e3-plan-import/747-import.service.ts
 ```
 
 `service/prepare-import.ts`:
 
-```ts
-/**
- * Compatibility re-export: Plan import moved into its own sealed module.
- *
- * Kept because `service/prepare-import.test.ts` deep-imports this path by
- * relative import. It goes when every importer names the module.
- */
-export * from '../module/plan-import/prepare-import';
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e3-plan-import/762-prepare-import.ts
 ```
 
 ### 10.4 `contract.ts`, `module.ts`, `check.ts`, `README.md` (slice 1)
 
 `contract.ts`:
 
-```ts
-import type { ImportService, ImportServiceOptions } from './plan-import.feature';
-
-/**
- * What a host must supply to install {@link planImportModule}.
- *
- * `batchServices` is the per-scope `ImportServices` factory the map's Plan
- * import row names: a callback borrowing the Directory and Work item resource
- * contracts over the admitted scope a running import's own unit of work
- * supplies, the same permitted feature-to-resource edge Plan commands' own
- * `batch` factory already is. It is passed through unresolved rather than
- * built here, because building it needs the per-admission resource graph
- * `servicesOver` composes, which this module does not own and does not
- * duplicate.
- *
- * **`uow` carries existing K3 debt this extraction preserves rather than
- * fixes.** `ImportService.import` calls `scope.stores.projects.create`,
- * `scope.stores.priorityBands.replace`, `scope.stores.capacity.set` and
- * `scope.stores.subtrees.insertSubtree` directly inside its own
- * `UnitOfWork.run(scope)` callback — a feature-service reading and writing
- * repository store ports, not the Project/Priority band/Capacity/Work item
- * resource-services K3 requires it to depend on instead. Closing it needs
- * either those resource-services to expose an admitted-scope write surface
- * `ImportService` could call instead, or an explicit exception the kind
- * rules record, neither of which any accepted change supplies today. Task
- * 7.4 of `openspec/changes/adopt-di-composition/tasks.md` is where this
- * module's own K3 debt is tracked; this module claims no K3 compliance.
- */
-export type PlanImportRequirements = ImportServiceOptions;
-
-/** What installing {@link planImportModule} adds to a host graph. */
-export interface PlanImportExports {
-  readonly imports: ImportService;
-}
-
-/**
- * The DI Bag label this module's private bindings are named under.
- *
- * `application` is the ring, matching `module.application.plan-history`'s,
- * `module.application.bounded-replay-sweep`'s and `module.application.realtime`'s;
- * the wiki module identifier is `module.application.plan-import` and the label
- * drops the `module.` prefix.
- */
-export const PLAN_IMPORT_LABEL = 'application.plan-import';
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e3-plan-import/776-contract.ts
 ```
 
 `module.ts`. Its single `buildModule` call is where faults 3 and 4 go, and where the two dated
@@ -907,265 +702,42 @@ export function installPlanImport(requirements: PlanImportRequirements): PlanImp
 
 `README.md` (slice 1's version — no `module-index` block, no "Wiki registration" section yet):
 
-```md
-# Plan import
-
-The fourth sealed DI Bag module in the core, following Plan history's, Bounded replay sweep's and
-Realtime's pattern: `module.ts` seals the graph, `check.ts` is the only place that builds a bag, and
-`contract.ts` states the runtime ports, the collector-backed announcement broadcaster and the
-per-scope batch factory a host must supply.
-
-`plan-import.feature.ts` (the moved `service/import.service.ts`) admits one prepared archival plan
-inside a single unit of work, reconciling deployment-global directory names before writing a fresh
-project tree and publishing only after commit. `prepare-import.ts` is its private support: it
-validates and normalizes a plan document over pure values, asking only the `Scheduler` port whether
-the requested engine is supported. Private bindings are named under the `application.plan-import`
-label, so a DI failure says which module asked.
-
-## Checks
-
-The applicable check is the `wbs-core:test` target declared in
-`libs/wbs/application/core/project.json`, recorded above as `check.core.test`.
-
-## Consumers
-
-`libs/wbs/application/core/src/compose.ts` installs the module;
-`libs/wbs/application/core/src/index.ts`, `libs/wbs/application/core/src/http/import.routes.ts`,
-`libs/wbs/application/core/src/service/import.service.ts`,
-`libs/wbs/application/core/src/service/prepare-import.ts`,
-`libs/wbs/application/core/src/testing/import-service-source-contract.ts` and
-`libs/wbs/application/core/src/testing/writes-fixture.ts` keep the former `@wbs/core` deep-import
-names.
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py --document 5a99d244f97f3ecb14174d9fa6c4a4fa6bf78434:libs/wbs/application/core/src/module/plan-import/README.md
 ```
 
 ### 10.5 `ports/sideways-type-boundaries.test.ts`, exact diff (slice 1)
 
-```diff
-diff --git a/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts b/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-index 4e547831..28e1bba0 100644
---- a/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-+++ b/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-@@ -64,6 +64,15 @@ const configPath = `${coreRoot}tsconfig.lib.json`;
-  * HTTP-endpoint fault above in place leaves that fault's two violations
-  * unchanged, so this second fault is what proves the Realtime Authentication
-  * row independently.
-+ *
-+ * The eighth and ninth rows are preparation 4's other half re-scoped to the
-+ * Plan import module's own directory once `import.service.ts` (now
-+ * `plan-import.feature.ts`) moved out of `service/` — a directory row, since
-+ * the module also holds `prepare-import.ts`, which never carried a principal
-+ * type before but should not gain one unnoticed either. Neither of these two
-+ * files ever imported `service/auth.service.ts` or `http/endpoint.ts` before
-+ * this move; the row is added for the same reason the other module rows were,
-+ * not because a violation existed.
-  */
- const routes = [
-   { reaches: 'service/auth.service.ts', from: (path: string) => path.startsWith('use-cases/') },
-@@ -88,6 +97,14 @@ const routes = [
-     reaches: 'http/endpoint.ts',
-     from: (path: string) => path.startsWith('module/realtime/'),
-   },
-+  {
-+    reaches: 'service/auth.service.ts',
-+    from: (path: string) => path.startsWith('module/plan-import/'),
-+  },
-+  {
-+    reaches: 'http/endpoint.ts',
-+    from: (path: string) => path.startsWith('module/plan-import/'),
-+  },
- ] as const;
-
- function underSrc(fileName: string): string {
+```sh
+gzip -dc docs/superpowers/plans/2026-09-21-batch-6/patches/plan-import-sideways-boundaries.patch.gz
 ```
 
 ### 10.6 `compose.ts`, `index.ts`, exact diffs (slice 2)
 
-```diff
-diff --git a/libs/wbs/application/core/src/compose.ts b/libs/wbs/application/core/src/compose.ts
-index c4a8092f..c746b0b0 100644
---- a/libs/wbs/application/core/src/compose.ts
-+++ b/libs/wbs/application/core/src/compose.ts
-@@ -4,6 +4,8 @@ import { installBoundedReplaySweep } from './module/bounded-replay-sweep/check';
- import type { RetentionTimer } from './module/bounded-replay-sweep/retention-timer';
- import { installPlanHistory } from './module/plan-history/check';
- import type { HistoryService } from './module/plan-history/plan-history.feature';
-+import { installPlanImport } from './module/plan-import/check';
-+import type { ImportService } from './module/plan-import/plan-import.feature';
- import { installRealtime } from './module/realtime/check';
- import type { GatewayBroadcaster } from './module/realtime/gateway-broadcaster';
- import type { ReplayBuffer } from './module/realtime/replay-buffer';
-@@ -22,7 +24,6 @@ import { AuthService } from './service/auth.service';
- import { CalendarMarkerService } from './service/calendar-marker.service';
- import { CapacityService } from './service/capacity.service';
- import { DirectoryService } from './service/directory.service';
--import { ImportService } from './service/import.service';
- import { LoginThrottle } from './service/login-throttle';
- import { OptimizerTriggerBroadcaster } from './service/optimizer-trigger-broadcaster';
- import { PriorityBandService } from './service/priority-band.service';
-@@ -219,13 +220,13 @@ export function composeServices(
-     replayBuffer: buffer,
-     uow: source.uow,
-     batch,
--    imports: new ImportService({
-+    imports: installPlanImport({
-       clock: runtime.clock,
-       scheduler: runtime.scheduler,
-       uow: source.uow,
-       announcements,
-       batchServices: batch,
--    }),
-+    }).imports,
-     history: installPlanHistory({
-       projectStore: source.stores.projects,
-       planEventStore: source.stores.planEvents,
+```sh
+git diff --no-color --no-ext-diff --no-renames --abbrev=8 fdd23dc59420cc83f7d6fac62101b40457d4b4f8^! -- libs/wbs/application/core/src/compose.ts
 ```
 
-```diff
-diff --git a/libs/wbs/application/core/src/index.ts b/libs/wbs/application/core/src/index.ts
-index 1c7ac09e..b265a0cb 100644
---- a/libs/wbs/application/core/src/index.ts
-+++ b/libs/wbs/application/core/src/index.ts
-@@ -20,6 +20,8 @@ export * from './module/bounded-replay-sweep/contract';
- export * from './module/bounded-replay-sweep/module';
- export * from './module/plan-history/contract';
- export * from './module/plan-history/module';
-+export * from './module/plan-import/contract';
-+export * from './module/plan-import/module';
- export * from './module/realtime/contract';
- export * from './module/realtime/module';
- export * from './ports/actual-store';
+```sh
+git diff --no-color --no-ext-diff --no-renames --abbrev=8 fdd23dc59420cc83f7d6fac62101b40457d4b4f8^! -- libs/wbs/application/core/src/index.ts
 ```
 
 ### 10.7 `kinds.json`, exact diff (slice 2)
 
-```diff
-diff --git a/docs/code-organization/kinds.json b/docs/code-organization/kinds.json
-index 767f3ce6..5202cf01 100644
---- a/docs/code-organization/kinds.json
-+++ b/docs/code-organization/kinds.json
-@@ -316,9 +316,8 @@
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/import.service.ts",
--      "kind": "feature",
--      "capability": "plan-import",
--      "rationale": "importRoutes calls it for one atomic user-visible import that owns UnitOfWork and coordinates DirectoryService, work-item insertion, scheduler and announcement ports, the capability the plan-json-import change names"
-+      "kind": "support",
-+      "disposition": "re-export shim; delete when importers use @wbs/core or the plan-import module directly"
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/login-throttle.ts",
-@@ -359,8 +358,7 @@
-     {
-       "path": "libs/wbs/application/core/src/service/prepare-import.ts",
-       "kind": "support",
--      "disposition": "private member of import.service.ts",
--      "rationale": "ImportService is its only production importer; it validates and prepares a plan document over values but also asks the Scheduler port whether an engine is supported, so it is not pure domain code"
-+      "disposition": "re-export shim; delete when importers use @wbs/core or the plan-import module directly"
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/priority-band.service.ts",
+```sh
+git diff --no-color --no-ext-diff --no-renames --abbrev=8 fdd23dc59420cc83f7d6fac62101b40457d4b4f8^! -- docs/code-organization/kinds.json
 ```
 
 ### 10.8 `README.md`, final content (slice 3 replaces the slice-1 version)
 
-```md
-# Plan import
-
-<!-- module-index {"schemaVersion":1,"moduleId":"module.application.plan-import","memberships":[{"kind":"path","path":"check.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"module.test.ts"},{"kind":"path","path":"module.ts"},{"kind":"path","path":"plan-import.feature.ts"},{"kind":"path","path":"prepare-import.ts"}],"relationshipSelectors":[],"applicableChecks":["check.core.test"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; Consumers below names every reader this packet verified by reading compose.ts and index.ts."},{"section":"invariants","reason":"The commit-then-publish and directory-names-are-authoritative invariants are documented on ImportService; neither spans more than one file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"libs/wbs/application/core/src/compose.ts"},{"kind":"path","path":"libs/wbs/application/core/src/index.ts"},{"kind":"path","path":"libs/wbs/application/core/src/http/import.routes.ts"},{"kind":"path","path":"libs/wbs/application/core/src/service/import.service.ts"},{"kind":"path","path":"libs/wbs/application/core/src/service/prepare-import.ts"},{"kind":"path","path":"libs/wbs/application/core/src/testing/import-service-source-contract.ts"},{"kind":"path","path":"libs/wbs/application/core/src/testing/writes-fixture.ts"}],"knowledgeLimit":"Only the composition root, the core barrel, the two compatibility shims and the two testing fixtures that deep-import them are declared; a deep import of plan-import.feature.ts or prepare-import.ts by a test fixture elsewhere is not tracked here."}} -->
-
-The fourth sealed DI Bag module in the core, following Plan history's, Bounded replay sweep's and
-Realtime's pattern: `module.ts` seals the graph, `check.ts` is the only place that builds a bag, and
-`contract.ts` states the runtime ports, the collector-backed announcement broadcaster and the
-per-scope batch factory a host must supply.
-
-`plan-import.feature.ts` (the moved `service/import.service.ts`) admits one prepared archival plan
-inside a single unit of work, reconciling deployment-global directory names before writing a fresh
-project tree and publishing only after commit. `prepare-import.ts` is its private support: it
-validates and normalizes a plan document over pure values, asking only the `Scheduler` port whether
-the requested engine is supported. Private bindings are named under the `application.plan-import`
-label, so a DI failure says which module asked.
-
-## Checks
-
-The applicable check is the `wbs-core:test` target declared in
-`libs/wbs/application/core/project.json`, recorded above as `check.core.test`.
-
-## Consumers
-
-`libs/wbs/application/core/src/compose.ts` installs the module;
-`libs/wbs/application/core/src/index.ts`, `libs/wbs/application/core/src/http/import.routes.ts`,
-`libs/wbs/application/core/src/service/import.service.ts`,
-`libs/wbs/application/core/src/service/prepare-import.ts`,
-`libs/wbs/application/core/src/testing/import-service-source-contract.ts` and
-`libs/wbs/application/core/src/testing/writes-fixture.ts` keep the former `@wbs/core` deep-import
-names.
-
-## Wiki registration
-
-Not yet a member of `docs/wiki-policy/modules.json`'s content-review pilot, unlike Plan history's,
-Bounded replay sweep's and Realtime's own modules. Every existing pilot boundary under this
-namespaced tree carries a `sourceSelector` bound to a pre-namespacing predecessor file that existed
-at the pilot's frozen `sourceRevision`; the production loader refuses any boundary whose
-`baselineEntries` come back empty (`trusted boundary baseline is empty: <id>`), and this module's own
-two files were both introduced after that revision — neither has a predecessor anywhere in the tree
-at that point, so no `sourceSelector` can be supplied that yields even one matching entry. This is a
-limit of the pilot's rename-tracking mechanism, not of this module's own boundaries; see the plan
-that extracted this module for the measurement and the exact refusal observed. This directory still
-declares the module layout the Burokrat rule model requires independently of the pilot (this
-`module-index` block, and `contract.ts`), so it is not exempt from that separate rule.
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py --document c55169512f5e1e3ee0cf3dc82094d87c329d6d71:libs/wbs/application/core/src/module/plan-import/README.md
 ```
 
 ### 10.9 `openspec/changes/adopt-di-composition/tasks.md`, exact diff (slice 3)
 
-```diff
-diff --git a/openspec/changes/adopt-di-composition/tasks.md b/openspec/changes/adopt-di-composition/tasks.md
-index e93e8b94..5e8d4d09 100644
---- a/openspec/changes/adopt-di-composition/tasks.md
-+++ b/openspec/changes/adopt-di-composition/tasks.md
-@@ -75,7 +75,19 @@
-       `tools/tool-devsync/src/service-kinds.ts`'s `SERVICE_ROOTS` does not scan `src/module`.
- - [ ] 3.3 Saved plans, absorbing project and admission checks and the publication after save,
-       rename and delete.
--- [ ] 3.4 Plan import, with its per-scope factory.
-+- [x] 3.4 Plan import, with its per-scope factory. Landed 2026-09-23 as
-+      `libs/wbs/application/core/src/module/plan-import/`, with `service/import.service.ts` and
-+      `service/prepare-import.ts` kept as compatibility re-export shims, and
-+      `docs/code-organization/kinds.json`'s two rows for them rewritten in place (95 entries,
-+      unchanged). The per-scope `ImportServices` factory (`batchServices`) is passed through as a
-+      requirement, unresolved, exactly as the map's Plan import row names — the module builds no
-+      resource graph of its own. `ImportService`'s existing K3 debt (direct calls into
-+      `scope.stores.projects.create`, `priorityBands.replace`, `capacity.set` and
-+      `subtrees.insertSubtree`) is preserved rather than fixed and is tracked under task 7.4.
-+      Proof: negatives for the installer leaking its bag, its resolver leaking through the
-+      returned `ImportService`, the private `importOptions` binding exported, and the label
-+      dropped. Wiki registration (task 7.5) is **not** landed for this module; see 7.5's own note
-+      below.
- - [ ] 3.5 Authentication, absorbing the login throttle and covering the password-only and OIDC
-       graphs; the accountless graph exports neither.
- - [ ] 3.6 Optimization, with its repository ports and event projections.
-@@ -148,4 +160,20 @@
-       bound to the pre-move `libs/core/src/use-cases/replay.ts` alone — the file `kinds.json`
-       classified `capability: realtime` before the move. `gateway-broadcaster.ts`,
-       `replay-buffer.ts` and `replay-orchestrator.ts` have no separate baseline entry, for the same
--      reason.
-+      reason. **Not landed for Plan import (task 3.4).** Every existing pilot boundary under the
-+      namespaced tree is registered through a `sourceSelector` bound to a pre-namespacing
-+      predecessor file that existed at the pilot's frozen `sourceRevision`. Both of Plan import's
-+      own files existed before namespacing — `libs/core/src/service/import.service.ts` introduced
-+      at commit `56a8776b`, `libs/core/src/service/prepare-import.ts` introduced separately at
-+      commit `3188852c`, both renamed `R100` into `libs/wbs/application/core/src/service/` at the
-+      same commit `7c5dee9e` — but all three commits postdate the pilot's frozen `sourceRevision`,
-+      so the frozen tree still holds neither predecessor and no `sourceSelector` yields even one
-+      matching entry. The production loader refuses any boundary whose `baselineEntries` come back
-+      empty (`trusted boundary baseline is empty: <id>`, observed 2026-09-23 against a
-+      deliberately empty baseline). The module still carries a `<!-- module-index -->` block and a
-+      `contract.ts`, satisfying the Burokrat rule model's own module-layout requirement
-+      independently of the pilot: `check-indexes committed` against this packet's own slice-3
-+      commit reports `module.application.plan-import` among its indexes. Registering the wiki
-+      boundary needs either the pilot's `sourceRevision` moved forward or a documented exemption
-+      for a boundary with no predecessor, neither of which this packet decides; see
-+      `docs/superpowers/plans/2026-09-21-batch-6/040-6-e3-plan-import.md`.
+```sh
+git diff --no-color --no-ext-diff --no-renames --abbrev=8 c55169512f5e1e3ee0cf3dc82094d87c329d6d71^! -- openspec/changes/adopt-di-composition/tasks.md
 ```
 
 ## 11. Global stop conditions

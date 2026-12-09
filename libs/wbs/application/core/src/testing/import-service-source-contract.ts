@@ -1674,7 +1674,7 @@ export function importServiceSourceContract<TSource extends Source<Transactional
       },
     );
 
-    it('round trips SS and FF step links and a legacy link with fresh identities', async () => {
+    it('round trips SS and FF step links and a legacy link with fresh identities, including parallel FS step links', async () => {
       const source = await ownedSource();
       try {
         const file = roundTripFixture();
@@ -1692,6 +1692,12 @@ export function importServiceSourceContract<TSource extends Source<Transactional
             successor: { scope: 'whole', workItem: 'row-verify' },
             type: 'FF',
           },
+          ...['step-build', 'step-verify'].map((step) => ({
+            id: 'fs-' + step,
+            predecessor: { scope: 'node', workItem: 'row-build', step },
+            successor: { scope: 'node', workItem: 'row-verify', step },
+            type: 'FS',
+          })),
         ]);
         const classified = await classifyPlanDocument(file);
         if (!classified.ok) throw new Error(`classification refused at ${classified.path}`);
@@ -1718,13 +1724,14 @@ export function importServiceSourceContract<TSource extends Source<Transactional
         )
           throw new Error('round-trip relationship references disappeared');
         expect(exported.document.version).toBe(15);
-        expect(
-          exported.typedDependencies.map(({ predecessor, successor, type }) => ({
-            predecessor,
-            successor,
-            type,
-          })),
-        ).toEqual([
+        expect(exported.typedDependencies).toHaveLength(4);
+        expect(new Set(exported.typedDependencies.map(({ id }) => id)).size).toBe(4);
+        const links = exported.typedDependencies.map(({ predecessor, successor, type }) => ({
+          predecessor,
+          successor,
+          type,
+        }));
+        expect(links.filter(({ type }) => type !== 'FS')).toEqual([
           {
             predecessor: { scope: 'node', workItem: build.id, step: buildStep.id },
             successor: { scope: 'node', workItem: verify.id, step: verifyStep.id },
@@ -1736,8 +1743,15 @@ export function importServiceSourceContract<TSource extends Source<Transactional
             type: 'FF',
           },
         ]);
-        expect(new Set(exported.typedDependencies.map(({ id }) => id)).size).toBe(2);
-        expect(exported.typedDependencies.map(({ id }) => id)).not.toContain('node-link');
+        for (const step of [buildStep.id, verifyStep.id]) {
+          expect(links).toContainEqual({
+            predecessor: { scope: 'node', workItem: build.id, step },
+            successor: { scope: 'node', workItem: verify.id, step },
+            type: 'FS',
+          });
+        }
+        const originalIds = ['node-link', 'whole-link', 'fs-step-build', 'fs-step-verify'];
+        for (const link of exported.typedDependencies) expect(originalIds).not.toContain(link.id);
         expect(verify.dependsOn).toContain(build.id);
         expect(exported.settings.depReach).toBe('anchor-slice');
       } finally {
@@ -2054,6 +2068,15 @@ export function importServiceSourceContract<TSource extends Source<Transactional
         },
       ],
       [
+        'version-5 SF type',
+        {
+          id: 'bad',
+          predecessor: { scope: 'whole', workItem: 'row-build' },
+          successor: { scope: 'whole', workItem: 'row-verify' },
+          type: 'SF',
+        },
+      ],
+      [
         'unknown work item',
         {
           id: 'bad',
@@ -2111,7 +2134,7 @@ export function importServiceSourceContract<TSource extends Source<Transactional
       const source = await ownedSource();
       try {
         const file = roundTripFixture();
-        file.document.version = 4;
+        file.document.version = fault === 'version-5 SF type' ? 5 : 4;
         Reflect.set(
           file,
           'typedDependencies',
@@ -2130,6 +2153,8 @@ export function importServiceSourceContract<TSource extends Source<Transactional
             )
           : classified;
         expect(refusal).toMatchObject({ ok: false, code: 'invalid_typed_dependency' });
+        if (fault === 'version-5 SF type')
+          expect(refusal).toMatchObject({ path: 'typedDependencies[0].type' });
         expect(await source.stores.workPackages.list()).toEqual(before);
       } finally {
         await source.close();

@@ -222,13 +222,7 @@ read off the live DOM. Deleted.
 
 ## The review round — failure-proof table
 
-| Check                                                                              | Injected fault                                                    | Observed                                                                                        |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `leaves an empty cell’s open strip on one nowrap line…` (jsdom)                    | **the chip condition dropped** — `picker !== null ? 'wrap' : …`   | `expected 'wrap' to be 'nowrap'`. Watched locally, 2026-08-11                                   |
-| the same check's second half                                                       | **`flexWrap: 'nowrap'` unconditionally** — the wrap gone entirely | `expected 'nowrap' to be 'wrap'` on the chipped cell. Watched locally, 2026-08-11               |
-| `answers to one name, with no tooltip saying a different one` (jsdom)              | **the `title` restored**                                          | `expected 'Add a dependency' to be null`. Watched locally, 2026-08-11                           |
-| `rests an empty cell at its own height while the picker is open` (browser)         | **the chip condition dropped**                                    | `the open row is 44.984375px where it rests at 28px` — `Received: 16.984375`, run 31482772312   |
-| `picks the add button up off the row it is hovered on, in both palettes` (browser) | **the hover paint back to `var(--accent)`**                       | `light: the hovered add button is lighter (244) than the row it sits on (235)`, run 31482772312 |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/dep-add-button/verify.md?plain=1#L225-L231)
 
 The second half of the wrap check is staged separately on purpose: `nowrap`
 everywhere would satisfy the first assertion while silently undoing

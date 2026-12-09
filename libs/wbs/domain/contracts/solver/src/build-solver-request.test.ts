@@ -225,6 +225,23 @@ describe('buildSolverRequest', () => {
     }
   });
 
+  it('keeps the serial horizon when a deadline is already impossible at the floor', () => {
+    const plan = planOf({
+      rows: [rowOf('A', null, null)],
+      edges: [],
+      slices: [sliceOf('A', null, 2)],
+      notBefore: new Map([['A', 3]]),
+      poolSizes: new Map(),
+      deadlines: new Map([['A', 1]]),
+    });
+    const request = requestOf(plan, spawnOf(plan));
+
+    expect(request.slices).toMatchObject([
+      { notBeforeUnits: 3 * SOLVER_QUANTUM, deadlineUnits: 2 * SOLVER_QUANTUM },
+    ]);
+    expect(request.horizonUnits).toBe(5 * SOLVER_QUANTUM);
+  });
+
   it('changes exactly one field between the two objectives', () => {
     // PRI and Time are two runs over one canonical input. Anything else that
     // differed would be two plans being compared rather than two objectives.

@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. One short name, one function
 
 - [x] 1.1 `gantt-panel.tsx`'s own `initialsOf` is deleted and the chart imports

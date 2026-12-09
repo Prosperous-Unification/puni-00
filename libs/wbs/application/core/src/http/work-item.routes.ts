@@ -534,6 +534,8 @@ function answerBatch(
       return { ok: false, status: 400, body: { ...context, error: outcome.reason } };
     case 'invalid_kind':
       return { ok: false, status: 400, body: { ...context, error: outcome.reason } };
+    case 'order_must_be_a_whole_number_from_0_to_1000000':
+      return { ok: false, status: 400, body: { ...context, error: outcome.reason } };
     case 'nothing_to_change':
       return { ok: false, status: 400, body: { ...context, error: outcome.reason } };
     // The caller may not act as the person, or under the parent claim, named.
@@ -1026,6 +1028,8 @@ export function workItemRoutes(
         // watched 2026-10-24.
         const resolved = await organizations.resolve(principal);
         if (!resolved.ok) return organizationRefusal(resolved);
+        // Proof: capping this call at 60 passed the original route fixture but failed its
+        // 120-event case requesting the latest 100.
         const events = await workItems.claimHistoryWithin(params.id, resolved.access, limit);
         if (events === null) return { ok: false, status: 404, body: { error: 'not_found' } };
         return { ok: true, status: 200, body: { events } };

@@ -1,0 +1,43 @@
+file_id	start_byte	end_byte	first_line	last_line	scope	owner	observation	class	initial
+2834	28810	28869	356	356	qualified	3346bb15 + locked tsc 5.9.3 --listFiles	Replayed all 17 named empty solution targets from the 23 historical manifests. Each compiler invocation returned zero with an empty file listing.	H	X
+2834	28871	29191	358	360	qualified	3346bb15 + locked tsc 5.9.3 --listFiles	Replayed all 17 named empty solution targets from the 23 historical manifests. Each compiler invocation returned zero with an empty file listing.	H	U
+2834	29192	29304	360	361	qualified	3346bb15:project.json and solution configs	Each of the 17 named solution configs contains empty files and include arrays with project references.	R	U
+2834	29305	29372	362	362	qualified	3346bb15 + locked tsc 5.9.3 --listFiles	The original solution project command listed zero inputs. The separate domain library command listed 15 domain source files.	M	U
+2834	29374	29378	364	364	qualified	docs/2026-09-02-refactoring-review/F-tools-tests.md	Presentation marker for the historical comparison.	X	X
+2834	29378	29447	365	365	qualified	3346bb15 + locked tsc 5.9.3 --listFiles	The original solution project command listed zero inputs. The separate domain library command listed 15 domain source files.	M	X
+2834	29447	29491	366	366	partial	3346bb15 + locked tsc 5.9.3 --listFiles	The empty output was reproduced. The 0.39-second timing belongs to the author’s Mac.	H	X
+2834	29491	29578	367	367	qualified	3346bb15 + locked tsc 5.9.3 --listFiles	The original solution project command listed zero inputs. The separate domain library command listed 15 domain source files.	M	X
+2834	29578	29581	368	368	qualified	3346bb15 + locked tsc 5.9.3 --listFiles	The original solution project command listed zero inputs. The separate domain library command listed 15 domain source files.	M	X
+2834	29581	29585	369	369	qualified	docs/2026-09-02-refactoring-review/F-tools-tests.md	Presentation marker for the historical comparison.	X	X
+2834	29586	29609	371	371	qualified	3346bb15 + locked tsc 5.9.3 --listFiles	Replayed all 17 named empty solution targets from the 23 historical manifests. Each compiler invocation returned zero with an empty file listing.	H	U
+2834	29610	29760	371	373	qualified	3346bb15:project.json and solution configs	The app manifests build subconfigs. Auth builds its lib and checks its spec separately. The dev setup config includes source files.	R	U
+2834	29762	29797	375	375	qualified	docs/2026-09-02-refactoring-review/F-tools-tests.md	Presentation marker for the historical comparison.	X	U
+2834	29799	29801	377	377	qualified	docs/2026-09-02-refactoring-review/F-tools-tests.md	Presentation marker for the historical comparison.	X	U
+2834	29802	30076	377	379	partial	docs/2026-09-02-refactoring-plan.md#6--verify--w0-1-2026-09-02	Solution configs omitted spec compilation. The audit’s broader assertions about all transitive consumers or ESLint coverage were not exhaustively replayed.	M	U
+2834	30077	30079	380	380	qualified	docs/2026-09-02-refactoring-review/F-tools-tests.md	Presentation marker for the historical comparison.	X	U
+2834	30080	30191	380	381	partial	docs/2026-09-02-refactoring-plan.md#6--verify--w0-1-2026-09-02	Solution configs omitted spec compilation. The audit’s broader assertions about all transitive consumers or ESLint coverage were not exhaustively replayed.	M	M
+2834	30192	30231	381	381	partial	docs/2026-09-02-refactoring-plan.md#6--verify--w0-1-2026-09-02	Solution configs omitted spec compilation. The audit’s broader assertions about all transitive consumers or ESLint coverage were not exhaustively replayed.	M	U
+2834	30232	30234	382	382	qualified	docs/2026-09-02-refactoring-review/F-tools-tests.md	Presentation marker for the historical comparison.	X	U
+2834	30235	30319	382	383	qualified	docs/2026-09-02-refactoring-review/F-tools-tests.md	Interpretation of the historical timings. The invariant that each project reaches files is now checked directly.	J	U
+2834	30321	30390	385	385	qualified	tools/tool-devsync/src/workspace-targets.test.ts	The workspace test enforces solution build targets and resolves spec references. The archived patch shows the historical implementation.	M	U
+2834	30391	30459	385	386	partial	docs/2026-09-02-refactoring-review/F-tools-tests.md	Prediction made before applying the repair. No original first-run result tied to every affected project.	H	U
+2834	33706	33926	442	444	qualified	3346bb15:apps/fe-01/tsconfig.spec.json	Nine deep domain aliases actually appeared across seven configs, including the unlisted spec config.	H	U
+2834	33927	34085	444	446	partial	3346bb15:apps/fe-01/vite-config.test.ts	The two sorted key sets were compared. The suite config comments record 835 passes and eight collection failures. The originating run was not recovered.	H	U
+2834	34086	34116	446	446	qualified	apps/wbs/fe-01/vite-config.test.ts	All five TypeScript configurations now resolve the expected targets. A swapped E2E target passed the prior Vite-only assertion.	M	U
+2834	53068	53137	580	580	qualified	tools/tool-devsync/src/workspace-targets.test.ts	The workspace test enforces solution build targets and resolves spec references. The archived patch shows the historical implementation.	M	U
+2834	53138	53211	581	581	qualified	3346bb15 + locked tsc 5.9.3 --listFiles	Replayed all 17 named empty solution targets from the 23 historical manifests. Each compiler invocation returned zero with an empty file listing.	H	U
+2834	53212	53356	582	583	partial	docs/2026-09-02-refactoring-plan.md#6--verify--w0-1-2026-09-02	Solution configs omitted spec compilation. The audit’s broader assertions about all transitive consumers or ESLint coverage were not exhaustively replayed.	M	U
+2834	53357	53443	584	584	qualified	tools/tool-devsync/src/workspace-targets.test.ts	The workspace test enforces solution build targets and resolves spec references. The archived patch shows the historical implementation.	M	U
+2834	53444	53558	585	586	qualified	docs/2026-09-02-refactoring-plan.md#6--verify--w0-1-2026-09-02	The later W0-1 decision explicitly keeps force both locally and in CI. The earlier preference was superseded.	J	U
+2834	53559	53729	587	589	partial	3346bb15 + locked tsc 5.9.3 --listFiles	All 17 produced empty lists. The edit effort, build timing and broader claims about loss of signal cannot be established by that replay.	M	U
+2834	53730	53780	589	589	partial	docs/2026-09-02-refactoring-review/F-tools-tests.md	Prediction made before applying the repair. No original first-run result tied to every affected project.	H	U
+2834	53781	53836	590	590	qualified	docs/2026-09-02-refactoring-review/F-tools-tests.md	An attributed estimate or priority judgment in the September audit, superseded as an instruction after the repair.	J	U
+2834	53837	53884	590	591	qualified	docs/2026-09-02-refactoring-review/F-tools-tests.md	An attributed estimate or priority judgment in the September audit, superseded as an instruction after the repair.	J	U
+2834	53885	54012	591	592	partial	3346bb15 + locked tsc 5.9.3 --listFiles	All 17 produced empty lists. The edit effort, build timing and broader claims about loss of signal cannot be established by that replay.	M	U
+2834	62004	62006	730	730	qualified	docs/2026-09-02-refactoring-review/F-tools-tests.md	Presentation marker for the historical comparison.	X	U
+2834	62007	62276	730	733	partial	3346bb15 + locked tsc 5.9.3 --listFiles	All 17 produced empty lists. The edit effort, build timing and broader claims about loss of signal cannot be established by that replay.	M	U
+2834	62277	62347	733	734	qualified	docs/2026-09-02-refactoring-review/F-tools-tests.md	An attributed estimate or priority judgment in the September audit, superseded as an instruction after the repair.	J	U
+2834	62348	62464	734	735	qualified	tools/tool-devsync/src/workspace-targets.test.ts	The live Nx target now compiles its solution. An actual spec reference is checked through the compiler, including rejection of a comment-only name.	M	U
+2834	62465	62467	736	736	qualified	docs/2026-09-02-refactoring-review/F-tools-tests.md	Number of this entry in the list.	X	U
+2834	62468	62533	736	736	partial	apps/wbs/fe-01/project.json	Unit selection is executable. This sentence makes a broader assertion about coverage of any edit.	M	U
+2834	62534	62950	736	742	partial	apps/wbs/fe-01/vite-config.test.ts	Current resolver assertion covers frontend alias drift. A test run across all import consumers for every new entry point was not demonstrated.	M	M

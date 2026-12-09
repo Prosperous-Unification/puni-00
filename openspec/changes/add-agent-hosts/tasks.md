@@ -1,7 +1,7 @@
 One agent slice (AH-S1) changes source and runs tests; it touches no host. Attended steps
 (AH-A1 to AH-A3) each name who runs them, the command, the receipt, the stop condition and
 the rollback. Ids with the prefix AH are this change's and refer to [design.md](design.md);
-every other id is the core change's, [`separate-node-roles`](../separate-node-roles/tasks.md).
+every other id is the core change's, [`separate-node-roles`](/openspec/changes/separate-node-roles/tasks.md).
 `fleet_ansible` and `$OPS` mean what that change's tasks.md says. Every safety check lands
 with a production-path negative, watched failing with the check removed, and an adjacent
 `Proof:` comment. Nothing here has been done yet.

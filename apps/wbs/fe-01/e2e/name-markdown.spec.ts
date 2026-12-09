@@ -1,76 +1,18 @@
 import { openWorkPackageActions, selectOrdinaryProject } from './ordinary-context';
 import { expect, type Locator, type Page, test } from './ordinary-test';
 
-/**
- * A name's markdown, in a browser.
- *
- * **Every assertion here is one jsdom cannot make**, and that is the whole
- * reason this file exists rather than another `describe` in
- * `wbs-table.test.tsx`. Three of this repository's recorded checks-that-cannot-
- * fail were unit tests standing over a browser's fault (`AGENTS.md`, R5
- * #14/#15, `M mobile-cards`, `T2 compact-columns`), and this change has the
- * same shape twice over:
- *
- * - **jsdom computes no layout.** A `p` margin, a `pre` block or a wrapped
- *   `<h1>` costs it nothing, so every DOM assertion about a name's markdown
- *   passes straight through the fault D3 is about.
- * - **jsdom applies no stylesheet.** The swap between the two boxes of a Name
- *   cell — the textarea's ink transparent at rest, the rendered box gone on
- *   focus — is two rules in `styles.css` and nothing else. A unit test can see
- *   the attribute they hang off and can never see the swap.
- *
- * The rendered box is deliberately out of the flow (`position: absolute`), so
- * "a row's height never moves" is true by **construction** rather than by
- * measurement. That makes the row-height assertion here the weaker half of the
- * claim, and it is written down as such: the load-bearing measurement is the
- * **rendered box's own height**, which does move when the block allowlist goes.
- */
-
-/** The four names the height claim is made over, and what each of them is for. */
 const NAMES = {
-  /** A name with no markdown in it at all: the height every other row is held to. */
   plain: 'Strip the wiring',
-  /** The inline grammar, which renders — and must still be one line high. */
   inline: '**bold** and *italic*',
-  /** A heading marker, which must render as the characters it is. */
   heading: '# heading',
-  /** A list marker, the other half of D3's block case. */
   list: '- list',
-  /**
-   * A link whose source is far longer than its reading, which is the whole of
-   * the row-height claim below. Dany's own, from `010.1.1` on 2026-08-30.
-   *
-   * **The reading was shortened on 2026-08-31, and that makes the check
-   * stronger rather than weaker.** It read `hey hey hey The San Juan Mountains
-   * are beautiful` — 47 drawn characters, which at the Name column's own width
-   * sits about 6px from wrapping, so the row-height case became a canary for
-   * every change to any *other* column's width: it went red when `depends` was
-   * left alone and the Name column lost 17px, on the same 42px this test's own
-   * negative is watched by. The claim was never about that. It is "the row is
-   * as tall as its **reading**, not its source", and the way to say it is a
-   * reading that cannot wrap beside a source that must: 7 characters drawn,
-   * 107 of source.
-   *
-   * **62 of source until 2026-09-13**, when the day's column compaction gave
-   * the Name column 51px more and the precondition guard below fired on CI —
-   * `the source of this name fits one line, so there is no fault to fix`. The
-   * URL grew a query string: 107 characters wrap at every width up to the
-   * Name cap (`FLEXIBLE_CAP`, 420px), so the case is no longer a canary for
-   * the other columns' widths, which was never what it was about.
-   */
+  // The rendered link fits one line at the column cap. Its editable source must wrap.
   link: '**hey** [SJM](https://en.wikipedia.org/wiki/San_Juan_Mountains?section=Geography_and_geology&oldid=1234567890)',
 } as const;
 
 /** The four rows, in the order they are made. */
 const NUMBERS = ['010', '020', '030', '040'] as const;
 
-/**
- * Signs up a throwaway account and makes a plan of `rows` empty work items.
- *
- * Through the UI, like the other browser gates: the boxes being measured are
- * ones somebody has typed into, sized by the same render path a real session
- * takes.
- */
 async function seedRows(page: Page, rows: number): Promise<void> {
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'local-dev' })).toBeVisible();
@@ -251,6 +193,52 @@ test.describe('the Name cell shows one of its two boxes at a time', () => {
     // caller that gives its box a padding of its own puts the same class on
     // both. A mismatch here is a name that jumps sideways when it is clicked.
     expect(await rendered.evaluate(boxMetrics)).toEqual(await box.evaluate(boxMetrics));
+  });
+
+  test('a wrapped title leaves the notes marker clear at rest and while editing', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 900 });
+    await seedRows(page, 1);
+    const editor = page.getByLabel('Name of 010');
+    const column = page.locator('thead th[data-column="name"]');
+    expect(
+      await column.evaluate((element) => element.getBoundingClientRect().width),
+    ).toBeLessThanOrEqual(240);
+    const title = 'W'.repeat(100);
+    await writeInto(editor, `**${title}**\nSite notes`);
+    const marker = page.getByRole('img', { name: 'Notes on 010' });
+    await expect(marker).toBeVisible();
+    const rendered = await renderedNameOf(page, '010');
+    const strong = rendered.locator('strong');
+    await expect(strong).toHaveText(title);
+    const lines = await strong.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return [...range.getClientRects()].map((rect) => rect.right);
+    });
+    const leftEdge = (element: Element) => element.getBoundingClientRect().left;
+    expect(lines.length).toBeGreaterThan(1);
+    // Proof: removing the rendered inset let the text extend past the marker.
+    expect(Math.max(...lines)).toBeLessThanOrEqual(await marker.evaluate(leftEdge));
+
+    const rightInset = await rendered.evaluate((element) => getComputedStyle(element).paddingRight);
+    await editor.focus();
+    await expect(rendered).toBeHidden();
+    await expect(editor).toHaveValue(`**${title}**\nSite notes`);
+    const content = await editor.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        inset: style.paddingRight,
+        right:
+          element.getBoundingClientRect().right -
+          parseFloat(style.borderRightWidth) -
+          parseFloat(style.paddingRight),
+      };
+    });
+    // Proof: removing only the textarea inset gave 2px here against the rendered 24px.
+    expect(content.inset).toBe(rightInset);
+    expect(content.right).toBeLessThanOrEqual(await marker.evaluate(leftEdge));
   });
 
   test('a link in a name is followed by ⌘-click, and edited by a plain one', async ({ page }) => {

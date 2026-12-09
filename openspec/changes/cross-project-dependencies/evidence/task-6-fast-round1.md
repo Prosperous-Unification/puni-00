@@ -23,17 +23,7 @@ The previously supplied live patch was applied first. The reported failures were
 
 After narrowing, applying the shared ownership extraction and cleaning imports:
 
-| Command                                                                                                                              | Actual observed result                                                                                                                                               |
-| ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bunx tsc --noEmit -p libs/wbs/application/core/tsconfig.lib.json`                                                                   | Exit 0; `/tmp/puni-connected-fast-calendar-round1-library-types.log`                                                                                                 |
-| `NX_DAEMON=false bunx nx run wbs-core:typecheck --skip-nx-cache`                                                                     | Exit 0; module typechecks including work-item plus core build typecheck all executed, cache explicitly skipped; `/tmp/puni-connected-fast-calendar-round1-types.log` |
-| `bun test` on connected, saved-input, new preparation, work-item.resource, step-allowance, and plan-command resource-schedule suites | Exit 0; 220 pass, 0 fail, 1093 assertions across 6 files; `/tmp/puni-connected-fast-calendar-round1-live-saved.log`                                                  |
-| Reviewer old-live/new-live/saved/display-facts/serialized-bytes comparison using corrected files                                     | Exit 0; 192 assertions across 32 combinations; `/tmp/puni-connected-fast-calendar-round1-equivalence.log`                                                            |
-| TypeScript printer comparison of original and moved `slicesOf` function                                                              | Exit 0, identical function syntax excluding comments; `/tmp/puni-connected-fast-calendar-round1-slices-proof.log`                                                    |
-| `NX_DAEMON=false bunx nx graph --file=/tmp/puni-connected-fast-calendar-round1-nx-graph.json`                                        | Exit 0; actual generated graph, boundary lint available; `/tmp/puni-connected-fast-calendar-round1-graph.log`                                                        |
-| Named uncached `bunx eslint` on the five changed manifest entries                                                                    | Exit 0, no findings; `/tmp/puni-connected-fast-calendar-round1-lint.log`                                                                                             |
-| Named `bunx prettier --check` on the five changed manifest entries                                                                   | Exit 0; `/tmp/puni-connected-fast-calendar-round1-format.log`                                                                                                        |
-| `git diff --check`                                                                                                                   | Exit 0                                                                                                                                                               |
+The [uncached Nx typecheck](task-6-fast-proofs/puni-connected-fast-calendar-round1-types.log), [six-suite test run](task-6-fast-proofs/puni-connected-fast-calendar-round1-live-saved.log) and [detached equivalence probe](task-6-fast-proofs/puni-connected-fast-calendar-round1-equivalence.log) retain their original results. The [source comparison](task-6-fast-proofs/puni-connected-fast-calendar-round1-slices-proof.log) confirmed unchanged `slicesOf` syntax. The standalone library typecheck, scoped lint, [format check](task-6-fast-proofs/puni-connected-fast-calendar-round1-format.log) and `git diff --check` passed. The graph ran and supplied the project boundaries used by lint.
 
 The 32 permanent cases use the real memory source, real live `scheduleInput`, and real saved-plan capture. They cover all four estimate methods, exact/ceil rounding, dated/undated anchors, held/unheld leaves, inherited team capacity/width, parent floors/deadlines and resource demands. Canonical bytes and display facts agree, while concrete effort, widths, held membership, capacity and calendar values are asserted independently. This is characterization coverage for the bounded extraction; no new production safety guard was introduced.
 
@@ -75,21 +65,8 @@ Full host gate, full build, runtime/snapshot capability wiring, installed connec
 
 ## Frozen files
 
-SHA-256 manifest: `/tmp/puni-connected-fast-calendar-round1-manifest.json`.
-
-| Path                                                                      | SHA-256                                                            |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `libs/wbs/application/core/src/service/schedule-parts.ts`                 | `54ff0aad9388a937b6d5f56869d05919a20e49fbcca8ed9a6d4ccb456de74b06` |
-| `libs/wbs/application/core/src/service/schedule-slices.ts`                | `28fa1088d4156c7c4f99f12211d3dbe038d8bee6f78340f31dc10d6ba8314e76` |
-| `libs/wbs/application/core/src/service/schedule-parts.test.ts`            | `d1e5d73e1a07d688a5ccc5751b04f88c57493a539e161fb3a75db5352c02ecdd` |
-| `libs/wbs/application/core/src/module/work-item/work-item.resource.ts`    | `c4ec869548e8192c28d32072b1010cc89c1db1f79bbcbf753058373c94d03245` |
-| `libs/wbs/domain/domain/src/connected-step-node.ts`                       | `11d719fd2f0bc0f311fecaa100e3a21cdc9672e15f03dc54d84adec6219cbd58` |
-| `libs/wbs/application/core/src/service/connected-plan.ts`                 | `0f656c8665e99dc6c4abd10c49e8eaac657a413433b3096fa85186223a4b11e9` |
-| `libs/wbs/application/core/src/service/connected-plan-calendar.ts`        | `8f5fbb2c0aea703544ac6434b627541d0db269f80a70f597057e565ed536e815` |
-| `libs/wbs/application/core/src/service/connected-plan-projection.ts`      | `bdc01c7075da44dc85cc86673f831289ac3ef778480c6f0ed48b70539fb66dd5` |
-| `libs/wbs/application/core/src/service/connected-plan.test.ts`            | `513e8f4b7cdbbe793270485e15fa544d228def9ca5bff3ebd77ce35964b18584` |
-| `libs/wbs/application/core/src/module/saved-plans/saved-plan-schedule.ts` | `6321e69dd98b1951d30bf842ae3e2390547652716fa3db31acee45f7a3593a00` |
+[Frozen source manifest](task-6-fast-proofs/puni-connected-fast-calendar-round1-manifest.json) records the exact file hashes. All ten entries match the corrected source commit.
 
 ## Durable artifacts
 
-Referenced reports/proof outputs are retained in [task-6-fast-proofs](task-6-fast-proofs/). Probe/driver source is stored as text, not discovered tests. Log trailing whitespace alone was normalized. Initial failing, diagnostic-only and superseded observations remain classified in these reports.
+[Retained files and capture conventions](task-6-fast.md#durable-artifacts)

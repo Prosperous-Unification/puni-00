@@ -3,10 +3,15 @@ import { defineConfig, devices } from '@playwright/test';
 /** Isolated real-backend acceptance; ordinary route-stub browser tests remain separate. */
 export default defineConfig({
   testDir: './e2e',
+  outputDir: './test-results/organization',
   testMatch: 'organization-context.real.spec.ts',
   workers: 1,
   retries: 0,
-  use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:7400' },
+  use: {
+    screenshot: 'only-on-failure',
+    ...devices['Desktop Chrome'],
+    baseURL: 'http://localhost:7400',
+  },
   webServer: [
     {
       cwd: process.cwd(),

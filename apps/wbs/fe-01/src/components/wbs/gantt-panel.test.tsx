@@ -3527,6 +3527,44 @@ describe('the axis is a calendar', () => {
     expect(markAttribute('[data-gantt-gridline="6"]', 'class')).toBe('stroke-border/40');
   });
 
+  itDom(
+    'switches the same schedule between calendar days and workdays when the date is cleared',
+    () => {
+      const plan = planOf({
+        rows: [rowAt('strip', 5, 8)],
+        slices: [sliceAt('strip-dev', 'strip', 5, 8)],
+      });
+      const panel = (startDate: IsoDate | null) => (
+        <GanttPanel
+          plan={plan}
+          startDate={startDate}
+          scheduleError={null}
+          generation={0}
+          heightPx={null}
+          onPickRow={() => undefined}
+          onPointRow={() => undefined}
+          pointed={pointedAtRow(null)}
+        />
+      );
+      const selector = '[data-gantt-bar="strip-dev"]';
+      const { rerender } = render(panel(MONDAY_START));
+      expect(markAttribute(selector, 'x')).toBe('7');
+      expect(markAttribute('[data-axis-day="7"]', 'data-axis-date')).toBe('2026-08-17');
+
+      rerender(panel(null));
+      expect(markAttribute(selector, 'x')).toBe('5');
+      expect(markAttribute(selector, 'data-start')).toBe('5');
+      expect(markAttribute(selector, 'data-finish')).toBe('8');
+      expect(document.querySelectorAll('[data-axis-day]')).toHaveLength(8);
+      expect(document.querySelector('[data-axis-day="5"]')?.textContent.trim()).toBe('5');
+      expect(document.querySelectorAll('[data-axis-date], [data-gantt-weekend]')).toHaveLength(0);
+
+      rerender(panel(MONDAY_START));
+      expect(markAttribute(selector, 'x')).toBe('7');
+      expect(markAttribute('[data-axis-day="7"]', 'data-axis-date')).toBe('2026-08-17');
+    },
+  );
+
   itDom('bands every other row so a wide chart can be read across', () => {
     render(
       <GanttPanel
@@ -9368,11 +9406,19 @@ describe('a day that already carries markers opens a sheet listing every one of 
     // to resolve.
     drawWithMarkers([CUTOVER, ELSEWHERE]);
 
+    expect(cellAt(9)).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(cellAt(9));
 
     expect(sheet().getAttribute('data-sheet-date')).toBe(CUTOVER_DAY);
     expect(rowsInSheet().map((row) => row.getAttribute('data-marker-row'))).toEqual(['m-cut']);
     expect(screen.getByRole('button', { name: /^Add a calendar marker on / })).not.toBeNull();
+    expect(cellAt(9)).toHaveAttribute('aria-expanded', 'true');
+    expect(cellAt(10)).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(cellAt(9)).toHaveAttribute('aria-expanded', 'false');
   });
 
   itDom('opens the composer, focused, on a day carrying none', () => {
@@ -9967,37 +10013,25 @@ describe('the composer creates the marker whose colour it previewed', () => {
   });
 
   itDom('names the backdrop the colour failed over, in the validator’s own words', () => {
-    // 3.4's **fourth** case, and it is a different claim from the one above.
-    // "Nothing left the client" is not the whole composer contract: a composer
-    // that calls the validator, suppresses the request and then renders a
-    // generic "invalid colour" passes every request assertion in this suite
-    // while violating both composer scenarios, which require the reader to be
-    // told which fill the colour failed over. Round-12 Sol review, Important.
-    //
-    // The colour is `#ff0000` and the choice is the case: it fails **one** of
-    // the twenty backdrops, the light theme's pointed-row light under the today
-    // tint. A message naming the dark base could be produced by a composer that
-    // only knows about themes; this backdrop is the one a validator that
-    // composites the three tints over `--background` and stops there never
-    // builds at all.
     const api = fakeWorkPackageApi();
     const creates = recordCalls(api, 'createCalendarMarker');
     render(<OwnedMarkers api={api} newMarkerId={twoIds()} />);
 
     fireEvent.click(cellAt(9));
     fireEvent.change(screen.getByLabelText('Marker name'), { target: { value: 'Go live' } });
-    fireEvent.change(screen.getByLabelText('Marker colour'), {
-      target: { value: NINETEEN_OF_TWENTY },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Save the new calendar marker on 19 Aug' }));
-
-    const said = document.querySelector('[data-composer-refusal]')?.textContent ?? '';
-    expect(said).toContain('light:pointed+today');
-    expect(said).toContain('3:1');
-    // The suppression as well, because a composer that named the backdrop and
-    // sent the colour anyway would be a refusal the reader can read and the API
-    // cannot.
-    expect(creates).toEqual([]);
+    for (const [fill, backdrop] of [
+      [NINETEEN_OF_TWENTY, 'light:pointed+today'],
+      ['#7a3400', 'dark:base'],
+    ]) {
+      fireEvent.change(screen.getByLabelText('Marker colour'), { target: { value: fill } });
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Save the new calendar marker on 19 Aug' }),
+      );
+      const refusal = document.querySelector('[data-composer-refusal]')?.textContent;
+      expect(refusal).toContain(backdrop);
+      expect(refusal).toContain('3:1');
+      expect(creates).toEqual([]);
+    }
   });
 
   itDom('sends a colour the reader chose that clears the bar, and previews it first', async () => {
@@ -10109,17 +10143,6 @@ describe('the marker band caps each cell at its rung', () => {
   });
 });
 
-/**
- * Task 8.4's render half: the `+N` the crowded cell collapses to, and the list
- * it opens.
- *
- * One case per rung, on one fixture with four markers on a Wednesday and a
- * fifth on the Thursday after it — one more than every rung allows, so the
- * count under test differs at each and the uncrowded neighbour is the same
- * neighbour throughout. The chip counts here are {@link markersDrawnInBand}'s
- * answer *as rendered*: the module cases above assert the seam, these assert
- * that the band is wired to it and that the badge's arithmetic agrees.
- */
 describe('a crowded cell collapses to a count that lists the day', () => {
   /** Wednesday of the first week — axis offset 2 on a Monday start. */
   const CROWD_AT = 2;
@@ -10134,7 +10157,7 @@ describe('a crowded cell collapses to a count that lists the day', () => {
     { id: 'm5', date: '2026-08-13', name: 'Echo', color: automaticColor('m5') },
   ];
 
-  const drawAt = (dayPx: 28 | 12 | 4): void => {
+  const drawAt = (dayPx: DayPx): void => {
     render(
       <GanttPanel
         plan={planOf({
@@ -10166,34 +10189,18 @@ describe('a crowded cell collapses to a count that lists the day', () => {
     return badge;
   };
 
-  itDom('shows three chips and +1 at the Days rung', () => {
-    drawAt(28);
-    expect(chipsAt(CROWD_AT)).toBe(3);
-    expect(theBadge(CROWD_AT).textContent).toBe('+1');
-  });
-
-  itDom('shows two chips and +2 at the Weeks rung', () => {
-    drawAt(12);
-    expect(chipsAt(CROWD_AT)).toBe(2);
-    expect(theBadge(CROWD_AT).textContent).toBe('+2');
-  });
-
-  itDom('shows one chip and +3 at the Months rung', () => {
-    // The rung the ladder exists for: three chips do not fit four pixels of
-    // day, and a cap tuned at 28px would draw them anyway. The module case
-    // above watches that fault on the seam; this one is what a reader sees.
-    drawAt(4);
-    expect(chipsAt(CROWD_AT)).toBe(1);
-    expect(theBadge(CROWD_AT).textContent).toBe('+3');
-  });
-
-  itDom('leaves the uncrowded neighbour with its chip and no badge', () => {
-    // The cap is per cell, and the badge is too. A `+N` on a day that hid
-    // nothing is the same fault as a chip dropped from one that had room —
-    // both are the list being counted instead of the cell — and at 4px the
-    // neighbour is one marker against a cap of one, the tightest place for it
-    // to go wrong.
-    drawAt(4);
+  // Proof: lowering the 56px capacity to two fails the mounted chip count.
+  itDom.each([
+    [4, 1, '+3'],
+    [12, 2, '+2'],
+    [28, 3, '+1'],
+    [56, 3, '+1'],
+    [224, 3, '+1'],
+    [896, 3, '+1'],
+  ] as const)('at %ipx, shows %i chips and a %s badge', (dayPx, visible, badge) => {
+    drawAt(dayPx);
+    expect(chipsAt(CROWD_AT)).toBe(visible);
+    expect(theBadge(CROWD_AT).textContent).toBe(badge);
     expect(chipsAt(QUIET_AT)).toBe(1);
     expect(badgeAt(QUIET_AT)).toBeNull();
   });

@@ -43,15 +43,7 @@ import {
   type WorkPackageRuntimeDependencies,
 } from './work-package-runtime';
 
-/**
- * Who is signed in, as the session runtime is keyed and built from it.
- *
- * `userId` is the **key**: the account's id, never its username, which a rename
- * changes, and never the credential. `credential` is only an **adapter input** —
- * the directory's client and the work package client are built from it and nothing
- * else reads it — and it is empty for an identity restored from the access
- * cookie at startup, which a same-origin request carries by itself.
- */
+/** Account and organization identify the session. The credential supplies its adapters. */
 export interface SessionIdentity {
   readonly userId: string;
   readonly credential: Credential;

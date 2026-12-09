@@ -5,11 +5,11 @@
 The user asked to implement resource releases with currently merged capabilities. A fresh
 fetch on 2026-10-25 confirmed that main has declarations, claim occupancy/leases and
 compute-provider reports, but not the host-wide Dash reservation and settlement controller
-required by the [full design](../wbs-resource-release/design.md).
+required by the [full design](/openspec/changes/wbs-resource-release/design.md).
 
 This increment defines operational reporting without a competing physical capacity ledger.
 The user subsequently selected tracking plus automatic runtime cleanup; the companion
-[Dash implementation](../dash-resource-cleanup/design.md) supplies that runtime and its
+[Dash implementation](/openspec/changes/dash-resource-cleanup/design.md) supplies that runtime and its
 privileged projection in the same feature. This document describes the `reported` source;
 manual reports cannot claim independently verified physical release.
 

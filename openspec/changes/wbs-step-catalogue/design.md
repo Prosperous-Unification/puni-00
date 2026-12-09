@@ -485,7 +485,7 @@ read translation only. Lease/revocation/delegation state lives on `claim`;
 
 ## Retained identity retirement (SC25)
 
-Accepted implementation assumption under the standing authorization to resolve this change's remaining details; it closes the conflict between SC5's definition deletion and SC11/SC13/SC21's retained identity and package values. See [Step retirement preserves identity](../../../docs/adr/0086-step-retirement-preserves-identity.md).
+Accepted implementation assumption under the standing authorization to resolve this change's remaining details; it closes the conflict between SC5's definition deletion and SC11/SC13/SC21's retained identity and package values. See [Step retirement preserves identity](/docs/adr/0086-step-retirement-preserves-identity.md).
 
 `DELETE /api/organization/steps/:id` retires an active definition. It requires `organization.manage_settings`, conceals foreign/absent/already-retired definitions as `404 not_found`, and refuses `409 step_bound` while any binding names the definition. An unbound definition retires successfully whether it has no references, unused package values, a legacy merge alias, or immutable history. It never deletes the definition or those references. The HTTP result is 204; `GET /api/organization/steps` lists active definitions and active bindings only. Retirement is not unbinding, clearing facts, renaming, or permission to rewrite a stored plan.
 

@@ -2,26 +2,10 @@
 
 ### Requirement: A reference cell's add button closes what it opened
 
-Every reference cell's `+` — Tags, Teams, Services, Types and Depends on — SHALL
-open its picker when the picker's list is not open, and SHALL close that list and
-leave the cell at rest when it is.
-
-The question the button asks SHALL be whether the cell's **search** is open, not
-whether a list is under it and not whether the box holds the focus. A box holding
-the focus with no search open is the state a reader is in immediately after
-taking a value, and the `+` SHALL open the search again from there.
-
-A search with **no lines** is still open: a cell whose directory is empty, or
-whose row already holds every entry in it, offers nothing to pick and the `+`
-SHALL still close it. Reading the list instead left the Types column unclosable
-on any plan where nobody had made a type yet (2026-09-03).
-
-Pressing the `+` SHALL NOT move the keyboard focus onto the button on any press,
-opening or closing.
-
-Closing from the `+` SHALL discard exactly what closing from Escape or from a
-click outside the cell discards, and SHALL commit nothing the reader has not
-taken.
+In Tags, Teams, Services, Types and Depends on, `+` SHALL toggle the search.
+An empty directory or a row with every entry selected still has an open search.
+Closing SHALL discard the same input as Escape or a click outside and SHALL
+commit no untaken value. The button SHALL never take focus.
 
 #### Scenario: a second press closes the list
 

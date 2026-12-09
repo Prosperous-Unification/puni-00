@@ -1,4 +1,6 @@
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'bun:test';
 import {
@@ -16,6 +18,7 @@ import { createTaskGraph } from 'nx/src/tasks-runner/create-task-graph';
 import ts from 'typescript';
 
 import { readProjects } from '../workspace-projects.mjs';
+import { outsidePathLiterals, readOutsideReferences } from './outside-path-literals';
 import { collectedFiles, parseLevelCommand } from './test-levels';
 
 /**
@@ -271,8 +274,22 @@ describe('every typecheck target compiles files', () => {
     for (const { dir, config } of await projectsOnDisk()) {
       const target = config.targets['typecheck'];
       if (target === undefined) continue;
+      // Proof: adding --dry or -d to the real target hid an injected TS2322.
+      // Both variants passed the previous workspace guard.
       const builds = commandsOf(target).some((command) =>
-        new RegExp(`tsc\\s[^&|]*?--build[^&|]*?\\s${dir}/tsconfig\\.json(\\s|$)`).test(command),
+        command.split(/[;&|\n]+/).some((invocation) => {
+          const argumentsAfterCompiler = /(?:^|\s)tsc\s+(.+)$/.exec(invocation)?.[1];
+          if (!argumentsAfterCompiler) return false;
+          const compilerArguments = argumentsAfterCompiler
+            .trim()
+            .split(/\s+/)
+            .map((argument) => argument.replace(/^(["'])(.*)\1$/, '$2'));
+          return (
+            /^(?:--build|-b)$/i.test(compilerArguments[0] ?? '') &&
+            compilerArguments.includes(dir + '/tsconfig.json') &&
+            !compilerArguments.some((argument) => /^(?:-d|--dry)$/i.test(argument))
+          );
+        }),
       );
       if (!builds) offenders.push(config.name);
     }
@@ -280,26 +297,33 @@ describe('every typecheck target compiles files', () => {
   });
 
   it('references every spec config from the solution config that names it', async () => {
-    // A `tsconfig.spec.json` the solution config does not reference is a spec
-    // project `tsc --build` never reaches — the same blindness one file down,
-    // and invisible to the case above because the command would still look
-    // right.
-    //
-    // Proof: with the `./tsconfig.spec.json` reference struck from
-    // `apps/wbs/gw-01/tsconfig.json`, watched failing on `Expected value to be
-    // empty · Received: [ "apps/wbs/gw-01" ]` (2026-09-02).
+    // Proof: a comment naming the orphan passed the former substring check. An unreadable
+    // spec also passed because the read error was treated as an absent optional file.
     const orphans: string[] = [];
     for (const { dir } of await projectsOnDisk()) {
-      let spec: string;
-      try {
-        spec = await readFile(new URL(`${dir}/tsconfig.spec.json`, WORKSPACE), 'utf8');
-      } catch {
-        // A project with no spec config has no test files to lose.
-        continue;
-      }
-      expect(spec.length).toBeGreaterThan(0);
-      const solution = await readFile(new URL(`${dir}/tsconfig.json`, WORKSPACE), 'utf8');
-      if (!solution.includes('./tsconfig.spec.json')) orphans.push(dir);
+      const root = new URL(dir + '/', WORKSPACE);
+      if (!(await readdir(root)).includes('tsconfig.spec.json')) continue;
+      const spec = new URL('tsconfig.spec.json', root);
+      expect((await readFile(spec, 'utf8')).trim().length, spec.pathname).toBeGreaterThan(0);
+      const solutionPath = fileURLToPath(new URL('tsconfig.json', root));
+      const solution = ts.getParsedCommandLineOfConfigFile(
+        solutionPath,
+        {},
+        {
+          ...ts.sys,
+          onUnRecoverableConfigFileDiagnostic(diagnostic) {
+            throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
+          },
+        },
+      );
+      if (!solution) throw new Error(`Could not read ${solutionPath}`);
+      expect(solution.errors, solutionPath).toBeEmpty();
+      if (
+        !solution.projectReferences?.some(
+          (ref) => resolve(ts.resolveProjectReferencePath(ref)) === fileURLToPath(spec),
+        )
+      )
+        orphans.push(dir);
     }
     expect(orphans).toBeEmpty();
   });
@@ -343,84 +367,9 @@ describe('every typecheck target compiles files', () => {
  * tool-devsync:test  [existing outputs match the cache, left as is]`, and with
  * it restored the same edit ran the suite.
  */
-function outsidePathLiterals(source: string): string[] {
-  const syntax = ts.createSourceFile('outside-read.ts', source, ts.ScriptTarget.Latest, true);
-  const found: string[] = [];
-  const visit = (node: ts.Node): void => {
-    if (ts.isStringLiteral(node) && /^(?:\.\.\/){3,}[A-Za-z0-9_./-]*$/.test(node.text)) {
-      const parent = node.parent;
-      // Proof: the raw-quote scan reported Tool Wiki fixture literals as real reads of
-      // `tools/outside` and `tools/provider/src/index`; syntax selection removed only those two,
-      // while the production gate still failed on the real undeclared h2puni steps-script read.
-      const isSymlinkTarget =
-        ts.isCallExpression(parent) &&
-        /(?:^|\.)symlinkSync$/.test(parent.expression.getText(syntax));
-      let ancestor = parent;
-      let isExpectedFixture = false;
-      while (!ts.isSourceFile(ancestor)) {
-        if (
-          ts.isCallExpression(ancestor) &&
-          ts.isPropertyAccessExpression(ancestor.expression) &&
-          ['toEqual', 'toStrictEqual'].includes(ancestor.expression.name.text) &&
-          ancestor.arguments.some((argument) => isInertExpectedLiteral(node, argument))
-        ) {
-          isExpectedFixture = true;
-          break;
-        }
-        ancestor = ancestor.parent;
-      }
-      // Unclassified matching paths stay fail-closed. In particular, a literal alias and
-      // namespace-qualified fs/path calls are still real dependencies even though their
-      // immediate AST parents do not identify the eventual reader.
-      if (!isSymlinkTarget && !isExpectedFixture) found.push(node.text);
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(syntax);
-  return found;
-}
-
-/** Whether a path reaches an expected value only through inert literal containers. */
-function isInertExpectedLiteral(literal: ts.StringLiteral, expected: ts.Expression): boolean {
-  let child: ts.Node = literal;
-  while (child !== expected) {
-    const parent = child.parent;
-    if (
-      ts.isParenthesizedExpression(parent) ||
-      ts.isArrayLiteralExpression(parent) ||
-      ts.isObjectLiteralExpression(parent) ||
-      ts.isAsExpression(parent) ||
-      ts.isSatisfiesExpression(parent) ||
-      ts.isTypeAssertionExpression(parent) ||
-      (ts.isPropertyAssignment(parent) && parent.initializer === child)
-    ) {
-      child = parent;
-      continue;
-    }
-    return false;
-  }
-  return true;
-}
-
-/** Workspace-relative paths a `*.test.ts` reads from outside its own project. */
 async function outsideReads(projectDir: string): Promise<string[]> {
-  const found = new Set<string>();
-  const glob = new Bun.Glob('src/**/*.test.ts');
-  for await (const relative of glob.scan({ cwd: new URL(`${projectDir}/`, WORKSPACE).pathname })) {
-    const source = await readFile(new URL(`${projectDir}/${relative}`, WORKSPACE), 'utf8');
-    for (const up of outsidePathLiterals(source)) {
-      // Resolved against the file, then made workspace-relative. An empty
-      // result is the workspace root itself or above it — a path being built,
-      // not a file being read, and too broad to ask any target to declare.
-      const resolved = new URL(up, new URL(`${projectDir}/${relative}`, WORKSPACE)).pathname;
-      const root = WORKSPACE.pathname;
-      if (!resolved.startsWith(root)) continue;
-      const rel = resolved.slice(root.length).replace(/\/$/, '');
-      if (rel === '' || rel.startsWith(`${projectDir}/`)) continue;
-      found.add(rel);
-    }
-  }
-  return [...found].sort();
+  const references = await readOutsideReferences(WORKSPACE, projectDir);
+  return [...new Set(references.map(({ target }) => target))].sort();
 }
 
 describe('outside-read syntax', () => {
@@ -464,7 +413,7 @@ describe('outside-read syntax', () => {
         `,
       );
       const loaded = (await import(probe.href)) as { externalContents: string };
-      expect(loaded.externalContents).toContain('# Agent rules');
+      expect(loaded.externalContents).toBe(await readFile(new URL('AGENTS.md', WORKSPACE), 'utf8'));
 
       const after = await outsideReads('tools/tool-devsync');
       // Proof: the immediate-parent whitelist returned `[]` here after this exact generated
@@ -487,7 +436,7 @@ describe('outside-read syntax', () => {
         `
           import * as fs from 'node:fs';
           import * as path from 'node:path';
-          export const readAgentRules = () => fs.readFileSync('../../../AGENTS.md', 'utf8');
+          export const rules = fs.readFileSync(new URL('../../../AGENTS.md', import.meta.url), 'utf8');
           export const index = fs.readFileSync(
             path.join(import.meta.dir, '../../../LLM_README.md'),
             'utf8',
@@ -495,9 +444,9 @@ describe('outside-read syntax', () => {
         `,
       );
       const agentRules = await readFile(new URL('AGENTS.md', WORKSPACE), 'utf8');
-      const loaded = (await import(probe.href)) as { index: string };
-      expect(agentRules).toContain('# Agent rules');
-      expect(loaded.index.length).toBeGreaterThan(0);
+      const loaded = (await import(probe.href)) as { rules: string; index: string };
+      expect(loaded.rules).toBe(agentRules);
+      expect(loaded.index).toBe(await readFile(new URL('LLM_README.md', WORKSPACE), 'utf8'));
 
       const after = await outsideReads('tools/tool-devsync');
       // Proof: the immediate-parent whitelist returned `[]` here instead of these two paths
@@ -638,24 +587,55 @@ describe('every test-running target answers the same from an agent shell', () =>
   }, 30_000);
 });
 
-/**
- * Bun ends a test at 5 seconds unless something says otherwise, and on the shared build host a
- * loaded gate reaches that: the dev poller's overlap test failed at 5001 to 5005 ms on three pull
- * requests that never touched it (2026-09-23), and Twilight Burokrat's contract test at 5025 ms
- * (2026-09-24). So every `bun test` a target runs names its budget with `--timeout=<ms>`, chosen
- * from the measurements in `docs/test-budgets.md`, rather than inheriting a default nobody chose.
- * The flag is the one place a budget lives: `tools/test/scratch/preload.ts` sets none, because Bun
- * 1.4.2 applies a preload's `setDefaultTimeout` to the first test file only and gives every later
- * file 5 seconds again (observed 2026-09-27), which is why the overlap test still failed at 5000ms
- * under that preload. `scratch.test.ts` proves the flag ends a hang in every file.
- *
- * Proof: with `--timeout=10000` removed from `wbs-mcp-01:test`, this failed naming
- * `wbs-mcp-01:test` (2026-09-27). It failed the same way with a `ci` configuration running plain
- * `bun test` added to that target, and with `\nbun test` appended to its budgeted command. With the
- * Bun-command pattern misspelled so the sweep matched nothing, it failed on
- * `Expected: > 40 · Received: 0` (2026-09-27). It reads target commands only: a test that spawns
- * `bun test` itself passes its own `--timeout`, as `oauth-timing-safe.test.ts` does.
- */
+/** Keeps quoted case names and the shell's file selector together when inspecting Nx commands. */
+function budgetCommandSegments(command: string): string[] {
+  return command.match(/(?:\$\([^()]*\)|'[^']*'|"(?:\\.|[^"\\])*"|\\[\s\S]|[^;&|\n'"\\])+/g) ?? [];
+}
+
+/** Reads literal timeout arguments before the runner's end-of-options marker. */
+function statesBudget(command: string, flag: string): boolean {
+  const words = command.match(/(?:[^\s'"\\]|'[^']*'|"(?:\\.|[^"\\])*"|\\.)+/g) ?? [];
+  let stated = false;
+  for (let index = 0; index < words.length; index++) {
+    const raw = words[index];
+    if (raw.startsWith('#')) break;
+    const word = raw.replace(/^(['"])(.*)\1$/, '$2');
+    if (word === '--') break;
+    if (word !== flag && !word.startsWith(flag + '=')) continue;
+    const value = word === flag ? words.at(++index) : word.slice(flag.length + 1);
+    const digits = value?.replace(/^(['"])(\d+)\1$/, '$2');
+    if (!digits || !/^\d+$/.test(digits) || Number(digits) === 0) return false;
+    if (flag === '--timeout' && Number(digits) > 0xffff_ffff) return false;
+    if (flag !== '--timeout' && !/^[1-9]/.test(digits)) return false;
+    if (flag !== '--timeout' || word.startsWith(flag + '=')) stated = true;
+  }
+  return stated;
+}
+
+// Proof: --timeout=0, an overriding zero and a flag after -- each passed the old project sweep.
+describe('literal test runner budgets', () => {
+  it('splits separate runs while keeping a pipe inside a selector or quoted name', () => {
+    const steps = budgetCommandSegments(
+      'bun test $(find foo | sort) -t "A | B" --timeout=20 && bun test',
+    );
+    expect(steps.map((step) => statesBudget(step, '--timeout'))).toEqual([true, false]);
+  });
+  it('requires a finite Bun budget before positional arguments', () => {
+    for (const tail of [
+      '--timeout=0',
+      '--timeout=100 --timeout 0',
+      '-- --timeout=20',
+      '--timeout=4294967296',
+      '--test-name-pattern "old --timeout=50 name"',
+      '# --timeout=40',
+    ]) {
+      expect(statesBudget('bun test ' + tail, '--timeout')).toBe(false);
+    }
+    expect(statesBudget('bun test --timeout=00020 -- --timeout=0', '--timeout')).toBe(true);
+    expect(statesBudget('bun test --timeout=10 --timeout 20', '--timeout')).toBe(true);
+  });
+});
+
 describe('every Bun test command states its own time budget', () => {
   it('passes --timeout=<ms> to each bun test it runs', async () => {
     const inheritedDaemon = process.env['NX_DAEMON'];
@@ -687,12 +667,10 @@ describe('every Bun test command states its own time budget', () => {
           ),
         ]);
         const runs = commands
-          // A `$( … )` selector runs before Bun and may pipe; its pipes do not end a command.
-          .map((command) => command.replace(/\$\([^()]*\)/g, '$()'))
-          .flatMap((command) => command.split(/&&|\|\||[;|&\n]/))
+          .flatMap(budgetCommandSegments)
           .filter((segment) => /\bbun test\b/.test(segment));
         seen += runs.length;
-        if (runs.some((segment) => !/(?:^|\s)--timeout=\d+(?:\s|$)/.test(segment))) {
+        if (runs.some((segment) => !statesBudget(segment, '--timeout'))) {
           unbudgeted.push(`${project}:${target}`);
         }
       }
@@ -703,22 +681,7 @@ describe('every Bun test command states its own time budget', () => {
   }, 30_000);
 });
 
-/**
- * Vitest ends a test at 5 seconds unless told otherwise, and the gate reached that on fe-01: a
- * keyboard test that takes 1.8 s on a workstation took 5.7 s in CI on pull request 87, and another
- * fe-01 test timed out at 5 s on pull request 89 (2026-09-27). So every `vitest` a target runs
- * names both budgets, `--testTimeout=<ms>` and `--hookTimeout=<ms>`, measured as in
- * `docs/test-budgets.md`. As with Bun, the command line is the one place a budget lives: a flag
- * beats the config, and `apps/wbs/fe-01/vitest-budget.test.ts` proves the flag still ends a hang
- * under the real config and setup file.
- *
- * Proof: with `--testTimeout=30000` removed from the zoned half of `wbs-fe-01:test`, this failed
- * naming `wbs-fe-01:test` (2026-09-27). With `--hookTimeout=30000` removed from `wbs-fe-01:test:unit`
- * it failed naming `wbs-fe-01:test:unit`. With the Vitest-command pattern misspelled so the sweep
- * matched nothing, it failed on `Expected: >= 3 · Received: 0` (2026-09-27). With
- * `--testTimeout=0` in the UTC half of `wbs-fe-01:test`, and with `--hookTimeout 0` appended to
- * `wbs-fe-01:test:unit` after its budget, each failed naming that target (2026-09-27).
- */
+// Proof: removing a budget or appending a zero override named the affected frontend target.
 describe('every Vitest command states its own time budgets', () => {
   it('passes --testTimeout=<ms> and --hookTimeout=<ms> to each vitest it runs', async () => {
     const inheritedDaemon = process.env['NX_DAEMON'];
@@ -750,20 +713,16 @@ describe('every Vitest command states its own time budgets', () => {
               typeof each === 'string' ? each : each.command,
             ),
           ])
-          .flatMap((command) => command.split(/&&|\|\||[;|&\n]/))
+          .flatMap(budgetCommandSegments)
           // `vitest` as a word of its own: `apps/wbs/fe-01/vitest.config.ts` in a lint command is
           // a path, not a run.
           .filter((segment) => /(?:^|\s)vitest(?:\s|$)/.test(segment));
         seen += runs.length;
-        // Vitest reads 0 as no limit at all, and a repeated flag's last value wins, so every
-        // spelling of the flag must carry a positive number.
-        const states = (segment: string, flag: string): boolean => {
-          const values = [
-            ...segment.matchAll(new RegExp(`(?:^|\\s)--${flag}(?:=|\\s+)(\\S*)`, 'g')),
-          ];
-          return values.length > 0 && values.every(([, value]) => /^[1-9]\d*$/.test(value));
-        };
-        if (runs.some((run) => !states(run, 'testTimeout') || !states(run, 'hookTimeout'))) {
+        if (
+          runs.some(
+            (run) => !statesBudget(run, '--testTimeout') || !statesBudget(run, '--hookTimeout'),
+          )
+        ) {
           unbudgeted.push(`${project}:${target}`);
         }
       }

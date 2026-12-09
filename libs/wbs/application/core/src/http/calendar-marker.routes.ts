@@ -44,7 +44,7 @@ import { isFieldBag } from './route';
  */
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-/** One row of the spec's refusal table: the code it answers with, and the field it blames. */
+/** A semantic input failure and the request field the caller can correct. */
 type BodyProblem =
   | { reason: 'malformed'; field: 'body' | 'markerId' | 'date' | 'name' | 'color' }
   | { reason: 'contrast'; field: 'color' };
@@ -56,23 +56,12 @@ export function markerBodyRefusal(problem: BodyProblem) {
   return { ok: false, status: 422, body: { error: 'malformed', field: problem.field } } as const;
 }
 
-/**
- * The `name` rows of the table, which are one row: empty and over
- * `MARKER_NAME_MAX` are the same refusal at the two ends of one bound.
- *
- * `isMarkerName` from the domain rather than a length check here, and the
- * difference is not stylistic: the cap is counted in **code points** so an
- * emoji costs one, and `name.length` counts UTF-16 units. The composer refuses
- * over-long names before sending, so a second spelling here would be a second
- * rule free to refuse a name the composer offered.
- */
+/** Uses the same Unicode name limit as the composer. */
 function nameProblem(name: string): BodyProblem | null {
   return isMarkerName(name) ? null : { reason: 'malformed', field: 'name' };
 }
 
 /**
- * The two `color` rows, in the order the table has to answer them.
- *
  * **Shape first, contrast second, and they are different codes.** A typo is
  * `malformed`; a well-formed fill too dark to sit on some backdrop is
  * `contrast`. Folding them together would answer a mistyped colour with a
@@ -152,7 +141,7 @@ const PATCH_FIELDS: readonly MarkerField[] = ['name', 'color'];
 
 const isProblem = (parsed: MarkerFields | BodyProblem): parsed is BodyProblem => 'reason' in parsed;
 
-/** A create body, checked and narrowed — or the row of the table it fails. */
+/** A checked create body or its field-specific refusal. */
 interface NewMarkerBody {
   markerId?: string;
   date: string;

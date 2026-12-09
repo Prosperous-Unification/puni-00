@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The gesture, reproduced in a browser first
 
 - [x] 1.1 `e2e/reference-cells.spec.ts` `offers the rest of the directory when

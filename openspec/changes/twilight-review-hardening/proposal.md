@@ -40,7 +40,7 @@ proposal; they do not claim its implementation or create duplicate requirements.
 
 ## Domain Terms
 
-Use the owning [Twilight Structure glossary](../../../docs/twilight-structure/CONTEXT.md).
+Use the owning [Twilight Structure glossary](/docs/twilight-structure/CONTEXT.md).
 
 ## Impact
 

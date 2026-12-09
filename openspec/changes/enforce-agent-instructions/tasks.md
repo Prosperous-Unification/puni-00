@@ -1,0 +1,6 @@
+- [x] Inventory the pinned tree and overlay, check span coverage and audit uncertain classifications separately.
+- [x] Exercise root aliases, intent limits, binding names and provisional proof labels on the normal check paths.
+- [x] Compare native default discovery and manual command availability, and exercise generator drift.
+- [x] Pre-register the calendar task and prune rule, run isolated workers and execute independent probes.
+- [x] Repeat on the skill-link checker, audit opened files, replay anonymous patches and investigate failed JSON delivery.
+- [ ] Finish claim disposition and verify each proposed removal across its consumers.

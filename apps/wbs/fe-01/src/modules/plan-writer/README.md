@@ -33,24 +33,8 @@ work item 040.4.
 
 ## Relationships
 
-The exported types are in `contract.ts`; the service is `plan-writer.feature.ts`; the busy store is
-`busy-store.ts`. There is no
-`module.ts` yet: DI Bag is not installed, so the host builds the service with a plain factory
-call. Its one host today is `apps/wbs/fe-01/src/components/wbs/use-plan-read.ts`. The requests a
-gesture sends are not this module's: the table's hooks send them through the work package's
-`PlanCommands` (`modules/plan-commands/`) inside the gesture this module runs.
+The [work package runtime](../../runtime/work-package-runtime.ts) supplies the current refresh owner, reread callback and busy state. The [commands](../plan-commands/contract.ts) send the individual requests.
 
 ## Checks
 
-The applicable check is the `test:unit` target declared in `apps/wbs/fe-01/project.json`; the
-module's own suites are `plan-writer.test.ts` and `busy-store.model.test.ts`. The behaviour this extraction preserves is proved by
-the plan table's own suites, which run in the `test` target of the same work package.
-
-Its isolated type check is the `typecheck:module` target of the same work package, which `typecheck`
-depends on, recorded in the index above as `check.fe-01.typecheck-module`: `tsconfig.json` here
-extends `../tsconfig.module.json` and names what this module reaches beyond the shared list there.
-
-Its graph check is `tools/tool-devsync/src/frontend-module-graph.test.ts`, run by the `test`
-target of `tool-devsync`: the production files outside this directory that import it must equal
-`externalConsumers` in the index above, so a new importer or a dropped one fails under this
-module's name.
+[Gesture cases](plan-writer.test.ts) cover refusal, reread and withdrawal. The [busy-store model](busy-store.model.test.ts) exercises overlapping operations.

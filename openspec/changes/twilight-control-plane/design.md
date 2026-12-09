@@ -2,8 +2,8 @@
 
 Status: proposed architecture for staged implementation, 2026-09-06. The first
 increment (M1 in [tasks](tasks.md)) is the shared FE/BE/MCP execution loop. Read
-the [assumption ledger](../../../docs/twilight-structure/assumptions.md) and the
-[research index](../../../docs/twilight-structure/README.md) before implementation.
+the [assumption ledger](/docs/twilight-structure/assumptions.md) and the
+[research index](/docs/twilight-structure/README.md) before implementation.
 Normative MUSTs live in the [control-plane spec](specs/twilight/control-plane/spec.md);
 this document explains the mechanism and is not a second copy of the rules.
 
@@ -71,7 +71,7 @@ Proposed Nx units, created with the behaviour that first needs them:
 
 Do not import WBS app internals to obtain convenient code. Reuse existing shared
 auth/validation/observability only after reading its callers and tests and proving
-the contract. Existing [MCP forwarding](../../../apps/wbs/mcp-01/README.md) is a
+the contract. Existing [MCP forwarding](/apps/wbs/mcp-01/README.md) is a
 pattern, not permission to reuse a process-wide token.
 
 ### Invariant ownership
@@ -96,7 +96,7 @@ exercise the public operations with independent effect and resource observations
 ## Single workflow source
 
 The repository's OpenSpec schema is the artifact dependency source. The
-[execution profile](../../../openspec/schemas/twilight-v1/execution.yaml) beside it
+[execution profile](/openspec/schemas/twilight-v1/execution.yaml) beside it
 owns the stage dependency graph, maps artifacts onto stages, declares activities,
 assigns lifecycle policies, registers hooks and defines delivery profiles. The compiler consumes schema,
 templates, execution profile, repository manifest, provider capability documents and
@@ -120,7 +120,7 @@ compiler and the first durable loop show what is missing.
 ## Stages, activities and the execution profile
 
 `execution.yaml` owns the stage vocabulary and its `stages[].after` DAG;
-[SDLC stages](../../../docs/twilight-structure/sdlc-stages.md) explains each boundary.
+[SDLC stages](/docs/twilight-structure/sdlc-stages.md) explains each boundary.
 The compiler checks stage and artifact graphs independently: artifact mappings are
 inputs/evidence, never stage edges. It expands deliverable-scoped stages per stable
 deliverable ID. Their edges wait only for that deliverable; integration candidates
@@ -365,7 +365,7 @@ transactional admission to pass races.
 
 ### K3s worker topology
 
-[ADR 0028](../../../docs/adr/0028-k3s-schedules-the-expandable-worker-pool.md)
+[ADR 0028](/docs/adr/0028-k3s-schedules-the-expandable-worker-pool.md)
 selects K3s as the M1 worker substrate. The dogfood acceptance topology is one
 dedicated K3s server, tainted so it schedules no Twilight Dash attempt Pods, and at
 least two K3s agent nodes. `h3mon` remains outside the cluster and observes it;
@@ -470,7 +470,7 @@ and reason that skipped it. Each retry is a new attempt under the same activity.
 LangGraph uses one thread per run. Side-effecting work sits behind durable effect
 ids with a checkpoint before each irreversible boundary; an interrupted node may
 replay, so its preamble must not launch a worker or emit an effect without
-deduplication ([runtime findings](../../../docs/twilight-structure/research/runtime-patterns.md)).
+deduplication ([runtime findings](/docs/twilight-structure/research/runtime-patterns.md)).
 
 A lease has an owner, a fencing token and a deadline. Expiry withdraws authority
 and proves nothing about whether the process, remote session or resource stopped.
@@ -564,7 +564,7 @@ elapsed queue time and WBS workdays stay distinct quantities (A12).
 
 ## Levers, ledger and outcomes
 
-The [execution profile](../../../openspec/schemas/twilight-v1/execution.yaml)
+The [execution profile](/openspec/schemas/twilight-v1/execution.yaml)
 defines available fields and starting values; the
 [spec](specs/twilight/control-plane/spec.md) owns their behavioral guarantees.
 The following mechanisms connect settings to accounting and comparison.
@@ -957,7 +957,7 @@ destroyed after observed exit and short-lived grants are revoked where supported
 Long-lived integration secrets stay in the secret store independent of trace
 retention, and credential values never enter evidence.
 
-The [client repository design](../../../docs/twilight-structure/client-repositories.md)
+The [client repository design](/docs/twilight-structure/client-repositories.md)
 owns the Backlog storage protocol and migration. Twilight Navigator owns the initial
 `PlanningPort`, which reads
 the canonical task artifact with a revision; the later WBS adapter reads and edits

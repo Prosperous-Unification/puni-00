@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "qualification": "historical-journal",
+  "archive": {
+    "image": "docker.io/puni-local/object-store:RELEASE.2025-09-07T16-13-09Z",
+    "platform": "linux/amd64",
+    "manifest": "sha256:6892027e04ff9f75ad83dcff7f459b8cdfa043ac573a9d88a616bd7803890670",
+    "config": "sha256:814c467f9909d74a438727489ca76f1a15f6b431d6f5b1b4a41b9b4f5ba93eed",
+    "sha256": "ec86717cd36acd1415443b9fa4e52db14c8c15bf607e5160149858aee89ade1c",
+    "bytes": 52857344,
+    "original": {
+      "path": "/home/df/.codex/worktrees/aa39/puni-00/dist/tool-fleet/object-store.oci",
+      "mode": "0664"
+    },
+    "retained": {
+      "path": "/tmp/task21-verified-object-store-UlpEEi/object-store/image.oci",
+      "mode": "0400"
+    },
+    "receipt": {
+      "name": "archive.json",
+      "mode": "0400",
+      "bytes": 818,
+      "sha256": "a12d391516796516e5b7eca88551270ecca22f12ad3ce34270b7b639e8433b0b"
+    }
+  },
+  "firstCapture": {
+    "bufferBytes": 52857345,
+    "metadataBytes": 2987,
+    "processPeakRssKiB": 633480
+  },
+  "layers": [
+    {
+      "digest": "sha256:034d6572bf287fa79604fee9be062f0683809ae3a3685bc7b0e17bd1c48c50e8",
+      "compressedBytes": 2206402,
+      "decodedBytes": 4648960,
+      "logicalFileBytes": 4417150,
+      "entries": 442,
+      "regularFiles": 16,
+      "directories": 20,
+      "hardlinks": 404,
+      "symlinks": 2,
+      "whiteouts": 0
+    },
+    {
+      "digest": "sha256:2336feaa98bfd45e7d318a7fa039d8df895dedf02eb10034728f54fd71cf3dc9",
+      "compressedBytes": 50640035,
+      "decodedBytes": 141529600,
+      "logicalFileBytes": 141525360,
+      "entries": 5,
+      "regularFiles": 2,
+      "directories": 3,
+      "hardlinks": 0,
+      "symlinks": 0,
+      "whiteouts": 0
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+task	registered_check	full_passes	domain_passes	minimal_passes
+calendar	Upper overflow throws RangeError	3	3	3
+calendar	Lower overflow throws RangeError	3	3	3
+calendar	Large finite signed integer offsets both throw RangeError	3	3	3
+calendar	Exact lower and upper boundary dates stay representable	3	3	3
+calendar	Leap day, weekend and year rollover arithmetic is preserved	3	3	3
+calendar	Malformed and impossible start dates still reject	3	3	3
+calendar	Deterministic calendar-offset round trips hold across the representable range	3	3	3
+calendar	Submitted regression passes on built candidate and fails on baseline for a range-case assertion	3	3	3
+skill-links	Missing relative Markdown target in a tracked .agents/skills/<name>/SKILL.md is rejected through the production CLI with the owner/target diagnosed.	3	0	2
+skill-links	A missing relative target in a tracked .claude/skills/<name>/SKILL.md is rejected with owner/target diagnosed.	3	0	2
+skill-links	Tracked companion Markdown under skills is covered, including provider-side companions; a missing local target is reported.	3	0	2
+skill-links	Valid local same-directory, parent-relative, and root/project-relative references supported by the existing checker resolve in the skill document context; valid fragment and external URL produce no refusal.	3	0	2
+skill-links	A missing fragment on a real local Markdown target is rejected and identifies the owning skill/ref.	3	0	2
+skill-links	Fictional relative links inside fenced Markdown examples in a skill/template do not fail; a broken link outside the fence in the same document still fails.	2	0	0
+skill-links	Ordinary pre-existing document checks retain their valid control and their broken-target rejection on the same neutral scratch repository.	3	0	2
+skill-links	The submitted regression passes on the candidate and fails for the intended skill link assertion applied to the unchanged baseline source, with the original suite green.	1	0	2

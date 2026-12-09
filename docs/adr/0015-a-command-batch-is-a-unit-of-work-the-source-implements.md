@@ -4,136 +4,20 @@ status: accepted
 
 # A command batch is a unit of work the source implements
 
-ADR 0007 made a command batch an outer `BEGIN IMMEDIATE` over the stores' own SQLite
-transactions, which nest as savepoints. That is a fact about `bun:sqlite`, and a data source
-that is a file, an HTTP API or a document store has no savepoints. We keep the behaviour and
-move the mechanism: core owns a `UnitOfWork` port whose contract is **terminal atomicity** —
-once `run` settles, every write made by its batch is observable through the stores' reads or
-none is; explicitly declared post-rollback repair is a separate surviving act — and each
-source meets it its own way. The SQLite adapter meets it exactly as ADR 0007
-describes; the in-memory source meets it by staging and swapping. A conformance case
-(`unitOfWorkConformance`) asserts the contract against every source, so a source that cannot
-roll back is not a slower source, it is a failing one. The unit of work is never stubbed: a
-source may lag on store methods (plan D29) but not on `run`.
-Plan: `docs/2026-09-05-ports-and-adapters-plan.md` §3.2.
+A source must provide **terminal atomicity**. After a command batch settles, its writes survive together or disappear together. Explicit post-rollback repair is a separate surviving operation. A probe saw in-flight rows on SQLite’s shared connection, so callers cannot assume read isolation. Public transactional writers take a source-owned turn to prevent a failed batch from undoing an outside write. SQLite nests savepoints under the outer transaction described in [ADR 0007](0007-a-command-batch-is-an-outer-transaction-over-the-stores-own.md). Memory stages the batch on a clone. [Port](../../libs/wbs/application/core/src/ports/unit-of-work.ts) · [Shared conformance cases](../../libs/wbs/application/conformance/src/unit-of-work-conformance.ts)
 
-Two things the first draft of this ADR got wrong, corrected on review (plan history §8):
+The third design review made ownership explicit. A store that requests a turn already held by its caller deadlocks. Passing its owner token through a shared browser slot would also admit an unrelated caller. The batch therefore builds its services over the stores supplied to its act. On 2026-09-06, review D28 extended that reasoning to undo repair. The ordinary journal would reacquire the held turn, and the discarded memory clone would lose the repair. A fresh admitted scope addresses the surviving state while the batch still holds its turn. Refusals return values, so throwing cannot be the sole rollback signal. [Design history](../2026-09-05-ports-and-adapters-plan.md) · [SQLite rollback and failure handling](../../libs/wbs/adapters/store-sqlite/src/sqlite-unit-of-work.ts)
 
-- **Isolation is not promised.** SQLite's one shared connection shows a batch's in-flight rows
-  to a concurrent read, and a probe against the production event log observed it. The
-  contract is about the state after `run` settles; the kit says so and tests the in-flight
-  window only for what _is_ promised — that an outside write is not undone by the batch.
-- **The source owns write coordination.** ADR 0007 says every be-01 write waits behind the
-  lock while a batch is open; the code has only publication taking it, so a route write or a
-  retention prune can land inside an open batch and be rolled back with it. The lock leaves
-  core and becomes the source's **write coordinator**: a queue of turns that every mutating
-  transactional adapter method asks through the **gate** it was built with, and that `run` takes one turn
-  of for the whole batch. Its key is the source's choice — the process for one-connection
-  SQLite, the project for a Postgres advisory lock, nothing where each transaction has its own
-  connection.
-
-And one thing the second draft got wrong, corrected on the third review (plan history §10):
-
-- **There is no re-entrancy.** The second draft had the coordinator "re-entrant by owner
-  token" and never said how the token reached a store method called from inside `run`. Every
-  store method asks for a turn; `run` holds the turn; the runner's services were built over
-  those same stores — so a batch's first write would have waited for itself. And the only
-  ambient channel for a token, `AsyncContext`, is a single slot in the browser that hands the
-  batch's token to every caller while the batch is open, which admits exactly the outsider the
-  coordinator exists to keep out. Ownership therefore travels **explicitly**: `run` hands `act`
-  a `Scope` whose stores are the same adapter classes built so their writes are already the
-  batch's own — an open gate for SQLite, the transaction client for Postgres, the staged clone
-  for memory — and the batch runner builds its services over `scope.stores`. Nothing that holds
-  a turn ever asks for one; outside transactional writers wait. Case (h) is the planned
-  production-call-path negative; the next review found that repair still violated this rule.
-
-`run` takes an act that returns a `Decision` — commit or roll back, with the value either way,
-and an optional `afterRollback` that runs before the turn is released — because a refusal in
-this codebase is a returned value, not a throw, and undo discards its stale journal entry in
-exactly that window. **Corrected on the 2026-09-06 repository review (D28):** the callback
-receives a fresh admitted scope over the surviving transactional state and uses its journal.
-The ordinary journal reacquires the coordinator the callback holds and deadlocks; the old
-memory scope writes into a discarded clone. A thrown batch error rolls back and rethrows.
-The callback runs outside the transaction catch, so its own failure propagates without a
-second rollback; if transaction failure and rollback both fail, both errors are retained.
-
-**Announcements also have explicit ownership (D24, superseding D15).** Per-store admission
-cannot prevent an ordinary route from completing its write, releasing the turn, and
-publishing after the next batch opens its hold. The review's probe observed exactly that
-order and the following refusal dropped the committed route's event. A single browser slot
-therefore is not a valid substitute for today's `AsyncLocalStorage`.
-
-Build a fresh collector and `servicesOver(scope.stores, { ...shared, broadcast: collector })`
-per batch; ordinary services receive the direct broadcaster. Flush only the batch's own
-events after commit and coordinator release; discard only those events after rollback. This
-works in either runtime without an `AsyncContext` port. Composition cases (f), (g) and (l)
-cover outside writers on both sides of the admission window and post-commit events from a
-preceding batch. The clock, replay buffer, throttle and optimizer wiring remain shared.
-
-Why this is believed to be a port and not SQLite renamed: a Postgres source has the
-mirror-image bug — a service built over the pool, called inside a transaction, writes outside
-it and survives the rollback — and `scope.stores` bound to the transaction client is the same
-line that fixes both. Its coordinator must survive transaction rollback until repair ends:
-a transaction-level advisory lock is insufficient, so a future adapter retains a session-level
-project lock and its borrowed connection through repair and releases both afterward. Batches
-on one project still take turns. A file source has no transactions
-at all, and meets terminal atomicity by staging, acting and one atomic rename, which is the
-memory source with a persist hook. Neither is built; both fit the three interfaces without
-core changing.
-
-**Amended 2026-10-25 (`wbs-shared-occupancy` design S4, accepted by Dany 2026-11-01): a check
-that reads across projects needs the source's lock to cover the organization.** A claim on a
-resource with a directory capacity reads every project's occupancy of it inside its batch
-and refuses or writes on what it read; `claim_limit` already counts across projects the same
-way. Both hold only if no batch of another project of the organization commits between the
-read and the write. The process-wide SQLite coordinator and `BEGIN IMMEDIATE` give that
-today, and the memory source's single queue does. A source that keys its coordinator by
-project, as the Postgres sketch above does, must take the organization's lock (or a
-resource's) for such a batch, before its first read; a per-project lock alone admits two
-claims that together exceed the directory capacity. Unit-of-work case (m) asserts only what
-every source has today: a store-wide turn, so two concurrent batches never overlap. It cannot
-express the per-project fault, because `UnitOfWork.run` takes no key; the source that first
-keys its coordinator by project adds the key and a case where a batch of project A reading the
-organization excludes a batch of project B.
+Review D24 superseded D15 after observing a committed route publish while the next batch held announcements. Refusing that batch dropped the route’s event. Each batch now owns its collector and flushes it after commit and coordinator release. Ordinary routes publish directly. Event-log writes belong to the transaction. Replay and retention use the public store. [Production composition tests](../../apps/wbs/be-01/src/service/announcement-ownership.db.test.ts)
 
 ## Considered options
 
-**Transactions stay SQL-only; swappability promised only among SQL sources.** Rejected
-because "the repository layer must not care about the source" was the requirement, and a
-port that only SQL can implement is drizzle's shape with a different name.
-
-**A shared announcement slot under the write coordinator.** Rejected after the observed
-write-before-next-batch publication race. Holding the coordinator across network delivery
-would serialize unrelated writes behind gateway latency. Binding the collector to the scoped
-service graph preserves explicit ownership without extending that critical section.
-
-**Push atomicity into the stores as aggregate-level methods** (`applyPlanBatch`). Rejected
-for the same reason ADR 0007 rejected the unit-of-work rewrite: it replaces the per-command
-store API every service is written against, and the batch runner would become a second
-service layer.
+- Limiting swappability to SQL would tie every source to the SQLite transaction model. A file source could stage changes and atomically rename. A future PostgreSQL source would bind scoped stores to its transaction client. It would retain the borrowed connection and a session lock through repair, since rollback releases a transaction-level lock. These are design alternatives for unbuilt sources.
+- Holding a shared announcement slot through delivery would serialize unrelated writes behind gateway latency.
+- Aggregate methods such as `applyPlanBatch` would duplicate the existing service layer in the runner and replace the per-command store API.
 
 ## Consequences
 
-ADR 0007 is not superseded; it becomes the SQLite adapter's documentation. The saved-plan
-repositories, which open their own connection per call and check quota inside their own
-transaction, are **independent operations** of the source: never enlisted in a batch and
-never taking a coordinator turn. Existing bounded database contention may return
-`snapshot_busy`; an independently successful save survives either batch outcome. `Scope`
-contains only `TransactionalStores`; the source separately composes `HistoryStores` (D27).
-The memory source holds history outside its cloned/swapped transactional tables, and case (j)
-tests successful independent saves against both commit and rollback. This addresses a
-conditional design risk, not a measured data-loss bug in an implemented memory source.
-`EventLogRepo` is a port of the source like the stores (`EventLogStore`),
-and a **transactional** one on `Scope`: the batch records its events through
-`scope.stores.eventLog`, while replay and retention read and prune through the public gated
-store. The batch runner composes its
-services per batch over `scope.stores` with that batch's collector. SQLite's admitted store
-adapters can be built once at `open`; its scoped service graph is rebuilt because announcement
-ownership changes for every batch. The conformance checks must prove behavior through these
-callers; declarations that a store is gated do not establish that its write waits.
+The shared-occupancy amendment of 2026-10-25, accepted by Dany on 2026-11-01, requires cross-project capacity and claim-limit checks to hold a suitable organization or resource lock from the first read through the write. A lock per project would let two projects each claim the last available capacity. SQLite and memory currently serialize source-wide. Conformance case (m) checks that guarantee. A future keyed adapter needs a two-project contention case when it introduces the key. [Occupancy decision](../../openspec/changes/wbs-shared-occupancy/design.md) · [SQLite occupancy checks](../../libs/wbs/adapters/store-sqlite/src/shared-occupancy.db.test.ts)
 
-The set of stores a source offers is a composition, not one record: a source without
-accounts is certified for the ports it has, and the composition root's type says which
-service is then absent. A source that cannot serve a project's chosen schedule engine refuses
-with `engine_unavailable` rather than substituting another engine; dates from an engine the
-project did not choose are a wrong plan with no mark on it (plan D22, D23).
+Saved-plan history owns its connection and quota transaction. A successful independent save survives either batch outcome, and bounded contention can yield `snapshot_busy`. In memory, swapping transactional tables must preserve that independent history. This was a design risk identified before implementation. Source capabilities also govern service availability. A project whose selected engine is unavailable gets `engine_unavailable`, since substituting an engine could silently change its dates. [History conformance](../../libs/wbs/application/conformance/src/stores/history-batch.ts) · [Source capability contract](../../libs/wbs/application/conformance/src/source-declaration.ts)

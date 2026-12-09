@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 `wbs-domain` says the chart's `Detail` switch "SHALL open **off**". The code has

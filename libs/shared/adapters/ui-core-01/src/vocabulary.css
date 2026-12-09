@@ -2,9 +2,8 @@
  * The token vocabulary, and nothing else: the shadcn names every kit assigns
  * and every primitive reads, turned into Tailwind utilities.
  *
- * Every value here is a `var()` reference and `vocabulary.test.ts` refuses a
- * literal. A kit's `theme.css` imports this file and assigns the referenced
- * properties under `:root` and `.dark`; this file never knows a palette exists.
+ * The kit’s `theme.css` assigns these tokens under `:root` and `.dark`.
+ * Radius utilities preserve the WBS offsets from the kit’s `--radius`.
  *
  * `inline` is load-bearing: without it Tailwind copies each value into the
  * generated utility, and `.dark` re-pointing `--card` would change nothing.

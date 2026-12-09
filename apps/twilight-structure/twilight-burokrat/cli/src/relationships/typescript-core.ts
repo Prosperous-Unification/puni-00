@@ -212,8 +212,7 @@ export function extractTypeScriptRelationshipsWithPolicy(
 
 /**
  * Extracts through explicit compiler IO. Limits count every probe, returned read byte,
- * enumerated path and declaration/selector observation, including repeated work. Namespace
- * misses never reach the source except effective explicit typeRoots admission in retained mode.
+ * enumerated path and declaration/selector observation, including repeated work.
  * Source implementations must bound their own return allocation;
  * this seam bounds compiler accumulation and does not authenticate the running compiler.
  */

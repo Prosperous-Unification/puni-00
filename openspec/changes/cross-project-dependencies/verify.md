@@ -1,5 +1,7 @@
 # Verification record
 
+Read a linked command block offline with `bun tools/tool-devsync/src/read-journal-command.ts cross-project-dependencies FIRST:LAST`, using the line numbers in the link.
+
 **Change:** `cross-project-dependencies`
 
 **Status:** Implementation in progress; only recorded completed slices are verified.
@@ -203,10 +205,7 @@ Original final focused tests: 160 passed, 626 assertions. Mounted/core regressio
 
 Fresh combined API/storage command at `a7688e9f0`:
 
-```sh
-bun test libs/wbs/adapters/store-sqlite/src/audit.test.ts libs/wbs/adapters/store-sqlite/src/import.service.db.test.ts libs/wbs/adapters/store-sqlite/src/typed-dependency.db.test.ts libs/wbs/adapters/store-sqlite/src/external-dependency-migration.db.test.ts libs/wbs/adapters/store-sqlite/src/typed-dependency-rollback.db.test.ts libs/wbs/application/core/src/service/compensating.test.ts libs/wbs/application/core/src/module/plan-import/module.test.ts apps/wbs/be-01/src/controller/project-address.controller.db.test.ts apps/wbs/be-01/src/controller/import-export-organization.controller.db.test.ts apps/wbs/be-01/src/controller/typed-dependency-commands.controller.db.test.ts apps/wbs/be-01/src/controller/typed-dependency-graph.controller.db.test.ts --timeout=30000
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -t typecheck -p wbs-core,wbs-store-memory,wbs-store-sqlite,wbs-be-01 --skipNxCache --parallel=1
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L206-L209)
 
 Behavior: 215 passed, 990 assertions. Fresh memory/SQLite/backend and core/backend module types passed; core failed two new history-test fixture inference errors. The final correction retains literal discriminants and constructs the exact nested expected dependency independently; 38 history tests passed, 127 assertions. At integrated `7e1b083d5`, `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-core:typecheck --skipNxCache --outputStyle=static` passed core plus its module dependency uncached. No diagnostics were suppressed; API integration resolved the previously reported import scope and abbreviation audit-policy issues.
 
@@ -1145,7 +1144,7 @@ still required. Task 3.2 remains unchecked.
 
 ### Activation recovery contract correction — 2026-10-22
 
-[ADR 0071](../../../docs/adr/0071-cross-project-dependency-activation-is-monotone.md)
+[ADR 0071](/docs/adr/0071-cross-project-dependency-activation-is-monotone.md)
 and the delta specification now keep activation authority after the last live
 external row and distinguish attended post-exposure recovery from independently
 verified eligible dormant Kubernetes rollback. The former universal automatic
@@ -1373,15 +1372,7 @@ full build, CI and host gates are outside this slice and unverified.
 
 Fresh verification in this clone:
 
-```sh
-bun test ./libs/wbs/application/core/src/service/prepare-import.test.ts ./libs/wbs/application/core/src/module/plan-import/module.test.ts ./libs/wbs/application/core/src/module/plan-import/resolve-import-dependencies.test.ts ./libs/wbs/adapters/store-sqlite/src/import-dependencies.db.test.ts ./libs/wbs/adapters/store-sqlite/src/import.service.db.test.ts ./apps/wbs/be-01/src/controller/import-export-organization.controller.db.test.ts ./libs/wbs/adapters/store-memory/src/import.service.test.ts --timeout=30000
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-core:typecheck --skipNxCache --outputStyle=static
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-store-sqlite:typecheck --skipNxCache --outputStyle=static
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-be-01:typecheck --skipNxCache --outputStyle=static
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-core:lint --skipNxCache --outputStyle=static
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-store-sqlite:lint --skipNxCache --outputStyle=static
-./node_modules/.bin/openspec validate cross-project-dependencies --json
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L1376-L1384)
 
 The seven exact test files pass **209 tests, 0 failures, 730 assertions**.
 All three configured typechecks and both configured lints pass, uncached.
@@ -1421,18 +1412,7 @@ Fresh commands and results:
 
 Watched R5 production-path mutations, each restored before the final green run:
 
-| Injected fault                                                                                          | Command selector on `bun test libs/wbs/adapters/store-sqlite/src/connected-optimization-cache.db.test.ts -t` | Observed refusal of the fault                                                    |
-| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| Remove each project/hash/contract/budget predicate independently from either physical lookup            | `lookup`                                                                                                     | Corresponding `isolates ... lookup by ...` assertion failed.                     |
-| Remove the cache objective predicate                                                                    | `strict connected success`                                                                                   | Expected PRI `miss`, received `corrupt`.                                         |
-| Remove the certificate objective predicate                                                              | `retains the fractional`                                                                                     | Fractional retained roundtrip failed.                                            |
-| Remove current-generation inputHash writer fence while holding generation constant                      | `fences changed input hash`                                                                                  | Expected `superseded`, received `stored`.                                        |
-| Bypass the retained certificate source                                                                  | `retains the fractional`                                                                                     | Expected retained terminal after turnover, received miss.                        |
-| Remove certificate/cache conflict refusal                                                               | `cannot mask`                                                                                                | Expected corruption throw was absent.                                            |
-| Remove request identity validation                                                                      | `malformed request`                                                                                          | Invalid quantum/wire/hash/stage request became a miss.                           |
-| Remove decoded project/hash/objective/contract/budget correspondence independently                      | `compares decoded <field>`                                                                                   | Each isolated per-field check passed before removal and failed after removal.    |
-| Remove captured liveness inputHash correspondence                                                       | `different current input hash`                                                                               | Expected idle, received pending.                                                 |
-| Substitute a fresh connection for the supplied snapshot; diagnostic fixture supplied its real file path | `stage selections from the supplied snapshot`                                                                | Isolated and shared cases expected idle after rival publication, received ready. |
+[Recorded fault injections (10)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L1424-L1435)
 
 Decoded identity checks are redundant with other identity fields and canonical stage
 correspondence: simply removing one initially left all five decoded-field cases green.
@@ -1570,17 +1550,7 @@ All fault commands use
 `bun test libs/wbs/adapters/store-sqlite/src/captured-scheduler.db.test.ts -t '<pattern>'`.
 Every fault was restored independently; adjacent `Proof:` comments name the test.
 
-| Injected fault                                                            | Pattern                               | Observed failure                                                                  |
-| ------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------- |
-| Remove acquisition lifetime check                                         | `expires retained acquisition`        | 1 fail: new scheduler accepted after expiry                                       |
-| Remove local callback lifetime check                                      | `expires retained local callback`     | 1 fail: idle returned after expiry                                                |
-| Remove supports lifetime check                                            | `expires retained supports`           | 1 fail: true returned after expiry                                                |
-| Remove resolved Fast lifetime check                                       | `expires retained resolved Fast`      | 1 fail: schedule returned after expiry                                            |
-| Remove local schedule lifetime check                                      | `expires retained local schedule`     | 1 fail: schedule returned after expiry                                            |
-| Remove connected callback lifetime check                                  | `expires retained connected callback` | 1 fail: idle returned after expiry                                                |
-| Replace supplied connected database with fresh connection to same file    | `connected selections`                | 2 fail: ready instead of idle inside held isolated/shared snapshots               |
-| Insert project update into connected read                                 | `connected selections`                | 2 fail: SQLite `total_changes()` count 1 instead of 0 before rival publication    |
-| Force connected adapter construction with default installed configuration | `without the private`                 | 1 fail: connected capability present without opt-in, with `WBS_LOCAL_SOLVER=true` |
+[Recorded fault injections (9)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L1573-L1583)
 
 Restored verification:
 
@@ -1637,16 +1607,7 @@ as proof. The command for helper faults was
 Call-site faults used
 `bun test tools/tool-remote-scripts/src/swap-writer-barrier.test.ts --test-name-pattern 'dependency capability refusal|standalone recovery refuses malformed|ordinary swap independently probes'`.
 
-| Injected fault                                                                                           | Observed failed assertion                                                                                              |
-| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Remove protocol, version, backend-role, exact-key, known-semantic and duplicate predicates independently | Each corresponding malformed subprocess transport was wrongly accepted, separately for candidate and rollback          |
-| Omit candidate probe; omit rollback probe; substitute candidate image in rollback command                | Independent exact-image traces and asymmetric malformed-image refusals failed                                          |
-| Add database mount; inject DB_PATH                                                                       | Exact DB-free command assertion failed                                                                                 |
-| Replace shared deadline with a fresh 15-second deadline                                                  | Delayed subprocess resolved instead of the requested 30-ms deadline refusal                                            |
-| Omit candidate digest validation                                                                         | Mutable-reference test reached Docker instead of refusing its pin                                                      |
-| Convert caught CLI/transport failure to empty support                                                    | Actual missing and unreadable module imports, nonzero exit, malformed JSON and other malformed transport were accepted |
-| Omit ordinary preflight probe                                                                            | Either malformed image reached writer stop; no-stop and independent pair-trace assertions failed                       |
-| Omit shared recovery probe                                                                               | Both standalone malformed-image refusals and ordinary four-observation trace failed                                    |
+[Recorded fault injections (8)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L1640-L1649)
 
 [Watched fault output](evidence/compose-binary-prerequisite/mutations.log.txt) and
 [failed-CLI/default and restored-baseline call-site experiments](evidence/compose-binary-prerequisite/extra-mutations.log.txt).
@@ -1712,10 +1673,7 @@ refusal and preserves completed resources` failed: `[directory]` instead of
 
 Watched independent faults, restored after each:
 
-| Fault                                                | Command/test                                                                        | Observed failure                                                             |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Replace typed Retry recovery predicate with false    | Configured Vitest DOM `optimization-retry-reconciliation.test.tsx -t 'Q1 terminal'` | All three Q2 failed/corrupt/ready cases fail: tree read count 1 instead of 2 |
-| Remove writer owner guard before refusal publication | Configured Vitest node `plan-writer.test.ts -t 'retired writer'`                    | Refusal array has a terminal sentence instead of `[]`                        |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L1715-L1718)
 
 The mounted same-project runtime replacement case passes and checks no replacement
 refresh/toast. Removing the writer guard alone leaves that mounted test green:
@@ -1868,17 +1826,7 @@ checker exemption, duplicate DTO or repository-capability escape was introduced.
 
 Fresh verification commands:
 
-```sh
-bun test ./libs/wbs/application/core/src/service/prepare-import.test.ts ./libs/wbs/application/core/src/module/plan-import/module.test.ts ./libs/wbs/application/core/src/module/plan-import/resolve-import-dependencies.test.ts ./libs/wbs/adapters/store-sqlite/src/import-dependencies.db.test.ts ./libs/wbs/adapters/store-sqlite/src/scoped-import-dependencies.db.test.ts ./libs/wbs/adapters/store-sqlite/src/import.service.db.test.ts ./libs/wbs/adapters/store-sqlite/src/import-performance.db.test.ts ./apps/wbs/be-01/src/controller/import-export-organization.controller.db.test.ts ./libs/wbs/adapters/store-memory/src/import.service.test.ts --timeout=30000
-bun test ./libs/wbs/application/core/src/module-boundaries.test.ts --timeout=30000
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-core:typecheck --skipNxCache --outputStyle=static
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-store-sqlite:typecheck --skipNxCache --outputStyle=static
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-be-01:typecheck --skipNxCache --outputStyle=static
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-core:lint --skipNxCache --outputStyle=static
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-store-sqlite:lint --skipNxCache --outputStyle=static
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-be-01:lint --skipNxCache --outputStyle=static
-./node_modules/.bin/openspec validate cross-project-dependencies --json
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L1871-L1881)
 
 The nine exact behavior suites pass **248 tests, 0 failures, 936 assertions**;
 the separate module-boundary suite passes as noted above. All three configured
@@ -2032,14 +1980,7 @@ expiry while the owner's database remains usable.
 
 Watched faults were injected separately, restored, and rerun green:
 
-| Fault                                                           | Observed production-path failure                                                         |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Project final composite from baseline                           | `selects actual mixed-engine stages...`: A start 3 instead of 0.                         |
-| Build later stages from baseline                                | Same real derivation test: later A boundary 3 instead of 0.                              |
-| Replace owned observation transaction with no-op methods        | `owned isolated real selection excludes a rival publication...`: failed instead of idle. |
-| Replace borrowed DB with a fresh connection to the same DB file | Corresponding borrowed test: failed instead of idle.                                     |
-| Omit private connected reader binding                           | Both `private connected capture` modes: unavailable instead of scheduled.                |
-| Insert a generation during captured reader callback             | Both `connected selections` modes: total_changes 1 instead of 0.                         |
+[Recorded fault injections (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2035-L2042)
 
 The same publication tests pass for both isolated and shared modes and observe the
 rival outcome on the next observation. The transaction fault replaces all three
@@ -2051,14 +1992,7 @@ these checks. Evidence is retained under `evidence/task-7-slice1-capture-proofs/
 
 Final focused command (241 tests, 0 failures, 807 assertions):
 
-```sh
-bun test libs/wbs/application/core/src/service/connected-optimization.test.ts libs/wbs/application/core/src/service/connected-plan.test.ts libs/wbs/application/core/src/service/connected-tree.test.ts libs/wbs/adapters/store-sqlite/src/captured-scheduler.db.test.ts libs/wbs/adapters/store-sqlite/src/connected-live-plan.db.test.ts libs/wbs/adapters/store-sqlite/src/connected-optimization-cache.db.test.ts libs/wbs/adapters/store-sqlite/src/connected-optimization-reader.test.ts libs/wbs/adapters/store-sqlite/src/chain-snapshot.db.test.ts
-bun test libs/wbs/application/core/src/module-boundaries.test.ts
-bun test apps/wbs/be-01/src/controller/cross-project-dependency-lifecycle.controller.db.test.ts apps/wbs/be-01/src/controller/connected-command-admission.controller.db.test.ts
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -t typecheck -p wbs-core,wbs-store-sqlite,wbs-be-01 --output-style=static
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -t lint -p wbs-core,wbs-store-sqlite --output-style=static
-./node_modules/.bin/openspec validate --all --json
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2054-L2061)
 
 The separate module-boundary audit passes 15 tests / 20 assertions; mounted
 lifecycle/admission passes 121 tests / 1741 assertions. All three configured
@@ -2086,20 +2020,7 @@ The active synthetic SQLite fixture records `BEGIN IMMEDIATE` before credential/
 
 R5 faults were injected independently, watched fail, restored, then checked green. The original after-resolve-only queue signal did not catch moving resolution early; the tests now also wait for the actual pre-admission UoW attempt, and that fault fails. No capture-throw tripwire is needed for the local unsafe-success observations.
 
-| Injected fault                                                                                                            | Observed negative                                                                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Synthesize principal from ID/scopes                                                                                       | Exact route authentication/delegation/binding preservation fails                                                                              |
-| Substitute expected access for resolver; move resolver before writer                                                      | Queued revoked browser import returns 201 instead of 403                                                                                      |
-| Admit explicit legacy after activation                                                                                    | Real direct import loses `no_active_organization`                                                                                             |
-| Independently bind expected access in callback, resource or context                                                       | Fresh-access observations see expected super-admin instead of current member                                                                  |
-| Remove write-scope guard                                                                                                  | Direct reader enters writer and commits                                                                                                       |
-| Bypass borrowed write-role rejection                                                                                      | Queued viewer import returns 201                                                                                                              |
-| Independently bypass revoked/person/account/unbound/organization/machine-source/consent-source/family/audience predicates | Corresponding real import loses its precise context refusal                                                                                   |
-| Remove missing-credential or missing-context predicate                                                                    | Nullish dereference replaces the modeled conflict; this is exception evidence, not unsafe-success evidence                                    |
-| Independently bypass expected kind/organization/user equality                                                             | Direct context mismatch is admitted; current-user comparison remains redundant with the real organization adapter                             |
-| Skip credential read                                                                                                      | Absent credential table no longer throws                                                                                                      |
-| Collapse resolver refusal into forbidden                                                                                  | Exact removed-member response is lost                                                                                                         |
-| Replace production inactive capability with active                                                                        | Both mounted dormancy cases (with/without synthetic storage authority) return endpoint 400 instead of inactive 409; no external-success claim |
+[Recorded fault injections (12)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2089-L2102)
 
 The 25 initial independent fault logs and summary are retained for this session in `/tmp/import-faults/`; production dormancy and skipping the browser revocation read add two separate logs (27 independent faults total). Adjacent `Proof:` comments name the observed checks. Source mutation restorations were inspected. These proofs do not establish selected API-secret rotation/expiry, current upstream verifier/JWKS or delegation expiry, or independently current remote MCP family state: retained principal evidence has no such verifier material.
 
@@ -2160,18 +2081,17 @@ Markdown allocate no durable work. The tests compare component-axis selected
 start 2.5 with the target's existing shifted presentation. Unavailable calendar
 and engine arms retain null row forecasts and inspectable links.
 
-Watched faults, each restored before rerunning green, are under
-`evidence/v11-export/`:
+Each linked mutation was restored before the green rerun.
 
-| Injected production fault                   | Observed failing assertion                                                                                                         |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Make response `connected` optional          | Mounted absent-history returned 200 instead of required 500 (`optional-evidence.txt`). Malformed-history is independently refused. |
-| Export all incident edges as authored links | Predecessor export gained a foreign-owned outgoing instruction (`incident-transfer.txt`).                                          |
-| Remove stored owner/successor equality      | Malformed owner returned a document instead of throwing (`relationship-owner.txt`).                                                |
-| Serialize baseline as selected              | Exact optimized selected start was 3 instead of 0 (`selected-baseline.txt`).                                                       |
-| Replace retained canonical stage bytes      | Exact stage-boundary comparison failed (`stage-boundary.txt`).                                                                     |
-| Replace captured variants with idle         | Distinct plan/boundary infeasibility assertions lost the captured certificate (`drop-certificate.txt`).                            |
-| Remove owned observation BEGIN              | First connected export saw `Next remote` instead of the captured old name (`observation-transaction.txt`).                         |
+| Injected fault                                                                  | Observed failure                                                                              |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [Optional response history](evidence/v11-export/optional-evidence.txt)          | Missing `connected` returned 200 instead of 500. Malformed history was independently refused. |
+| [Export all incident edges](evidence/v11-export/incident-transfer.txt)          | Predecessor export gained a foreign-owned outgoing instruction.                               |
+| [Skip owner/successor equality](evidence/v11-export/relationship-owner.txt)     | Malformed owner returned a document instead of throwing.                                      |
+| [Serialize baseline as selected](evidence/v11-export/selected-baseline.txt)     | Selected start was 3 instead of 0.                                                            |
+| [Replace retained stage bytes](evidence/v11-export/stage-boundary.txt)          | The exact stage-boundary comparison failed.                                                   |
+| [Replace captured variants with idle](evidence/v11-export/drop-certificate.txt) | The plan and boundary infeasibility assertions lost the captured certificate.                 |
+| [Remove observation BEGIN](evidence/v11-export/observation-transaction.txt)     | The first export saw `Next remote` instead of the captured name.                              |
 
 Limits: tasks 8.1/8.2 remain open. This packet does not prove authorized
 whole-project export/import, current-principal write admission integration,
@@ -2183,11 +2103,9 @@ MCP, Python solver, host gate, CI secrets and migration gates were not run by
 this packet. Scoped Nx and frontend results are recorded below when complete;
 a started or interrupted command is not a passing check.
 
-Additional watched negatives: `position-ownership.txt` removes the row-owner
-predicate and the production projector accepts an A slice attributed to B;
-`producer-validation.txt` removes the final trusted response-schema refusal and
-accepts absent sequence and infinite revision. Both fail their exact projector
-tests and were restored before the final focused rerun.
+[Row owner](evidence/v11-export/position-ownership.txt) accepted an A slice attributed to B.
+[Producer validation](evidence/v11-export/producer-validation.txt) accepted missing sequence
+and infinite revision. Both mutations were restored before the final focused rerun.
 
 Scoped Nx verification: all five relevant lint targets passed
 (`wbs-contracts`, `wbs-core`, `wbs-store-sqlite`, `wbs-be-01`, `wbs-fe-01`).
@@ -2195,8 +2113,8 @@ Contract/store/frontend typecheck targets passed in the first scoped run;
 corrected core/backend test typings then passed their Nx typecheck and module
 prerequisites. Initial failed runs are not counted as passing evidence.
 
-`comparison-scope.txt` and `stage-metadata.txt` independently remove their
-producer predicates; the exact foreign-scope and mismatched-engine tests fail.
+[Comparison scope](evidence/v11-export/comparison-scope.txt) and
+[stage metadata](evidence/v11-export/stage-metadata.txt) remove independent producer predicates.
 The boundary-certificate mutation preserves PRI plan-infeasible state and drops
 only the TIME boundary certificate, so its failure reaches the certificate
 assertion independently. OpenSpec full validation passed 268/268 items.
@@ -2245,14 +2163,7 @@ than that evidence; retained boundary terminals cannot retry.
 Watched production faults were injected separately, restored and rerun green.
 Logs live in `evidence/task-7-slice2-lifecycle-proofs/`:
 
-| Fault                                                          | Observed failure                                                             |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Allocate before consulting retained complete evidence          | Q1→Q2→Q1 changed generation 2 to 3.                                          |
-| Omit Retry's pre-generation retained certificate lookup        | Q1 Retry returned idle instead of typed boundary terminal.                   |
-| Drop await on connected preflight terminal storage             | The held-store test observed zero counted seats instead of one.              |
-| COMMIT/BEGIN after certificate storage, before event insertion | The actual event-insert fault left one certificate instead of zero.          |
-| Omit the reservation owner's terminal recheck                  | The competitor test returned two extra reserved decisions instead of closed. |
-| Omit queued installed-budget correspondence                    | Restart failed to publish the two current-budget terminal certificates.      |
+[Recorded fault injections (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2248-L2255)
 
 Proof development limits: splitting the transaction after the complete outcome
 function was ineffective because its event insert had already thrown; the final
@@ -2267,13 +2178,7 @@ was repeated in this slice.
 
 Verification:
 
-```sh
-bun test apps/wbs/be-01/src/module/optimization/connected-publication.test.ts
-bun test apps/wbs/be-01/src/module/optimization/connected-publication.test.ts apps/wbs/be-01/src/service/optimization-coordinator.db.test.ts apps/wbs/be-01/src/service/optimization-restart.db.test.ts apps/wbs/be-01/src/service/optimization-events.db.test.ts apps/wbs/be-01/src/dependency-capabilities-cli.test.ts
-bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts apps/wbs/be-01/src/services.db.test.ts
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -t typecheck,lint -p wbs-core,wbs-be-01 --output-style=static
-./node_modules/.bin/openspec validate --all --json
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2270-L2276)
 
 Final connected suite: **15 passed, 0 failed / 60 assertions**. The combined
 lifecycle/dormant CLI run before adding the final target-refusal case passed
@@ -2327,12 +2232,7 @@ The four tests first failed **0 passed / 4 failed** before the two owner
 predicates changed, then passed **4 passed / 0 failed**. Four separate watched
 production mutations also failed and restored green:
 
-| Fault                                                           | Observed failure                                                             |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Outcome owner ignores dependency membership                     | C←B events absent after durable optimized selection.                         |
-| Observation owner ignores dependency membership                 | Generation eviction returns no C←B envelope.                                 |
-| COMMIT/BEGIN after outcome storage, before recipient insert     | C's real insert fault leaves selected cache/event/sequence state committed.  |
-| COMMIT/BEGIN after generation eviction, before recipient insert | C's real insert fault leaves changed generation and evicted cache committed. |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2330-L2335)
 
 Adjacent `Proof:` comments and `scoped-*.log.txt` files in
 `evidence/task-7-slice2-lifecycle-proofs/` retain these observations. The original
@@ -2340,12 +2240,7 @@ scoped regression output is retained as `scoped-red.log.txt`.
 
 Final follow-up verification:
 
-```sh
-bun test apps/wbs/be-01/src/module/optimization/connected-publication.test.ts apps/wbs/be-01/src/service/optimization-coordinator.db.test.ts apps/wbs/be-01/src/service/optimization-restart.db.test.ts apps/wbs/be-01/src/service/optimization-events.db.test.ts
-bun test apps/wbs/be-01/src/services.db.test.ts
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -t typecheck,lint -p wbs-be-01 --output-style=static
-./node_modules/.bin/openspec validate --all --json
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2343-L2348)
 
 Focused lifecycle: **100 passed, 0 failed / 564 assertions**. Installed
 `services.db.test.ts`: **138 passed, 0 failed / 962 assertions**. Fresh configured
@@ -2369,16 +2264,7 @@ Initial red: the new harness capability tests failed because `syntheticImports` 
 
 Watched independent faults, each restored byte-for-byte before its selected control passed:
 
-| Source fault                                                                              | Selected real-path observation                                                                                                                                                                                       |
-| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Remove successor-owner export filter in `connected-document.ts`                           | Downloaded round-trip declaration-ID assertion gained `outgoing` (one failing test).                                                                                                                                 |
-| Add writable `connected?: unknown` to archival schema                                     | Real mounted export/classification retained `connected`; `not.toHaveProperty` failed.                                                                                                                                |
-| Add writable `schedule?: unknown`, then independently `dates?: unknown`, to authored rows | Mounted artifact classification retained each derived property; its precise `not.toHaveProperty` failed independently.                                                                                               |
-| Retain file row ID in `resolveImportDependencies`                                         | Synthetic admitted import returned refusal instead of success (`Expected true / Received false`).                                                                                                                    |
-| Retain file step ID independently                                                         | Synthetic admitted import returned refusal instead of success (`Expected true / Received false`).                                                                                                                    |
-| Retain original internal relationship ID independently                                    | Connected graph consistency threw `conflicting relationship internal-node` in `connected-dependency-graph.ts:addEffective`, before typed persistence; test failed. This does not prove unsafe duplicate persistence. |
-| Replace production `installPlanImport` capability with active                             | Both default and synthetic-enabled mounted incoming cases returned 201/new-project summaries instead of inactive 409.                                                                                                |
-| Gate external authoring on version 11 regardless of prepared declarations                 | Mounted outgoing-only artifact returned 409 instead of required 201.                                                                                                                                                 |
+[Recorded fault injections (8)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2372-L2381)
 
 Commands for each fault/control: `bun test ./apps/wbs/be-01/src/controller/cross-project-import.controller.db.test.ts --timeout=30000 -t '<selected name>'`, selecting `downloaded successor-owned`, `mounted incoming artifact stays inactive`, or `mounted outgoing-only`. Experiment logs are `/tmp/puni-v11-{incident-export,retain-connected,retain-schedule,retain-dates,preserve-row,preserve-step,preserve-link,production-active,gate-v11}{,-control}.log` in the implementation environment. No mutated production file is retained. Existing production `Proof:` comments were not expanded to claim these fresh experiments. Independent import-of-history, project-identity preservation, selected positions/candidate cache identity faults and planned slices 3–5 remain unproved by these new mounted transfer tests; narrower pre-existing tests are not promoted into whole-transfer evidence.
 
@@ -2425,16 +2311,7 @@ TDD: initial new producer suite was **0 pass / 6 fail** because the view was abs
 and foreign C labels were unchecked; after implementation **6 pass / 0 fail**.
 Expanded final producer suite: **10 pass / 0 fail**, 24 assertions.
 
-| Independent injected production fault                   | Watched failure before restoration                                         |
-| ------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Replace actual tree producer projection call with null  | 9 failures: scope/comparison, terminal, floor and label refusal assertions |
-| Read fixed foreign starts from final combined placement | Mixed-engine scope assertion: C start 6 instead of captured 8              |
-| Remove target-only schedule filtering                   | Mixed-engine and floor finish/order assertions fail                        |
-| Remove null-label predicate                             | All 3 captured C project/row/step label refusals fail                      |
-| Remove undefined-label predicate                        | Deleted C project-name refusal fails                                       |
-| Default missing active stage to null                    | Active missing-stage assertion fails                                       |
-| Replace exact canonical stage bytes with empty string   | Retained stage descriptor assertion fails                                  |
-| Return retained variant objects by alias                | Consumer mutation changes a subsequent producer read's terminal state      |
+[Recorded fault injections (8)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2428-L2437)
 
 Each mutation ran `bun test
 libs/wbs/application/core/src/service/connected-optimization-view.test.ts`, exited 1,
@@ -2498,15 +2375,7 @@ failed **0 passed / 4 failed** before implementation. Additional test-first gaps
 in direct-fact validation and history collection order each failed before their
 fix. Watched faults were restored after every run:
 
-| Injected reader fault                                       | Observed failure                                                |
-| ----------------------------------------------------------- | --------------------------------------------------------------- |
-| Remove v8→v9 local upgrade                                  | Frozen legacy reader tests fail                                 |
-| Remove v9 whitelist entry                                   | Complete connected integrity helper test fails                  |
-| Default missing v9 context to local                         | Required-context and typed malformed-body tests fail            |
-| Canonicalize legacy input before checking external claims   | Explicit scoped-claim refusal test incorrectly accepts the body |
-| Omit direct blockage/parallel validation                    | New-body unknown-owner/duplicate refusal test fails             |
-| Allow a legacy schedule beside unavailable connected input9 | Unavailable-context schedule pairing test fails                 |
-| Retain caller history insertion order                       | Unordered-history canonical bytes test fails                    |
+[Recorded fault injections (7)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2501-L2509)
 
 These are **reader/helper-level mutation observations only**, retained under
 `evidence/task-8-slice2-readers/`. They are provisional R5 evidence until a mounted
@@ -2515,9 +2384,7 @@ no new `Proof:` claim is attached. Task8.3 stays unchecked.
 
 Final focused command:
 
-```sh
-bun test libs/wbs/domain/domain/src/saved-plan/versioned-plan-input.test.ts libs/wbs/domain/domain/src/saved-plan/canonical-plan-input.test.ts libs/wbs/domain/domain/src/saved-plan/normalise-plan-input.test.ts libs/wbs/domain/domain/src/saved-plan/step-blockages.test.ts libs/wbs/domain/domain/src/saved-plan/step-parallels.test.ts libs/wbs/domain/domain/src/saved-plan/connected-history.test.ts libs/wbs/application/core/src/module/saved-plans/saved-plan-integrity.test.ts libs/wbs/application/core/src/module/saved-plans/versioned-saved-plan-body.test.ts apps/wbs/be-01/src/service/saved-plan-read.db.test.ts apps/wbs/be-01/src/service/saved-plan-schedule-body.db.test.ts
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2518-L2520)
 
 Observed: **184 passed / 0 failed / 578 assertions**, including real legacy local
 save/read and v1 schedule-body regressions. Exact output is retained in
@@ -2567,16 +2434,7 @@ use the matching calendar ordinals throughout every stage and question byte.
 
 Eight watched reader/helper faults each failed, then restored green:
 
-| Fault                                                             | Observed failure                                                       |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Remove original-body legacy preflight                             | Frozen v1/v2 explicit scoped claims are incorrectly accepted           |
-| Replace required frozen target slice schema with span-only schema | Missing identity/scheduling-field shape refusal fails                  |
-| Skip target evidence validator                                    | Missing/foreign maps and contradictory selected placement are accepted |
-| Remove four-offset equality                                       | Altered selected offsets are accepted                                  |
-| Remove captured calendar date equality                            | Altered stored dates are accepted                                      |
-| Force every anchor shift to zero                                  | The valid B body with a distinct captured anchor is refused            |
-| Omit stage-anchor consistency                                     | Contradictory packet target anchor is accepted                         |
-| Omit target waiting-count validation                              | Empty-component and ordinary invented waiting facts are accepted       |
+[Recorded fault injections (8)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2570-L2579)
 
 Logs are retained in `evidence/task-8-slice2-review/` with trailing whitespace
 normalized. These remain reader/helper-level observations until the resource
@@ -2727,14 +2585,7 @@ records incorrectly returned 200, and the complete v9 self-comparison returned
 422 through the legacy normalizer. Six watched production-path faults failed
 with the following observations, then were restored:
 
-| Fault                                | Observed mounted failure                                       |
-| ------------------------------------ | -------------------------------------------------------------- |
-| Omit resource semantic validation    | Nine malformed-history cases return 200 instead of 422         |
-| Omit target evidence validation      | Missing target membership and altered target offset return 200 |
-| Omit cross-body validation           | Local input with connected schedule returns 200                |
-| Make refusal path optional           | Malformed direct/compare refusal returns 422 instead of 500    |
-| Make refusal code optional           | Malformed direct/compare refusal returns 422 instead of 500    |
-| Always use legacy comparison decoder | Complete connected self-comparison returns 422 instead of 200  |
+[Recorded fault injections (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2730-L2737)
 
 Exact outputs are under `evidence/task-8-saved-resource/`. Adjacent `Proof:`
 comments name those injected faults. Earlier Slice 2 primitive checks without
@@ -2751,9 +2602,7 @@ through the real project repository, leaving all six route assertions intact.
 
 Final focused regression command:
 
-```sh
-bun test libs/wbs/domain/domain/src/saved-plan/versioned-plan-input.test.ts libs/wbs/domain/domain/src/saved-plan/canonical-plan-input.test.ts libs/wbs/domain/domain/src/saved-plan/normalise-plan-input.test.ts libs/wbs/domain/domain/src/saved-plan/step-blockages.test.ts libs/wbs/domain/domain/src/saved-plan/step-parallels.test.ts libs/wbs/domain/domain/src/saved-plan/connected-history.test.ts libs/wbs/domain/domain/src/saved-plan/diff-plans.test.ts libs/wbs/application/core/src/module/saved-plans/saved-plan-integrity.test.ts libs/wbs/application/core/src/module/saved-plans/versioned-saved-plan-body.test.ts libs/wbs/application/core/src/module/saved-plans/module.test.ts libs/wbs/domain/contracts/src/http/saved-plan-shapes.test.ts apps/wbs/be-01/src/service/saved-plan-read.db.test.ts apps/wbs/be-01/src/service/saved-plan-schedule-body.db.test.ts apps/wbs/be-01/src/controller/saved-plan.controller.db.test.ts apps/wbs/be-01/src/controller/saved-plan-organization.controller.db.test.ts
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2754-L2756)
 
 Observed **298 passed / 0 failed / 1,091 assertions**, including the restored
 six baseline controller failures. Expected error logs in refusal/rollback tests
@@ -2830,13 +2679,7 @@ then passed after reporting `$.dependencies` for that input collection.
 
 Five watched guard omissions each failed the mounted production path:
 
-| Injected fault                      | Observed failure                                                         |
-| ----------------------------------- | ------------------------------------------------------------------------ |
-| Remove work membership/parent guard | Foreign/missing/extra/duplicate rows and contradictory parent return 200 |
-| Remove step membership guard        | Foreign/missing/extra/duplicate target steps return 200                  |
-| Remove step-owned fact guard        | Foreign value/measure/assignment row or step owner returns200            |
-| Remove row-owned fact guard         | Foreign team/service row owner returns200                                |
-| Remove dependency-owner guards      | Foreign legacy endpoint or typed endpoint step returns200                |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2833-L2839)
 
 Each guard was restored, with adjacent `Proof:` comments. Exact red, mutation
 and restored output is under `evidence/task-8-saved-resource-review/`.
@@ -3046,11 +2889,7 @@ queue admission.
 
 Verification from the isolated `a31f8b5c8`-based proof checkout:
 
-```sh
-bun test apps/wbs/be-01/src/controller/connected-command-admission.controller.db.test.ts apps/wbs/be-01/src/controller/cross-project-dependency-lifecycle.controller.db.test.ts apps/wbs/be-01/src/controller/cross-project-dependency-history.controller.db.test.ts apps/wbs/be-01/src/controller/command-current-authority.controller.db.test.ts libs/wbs/application/core/src/service/dependency-endpoint-evidence.test.ts libs/wbs/application/core/src/service/connected-dependency-graph.test.ts libs/wbs/application/core/src/service/dependency-graph.test.ts libs/wbs/domain/domain/src/connected-step-node.test.ts libs/wbs/domain/domain/src/schedule-connected.test.ts --timeout=15000
-NX_DAEMON=false bunx nx run-many -t typecheck -p wbs-contracts,wbs-core,wbs-be-01 --skip-nx-cache
-bunx openspec validate --all --json
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L3049-L3053)
 
 Initial nine-suite regression: **338 passed, 0 failed, 3,231 assertions**.
 A subsequent clean repeat under concurrent typechecking passed 337 and exposed
@@ -3218,15 +3057,7 @@ activation remain unrun for this packet. Parent 7.3/7.4/9.2 remain incomplete.
 
 Final bounded checks (all exit 0 after restoring faults):
 
-```sh
-bun test libs/wbs/application/core/src/service/connected-optimization-view.test.ts libs/wbs/domain/contracts/solver/src/connected-solver-outcome.test.ts libs/wbs/domain/contracts/solver/src/build-solver-request.test.ts libs/wbs/domain/contracts/src/http/work-item-response.test.ts libs/wbs/domain/contracts/src/http/schema-shape.test.ts
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-core:lint --outputStyle=stream
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-core:typecheck --outputStyle=stream
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-contracts:lint
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-contracts:typecheck
-./node_modules/.bin/openspec validate --all --json
-git diff --check
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L3221-L3229)
 
 The targeted tests passed **80 tests in 5 files / 480 assertions**, including
 **33 producer tests**. Both Nx lint/typecheck projects ran successfully uncached;
@@ -3290,16 +3121,7 @@ remain incomplete.
 
 Restored green (all exit 0):
 
-```sh
-# cwd apps/wbs/fe-01: 12 mounted tests passed, none skipped
-TZ=UTC bunx vitest run src/components/wbs/optimization-retry-reconciliation.test.tsx --no-file-parallelism --maxWorkers=1
-# cwd repository: selective configured unit target, 25 writer tests passed
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-fe-01:test:unit --args='src/modules/plan-writer/plan-writer.test.ts'
-bunx eslint apps/wbs/fe-01/src/components/wbs/optimization-retry-reconciliation.test.tsx apps/wbs/fe-01/src/modules/plan-writer/plan-writer.test.ts apps/wbs/fe-01/src/components/wbs/wbs-table.tsx
-bunx tsc --build --force apps/wbs/fe-01/tsconfig.json
-./node_modules/.bin/openspec validate --all --json
-git diff --check
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L3293-L3302)
 
 OpenSpec passed 268/268, including 250 specs and 18 changes. The direct frontend
 typecheck did not run Nx's separate module prerequisite. The lint check covered
@@ -3331,9 +3153,7 @@ Implemented:
 
 Fresh verification:
 
-```sh
-bun test libs/wbs/application/core/src/service/connected-endpoints.test.ts libs/wbs/application/core/src/service/connected-tree.test.ts libs/wbs/application/core/src/module/plan-document/connected-document.test.ts libs/wbs/domain/domain/src/saved-plan/versioned-schedule.test.ts libs/wbs/domain/domain/src/saved-plan/connected-history.test.ts libs/wbs/domain/domain/src/saved-plan/versioned-plan-input.test.ts libs/wbs/application/core/src/module/saved-plans/versioned-saved-plan-body.test.ts libs/wbs/domain/domain/src/saved-plan/canonical-plan-input.test.ts libs/wbs/domain/domain/src/saved-plan/normalise-plan-input.test.ts libs/wbs/domain/domain/src/saved-plan/diff-plans.test.ts
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L3334-L3336)
 
 198 pass, 0 fail, 698 assertions across ten files. Output:
 `/tmp/puni-b1-final-tests.log` (local scratch evidence). New endpoint tests cover
@@ -3345,13 +3165,7 @@ fixture adapter; they do not establish capture or writer lifecycle coverage.
 
 Watched faults, restored individually before the green run:
 
-| Injected fault                                     | Observed failing production primitive test                                                                               |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Remove builder `validateSavedConnectedHistory`     | `refuses mismatched cross-body placement state`                                                                          |
-| Remove builder `validateSavedConnectedTarget`      | `refuses target membership omissions before writer admission`; `refuses an anchor that would reinterpret captured dates` |
-| Remove extracted undefined evidence refusal        | `refuses missing captured endpoint rows without live lookup` changes to an uncontextualized TypeError                    |
-| Remove extracted null label refusal                | All three tree `refuses null endpoint ... evidence` cases fail                                                           |
-| Replace canonical serializer with `JSON.stringify` | `serializes deterministic independent bytes after caller maps change`                                                    |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L3348-L3354)
 
 These are provisional primitive/tree-path proofs. None is claimed as a mounted
 connected-save proof; Slice D must exercise required metadata/lookup failures in
@@ -3458,21 +3272,7 @@ stage decoder and historical detachment helper to this application projection.
 
 ### Watched pure-path faults — provisional until mounted
 
-Nine independent mutations each produced exit 1 and a named failed test, then
-were restored. Logs and exact observed failures are in
-`evidence/task-8-comparison-projection/{mutations.json,*.log.txt}`.
-
-| Injected fault                                                      | Observed failed projection test                                                              |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Remove missing project-label guard                                  | `refuses missing captured project labels rather than inventing them`                         |
-| Remove missing row-label guard                                      | `refuses missing captured row labels rather than inventing them`                             |
-| Remove missing step-label guard                                     | `refuses missing captured step labels rather than inventing them`                            |
-| Omit foreign fixed members                                          | `retains captured context and exact stage boundaries when the diff is empty`                 |
-| Substitute actual final composite offsets for pre-selection offsets | same empty-diff boundary test; B's later choice changes B after A observed it                |
-| Relabel boundary terminal as plan infeasibility                     | `preserves boundary and plan terminal outcomes distinctly without losing a present schedule` |
-| Infer local provenance for legacy input                             | `marks legacy input unknown while explicit input9 local stays local`                         |
-| Remove frozen historical detachment                                 | `detaches summaries from caller changes and never needs live capabilities`                   |
-| Substitute a generated hash for canonical bytes                     | empty-diff exact-boundary test                                                               |
+The [nine projection receipts](evidence/task-8-comparison-projection/mutations.json) record exit 1 and every failed test for each injection. Omitting foreign fixed members failed three tests. Substituting final offsets for pre-selection offsets or a generated hash for canonical bytes failed the empty-diff case. Later choices by project B must preserve the offsets observed earlier by project A. The runner reported restoring each change.
 
 These invoke the real pure production projector with captured fixture evidence;
 they do **not** establish mounted read/compare/HTTP or real-save lifecycle proof.
@@ -3590,19 +3390,7 @@ live admission/Retry authority and activation are unrun and unproven here.
 
 Bounded checks restored green (exit 0):
 
-```sh
-# From apps/wbs/fe-01:
-TZ=UTC bunx vitest run src/components/wbs/connected-optimization-integration.test.tsx vite-config.test.ts --no-file-parallelism --maxWorkers=1
-TZ=Pacific/Auckland bunx vitest run --config vitest.zoned.config.ts --no-file-parallelism --maxWorkers=1 --testTimeout=30000 --hookTimeout=30000
-# From repo root; all Nx commands use NX_DAEMON=false NX_ISOLATE_PLUGINS=false:
-bun test libs/wbs/application/core/src/service/connected-optimization-view.test.ts libs/wbs/domain/contracts/src/http/work-item-response.test.ts libs/wbs/domain/contracts/src/http/schema-shape.test.ts
-bunx nx run wbs-fe-01:typecheck --outputStyle=stream
-bunx nx run wbs-core:lint --outputStyle=stream
-bunx nx run wbs-core:typecheck --outputStyle=stream
-bunx eslint apps/wbs/fe-01/src/components/wbs/connected-optimization-integration.test.tsx apps/wbs/fe-01/vitest.config.ts apps/wbs/fe-01/vite-config.test.ts libs/wbs/application/core/src/testing/connected-optimization-view.fixture.ts
-./node_modules/.bin/openspec validate --all --json
-git diff --check
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L3593-L3605)
 
 Counts: **31/31** targeted frontend tests in two files, including **13** new cases;
 **5/5** Auckland tests in four files; **53/53** core/contracts tests with **414**
@@ -3845,16 +3633,7 @@ and a boundary-infeasible sibling while the selected schedule stays present.
 
 Watched production faults, restored individually:
 
-| Injected fault                                                      | Observed failing path                                                                  | Evidence                                              |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Omit HTTP left summary                                              | Equal stored connected history returns 500 instead of 200                              | `/tmp/c2-fault-omit-side.log`                         |
-| Skip every foreign boundary member                                  | Equal stored connected history loses B's captured interval                             | `/tmp/c2-fault-omit-fixed-member.log`                 |
-| Replace retained starts/finishes with final composite positions     | Mounted later B displacement shows 3→5 instead of captured 1→3                         | `/tmp/c2-fault-final-position.log`                    |
-| Relabel boundary-infeasible as plan-infeasible                      | Mounted boundary objective returns 500 instead of its preserved valid-schedule summary | `/tmp/c2-fault-terminal-label.log`                    |
-| Make required left or right optional                                | Production response-schema validation accepts an omitted side                          | `/tmp/c2-fault-optional-{left,right}.log`             |
-| Make boundary fixed/canonical/originOrdinal optional, one at a time | Mounted malformed-summary case returns 200 instead of 500                              | `/tmp/c2-fault-optional-{fixed,canonical,origin}.log` |
-| Resolve current/current independently again                         | Mounted current/current observes two captures                                          | `/tmp/c2-fault-double-current-capture.log`            |
-| Force a current read before saved-only comparison                   | SQLite saved-only comparison throws from its poisoned live capability                  | `/tmp/c2-fault-live-read.log`                         |
+[Recorded fault injections (8)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L3848-L3857)
 
 Each named fault run reported 0 pass / 1 fail. Optional top-level fields were
 proved at the production schema validator: the mounted route writes explicit
@@ -3961,15 +3740,7 @@ Watched red/negative observations:
 
 Bounded checks (all Nx commands set `NX_DAEMON=false NX_ISOLATE_PLUGINS=false`):
 
-```sh
-# apps/wbs/fe-01:
-TZ=UTC bunx vitest run src/components/wbs/connected-optimization-integration.test.tsx src/components/wbs/optimization-cue-reading.test.ts src/components/wbs/optimization-cue.test.tsx src/components/wbs/optimization-integration.test.tsx src/lib/wbs-api.test.ts --no-file-parallelism --maxWorkers=1 --testTimeout=30000 --hookTimeout=30000
-TZ=UTC bunx vitest run --config vitest.node.config.ts src/components/wbs/optimization-cue-reading.test.ts src/modules/project/composition.test.ts src/modules/plan-feed/plan-feed.feature.test.ts src/modules/plan-feed/plan-feed.resource.test.ts --testTimeout=30000 --hookTimeout=30000
-# repo root:
-bunx nx run wbs-fe-01:typecheck --outputStyle=stream
-bunx nx run wbs-fe-01:lint --outputStyle=stream
-./node_modules/.bin/openspec validate --all --json
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L3964-L3972)
 
 Selected UTC frontend: **205/205** in five files, including **16** producer
 integration cases (**3** newly mounted scheduled cases). Node adapter/cue:
@@ -4048,13 +3819,7 @@ pending and initial terminal action assertions already passed against the
 production behavior. The following independent runtime faults prove those
 safety assertions can break; each edit was restored before the next:
 
-| Fault injected into production                                                      | Matching mounted test filter  | Observed failure                                                                  |
-| ----------------------------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------- |
-| Add `boundary-infeasible` to `cueReading.retryable`                                 | `suppresses terminal HTTP`    | 2 failures: forbidden Retry Time appears                                          |
-| Permit terminal state in `variantRow` ready selection arm                           | `suppresses terminal HTTP`    | 2 failures: terminal menu item loses `aria-disabled=true`                         |
-| Drop scope in `httpProjectApi.tree` after decoding                                  | `retains selected ready Time` | Original run hit `fake_invalid_response`; superseded by plain-adapter proof below |
-| Substitute empty slices in `chartReadOf`                                            | `mounts fractional Fast`      | 1 failure: no bar with start 0.2/finish 1.2                                       |
-| Read fixed starts from final `placement.combined` in `projectConnectedOptimization` | `retains selected ready Time` | 2 failures: captured C start 8 becomes final 6                                    |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L4051-L4057)
 
 Every fault ran the production producer/decoder/mounted integration suite with:
 
@@ -4075,17 +3840,7 @@ remain unchanged.
 
 Final bounded check commands (all Nx commands set `NX_DAEMON=false NX_ISOLATE_PLUGINS=false`):
 
-```sh
-# apps/wbs/fe-01:
-TZ=UTC bunx vitest run src/components/wbs/connected-optimization-integration.test.tsx src/components/wbs/optimization-cue-reading.test.ts src/components/wbs/optimization-cue.test.tsx src/components/wbs/optimization-integration.test.tsx src/components/wbs/optimization-retry-reconciliation.test.tsx src/lib/wbs-api.test.ts --no-file-parallelism --maxWorkers=1 --testTimeout=30000 --hookTimeout=30000
-# repo root:
-bun test libs/wbs/application/core/src/service/connected-optimization-view.test.ts
-bunx nx run wbs-fe-01:typecheck --outputStyle=stream
-bunx nx run wbs-fe-01:lint --outputStyle=stream
-bunx nx run wbs-core:typecheck --outputStyle=stream
-bunx nx run wbs-core:lint --outputStyle=stream
-./node_modules/.bin/openspec validate --all --json
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L4078-L4088)
 
 This closes the bounded B3 presentation enabling action-proof gap; it does not
 prove real backend Retry admission or terminal 409 authority. The existing
@@ -4180,14 +3935,7 @@ composition and proof attribution, not the production response boundary.
 
 Final commands, in addition to the fault command above:
 
-```sh
-# apps/wbs/fe-01:
-TZ=UTC bunx vitest run src/components/wbs/connected-optimization-integration.test.tsx --no-file-parallelism --maxWorkers=1 --testTimeout=30000 --hookTimeout=30000
-# repo root, Nx environment NX_DAEMON=false NX_ISOLATE_PLUGINS=false:
-bunx nx run wbs-fe-01:typecheck --outputStyle=stream
-bunx eslint apps/wbs/fe-01/src/components/wbs/connected-optimization-integration.test.tsx apps/wbs/fe-01/src/lib/wbs-api.ts
-./node_modules/.bin/openspec validate --all --json
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L4183-L4190)
 
 Focused ESLint passes (`/tmp/b3-scope-plain-lint-final.log`); OpenSpec passes
 **268/268** (`/tmp/b3-scope-plain-openspec-final.log`); changed-path formatting
@@ -4313,16 +4061,7 @@ case admits only Pri and observes the third launch as Pri after its initial pair
 
 Independent production faults, each injected alone and restored:
 
-| Fault                                           | Selected mounted observation                                                           |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Bypass retained terminal preflight              | Replaced-generation Retry reports idle instead of boundary-infeasible; 0 pass/1 fail.  |
-| Bypass connected current-hash comparison        | Stale Retry reports boundary-infeasible instead of stale-input-hash; 0 pass/1 fail.    |
-| Remove missing-calendar route branch            | Missing-calendar Retry returns 500 instead of 409; 0 pass/1 fail.                      |
-| Remove missing-calendar response schema variant | Mounted response validation returns 500 instead of 409; 0 pass/1 fail.                 |
-| Remove idle route handling                      | Held-target Retry returns 500 instead of 409; 0 pass/1 fail.                           |
-| Bypass unavailable route handling               | Unavailable Retry returns 500 instead of 409; 0 pass/1 fail.                           |
-| Bypass initial target authorization             | Foreign Retry opens one read instead of zero before its 404; 0 pass/1 fail.            |
-| Bypass writer membership refusal                | Removal after read-close returns terminal 409 instead of forbidden 403; 0 pass/1 fail. |
+[Recorded fault injections (8)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L4316-L4325)
 
 Adjacent production Proof comments name those watched outcomes. Scratch logs:
 `/tmp/b4-{terminal-preflight,stale-first,calendar-branch,calendar-schema,idle-branch,unavailable-branch,read-auth-first,writer-auth}-fault.log`.
@@ -4580,17 +4319,7 @@ stage input bytes; it does not cover every optimized-decision contention shape.
 Watched faults were injected separately and restored before final checks. Scratch
 logs are `/tmp/slice-d-fault-<name>.log`:
 
-| Fault name           | Injected production fault                   | Observed failure                                                         |
-| -------------------- | ------------------------------------------- | ------------------------------------------------------------------------ |
-| current-recapture    | Remove current/current reuse                | Two read connections instead of one                                      |
-| writer-authority     | Skip scoped writer admission                | Viewer-demoted save incorrectly returns 201                              |
-| write-transaction    | Omit immediate writer begin                 | Header/input remain after injected schedule failure                      |
-| announcement-repeat  | Publish saved_plans_changed twice           | Once-only announcement assertion fails                                   |
-| selected-baseline    | Encode baseline as final composite          | Two selected optimized cases fail retained stage validation              |
-| binding-restoration  | Omit team reverse identity restoration      | Actual public capacityTeamId is encoded                                  |
-| resource-restoration | Omit resource reverse identity restoration  | Actual public capacityResource.resourceId is encoded                     |
-| capture-twice        | Invoke live callback twice                  | Post-close cache eviction changes the second observation; equality fails |
-| solver-admission     | Invoke live scheduler during connected save | optimization_generation becomes nonempty                                 |
+[Recorded fault injections (9)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L4583-L4593)
 
 Each mutation command exited 1 with the named assertion/semantic failure;
 `Proof:` comments are adjacent to the new tests or connected capture branch.
@@ -4787,15 +4516,7 @@ membership before deleting the ledger row; the corrected restored case passes.
 
 Watched production faults, independently restored after each:
 
-| Fault                                                                                 | Observed assertion                                                                            |
-| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Omit admission; move admission after the down loop; pass only the first selected name | Each produces 14 failed activation refusal/certificate cases; no-op/unrelated controls pass   |
-| Bypass ENABLED refusal                                                                | Enabled-empty rollback changes its full migration ledger before SQL refusal                   |
-| Bypass retained-edge refusal                                                          | Dormant retained-edge rollback changes its ledger before SQL refusal                          |
-| Bypass the existing strict authority inspector                                        | 12 corrupt authority/schema/trigger/ledger refusal or certificate failures                    |
-| Restore per-row forward-hash checking                                                 | Older edited migration refuses after a newer reversal; complete schema certificate fails      |
-| Restore all metadata resolution inside the per-migration loop                         | Three unnamed/missing-folder/hash cases fail complete schema certificates                     |
-| Replace SQL guard insertion with `VALUES (1)`                                         | Direct SQL down test, without runner admission, fails the compatible-recovery throw assertion |
+[Recorded fault injections (7)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L4790-L4798)
 
 Local logs: `/tmp/dependency-preflight-{initial-red,certificate-red,cli-red,hash-red}.log`,
 `/tmp/dependency-preflight-fault-{omitted,late,first-only,enabled,edges,inspector,metadata,per-row-metadata,sql-guard}.log`.
@@ -4887,13 +4608,7 @@ Bounded packet only; parent cross-project activation/deployment tasks remain ope
 
 Watched production mutations (each restored immediately):
 
-| Injected fault                                 | Observed mounted negative                                                                 | Evidence                                                                      |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Move preflight after `runMigrations`           | Enabled-empty pending migration changed complete schema/ledger certificate                | [ordering log](evidence/premigration-admission/preflight-after-migration.log) |
-| Remove strict post-migration runtime assertion | Migration dropped receipt table; service factory started before refusal                   | [postflight log](evidence/premigration-admission/postflight-removed.log)      |
-| Remove historical hash comparison              | Altered applied hash admitted source migration and changed complete certificate           | [hash log](evidence/premigration-admission/history-hash-unchecked.log)        |
-| Remove complete historical schema comparison   | Missing `actual_by_step` index admitted source migration and changed complete certificate | [schema log](evidence/premigration-admission/history-schema-unchecked.log)    |
-| Treat every nonempty schema as fresh           | Unrecorded partial source migrated instead of refusing unchanged                          | [fresh-routing log](evidence/premigration-admission/nonempty-as-fresh.log)    |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L4890-L4896)
 
 Explicit authority-read exception with a pending migration preserves the complete source certificate, retains the injected error in the cause chain and closes storage before any app factory. Postflight corruption checks source closure and no services, workers or listener startup. Existing lifecycle regressions continue to cover disposal ordering. No buildServices, connected admission or command capability changes are included.
 
@@ -5153,12 +4868,7 @@ Verification (Bun 1.4.2; isolated `/tmp/puni-backend-capability-http` worktree):
 Watched R5 negatives (each separately injected, failed at its intended assertion,
 and restored before final checks):
 
-| Fault                                                                    | Observed production-path failure                                                   |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| Omit infrastructure route binding                                        | Mounted CLI-equality response: expected 200, received 404.                         |
-| Advertise `cross-project-dependencies-v1` in frozen binary support       | Mounted CLI-equality explicit empty-semantics assertion received the token.        |
-| Omit capability from `httpShapes`                                        | Mounted generated-client/OpenAPI test found no registered operation.               |
-| Replace compose's inactive authoring argument with `{ state: 'active' }` | Mounted SQLite command control, after capability read: expected 409, received 200. |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L5156-L5161)
 
 Adjacent `Proof:` comments identify the injected faults at the binding, frozen
 semantic list, registry member and mounted dormant command control.
@@ -5233,16 +4943,7 @@ Observed checks:
 
 Watched production faults, each restored immediately afterward:
 
-| Injected fault                                    | Observed failure                                                                                                    |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Omit the catalog in both presenter arms           | Unavailable hold/step and scheduled desktop/phone rename/clear mounted cases fail.                                  |
-| Deliver no catalog from `usePlanReadState`        | The same four mounted cases fail on unknown roots.                                                                  |
-| Restrict metadata projection to incident projects | Both transitive A→B→C root producer cases fail; A is absent from C's incident link.                                 |
-| Remove captured endpoint null-label validation    | The malformed transitive root metadata test and existing null endpoint tests fail.                                  |
-| Bypass the required root lookup                   | The absent-root contextual refusal test fails.                                                                      |
-| Change the stable step root identity              | The step catalog identity assertion and both mounted rename/clear cases fail.                                       |
-| Remove the known HTTP catalog shape               | Generated HTTP decoder tests admit malformed kind, absent identity and null label and fail their expected refusals. |
-| Omit remote insertion into the label index        | Unavailable hold/step and both rename/clear mounted cases fail on unknown roots.                                    |
+[Recorded fault injections (8)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L5236-L5245)
 
 Removing only `remoteBlockageLabels` from the memo dependency list survived the
 mounted rename/clear tests. Every delivered tree already rebuilds rows and the
@@ -6029,11 +5730,7 @@ its `unknown_ref` observes the intended current-endpoint boundary.
 
 Watched production faults, each restored byte-for-byte before its selected control:
 
-| Fault                                                                        | Observed failure                                                                                                                     |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Replace `mapping?.destination ??` with `undefined ??` in `prepare-import.ts` | The valid-original mapping case imported the original remote project and failed the explicit destination-project assertion (1 fail). |
-| Independently remove step equality from the mapping source key               | The valid distinct-step mapping case refused instead of succeeding (1 fail), detecting collapsed mapped tuples.                      |
-| Repeat the ignored-mapping fault against invalid selected destinations       | All five invalid-row/step cases returned successful imported-project summaries instead of refusal (5 fail).                          |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L6032-L6036)
 
 Commands: `bun test ./apps/wbs/be-01/src/controller/cross-project-import.controller.db.test.ts --timeout=30000 -t 'wins while original'`
 and the same command with `-t 'mapping refuses'`. Logs remain in the implementation
@@ -6448,11 +6145,7 @@ an ignored `node_modules` symlink; no frozen installation or host-wide gate was 
 Observed production-path fault proofs (each fault was temporary, restored in a
 `finally` block, and followed by the restored green command above):
 
-| Injected fault                                                      | Observed assertion                                                                                     | Outcome            |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------ |
-| Remove `tier === 'gw'` from production INIT selection               | `renders init true for the {prod,dev} gw {blue,green} service`: expected true, received undefined      | Exit 1; 4 failures |
-| Remove `container.startsWith('gw-01-')` from preview INIT selection | `renders init true for the gw-01-{blue,green} preview service`: expected true, received undefined      | Exit 1; 2 failures |
-| Replace production INIT selection with unconditional true           | `renders init undefined for the {prod,dev} fe {blue,green} service`: expected undefined, received true | Exit 1; 4 failures |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L6451-L6455)
 
 Adjacent `Proof:` comments identify the watched gateway branch-removal failures.
 Final scoped receipts:
@@ -7160,9 +6853,9 @@ correction commit. It is not an integrated-head h2 gate or deployment result.
 
 ## Solver delivery scope reconciliation — 2026-10-23
 
-The approved bounded identity architecture from `899db844` is moved intact into the separately proposed [solver-supervisor-identity-broker change](../solver-supervisor-identity-broker/proposal.md), with [provenance and feasibility limits](../solver-supervisor-identity-broker/verify.md). Its broker/unit/Docker/k3s/provisioning gates remain unchecked and do not gate cross-project-dependencies delivery. The parent supervisor installation/shared-edge requirements remain, and Task 10.2 now has explicit S1–S4 acceptance for actual stop/drain, restart/installer fencing, continuous complete participant exclusion and pinned compatible restoration. These controls are not implemented by this docs reconciliation; all four slices and parent Task 10.2 remain open.
+The approved bounded identity architecture from `899db844` is moved intact into the separately proposed [solver-supervisor-identity-broker change](/openspec/changes/solver-supervisor-identity-broker/proposal.md), with [provenance and feasibility limits](/openspec/changes/solver-supervisor-identity-broker/verify.md). Its broker/unit/Docker/k3s/provisioning gates remain unchecked and do not gate cross-project-dependencies delivery. The parent supervisor installation/shared-edge requirements remain, and Task 10.2 now has explicit S1–S4 acceptance for actual stop/drain, restart/installer fencing, continuous complete participant exclusion and pinned compatible restoration. These controls are not implemented by this docs reconciliation; all four slices and parent Task 10.2 remain open.
 
-[ADR 0073](../../../docs/adr/0073-supervisor-exclusion-does-not-require-an-identity-broker.md) records the scope decision beside [ADR 0071](../../../docs/adr/0071-cross-project-dependency-activation-is-monotone.md). No narrower exclusion, automatic recovery after possible activation, or old incapable writer return is permitted. No new production safety check is added; future guards name watched production-path negatives. Fresh full OpenSpec validation and changed-doc formatting/link/diff checks are recorded in the followup verification before normal-hook commit. No production test or actual stop/drain/restart/restore, root provisioning, h2 gate, push or PR was performed.
+[ADR 0073](/docs/adr/0073-supervisor-exclusion-does-not-require-an-identity-broker.md) records the scope decision beside [ADR 0071](/docs/adr/0071-cross-project-dependency-activation-is-monotone.md). No narrower exclusion, automatic recovery after possible activation, or old incapable writer return is permitted. No new production safety check is added; future guards name watched production-path negatives. Fresh full OpenSpec validation and changed-doc formatting/link/diff checks are recorded in the followup verification before normal-hook commit. No production test or actual stop/drain/restart/restore, root provisioning, h2 gate, push or PR was performed.
 
 ## Actual composed installed-image proof — 2026-10-23
 
@@ -7606,11 +7299,7 @@ still fails closed. The production guard was restored byte-for-byte.
 
 From `apps/wbs/be-01`:
 
-```sh
-bun test src/controller/connected-command-admission.controller.db.test.ts --test-name-pattern='missing trusted incident IDs' --timeout=10000
-bun test src/controller/connected-command-admission.controller.db.test.ts --test-name-pattern='undo-create (reports missing trusted incident IDs|refuses a newly linked)' --timeout=10000
-bun test src/controller/connected-command-admission.controller.db.test.ts --timeout=10000
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L7609-L7613)
 
 The guard mutant failed one case after17 assertions. Restored controls passed3
 tests/39 assertions. The final complete file passed133 tests/1859 assertions

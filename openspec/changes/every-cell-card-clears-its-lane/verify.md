@@ -39,13 +39,7 @@ were rather than a reading of the code.
 
 ## Failure proofs
 
-| Check                                       | Injected fault                                        | Watched failure                                                                               |
-| ------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `card-lanes` — the notes preview's geometry | `clearsMarkerLane` back to `left: -24px` + cap        | `the notes preview: the open card is over 020's own trigger · Received: "the open card (H1)"` |
-| `card-lanes` — Depends on's geometry        | `opensSideways` removed                               | `Depends on: … Received: "the open card (DIV)"`                                               |
-| `card-lanes` — the walk                     | `entersThroughDependsCard` widened to `!== 'outside'` | `Depends on: the pointer reached 030 and 030 did not answer · Expected: 1 · Received: 0`      |
-| `depends-card.test.tsx` — the corridor      | the bounding-box corridor put back                    | `expected { kind: 'corridor' } to deeply equal { kind: 'outside' }`                           |
-| `hover-card.test.tsx` — the declaration     | `clearsMarkerLane` off `HoverPreview`                 | `expected '' to be '24px'`                                                                    |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/every-cell-card-clears-its-lane/verify.md?plain=1#L42-L48)
 
 | `hover-cards.spec.ts` — the passive space | `takesPointer` added to the dependency card | `the card's empty space is over nothing clickable · Received string: "What 010 waits for"` |
 | `hover-cards.spec.ts` — the wide lane | `clearsMarkerLane` off `HoverPreview` | `the preview covers the marker lane · Expected: <= 486.40625 · Received: 502` |

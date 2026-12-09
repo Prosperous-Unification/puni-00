@@ -1,0 +1,124 @@
+{
+  "baseline": "646f8bdd",
+  "spec": "openspec/changes/observability-environment-parity/specs/observability-environment-parity/spec.md",
+  "baselineBlob": "7c9c88e0e626f0c08b46cfc16be4bbfba882f131",
+  "sourceFileId": 13881,
+  "candidateSelection": "Active delta rows graded indexed by report-totals.mjs --delta-grades before adding this ledger.",
+  "evidenceGrades": {
+    "partial": 725,
+    "proposed-oracle": 186,
+    "qualified": 103
+  },
+  "interpretation": {
+    "qualified": "Whole scoped predicate, documented contradiction or parsed scenario identity. Input and heading rows establish only that input or identity.",
+    "partial": "Named source or test covers an aspect of the clause. Coverage of its whole conjunction has not been established.",
+    "proposed-oracle": "The comparison to perform. Its source or fixture is not evidence that all its conditions were observed."
+  },
+  "bun": "1.4.4 (38afee6c8)",
+  "runs": [
+    {
+      "argv": [
+        "bun",
+        "test",
+        "--preload",
+        "./tools/test/scratch/preload.ts",
+        "--timeout=30000",
+        "tools/tool-fleet/src/observability-native-ordinal.test.ts",
+        "tools/tool-fleet/src/observability-native-deployment.test.ts",
+        "tools/tool-fleet/src/observability-native-job.test.ts",
+        "tools/tool-fleet/src/observability-native-daemon.test.ts",
+        "tools/tool-fleet/src/observability-native-cronjob.test.ts",
+        "tools/tool-fleet/src/observability-capacity.test.ts",
+        "tools/tool-fleet/src/observability-cold-start.test.ts",
+        "tools/tool-fleet/src/observability-workload.test.ts",
+        "tools/tool-fleet/src/observability-cron-syntax.test.ts",
+        "tools/tool-fleet/src/docker-image-identity.test.ts",
+        "tools/tool-fleet/src/docker-image-platform.test.ts",
+        "tools/tool-observability-stack/src/dev/observation.test.ts",
+        "tools/tool-observability-stack/src/dev/resources.test.ts"
+      ],
+      "passed": 1187,
+      "failed": 0,
+      "filtered": 0,
+      "assertions": 2835
+    },
+    {
+      "argv": [
+        "bun",
+        "test",
+        "--preload",
+        "./tools/test/scratch/preload.ts",
+        "--timeout=30000",
+        "tools/tool-fleet/src/observability-rehearsal-capacity.test.ts",
+        "tools/tool-fleet/src/observability-rehearsal-bootstrap.test.ts",
+        "tools/tool-fleet/src/observability-rehearsal-obligations.test.ts",
+        "tools/tool-fleet/src/object-store-layer-facts.test.ts",
+        "tools/tool-fleet/src/k3d-helper-images.test.ts"
+      ],
+      "passed": 177,
+      "failed": 0,
+      "filtered": 0,
+      "assertions": 428
+    },
+    {
+      "argv": [
+        "bun",
+        "test",
+        "--preload",
+        "./tools/test/scratch/preload.ts",
+        "--timeout=30000",
+        "--test-name-pattern",
+        "Task75",
+        "tools/tool-observability-stack/src/dev/runtime.test.ts"
+      ],
+      "passed": 18,
+      "failed": 0,
+      "filtered": 56,
+      "assertions": 65
+    },
+    {
+      "argv": [
+        "bun",
+        "test",
+        "--preload",
+        "./tools/test/scratch/preload.ts",
+        "--timeout=30000",
+        "--test-name-pattern",
+        "repair observation measures real sparse holes|initialized range keeps full allocation|repair ranges report exact bounded intervals|repair observation distinguishes real absence|repair range APIs distinguish real absence|production inspector pages beyond 512|source CLI preserves canonical JSON|production API excludes private child diagnostics|production API excludes dependency failures",
+        "tools/tool-fleet/src/lab-raw-allocation.test.ts"
+      ],
+      "passed": 14,
+      "failed": 0,
+      "filtered": 96,
+      "assertions": 59
+    }
+  ],
+  "imageControl": {
+    "owner": "tools/tool-fleet/src/docker-image-identity.ts",
+    "case": "Task49 new container provenance remains descriptor-derived with mandatory platform",
+    "fixture": "tools/tool-fleet/src/docker-image-identity.test.ts",
+    "variation": "In an isolated copy requireDockerRuntimeImage rejected every observed container object whose role differed from config immediately after DockerContainerImage.assert.",
+    "controlExit": 1,
+    "controlFailure": "audit control: required config-object ID",
+    "restoredExit": 0,
+    "restoredPassed": 1
+  },
+  "openspec": {
+    "command": "openspec validate observability-environment-parity --strict --json",
+    "baselineExit": 1,
+    "baselineWarnings": ["Repair source after failure has a distinct consumer (>500 characters)"],
+    "currentExit": 0,
+    "currentIssues": [],
+    "requirements": 69,
+    "scenarios": 238,
+    "changedScenarioBodies": [
+      "Effective helper identity is retained",
+      "Fixed raw allocation exceeds one mapping page"
+    ]
+  },
+  "boundaries": [
+    "Source and ordinary fixtures only. The allocation subset used private temporary files and controlled FIEMAP inputs.",
+    "The November packet is historical evidence. No selected host, service transport, store, guest, native settlement, authenticated route, live migration or production acceptance was observed.",
+    "Only the named suite files and filtered tests were run. Full Nx/project/release gates were outside this documentation packet."
+  ]
+}

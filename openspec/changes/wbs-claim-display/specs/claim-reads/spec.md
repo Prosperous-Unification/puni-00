@@ -2,11 +2,9 @@
 
 ### Requirement: One read answers every claim of a project
 
-be-01 SHALL offer `GET /api/projects/:id/claims`, derived from the shared HTTP descriptor so
-the MCP server offers it as a tool, answering `readAt` (be-01's clock at the read) and every
-claim held in the project, step claims and subtree claims, whatever the leaf's status. A
-caller the tree read refuses SHALL be refused alike. The read SHALL NOT depend on the schedule
-engine.
+The shared HTTP descriptor SHALL expose the project claims read to HTTP and MCP. Return
+server `readAt` and all step and subtree claims regardless of leaf status. Use tree-read
+admission. The read is independent of the schedule engine.
 
 #### Scenario: A claim on a blocked leaf is listed
 
@@ -25,11 +23,8 @@ engine.
 
 ### Requirement: Each listed claim carries its address, holder, run and lease
 
-Each claim in the claims read SHALL carry `claimId`, `workItemId`, `number`, `numberIsFrozen`,
-`name`, `stepId` (`null` for a subtree claim), `holder` (`personId`, `name`), `runId`,
-`parentClaimId`, `claimedAt`, `leaseExpiresAt` and `leaseRevokedAt`. Claims SHALL be ordered
-by their work item's tree position, a subtree claim before the step claims of the same item,
-step claims in the project's step order.
+Each row SHALL follow the [project claims response](/libs/wbs/domain/contracts/src/http/work-package-claims-shapes.ts).
+Order by tree position, then subtree before steps, then project step order.
 
 #### Scenario: A subtree claim and its delegated claim are both listed
 
@@ -50,12 +45,9 @@ step claims in the project's step order.
 
 ### Requirement: A heartbeat that moves a lease announces it
 
-When `POST /api/claims/renew` commits at least one renewed lease, be-01 SHALL publish one
-`claims_changed` project event for each project in which a lease moved, after the commit. A
-renewal that moves nothing SHALL publish nothing. The optimizer trigger SHALL NOT schedule
-optimization on `claims_changed`. When an agent's committed batch renews leases, be-01 SHALL
-publish one `claims_changed` after the commit for each project in which a lease moved, except
-the batch's own project when the batch changed a row (it announces the tree instead).
+A committed renewal SHALL publish `claims_changed` once per project whose lease moved.
+A batch that changed a row announces its own tree instead. Rollback and no-op renewal
+publish no claims event. The optimizer ignores heartbeats.
 
 #### Scenario: A due heartbeat announces its project
 
@@ -90,12 +82,9 @@ the batch's own project when the batch changed a row (it announces the tree inst
 
 ### Requirement: The claims announcement is transient
 
-be-01 SHALL push `claims_changed` to the project's subscribers live and SHALL NOT record it in
-the durable event log or the replay buffer. A transient announcement SHALL NOT consume a durable
-sequence. Its push SHALL carry no `seq`, and gw-01 SHALL forward it to the subscribed sockets as
-a transient frame (`WsTransientFrame`: subscription and message, no `seq`), which a realtime
-client SHALL hand on without advancing its resume point. A failed push
-SHALL be reported and SHALL NOT fail the request.
+A claims announcement SHALL reach live subscribers without a sequence, durable log entry,
+replay entry or resume-point change. The gateway forwards a transient subscription/message
+frame. Report a push failure without failing the request.
 
 #### Scenario: A heartbeat leaves the replay window alone
 
@@ -106,13 +95,10 @@ SHALL be reported and SHALL NOT fail the request.
 
 ### Requirement: A bounded read lists a project's claims and releases
 
-be-01 SHALL offer `GET /api/projects/:id/claim-history`, derived from the shared HTTP
-descriptor, answering the project's claims and releases newest first, at most `limit` of them
-(1 to 100, default 50): its `claim` and `release` plan events, and each claim or release run
-inside a `batch` plan event beside other commands, found before the limit is applied. A
-`limit` outside 1 to 100 SHALL be refused `400 invalid_query`. Undo and redo entries SHALL NOT
-be listed. A caller the tree read refuses SHALL be refused alike at admission; membership is not
-rechecked inside the read, as the plan history read does not.
+The [history endpoint](/libs/wbs/domain/contracts/src/http/claim-history-shapes.ts) SHALL
+find acts in mixed batches before applying the limit. Return the newest claim and release
+acts (1–100, default 50). Exclude undo and redo. Admit once under tree-read
+policy at the request boundary.
 
 #### Scenario: The limit bounds the answer
 
@@ -137,14 +123,9 @@ rechecked inside the read, as the plan history read does not.
 
 ### Requirement: A history event names who, what and why
 
-Each claim history event SHALL carry `eventId`, `act`, `at`, `kind`, `reason` and `claims`;
-`act` is the event's place among its batch's claim and release acts in run order, 0 for an
-event that is not a batch. `reason`
-SHALL be `claimed` for a claim, `released` for a release command, and `lease_expired` or
-`credential_revoked` for a release the sweep wrote. Each claim SHALL carry `claimId`,
-`workItemId`, `stepId`, `runId`, `holder` (`personId`, and `name` or `null` when the person is
-deleted since) and `item` (`number`, `numberIsFrozen`, `name`, or `null` when the work item is
-deleted since).
+History events SHALL follow the [response shape](/libs/wbs/domain/contracts/src/http/claim-history-shapes.ts).
+Number claim/release acts in batch execution order from zero. Non-batch events use zero.
+Report the stored release reason. A deleted item reads null; a deleted holder retains its ID.
 
 #### Scenario: A reap names its reason and holder
 
@@ -164,8 +145,7 @@ deleted since).
 
 ### Requirement: Undecodable claim history fails the read
 
-An event whose stored command the journal's decoder cannot decode SHALL fail the claim history
-read; it SHALL NOT be skipped or answered in part.
+The read SHALL fail as a whole if the journal decoder cannot decode a selected event.
 
 #### Scenario: Corrupt history fails loudly
 

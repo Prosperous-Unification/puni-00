@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The fold, measured
 
 - [x] 1.1 `chartBelowTheFold(port)` in `gantt-panel.tsx`: `scrollHeight -

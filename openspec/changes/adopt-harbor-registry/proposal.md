@@ -48,7 +48,7 @@ None. The earlier registry capabilities exist only as unsynced deltas.
 
 ## Domain Terms
 
-Promotion tag, registry project, registry robot: [registry glossary](../../../docs/infra/CONTEXT.md).
+Promotion tag, registry project, registry robot: [registry glossary](/docs/infra/CONTEXT.md).
 
 ## Decisions Recorded
 

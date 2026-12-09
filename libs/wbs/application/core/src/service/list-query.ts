@@ -20,7 +20,7 @@ export interface PageQuery {
   search: string | null;
   updatedSince: number | null;
   limit: number;
-  cursor: unknown;
+  cursor: object | null;
 }
 
 /**
@@ -100,8 +100,8 @@ export function encodeCursor(
 }
 
 /**
- * The JSON a cursor spells, or `undefined` when it is not base64url of UTF-8
- * JSON. The caller still checks the payload's shape for its endpoint.
+ * Decodes an unpadded base64url UTF-8 JSON object. Invalid cursors return
+ * `undefined`. Each endpoint checks the keys it issues.
  * `atob`, strict UTF-8 decoding and `JSON.parse` throw on malformed client
  * input; catching them here is the modeled refusal, not a swallowed failure.
  *
@@ -109,14 +109,18 @@ export function encodeCursor(
  * value outside the grammar` in `list-query.test.ts` decoded the padded
  * `eyJ2IjoxfQ==` (standard base64, not base64url) instead of refusing it.
  */
-export function decodeCursor(raw: string): unknown {
+export function decodeCursor(raw: string): object | undefined {
   if (!CURSOR_SPELLING.test(raw) || raw.length % 4 === 1) return undefined;
   const padded =
     raw.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - (raw.length % 4)) % 4);
   try {
     const binary = atob(padded);
     const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown;
+    const payload: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    // Proof: accepting JSON null restarted both the mounted project and work-item pages with 200.
+    return typeof payload === 'object' && payload !== null && !Array.isArray(payload)
+      ? payload
+      : undefined;
   } catch {
     return undefined;
   }

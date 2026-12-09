@@ -1,6 +1,6 @@
 ## Context
 
-The [production audit](../../../docs/findings/production-provenance-2026-11-11/report.md) proves routed image identity but leaves source/build/check acceptance open. Compose currently trusts release.json's source claim. Kubernetes descriptor admission already verifies OCI bytes and application labels, while the shared GitHub adapter already owns bounded anonymous GET transport.
+The [production audit](/docs/findings/production-provenance-2026-11-11/report.md) proves routed image identity but leaves source/build/check acceptance open. Compose currently trusts release.json's source claim. Kubernetes descriptor admission already verifies OCI bytes and application labels, while the shared GitHub adapter already owns bounded anonymous GET transport.
 
 ## Goals / Non-Goals
 

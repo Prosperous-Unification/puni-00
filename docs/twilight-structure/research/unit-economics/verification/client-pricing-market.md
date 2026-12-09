@@ -4,6 +4,8 @@
 
 Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57-59 per instructions) by fetching each cited source once or twice. Result: 33 facts fully confirmed with exact or near-exact figures, 13 facts corrected (a specific number, denominator, or sub-claim on the page differs from what the sheet states, while the rest of that fact holds up), and 3 facts unverifiable (Fact 1 Arc.dev regional table: 504 then timeout; Fact 10 Upwork's own page: 403 twice; Fact 23 Medium sprint-cost article: 403 twice) plus their downstream derived Fact 56 which inherits Fact 1's unverifiable base data. No fact was outright refuted (i.e., no case where the core headline number was flatly contradicted by the source) — corrections were mostly narrower-vs-claimed sub-figures, missing vendor rows in multi-vendor comparisons, or a stated range vs. a single point figure. The two most consequential corrections are: (a) Fact 45's '13% cut rates' is 13% of the 27% who were asked, not 13% of all agencies — this also affects the Summary paragraph; and (b) Fact 14's India rate-card bands run noticeably lower ($15-55/hr across seniority) than the sheet's stated ($18-58/hr), with DevOps and full-time-monthly figures unconfirmed entirely. WebSearch budget was exhausted mid-task (200/200), so the second pass at Not-found items relied on direct WebFetch guesses only — no new primary sources were recovered for Devin/Cognition's real self-serve pricing, Upwork's own pages, Malt/YunoJuno/freelancermap primaries, or per-PR delivery pricing; all remain not-found. One clear cost-model gap emerged that neither the original sheet nor this check could fill: no source gives factory-side raw LLM/agent compute cost per delivered feature (only consumer-facing seat/credit retail prices exist).
 
+For a confirmed verdict, omitted `corrected` means unchanged.
+
 ## Checks
 
 ### 1. Fact 1: Arc.dev freelance dev hourly rates by region (US/Canada $82-130, W.Europe $70-120, N.Europe $68-115, E.Europe $40-85, LatAm $35-75, SE Asia $28-65, S.Asia $22-55; by seniority junior $20-50, mid $40-90, senior $75-150, staff $120-220)
@@ -34,7 +36,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://lemon.io/rate-calculator/ukraine/
 - note: All figures and the 1,689/58% stats match exactly.
 
@@ -42,7 +43,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.toptal.com/external-blogs/youteam/software-developers-in-ukraine-their-location-mentalities-and-personalities
 - note: All figures match; outsourcing companies quote confirmed as '$48-$65/hour'.
 
@@ -58,7 +58,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://clutch.co/developers/pricing
 - note: All figures match exactly, including the precise $132,480.29 average and 13-month duration.
 
@@ -66,7 +65,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.upwatcher.io/guides/upwork-hourly-rate-distribution-2026/
 - note: Median/P25/P75/P90/sample size and Python/ML/frontend medians all match. The >$80/hr breakdown (138+36+6=180) sums to the claimed 180, though the fetch's own prose mislabeled the total as '389' — the underlying bucket numbers confirm 180.
 
@@ -74,7 +72,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://gigradar.io/blog/upwork-hourly-rate
 - note: All bands match exactly.
 
@@ -90,7 +87,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://conectia.pro/en/blog/how-much-does-toptal-cost
 - note: Exact match on every figure including the $60-65-of-$95 split.
 
@@ -106,7 +102,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.9am.works/freelancer-academy/blog/freelance-rates-europe-2026
 - note: Every figure matches exactly, including the +26% AI-skilled premium and +2.5% Netherlands growth.
 
@@ -122,7 +117,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://andersenlab.com/blueprint/custom-software-development-costs-in-2026
 - note: All regional senior bands and the basic-MVP $25,000-$80,000 range match exactly.
 
@@ -130,7 +124,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.fullstack.com/labs/resources/blog/software-development-price-guide-hourly-rate-comparison
 - note: Every figure matches exactly, including the loaded-salary comparison.
 
@@ -138,7 +131,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.globenewswire.com/news-release/2026/03/17/3257317/0/en/Goodfirms-Survey-91-of-Software-Companies-Use-AI-to-Cut-Development-Costs-in-2026.html
 - note: All percentages and dollar bands match exactly.
 
@@ -178,7 +170,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://uxcontinuum.com/blog/saas-development/design-partner-sprint-pricing-guide-2026
 - note: Every figure and the exact quoted sentence ('most well-scoped sprints land at $8,000-$15,000') match.
 
@@ -202,7 +193,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://houseofmvps.com/ai-mvp-development
 - note: Exact match on all tiers, scope, timelines, and payment terms.
 
@@ -210,7 +200,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://speedmvps.com/ai-mvp-cost
 - note: Every figure matches exactly.
 
@@ -218,7 +207,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://codenovai.com/build/ai-mvp
 - note: Exact match including scope description and unpublished Run & Care price.
 
@@ -242,7 +230,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.awesomic.com/pricing
 - note: Exact match on every tier and quarterly discount price.
 
@@ -250,7 +237,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.designjoy.co/
 - note: Exact match on all figures.
 
@@ -266,7 +252,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://kompella.io/thinking/fractional-cto-pricing-2026
 - note: Exact match on every tier and premium figure.
 
@@ -274,7 +259,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.digitalapplied.com/blog/ai-agency-pricing-models-2026-decision-guide
 - note: Exact match on every statistic.
 
@@ -282,7 +266,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://valueaddvc.com/blog/how-does-cognition-make-money-devin-pricing-windsurf-enterprise-and-the-492m-arr-breakdown
 - note: Exact match on all figures.
 
@@ -290,7 +273,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.usagepricing.com/blueprint/cognition
 - note: Exact match, including the explicit statement that no per-ACU self-serve rate is published.
 
@@ -330,7 +312,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://bolt.new/pricing
 - note: Exact match on every figure.
 
@@ -338,7 +319,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://v0.app/pricing
 - note: Exact match on every tier and token rate.
 
@@ -346,7 +326,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://blog.codacy.com/ai-code-review-cost-per-pull-request-what-engineering-teams-actually-pay-in-2026
 - note: Exact match on all four tools' pricing descriptions.
 
@@ -354,7 +333,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.globenewswire.com/news-release/2026/03/17/3257317/0/en/Goodfirms-Survey-91-of-Software-Companies-Use-AI-to-Cut-Development-Costs-in-2026.html
 - note: Exact match.
 
@@ -370,7 +348,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://productive.io/reports/agencies-in-the-ai-era-pulse-report/
 - note: Exact match on sample size, dates, region split, and both headline percentages. The 'value/outcome-based billing emerging as preferred model' and 'one respondent reports day rates decreased' details were not independently re-surfaced but are not contradicted.
 
@@ -378,7 +355,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.quiverquant.com/news/Upwork+Releases+2026+Future+Workforce+Index,+Finding+AI+Is+Reshaping+Freelance+Work+and+Earnings
 - note: Exact match on every percentage and the sample size/dates.
 
@@ -386,7 +362,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.pymnts.com/earnings/2026/upwork-navigates-cross-currents-as-ai-reshapes-freelance-demand/
 - note: Every figure matches exactly.
 
@@ -394,7 +369,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://futurumgroup.com/press-release/are-outcome-based-and-hybrid-ai-pricing-models-rewriting-the-vendor-playbook/
 - note: Exact match.
 
@@ -426,7 +400,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://houseofmvps.com/ai-mvp-development
 - note: Arithmetic verified (7499/5=1500, 7499/3=2500) and all base figures independently confirmed above (Facts 25-27).
 
@@ -434,7 +407,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.hirefraction.com/pricing
 - note: Arithmetic verified against the confirmed $99/point base rate; the 8-15/20-40 point compositions are explicitly labeled the researcher's own estimate, which is accurate framing.
 
@@ -442,7 +414,6 @@ Spot-checked all 51 quoted/derived facts (skipped the three 'estimated' facts 57
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.hirefraction.com/pricing
 - note: All arithmetic verified against independently confirmed base prices (Facts 24-27, 29); hour assumptions are explicitly labeled as such.
 

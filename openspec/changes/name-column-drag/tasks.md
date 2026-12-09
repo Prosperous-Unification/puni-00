@@ -1,8 +1,5 @@
 <!--
-Ordered TDD slices. There is no separate plan.md in this schema — this file
-absorbed it. Source plan: docs/plans/2026-08-10-ux-batch-and-roadmap.md, U1.
-
-Only `- [ ]` checkboxes are tracked by the apply phase.
+Source plan: docs/plans/2026-08-10-ux-batch-and-roadmap.md, U1.
 -->
 
 ## 0. Standing rule for this change

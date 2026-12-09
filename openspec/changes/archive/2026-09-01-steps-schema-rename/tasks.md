@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 0. Precondition
 
 - [x] 0.1 **Unblocked.** `2026-08-30-steps-not-phases` is in `openspec/changes/archive/`; checked 2026-08-31. Originally: This change deletes a boundary comment that change writes; applied first it renames a schema no code reads by the new name.

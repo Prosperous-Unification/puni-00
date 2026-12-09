@@ -24,11 +24,7 @@ Hash-checked original evidence includes43-frozen-new-suites.log (136pass/0fail/6
 
 Final independently read identities:
 
-| File                                 | Bytes | SHA256                                                             |
-| ------------------------------------ | ----: | ------------------------------------------------------------------ |
-| lab-repair-worker.py                 | 88773 | `b9c617931b3d4f1b14e8fa78e3010075422b55898e7d47dd6d481179bfc4f049` |
-| lab-failed-settlement.test.ts        | 55366 | `0744993b686340c0fde8000521e66dad30d98714dc1d8dab2fa2e221d3f658a0` |
-| lab-failed-settlement-source.test.ts | 12183 | `a7410871898eff31051343f4fb246bb7fad315b71b0a1448acca17e27f9f0829` |
+The [publication manifest](failed-settlement-publication-manifest-20261106.json) identifies the three corrected files in `changedSinceFrozen136Suite` and records their sizes and SHA-256 digests.
 
 The remaining eight original-manifest owned file hashes were unchanged in the review comparison; correction ownership was only these three files. Python AST parsing of the final worker succeeded during the final identity read.
 

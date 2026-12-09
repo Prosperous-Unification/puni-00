@@ -1158,6 +1158,28 @@ describe('migration deploy entrypoints', () => {
     expect(migrationLedgerAt(fixture.dbPath).map((row) => row.name)).toEqual([fixture.baseline]);
   }, 60_000);
 
+  it('refuses a changed baseline hash even when the restored migration names match', async () => {
+    const fixture = await prepareIntegrityFixture();
+    expect((await runCliFrom(fixture.root, 'migrate-cli.ts', fixture.dbPath)).exitCode).toBe(0);
+    const alteredHash = '0'.repeat(64);
+    const db = openDatabase(fixture.dbPath);
+    try {
+      db.run(`CREATE TRIGGER alter_remaining_hash AFTER DELETE ON __drizzle_migrations
+        WHEN (SELECT COUNT(*) FROM __drizzle_migrations) = 1 BEGIN
+          UPDATE __drizzle_migrations SET hash = '${alteredHash}';
+        END`);
+    } finally {
+      db.close();
+    }
+    const refusal = await restoreFixture(fixture);
+    expect(refusal.exitCode).not.toBe(0);
+    expect(refusal.stderr).toContain('migration ledger differs from captured applied set');
+    expect(fixture.captured.applied[0].hash).not.toBe(alteredHash);
+    expect(migrationLedgerAt(fixture.dbPath).map(({ name, hash }) => ({ name, hash }))).toEqual([
+      { name: fixture.baseline, hash: alteredHash },
+    ]);
+  }, 60_000);
+
   it('import the SQLite source runners without moving their app paths', () => {
     const expectedImports = new Map<string, readonly string[]>([
       ['migrate-cli.ts', ["from '@wbs/store-sqlite/migrate'"]],

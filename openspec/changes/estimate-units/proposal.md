@@ -7,19 +7,10 @@ spelling today.
 
 ## What Changes
 
-- Every project step gains an **estimate unit**, `workdays` or `minutes`, `workdays` unless
-  set. A trio on a minute-unit step is three whole minutes in the existing columns; a
-  fraction is refused.
-- The **charged estimate** rounds by unit: workday-unit steps keep ADR 0011's project
-  rounding; minute-unit steps are charged to the whole minute after the allowance, and the
-  project's rounding is not consulted.
-- A minute-unit slice is placed on today's workday axis as `minutes / 480` workdays, exact,
-  through the domain constant `WORKDAY_MINUTES`. No night or weekend work yet.
-- Changing a step's unit while it holds estimates is refused naming the count; nothing is
-  converted.
-- One `showDuration` formats both units on the table, cards, chart and exports.
-- The plan document, saved-plan input, MCP schemas and spreadsheet export carry the unit; one
-  additive migration pair; rollback and the swap refuse code that cannot read `minutes`.
+- Steps default to workdays. Minute steps accept whole minutes in the existing trio. Apply the allowance, then round to a whole minute. Workday estimates retain ADR 0011 rounding.
+- Schedule minutes / 480 through `WORKDAY_MINUTES` on the workday axis.
+- Refuse unit changes with existing estimates and report their count. Use `showDuration` across the table, cards, chart and exports.
+- Carry units in plan documents, saved plans, MCP and spreadsheets. Ship an additive migration pair. Refuse incompatible rollback and swap.
 
 ## Non-Goals
 
@@ -61,7 +52,7 @@ applied to `CONTEXT.md` by task 0.2 from `puni-plan/batch-10/interviews/glossary
 
 ## Decisions Recorded
 
-[ADR 0042](../../../docs/adr/0042-an-estimate-unit-belongs-to-the-step-and-rounding-follows-it.md);
+[ADR 0042](/docs/adr/0042-an-estimate-unit-belongs-to-the-step-and-rounding-follows-it.md);
 ADR 0011 stays accepted, narrowed to workday-unit steps.
 
 ## Impact

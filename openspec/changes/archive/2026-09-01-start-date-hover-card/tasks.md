@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The card replaces the tooltip
 
 - [x] 1.1 `startCellProps` returns the card's triggers instead of a `title`, and

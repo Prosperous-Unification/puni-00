@@ -12,29 +12,9 @@ serve Dany first and potential customers second made explicit.
 
 ## Notes
 
-- User direction: [product audience and priorities](../../docs/twilight-structure/spec.md).
-  The personal phase prioritizes delivery configurability and quality. The
-  customer phase follows it. The complete delivery boundary and required quality
-  practices are resolved below; interaction design and task placement remain open.
-  Later requirements add concurrent branch devs, dev-main and production-like
-  staging for final testing before merge. The candidate and artifact-promotion
-  boundary is resolved below.
-- Work through this map with Wayfinder, grilling, domain-modeling and
-  brainstorming. Use research or prototype for the matching ticket type.
-- [Tracker operations](tracker.md) define claims, dependencies and frontier
-  queries. This is a decision map; the existing
-  [OpenSpec delivery plan](../../openspec/changes/twilight-control-plane/tasks.md)
-  remains the implementation source until a resolved decision amends it.
-- Orient through the [Twilight index](../../docs/twilight-structure/README.md),
-  [assumptions](../../docs/twilight-structure/assumptions.md),
-  [context map](../../CONTEXT-MAP.md) and
-  [assistant vocabulary](../../docs/assistant/CONTEXT.md).
-  Accepted choices, provisional assumptions and historical review receipts are
-  distinct. Do not reopen a settled choice without an identified conflict or its
-  recorded reopen condition.
-- Charting defines questions and launches research; it does not resolve human
-  decisions. Implementation, deployment and customer commitments are outside
-  this effort. Existing M0–M4 milestones are not the two product phases.
+- The [product requirements](../../docs/twilight-structure/spec.md) prioritize Dany’s complete delivery loop, configurability and quality. The [OpenSpec delivery plan](../../openspec/changes/twilight-control-plane/tasks.md) owns implementation.
+- The [tracker operations](tracker.md) describe local ticket handling. This map used Wayfinder, grilling, domain-modeling and brainstorming, with research and prototype tickets as needed.
+- The [assumptions register](../../docs/twilight-structure/assumptions.md#wayfinding-question-register) distinguishes provisional choices from accepted requirements and records when to revisit them. Customer commitments and deployment were outside this mapping effort.
 
 ## Decisions so far
 

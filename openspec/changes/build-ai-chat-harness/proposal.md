@@ -2,7 +2,7 @@
 
 ## Why
 
-Build is a light, card-based workspace behind a Google sign-in wall with no live model. It neither matches the dark, video-backed site Dany approved nor converts: a visitor who typed a request sees a form. Dany asked for the site's background animation, a typical AI chat harness and a real OpenRouter integration so a short conversation turns a visitor into a proposal request.
+The signed-in Build workspace shows a light form after a visitor enters a request. Dany approved the site’s dark video design and asked for a real OpenRouter conversation that leads to a proposal request.
 
 ## What Changes
 
@@ -38,7 +38,7 @@ Conversation stage; Visitor turn; Conversation allowance; Source.
 
 ## Decisions Recorded
 
-- [ADR 0039](../../../docs/adr/0039-anonymous-paid-chat-bound-to-the-browser-claim.md)
+- [ADR 0039](/docs/adr/0039-anonymous-paid-chat-bound-to-the-browser-claim.md)
 
 ## Impact
 

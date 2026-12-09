@@ -20,16 +20,7 @@ The completed Section 1 slice passed:
 
 ## Failure-proof table
 
-| Check                     | Fault injected                                                        | Test that observed it                                                                       | Observed failure                                                                                          |
-| ------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Complete settings export  | Removed `settings.estimateRounding` from `PlanDocumentService.export` | mounted `projects > exports the project WBS and Gantt payload as JSON`                      | expected HTTP 200, received response-boundary 500 before unchanged project/row controls                   |
-| Capacity closure          | Started referenced team ids empty                                     | mounted `projects > exports the referenced directory closure and authored calendar markers` | exact `Capacity only` team id/name missing while its capacity row remained                                |
-| Membership closure        | Skipped assigned-person memberships                                   | same mounted closure test                                                                   | exact `Billing` team and owned-service id missing while assigned `Kat` remained                           |
-| Team-service closure      | Skipped selected-team service ids                                     | same mounted closure test                                                                   | `services: []` instead of exact `Billing API` id/name                                                     |
-| Minimal directory closure | Returned every tag                                                    | same mounted closure test                                                                   | exact unrelated tag id/name appeared beside `Release`                                                     |
-| Missing reference refusal | Removed the missing-id guard                                          | same mounted closure test with the directory tag read faulted                               | expected HTTP 500, received 200 while the work item still referenced the absent tag                       |
-| Structural path           | Changed the priority declaration to `unknown`                         | mounted `malformed priority names workItems[3].priority`                                    | expected 400 `invalid_body` at `workItems[3].priority`, received 204                                      |
-| Version precedence        | Validated the version-1 body before checking its version              | mounted `unknown version precedes version-specific validation`                              | received `invalid_body` at `workItems[3].priority` instead of `unsupported_version` at `document.version` |
+[Recorded fault injections (8)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/plan-json-import/verify.md?plain=1#L23-L32)
 
 Each fault was watched, restored, and recorded beside the production check with a
 `Proof:` comment.
@@ -55,19 +46,7 @@ The completed pure-preparation slice passed:
 The watched faults were applied to the production preparation function from
 temporary `/tmp` scripts, run one at a time, and restored before the green runs.
 
-| Check                     | Fault injected                                                                                                           | Test that observed it                                              | Observed failure                                                                              |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| File identity and names   | Removed duplicate file-id and normalized-name lookups                                                                    | mounted duplicate row/tag cases                                    | exact refusal path was lost for the row; duplicate tag returned 204                           |
-| Structural project values | Bypassed project-name, start-date, PERT, capacity, band and row-value guards individually                                | named focused core cases plus mounted capacity/band/priority cases | each named test failed; the mounted guards admitted the request                               |
-| Zero admission            | Bypassed the priority guard with the counting unit of work assertion first                                               | mounted `invalid priority without opening a unit of work`          | expected `[]`, observed `['begin', 'commit']`                                                 |
-| File-local references     | Bypassed step, system, person, capacity-team, membership, ownership and row-label lookups individually                   | named core/mounted unknown-reference cases                         | each named test failed; mounted step/system/person bypasses returned 204 and admitted         |
-| Leaf values               | Bypassed estimate, actual, progress, metric, measure-map and measure-value checks individually                           | five named leaf-value cases and mounted invalid-leaf case          | every invalid value was accepted; mounted negative actual admitted                            |
-| Complete hierarchy        | Skipped `firstHierarchyRefusal`                                                                                          | mounted `hierarchy cycle without opening a unit of work`           | expected 400 with zero admissions; received 204 through admission                             |
-| Complete dependencies     | Skipped `firstDependencyRefusal`                                                                                         | mounted dangling dependency and focused ancestry/cycle cases       | dangling reference returned 204; complete ancestor/cycle graphs were accepted                 |
-| Leaf authority            | Forced every row to be a leaf                                                                                            | `parent aggregate maps never become prepared facts`                | the deliberately invalid parent aggregate was interpreted and preparation returned `ok:false` |
-| Deadline                  | Skipped date/deadline validation                                                                                         | mounted deadline-before-start case                                 | expected 400 with zero admissions; received 204 through admission                             |
-| Scheduler capability      | Skipped the enabled-engine capability refusal                                                                            | mounted `enabled unavailable optimizer creates nothing`            | expected 400 with zero admissions; received 204 through admission                             |
-| Marker/reason/ref bounds  | Bypassed each marker predicate, reason pair/length, external-ref id/url/name, step-position and dependency planner check | respective focused cases                                           | each named case failed while its invalid value was accepted                                   |
+[Recorded fault injections (11)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/plan-json-import/verify.md?plain=1#L58-L70)
 
 The global refusal vocabulary still treats `unknown_ref`, `cycle`, `ancestor`
 and `deadline_before_project_start` as command-context envelopes. Section 4 owns
@@ -118,11 +97,7 @@ Fresh green evidence:
 - `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -t lint typecheck -p core store-memory store-sqlite --skip-nx-cache --parallel=1 --output-style=static` — all six targets passed.
 - `OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.3.0 validate plan-json-import --strict --json` — 1 change passed, 0 failed.
 
-| Check                                | Fault injected                                                              | Test that observed it                                                                                     | Observed failure                                                       |
-| ------------------------------------ | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Existing person is global authority  | Patched a reused person with the file's `kind` and mapped memberships       | both source contracts, `keeps an existing person byte-equivalent when the file disagrees`                 | expected `person/held-team`; received `agent/imported-2` byte-for-byte |
-| Occupied solution slug               | Replaced the admitted `findBySolutionSlug` lookup with unconditional `kept` | memory source contract, `leaves off a solution slug already held inside admission`                        | expected `left-off`; received `kept`                                   |
-| Imported external-system persistence | Deliberately suffixed the SQLite post-insert name lookup                    | SQLite source contract, `reuses an existing tag by name` (its otherwise-valid document carries `Tracker`) | threw `external system vanished after insert: Tracker`                 |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/plan-json-import/verify.md?plain=1#L121-L125)
 
 Each fault was observed, restored and recorded beside its production check.
 At the Task 3.1 checkpoint, Tasks 3.2–5.2 remained unimplemented and unchecked.
@@ -143,9 +118,7 @@ source-contract cases, including the exact three-step order and marker
 date/name/color. These focused semantic runs overlapped the E2E lane's final
 static gate; no timing conclusion is drawn from them.
 
-| Check                | Fault injected                                                                                                            | Test that observed it                                                                                       | Observed failure                                                      |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Exact imported steps | Replaced direct `ProjectStore.create(project, steps, stamp)` with `ProjectService.create`, whose defaults are Dev then QA | memory source contract, `stores exact project settings, nondefault step order, capacity, bands, and marker` | expected `Discover@10, Build@30, Verify@70`; received `Dev@10, QA@20` |
+[Recorded fault injections (1)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/plan-json-import/verify.md?plain=1#L146-L148)
 
 The fault was observed, restored and recorded beside the direct production
 call.
@@ -184,10 +157,7 @@ labels, ordered external refs, leaf estimates/actuals/progress/measures, an
 explicit assignment and a sibling dependency. Deliberately invalid aggregate
 maps on the parent remain absent from every satellite read.
 
-| Check                  | Fault injected                                  | Test that observed it                                                                  | Observed failure                                                                  |
-| ---------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Exact authored notes   | Wrote `''` instead of each prepared row's notes | `stores a fresh complete tree without changing rows that own the file ids`             | exact parent notes expected `Exact parent notes`, received `''`                   |
-| Fresh imported row ids | Mapped each row to its file id                  | same memory source contract, with three snapshotted rows already owning those file ids | original project expected its three exact rows, reread returned `[]` after import |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/plan-json-import/verify.md?plain=1#L187-L190)
 
 Both faults were observed separately, restored, and recorded beside the
 production fields they protect.
@@ -221,9 +191,7 @@ already preserved the exact injected error and rolled back. `ImportService`
 now returns the typed store refusal with `commit:false`, rethrows unexpected
 source errors, and sends its collector only after a committed admission.
 
-| Check                     | Fault injected                                         | Test that observed it                                                   | Observed failure                                                |
-| ------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Modeled terminal rollback | Returned `commit:true` with the `source_refused` value | memory `rolls back visible admitted writes after a later store refused` | final directory expected no `Billing` team, but found it stored |
+[Recorded fault injections (1)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/plan-json-import/verify.md?plain=1#L224-L226)
 
 The mutant was observed, restored, and recorded beside the `commit:false`
 decision it protects.
@@ -254,9 +222,7 @@ Task 3.5 required no new production branch: Task 3.1's lookup already occurs
 inside the admitted unit of work immediately before project creation. The new
 contract proves that placement under contention.
 
-| Check                    | Fault injected                                         | Test that observed it                                                | Observed failure                                                                               |
-| ------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Admitted solution lookup | Replaced the admitted lookup with unconditional `kept` | `serializes concurrent imports competing for one free solution slug` | memory returned `kept`/`kept`; SQLite leaked `UNIQUE constraint failed: project.solution_slug` |
+[Recorded fault injections (1)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/plan-json-import/verify.md?plain=1#L257-L259)
 
 The fault was observed against both sources, restored, and recorded beside the
 admitted lookup.
@@ -287,10 +253,7 @@ The same source contract asserts the imported project has neither command
 journal entries nor plan-history rows. Its existing later-refusal and thrown
 source-error cases continue to assert that no collected announcement is sent.
 
-| Check                          | Fault injected                                               | Test that observed it                                                      | Observed failure                                                                |
-| ------------------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Global directory announcement  | Omitted the directory fan-out                                | `publishes directory, project, and tree refreshes without writing history` | existing subscriber recorded no refresh and never read the imported team name   |
-| Gate release before publishing | Moved `AnnouncementCollector.send()` inside the unit of work | `releases admission before a held publisher settles`                       | timed out at 1,000 ms while the queued ordinary project write awaited admission |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/plan-json-import/verify.md?plain=1#L290-L293)
 
 Both faults were observed on the production import path, restored, and
 recorded beside the checks they protect.
@@ -324,9 +287,7 @@ and the directory is byte-equivalent before and after that import. The
 normalized exports agree. Direct reads of estimates, actuals, progress, and
 measures separately prove that only leaf ids own stored values.
 
-| Check                   | Fault injected                            | Test that observed it                                             | Observed failure                                                                                                                                     |
-| ----------------------- | ----------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Leaf-only value restore | Forced every prepared work item to a leaf | `round trips every authored input while storing leaf values only` | the restored parent appeared in all four source tables and in the exact estimate-owner id set; re-export alone remained equal because roll-up hid it |
+[Recorded fault injections (1)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/plan-json-import/verify.md?plain=1#L327-L329)
 
 The fault was observed on the production preparation path, restored, and
 recorded beside the leafhood derivation. The combined source-table and
@@ -364,11 +325,7 @@ app mounts that binding with cookie-origin followed by write-scope admission.
 The successful source outcome now carries the exact row count and newly created
 directory names needed by the public summary.
 
-| Check                         | Fault injected                                                                    | Test that observed it                                                     | Observed failure                                                                                                         |
-| ----------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Production mount reachability | Removed `...importRoutes(opts.writes.imports)` from the production endpoint table | `mounts the production import path and returns the typed 201 summary`     | expected 201 and received the actual fallback 404                                                                        |
-| Write-scope admission         | Weakened the import identity policy from `write-scope` to `signed-in`             | `checks cookie origin and write scope before parsing the import document` | a read-only caller's valid import expected 403 but wrote and returned 201                                                |
-| Policy-before-body precedence | Injected target-specific eager JSON parsing before the production policy loop     | the same mounted precedence test with a malformed read-only request       | the valid read-only control stayed 403, while the malformed request expected 403 and instead returned 400 `invalid_body` |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/plan-json-import/verify.md?plain=1#L367-L371)
 
 Each production-path mutation was run separately, observed failing, restored,
 and followed by the green suite. The mounted test also proves that a foreign
@@ -400,10 +357,7 @@ eight top-level document fields and verifies that no `$ref` survives derivation.
 The generated client response type also refuses a `created` summary that omits
 one directory kind.
 
-| Check                           | Fault injected                               | Test that observed it                                                | Observed failure                                                                                       |
-| ------------------------------- | -------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Shared-shape MCP publication    | Removed `importProject` from `httpShapes`    | `exposes the import document tool`                                   | exact production-generated lookup threw `no tool named postApiProjectsImport was derived` (1/1 failed) |
-| Complete created-summary typing | Made `createdNames.externalSystems` optional | compile-only `importSummaryTypeFixtures` under `contracts:typecheck` | TS2578: the incomplete-summary `@ts-expect-error` became unused                                        |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/plan-json-import/verify.md?plain=1#L403-L406)
 
 Both production mutations were applied separately, observed red, restored, and
 recorded beside the assertions they protect.
@@ -437,10 +391,7 @@ It completed after admission in 224.695 ms from queueing; the logger placed its
 first `tag` insert after the import's `COMMIT`. The imported project contained
 all 500 rows, and the queued tag was readable after settlement.
 
-| Check                         | Fault injected                                        | Test that observed it                                                           | Observed failure                                                    |
-| ----------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Real SQL statement accounting | Omitted the logger when opening the closable database | `measures preparation and admitted SQLite work separately for exactly 500 rows` | expected a logged `BEGIN IMMEDIATE` index at least 0, received `-1` |
-| Native transaction accounting | Omitted the native transaction observer               | same production-path measurement test                                           | expected 507 native wrappers, received 0                            |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/plan-json-import/verify.md?plain=1#L440-L443)
 
 Both faults were watched and restored. The adjacent `Proof:` comments guard
 against reporting either a fake zero statement count or a Drizzle-only count
@@ -479,11 +430,7 @@ object. Its focused 400 response names `unknown_ref`,
 production repair, both new tests failed and the unhandled download rejection
 was also reported by Vitest.
 
-| Check                            | Fault injected                                                       | Test that observed it                                      | Observed failure                                                                                                 |
-| -------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Complete server JSON download    | Replaced the server document's workItems with production `shownRows` | `downloads JSON with collapsed and filtered-out rows`      | exact collapsed row `{ id: "w2", name: "Collapsed child exact" }` was absent; 1 failed, 28 skipped               |
-| Visible rejected-download report | Removed the production promise rejection handler                     | `reports a rejected JSON download and creates no file`     | toast list stayed empty and Vitest reported unhandled `network unavailable exact`; 1 failed, 29 skipped, 1 error |
-| Structured import refusal        | Replaced `PlanImportRefusalError(reply.body)` with `Error(error)`    | `retains a validated import refusal code, path and detail` | expected the named structured refusal and received only `Error: unknown_ref`; 1 failed, 55 skipped               |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/plan-json-import/verify.md?plain=1#L482-L486)
 
 Each production mutation was observed red independently, restored, and
 recorded in its adjacent `Proof:` comment.

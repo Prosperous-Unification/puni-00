@@ -1,0 +1,23 @@
+{
+  "fills": 16777216,
+  "inkCounts": {
+    "#000000": 10811209,
+    "#ffffff": 5966007
+  },
+  "crossover": 0.17912878474779198,
+  "lower": {
+    "fill": "#766cb5",
+    "luminance": 0.1791287193751157,
+    "ink": "#ffffff"
+  },
+  "upper": {
+    "fill": "#cf0dcc",
+    "luminance": 0.17912879074710514,
+    "ink": "#000000"
+  },
+  "minimum": {
+    "fill": "#cf0dcc",
+    "ink": "#000000",
+    "contrast": 4.5825758149421025
+  }
+}

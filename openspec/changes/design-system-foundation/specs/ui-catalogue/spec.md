@@ -20,8 +20,8 @@ Each kit SHALL carry a Storybook with one story file per primitive covering ever
 
 #### Scenario: Stories are total
 
-- **WHEN** `stories.test.ts` lists the kit's primitives and each cva variant key
-- **THEN** every primitive has a story file and every variant key appears in it, and a missing story or variant fails by name
+- **WHEN** the kit catalogue is checked
+- **THEN** every primitive has a story file, each button variant and size renders in an individual story, and the toggle and disabled stories expose their corresponding native states
 
 #### Scenario: Story build failure blocks
 

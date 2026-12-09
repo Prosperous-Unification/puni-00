@@ -58,7 +58,10 @@ Every step node SHALL expose its stated blockage and its canonical node reading,
 
 ### Requirement: Step blockage never changes the schedule
 
-Adding, clearing or deriving step blockage SHALL NOT change estimates, actuals, assignments, resources, deadlines, dependency inputs, schedule results, canonical schedule hashes, or solver wire contracts. For every plan, canonical schedule input and calculated schedule SHALL be byte-identical with or without step blockage facts.
+Direct and derived step blockage SHALL leave scheduling data and solver payloads unchanged.
+Canonical schedule inputs and results SHALL be byte-identical with or without blockage.
+The [mounted schedule comparison](/apps/wbs/be-01/src/controller/step-node-attempt.controller.db.test.ts)
+checks the public set and clear commands in both capacity modes.
 
 #### Scenario: A blocked node keeps its forecast
 
@@ -132,7 +135,7 @@ New plan documents and saved-plan bodies SHALL export blockage by work-item and 
 
 ### Requirement: Step blockage has an accessible step-scoped control
 
-The step cell and step card SHALL show whether blockage is direct or derived, keep the underlying progress visible, and identify the blocking step cause. A user SHALL be able to set or clear direct blockage from the step-scoped action. The control and reading SHALL be available to assistive technology without relying on color alone. The work-item Status control SHALL NOT present step blockage as a work-item hold.
+The step cell and card SHALL expose direct or derived blockage, the underlying progress and the named cause visually and to assistive technology without relying on color. Their step-scoped action SHALL set or clear direct blockage. Work-item Status SHALL keep its separate hold semantics.
 
 #### Scenario: A blocked step is operable without confusing it with a row hold
 
@@ -429,7 +432,7 @@ Project-step deletion SHALL count direct blockage facts separately from progress
 
 ### Requirement: Saved plans retain direct step blockage independently of the schedule
 
-Saved-plan input schema7 SHALL require direct `stepBlockages` rows sorted by work-item and step identity. Capture SHALL detach facts from one snapshot, including retained facts on done nodes. Older schemas SHALL upgrade to empty without rewriting stored bytes. Capture and stored-body normalization for comparison SHALL refuse malformed facts. Comparison SHALL address owner/step pairs under progress. Facts SHALL change saved bytes and hashes while leaving schedule input and full Fast output identical.
+Saved plans SHALL preserve direct blockage independently of scheduling. The [capture and comparison cases](/libs/wbs/domain/domain/src/saved-plan/step-blockages.test.ts) cover ordering, hashes, historical input, malformed facts and identity. The [capture service tests](/libs/wbs/application/core/src/service/saved-plan-input.test.ts) check schedule neutrality.
 
 #### Scenario: Direct blockage survives later edits to the live plan
 
@@ -441,7 +444,7 @@ Saved-plan input schema7 SHALL require direct `stepBlockages` rows sorted by wor
 #### Scenario: Historical saved input has no direct facts
 
 - **GIVEN** saved input written at schema6 without a blockage collection
-- **WHEN** the reader normalises it to schema7
+- **WHEN** the reader upgrades it to the current saved-input schema
 - **THEN** its direct blockage collection is empty and its stored bytes are unchanged
 
 #### Scenario: Current saved input refuses a corrupt direct fact
@@ -477,10 +480,9 @@ identities, and preserve exact timestamps within the import transaction.
 
 #### Scenario: Navigator reads its supported document versions
 
-- **WHEN** Navigator receives external v7 or v8
-- **THEN** it adapts to internal v9 with empty direct facts
-- **AND** external v9 requires strict direct facts with existing leaf owners and steps, unique pairs and safe-integer timestamps, including negative times and facts retained on done progress
-- **AND** external v9 writes task schema 2 while its original bytes and version bind the reference; malformed facts or external v10 are refused before output files are written
+- **WHEN** Navigator reads a supported export
+- **THEN** it binds the original bytes and version and preserves native estimates where present
+- **AND** v7/v8 adapt with empty direct facts, while formats declaring direct facts must pass the [CLI refusal matrix](/apps/twilight-structure/twilight-navigator/cli/src/plan-reference.test.ts) before any output is written
 
 ### Requirement: Compose backend transitions stop every prior database writer before candidate startup
 

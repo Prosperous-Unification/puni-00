@@ -1,0 +1,125 @@
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { Database } from 'bun:sqlite';
+
+import { hashBytes, serializeCanonical } from '../judge-facade';
+import { GitHubReadFailure } from './github-reader';
+import {
+  initializeObservationState,
+  migrateObservationRecoveryState,
+  withRecoveryObservation,
+} from './observation-state';
+
+const output = process.env.GOLDEN_OUTPUT;
+if (output === undefined) throw new Error('GOLDEN_OUTPUT is required');
+const bootstrap = {
+  schemaVersion: 1,
+  authorityGeneration: 3,
+  reviewer: {
+    kind: 'external-audit-provider',
+    providerId: 'review.provider',
+    executorId: 'review.executor',
+    protocolIdentity: 'a'.repeat(64),
+    promptIdentity: 'b'.repeat(64),
+  },
+  journal: {
+    kind: 'authenticated-external-journal',
+    verifierId: 'journal.verifier',
+    issuerId: 'journal.issuer',
+    endpoint: 'https://journal.example.invalid/v1',
+  },
+  publisher: {
+    kind: 'immutable-external-store',
+    issuerId: 'publisher.issuer',
+    endpoint: 'https://store.example.invalid/activations',
+  },
+  admission: { requiredWorkflow: '.github/workflows/trusted-wiki.yml', protectedBranch: 'main' },
+};
+const binding = {
+  repositoryId: 8241,
+  owner: 'Prosperous-Unification',
+  name: 'puni-00',
+  targetRef: 'refs/heads/main',
+  policyIdentity: '3'.repeat(64),
+  mappingIdentity: '4'.repeat(64),
+  toolkitIdentity: '5'.repeat(64),
+  readDeadlineMs: 1000,
+};
+const policy = {
+  maxAttempts: 3,
+  wholeTickMs: 5000,
+  maxSubjects: 100,
+  initialDelayMs: 100,
+  maxDelayMs: 400,
+  fallbackDelayMs: 200,
+  recoveryProbeMs: 1000,
+  horizonMs: 5000,
+};
+
+function store(name: string) {
+  const stateDirectory = join(output, name);
+  mkdirSync(stateDirectory, { mode: 0o700 });
+  chmodSync(stateDirectory, 0o700);
+  const bootstrapPath = join(output, `${name}.bootstrap.json`);
+  const bytes = serializeCanonical(bootstrap);
+  writeFileSync(bootstrapPath, bytes, { mode: 0o600 });
+  let now = 1_000_000;
+  return {
+    advance: (to: number) => {
+      now = to;
+    },
+    config: {
+      stateDirectory,
+      bootstrapPath,
+      pin: {
+        identity: hashBytes(bytes),
+        journalIssuerId: 'journal.issuer',
+        publisherIssuerId: 'publisher.issuer',
+      },
+      binding,
+      policy,
+      clock: () => now,
+    },
+  };
+}
+
+const fresh = store('fresh');
+console.log(await initializeObservationState(fresh.config));
+console.log(await migrateObservationRecoveryState(fresh.config));
+
+const written = store('written');
+console.log(await initializeObservationState(written.config));
+console.log(await migrateObservationRecoveryState(written.config));
+written.advance(1_001_000);
+console.log(
+  JSON.stringify(
+    await withRecoveryObservation(written.config, () =>
+      Promise.resolve({ kind: 'complete' } as const),
+    ),
+  ),
+);
+written.advance(1_002_000);
+try {
+  await withRecoveryObservation(written.config, () =>
+    Promise.reject(new GitHubReadFailure('unavailable', 'fixture provider unavailable', 503)),
+  );
+  throw new Error('provider failure was not raised');
+} catch (cause) {
+  if (!(cause instanceof GitHubReadFailure)) throw cause;
+  console.log('provider-failure recorded');
+}
+const database = new Database(join(written.config.stateDirectory, 'activation.sqlite'), {
+  readonly: true,
+});
+const schedule = database.query('SELECT * FROM activation_observation_schedule').get();
+const recovery = database.query('SELECT * FROM activation_observation_recovery').get();
+const attempts = database
+  .query('SELECT * FROM activation_observation_attempt ORDER BY sequence')
+  .all();
+const version = database.query('PRAGMA user_version').get();
+database.close();
+writeFileSync(
+  join(output, 'burokrat-written-v10.state.json'),
+  `${JSON.stringify({ attempts, bootstrap, binding, policy, recovery, schedule, version }, null, 2)}\n`,
+);

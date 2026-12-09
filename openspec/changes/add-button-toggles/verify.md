@@ -1,28 +1,8 @@
-<!--
-Commands, their output, and the failure-proof table R5 asks for.
--->
-
 ## Commands
 
-Run on this macOS host, on `feat/hint-press-cancels`, with all three of this
-branch's changes in the tree at once — they touch the same files (`wbs-table.tsx`,
-`CONTEXT.md`) and were gated together rather than pretending to a split the
-working tree never had.
-
-| Command                                                                                 | Result                                            |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `bunx nx format:check --all`                                                            | **clean** (after `nx format:write` on five files) |
-| `bunx nx run-many -t typecheck`                                                         | **exit 0**, 23 projects                           |
-| `bunx nx run-many -t lint`                                                              | **exit 0**, 23 projects, 1 pre-existing warning   |
-| `bunx nx test fe-01 --skip-nx-cache`                                                    | **2036 passed / 65 files**                        |
-| `CI=1 E2E_PORT_SHIFT=500 bunx playwright test --config=apps/fe-01/playwright.config.ts` | **281 passed, 1 skipped**, 9.0m                   |
-| `bunx openspec validate --all --json`                                                   | **30 passed, 0 failed**                           |
-
-The lint warning is `wbs-table.tsx`'s `columns` memo — `LLM_README.md`'s landmine
-#1, pre-existing and named the same way in `tool-hints-wait/verify.md`.
-
-`bin/h2puni-gate.sh` was **not run**: it exits 127 on this macOS host. The
-commands above were run directly.
+Three changes shared this macOS run. Playwright passed 281 tests with one skip.
+Lint reported one existing warning. The remote gate was unavailable (exit 127).
+[Commands and original results](https://github.com/Prosperous-Unification/puni-00/blob/21ddc048fcd9d856161ef20c2393a74f97f09482/openspec/changes/add-button-toggles/verify.md?plain=1#L5-L25)
 
 ## Failure proof (R5)
 

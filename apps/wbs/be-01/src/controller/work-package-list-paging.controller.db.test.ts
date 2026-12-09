@@ -110,6 +110,19 @@ describe('GET /api/work-packages', () => {
     expect(await walk('ada', 'limit=2')).toEqual([['A3', 'A2'], ['A1']]);
   });
 
+  it('resumes a replayed cursor among the current caller’s readable work packages', async () => {
+    await create('ada', 'Boundary', 10);
+    await create('ada', 'Private', 5);
+    await create('grace', 'Newer', 20);
+    await create('grace', 'Older', 1);
+    const first = await list('ada', '?limit=1');
+    expect(first.workPackages.map((entry) => entry.name)).toEqual(['Boundary']);
+    if (first.nextCursor === null) throw new Error('missing project cursor');
+    const replay = await list('grace', `?limit=1&cursor=${first.nextCursor}`);
+    expect(replay.workPackages.map((entry) => entry.name)).toEqual(['Older']);
+    expect(replay.nextCursor).toBeNull();
+  });
+
   it('puts a null instant last, breaks a tie by id, and resumes after the key', async () => {
     const tied = [
       { id: await create('ada', 'tied-1', 5), name: 'tied-1' },
@@ -153,6 +166,7 @@ describe('GET /api/work-packages', () => {
       'q=%20',
       'updatedSince=soon',
       'cursor=%2B%2F',
+      'cursor=bnVsbA', // JSON null is distinct from an absent cursor.
       `cursor=${foreignShape}`,
       'sort=name',
     ]) {

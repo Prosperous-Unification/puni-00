@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The gutter fits the names
 
 - [x] 1.1 `measureLabelGutterPx` measures every word the file will draw in its

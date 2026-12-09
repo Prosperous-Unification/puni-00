@@ -4,13 +4,14 @@
 
 The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts checked against primary or credible secondary sources this pass, essentially all were confirmed verbatim or by exact-matching arithmetic, with only one clear inaccuracy found (fact 51's claim that the outcome-based-pricing report is 'tied to the Astra agent launch' is not supported by the cited TheNextWeb article, which makes no such connection) and a handful (facts 35, 48, 49) left unverified this pass purely due to fetch-budget/403 constraints rather than any evidence of error. Notably, one item the sheet flagged as unverifiable/secondary-only (the ~272K long-context token threshold) turned out to be directly stated on OpenAI's own model pages, and the credit rate card includes two extra models (Daybreak Blue, GPT-5.2) not captured in the sheet. No new items from the 'Not found' list were located beyond the 272K threshold (which lives on a model page rather than the /docs/pricing page as originally sought) -- weekly Codex limits, purchasable credit-pack dollar prices, official Pro API-equivalent value, ChatGPT Enterprise list price, and a primary source for the Turley quotes all remain genuinely absent from public OpenAI sources after this additional pass.
 
+For a confirmed verdict, omitted `corrected` means unchanged.
+
 ## Checks
 
 ### 1. Fact 1: gpt-5.6-sol API price Standard $4.00/$0.40/$5.00/$20.00
 
 - verdict: confirmed
 - original: $4.00 input / $0.40 cached / $5.00 cache write / $20.00 output per MTok
-- corrected: same
 - evidence: https://developers.openai.com/api/docs/pricing
 - note: Confirmed on live pricing page (platform.openai.com/docs/pricing 301-redirects here).
 
@@ -18,7 +19,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: $2.00/$0.20/$2.50/$12.00
-- corrected: same
 - evidence: https://developers.openai.com/api/docs/pricing
 - note: Exact match.
 
@@ -26,7 +26,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: $0.20/$0.02/$0.25/$1.20
-- corrected: same
 - evidence: https://developers.openai.com/api/docs/pricing
 - note: Exact match.
 
@@ -34,7 +33,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: $10/$1/$12.50/$50; Fast $20/$2/$25/$100; Long context $20/$2/$25/$75
-- corrected: same
 - evidence: https://developers.openai.com/api/docs/pricing
 - note: All sub-figures confirmed; also confirmed via cellcog.ai and developers.openai.com model page. Additional detail found: Fast mode is unavailable for GPT-6 Astra with EU data residency.
 
@@ -50,7 +48,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: e.g. Sol batch/flex $2.00/$0.20/$2.50/$10.00
-- corrected: same
 - evidence: https://developers.openai.com/api/docs/pricing
 - note: Confirmed for Sol, Terra, Luna, Astra.
 
@@ -58,7 +55,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: Sol fast $8/$0.80/$10/$40
-- corrected: same
 - evidence: https://developers.openai.com/api/docs/pricing
 - note: Confirmed exactly.
 
@@ -66,7 +62,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://openai.com/index/gpt-5-6/
 - note: Confirmed via r.jina.ai proxy (direct fetch still 403s): quote matches almost verbatim.
 
@@ -74,7 +69,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: +10%
-- corrected: same
 - evidence: https://developers.openai.com/api/docs/pricing
 - note: Page states a '10% uplift' for regional endpoints on such models.
 
@@ -82,7 +76,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://developers.openai.com/api/docs/pricing
 - note: Exact match; no Batch/Flex row shown for this model, consistent with sheet.
 
@@ -90,7 +83,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://developers.openai.com/api/docs/pricing
 - note: Exact match.
 
@@ -98,7 +90,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://developers.openai.com/api/docs/models/gpt-5.5
 - note: Price confirmed on model page; snapshot id gpt-5.5-2026-04-23 corroborates the release date (page itself gives no explicit prose release date, only the snapshot).
 
@@ -106,7 +97,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://developers.openai.com/api/docs/models/gpt-5.4
 - note: Exact match; snapshot gpt-5.4-2026-03-05.
 
@@ -114,7 +104,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://developers.openai.com/api/docs/models/gpt-5.4-mini
 - note: Exact match. Also confirms context window: 400K total (272K max input / 128K max output).
 
@@ -122,7 +111,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://developers.openai.com/api/docs/models/gpt-5.4-nano
 - note: Exact match.
 
@@ -130,7 +118,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://developers.openai.com/api/docs/pricing
 - note: Exact match; also matches the credit rate card figures (312.5/31.25/1,875) on help.openai.com/en/articles/20001106-codex-rate-card.
 
@@ -138,7 +125,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: Tier1 500/500K/1.5M ... Tier5 15,000/40M/15B
-- corrected: same
 - evidence: https://developers.openai.com/api/docs/models/gpt-5.6-sol
 - note: Exact match across all 5 tiers.
 
@@ -146,7 +132,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: Free $0; Go $8; Plus $20; Pro $100(5x)/$200(20x)
-- corrected: same
 - evidence: https://learn.chatgpt.com/docs/pricing
 - note: Confirmed exactly.
 
@@ -154,7 +139,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://learn.chatgpt.com/docs/pricing
 - note: Confirmed; the $5 cut from $25/$30 on 2026-04-02 independently confirmed via cloudzero.com.
 
@@ -162,7 +146,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://dev.to/alifar/openai-launches-chatgpt-business-premium-seats-with-5x-more-usage-capacity-2gbg
 - note: openai.com/index/premium-seats-chatgpt-business/ still 403s direct WebFetch (tried twice); dev.to secondary source (used by original sheet too) confirms verbatim. NOTE: learn.chatgpt.com/docs/pricing, fetched fresh today, does NOT mention a Business Premium tier at all -- worth flagging that the primary pricing overview page may not yet list Premium seats.
 
@@ -170,7 +153,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated, incl. 'OpenAI Support does not reset...' quote
-- corrected: same
 - evidence: https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan
 - note: Confirmed via r.jina.ai proxy (direct 403s): 'Codex is included across ChatGPT plans, including Free and Go,' shared-pool quote matches verbatim, and the Support-reset quote matches verbatim.
 
@@ -178,7 +160,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated in full table
-- corrected: same
 - evidence: https://learn.chatgpt.com/docs/pricing
 - note: All rows match exactly, including 'Weekly limits may also apply.'
 
@@ -186,7 +167,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: quoted verbatim
-- corrected: same
 - evidence: https://learn.chatgpt.com/docs/pricing
 - note: Confirmed verbatim on page. The GPT-5.5 '5-45 credits' companion figure (attributed to simplemetrics.xyz, a secondary source) was not independently re-verified; treat that sub-clause as still resting on a secondary source only.
 
@@ -194,7 +174,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: Astra 250/25/1250; Sol 100/10/500; Terra 50/5/300; Luna 5/0.5/30; 5.5 125/12.5/750; 5.4 62.5/6.25/375; 5.4-mini 18.75/1.875/113; 5.3-Codex 43.75/4.375/350; Daybreak Red 312.5/31.25/1875
-- corrected: same
 - evidence: https://help.openai.com/en/articles/20001106-codex-rate-card
 - note: Confirmed via r.jina.ai proxy (direct 403s) and independently cross-matches learn.chatgpt.com/docs/pricing for the models it lists. The rate-card page also lists two models not in the sheet: 'Daybreak Blue' (100/10/500, same as Sol) and GPT-5.2 (43.75/4.375/350, same as 5.3-Codex) -- see additions.
 
@@ -202,7 +181,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: derived from $100=2500 credits promo
-- corrected: same
 - evidence: https://dev.to/alifar/openai-launches-chatgpt-business-premium-seats-with-5x-more-usage-capacity-2gbg
 - note: Confirmed: '$100 in workspace credits, or 2,500 credits, per Premium seat added, capped at $500 for five seats' -- $100/2500=$0.04. Also confirmed the promo has since ended (as of 2026-08-25).
 
@@ -210,7 +188,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: derived arithmetic
-- corrected: same
 - evidence: https://help.openai.com/en/articles/20001106-codex-rate-card
 - note: Checked arithmetic directly against the now-confirmed rate card and confirmed API prices: Sol 100x$0.04=$4 (matches), Terra 50x$0.04=$2 (matches), Luna 5x$0.04=$0.20 (matches), Astra 250x$0.04=$10 (matches), 5.5 125x$0.04=$5 (matches), 5.4 62.5x$0.04=$2.50 (matches), 5.3-Codex 43.75x$0.04=$1.75 (matches). Derivation holds.
 
@@ -218,7 +195,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://en.wikipedia.org/wiki/GPT-5.4
 - note: Wikipedia confirms both dates and the '4x more expensive than GPT-5 equivalents' claim for mini/nano.
 
@@ -234,7 +210,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.cloudzero.com/blog/how-much-does-chatgpt-cost/
 - note: Confirmed directly: 'Before the reduction, pricing was $25/$30... became $20/seat/month billed annually ($25 monthly)'.
 
@@ -242,7 +217,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://techcrunch.com/2026/04/09/chatgpt-pro-plan-100-month-codex/
 - note: All figures confirmed verbatim, including 'anyone who tries the new tier...should be advised that such a situation likely won't last' referring to the promo window.
 
@@ -258,7 +232,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://community.openai.com/t/codex-rate-limits-reset-for-all-paid-plans-april-28-2026/1379921
 - note: Confirmed: reset was to the reset-timer only ('all users have a new maximum usage they can obtain within 5 days', not a new allowance), and OpenAI staff stated 'We don't have a timeline to share' on predictable replenishment.
 
@@ -266,7 +239,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.sayfeai.com/blog/chatgpt-business-codex-seats-cutoff-june-2026
 - note: Confirmed: date and grandfathering language match closely ('Workspaces that added a Codex seat before that date... are grandfathered'). Note the article is specifically about the metered Codex-only seat add-on, not about whether ordinary Standard/Premium seats include Codex (that part is sourced elsewhere in the sheet, fact 22).
 
@@ -274,7 +246,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://openai.com/index/gpt-5-6/
 - note: Launch prices confirmed verbatim via r.jina.ai proxy fetch of the primary announcement (direct fetch 403s). Preview/GA dates not re-checked against Wikipedia this round but launch prices corroborate the sheet's account.
 
@@ -282,7 +253,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://openai.com/index/advancing-the-price-performance-frontier-with-gpt-5-6/
 - note: Confirmed via r.jina.ai proxy: 'Luna...will cost 80% less, while...Terra...will cost 20% less' and Fast mode 'up to 2.5x faster speeds than Standard processing at twice the price'. Also confirms 'Terra and Luna usage now consumes fewer credits' while dollar subscription prices stay flat.
 
@@ -290,7 +260,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://developers.openai.com/api/docs/models/gpt-5.6-sol
 - note: Confirmed on OpenAI's own model page (primary, not just winbuzzer secondary): 'GPT-5.6 Sol costs $4 per million input tokens and $20 per million output tokens, a 20% reduction in input pricing and a 33% reduction in output pricing,' with promo through Nov 21, 2026.
 
@@ -298,7 +267,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://dev.to/alifar/openai-launches-chatgpt-business-premium-seats-with-5x-more-usage-capacity-2gbg
 - note: Confirmed (same source re-fetched for fact 20 above).
 
@@ -306,7 +274,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: quoted verbatim
-- corrected: same
 - evidence: https://learn.chatgpt.com/docs/changelog
 - note: Confirmed verbatim, listed under 'New Features' for that release.
 
@@ -314,7 +281,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://cellcog.ai/blog/openai-astra-release-date/
 - note: All figures confirmed, including the 272K long-context threshold detail for Astra (2x input/1.5x output above that), which corroborates fact 5's upgrade.
 
@@ -322,7 +288,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://learn.chatgpt.com/docs/auth
 - note: Core pricing-relevant quote confirmed verbatim: 'When you sign in with an API key, Codex uses standard API pricing instead of included ChatGPT plan credits.' Access-token guidance for CI runners also confirmed, phrased slightly differently than the sheet's exact quote but materially identical.
 
@@ -346,7 +311,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.pymnts.com/news/artificial-intelligence/2026/openai-says-ad-business-reaches-1-billion-run-rate/
 - note: All figures confirmed, including 'approximately 200 days' and 'tens of thousands of advertisers' plus a new detail: 'more than 50 technology and measurement partners.'
 
@@ -370,7 +334,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: quoted verbatim
-- corrected: same
 - evidence: https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan
 - note: Confirmed verbatim via r.jina.ai proxy.
 
@@ -378,7 +341,6 @@ The research sheet is highly accurate: of the ~40 'quoted'/'derived' facts check
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://openai.com/chatgpt/pricing/
 - note: Confirmed via r.jina.ai proxy (direct fetch 403s): 'a free plan for verified U.S. K-12 educators through June 2027' and 'access up to a 75% discount on ChatGPT Business or ChatGPT Enterprise.'
 

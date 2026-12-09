@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. Done by the marker
 
 - [x] 1.1 `WrittenNotesPanel` renders Done in the cell's top-right (just left of the `≡`) rather

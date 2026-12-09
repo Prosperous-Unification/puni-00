@@ -1396,23 +1396,7 @@ export type UndoResult =
       detail: string | null;
     };
 
-/**
- * One work package as the picker offers it — what fe-01 **reads** of a list entry.
- *
- * A subset, deliberately: `GET /api/work-packages` sends the whole work package row plus
- * the creator's name. Its required parent id joins actual project metadata for
- * grouped navigation; estimate method and revision stay off this screen. Naming
- * only what is read is the honest version, and it is not a description of the wire —
- * nobody should later read this as be-01's contract and delete a field from
- * the query to make the two match. `startDate` is the one wire field this now
- * reads beyond the entry's own meta: the hover card prints it, and it is the
- * only work package field cheap enough to be worth it — everything else the card
- * might show (step counts, last *modified*) is not on this wire at all.
- *
- * Separate from {@link CreatedWorkPackage} because the two routes answer different
- * things: one type standing for both is how `createWorkPackage` came to declare a
- * `lastOpenedAt` the create route has never sent.
- */
+/** Picker and hover-card fields returned by the work package list. */
 export interface WorkPackageListEntry {
   projectId: string;
   /** Resolved project-managed value; absent in older backend replies. */
@@ -1421,7 +1405,7 @@ export interface WorkPackageListEntry {
   id: string;
   name: string;
   restricted: boolean;
-  /** When this account last opened it, or null if it never has. */
+  /** This account's last visit as epoch milliseconds. */
   lastOpenedAt: number | null;
   /** The creator's username, displayed after the creation date. */
   createdByName: string;

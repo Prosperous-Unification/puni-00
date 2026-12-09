@@ -1,10 +1,9 @@
 # The work breakdown lives on the server, not in the browser
 
-`init-spec-prompt.md` asked for a local-first tool: all state in the browser, with optional
+The [original brief, lines 14–15](https://github.com/Prosperous-Unification/puni-00/blob/9775258d6b0c0ed7e0775cf7a474b5debe5efe79/init-spec-prompt.md#L14-L15) asked for a local-first tool: all state in the browser, with optional
 server sync through TanStack DB and two modes to choose between. That is not what gets
 built. be-01 owns the work breakdown, every mutation is an HTTP request it validates and
-commits, and clients learn about each other's edits through gw-01. Lines 14 and 15 of that
-prompt are superseded.
+commits, and clients learn about each other's edits through gw-01.
 
 The deciding argument was that the two designs disagree about who arbitrates, and the code
 already standing had picked a side. be-01 opens the database and signs the tokens gw-01

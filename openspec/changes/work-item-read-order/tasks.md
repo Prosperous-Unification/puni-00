@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The order, watched red before it exists
 
 - [x] 1.1 The three tests TASK-219 excised come back verbatim into

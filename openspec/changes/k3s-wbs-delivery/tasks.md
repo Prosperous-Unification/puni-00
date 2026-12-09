@@ -1,6 +1,6 @@
 # Tasks
 
-- [ ] F8 — Deploy WBS through the lease-protected stateful release transaction per [F8](../../../docs/superpowers/plans/2026-09-17-k3s-fleet.md#f8--build-the-wbs-kubernetes-release-transaction).
+- [ ] F8 — Deploy WBS through the lease-protected stateful release transaction per [F8](/docs/superpowers/plans/2026-09-17-k3s-fleet.md#f8--build-the-wbs-kubernetes-release-transaction).
   - [x] State-machine tests: exact phase order, an injected crash after every durable phase,
         rollback before writes reopen vs `recovery-required` after, failed rollback fenced
         with manual command, edited down-migration refusal, single writer.
@@ -32,7 +32,7 @@
         a restart, and that a missing store key makes the pod exit with a log naming the key
         (verify.md, 2026-09-27). Before staging: provision the production SOPS Secret and
         prove a Dagger MCP publish.
-- [ ] F11 — Wire package admission, immutable image promotion, CI/CD separation, staging proof, and the concrete production cutover plan per [F11](../../../docs/superpowers/plans/2026-09-17-k3s-fleet.md#f11--wire-cicd-and-stage-the-production-cutover).
+- [ ] F11 — Wire package admission, immutable image promotion, CI/CD separation, staging proof, and the concrete production cutover plan per [F11](/docs/superpowers/plans/2026-09-17-k3s-fleet.md#f11--wire-cicd-and-stage-the-production-cutover).
 - [x] F11.1a — Provide independent read-only SQLite journal inventory and digest-pinned image-owned capability observation helpers, with generated-command fixtures and watched omission proofs. These helpers do not activate Kubernetes replay admission.
 - [x] F11.1b — Wire the replay coordinator without cutover activation.
   - [x] TDD forward and rollback receipts, phase ordering, exact image and inventory validation, and resume refusal.
@@ -50,7 +50,7 @@
   - [x] Route CLI and rehearsal through the coordinator; refuse descriptor-only release records and prepare a fenced desired Flux revision.
   - [ ] Independently re-review repaired immutable source/complete manifest, Pod/controller and dual-fence admission; observe gateway readiness and authenticated WS/journal lab negatives.
   - [ ] Observe Docker/k3d, staging and attended production acceptance; the first-start implementation candidate does not authorize activation.
-- [ ] F11.1 — Before guarded-history import or first rollout, implement the [Kubernetes replay capability prerequisite](../add-step-node-blocking/design.md#kubernetes-pre-cutover-obligation), including rollback refusal before writer reopening and watched nested-marker omission proofs.
+- [ ] F11.1 — Before guarded-history import or first rollout, implement the [Kubernetes replay capability prerequisite](/openspec/changes/add-step-node-blocking/design.md#kubernetes-pre-cutover-obligation), including rollback refusal before writer reopening and watched nested-marker omission proofs.
   - [x] `tool-fleet:check`: schema, strict YAML, Ansible syntax and real hcloud inventory
         plugin against a fixture API, kustomize and helm rendering, shellcheck, actionlint,
         executable ownership; locked tools; `check:faults` fails each family on the real command.
@@ -66,7 +66,7 @@
         backup-and-restore proof.
   - [x] Fable review repairs B1, M1–M6, m1–m4 (verify.md), including the cutover and an F8
         release rehearsed against a real `Kustomization wbs`.
-  - [x] Concrete production operation plan ([cutover-plan.md](../../../docs/infra/cutover-plan.md)).
+  - [x] Concrete production operation plan ([cutover-plan.md](/docs/infra/cutover-plan.md)).
   - [ ] `infra-check` and `deploy-k3s` observed in real GitHub Actions; staging rollout and
         rollback through `deploy-k3s` (needs the protected environments, runner, deploy repo,
         WBS Flux unit and the installed-package admission route). Prepared: both workflows and
@@ -74,4 +74,4 @@
         dispatch `deploy-k3s.yml` with `environment=staging`, the cluster context and the
         candidate, `apply` unchecked; review the plan, then dispatch again with `apply` checked.
   - [ ] `bin/h2puni-gate.sh <sha>` on the final implementation commit. Next: run it on h2puni for the merge of this change; it checks the SHA out under the host lock.
-  - [ ] Production cutover: separate human authorization of the exact plan (not given). Prepared: [cutover-plan.md](../../../docs/infra/cutover-plan.md); next: fill its `INPUT` rows, check its prerequisites, and obtain authorization for that exact plan.
+  - [ ] Production cutover: separate human authorization of the exact plan (not given). Prepared: [cutover-plan.md](/docs/infra/cutover-plan.md); next: fill its `INPUT` rows, check its prerequisites, and obtain authorization for that exact plan.

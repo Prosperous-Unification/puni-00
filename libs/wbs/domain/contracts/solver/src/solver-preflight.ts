@@ -158,6 +158,7 @@ export function preflightSolverRequest(
   }
   // Proof: removing placementGaps made the A=1/48+1e-12, B=0 FF request
   // test fail: B's baseline finish was 2 while horizonUnits was 1.
+  // Proof: clamping to the deadline reduced the impossible-floor request's horizon from 240 to 96.
   const horizon = latestFloor + totalDuration + placementGaps;
   if (horizon > BigInt(SOLVER_HORIZON_UNITS_MAX)) {
     return {

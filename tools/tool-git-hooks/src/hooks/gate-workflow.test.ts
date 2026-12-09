@@ -368,6 +368,50 @@ describe('the CI private-nesting step', () => {
   });
 });
 
+describe('the CI migration lint step', () => {
+  test.each([
+    ['add column', 'CREATE TABLE users (id integer);', true],
+    ['destructive change', 'DROP TABLE users;', false],
+    ['quoted\tpath', 'DROP TABLE users;', false],
+  ] as const)('checks the tracked pair in %j', (directory, sql, additive) => {
+    const run = readWorkflow().jobs?.['gate_checks']?.steps?.find(
+      ({ name }) => name === 'Migration lint',
+    )?.run;
+    if (run === undefined) throw new Error('the Migration lint step has no script');
+    const root = scratchSync('ci-migration-lint-');
+    const hookDirectory = 'tools/tool-git-hooks/src/hooks';
+    mkdirSync(join(root, hookDirectory), { recursive: true });
+    cpSync(
+      join(import.meta.dir, 'migration-lint.ts'),
+      join(root, hookDirectory, 'migration-lint.ts'),
+    );
+    const migration = `apps/wbs/be-01/drizzle/${directory}`;
+    mkdirSync(join(root, migration), { recursive: true });
+    writeFileSync(join(root, migration, 'migration.sql'), sql);
+    writeFileSync(join(root, migration, 'down.sql'), 'DROP TABLE users;');
+    for (const args of [
+      ['init', '--quiet'],
+      ['add', '--', migration],
+    ]) {
+      const git = Bun.spawnSync(['git', ...args], { cwd: root, stderr: 'pipe' });
+      expect(git.exitCode, git.stderr.toString()).toBe(0);
+    }
+    const checked = Bun.spawnSync(['bash', '-c', run], {
+      cwd: root,
+      stderr: 'pipe',
+      stdout: 'pipe',
+    });
+    const diagnostic = checked.stderr.toString();
+    if (additive) expect(checked.exitCode, diagnostic).toBe(0);
+    else {
+      expect(checked.exitCode).not.toBe(0);
+      expect(diagnostic).toContain(
+        `${migration}/migration.sql: migration.sql contains destructive statement: DROP TABLE`,
+      );
+    }
+  });
+});
+
 // A-CI-WORKSPACE-MEMORY-3: one leaf per heavy project with its [job, phase] budget in minutes.
 const heavyLeaves = [
   { project: 'tool-fleet', leaf: 'tool-fleet', job: 90, phase: 75 },
@@ -651,7 +695,11 @@ describe('the validated CI selection step', () => {
     expect(commands).toContain('bun install --frozen-lockfile');
     expect(commands).toContain('bunx nx format:check --all');
     expect(commands).toContain('bunx nx run tool-devsync:check:docs --skip-nx-cache');
-    for (const name of ['Secrets scan', 'Private nesting', 'Doc caps', 'OpenSpec']) {
+    const documents = docs?.steps?.find((step) => step.name === 'Current documents');
+    expect(documents?.env?.['INTENT_BASE']).toBe('${{ needs.gate_mode.outputs.base }}');
+    expect(documents?.run).toContain('doc-caps.ts --changed-intents "$INTENT_BASE"');
+    expect(commands).toContain('bun test tools/tool-git-hooks/src/hooks/root-instructions.test.ts');
+    for (const name of ['Secrets scan', 'Private nesting', 'Root documents', 'OpenSpec']) {
       const original = workflow.jobs?.['gate_checks']?.steps?.find((step) => step.name === name);
       expect(docs?.steps?.find((step) => step.name === name)?.run, name).toBe(original?.run);
     }

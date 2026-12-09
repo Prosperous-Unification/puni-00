@@ -7,19 +7,10 @@ human's resumes at 09:00.
 
 ## What Changes
 
-- Every project step gains an **executor kind**, `human | agent | either`, `either` unless
-  set (unless 010.4.13.3 (`configure-project-step-workflows`) has created the column first; then this change reads it).
-- A project gains a **working window** — start and end hour in the **project timezone**,
-  09:00–17:00 unless set — with weekends outside it.
-- The schedule's internal axis becomes instants (epoch ms). Human-kind and either-kind slices
-  occupy the working window; agent-kind slices run on the **agent calendar**, every hour of
-  every day; a human successor of agent work rolls forward to the next working instant. Both
-  engines read the same axis; CP-SAT's quantum is restated in minutes.
-- Provider quota is not a calendar: agent concurrency stays the existing capacity pools.
-- At sub-day rungs the Gantt greys non-working hours as it greys weekends, and the
-  before-instant-axis clamp of attempt marks is retired.
-- Last slice, **forecast-remaining-work**: a done node takes zero remaining duration placed at
-  its attempts' span; a running node pins to its first attempt's start; both engines agree.
+- Each project step has an executor kind, human, agent or either (default). Reuse the column if `configure-project-step-workflows` creates it first.
+- The project working window defaults to 09:00–17:00 weekdays in its timezone. Both engines use epoch milliseconds. Human and either slices follow the window. Agent slices run continuously. Human successors resume at the next working instant. CP-SAT uses minutes.
+- Capacity pools govern concurrency. Sub-day Gantt views shade closed hours and retire the attempt-mark clamp.
+- Forecast remaining work identically in both engines. Done nodes have zero remaining duration at their attempts’ span. Running nodes start at their first attempt.
 
 ## Non-Goals
 
@@ -57,7 +48,7 @@ task 0.3 from the glossary delta.
 
 ## Decisions Recorded
 
-[ADR 0043](../../../docs/adr/0043-agent-steps-run-on-a-continuous-calendar-and-quota-is-not-a-calendar.md).
+[ADR 0043](/docs/adr/0043-agent-steps-run-on-a-continuous-calendar-and-quota-is-not-a-calendar.md).
 
 ## Impact
 

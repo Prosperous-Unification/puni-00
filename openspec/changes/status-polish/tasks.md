@@ -1,5 +1,3 @@
-<!-- Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase. -->
-
 One branch, `change/status-polish`, stacked on `change/status-hint-words` (PR #429).
 
 ## 1. Chart

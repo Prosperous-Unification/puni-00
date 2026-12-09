@@ -4,6 +4,7 @@ import {
   applyWorkPackageCommands as applyWorkPackageCommandsShape,
   getWorkItems as getWorkItemsShape,
 } from '@wbs/contracts';
+import { contrastRatio, MARKER_FILL_BAR, PALETTE, parseHex } from '@wbs/domain/marker-color';
 
 import { calendarScale } from '../src/components/wbs/gantt-geometry';
 import { CHART_PAD_PX, DAY_PX, LABEL_COLUMN_PX, ROW_PX } from '../src/components/wbs/gantt-panel';
@@ -3615,7 +3616,124 @@ test.describe('the chart docks to the bottom of its column', () => {
  * user units, which is the same space the divider's `x1` is written in, so the
  * two are directly comparable without a scale anywhere in the middle.
  */
+/**
+ * Puts one more marker on `offset`, through whichever surface that day's
+ * click opens.
+ *
+ * `throughTheSheet` is passed rather than probed, so the branch is itself an
+ * assertion: `operateDay` opens the composer on an empty day and the sheet on
+ * a day that already carries one, and a routing change would fail here on the
+ * dialog that did not appear rather than quietly seeding fewer markers and
+ * failing later as a wrong `+N`.
+ */
+async function addMarkerOn(
+  page: Page,
+  offset: number,
+  name: string,
+  { throughTheSheet }: { throughTheSheet: boolean },
+): Promise<void> {
+  await page.locator(`[data-axis-day="${String(offset)}"]`).click();
+  if (throughTheSheet) {
+    const sheet = page.getByRole('dialog', { name: /^Calendar markers on / });
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole('button', { name: /^Add a calendar marker on / }).click();
+  }
+  const composer = page.getByRole('dialog', { name: /^New calendar marker on / });
+  await expect(composer).toBeVisible();
+  await composer.getByLabel('Marker name').fill(name);
+  // A REST `POST …/calendar-markers` and **not** a `/commands` batch, per the
+  // rule-ink case: markers are their own route.
+  const saved = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' && response.url().includes('/calendar-markers'),
+  );
+  await composer.getByRole('button', { name: /^Save the new calendar marker on / }).click();
+  await saved;
+}
+
 test.describe('the chart downloaded as a standalone .svg', () => {
+  test('fits the real downloaded marker legend inside the SVG at the 4px rung', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 820, height: 900 });
+    const wideName = 'W'.repeat(110) + ' & <QA>';
+    await seedPlan(page, nextAccount());
+    await openTheChart(page);
+    await addMarkerOn(page, 2, wideName, { throughTheSheet: false });
+    await expect(page.locator('[data-marker-chip][data-marker-offset="2"]')).toHaveText(wideName);
+    await addMarkerOn(page, 3, 'Handoff', { throughTheSheet: false });
+    await expect(page.locator('[data-marker-chip][data-marker-offset="3"]')).toHaveText('Handoff');
+    await page.locator('[data-gantt-day-scale]').selectOption('4');
+    await expect
+      .poll(() =>
+        page.locator('[data-axis-day="2"]').evaluate((day) => day.getBoundingClientRect().width),
+      )
+      .toBe(4);
+
+    const saving = page.waitForEvent('download');
+    await page.locator('[data-gantt-svg-download]').click();
+    const saved = await saving;
+    const svg = await readFile(await saved.path(), 'utf8');
+    const measured = await page.evaluate((source) => {
+      const parsed = new DOMParser().parseFromString(source, 'image/svg+xml');
+      const root = document.importNode(parsed.documentElement, true);
+      if (parsed.querySelector('parsererror') || !(root instanceof SVGSVGElement)) {
+        throw new Error('The downloaded file is not a complete SVG');
+      }
+      root.style.position = 'absolute';
+      root.style.left = '-10000px';
+      document.body.append(root);
+      try {
+        const plot = root.querySelector('svg');
+        if (plot === null) throw new Error('The downloaded file has no chart');
+        return {
+          width: root.viewBox.baseVal.width,
+          height: root.viewBox.baseVal.height,
+          plotRight: plot.x.baseVal.value + plot.width.baseVal.value,
+          chips: [...root.querySelectorAll('[data-marker-chip]')].map((chip) => ({
+            offset: chip.getAttribute('data-marker-offset'),
+            x: Number(chip.getAttribute('x')),
+            width: Number(chip.getAttribute('width')),
+          })),
+          legend: [...root.querySelectorAll('[data-marker-legend]')].map((entry) => {
+            if (!(entry instanceof SVGGraphicsElement))
+              throw new Error('Missing SVG legend geometry');
+            const box = entry.getBBox();
+            return {
+              name: entry.querySelector('[data-legend-name]')?.textContent,
+              date: entry.querySelector('[data-legend-date]')?.textContent,
+              x: box.x,
+              y: box.y,
+              width: box.width,
+              height: box.height,
+            };
+          }),
+        };
+      } finally {
+        root.remove();
+      }
+    }, svg);
+
+    expect(measured.chips.map(({ offset, width }) => [offset, width])).toEqual([
+      ['2', 4],
+      ['3', 4],
+    ]);
+    expect(measured.chips[1].x - measured.chips[0].x).toBe(4);
+    expect(measured.legend.map(({ date, name }) => [date, name])).toEqual([
+      ['2026-08-12', wideName],
+      ['2026-08-13', 'Handoff'],
+    ]);
+    expect(measured.legend[0].x + measured.legend[0].width).toBeGreaterThan(measured.plotRight);
+    for (const box of measured.legend) {
+      expect(box.width).toBeGreaterThan(0);
+      expect(box.height).toBeGreaterThan(0);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(measured.width);
+      expect(box.y + box.height).toBeLessThanOrEqual(measured.height);
+    }
+  });
+
   test('a name longer than the gutter ends before the first day column', async ({ page }) => {
     // Long enough that it cannot fit 176px at 10px — and asserted below to
     // really not fit, rather than assumed: a name that fits would make every
@@ -4603,6 +4721,78 @@ test.describe("a marker's rule against the bars, in pixels", () => {
   });
 });
 
+// Proof: painting the pointed band crimson produced 1:1 against the crimson marker in both themes.
+for (const theme of ['light', 'dark'] as const) {
+  test(`all marker fills clear the rendered Gantt bands in ${theme} mode`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(PLAN_START + 'T12:00:00Z'));
+    await page.emulateMedia({ colorScheme: theme });
+    await seedPlan(page, 'marker-band-contrast');
+    await openTheChart(page);
+    await findBarTarget(barOf(page, '010.1', 'Dev')).hover();
+    await expect(page.locator('[data-gantt-row-lit]')).toHaveCount(1);
+    expect(await page.locator('html').evaluate((root) => root.classList.contains('dark'))).toBe(
+      theme === 'dark',
+    );
+
+    const surfaces = await page.evaluate(() => {
+      const layers = [
+        ['weekend', 'data-gantt-weekend'],
+        ['zebra', 'data-gantt-band'],
+        ['pointed', 'data-gantt-row-lit'],
+        ['today', 'data-gantt-today'],
+      ] as const;
+      const paints = layers.map(([name, attribute]) => {
+        const rect = document.querySelector(`rect[${attribute}]`);
+        if (!rect) throw new Error(`Missing Gantt layer ${name}`);
+        return { name, rect, style: getComputedStyle(rect) };
+      });
+      paints.sort((a, b) =>
+        a.rect.compareDocumentPosition(b.rect) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+      );
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Missing sRGB canvas');
+      const base = getComputedStyle(document.documentElement).getPropertyValue('--background');
+      if (!CSS.supports('color', base)) throw new Error('Missing chart background');
+      const samples: { name: string; hex: string }[] = [];
+      for (const pointed of [false, true]) {
+        for (const weekend of [false, true]) {
+          for (const zebra of [false, true]) {
+            for (const today of [false, true]) {
+              const enabled = { pointed, weekend, zebra, today };
+              ctx.fillStyle = base;
+              ctx.globalAlpha = 1;
+              ctx.fillRect(0, 0, 1, 1);
+              const visible = paints.filter(({ name }) => enabled[name]);
+              for (const { style } of visible) {
+                if (!CSS.supports('color', style.fill))
+                  throw new Error(`Unsupported band fill ${style.fill}`);
+                ctx.fillStyle = style.fill;
+                ctx.globalAlpha = Number(style.fillOpacity) * Number(style.opacity);
+                ctx.fillRect(0, 0, 1, 1);
+              }
+              const rgb = ctx.getImageData(0, 0, 1, 1).data.slice(0, 3);
+              const hex =
+                '#' + Array.from(rgb, (channel) => channel.toString(16).padStart(2, '0')).join('');
+              samples.push({ name: visible.map(({ name }) => name).join('+') || 'base', hex });
+            }
+          }
+        }
+      }
+      return samples;
+    });
+    expect(new Set(surfaces.map(({ hex }) => hex)).size).toBe(10);
+    for (const { name, hex } of surfaces) {
+      for (const marker of PALETTE) {
+        expect(
+          contrastRatio(parseHex(hex), parseHex(marker.fill)),
+          `${theme} ${name} / ${marker.name}`,
+        ).toBeGreaterThanOrEqual(MARKER_FILL_BAR);
+      }
+    }
+  });
+}
+
 /**
  * Slice 9.2c, the light pair's weekday half — the chip's **rendered** contrast.
  *
@@ -4971,41 +5161,6 @@ test.describe('the crowded day collapses to a +N a pointer can open', () => {
           .evaluate((cell) => Math.round(cell.getBoundingClientRect().width)),
       )
       .toBe(rung);
-  }
-
-  /**
-   * Puts one more marker on `offset`, through whichever surface that day's
-   * click opens.
-   *
-   * `throughTheSheet` is passed rather than probed, so the branch is itself an
-   * assertion: `operateDay` opens the composer on an empty day and the sheet on
-   * a day that already carries one, and a routing change would fail here on the
-   * dialog that did not appear rather than quietly seeding fewer markers and
-   * failing later as a wrong `+N`.
-   */
-  async function addMarkerOn(
-    page: Page,
-    offset: number,
-    name: string,
-    { throughTheSheet }: { throughTheSheet: boolean },
-  ): Promise<void> {
-    await page.locator(`[data-axis-day="${String(offset)}"]`).click();
-    if (throughTheSheet) {
-      const sheet = page.getByRole('dialog', { name: /^Calendar markers on / });
-      await expect(sheet).toBeVisible();
-      await sheet.getByRole('button', { name: /^Add a calendar marker on / }).click();
-    }
-    const composer = page.getByRole('dialog', { name: /^New calendar marker on / });
-    await expect(composer).toBeVisible();
-    await composer.getByLabel('Marker name').fill(name);
-    // A REST `POST …/calendar-markers` and **not** a `/commands` batch, per the
-    // rule-ink case: markers are their own route.
-    const saved = page.waitForResponse(
-      (response) =>
-        response.request().method() === 'POST' && response.url().includes('/calendar-markers'),
-    );
-    await composer.getByRole('button', { name: /^Save the new calendar marker on / }).click();
-    await saved;
   }
 
   /**

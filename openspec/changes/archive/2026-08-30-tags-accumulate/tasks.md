@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The rule
 
 - [x] 1.1 `effective-tag.ts` forks off `effectiveLabelsOf` and accumulates: climb to the nearest settled ancestor collecting the chain, fold back down, own entries first then each ancestor's nearest-first, a restated tag kept once from the nearer row. `EffectiveTags` becomes `readonly TagInForce[]`; absence still spells "no tag anywhere above". Tests in `effective-tag.test.ts`: `keeps every ancestor's tags when a row states one of its own`, `accumulates every ancestor in the chain, not only the nearest`, `a row restating an ancestor's tag states it itself, once`, `names the row each tag came from`, `resolves a chain of untagged rows once`, `refuses a parent chain that runs in a circle`, `refuses a circle above a row that is itself outside it`.

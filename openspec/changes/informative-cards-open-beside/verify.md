@@ -31,15 +31,7 @@ Start opens **left** because the frame ends at 1385: a card that always opened r
 
 ## Failure proofs
 
-| Check                                            | Injected fault                            | Watched failure                                                                           |
-| ------------------------------------------------ | ----------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `hover-card.test.tsx` — the side                 | `side` fixed at `'right'`                 | `expected { side: 'right', align: 'top' } to deeply equal { side: 'left', align: 'top' }` |
-| `hover-card.test.tsx` — the alignment            | `align` fixed at `'top'`                  | `… to deeply equal { side: 'right', align: 'bottom' }`                                    |
-| `card-lanes` — beside its cell                   | `opensSideways` off all three components  | `Start: the card stands over 020's own cell · Expected: not "the card"`                   |
-| `card-lanes` — inside the frame                  | the side fixed at `left: '100%'`          | `Start: the card runs off the right of the frame · Expected: <= 1385 · Received: 1637`    |
-| `hover-cards` — the folded card escapes its clip | `opensAPopover`'s `-final` branch removed | `the card is clipped at its cell edge · Expected: "the card" · Received: "DIV"`           |
-| `hover-cards` — the Start card escapes its clip  | `'start'` removed from `POPOVER_COLUMNS`  | `the Start card is clipped at its cell edge · … Received: "INPUT"`                        |
-| `hover-cards` — the preview over a pinned cell   | `raiseWhenOpen={false}`                   | `the pinned cell below hides the card · … Received: "TEXTAREA"`                           |
+[Recorded fault injections (7)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/informative-cards-open-beside/verify.md?plain=1#L34-L42)
 
 ## Three tests whose subject this change moved
 

@@ -13,10 +13,7 @@
 
 ## Failure proofs
 
-| Check                                                                            | Injected fault                                    | Watched failure                                                               |
-| -------------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `Done stands by the notes marker, and closes the editor when pressed` (Chromium) | `right: 24` on the button changed to `right: 400` | `Done is not beside the notes marker · Expected: <= 12 · Received: 384.40625` |
-| `the Done button beside the notes saves and closes the editor too` (jsdom)       | the button's `box.current?.blur()` removed        | `expected '## Risks' to be '## Risks\n\n- one more'`                          |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/notes-done-by-the-marker/verify.md?plain=1#L16-L19)
 
 ## Historical verification supplement
 

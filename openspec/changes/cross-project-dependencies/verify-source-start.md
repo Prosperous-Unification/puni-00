@@ -18,28 +18,11 @@ The actual-return ledger never authorizes collection or supplies an observation.
 
 The exact reviewed V2 packet 7144cf91, driver bb615bfd and recipes 333c585d executed 20 sequential mutant/restored pairs under the original 300s child/310s watchdog/320s parent bounds. Each intended mutant exited 1, exact bytes/modes were restored, then the same consumer exited 0; all original inner/outer signals were null and both output streams joined. Original driver 68369 joined normal 0 at tool receipt 8e28b6. Private receipt writes were closed but not fsynced; no crash-durability claim follows.
 
-| Pair                           | New dependency / exact scope                                                                                                          |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 `admission-order`            | Entry-order/availability: repaired original phase continuation fails after premature terminal reservation                             |
-| 2 `gateway-phase`              | Actual retained gateway phase dependency, no missing-phase guard independence claim                                                   |
-| 3 `terminal-reservation`       | Exact record repair must not permit second attempt                                                                                    |
-| 4 `selected-source`            | Before-intent/start ordering; later refusal is not sufficient                                                                         |
-| 5 `source-intent`              | Durable owner-bound exact-source start intent dependency                                                                              |
-| 6 `source-monitor`             | Cold-to-running actual source tree monitor dependency                                                                                 |
-| 7 `first-binding`              | Real observer executes; independently delivered dev BE opener reaches production unbound classifier; no fixture gate                  |
-| 8 `opener-tuple`               | Grouped PID/start/UID/cgroup; known defined BE expected and same executable gateway fault                                             |
-| 9 `opener-executable`          | Actual dev BE tuple with null executable                                                                                              |
-| 10 `opener-environment`        | Original prod BE remains accepted; source BE falsely attributed to prod                                                               |
-| 11 `retained-backend`          | One grouped closure with distinct backend HTTP drift witness; no per-predicate claim                                                  |
-| 12 `retained-gateway`          | One grouped closure with distinct gateway HTTP drift witness; no per-predicate claim                                                  |
-| 13 `retained-solver`           | One grouped closure with distinct solver HTTP drift witness; no per-predicate claim                                                   |
-| 14 `composer`                  | Actual original-context composer dependency; no old six-decoder replay                                                                |
-| 15 `ready-reference`           | Actual source-ready original restoration reference equality                                                                           |
-| 16 `ready-digest`              | Actual six-response source digest binding                                                                                             |
-| 17 `ready-retention`           | Actual source ready file removed after genuine publication                                                                            |
-| 18 `closing-retained`          | Physical fence mutation after actual final whole observer returns                                                                     |
-| 19 `final-source-observer`     | Final post-publication whole-source dispatch necessity only; both earlier source bindings and inherited observer predicates unchanged |
-| 20 `original-source-selection` | Original-source role-selection/comparison dependency group; redundant parked-ID equality is not independently necessary               |
+The archived recipes give each pair’s number, ID and reviewed scope.
+
+```sh
+jq -er '.[] | [(.index + 1), .id, .scope] | @tsv' openspec/changes/cross-project-dependencies/evidence/source-start-20261030/0016.txt
+```
 
 The three retained product/solver cases are witnesses of one closure. Tuple fields and repeated inherited observer comparisons are not independently qualified predicates. Original-source role selection is a dependency control; it does not establish unique necessity of the redundant parked-ID comparison. Selected-ID coverage concerns before-intent/start effects, even though later code also refuses. Positive dependency failures do not establish a hidden sanitized cause.
 

@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 Issue #669 F5: `bun apps/wbs/be-01/src/main.ts` cannot serve an activated

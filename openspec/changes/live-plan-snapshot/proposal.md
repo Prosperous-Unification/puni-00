@@ -26,7 +26,7 @@ Working plan.
 
 ## Decisions Recorded
 
-[ADR 0019](../../../docs/adr/0019-a-working-plan-belongs-to-one-admitted-batch.md).
+[ADR 0019](/docs/adr/0019-a-working-plan-belongs-to-one-admitted-batch.md).
 
 ## Impact
 

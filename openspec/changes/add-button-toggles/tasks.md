@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The reference strip's `+`
 
 - [x] 1.1 `reference-set-field.tsx`'s `+` reads the box's own `aria-expanded`

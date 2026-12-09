@@ -1,32 +1,11 @@
 # Plan history
 
-<!-- module-index {"schemaVersion":1,"moduleId":"module.application.plan-history","memberships":[{"kind":"path","path":"check.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"module.test.ts"},{"kind":"path","path":"module.ts"},{"kind":"path","path":"plan-history.feature.ts"},{"kind":"path","path":"tsconfig.json"}],"relationshipSelectors":[],"applicableChecks":["check.core.test"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; Consumers below names every reader this packet verified by reading compose.ts and index.ts."},{"section":"invariants","reason":"Read-before-events, append-only and the no-view rule are documented on HistoryService and installPlanHistory; none spans more than one file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"libs/wbs/application/core/src/compose.ts"},{"kind":"path","path":"libs/wbs/application/core/src/index.ts"}],"knowledgeLimit":"The composition root and core barrel are declared; explicit legacy history collaborators in service fixtures are not tracked here."}} -->
+<!-- module-index {"schemaVersion":1,"moduleId":"module.application.plan-history","memberships":[{"kind":"path","path":"check.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"module.test.ts"},{"kind":"path","path":"module.ts"},{"kind":"path","path":"plan-history.feature.ts"},{"kind":"path","path":"tsconfig.json"}],"relationshipSelectors":[],"applicableChecks":["check.core.test"],"inapplicableSections":[{"section":"relationships","reason":"Direct consumer paths are recorded in externalConsumers."},{"section":"invariants","reason":"Read-before-events, append-only and the no-view rule are documented on HistoryService and installPlanHistory; none spans more than one file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"apps/wbs/be-01/src/testing/work-package-fixture.ts"},{"kind":"path","path":"libs/wbs/application/core/src/compose.ts"},{"kind":"path","path":"libs/wbs/application/core/src/index.ts"}],"knowledgeLimit":"Direct imports and re-exports from TypeScript in WBS core and be-01 src, including shared fixtures. Test suites are excluded."}} -->
 
 The plan's history, read. `module.ts` seals the graph and exports `history` alone, `check.ts` builds
-the bag, and `contract.ts` requires the Work package and Plan event resources. Private bindings are named under the `application.plan-history` label, so a DI failure
+the bag, and `contract.ts` requires the Project and Plan event resources. Private bindings are named under the `application.plan-history` label, so a DI failure
 says which module asked.
 
 ## Checks
 
-The applicable check is the `wbs-core:test` target declared in
-`libs/wbs/application/core/project.json`, recorded above as `check.core.test`.
-
-## Consumers
-
-`libs/wbs/application/core/src/compose.ts` installs the module;
-`libs/wbs/application/core/src/index.ts` re-exports `plan-history.feature.ts` from the
-`@wbs/core` barrel. Ordinary HTTP history reads use the required work-package observation
-port; the raw service remains a legacy and service-fixture collaborator. Workspace-relative paths rather than Markdown links:
-`tools/tool-devsync/src/repo-namespacing-handoff.test.ts` resolves a relative link against the
-file that carries it, and this listing is quoted inside a plan document at another depth.
-
-## Wiki registration
-
-This module is a full member of `docs/wiki-policy/modules.json`'s content-review pilot, as
-`module.application.plan-history` (`docs/wiki-policy/policy.json`'s
-`boundary.application.plan-history`). The boundary's `sourceSelector` binds this new directory to
-the single service file it was extracted from, which existed at the pilot's frozen
-`sourceRevision` — the same mechanism `boundary.application.use-cases` and `boundary.domain.saved-plan`
-already use for their own renamed directories. Whether this README's `moduleId` names the same
-label `module.ts` seals its bag under is not machine-checked: see the plan's "Deferred: label
-agreement" for why, and what a later change needs before it can be.
+`bunx nx run wbs-core:test`

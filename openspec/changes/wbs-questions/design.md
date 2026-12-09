@@ -295,11 +295,9 @@ for an agent credential by D4.
 
 ### D10 — The basis is a snapshot that replays by itself
 
-`question.basis` holds `{ source, scopeId, policyVersion, hardGates: RiskFact[], phase, mode,
-profile: { blocks, notifies }, pushedTopics }` as evaluated at submit. `disposeQuestion(basis,
-facts, topics)` takes the basis, not the live policy, so replay after a change to any policy
-row, the deployment default or the hard-gate constant gives the stored disposition; the test
-changes the constant and replays.
+Replay must use only the values captured at submission. The [basis type and evaluator](/docs/superpowers/plans/wbs-questions-core/question-basis.ts)
+own the representation. [Policy-change tests](/docs/superpowers/plans/wbs-questions-core/question-basis.test.ts)
+exercise a changed hard-gate set, an edited source policy and a reused decoded row.
 
 ### D11 — JSON columns have one reader each, and the reader throws
 

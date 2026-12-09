@@ -65,6 +65,28 @@ function restore(inputs: ObservationServiceInputs, dump: string) {
   return configuration;
 }
 
+for (const [file, digest] of [
+  [
+    'activation.v10.sqlite-dump',
+    '6509e4c32161425553f90eb9af5877a044023283a70591cf6ebeee142506f9e7',
+  ],
+  [
+    'burokrat-written-v10.sqlite-dump',
+    '89cbd380b5d8e439aa6d9d4dbb3b78cff1144a120479dcef94e5f16a983b69b4',
+  ],
+  [
+    'burokrat-written-v10.state.json',
+    'e9f96d35347d0dfa54e203948beaac9e561f9760150e423c93349d371717c2ef',
+  ],
+] as const) {
+  // Proof: a trailing newline in each fixture failed its digest case while both store tests passed.
+  test(`preserves the pre-relocation bytes of ${file}`, () => {
+    expect(
+      new Bun.CryptoHasher('sha256').update(readFileSync(join(FIXTURES, file))).digest('hex'),
+    ).toBe(digest);
+  });
+}
+
 test('the relocated schema equals the v10 golden text', async () => {
   const configuration = writeObservationServiceConfiguration();
   scratch.push(configuration.root);

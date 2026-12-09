@@ -529,17 +529,28 @@ describe('work item routes', () => {
         reference: '020.2.s3-review',
       },
     });
-    expect(await resolve('010.s1-dev')).toEqual({
-      status: 200,
-      body: {
-        stepNodeId: dev.id,
-        workItemId: firstId,
-        stepId: dev.stepId,
-        reference: '010.s1-dev',
-      },
-    });
+    for (const reference of ['010.s1-dev', '010.s01-dev']) {
+      expect(await resolve(reference)).toEqual({
+        status: 200,
+        body: {
+          stepNodeId: dev.id,
+          workItemId: firstId,
+          stepId: dev.stepId,
+          reference: '010.s1-dev',
+        },
+      });
+    }
+    const unversioned = await send(
+      `/api/work-packages/${workPackageId}/step-references?reference=010.s01-dev`,
+      token,
+    );
+    expect(unversioned.status).toBe(400);
     for (const [reference, reason] of [
       ['010.s2-dev', 'alias_mismatch'],
+      ['010.s02-dev', 'alias_mismatch'],
+      ['010.s99-dev', 'alias_mismatch'],
+      ['010.s00-dev', 'malformed'],
+      ['010.s999999999999999999999-dev', 'malformed'],
       ['010.missing', 'unknown_code'],
       ['020.dev', 'parent'],
       ['999.dev', 'unknown_work_item'],
@@ -2035,37 +2046,21 @@ describe('work item routes', () => {
     expect(onDayZero.status).toBe(200);
     expect(await firstRow(send, token, workPackageId)).toMatchObject({ deadline: '2026-03-02' });
 
-    // **The date that separates the real rule from the one fe-01's JSDoc used to
-    // describe, and the reason it is here rather than in a case of its own:**
-    // neither assertion above can fail under the wrong rule. 2026-02-27 is
-    // earlier than the stored start date, so "before the work package's start"
-    // refuses it too; 2026-03-02 is later, so that reading accepts it too. The
-    // whole case was green under a sentence that named the *stored start date*
-    // as the boundary.
-    //
-    // The work package's own start date is the one day the two readings answer
-    // differently. 2026-03-01 is not *earlier than* 2026-03-01, so the stored
-    // start reading accepts it — while `previousWorkday('2026-03-01')` is Friday
-    // 2026-02-27, before day zero Monday 2026-03-02, so the server refuses it.
-    // Both ends roll, which is what `deadlineOffsetOf` says and what
-    // `workPackageDayZero` puts on the wire.
-    const onWorkPackageStart = await command(send, token, workPackageId, {
-      kind: 'patchWorkItem',
-      workItemId: id,
-      patch: { deadline: '2026-03-01' },
-    });
-
-    expect(onWorkPackageStart.status).toBe(422);
-    expect(await onWorkPackageStart.json()).toEqual({
-      error: 'deadline_before_work_package_start',
-      workItemId: id,
-      workPackageDayZero: '2026-03-02',
-      at: 0,
-      kind: 'patchWorkItem',
-    });
-    // The refusal left the day zero deadline set two assertions ago alone: a
-    // refused write changes nothing, which is the other half of "the value is
-    // wrong for this work package" and not merely a status code.
+    for (const deadline of ['2026-03-01', '0000-01-02', '0000-01-01']) {
+      const refused = await command(send, token, workPackageId, {
+        kind: 'patchWorkItem',
+        workItemId: id,
+        patch: { deadline },
+      });
+      expect(refused.status).toBe(422);
+      expect(await refused.json()).toEqual({
+        error: 'deadline_before_work_package_start',
+        workItemId: id,
+        workPackageDayZero: '2026-03-02',
+        at: 0,
+        kind: 'patchWorkItem',
+      });
+    }
     expect(await firstRow(send, token, workPackageId)).toMatchObject({ deadline: '2026-03-02' });
   });
 
@@ -2975,10 +2970,17 @@ describe('work item routes', () => {
     expect(control.status).toBe(200);
     const controlBody = (await control.json()) as {
       scheduleError: string | null;
-      workItems: { id: string; dates: { endsOn: string } | null }[];
+      workItems: { id: string; dates: { startsOn: string; endsOn: string } | null }[];
     };
     expect(controlBody.scheduleError).toBeNull();
-    expect(controlBody.workItems.find((row) => row.id === second)?.dates?.endsOn).toBeDefined();
+    expect(controlBody.workItems.find((row) => row.id === first)?.dates).toEqual({
+      startsOn: '2026-01-05',
+      endsOn: '+117018-02-06',
+    });
+    expect(controlBody.workItems.find((row) => row.id === second)?.dates).toEqual({
+      startsOn: '+117018-02-09',
+      endsOn: '+232010-03-12',
+    });
 
     // Proof: removing the transaction's calendar-range preflight makes this
     // return 200 and leaves the following read in `calendar_range`.
@@ -2997,9 +2999,10 @@ describe('work item routes', () => {
     expect((await workItems.setEstimate(third, actorId, devId, estimate)).ok).toBe(true);
     const stranded = await send(`/api/work-packages/${workPackageId}/work-items`, token);
     expect(stranded.status).toBe(200);
-    expect(((await stranded.json()) as { scheduleError: string }).scheduleError).toBe(
-      'calendar_range',
-    );
+    const unavailable = (await stranded.json()) as typeof controlBody;
+    expect(unavailable.scheduleError).toBe('calendar_range');
+    expect(unavailable.workItems.map(({ id }) => id).sort()).toEqual([first, second, third].sort());
+    expect(unavailable.workItems.map(({ dates }) => dates)).toEqual([null, null, null]);
     expect(
       (
         await command(send, token, workPackageId, {
@@ -3011,7 +3014,11 @@ describe('work item routes', () => {
     ).toBe(200);
     const recovered = await send(`/api/work-packages/${workPackageId}/work-items`, token);
     expect(recovered.status).toBe(200);
-    expect(((await recovered.json()) as { scheduleError: string | null }).scheduleError).toBeNull();
+    const restored = (await recovered.json()) as typeof controlBody;
+    expect(restored.scheduleError).toBeNull();
+    expect(restored.workItems.map(({ id, dates }) => ({ id, dates }))).toEqual(
+      controlBody.workItems.map(({ id, dates }) => ({ id, dates })),
+    );
   });
 
   it('accepts an ordered estimate and rolls it into the parent', async () => {
@@ -4251,6 +4258,37 @@ describe('setting a row’s status as one act', () => {
       factStart: null,
       factEnd: '2026-09-12',
     });
+  });
+
+  it('round-trips every writable leaf status through the commands and tree routes', async () => {
+    const { token, send, workPackageId, devId, qaId } = await setup();
+    const id = await addWorkItem(send, token, workPackageId, { parentId: null, name: 'Strip' });
+    const on = '2026-10-01';
+
+    const transitions = [
+      ['draft', { readiness: 'draft', progress: {} }],
+      ['ready', { readiness: 'ready', progress: {} }],
+      ['on_hold', { hold: 'on_hold', readiness: 'ready' }],
+      ['blocked', { hold: 'blocked', readiness: 'ready' }],
+      ['in_progress', { progress: { [devId]: 'in_progress' }, factStart: on, hold: null }],
+      ['done', { progress: { [devId]: 'done', [qaId]: 'done' }, factEnd: on }],
+      ['unknown', { progress: {}, readiness: null, hold: null, factStart: null, factEnd: null }],
+      ['in_progress', { progress: { [devId]: 'in_progress' }, factStart: on }],
+      ['unknown', { progress: {}, factStart: on, factEnd: null }],
+    ] as const;
+    for (const [status, facts] of transitions) {
+      const posted = await command(send, token, workPackageId, {
+        kind: 'setStatus',
+        workItemId: id,
+        status,
+        on,
+      });
+      expect(posted.status).toBe(200);
+      expect(await posted.json()).toMatchObject({ results: [{ index: 0 }] });
+      const row = await rowOf(send, token, workPackageId, 'Strip');
+      expect(row).toMatchObject({ status, ...facts });
+      if ('progress' in facts) expect(row?.progress).toEqual(facts.progress);
+    }
   });
 
   it('refuses a status nobody may set, blocked_by_proxy and not_started included', async () => {

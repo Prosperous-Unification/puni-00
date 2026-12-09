@@ -1,7 +1,6 @@
 # Runtime write delivery implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development.
-> One implementation writer per task; root owns metadata, Git, review, publication and gates.
+One implementation writer per task; root owns metadata, Git, review, publication and gates.
 
 **Goal:** Durably couple a validated outcome to one exact WBS write and recover its reply.
 
@@ -12,7 +11,7 @@ business-outcome policy. One unreleased format6 cohort preserves genuine format5
 **Tech stack:** Existing Bun1.4.4, TypeScript, ArkType, bun:sqlite, Bun tests and Nx.
 
 **Spec:** [delta](specs/runtime-write-delivery/spec.md), [design](design.md),
-[intent](proposal.md) and [ADR0068](../../../docs/adr/0068-outcomes-and-runtime-writes-stage-together.md).
+[intent](proposal.md) and [ADR0068](/docs/adr/0068-outcomes-and-runtime-writes-stage-together.md).
 
 ## Global constraints
 

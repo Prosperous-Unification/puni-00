@@ -1,6 +1,6 @@
 # Browser job budget implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development. One exact configuration task, task review and final scoped branch review. No independent helper release; cohesive candidate gate/CI remain later requirements.
+One exact configuration task, task review and final scoped branch review. No independent helper release; cohesive candidate gate/CI remain later requirements.
 
 **Goal:** Let current browser checks complete within a finite measured setup-plus-test budget.
 

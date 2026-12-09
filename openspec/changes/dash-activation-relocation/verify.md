@@ -192,148 +192,7 @@ Assumptions:
 
 ### Fixture production
 
-The producer ran from a detached worktree of `802c26bd8` with the repository's `node_modules`
-symlinked in, under `/tmp/claude-1000/s3` (mode `0700`, because the store refuses a replaceable
-ancestor). Commands are in `fixtures/activation/README.md`. The producer, never committed:
-
-```ts
-// Scratch producer for DS/fixtures/activation; never committed. Run from the pre-relocation tree.
-import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-
-import { Database } from 'bun:sqlite';
-
-import { hashBytes, serializeCanonical } from '../judge-facade';
-import { GitHubReadFailure } from './github-reader';
-import {
-  initializeObservationState,
-  migrateObservationRecoveryState,
-  withRecoveryObservation,
-} from './observation-state';
-
-const output = process.env.GOLDEN_OUTPUT;
-if (output === undefined) throw new Error('GOLDEN_OUTPUT is required');
-const bootstrap = {
-  schemaVersion: 1,
-  authorityGeneration: 3,
-  reviewer: {
-    kind: 'external-audit-provider',
-    providerId: 'review.provider',
-    executorId: 'review.executor',
-    protocolIdentity: 'a'.repeat(64),
-    promptIdentity: 'b'.repeat(64),
-  },
-  journal: {
-    kind: 'authenticated-external-journal',
-    verifierId: 'journal.verifier',
-    issuerId: 'journal.issuer',
-    endpoint: 'https://journal.example.invalid/v1',
-  },
-  publisher: {
-    kind: 'immutable-external-store',
-    issuerId: 'publisher.issuer',
-    endpoint: 'https://store.example.invalid/activations',
-  },
-  admission: { requiredWorkflow: '.github/workflows/trusted-wiki.yml', protectedBranch: 'main' },
-};
-const binding = {
-  repositoryId: 8241,
-  owner: 'Prosperous-Unification',
-  name: 'puni-00',
-  targetRef: 'refs/heads/main',
-  policyIdentity: '3'.repeat(64),
-  mappingIdentity: '4'.repeat(64),
-  toolkitIdentity: '5'.repeat(64),
-  readDeadlineMs: 1000,
-};
-const policy = {
-  maxAttempts: 3,
-  wholeTickMs: 5000,
-  maxSubjects: 100,
-  initialDelayMs: 100,
-  maxDelayMs: 400,
-  fallbackDelayMs: 200,
-  recoveryProbeMs: 1000,
-  horizonMs: 5000,
-};
-
-function store(name: string) {
-  const stateDirectory = join(output, name);
-  mkdirSync(stateDirectory, { mode: 0o700 });
-  chmodSync(stateDirectory, 0o700);
-  const bootstrapPath = join(output, `${name}.bootstrap.json`);
-  const bytes = serializeCanonical(bootstrap);
-  writeFileSync(bootstrapPath, bytes, { mode: 0o600 });
-  let now = 1_000_000;
-  return {
-    advance: (to: number) => {
-      now = to;
-    },
-    config: {
-      stateDirectory,
-      bootstrapPath,
-      pin: {
-        identity: hashBytes(bytes),
-        journalIssuerId: 'journal.issuer',
-        publisherIssuerId: 'publisher.issuer',
-      },
-      binding,
-      policy,
-      clock: () => now,
-    },
-  };
-}
-
-const fresh = store('fresh');
-console.log(await initializeObservationState(fresh.config));
-console.log(await migrateObservationRecoveryState(fresh.config));
-
-const written = store('written');
-console.log(await initializeObservationState(written.config));
-console.log(await migrateObservationRecoveryState(written.config));
-written.advance(1_001_000);
-console.log(
-  JSON.stringify(
-    await withRecoveryObservation(written.config, () =>
-      Promise.resolve({ kind: 'complete' } as const),
-    ),
-  ),
-);
-written.advance(1_002_000);
-try {
-  await withRecoveryObservation(written.config, () =>
-    Promise.reject(new GitHubReadFailure('unavailable', 'fixture provider unavailable', 503)),
-  );
-  throw new Error('provider failure was not raised');
-} catch (cause) {
-  if (!(cause instanceof GitHubReadFailure)) throw cause;
-  console.log('provider-failure recorded');
-}
-const database = new Database(join(written.config.stateDirectory, 'activation.sqlite'), {
-  readonly: true,
-});
-const schedule = database.query('SELECT * FROM activation_observation_schedule').get();
-const recovery = database.query('SELECT * FROM activation_observation_recovery').get();
-const attempts = database
-  .query('SELECT * FROM activation_observation_attempt ORDER BY sequence')
-  .all();
-const version = database.query('PRAGMA user_version').get();
-database.close();
-writeFileSync(
-  join(output, 'burokrat-written-v10.state.json'),
-  `${JSON.stringify({ attempts, bootstrap, binding, policy, recovery, schedule, version }, null, 2)}\n`,
-);
-```
-
-Its run printed `initialized`, `migrated`, `initialized`, `migrated`,
-`{"kind":"owned","value":{"kind":"complete"},"terminalOutcome":"complete"}`,
-`provider-failure recorded`.
-
-| File                               | SHA-256                                                            |
-| ---------------------------------- | ------------------------------------------------------------------ |
-| `activation.v10.sqlite-dump`       | `6509e4c32161425553f90eb9af5877a044023283a70591cf6ebeee142506f9e7` |
-| `burokrat-written-v10.sqlite-dump` | `89cbd380b5d8e439aa6d9d4dbb3b78cff1144a120479dcef94e5f16a983b69b4` |
-| `burokrat-written-v10.state.json`  | `e9f96d35347d0dfa54e203948beaac9e561f9760150e423c93349d371717c2ef` |
+The pre-relocation Burokrat source at `802c26bd8` produced the v10 dumps and observation rows. The [fixture replay](/apps/twilight-structure/twilight-dash/cli/fixtures/activation/check-v10.sh) runs that producer in scratch and compares all three outputs. The [Dash compatibility tests](/apps/twilight-structure/twilight-dash/cli/src/activation/schema-golden.test.ts) pin their identities and open the written store.
 
 ## S4: launcher bundle and units
 
@@ -443,20 +302,22 @@ provider-failure attempt through its own `withRecoveryObservation`. The old
 row and `user_version` unchanged. The old `withRecoveryObservation` then takes attempt 3 with
 outcome `complete`, keeping attempts 1 and 2 byte-equal.
 
-| Command                                                                                                                               | Result                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Dash suite before S5 (`f7a81200f`)                                                                                                    | 1544 pass, 0 fail, 5540 `expect()` calls, 37 files                     |
-| Dash suite after S5                                                                                                                   | 1546 pass, 0 fail, 5554 `expect()` calls, 38 files                     |
-| the same with `TMPDIR=/var/tmp`                                                                                                       | 1546 pass, 0 fail, 5558 `expect()` calls, 38 files                     |
-| Burokrat `src/policy/pilot-policy.test.ts` with the tar declared                                                                      | 23 pass, 0 fail                                                        |
-| `classify-candidate committed . HEAD` with `policy.json`'s `classificationPolicy`                                                     | exit 0; the tar classifies as `binary`, `application/x-tar`            |
-| the same with the parent's policy (no declaration)                                                                                    | exit 1, `undeclared binary content at …/pre-relocation-activation.tar` |
-| `bun test tools/tool-devsync/src/{workspace-targets,eslint-boundaries,workspace-projects,adr-index,repo-namespacing-handoff}.test.ts` | 80 pass, 0 fail                                                        |
-| `bun run tools/tool-git-hooks/src/hooks/migration-lint.ts $(git ls-files '*.sql')`                                                    | exit 0                                                                 |
-| `bunx tsc --build --force apps/twilight-structure/twilight-dash/cli/tsconfig.json`                                                    | exit 0                                                                 |
-| `bunx nx run twilight-dash:lint --skip-nx-cache`                                                                                      | `Successfully ran target lint for project twilight-dash`               |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                                              | 183 items, 183 passed, 0 failed                                        |
-| `bun …/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD`                                                                 | exit 0                                                                 |
+| Command                                                                           | Result                                                                 |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Dash suite before S5 (`f7a81200f`)                                                | 1544 pass, 0 fail, 5540 `expect()` calls, 37 files                     |
+| Dash suite after S5                                                               | 1546 pass, 0 fail, 5554 `expect()` calls, 38 files                     |
+| the same with `TMPDIR=/var/tmp`                                                   | 1546 pass, 0 fail, 5558 `expect()` calls, 38 files                     |
+| Burokrat `src/policy/pilot-policy.test.ts` with the tar declared                  | 23 pass, 0 fail                                                        |
+| `classify-candidate committed . HEAD` with `policy.json`'s `classificationPolicy` | exit 0; the tar classifies as `binary`, `application/x-tar`            |
+| the same with the parent's policy (no declaration)                                | exit 1, `undeclared binary content at …/pre-relocation-activation.tar` |
+
+[Recorded command run (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/dash-activation-relocation/verify.md?plain=1#L454-L456)
+
+| Command                                                               | Result                                                   |
+| --------------------------------------------------------------------- | -------------------------------------------------------- |
+| `bunx nx run twilight-dash:lint --skip-nx-cache`                      | `Successfully ran target lint for project twilight-dash` |
+| `bunx @fission-ai/openspec@1.12.0 validate --all --json`              | 183 items, 183 passed, 0 failed                          |
+| `bun …/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD` | exit 0                                                   |
 
 Dash count change: `rollback.db.test.ts` adds 2 tests, so 1544 + 2 = 1546 across 38 files.
 

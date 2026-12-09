@@ -26,6 +26,23 @@ describe('canonical record digests', () => {
     expect(digestOf({ ...record, kind: 'other' })).not.toBe(digestOf(record));
   });
 
+  test('hashes the UTF-16 key order without a terminal newline', () => {
+    const fields = { '\ue000': 2, '\u{10000}': 1, rows: [1, 2] };
+    expect(digestOf(fields)).toBe(
+      '4ce76405db9782c833c0a7453ca74584a5c285767234d9696ccd751f62135677',
+    );
+  });
+
+  test('refuses a missing array element when verifying a record digest', () => {
+    const tasks = Array<string>(1);
+    const recordDigest = digestOf({ tasks: [] });
+    expect(() => {
+      verifyDigest({ tasks, recordDigest }, 'recordDigest');
+    }).toThrow(/sparse array/);
+    tasks[1] = 'assigned';
+    expect(() => digestOf({ tasks })).toThrow(/sparse array/);
+  });
+
   test('refuses values JSON cannot carry exactly', () => {
     expect(() => canonicalJson({ value: undefined })).toThrow(/undefined/);
     expect(() => canonicalJson({ value: Number.NaN })).toThrow(/finite/);

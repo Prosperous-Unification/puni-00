@@ -442,9 +442,9 @@ export function checkRootMigration(
     }
   }
   const authorityDigest = hash(JSON.stringify(migration.sources));
-  // Proof: `sources: []` made `refuses a candidate map that omits the trusted historical
-  // authority` exit 1 with `root migration authority mismatch`; replacing the sources with HEAD
-  // `AGENTS.md#Migrations` made its separately named test fail with the same refusal.
+  // Proof: an empty source list failed with the authority mismatch. The replacement-authority
+  // test reattributes the same tree to another commit; removing the digest comparison alone
+  // let that map pass with all 58 exact payloads and the original source and block counts.
   if (
     migration.migrationId !== TrustedMigrationId ||
     migration.sources.length !== TrustedSourceCount ||

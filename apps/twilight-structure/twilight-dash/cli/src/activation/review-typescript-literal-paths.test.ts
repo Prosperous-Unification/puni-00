@@ -251,6 +251,13 @@ for (const [label, paths, inherited, baseUrl, specifier] of [
     '@local/provider',
   ],
   [
+    'consumer configDir',
+    undefined,
+    { '@local/provider': ['${configDir}/src/provider.ts'] },
+    undefined,
+    '@local/provider',
+  ],
+  [
     'baseUrl replaces origin',
     undefined,
     { '@local/provider': ['./provider.ts'] },

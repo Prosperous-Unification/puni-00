@@ -761,7 +761,12 @@ test('source fresh summary consumes coherent final outer evidence after real nes
   expect(source.stdout.toString()).toContain('"files":7');
 });
 
-test('remainder rejects a malformed terminal outer summary after a real nested child joins', () => {
+test.each([
+  ['unsupported footer', 'UNSUPPORTED'],
+  ['zero executed tests', 'Ran 0 tests'],
+  ['zero contributing files', 'across 0 files'],
+  ['unsafe integer count', 'Ran 99999999999999999 tests'],
+])('remainder rejects %s after a real nested child joins', (_fault, footer) => {
   const root = fixture();
   const nested = join(root, 'nested-remainder-child.test.ts');
   writeFileSync(
@@ -787,10 +792,40 @@ test('remainder rejects a malformed terminal outer summary after a real nested c
   const preload = join(root, 'terminal-summary-view.ts');
   writeFileSync(
     preload,
-    "\nconst spawn = Bun.spawn;\nBun.spawn = (...args) => {\n  const child = spawn(...args);\n  if (!Array.isArray(args[0]) || args[0][1] !== 'test' || args[0][2] !== 'src') return child;\n  const stderr = new ReadableStream({async start(controller) {\n    try {\n      const text = await new Response(child.stderr).text();\n      const summaries = [...text.matchAll(/Ran (\\d+) tests? across (\\d+) files?\\.[^\\r\\n]*/g)];\n      if (summaries.length !== 2 || summaries[0][2] !== '1' || Number(summaries[1][2]) <= 1)\n        throw new Error('expected one joined nested and one outer receipt');\n      const final = summaries[1][0];\n      if (text.split(final).length !== 2) throw new Error('outer receipt not unique');\n      process.stderr.write('TERMINAL_OUTER_SUMMARY_CORRUPTED_ONCE\\n');\n      controller.enqueue(new TextEncoder().encode(text.replace(final, final.replace('Ran ', 'UNSUPPORTED '))));\n      controller.close();\n    } catch (cause) {controller.error(cause);}\n  }});\n  return new Proxy(child, {get(target, property) {\n    if (property === 'stderr') return stderr;\n    const value = Reflect.get(target, property, target);\n    return typeof value === 'function' ? value.bind(target) : value;\n  }});\n};\n",
+    String.raw`
+    const fault = ${JSON.stringify(footer)};
+    const spawn = Bun.spawn;
+    Bun.spawn = (...args) => {
+      const child = spawn(...args);
+      if (!Array.isArray(args[0]) || args[0][1] !== 'test' || args[0][2] !== 'src') return child;
+      const stderr = new ReadableStream({async start(controller) {
+        try {
+          const text = await new Response(child.stderr).text();
+          const summaries = [...text.matchAll(/Ran (\d+) tests? across (\d+) files?\.[^\r\n]*/g)];
+          if (summaries.length !== 2 || summaries[0][2] !== '1' || Number(summaries[1][2]) <= 1)
+            throw new Error('expected one joined nested and one outer receipt');
+          const final = summaries[1][0];
+          if (text.split(final).length !== 2) throw new Error('outer receipt not unique');
+          process.stderr.write('TERMINAL_OUTER_SUMMARY_CORRUPTED_ONCE\n');
+          const changed = fault.startsWith('across')
+            ? final.replace(/across \d+ files?/, fault)
+            : final.replace(/Ran \d+ tests?/, fault);
+          controller.enqueue(new TextEncoder().encode(text.replace(final, changed)));
+          controller.close();
+        } catch (cause) {controller.error(cause);}
+      }});
+      return new Proxy(child, {get(target, property) {
+        if (property === 'stderr') return stderr;
+        const value = Reflect.get(target, property, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      }});
+    };
+    `,
   );
   const refused = invoke(root, 'rest', preload);
-  expect(executed(refused.stdout.toString())).toContain('src/new.test.ts');
+  expect(executed(refused.stdout.toString()), refused.stderr.toString()).toContain(
+    'src/new.test.ts',
+  );
   expect(refused.stderr.toString()).toContain('NESTED_REMAINDER_CHILD_JOINED');
   expect(refused.stderr.toString()).toContain('TERMINAL_OUTER_SUMMARY_CORRUPTED_ONCE');
   expect(refused.exitCode, refused.stderr.toString()).toBe(1);

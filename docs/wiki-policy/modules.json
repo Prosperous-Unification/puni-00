@@ -66,6 +66,18 @@
           },
           {
             "kind": "path",
+            "path": "apps/wbs/be-01/src/http/identity.ts"
+          },
+          {
+            "kind": "path",
+            "path": "apps/wbs/be-01/src/middleware/authenticated.ts"
+          },
+          {
+            "kind": "path",
+            "path": "apps/wbs/be-01/src/services.ts"
+          },
+          {
+            "kind": "path",
             "path": "libs/wbs/application/core/src/compose.ts"
           },
           {
@@ -126,6 +138,10 @@
           },
           {
             "kind": "path",
+            "path": "apps/wbs/be-01/src/testing/organization-harness.ts"
+          },
+          {
+            "kind": "path",
             "path": "libs/wbs/application/core/src/compose.ts"
           },
           {
@@ -134,11 +150,11 @@
           },
           {
             "kind": "path",
-            "path": "libs/wbs/application/core/src/http/work-package.routes.ts"
+            "path": "libs/wbs/application/core/src/index.ts"
           },
           {
             "kind": "path",
-            "path": "libs/wbs/application/core/src/index.ts"
+            "path": "libs/wbs/application/core/src/testing/writes-fixture.ts"
           }
         ]
       }
@@ -172,6 +188,10 @@
           },
           {
             "kind": "path",
+            "path": "libs/wbs/application/core/src/module/plan-commands/plan-command-graph.ts"
+          },
+          {
+            "kind": "path",
             "path": "libs/wbs/application/core/src/module/plan-commands/plan-commands.feature.ts"
           }
         ]
@@ -198,6 +218,10 @@
           },
           {
             "kind": "path",
+            "path": "apps/wbs/be-01/src/testing/organization-harness.ts"
+          },
+          {
+            "kind": "path",
             "path": "libs/wbs/application/core/src/compose.ts"
           },
           {
@@ -206,19 +230,19 @@
           },
           {
             "kind": "path",
-            "path": "libs/wbs/application/core/src/http/work-package.routes.ts"
-          },
-          {
-            "kind": "path",
             "path": "libs/wbs/application/core/src/index.ts"
           },
           {
             "kind": "path",
-            "path": "libs/wbs/application/core/src/module/plan-commands/plan-commands.feature.ts"
+            "path": "libs/wbs/application/core/src/module/plan-commands/command-references.ts"
           },
           {
             "kind": "path",
-            "path": "libs/wbs/application/core/src/module/plan-import/plan-import.feature.ts"
+            "path": "libs/wbs/application/core/src/module/plan-commands/plan-command-graph.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/plan-commands/plan-commands.feature.ts"
           },
           {
             "kind": "path",
@@ -248,7 +272,39 @@
           },
           {
             "kind": "path",
+            "path": "apps/wbs/be-01/src/controller/cross-work-package-dependency-fixture.ts"
+          },
+          {
+            "kind": "path",
+            "path": "apps/wbs/be-01/src/controller/semantic-copy-fixture.ts"
+          },
+          {
+            "kind": "path",
+            "path": "apps/wbs/be-01/src/testing/organization-harness.ts"
+          },
+          {
+            "kind": "path",
             "path": "libs/wbs/application/core/src/compose.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/http/agent-pool.routes.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/http/calendar-marker.routes.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/http/claim-lease.routes.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/http/package-step-values.routes.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/http/recovery-write.ts"
           },
           {
             "kind": "path",
@@ -260,7 +316,19 @@
           },
           {
             "kind": "path",
+            "path": "libs/wbs/application/core/src/http/work-package.routes.ts"
+          },
+          {
+            "kind": "path",
             "path": "libs/wbs/application/core/src/index.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/testing/candidate-cycle.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/testing/writes-fixture.ts"
           }
         ]
       }
@@ -280,6 +348,10 @@
       "externalConsumers": {
         "kind": "declared",
         "memberships": [
+          {
+            "kind": "path",
+            "path": "apps/wbs/be-01/src/testing/work-package-fixture.ts"
+          },
           {
             "kind": "path",
             "path": "libs/wbs/application/core/src/compose.ts"
@@ -320,7 +392,7 @@
           },
           {
             "kind": "path",
-            "path": "libs/wbs/application/core/src/module/plan-commands/plan-commands.feature.ts"
+            "path": "libs/wbs/application/core/src/module/plan-commands/plan-command-graph.ts"
           }
         ]
       }
@@ -346,19 +418,19 @@
           },
           {
             "kind": "path",
+            "path": "apps/wbs/be-01/src/testing/cross-work-package-browser-server.ts"
+          },
+          {
+            "kind": "path",
+            "path": "apps/wbs/be-01/src/testing/organization-harness.ts"
+          },
+          {
+            "kind": "path",
+            "path": "apps/wbs/be-01/src/testing/work-package-fixture.ts"
+          },
+          {
+            "kind": "path",
             "path": "libs/wbs/application/core/src/compose.ts"
-          },
-          {
-            "kind": "path",
-            "path": "libs/wbs/application/core/src/http/history.routes.ts"
-          },
-          {
-            "kind": "path",
-            "path": "libs/wbs/application/core/src/http/internal.routes.ts"
-          },
-          {
-            "kind": "path",
-            "path": "libs/wbs/application/core/src/http/work-package.routes.ts"
           },
           {
             "kind": "path",
@@ -366,7 +438,7 @@
           },
           {
             "kind": "path",
-            "path": "libs/wbs/application/core/src/http/solution.routes.ts"
+            "path": "libs/wbs/application/core/src/http/work-package.routes.ts"
           },
           {
             "kind": "path",
@@ -378,11 +450,35 @@
           },
           {
             "kind": "path",
+            "path": "libs/wbs/application/core/src/module/plan-history/contract.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/plan-history/module.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/plan-history/plan-history.feature.ts"
+          },
+          {
+            "kind": "path",
             "path": "libs/wbs/application/core/src/module/saved-plans/save-plan.ts"
           },
           {
             "kind": "path",
             "path": "libs/wbs/application/core/src/service/person-load.feature.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/service/project.resource.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/testing/current-birth-response.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/testing/writes-fixture.ts"
           }
         ]
       }
@@ -451,6 +547,10 @@
           {
             "kind": "path",
             "path": "libs/wbs/application/core/src/service/saved-plan.service.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/testing/current-saved-plan.ts"
           }
         ]
       }
@@ -476,7 +576,15 @@
           },
           {
             "kind": "path",
+            "path": "apps/wbs/be-01/src/testing/organization-harness.ts"
+          },
+          {
+            "kind": "path",
             "path": "libs/wbs/application/core/src/compose.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/http/package-step-values.routes.ts"
           },
           {
             "kind": "path",
@@ -488,7 +596,11 @@
           },
           {
             "kind": "path",
-            "path": "libs/wbs/application/core/src/module/plan-commands/plan-commands.feature.ts"
+            "path": "libs/wbs/application/core/src/module/plan-commands/plan-command-graph.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/testing/writes-fixture.ts"
           }
         ]
       }
@@ -551,11 +663,27 @@
           },
           {
             "kind": "path",
+            "path": "apps/wbs/be-01/src/controller/cross-work-package-dependency-fixture.ts"
+          },
+          {
+            "kind": "path",
+            "path": "apps/wbs/be-01/src/controller/semantic-copy-fixture.ts"
+          },
+          {
+            "kind": "path",
+            "path": "apps/wbs/be-01/src/testing/booted-browser-process.ts"
+          },
+          {
+            "kind": "path",
+            "path": "apps/wbs/be-01/src/testing/organization-harness.ts"
+          },
+          {
+            "kind": "path",
             "path": "libs/wbs/application/core/src/compose.ts"
           },
           {
             "kind": "path",
-            "path": "libs/wbs/application/core/src/http/work-package.routes.ts"
+            "path": "libs/wbs/application/core/src/http/delivery.routes.ts"
           },
           {
             "kind": "path",
@@ -563,7 +691,23 @@
           },
           {
             "kind": "path",
+            "path": "libs/wbs/application/core/src/http/work-package.routes.ts"
+          },
+          {
+            "kind": "path",
             "path": "libs/wbs/application/core/src/index.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/plan-commands/command-bindings.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/plan-commands/command-references.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/plan-commands/plan-command-graph.ts"
           },
           {
             "kind": "path",
@@ -571,19 +715,47 @@
           },
           {
             "kind": "path",
-            "path": "libs/wbs/application/core/src/module/plan-import/plan-import.feature.ts"
-          },
-          {
-            "kind": "path",
-            "path": "libs/wbs/application/core/src/module/saved-plans/saved-plan-schedule.ts"
-          },
-          {
-            "kind": "path",
-            "path": "libs/wbs/application/core/src/service/dependency-graph.ts"
+            "path": "libs/wbs/application/core/src/ports/chain-snapshot-store.ts"
           },
           {
             "kind": "path",
             "path": "libs/wbs/application/core/src/service/person-load.feature.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/service/work-package-address-search.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/testing/available-work-item-service.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/testing/connected-blockage.fixture.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/testing/connected-optimization-view.fixture.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/testing/current-claim-observation.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/testing/current-execution.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/testing/current-export-fixture.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/testing/current-plan-fixture.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/testing/harness.ts"
           }
         ]
       }
@@ -1207,6 +1379,10 @@
         "memberships": [
           {
             "kind": "path",
+            "path": "apps/wbs/be-01/src/testing/organization-harness.ts"
+          },
+          {
+            "kind": "path",
             "path": "libs/wbs/application/core/src/compose.ts"
           },
           {
@@ -1216,6 +1392,10 @@
           {
             "kind": "path",
             "path": "libs/wbs/application/core/src/index.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/testing/catalogue-import.ts"
           },
           {
             "kind": "path",
@@ -1257,7 +1437,15 @@
           },
           {
             "kind": "path",
+            "path": "libs/wbs/application/core/src/testing/current-export-fixture.ts"
+          },
+          {
+            "kind": "path",
             "path": "libs/wbs/application/core/src/testing/import-service-source-contract.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/testing/navigator-exports.fixture.ts"
           }
         ]
       }
@@ -1283,11 +1471,39 @@
           },
           {
             "kind": "path",
-            "path": "libs/wbs/application/core/src/module/plan-history/plan-history.feature.ts"
+            "path": "libs/wbs/application/core/src/index.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/bounded-replay-sweep/bounded-replay-sweep.feature.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/bounded-replay-sweep/contract.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/bounded-replay-sweep/module.ts"
           },
           {
             "kind": "path",
             "path": "libs/wbs/application/core/src/module/bounded-replay-sweep/retention-job.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/bounded-replay-sweep/retention-timer.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/plan-history/contract.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/plan-history/module.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/plan-history/plan-history.feature.ts"
           }
         ]
       }
@@ -1313,15 +1529,43 @@
           },
           {
             "kind": "path",
-            "path": "libs/wbs/application/core/src/module/realtime/gateway-broadcaster.ts"
+            "path": "libs/wbs/application/core/src/index.ts"
           },
           {
             "kind": "path",
-            "path": "libs/wbs/application/core/src/module/realtime/replay-orchestrator.ts"
+            "path": "libs/wbs/application/core/src/module/bounded-replay-sweep/bounded-replay-sweep.feature.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/bounded-replay-sweep/contract.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/bounded-replay-sweep/module.ts"
           },
           {
             "kind": "path",
             "path": "libs/wbs/application/core/src/module/bounded-replay-sweep/retention-job.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/bounded-replay-sweep/retention-timer.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/realtime/contract.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/realtime/gateway-broadcaster.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/realtime/module.ts"
+          },
+          {
+            "kind": "path",
+            "path": "libs/wbs/application/core/src/module/realtime/replay-orchestrator.ts"
           }
         ]
       }

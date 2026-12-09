@@ -1,8 +1,5 @@
 # [Feature Name] Implementation Plan
 
-> **For agentic workers:** Use superpowers:subagent-driven-development
-> to implement this plan task-by-task.
-
 **Goal:** <!-- One sentence -->
 
 **Architecture:** <!-- 2-3 sentences -->

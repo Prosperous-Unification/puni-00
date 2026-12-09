@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 ADR 0007 says every be-01 write waits behind the {@link Write lock} while a command batch is

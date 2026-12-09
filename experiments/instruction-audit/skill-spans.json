@@ -1,0 +1,75 @@
+{
+  "baseline": "646f8bdd175eeb6d70ae7931bf122c8c55404ec1",
+  "byArea": {
+    "human-authored-families": {
+      "unresolvedAtBaseline": 391,
+      "reviewed": {
+        "R": 0,
+        "M": 88,
+        "J": 187,
+        "X": 116
+      },
+      "unknownMeaning": 0,
+      "provedProviderDerivations": 0,
+      "unknownMeaningWithReviewedDerivation": 0,
+      "exactOwnerLinks": 0
+    },
+    "canonical-workflows": {
+      "unresolvedAtBaseline": 2533,
+      "reviewed": {
+        "R": 8,
+        "M": 1445,
+        "J": 565,
+        "X": 515
+      },
+      "unknownMeaning": 0,
+      "provedProviderDerivations": 0,
+      "unknownMeaningWithReviewedDerivation": 0,
+      "exactOwnerLinks": 1192
+    },
+    "provider": {
+      "unresolvedAtBaseline": 2555,
+      "reviewed": {
+        "R": 40,
+        "M": 1434,
+        "J": 565,
+        "X": 516
+      },
+      "unknownMeaning": 0,
+      "provedProviderDerivations": 2510,
+      "unknownMeaningWithReviewedDerivation": 0,
+      "exactOwnerLinks": 2510
+    },
+    "schemas": {
+      "unresolvedAtBaseline": 1005,
+      "reviewed": {
+        "R": 61,
+        "M": 442,
+        "J": 140,
+        "X": 362
+      },
+      "unknownMeaning": 0,
+      "provedProviderDerivations": 0,
+      "unknownMeaningWithReviewedDerivation": 0,
+      "exactOwnerLinks": 36
+    }
+  },
+  "reasons": {
+    "syntax-only": "List numbers, table dividers or delimiters severed by span segmentation. Read their adjacent claims separately.",
+    "skill-header": "The skill client consumes this frontmatter as discovery, compatibility or tool metadata. Retain the metadata according to its reader.",
+    "stage-label": "This span contains only the stage label. The surrounding body owns the substantive instruction.",
+    "selected-store": "The store-aware CLI adapter can preserve one selected store for status/instructions and exclude commands that do not accept --store. Probe two stores with the same change name.",
+    "explicit-input": "The command parser can accept an optional change identifier. Choosing a change from an ambiguous conversation is a separate judgment.",
+    "named-change": "Render the selected change name and the override invocation from the selection state.",
+    "context-compatibility": "A reviewer decides which project constraints apply and identifies conflicts with the requested operation.",
+    "documented-limit": "Commentary identifies these prompt instructions as advisory behavior rather than an implemented guard.",
+    "context-or-path-boundary": "The selected-path set and CLI fields constrain the target. Probe empty and escaping paths, an attempted prompt override, verbatim leakage, or an unfilled Purpose in the resulting spec.",
+    "archive-failure": "An invalid archive response must stop before the move. Exercise failed CLI, unreadable context and malformed JSON.",
+    "generated-marker": "tools/tool-workflows/src/generate.ts::generatedMarker emits the editable-source notice.",
+    "sample-tree": "Illustrative change-directory tree for the onboarding demonstration.",
+    "namespace-choice": "Choosing the new capability namespace requires understanding the existing project structure.",
+    "named-command": "The skill selector can match the explicit migrated-command name; verify implicit discovery and manual invocation independently.",
+    "machine-profile": "The proposed execution.yaml contains the actual structured profile declarations. They own the values consumed by a future compiler; they are neither runtime proof nor redundant prose.",
+    "schema-field": "Literal YAML identity, artifact filename, dependency or template field is a schema input to OpenSpec; editing the field changes the workflow graph."
+  }
+}

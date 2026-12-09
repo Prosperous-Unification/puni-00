@@ -1,31 +1,12 @@
 # Local Development
 
-Running `be-01`, `gw-01` and `fe-01` on your workstation: no Docker, no Hetzner box, no deploy
-pipeline. The shortest start is in the [README](../README.md#start-here); this is the detail.
-To serve a worktree from source on a local k3s cluster instead, see [local k3s lab](infra/local.md).
+Run the WBS services on your workstation. See the [quick start](../README.md#start-here) or [local k3s lab](infra/local.md) for a cluster-backed worktree.
 
 ## One-time setup
 
-After `bun install`, `bun run dev:setup` copies `apps/wbs/*/.env.example` to `apps/wbs/*/.env`
-with safe dev-only defaults. It never overwrites an existing `.env`, and it **fails** rather than
-skipping if a committed `.env.example` is missing: that means the checkout is incomplete, and
-seeding around it only moves the failure to an unexplained crash at serve time.
+After `bun install`, run `bun run dev:setup`. It creates missing, gitignored app environments and preserves existing files. MCP gets a fresh RSA signing key and a 32-byte store key in an owner-only `.env` (0600). [Setup source](../tools/dev/setup.ts)
 
-| File                  | Purpose                                                          |
-| --------------------- | ---------------------------------------------------------------- |
-| `apps/wbs/be-01/.env` | backend config: `PORT`, `DB_PATH`, `INTERNAL_AUTH_*`, `HOSTNAME` |
-| `apps/wbs/gw-01/.env` | gateway config: ports, `BE_URL`, JWT signing keys                |
-| `apps/wbs/fe-01/.env` | Vite `VITE_*` vars pointing at local be-01 + gw-01               |
-
-All three are gitignored. Edit them freely.
-
-`HOSTNAME` is the caller id be-01 names itself by to the solver supervisor, and
-be-01 refuses to start without it (`HOSTNAME is required for solver supervisor
-authentication`). A deployed container gets its Docker hostname; the seeded
-`HOSTNAME=000000000000` stands in on a workstation, where there is no supervisor
-socket and optimization reports itself unavailable. A shell that exports
-`HOSTNAME` overrides the file. A `be-01/.env` seeded before the line existed is
-diagnosed by `bun run dev:setup`: add `HOSTNAME=000000000000` to it.
+For an older local backend environment, add `HOSTNAME=000000000000` to `apps/wbs/be-01/.env` if setup reports it missing. This identifies the backend to the solver supervisor. An exported shell `HOSTNAME` overrides the file.
 
 ## Run all four at once
 

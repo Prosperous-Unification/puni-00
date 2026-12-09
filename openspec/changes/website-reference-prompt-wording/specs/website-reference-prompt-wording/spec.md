@@ -16,7 +16,7 @@ The structured prompt SHALL describe references as optional preference signals, 
 
 ### Requirement: Explicit v10 identity preserves history
 
-New operations and evaluation receipts SHALL record `puni-scoping-v10`. Exactly v10 SHALL join the explicit acknowledgement-omission identities. Historical v1–v9 and opaque records SHALL retain their saved presentation and replay without another provider call.
+This release introduced `puni-scoping-v10` for operations and evaluation receipts. The [presentation contract](/libs/website/domain/contracts/src/scoping.ts) SHALL recognize the exact issued identity and preserve historical and opaque replies.
 
 #### Scenario: Current acknowledgement projection
 
@@ -26,4 +26,4 @@ New operations and evaluation receipts SHALL record `puni-scoping-v10`. Exactly 
 #### Scenario: Historical replay
 
 - **WHEN** historical v1–v9 or opaque operations replay
-- **THEN** their recorded identities and saved presentation remain unchanged without another provider call, and subsequent operations record v10
+- **THEN** their recorded identities and saved presentation remain unchanged without another provider call, and subsequent operations record the prompt they used

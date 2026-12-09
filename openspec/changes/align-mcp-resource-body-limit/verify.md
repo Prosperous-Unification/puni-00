@@ -39,18 +39,7 @@ Caddy's existing `64KB` means 64,000 bytes. Tests replace only deployment addres
 
 Every fault below was injected separately into the isolated production input, observed failing, then restored. Native Caddy was used for mutation speed; the restored suite also passed through the pinned Docker image. The suite name is `<candidate|swap-rendered> through real Caddy > enforces resource and anonymous boundaries without rejected upstream writes`.
 
-| Check                                  | Injected fault                                     | Observed test failure                                                     |
-| -------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------- |
-| Exact resource allowance, both configs | Restore exact cap to `64KB`                        | Both suites: expected 200, received 413                                   |
-| Exact resource ceiling, both configs   | Remove `max_size 4194304`                          | Both suites: expected 413, received 200                                   |
-| Exact resource ceiling, both configs   | Raise exact cap to 8MiB                            | Both suites: expected 413, received 200                                   |
-| Anonymous ceiling, both configs        | Raise fallback cap to 4MiB                         | Both suites: expected 413, received 200                                   |
-| Config parity                          | Change candidate only; restore renderer to old cap | Candidate passes; swap suite expected 200, received 413                   |
-| Source overwrite, both configs         | Remove `header_up X-Forwarded-For {remote_host}`   | Both suites: expected `127.0.0.1`, got spoofed `203.0.113.123, 127.0.0.1` |
-| Required integration dependency        | Remove `test:caddy` from `test.dependsOn`          | `caddy-target.test.ts`: expected dependency, received empty array         |
-| CI Docker requirement                  | Remove CI override guard                           | `caddy-target.test.ts` CI override negative fails                         |
-| Required native development tool       | Remove absent-binary guard                         | `caddy-target.test.ts` absent-binary negative fails                       |
-| Required Docker image preparation      | Remove failed-pull refusal                         | `caddy-target.test.ts` Docker exit-17 negative fails                      |
+[Recorded fault injections (10)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/align-mcp-resource-body-limit/verify.md?plain=1#L42-L53)
 
 Forwarding proof config explicitly trusts loopback globally, exercising the existing promise that the source overwrite survives future `trusted_proxies` configuration. Without that global fault Caddy's defaults already ignore untrusted caller headers. The test verifies the header received by the upstream, not a regex alone.
 

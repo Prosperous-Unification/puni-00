@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { CommitOutcome } from './live-editing';
 import {
   REFERENCE_SET_LINE_HEIGHT,
   type ReferenceSetAdapter,
@@ -435,14 +436,6 @@ function searchOf(within: ParentNode = document): HTMLElement {
 }
 
 describe('the add button closes what it opened', () => {
-  /*
-    Dany, 2026-09-01: "can you make it so that clicking second time on plus sign
-    for tags/deps on/teams/services hides the add UI". The `+` opened the picker
-    and had no other state, so a second press was a no-op the reader cannot tell
-    from a dead control — and the way out was a click somewhere else or Escape,
-    neither of which is where the hand already is.
-  */
-
   itDom('closes the list on a second press', () => {
     render(<ReferenceSetStrip label="Teams" adapter={adapter()} />);
 
@@ -460,15 +453,6 @@ describe('the add button closes what it opened', () => {
     expect(box.getAttribute('aria-expanded')).toBe('false');
   });
 
-  /*
-    **This one has no negative of its own, and says so.** Removing the toggle
-    branch leaves it green — the `+` opens on every press, which is what it
-    asserts. The fault it exists for is the opposite one: a toggle that latches
-    closed, or a `blur()` the cell never recovers from. Injecting *that* means
-    writing the broken toggle, which is not a line anybody would delete by
-    accident, so what this case really buys is the round trip being closed at
-    all. Written down rather than dressed up as a proof it does not have.
-  */
   itDom('opens it again on the press after that', () => {
     render(<ReferenceSetStrip label="Teams" adapter={adapter()} />);
 
@@ -476,38 +460,17 @@ describe('the add button closes what it opened', () => {
     const add = screen.getByRole('button', { name: 'Add a team' });
 
     fireEvent.click(add);
+    expect(box).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(add);
+    expect(box).toHaveAttribute('aria-expanded', 'false');
+    expect(box).not.toHaveFocus();
     fireEvent.click(add);
-
-    expect(box.getAttribute('aria-expanded')).toBe('true');
+    expect(box).toHaveFocus();
+    expect(box).toHaveAttribute('aria-expanded', 'true');
   });
 
   itDom('closes an add UI that never had a list to close', () => {
-    /*
-      **The Types column, and every cell whose directory is still empty.**
-
-      Dany, 2026-09-03: _"clicking on + on types column i cannot click it again
-      to remove the adding type UI; i want same UI as for services, teams"_.
-
-      `aria-expanded` is `typed !== null && options.length > 0`, so a directory
-      with nothing in it and nothing typed has **no list** — the box is open for
-      searching, the panel is on screen, and the attribute says `false`. The
-      toggle read that attribute, took it for "closed", and opened what was
-      already open: on a plan where nobody has made a work item type yet, the
-      `+` could not put the cell back. Teams and Services toggle because a
-      deployment has teams and services in it.
-
-      The predicate is the **search** — `typed !== null`, which the box carries
-      as `data-searching` — and the two states that matter stay apart: this
-      one, where the search is open with no lines under it, and the moment
-      after a take, where the search is closed and the box still holds the
-      focus (`picker-reopens-on-click`, the case below).
-
-      Proof: with the predicate back to `aria-expanded === 'true'`, watched
-      failing on `expected <input aria-label="Types" …(7)></input> not to be
-      <input aria-label="Types" …(7)></input>` — the box still held the focus
-      after the second press (2026-09-03).
-    */
+    // An empty directory has no listbox while its search is open.
     render(
       <ReferenceSetStrip
         label="Types"
@@ -534,6 +497,28 @@ describe('the add button closes what it opened', () => {
     expect(parseFloat(searching()?.style.minWidth ?? 'NaN')).toBe(0);
   });
 
+  itDom('discards an untaken query when every directory entry is already selected', () => {
+    const model = adapter({ ownIds: entries.map(({ id }) => id) });
+    render(<ReferenceSetStrip label="Teams" adapter={model} />);
+    const box = screen.getByRole('combobox', { name: 'Teams' });
+    const add = screen.getByRole('button', { name: 'Add a team' });
+
+    fireEvent.click(add);
+    expect(box).toHaveFocus();
+    expect(box).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.change(box, { target: { value: 'Unselected team' } });
+    expect(screen.getByRole('option', { name: /Unselected team/ })).toBeInTheDocument();
+    fireEvent.click(add);
+    expect(box).not.toHaveFocus();
+    expect(box).toHaveValue('');
+    expect(screen.queryByRole('option')).toBeNull();
+    expect(model.create).not.toHaveBeenCalled();
+    expect(model.replace).not.toHaveBeenCalled();
+    fireEvent.click(add);
+    expect(box).toHaveFocus();
+    expect(box).toHaveAttribute('aria-expanded', 'false');
+  });
+
   itDom('still opens the press after a value is taken', async () => {
     const model = adapter();
     render(<ReferenceSetStrip label="Teams" adapter={model} />);
@@ -547,11 +532,6 @@ describe('the add button closes what it opened', () => {
       expect(model.replace).toHaveBeenCalled();
     });
 
-    // **The state `picker-reopens-on-click` exists for**: the take leaves the
-    // focus on the box and closes the list, so "the focus is in this cell" is
-    // true and "the list is open" is not. A toggle written against the focus
-    // would close the cell here, which is the opposite of what that change
-    // fixed — and is why the predicate is `aria-expanded`.
     await waitFor(() => {
       expect(box.getAttribute('aria-expanded')).toBe('false');
     });
@@ -806,6 +786,79 @@ describe('the reference strip on one rest line', () => {
 });
 
 describe('ReferenceSetSheet', () => {
+  itDom.each([
+    { operation: 'choose', outcome: 'landed-unread', closes: true },
+    { operation: 'create', outcome: 'landed-unread', closes: true },
+    { operation: 'choose', outcome: 'refused', closes: false },
+    { operation: 'create', outcome: 'refused', closes: false },
+  ] as const)(
+    '$operation settles the phone sheet for $outcome',
+    async ({ operation, outcome, closes }) => {
+      let settle!: (outcome: CommitOutcome) => void;
+      const pending = new Promise<CommitOutcome>((resolve) => {
+        settle = resolve;
+      });
+      const replace = vi.fn().mockReturnValue(pending);
+      const create = vi.fn().mockReturnValue(pending);
+      const close = vi.fn();
+      render(
+        <ReferenceSetSheet
+          label="Teams"
+          title="Teams for 010"
+          adapter={adapter({ replace, create })}
+          open
+          onClose={close}
+        />,
+      );
+      const box = screen.getByRole('combobox', { name: 'Teams' });
+      const typed = operation === 'choose' ? 'QA' : 'Support';
+      fireEvent.focus(box);
+      fireEvent.change(box, { target: { value: typed } });
+      fireEvent.keyDown(box, { key: 'Enter' });
+      fireEvent.keyDown(box, { key: 'Enter' });
+
+      if (operation === 'choose') {
+        expect(replace).toHaveBeenCalledExactlyOnceWith(['team-1', 'team-2']);
+        expect(create).not.toHaveBeenCalled();
+      } else {
+        expect(create).toHaveBeenCalledExactlyOnceWith('Support', ['team-1']);
+        expect(replace).not.toHaveBeenCalled();
+      }
+      expect(close).not.toHaveBeenCalled();
+
+      await act(async () => {
+        settle(outcome);
+        await pending;
+      });
+      // Proof: counting only 'landed' left the sheet open after an accepted write and failed both accepted cases.
+      expect(close).toHaveBeenCalledTimes(closes ? 1 : 0);
+      if (!closes) expect(box).toHaveValue(typed);
+    },
+  );
+
+  itDom('retains the sheet after a member removal has landed', async () => {
+    const outcome = Promise.resolve('landed-unread' as const);
+    const replace = vi.fn().mockReturnValue(outcome);
+    const close = vi.fn();
+    render(
+      <ReferenceSetSheet
+        label="Teams"
+        title="Teams for 010"
+        adapter={adapter({ replace })}
+        open
+        onClose={close}
+      />,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Platform team' }));
+      await outcome;
+    });
+    expect(replace).toHaveBeenCalledExactlyOnceWith([]);
+    // Proof: closing after every accepted replacement failed this assertion for a removal.
+    expect(close).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Teams for 010' })).toBeInTheDocument();
+  });
+
   itDom('uses the same set editor inside a labelled phone dialog', () => {
     const close = vi.fn();
     render(

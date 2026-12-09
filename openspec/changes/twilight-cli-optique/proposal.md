@@ -50,7 +50,7 @@ None new.
 
 ## Decisions Recorded
 
-[ADR 0064](../../../docs/adr/0064-use-optique-for-clis.md) holds the library choice. C1 to C6
+[ADR 0064](/docs/adr/0064-use-optique-for-clis.md) holds the library choice. C1 to C6
 in design.md are this change's assumptions, overrulable by id.
 
 ## Impact

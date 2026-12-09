@@ -34,14 +34,14 @@ No runtime durability, restart, Retry suppression, production activation or full
 
 ## Final observed checks
 
-- Focused codec/outcome/helper/captured-reader suites: `bun test libs/wbs/domain/contracts/solver/src/connected-durable.test.ts libs/wbs/domain/contracts/solver/src/connected-solver-outcome.test.ts libs/wbs/adapters/store-sqlite/src/connected-question-identity.test.ts libs/wbs/adapters/store-sqlite/src/connected-optimization-reader.test.ts` — **38 pass, 0 fail, 849 assertions**.
-- Configured package target: `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-contracts:test` — **554 pass, 0 fail, 2513 assertions**, uncached. Output in `package-tests.txt`.
+- [Focused codec, outcome, identity and captured-reader suite results](focused-tests.txt).
+- [Uncached contracts test target output](package-tests.txt).
 - `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-contracts:lint` — target executed and passed. Focused SQLite ESLint with the generated Nx graph also passed. Initial direct ESLint before graph generation skipped module-boundary enforcement; that initial run is not counted. A later boundary error for a cross-project relative test-fixture import was corrected by using a SQLite-owned fixture.
 - Production libs: `bunx tsc -p libs/wbs/domain/contracts/tsconfig.lib.json --noEmit` and `bunx tsc -p libs/wbs/adapters/store-sqlite/tsconfig.lib.json --noEmit` — passed.
-- Full contracts package: `bunx tsc --build --force libs/wbs/domain/contracts/tsconfig.json` — exit 2 at existing `src/http/unavailable-consumer-shapes.test.ts:53,87` only. Identical command on untouched `61461cc54` in `/tmp/puni-durable-baseline` reproduces those two errors; exact baseline output is retained in `baseline-typecheck.txt`. No unrelated fixture edits are included.
+- The full contracts package typecheck exited 2 with the same two errors as the [untouched baseline](baseline-typecheck.txt) at `61461cc54`. No unrelated fixture edits are included.
 - Prettier check on all changed production/test files and tsconfig — passed; `git diff --check` — passed.
 - `./node_modules/.bin/openspec validate --all --json` — **268 passed, 0 failed** (250 changes, 18 specs).
-- **99 / 99** independently injected faults produced named semantic test failures. `mutations.json` names them; `mutation-failures.txt` retains failure excerpts and command summaries. `watch-mutations.py` and `canonical-properties.ts` reproduce the mutations from the repository root. All production mutations were restored; the domain canonical serializer has no final diff.
+- The [mutation roster](mutations.json) and [fault transcripts](mutation-failures.txt) record all 99 cases. The [historical runner](watch-mutations.py) and [property roster](canonical-properties.ts) preserve how they were constructed. All production mutations were restored. The domain canonical serializer has no final diff.
 
 The initial raw Nx invocation printed only denied daemon/plugin sockets and exited 0 without executing a target. That output is explicitly not proof of lint; configured checks above disable daemon/plugin isolation and show the target commands and success summaries.
 

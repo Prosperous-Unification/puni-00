@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 Dany, 2026-09-12, four things in one message:
@@ -20,17 +16,7 @@ marker still opened its hover card on top of the editing one (3).
 
 ## What Changes
 
-- **The editing preview is the hover preview.** `WrittenNotesPanel` renders `HoverPreview` — the
-  same component the marker opens — driven by the box's live text. Placement, width clamp, scroll
-  and content are `HoverCard`'s, so the two are identical by construction and the editing one can no
-  longer leave the screen. The bespoke panel styling is deleted.
-- **Done rides inside that card**, sticky to its top, drawn in a zero-height box so it adds nothing
-  to the card's measured size (the hover twin has no Done) and stays reachable while a long note
-  scrolls.
-- **The marker is inert while the box is being written in.** Its `onMouseEnter` no-ops when this
-  row's box is focused, tracked by a ref the panel keeps off the box's own focus/blur — so the `≡`
-  opens no second, identical pop-up. Focus also drops any hover card that was already open, so the
-  editing card is the only one.
+Use the same hover preview to render the editing box’s live text with the same placement, width, scroll behavior and content. Keep Done reachable at the top without changing the measured card size. Focusing the editor dismisses the hover card and suppresses its marker while editing. [Notes preview scenarios](specs/wbs-domain/spec.md)
 
 ## Non-goals
 

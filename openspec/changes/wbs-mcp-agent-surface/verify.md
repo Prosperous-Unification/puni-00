@@ -1901,13 +1901,13 @@ Built on branch `feat/dash-pool-import-10` from `plan/wbs-mcp-agent-surface-2` a
 What landed:
 
 - `twilight-dash pool import <pool-keys.json> --store <directory>`
-  ([`pool-import.ts`](../../../apps/twilight-structure/twilight-dash/cli/src/mcp/pool-import.ts)),
+  ([`pool-import.ts`](/apps/twilight-structure/twilight-dash/cli/src/mcp/pool-import.ts)),
   dispatched by `entrypoint.ts` beside `mcp`, so it never loads `cli.ts`'s command graph.
 - `machine-token.ts` gains `ApiKey.of` (a key from a validated document), `ApiKey.credentialId`,
   `ApiKey.writeNew` (a new `0600` file, never following a link), `IssuedToken`, and
   `postTokenRequest`, the redirect-refusing POST that `mcp token` used inline and now shares
   with the import's proof issuance. Its `Proof:` comment moved with it.
-- The Dash README's [`pool import`](../../../apps/twilight-structure/twilight-dash/cli/README.md#pool-import)
+- The Dash README's [`pool import`](/apps/twilight-structure/twilight-dash/cli/README.md#pool-import)
   section, an agent-pools spec requirement with four scenarios, and design.md M7's delivery
   bullet naming the store and the run.
 
@@ -3611,7 +3611,7 @@ pass; Prettier clean; `openspec validate --all` 304 of 304; Burokrat `check-inde
 Both private and incoming histories above were preserved. Their results qualify
 the recorded revisions, not the uncommitted combined tree. Current component
 results and remaining qualification limits live in the
-[canonical credential reconciliation record](../wbs-machine-credentials/verify.md#private-main-reconciliation-2026-10-31).
+[canonical credential reconciliation record](/openspec/changes/wbs-machine-credentials/verify.md#private-main-reconciliation-2026-10-31).
 That record does not establish fleet migration or deployment readiness.
 
 ## Private integration of current main, 2026-11-01

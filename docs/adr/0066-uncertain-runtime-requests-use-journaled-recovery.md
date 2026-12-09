@@ -4,7 +4,7 @@ status: accepted
 
 # Uncertain runtime requests use journaled recovery
 
-On 2026-10-28 the owner approved R2 for implementation, tests and review: retain a recovery journal, acquire a receiver fence that dominates the original request, and atomically publish verified acceptance or fenced nonacceptance with a generation barrier. Preserve complete existing execution histories through an explicit additive upgrade, deliver authority and claim recovery before write and physical recovery, and retain capacity in a recovery hold until continuation conditions are established. The user subsequently authorized normal commit, push and merge: “you can commit and push it and than merge”. Normal hooks, independent review, applicable CI and the exact-SHA canonical gate remain required. The exact import-policy scope was approved on 2026-11-02; [execution evidence](../../openspec/changes/runtime-write-delivery/verify.md) records its verification. Operator-store migration and production remain excluded.
+On 2026-10-28 the owner approved R2 for implementation, tests and review: retain a recovery journal, acquire a receiver fence that dominates the original request, and atomically publish verified acceptance or fenced nonacceptance with a generation barrier. Preserve complete existing execution histories through an explicit additive upgrade, deliver authority and claim recovery before write and physical recovery, and retain capacity in a recovery hold until continuation conditions are established. Operator-store migration and production remain outside this decision. [Approved import-policy work and verification, 2026-11-02](../../openspec/changes/runtime-write-delivery/verify.md#approved-import-policy-execution-2026-11-02).
 
 ## Considered options
 

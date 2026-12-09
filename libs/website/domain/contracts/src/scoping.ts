@@ -451,11 +451,21 @@ export function scopingReplyText(reply: ScopingReply): string {
     : `${reply.message}\n\n${getScopingQuestion(reply.nextQuestionId).label}`;
 }
 
-/** Explicit visitor projection of a validated raw reply; exact v6/v7/v8/v9/v10/v11 identities opt into omission. */
+/** Visitor-visible text derived from a validated raw reply and its recorded prompt identity. */
 export type ScopingPresentation =
   | { kind: 'message_only'; text: string }
   | { kind: 'acknowledgement_present'; text: string }
   | { kind: 'acknowledgement_omitted'; text: string };
+
+const acknowledgementOmissionVersions: ReadonlySet<string> = new Set([
+  'puni-scoping-v6',
+  'puni-scoping-v7',
+  'puni-scoping-v8',
+  'puni-scoping-v9',
+  'puni-scoping-v10',
+  'puni-scoping-v11',
+  'puni-scoping-v12',
+]);
 
 export function presentScopingReply(
   reply: ScopingReply,
@@ -463,22 +473,9 @@ export function presentScopingReply(
 ): ScopingPresentation {
   // Proof: blanking this branch failed the mounted concern-only/candidate fresh reply before a retry.
   if (reply.nextQuestionId === null) return { kind: 'message_only', text: reply.message };
-  // Proof: excluding v9 failed puni-scoping-v9 omits; restored v9 keeps the sole catalogue question.
-  // Proof: excluding v10 failed mounted v10 question duplication in fresh stream; restored v10 passes stream/store/replay.
-  // Proof: excluding v11 failed mounted v11 question duplication in fresh stream; restored v11 passes stream/store/replay.
+  // Proof: prefix matching hid a saved acknowledgement for an unregistered prompt identity.
   // Proof: excluding v12 failed the v12 omission case in scoping.test.ts.
-  // Proof: excluding v8 failed mounted v8 fresh stream with duplicate question prose; restored v8 passes stream/store/replay and v1–v7 history.
-  // Proof: the v7 mounted stream/store/replay failed with a duplicate question when v7 was absent; bypassing the identity fence failed historical v1–v5/opaque mounted replay.
-  if (
-    (promptVersion === 'puni-scoping-v6' ||
-      promptVersion === 'puni-scoping-v7' ||
-      promptVersion === 'puni-scoping-v8' ||
-      promptVersion === 'puni-scoping-v9' ||
-      promptVersion === 'puni-scoping-v10' ||
-      promptVersion === 'puni-scoping-v11' ||
-      promptVersion === 'puni-scoping-v12') &&
-    /[?？؟]/u.test(reply.message)
-  )
+  if (acknowledgementOmissionVersions.has(promptVersion) && /[?？؟]/u.test(reply.message))
     // Proof: bypassing omission failed the mounted duplicate-question sole-visible-question assertion.
     return {
       kind: 'acknowledgement_omitted',

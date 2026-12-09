@@ -11,15 +11,7 @@ no real host, cluster or cloud API. The partial real-host run (task 8) is under 
 case exceed their 10 s and 5 s timeouts; both pass alone, and the discover case also times out on
 unmodified `main`.
 
-| Check                                     | Injected fault                                       | Observed                                                                    |
-| ----------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------- |
-| duplicate SSH address (`decodeFleet`)     | guard condition `&& false`                           | `rejects two SSH nodes at one address …` failed                             |
-| unresolved operator input (`requireNode`) | guard replaced by `if (false)`                       | `refuses every operation on an unresolved operator input` failed            |
-| another machine at the desired address    | guard `&& false`                                     | `refuses enrollment when another machine answers …` failed                  |
-| target missing/enrolled/wrong address     | guard `false && …`                                   | `refuses enrollment of a missing, enrolled, or wrong-address target` failed |
-| CLI wiring of `requireEnrollmentTarget`   | call removed from `cli.ts`                           | `refuses a target discovery reported missing` failed (exit 0)               |
-| inventory equals desired machine IDs      | h3mon inventory ID set to 32 hex, desired unresolved | `matches desired placement …` failed                                        |
-| h3mon memory budget                       | h3mon system reservation 1536Mi                      | failed: 5926 requested > 5554 allocatable MiB                               |
+[Recorded fault injections (7)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/enroll-existing-hosts/verify.md?plain=1#L14-L22)
 
 ## QEMU lab, Ubuntu 26.04 (`release-20260918`, SHA-256 `4908fb59…87bc`)
 

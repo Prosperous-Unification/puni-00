@@ -1,16 +1,10 @@
 // @vitest-environment node
-//
-// The suite-wide jsdom environment breaks this one file: importing the real
-// `vite` pulls in esbuild, which refuses to load where
-// `new TextEncoder().encode('') instanceof Uint8Array` is false — jsdom's
-// TextEncoder comes from a different realm, so it is. A config module has no
-// DOM to test anyway. The tag is read by a regex over the whole file
-// (`groupFilesByEnv`), so a line comment carries it as well as a docblock —
-// and a docblock would need a `@vitest-environment` the jsdoc lint rejects.
+// The Vite build needs esbuild and TextEncoder in the same realm.
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import ts from 'typescript';
 import type * as Vite from 'vite';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -214,23 +208,6 @@ describe('vite dev server proxy', () => {
   });
 });
 
-/**
- * The two alias maps say the same thing, asserted rather than remembered.
- *
- * `vite.config.ts` resolves the app's imports and the suite config resolves the
- * run's, and a `@wbs/domain/*` module listed in one and not the other does not
- * fail an assertion — it fails **collection**, so the files importing it vanish
- * and the run reports a smaller number in green. That has now happened three
- * times here: `priority-band`, then `effective-tag` on 2026-08-20 (7 files lost,
- * 820 assertions left passing), then `effective-service` and `label-mismatch` on
- * 2026-08-21 (8 files lost, 835 left passing). The comment in the suite config
- * has described the trap since the second time, which is how we know a comment
- * does not catch it.
- *
- * Both keys and resolved paths matter. Comparing checkout-relative absolute
- * paths keeps the assertion portable while proving each alias reaches the
- * namespaced source tree rather than a deleted pre-move root.
- */
 describe('the app and the run resolve the same modules', () => {
   it('maps every alias to the namespaced source file in both configs', async () => {
     const { default: suiteConfig } = await import('./vitest.config');
@@ -330,6 +307,53 @@ describe('the app and the run resolve the same modules', () => {
     // completion-prompt.tsx (2026-09-14).
     expect(appAliases).toEqual(expected);
     expect(suiteAliases).toEqual({ ...expected, ...producerAliases });
+    // Proof: mapping effective-tag to workday in tsconfig.e2e.json passed both Vite checks
+    // and failed the TypeScript resolution assertion below.
+    const frontendOnly = new Set([
+      '@',
+      '@wbs/domain/typed-dependency',
+      '@wbs/domain/work-package-address',
+      '@wbs/domain/estimate',
+      '@wbs/domain/derive-numbers',
+    ]);
+    for (const configName of [
+      '../../../tsconfig.base.json',
+      'tsconfig.json',
+      'tsconfig.app.json',
+      'tsconfig.e2e.json',
+      'tsconfig.spec.json',
+    ]) {
+      const parsed = ts.getParsedCommandLineOfConfigFile(
+        resolve(APP_ROOT, configName),
+        {},
+        {
+          ...ts.sys,
+          onUnRecoverableConfigFileDiagnostic(diagnostic) {
+            throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
+          },
+        },
+      );
+      if (!parsed) throw new Error(`Could not read ${configName}`);
+      expect(parsed.errors, configName).toEqual([]);
+      const workspace = configName === '../../../tsconfig.base.json';
+      const aliases =
+        workspace || configName === 'tsconfig.spec.json'
+          ? { ...expected, ...producerAliases }
+          : expected;
+      for (const [name, target] of Object.entries(aliases)) {
+        if (workspace && frontendOnly.has(name)) continue;
+        const specifier = name === '@' ? '@/lib/wbs-api' : name;
+        const source = ts.resolveModuleName(
+          specifier,
+          resolve(APP_ROOT, 'src/lib/api.ts'),
+          parsed.options,
+          ts.sys,
+        );
+        expect(source.resolvedModule?.resolvedFileName, `${configName} ${specifier}`).toBe(
+          name === '@' ? resolve(target, 'lib/wbs-api.ts') : target,
+        );
+      }
+    }
   });
 
   it('writes the build to the namespaced application artifact root', () => {

@@ -12,7 +12,8 @@ import { DiBag } from 'di-bag';
 export interface BrowserPackagesProof {
   readonly acquiredAt: number;
   readonly disposed: readonly string[];
-  readonly correlated: boolean;
+  readonly diagnosticId: string;
+  readonly publicId: string;
   readonly publicCode: string;
   readonly disclosesTheSecret: boolean;
   readonly reportVersion: string | undefined;
@@ -73,7 +74,8 @@ async function proveTheThreeLibraries(): Promise<BrowserPackagesProof> {
   return {
     acquiredAt: session.at,
     disposed,
-    correlated: reports.diagnostic.occurrence_id === reports.public.occurrence_id,
+    diagnosticId: reports.diagnostic.occurrence_id,
+    publicId: reports.public.occurrence_id,
     publicCode: reports.public.code,
     disclosesTheSecret: JSON.stringify(reports).includes('probe-secret'),
     reportVersion: Corj.makeCaughtObjectReport('a plain string', { maxReportSize: 1024 }).v,

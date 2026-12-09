@@ -46,7 +46,7 @@ Fleet operation plan — docs/twilight-structure/CONTEXT.md.
 
 ## Decisions Recorded
 
-Existing [ADR 0021](../../../docs/adr/0021-shared-git-admission-authority.md)
+Existing [ADR 0021](/docs/adr/0021-shared-git-admission-authority.md)
 remains controlling; no new hard-to-reverse decision is made by this first facade.
 
 ## Impact

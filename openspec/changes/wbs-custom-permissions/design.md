@@ -190,10 +190,8 @@ whatever allows the most restrictiveness), all on 2026-10-25.
   the actor lacks is therefore refused `403 forbidden` naming it, and an `org-admin`
   cannot weaken a role that holds `organization.manage_security` by replacing its set with
   `{ package.read }` (refused naming `organization.manage_organization_roles`).
-- **CP16. Permission metadata carries the kind; navigation is kind `any`.** Each
-  `PERMISSIONS` entry carries `kind: 'organization' | 'project' | 'work_package' | 'any'`,
-  the "Kind" column of `wbs-permissions` "Permission vocabulary". `organization.navigate`
-  is `any`: allowed in a role of every kind, never counted as organization-kind by CP5,
+- **CP16. Permission metadata carries the kind.** [Domain permission metadata](/libs/wbs/domain/domain/src/access-role.ts) assigns `organization.navigate` the kind `any`. It is
+  allowed in a role of every kind, never counted as organization-kind by CP5,
   never refused by CP7, and evaluated as P9's `any` mode. CP7's validation and CP5's test
   read the metadata, never the id's prefix. Copying any built-in into a custom role of the
   same kind is therefore valid; a role that omits navigation loses nothing (CP20).
@@ -247,125 +245,17 @@ whatever allows the most restrictiveness), all on 2026-10-25.
 
 ## Tables
 
-Amendment to `wbs-permissions` "Tables" (the same migration `add_access_grants`):
-
-```sql
-CREATE TABLE access_role (
-  id              text PRIMARY KEY,                 -- built-in: the name; custom: ULID
-  name            text NOT NULL,                    -- built-in: = id
-  object_kind     text NOT NULL CHECK (object_kind IN ('organization','project','work_package')),
-  level           integer CHECK (level BETWEEN 1 AND 5),   -- built-ins only, display order
-  reaches_restricted integer NOT NULL DEFAULT 0 CHECK (reaches_restricted IN (0, 1)), -- CP18 opt-in
-  organization_id text REFERENCES organization(id), -- NULL = built-in
-  created_at integer NOT NULL, updated_at integer, created_by text REFERENCES users(id),
-  CHECK ((organization_id IS NULL) = (level IS NOT NULL)),
-  CHECK (object_kind = 'organization' OR reaches_restricted = 0),
-  UNIQUE (organization_id, name)
-);
-CREATE TABLE access_role_permission (
-  role_id    text NOT NULL REFERENCES access_role(id) ON DELETE CASCADE,
-  permission text NOT NULL,                         -- validated at the boundary (CP9)
-  PRIMARY KEY (role_id, permission)
-);
--- a trigger refuses a custom name equal to any built-in id (reserved_name)
-```
-
-Seeded: the nine built-ins with the sets of `permission-matrix.md` ("Roles and the
-permissions they imply", a "yes" cell is a row; "shell only" is `organization.navigate`,
-not `project.read`). The matrix file is the seed's source of truth and its test asserts
-the seed's ids equal the table's, cell by cell, and every seeded row satisfies CP7.
-
-Rollback: `add_access_grants`' `down.sql` refuses, through named guards as the precedent
-above, while any grant with `origin <> 'backfill'`, any access group, any custom role
-(`organization_id IS NOT NULL`) or any permission row of a custom role exists; built-in
-roles and their seed rows are removable. Otherwise it drops the five tables in dependency
-order: `access_grant`, `access_group_member`, `access_group`, `access_role_permission`,
-`access_role`. Its test covers an ungranted custom role: refused, the role and its rows
-kept.
+CP7 and CP18 amend the [grant schema](/apps/wbs/be-01/drizzle/20261102120000_add_access_grants/migration.sql). The [permission matrix](/openspec/changes/wbs-permissions/permission-matrix.md#roles-and-the-permissions-they-imply) specifies the built-in seed. “Shell only” grants navigation. The [migration suite](/apps/wbs/be-01/src/access-grant-migration.db.test.ts) checks the stored seed cell by cell and exercises [rollback](/apps/wbs/be-01/drizzle/20261102120000_add_access_grants/down.sql) against later writes.
 
 ## Effective set of one principal on one target
 
-_Shipped 2026-11-08 as `wbs-permissions` task 1.3, with three deviations from the statements
-below (`wbs-permissions` verify.md, section 1.3):_ the listing returns every reaching grant's
-raw permission rows beside the admitted package ids instead of a SQL `'corrupt'` marker built
-on `:vocabulary`, and `@wbs/domain` validates them, so `UnknownPermissionRow`,
-`PermissionKindRow` and `EmptyRoleSet` all throw on both statements (the CP7 kind check
-included); both statements drive the grant read from the `subject` CTE (`FROM subject s
-CROSS JOIN access_grant g`) and the listing's `reaching` and `readers` CTEs are
-`MATERIALIZED`, so a package target reads the six-column unique key and the organization
-target and the listing read `access_grant_subject`, never scanning `access_grant`; and until
-`wbs-work-packages` slice 2 neither statement has a project branch (no project scope row, no
-`wp.project_id` arm).
+Task 1.3 shipped the [SQLite detail and listing queries](/libs/wbs/adapters/store-sqlite/src/access-decisions.ts) on 2026-11-08. Both return reaching permission rows so the domain can reject unknown permissions, kind mismatches and empty sets before filtering. The [SQLite tests](/libs/wbs/adapters/store-sqlite/src/access-decisions.db.test.ts) check list/detail agreement, restricted packages, statement counts and indexed grant lookups.
 
-One statement, replacing `wbs-permissions` "Effective level of one principal on one work
-package". It returns raw rows; validation (CP9), the P5 transformation (CP18) and the cap
-(CP8) run in `@wbs/domain`, in that order, so no filter can hide a corrupt row:
-
-```sql
-WITH subject(kind, id) AS (…as in wbs-permissions, :machine guards unchanged…),
-scope(kind, id, organization_wide) AS (VALUES
-  ('organization', :org, 1), ('project', :project, 0), ('work_package', :work_package, 0))
-SELECT g.id AS grant_id, g.scope_kind, g.scope_id, g.subject_kind, g.subject_id, g.role_id,
-       r.object_kind, r.organization_id IS NULL AS built_in,
-       p.permission                                    -- NULL: the role has no row (EmptyRoleSet)
-FROM access_grant g
-JOIN subject s ON s.kind = g.subject_kind AND s.id = g.subject_id
-JOIN scope   c ON c.kind = g.scope_kind   AND c.id = g.scope_id
-JOIN access_role r ON r.id = g.role_id
-LEFT JOIN access_role_permission p ON p.role_id = g.role_id
-WHERE g.organization_id = :org
-  AND EXISTS (SELECT 1 FROM organization_membership m
-              WHERE m.organization_id = :org AND m.user_id = :user);
-```
-
-No kind filter: CP7 makes the role's kind rule a property of the stored rows. The project
-target drops the `work_package` scope row, the organization target keeps only its own; the
-`any` mode drops the `scope` join.
-
-Listing, one statement (`wbs-permissions` "Listing without N queries" is replaced):
-
-```sql
-WITH subject(kind, id) AS (…as above…),
-reaching AS (
-  SELECT g.scope_kind, g.scope_id, g.subject_kind,
-         r.reaches_restricted AS admin_read,                                    -- CP18
-         SUM(p.permission = 'package.read') > 0 AS reads_packages,
-         COUNT(p.permission) AS row_count,
-         SUM(p.permission NOT IN (SELECT value FROM json_each(:vocabulary))) AS unknown_rows
-  FROM access_grant g
-  JOIN subject s ON s.kind = g.subject_kind AND s.id = g.subject_id
-  JOIN access_role r ON r.id = g.role_id
-  LEFT JOIN access_role_permission p ON p.role_id = g.role_id
-  WHERE g.organization_id = :org
-  GROUP BY g.id
-)
-SELECT 'corrupt' AS kind, NULL AS id FROM reaching
-  WHERE row_count = 0 OR unknown_rows > 0         -- the adapter throws (CP9)
-UNION ALL
-SELECT 'package', wp.id FROM work_package wp
-JOIN work_package_organization wpo ON wpo.resource_id = wp.id
-WHERE wpo.organization_id = :org
-  AND EXISTS (SELECT 1 FROM organization_membership m
-              WHERE m.organization_id = :org AND m.user_id = :user)
-  AND EXISTS (SELECT 1 FROM reaching g WHERE g.reads_packages AND (
-        (g.scope_kind = 'organization' AND (wp.restricted = 0          -- CP18
-            OR (g.subject_kind <> 'organization_members' AND g.admin_read)))
-     OR (g.scope_kind = 'project' AND g.scope_id = wp.project_id)
-     OR (g.scope_kind = 'work_package' AND g.scope_id = wp.id)));
-```
-
-`:vocabulary` is the JSON array of `PERMISSIONS` ids. The kind check of CP7 runs on
-`effectiveRoleAt`'s rows; the listing reads only `package.read`, which every kind may hold.
-A `project.read` listing of projects follows the same shape. Tests: an organization-scope
-role without `package.read` lists nothing and every detail answers `404`; list and detail
-agree on generated fixtures (every listed id has `package.read` in `effectiveRoleAt`, and
-the converse); restricted targets for built-in and custom organization roles; one
-statement (statement counter) and `EXPLAIN QUERY PLAN` naming `access_grant_subject`.
+The work-package project scope and the listing’s project branch await `wbs-work-packages` slice 2. A project listing must apply `project.read`; route integration must return 404 for an inaccessible detail.
 
 ## What breaks
 
-Nothing shipped: `wbs-permissions` is unmerged, so its threshold design changes before any
-code exists. Its P9, P11, P12, "Tables", "The `may` port", vocabulary note, effective-level
+When this amendment was written, the threshold design was still unmerged. Its P9, P11, P12, "Tables", "The `may` port", vocabulary note, effective-level
 and listing notes, tasks 1.1–1.3, the `permissions` spec and the matrix note are amended in
 this PR. Integration with #723's later decisions (one space per project, no owner record,
 the migrated project) lands with #723; nothing here reads them.

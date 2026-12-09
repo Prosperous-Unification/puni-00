@@ -59,7 +59,11 @@ export const EXCLUDED_PATHS: readonly ExcludedPath[] = [
   { glob: 'docs/**/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*', reason: 'dated records' },
   { glob: 'docs/**/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*/**', reason: 'dated records' },
   { glob: 'openspec/*-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].md', reason: 'dated audits' },
-  { glob: 'docs/experiment-evidence/**', reason: 'evidence logs' },
+  // Proof: without the audit directory, the CLI rewrote the historical path in its scratch ledger.
+  {
+    glob: '{docs/experiment-evidence,experiments/instruction-audit}/**',
+    reason: 'experiment evidence includes historical paths and input snapshots',
+  },
   { glob: '**/evidence/**', reason: 'evidence logs' },
   { glob: '**/*.log', reason: 'evidence logs' },
   { glob: '.superpowers/**', reason: 'dated agent task records' },

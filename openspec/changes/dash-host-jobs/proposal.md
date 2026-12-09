@@ -1,10 +1,9 @@
 ## Why
 
-Every heavy run on a gate host (gate, release build, solver image publish, website dev build,
-`test:queued`) serialises behind one shell `flock`, a mutex that knows nothing about what a run
-needs. On 2026-11-01 at 10:30 UTC h2puni ran one gate with 11.7 of 15.6 GiB free while four runs
-had waited up to 2.4 hours. WBS models resources, occupancy, leases and compute providers, but
-none sees a heavy run. Nobody knows what a gate costs, so nobody can say whether two fit.
+Heavy runs on a gate host share a shell `flock`. On 2026-11-01 at 10:30 UTC h2puni ran
+one gate with 11.7 of 15.6 GiB free while four runs had waited up to 2.4 hours.
+WBS resource and capacity records omit those runs. Admission needs measured job envelopes
+to decide whether runs fit together.
 
 ## What Changes
 
@@ -18,8 +17,7 @@ from it when its envelope fits, oldest first with a starvation barrier, runs it 
 scope, keeps its peaks per run, and settles each reservation on terminal evidence. A calibration
 run proposes an envelope; an audit names drift. The catalogue changes only through git.
 
-**WBS shows it:** reserved units on the capacity report, each host job as a resource use. WBS
-never admits one.
+**WBS reports** reserved capacity and each host job's resource use. Admission stays in Dash.
 
 **Dash gains `ops job …`**, the first `ops` namespace; the wider split is its own change.
 
@@ -43,6 +41,8 @@ shell lock); CPU quotas; types whose containers run unbounded (serialised); bill
 
 ### Modified Capabilities
 
+These additions extend the unsynced `compute-providers` and `fifo-heavy-lock` changes.
+
 - `compute-provider`: reserved units beside measured usage on the capacity report.
 - `heavy-lock-queue`: one production entry that defers to the pool on an enrolled host.
 
@@ -52,8 +52,7 @@ Job type, Job envelope, Host job, Host pool, Calibration run, Envelope drift.
 
 ## Decisions Recorded
 
-No ADR yet. J1 to J18 in design.md are assumed, overrulable by id, amended after Codex Astra's
-review of 2026-11-01; J17 is Dany's call.
+J1–J18 are provisional in [design](design.md). Dany owns J17.
 
 ## Impact
 

@@ -1,7 +1,3 @@
-<!--
-Commands, their output, and the failure-proof table R5 asks for.
--->
-
 ## Commands
 
 Run on the Linux laptop, on `fix/wbs-local-activated-org`, every Bun test with

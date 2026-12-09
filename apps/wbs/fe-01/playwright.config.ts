@@ -92,9 +92,8 @@ export default defineConfig({
   testDir: './e2e',
   globalSetup: './ordinary-global-setup.ts',
   testMatch: /.*\.(?:spec|e2e)\.ts/,
-  // Named explicitly because CI uploads this exact path as the run's artifact,
-  // and the screenshot the widths are judged from is written into it.
-  outputDir: './test-results',
+  // Playwright clears this directory at startup. Each CI suite owns a separate child.
+  outputDir: './test-results/ordinary',
   fullyParallel: false,
   workers: 1,
   forbidOnly: isCi,

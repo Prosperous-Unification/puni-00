@@ -8,6 +8,7 @@ import {
   type MeasureDefinitionRefusal,
   type MeasureKind,
   type MeasureScale,
+  MOST_MEASURE_ORDER,
   nextMeasureOrder,
   refuseMeasureRemoval,
 } from '@wbs/domain';
@@ -38,6 +39,7 @@ export type MeasureRefusalReason =
   | 'forbidden'
   | 'organization_required'
   | 'not_found'
+  | 'order_must_be_a_whole_number_from_0_to_1000000'
   | 'name_required'
   | 'nothing_to_change';
 
@@ -125,6 +127,10 @@ export class MeasureDefinitions {
     const name = cleanName(input.name);
     if (name === null) return { ok: false, reason: 'name_required' };
     const held = await this.opts.directory.listMeasures(owner);
+    const order = input.order ?? nextMeasureOrder(held);
+    // Proof: an implicit order after 1,000,000 returned 500 in the mounted directory batch.
+    if (order > MOST_MEASURE_ORDER)
+      return { ok: false, reason: 'order_must_be_a_whole_number_from_0_to_1000000' };
     const measure: MeasureDefinition = {
       id: this.opts.clock.newId(),
       key: input.key,
@@ -136,7 +142,7 @@ export class MeasureDefinitions {
       showByDefault: input.showByDefault ?? false,
       schedulesWork: input.schedulesWork ?? false,
       derived: false,
-      order: input.order ?? nextMeasureOrder(held),
+      order,
       currency: input.currency ?? null,
     };
     // Proof: with this decision skipped, `requires a currency on money and

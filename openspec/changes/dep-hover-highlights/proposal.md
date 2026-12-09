@@ -1,13 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
-
-This file is named proposal.md because the OpenSpec CLI hardcodes that filename
-(item-discovery, archive, change commands). It holds the intent artifact.
-
-If you cannot state the intent in 400 words, the change is too big. Split it.
-Alternatives go in an ADR. Approach detail goes in design.md, if at all.
--->
-
 ## Why
 
 A Depends on cell says `010 ✕ 030 ✕` — numbers. Finding the rows those
@@ -21,29 +11,7 @@ the case has to be named, not discovered.
 
 ## What Changes
 
-**Table-level hover state, read through `live`**
-
-- `depHover: { rowId, pillId | null } | null` — the cell's input area sets
-  `pillId: null`, a pill sets its id, leaving a pill inside the cell
-  restores `pillId: null`, leaving the cell clears. Two fields, not an id
-  list: a list cannot distinguish "the cell" from "the cell's only pill"
-  (codex 10). A hover re-renders the table; it must never remount cells —
-  the `columns` memo keeps its two deps (`roles`, `unfoldedRoles`).
-
-**Rows light through the `--cell-bg` join**
-
-- `<tr>` gains `data-row-id` and `data-dep-lit`; a `styles.css` rule
-  re-points `--cell-bg` to a new `--grid-dep-lit` tint (the `tr:hover`
-  precedent), so the pinned cells' opaque inline backgrounds follow. The
-  lit set derives per render from the hovered row's `dependsOn` — all of it
-  at `pillId: null`, the one row otherwise.
-
-**The card keeps the guarantee, and gains the emphasis**
-
-- A dependency whose row is collapsed or filtered out has no `<tr>` to
-  light; the card still names it. `DependsCard` gains `emphasisedId`,
-  rendering the pill's line with the same tint the rows use — a background
-  swatch, not bold.
+Hovering the dependency cell lights every visible row it names. Hovering a single pill narrows that light to its row and the matching card line. Leaving the pill restores the cell selection, and leaving the cell clears it. The card still names hidden dependencies. Use the same tint for pinned cells and the card. Preserve focus and cell mounts when hovering. [Hover tests](/apps/wbs/fe-01/e2e/hover-cards.spec.ts)
 
 ## Non-Goals
 

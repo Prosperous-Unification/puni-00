@@ -662,9 +662,10 @@ test.describe('the plan table, as the UI review read it', () => {
       expect(chip.whole, `${chip.text} is drawn cut`).toBe(true);
     const drawn = three.chips.filter(({ drawn }) => drawn);
     const hidden = three.chips.filter(({ drawn }) => !drawn).map(({ text }) => text);
-    expect(drawn.length).toBeGreaterThan(0);
+    // Proof: reversing the rendered dependencies still showed +2 and passed the count check.
+    expect(drawn.map(({ text }) => text)).toEqual(['010.3.01']);
+    expect(hidden).toEqual(['010.3.02', '010.3.03']);
     expect(three.bareTotal, 'a bare total drawn before the chips').toBe(false);
-    expect(hidden.length).toBeGreaterThan(0);
     expect(three.count).toBe(`+${String(hidden.length)}`);
     expect(three.countTitle).toBe(`Also: ${hidden.join(', ')}`);
     // After the chips, never before them beside the `+`.

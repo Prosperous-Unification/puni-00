@@ -358,6 +358,73 @@ function findCoverageFailures(
   ];
 }
 
+const corePath = 'libs/wbs/application/core/src/';
+const kindsPath = new URL('../../../../../docs/code-organization/kinds.json', import.meta.url);
+const kinds: unknown = await Bun.file(kindsPath).json();
+if (!kinds || typeof kinds !== 'object' || !('entries' in kinds) || !Array.isArray(kinds.entries))
+  throw new Error(`Invalid kind inventory at ${kindsPath.pathname}`);
+const registeredResources = new Set<string>();
+const kindEntries: readonly unknown[] = kinds.entries;
+for (const entry of kindEntries) {
+  if (
+    !entry ||
+    typeof entry !== 'object' ||
+    !('path' in entry) ||
+    typeof entry.path !== 'string' ||
+    !('kind' in entry) ||
+    typeof entry.kind !== 'string'
+  )
+    throw new Error(`Invalid kind entry at ${kindsPath.pathname}`);
+  if (entry.kind === 'resource' && entry.path.startsWith(corePath))
+    registeredResources.add(sourceRoot + entry.path.slice(corePath.length));
+}
+
+function resourceTransactions(program: ts.Program) {
+  const checker = program.getTypeChecker();
+  const findings: { path: string; line: number; expression: string }[] = [];
+  const opensUnit = (signature: ts.Signature | undefined) => {
+    const declaration = signature?.declaration;
+    return (
+      declaration !== undefined &&
+      ts.isMethodSignature(declaration) &&
+      ts.isInterfaceDeclaration(declaration.parent) &&
+      declaration.parent.name.text === 'UnitOfWork' &&
+      declaration.name.getText() === 'run' &&
+      declaration.getSourceFile().fileName === `${sourceRoot}ports/unit-of-work.ts`
+    );
+  };
+  for (const source of program.getSourceFiles()) {
+    if (
+      !source.fileName.startsWith(sourceRoot) ||
+      !(source.fileName.endsWith('.resource.ts') || registeredResources.has(source.fileName))
+    )
+      continue;
+    const visit = (node: ts.Node): void => {
+      if (
+        (ts.isCallExpression(node) && opensUnit(checker.getResolvedSignature(node))) ||
+        ((ts.isPropertyAccessExpression(node) ||
+          ts.isElementAccessExpression(node) ||
+          ts.isBindingElement(node)) &&
+          checker
+            .getNonNullableType(
+              checker.getTypeAtLocation(ts.isBindingElement(node) ? node.name : node),
+            )
+            .getCallSignatures()
+            .some(opensUnit))
+      ) {
+        findings.push({
+          path: source.fileName.slice(sourceRoot.length),
+          line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
+          expression: node.getText(source),
+        });
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+  }
+  return findings;
+}
+
 test('closed feature modules do not reference repository ports and debt stays live', async () => {
   const read = ts.readConfigFile(`${root}tsconfig.lib.json`, (path) => ts.sys.readFile(path));
   if (read.error !== undefined)
@@ -414,6 +481,9 @@ test('closed feature modules do not reference repository ports and debt stays li
   // `Reflect.get(scope, 'scope')` passes it, which is why AdmittedScope and
   // ImportedPlanResource keep the scope in a `#` field with their own tests.
   expect(failed).toEqual([]);
+  // Proof: an injected dot call in account.resource.ts and a destructured call in
+  // the policy-declared shared-people.ts each failed here with the resource path.
+  expect(resourceTransactions(program)).toEqual([]);
 }, 120_000);
 
 /** Builds each edited source and its resolved imports with the real compiler options. */
@@ -649,4 +719,56 @@ test('every feature module is closed or recorded as debt', async () => {
   expect(findCoverageFailures(files, new Set(['plan-history']), new Set())).toContain(
     'authentication: unlisted feature module',
   );
+}, 120_000);
+
+test('resources cannot open a UnitOfWork while a feature can', async () => {
+  const transactionCases = [
+    "type Write = import('../../ports/unit-of-work').UnitOfWork;",
+    'export function opensWrite(owner: Write) { return owner.run(async () => ({ commit: true, value: 1 })); }',
+    'export function opensIndexed(owner: Write) { return owner["run"](async () => ({ commit: true, value: 1 })); }',
+    'export function opensRenamed(owner: Write) { const { run: openRenamed } = owner; return openRenamed(async () => ({ commit: true, value: 1 })); }',
+    'export function borrowsRun(owner: Write) { const { run: borrowed } = owner; return borrowed; }',
+    'export function opensBound(boundOwner: Write) { const open = boundOwner.run.bind(boundOwner); return open(async () => ({ commit: true, value: 1 })); }',
+    'export function localRunner(job: { run(): number }) { return job.run(); }',
+    "export function readsAdmitted(scope: import('../../ports/unit-of-work').Scope) { return scope.stores; }",
+  ].join('\n');
+  const registered = [
+    "type Write = import('../ports/unit-of-work').UnitOfWork;",
+    'export function opensRegistered(owner: Write) { return owner.run(async () => ({ commit: true, value: 1 })); }',
+  ].join('\n');
+  const program = await createProgramWith(
+    'module/authentication/account.resource.ts',
+    transactionCases,
+    [
+      {
+        path: 'module/plan-history/plan-history.feature.ts',
+        addition: [
+          "type Write = import('../../ports/unit-of-work').UnitOfWork;",
+          'export function ownsWrite(owner: Write, project: ProjectService, events: PlanEventService) {',
+          '  return owner.run(async () => {',
+          '    await project.readProject("p");',
+          '    const value = await events.pruneHistory(0, 1);',
+          '    return { commit: true, value };',
+          '  });',
+          '}',
+        ].join('\n'),
+      },
+      { path: 'service/shared-people.ts', addition: registered },
+    ],
+  );
+  const findings = resourceTransactions(program);
+  expect([...new Set(findings.map(({ path }) => path))].sort()).toEqual([
+    'module/authentication/account.resource.ts',
+    'service/shared-people.ts',
+  ]);
+  // Proof: omitting call, access, or binding traversal lost the corresponding
+  // renamed call, bound method, or destructured binding from the reported expressions.
+  const matched = findings.map(({ expression }) => expression);
+  expect(matched).toContain('boundOwner.run');
+  expect(matched).toContain('run: borrowed');
+  expect(matched).toContain('owner.run');
+  expect(matched).toContain('owner["run"]');
+  expect(matched).toContain('openRenamed(async () => ({ commit: true, value: 1 }))');
+  expect(matched).not.toContain('job.run');
+  expect(matched).not.toContain('scope.stores');
 }, 120_000);

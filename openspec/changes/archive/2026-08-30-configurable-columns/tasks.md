@@ -1,18 +1,3 @@
-<!--
-Ordered TDD slices. There is no separate plan.md in this schema — this file
-absorbed it.
-
-A slice is a coherent unit of behavior with a test that proves it, not a
-two-minute keystroke. "Add a failing test for X, then make it pass" is ONE
-slice.
-
-Any slice that adds a safety check must also name the negative test proving the
-check fails when the guarded thing is broken. See AGENTS.md, "Non-vacuous
-checks". A check with no negative test is not done.
-
-Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The default column set in `table-frame.ts`
 
 - [x] 1.1 Replace `CONDITIONAL_COLUMNS` with `DEFAULT_HIDDEN_COLUMNS = ['team', 'service']`; `FIXED_COLUMNS` becomes the default column set; `foldedTableMinWidth(roleIds, state, hidden)` subtracts hidden fixed columns and hidden roles — test: `table-frame.test.ts` `the default column set's folded two-phase width is what the 1280 budget measured` (asserts the exact figure the pre-change function answered, computed once and written as the number); `hiding a role removes exactly its folded column from the folded minimum`; negative: `tag` put back into the hidden defaults, watched failing on the pinned figure.

@@ -1,7 +1,7 @@
 ## Context
 
 **Design only, 2026-10-25. No safeguards in this change are activated yet.**
-The [operational registry](../../../docs/infra/registry.md) runs Distribution 2.8.3.
+The [operational registry](/docs/infra/registry.md) runs Distribution 2.8.3.
 A fresh host inspection found 101 MiB in its directory, on the 150 GiB root
 filesystem with 115 GiB available. Its 50 GiB `puni-retain` PVC uses local-path;
 all three installed StorageClasses use the same provisioner and no CSI driver is
@@ -209,8 +209,8 @@ availability improvement needs its own verified writer-exclusion mechanism.
 
 ### Backups and monitoring
 
-File/object accounting and transport: [backup accounting research](../../../docs/findings/registry-backup-accounting.md).
-Source/new-content and prune resource envelopes: [source and workspace bounds](../../../docs/findings/registry-backup-workspace.md).
+File/object accounting and transport: [backup accounting research](/docs/findings/registry-backup-accounting.md).
+Source/new-content and prune resource envelopes: [source and workspace bounds](/docs/findings/registry-backup-workspace.md).
 
 Live storage reclamation does not reclaim older restic snapshots. Use seven daily
 and four weekly snapshots, with the last verified snapshot and explicit recovery
@@ -283,7 +283,7 @@ rotation cannot refresh slots, replace a source binding or refund liabilities.
 The current provider adapter remains closed until complete physical evidence exists.
 
 Store bounded effect state in a root-only `backup-effects/` sibling of `contents/`
-on the existing journal filesystem; see [ADR 0078](../../../docs/adr/0078-registry-backup-consumption-survives-content-restore.md).
+on the existing journal filesystem; see [ADR 0078](/docs/adr/0078-registry-backup-consumption-survives-content-restore.md).
 Only explicit enrollment of fresh backing creates the vacant state exclusively
 and durably. Runtime and provisioning convergence both refuse loss of established
 state, lock or the entire sidecar directory; absence never proves first enrollment. Enforce a 1 MiB serialized record and 1,024 effect-entry cap,
@@ -608,7 +608,7 @@ lineage preserves interrupted ancestors until verified successful reconciliation
 
 ### Source-owned history, host coverage and completion receipts
 
-The [installation and recovery contract](../../../docs/infra/registry-consumers.md)
+The [installation and recovery contract](/docs/infra/registry-consumers.md)
 defines the fixed catalogs, artifact pins, source access, explicit initialization
 and transfer procedures. The authority remains the only registry journal writer.
 A versioned JSON lifecycle bundle lets the private product reuse public admission,
@@ -703,7 +703,7 @@ Shared sudo policy must parse with both installed classic and default sudo-rs to
 It contains no incompatible closefrom/logging settings; PTY or input-log interposition
 must fail authentication before receiving a token or causing effects. No pathname,
 listener, daemon, reopened lock or second authority is introduced. The rejected
-classic-only fragment and transport trade-off are recorded in [ADR0076](../../../docs/adr/0076-registry-maintenance-transfers-the-held-authority-descriptor.md).
+classic-only fragment and transport trade-off are recorded in [ADR0076](/docs/adr/0076-registry-maintenance-transfers-the-held-authority-descriptor.md).
 Native isolated and final installed privilege/descriptor/cleanup proofs are required
 before this contract is considered operationally verified.
 
@@ -753,7 +753,7 @@ physical budget. The budget port remains closed until that independent bound and
 retention/prune/restore proofs exist. Controlled SDK transport fixtures establish
 local behavior only; live provider compatibility remains unverified.
 The explicit owned-local native adapter proves mechanism only. See
-[ADR0077](../../../docs/adr/0077-registry-backup-locks-identify-their-owning-attempt.md)
+[ADR0077](/docs/adr/0077-registry-backup-locks-identify-their-owning-attempt.md)
 for alternatives and pinned restic behavior; final installed and independent-host
 proofs remain activation prerequisites.
 
@@ -933,7 +933,7 @@ Linux exposes mount tables relative to each process root. OpenSSH authentication
 processes can therefore return a valid empty table while alive. Treating every
 empty read as malformed makes the maintenance barrier intermittently unavailable;
 treating it as unconditional absence can hide writable roots or other tasks.
-[readRegistryWriters](../../../tools/tool-fleet/src/registry-maintenance-writers.ts)
+[readRegistryWriters](/tools/tool-fleet/src/registry-maintenance-writers.ts)
 owns the isolation conditions and refuses visibility it cannot prove safe. Its
 native chroot cases exercise actual filesystem state and writes, including hidden
 access through another live task. This keeps the complete writer exclusion

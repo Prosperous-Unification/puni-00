@@ -11,7 +11,6 @@ import {
   readManifest,
   readSpec,
   scenarioIdentifiers,
-  uncoveredScenarios,
   WORKSPACE,
 } from './test-levels';
 
@@ -69,9 +68,8 @@ async function main(): Promise<void> {
     await assertReportIsCurrent(target, cases);
     for (const id of passedCitations(cases)) cited.add(id);
   }
-  const uncovered = new Set(uncoveredScenarios(spec, cited));
   const rows = scenarioIdentifiers(spec).map(
-    (id) => `| ${id} | ${uncovered.has(id) ? '**no**' : 'yes'} |`,
+    (id) => `| ${id} | ${cited.has(id) ? 'yes' : '**no**'} |`,
   );
   console.log(
     ['| Scenario | Covered by a passing citing test |', '| --- | --- |', ...rows].join('\n'),

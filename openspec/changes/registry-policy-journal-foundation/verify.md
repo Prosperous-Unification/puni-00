@@ -10,13 +10,7 @@ The policy/test source is extracted from `043f75f0e1e27bdd3e95c6a8d33e323e5e5135
 
 The exact five file hashes below bind the final formatted source after the recovery-contract clarification. The final local checkpoint below records 90 observed guard faults; earlier dated checkpoints remain historical. The paired tests reach the actual policy/command/CLI paths. Ordinary owned-file, child-process, SIGKILL, FIFO and kernel-flock tests ran; privileged native/isolation fixtures, installed storage, provider operations, enrollment and activation did not run.
 
-| File                                            | SHA-256                                                            |
-| ----------------------------------------------- | ------------------------------------------------------------------ |
-| `tools/tool-fleet/src/registry-journal-cli.ts`  | `2404f3d0c683e55e6792dd3d26ca8d783f988db95fd140c0af3c14ebd38f3634` |
-| `tools/tool-fleet/src/registry-journal.test.ts` | `fafff9534d3d9461d8a27199f51909df51da9ba1bd404035329fea2206d52300` |
-| `tools/tool-fleet/src/registry-journal.ts`      | `eb2d0f865df9eba12400433f40c325b826feb9b828356ffd5c0961b11c09f60d` |
-| `tools/tool-fleet/src/registry-policy.test.ts`  | `576ba2c3cf929d53654e5327dadb22127d6cf14ddf17bcc01da72a9ebc67245a` |
-| `tools/tool-fleet/src/registry-policy.ts`       | `6addac94bafc1e0e90dc05257f16d6499effde534c3620783d4db5804ca105ab` |
+The five recorded SHA-256 values are in `sourcePins` in the [failure proof packet](evidence/failure-proofs.json) and [recovery proof packet](evidence/recovery-failure-proofs.json).
 
 ## Completeness and correctness
 
@@ -57,92 +51,7 @@ Before the numeric correction, the nine new production-command cases reported **
 
 The [machine-readable failure inventory](evidence/failure-proofs.json) records each exact replacement, test selection, source hash, exit and observed named failures. Each fault was injected alone and restored in a finally block; the full final run observed **84/84 faults** failing their covering tests. The final green suites above ran after restoration. Missing, unreadable and corrupt canonical state are distinguished by the actual command tests. Failures are named test assertions, not reliance on a subprocess exit alone.
 
-| Injected fault                     | Production file           | Observing test                                                                                          | Observation               |
-| ---------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------- |
-| P01 safe counts                    | `registry-policy.ts`      | publication admission > rejects missing capacity, zero budgets and fractional counts                    | Named test failed; exit 1 |
-| P02 positive capacity              | `registry-policy.ts`      | publication admission > rejects missing capacity, zero budgets and fractional counts                    | Named test failed; exit 1 |
-| P03 immutable digest               | `registry-policy.ts`      | retirement planning > rejects unknown roots and mutable identities even when both references agree      | Named test failed; exit 1 |
-| P04 canonical timestamp            | `registry-policy.ts`      | retirement planning > throws for malformed timestamp                                                    | Named test failed; exit 1 |
-| P05 required inode envelope        | `registry-policy.ts`      | publication admission > throws for missing inode envelope                                               | Named test failed; exit 1 |
-| P06 complete history               | `registry-policy.ts`      | retirement planning > throws for absent or incomplete history instead of assuming first install         | Named test failed; exit 1 |
-| P07 complete graph                 | `registry-policy.ts`      | retirement planning > throws for incomplete graph, unknown references and mutable identities            | Named test failed; exit 1 |
-| P08 actual usable budget           | `registry-policy.ts`      | publication admission > uses actual usable capacity when smaller than the configured budget             | Named test failed; exit 1 |
-| P09 exact arithmetic               | `registry-policy.ts`      | publication admission > refuses the exact byte cutoff near the safe-integer capacity limit              | Named test failed; exit 1 |
-| P10 byte stop                      | `registry-policy.ts`      | publication admission > fences writes at actual stop pressure or low host reserve                       | Named test failed; exit 1 |
-| P11 inode stop                     | `registry-policy.ts`      | publication admission > reports warning and stop pressure from inodes independently                     | Named test failed; exit 1 |
-| P12 byte cleanup                   | `registry-policy.ts`      | publication admission > admits strictly below both cutoffs and reports pressure                         | Named test failed; exit 1 |
-| P13 inode cleanup                  | `registry-policy.ts`      | retirement planning > targets below seventy percent and requests pressure cleanup at eighty             | Named test failed; exit 1 |
-| P14 byte warning                   | `registry-policy.ts`      | publication admission > admits strictly below both cutoffs and reports pressure                         | Named test failed; exit 1 |
-| P15 inode warning                  | `registry-policy.ts`      | publication admission > reports warning and stop pressure from inodes independently                     | Named test failed; exit 1 |
-| P16 byte reservation               | `registry-policy.ts`      | publication admission > charges existing reservations to both budgets                                   | Named test failed; exit 1 |
-| P17 inode reservation              | `registry-policy.ts`      | publication admission > charges existing reservations to both budgets                                   | Named test failed; exit 1 |
-| P18 byte admission                 | `registry-policy.ts`      | publication admission > refuses the exact byte cutoff near the safe-integer capacity limit              | Named test failed; exit 1 |
-| P19 inode admission                | `registry-policy.ts`      | publication admission > refuses the exact inode cutoff near the safe-integer capacity limit             | Named test failed; exit 1 |
-| P20 root reserve                   | `registry-policy.ts`      | publication admission > fences writes at actual stop pressure or low host reserve                       | Named test failed; exit 1 |
-| P21 publisher slot                 | `registry-policy.ts`      | publication admission > charges existing reservations to both budgets                                   | Named test failed; exit 1 |
-| P22 unique identity                | `registry-policy.ts`      | retirement planning > rejects duplicate graph nodes, registered environments and histories              | Named test failed; exit 1 |
-| P23 cycle                          | `registry-policy.ts`      | retirement planning > rejects cyclic dependencies                                                       | Named test failed; exit 1 |
-| P24 unknown dependencies           | `registry-policy.ts`      | retirement planning > rejects unknown roots and mutable identities even when both references agree      | Named test failed; exit 1 |
-| P25 partial owner                  | `registry-policy.ts`      | refuses partial operations without an abandoned owning bundle                                           | Named test failed; exit 1 |
-| P26 retired identity               | `registry-policy.ts`      | refuses unknown unfinished or empty-root retired declarations                                           | Named test failed; exit 1 |
-| P27 known graph owner              | `registry-policy.ts`      | retirement planning > throws for unknown owner                                                          | Named test failed; exit 1 |
-| P28 physical owner                 | `registry-policy.ts`      | refuses duplicate physical content owners and unknown or graph-overlapping content                      | Named test failed; exit 1 |
-| P29 staging owner                  | `registry-policy.ts`      | refuses staged content without an owning bundle                                                         | Named test failed; exit 1 |
-| P30 future bundle                  | `registry-policy.ts`      | retirement planning > rejects future publication receipts and unregistered environment histories        | Named test failed; exit 1 |
-| P31 missing history                | `registry-policy.ts`      | retirement planning > throws for absent or incomplete history instead of assuming first install         | Named test failed; exit 1 |
-| P32 registered history             | `registry-policy.ts`      | retirement planning > rejects future publication receipts and unregistered environment histories        | Named test failed; exit 1 |
-| P33 first-install chronology       | `registry-policy.ts`      | retirement planning > throws for duplicate identities, future receipts and unknown historical releases  | Named test failed; exit 1 |
-| P34 known history                  | `registry-policy.ts`      | retirement planning > throws for duplicate identities, future receipts and unknown historical releases  | Named test failed; exit 1 |
-| P35 newest ten                     | `registry-policy.ts`      | retirement planning > keeps ten complete bundles                                                        | Named test failed; exit 1 |
-| P36 rollback history               | `registry-policy.ts`      | retirement planning > preserves older environment rollback                                              | Named test failed; exit 1 |
-| P37 retired history                | `registry-policy.ts`      | refuses retired releases still required by successful history                                           | Named test failed; exit 1 |
-| P38 unfinished retention           | `registry-policy.ts`      | retirement planning > retains unfinished work regardless of age and excludes it from successful history | Named test failed; exit 1 |
-| P39 seven day grace                | `registry-policy.ts`      | retirement planning > waits seven days after abandonment                                                | Named test failed; exit 1 |
-| P40 exact protection closure       | `registry-policy.ts`      | current consumer shared tier preserves its image while oldest four unique tiers retire                  | Named test failed; exit 1 |
-| P41 protected digest               | `registry-policy.ts`      | retirement planning > does not count shared blobs twice                                                 | Named test failed; exit 1 |
-| P42 already retired                | `registry-policy.ts`      | does not retire an already retired abandoned operation again                                            | Named test failed; exit 1 |
-| P43 every orphan owner             | `registry-policy.ts`      | retains shared unreferenced content until every owning operation releases it                            | Named test failed; exit 1 |
-| P44 byte cleanup target            | `registry-policy.ts`      | retirement planning > reports all-protected exhaustion without weakening retention                      | Named test failed; exit 1 |
-| P45 inode cleanup target           | `registry-policy.ts`      | retirement planning > targets below seventy percent and requests pressure cleanup at eighty             | Named test failed; exit 1 |
-| J01 schema boundary                | `registry-journal.ts`     | rejects malformed claims and insecure journal paths before mutations                                    | Named test failed; exit 1 |
-| J02 owner-only directory           | `registry-journal.ts`     | rejects malformed claims and insecure journal paths before mutations                                    | Named test failed; exit 1 |
-| J03 trusted file mode              | `registry-journal.ts`     | rejects missing unreadable and corrupt trusted state on command paths                                   | Named test failed; exit 1 |
-| J04 nofollow journal               | `registry-journal.ts`     | rejects malformed claims and insecure journal paths before mutations                                    | Named test failed; exit 1 |
-| J05 bounded journal read           | `registry-journal.ts`     | bounds valid oversized command and journal inputs and refuses exhausted revisions                       | Named test failed; exit 1 |
-| J06 read invariants                | `registry-journal.ts`     | refuses reinitialization, clock reversal, duplicate roots and malformed trusted ownership               | Named test failed; exit 1 |
-| J07 unique journal identities      | `registry-journal.ts`     | refuses reinitialization, clock reversal, duplicate roots and malformed trusted ownership               | Named test failed; exit 1 |
-| J08 image references               | `registry-journal.ts`     | rejects malformed claims and insecure journal paths before mutations                                    | Named test failed; exit 1 |
-| J09 replacement names              | `registry-journal.ts`     | refuses unsafe replacement entries without deleting canonical or unrelated files                        | Named test failed; exit 1 |
-| J10 replacement regular file       | `registry-journal.ts`     | refuses unsafe replacement entries without deleting canonical or unrelated files                        | Named test failed; exit 1 |
-| J11 replacement owner              | `registry-journal.ts`     | refuses a foreign-owner replacement reported by the filesystem boundary                                 | Named test failed; exit 1 |
-| J12 replacement mode               | `registry-journal.ts`     | refuses unsafe replacement entries without deleting canonical or unrelated files                        | Named test failed; exit 1 |
-| J13 replacement links              | `registry-journal.ts`     | refuses unsafe replacement entries without deleting canonical or unrelated files                        | Named test failed; exit 1 |
-| J14 orphan cleanup                 | `registry-journal.ts`     | reclaims a crashed pre-rename replacement only after validating canonical state                         | Named test failed; exit 1 |
-| J15 orphan fsync                   | `registry-journal.ts`     | propagates orphan directory fsync failure without acknowledging the read command                        | Named test failed; exit 1 |
-| J16 kernel lock                    | `registry-journal.ts`     | refuses a competing process holding the actual kernel lock without a locked bypass                      | Named test failed; exit 1 |
-| J17 failure growth                 | `registry-journal.ts`     | reserves failure growth below the bounded journal read limit                                            | Named test failed; exit 1 |
-| J18 physical replacement           | `registry-journal.ts`     | charges physical replacement allocation before spending recovery headroom                               | Named test failed; exit 1 |
-| J19 journal budget                 | `registry-journal.ts`     | refuses a full journal including atomic replacement and retains failure headroom                        | Named test failed; exit 1 |
-| J20 file fsync                     | `registry-journal.ts`     | propagates failed file and directory fsync without acknowledging mutation                               | Named test failed; exit 1 |
-| J21 directory fsync                | `registry-journal.ts`     | propagates failed file and directory fsync without acknowledging mutation                               | Named test failed; exit 1 |
-| J22 failed replacement unlink      | `registry-journal.ts`     | removes its replacement after repeated fsync failures while preserving canonical state                  | Named test failed; exit 1 |
-| J23 cleanup failure propagation    | `registry-journal.ts`     | propagates replacement cleanup failure and reclaims the orphan after permission recovery                | Named test failed; exit 1 |
-| J24 operation token                | `registry-journal.ts`     | rejects stale operation tokens and foreign owners before releasing protections                          | Named test failed; exit 1 |
-| J25 operation owner                | `registry-journal.ts`     | rejects stale operation tokens and foreign owners before releasing protections                          | Named test failed; exit 1 |
-| J26 maintenance phase membership   | `registry-journal.ts`     | rejects corrupted active and failed maintenance phase combinations before recovery                      | Named test failed; exit 1 |
-| J27 maintenance phase consistency  | `registry-journal.ts`     | rejects corrupted active and failed maintenance phase combinations before recovery                      | Named test failed; exit 1 |
-| J28 failed phase evidence          | `registry-journal.ts`     | rejects corrupted active and failed maintenance phase combinations before recovery                      | Named test failed; exit 1 |
-| J29 stale revision                 | `registry-journal.ts`     | rejects stale revision without changing durable state                                                   | Named test failed; exit 1 |
-| J30 maintenance exclusion          | `registry-journal.ts`     | preserves failed maintenance ownership until explicit recovery and verified completion                  | Named test failed; exit 1 |
-| J31 publication reconciliation     | `registry-journal.ts`     | rejects invalid journal measurements and preserves unresolved publication ownership                     | Named test failed; exit 1 |
-| J32 phase sequence                 | `registry-journal.ts`     | recovers crashed maintenance at its durable phase and completes only after every verification phase     | Named test failed; exit 1 |
-| J33 bounded command                | `registry-journal.ts`     | bounds valid oversized command and journal inputs and refuses exhausted revisions                       | Named test failed; exit 1 |
-| J34 initialize recovery evidence   | `registry-journal.ts`     | refuses initialize when an orphan may be the only recoverable journal                                   | Named test failed; exit 1 |
-| J35 numeric chronology omission    | `registry-journal.ts`     | chronology rejects standard reversal before durable mutation                                            | Named test failed; exit 1 |
-| J36 exhausted revisions            | `registry-journal.ts`     | bounds valid oversized command and journal inputs and refuses exhausted revisions                       | Named test failed; exit 1 |
-| J37 lexical chronology restoration | `registry-journal.ts`     | chronology rejects expanded-boundary reversal before durable mutation                                   | Named test failed; exit 1 |
-| C01 streaming input bound          | `registry-journal-cli.ts` | runs the owner-only stdin CLI with real measurements and bounds input                                   | Named test failed; exit 1 |
-| C02 argument count                 | `registry-journal-cli.ts` | runs the owner-only stdin CLI with real measurements and bounds input                                   | Named test failed; exit 1 |
+From this change directory, run `jq -er -f evidence/fault-observations.jq evidence/failure-proofs.json` to print each fault, production file, observing test and exit status. The reader checks the 84 case IDs and compares each record’s before and after source identities with the packet’s five pins.
 
 The inventory establishes the listed local guard observations only. It does not replace independent whole-slice review or prove the unfinished installed registry lifecycle.
 
@@ -156,7 +65,7 @@ The first PR #888 fleet-check exposed five test assertions that treated director
 
 Before editing, a preload that calls the real filesystem and returns directory entries in deterministic descending order reproduced precisely those five failures: **31 pass / 5 fail / 245 assertions**. Sorting the actual enumeration at those five assertions passed the same fixture: **36 pass / 0 fail / 264 assertions**. Expected names and exact-array membership remain unchanged, so extra or missing files still fail. The reproducible preload source is preserved in `directoryEnumerationCorrection` in the [failure inventory](evidence/failure-proofs.json).
 
-All **84** production-guard faults were repeated against the corrected test bytes and produced named failures. In particular, removed orphan cleanup and failed-replacement unlink still fail their exact-membership assertions. The inventory and hash table now bind this rerun; all production source hashes remain unchanged.
+All **84** production-guard faults were repeated against the corrected test bytes and produced named failures. In particular, removed orphan cleanup and failed-replacement unlink still fail their exact-membership assertions. The inventory and source pins bind this rerun; all production source hashes remain unchanged.
 
 Fresh ordinary focused suite: **86 pass / 0 fail / 362 assertions**, two files, 6.94 seconds. The full uncached tool-fleet check also passed:
 

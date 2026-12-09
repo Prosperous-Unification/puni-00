@@ -26,6 +26,9 @@ describe('pageQueryOf', () => {
       limit: 200,
       cursor: { v: 1, k: [5, 'p'] },
     });
+    const boundary = '🌱'.repeat(200);
+    expect(parsed(`q=%20${boundary}%20`)?.search).toBe(boundary);
+    expect(parsed(`q=${boundary}🌱`)).toBeNull();
     expect(parsed('limit=1')?.limit).toBe(1);
     expect(parsed('limit=007')?.limit).toBe(7);
   });
@@ -50,7 +53,9 @@ describe('pageQueryOf', () => {
       'cursor=',
       `cursor=${'a'.repeat(513)}`,
       'cursor=a',
-      `cursor=${base64url('not json')}`,
+      ...['null', '[]', '1', 'true', '"text"', 'not json'].map(
+        (payload) => `cursor=${base64url(payload)}`,
+      ),
       `cursor=${base64url('\xff\xfe')}`,
     ])
       expect({ search, parsed: parsed(search) }).toEqual({ search, parsed: null });

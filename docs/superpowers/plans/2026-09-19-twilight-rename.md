@@ -1,7 +1,5 @@
 # Twilight Rename Implementation Plan
 
-> **For agentic workers:** Use `executing-plans` to implement this plan one task at a time. Steps use checkbox syntax. Read the spec and the task's files before editing.
-
 **Goal:** Bring every current document, proposed contract, planned unit and command name into line with the names decided on 2026-09-19, without rewriting history or breaking stored identities.
 
 **Architecture:** A rename here is a change of meaning first and of spelling second. Prose is corrected by reading, never by blanket replacement. Identities that evidence, activations or links depend on keep their spelling. Physical moves of existing source are a separate, later, optional change.
@@ -10,7 +8,7 @@
 
 **Spec:** [Names and boundaries](../../twilight-structure/names.md) and the [Twilight glossary](../../twilight-structure/CONTEXT.md).
 
-**Status:** Proposed on 2026-09-19. Task 1 is done by the change that introduced this plan. Nothing else has started.
+**Planning baseline:** Task 1 accompanied the 2026-09-19 proposal. The checklists below record later work.
 
 ## Global constraints
 
@@ -126,13 +124,7 @@ bunx nx format:check --all
 - [x] Assign each proposed capability an owning tool in its delta spec's purpose: assistant interaction and repository planning to Twilight Navigator; control plane and delivery environments to Twilight Dash.
 - [x] Record the lease migration as an open design item in the control-plane design: admission verdicts stay with Twilight Burokrat, lease acquisition, heartbeat and fencing move to Twilight Dash.
 - [x] Do not touch `verify.md` files. They record what was observed under the old names. Done on 2026-09-20.
-- [ ] Verify the structured report, not the exit code:
-
-```sh
-set -euo pipefail
-bunx @fission-ai/openspec@1.12.0 validate --all --json |
-  jq -e '.summary.totals.failed == 0 and .summary.totals.passed > 0'
-```
+- [ ] Apply the gate's [OpenSpec report check](../../../bin/h2puni-gate-steps.sh) to the changed contracts.
 
 **Deliverable:** every proposed contract names its owning tool; no unit is created under an old name.
 
@@ -210,7 +202,7 @@ Do this only after the package is published and adopted, which are tasks P4 and 
 ```sh
 bunx nx run tool-devsync:test --skip-nx-cache
 bunx nx format:check --all
-bunx @fission-ai/openspec@1.12.0 validate --all --json
+./node_modules/.bin/openspec validate --all --json
 ```
 
 The first command checks that links and anchors in routed documents resolve and that named Nx projects exist. A pass does not prove the prose uses the right tool name; that is a reading check, done by a reviewer with the spec open.

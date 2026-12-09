@@ -1,0 +1,7 @@
+fault	story_sha256	before_exit	after_exit	observed
+restored	b33a9646f2ec2989dd8785457e7c98f607e9ad41462b9548ec3579bba3354f18	0	0	all three catalogue cases passed
+unrendered-ghost	8c84d6d3e2338909f911f82e5f327cea67d00917b5282e2a54ccb6409d1a7e64	0	1	ghost
+ghost-only-in-comment	54271cb2b52fa339943995e4792c83165061517c9d9fa1a544de8528dafecafd	0	1	ghost
+small-only-in-comment	c211dbb35c9ee3a5e115d7f53b5088f5e4d0b26191ae12bbba612c23a233ead7	0	1	sm
+flat-pressed	b159ad9283843888b715c3c723e0e030713e3bd7c61edd50ff4435690e98d53c	0	1	true
+enabled-disabled-example	6f2c4843ed42ab789e43e68e5ba3321e8b4a143c0023e770809b5820d67c0a12	0	1	true

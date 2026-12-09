@@ -94,7 +94,7 @@ export function inspectTestSources(
         kind: 'unresolved' as const,
         reason: 'complete-level-membership-unavailable' as const,
       },
-    };
+    } satisfies TestSourcesObservation['bindings'][number];
   });
   // Proof: removing this sort made a test-only reversal of real report cases change the
   // production CLI observation instead of preserving its canonical case order and digest.
@@ -115,7 +115,7 @@ export function inspectTestSources(
     authentication: { kind: 'absent' as const },
     // Proof: promoting certification failed the exact production CLI false assertion.
     certifies: false as const,
-  };
+  } satisfies Omit<TestSourcesObservation, 'observationDigest'>;
   // Proof: independently omitting revision, candidate, report identity, index identity, debt,
   // bindings, authentication or certification from this hash failed the canonical-payload CLI
   // assertion; dropping nested ownership or retained outcomes also failed their exact assertions.

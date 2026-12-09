@@ -1,0 +1,91 @@
+role	rank	primary	secondary	order_sha256	key	file_id	start_byte	end_byte	start_line	end_line	path
+change-document	1	1	3	000080397c4099ca6a641c64fba5275b9a7f7deb840b141916e8d2333f1fb471	15446:69082-69183	15446	69082	69183	326	326	openspec/changes/test-axes/design.md
+change-document	2	2	1	0000db3eeeeeecac8efbf7b6d65b76af045114aa97300f705c644c0385899911	16905:71940-72035	16905	71940	72035	797	798	openspec/changes/wbs-work-packages/design.md
+change-document	3	3	2	0000fded0aa3a9eb0057d7ac5ef5dcc3a9ade0e6f8779e7a672d3cee18811f92	5679:13341-13424	5679	13341	13424	165	165	openspec/changes/agent-scalable-llm-wiki/tasks.md
+change-document	4	1	3	00019a4962c5a5dc0bb7a746b69923b757ca3b0fb24d81718aa3bc5446bf660f	8190:14892-14973	8190	14892	14973	202	202	openspec/changes/bound-registry-storage/design.md
+change-document	5	2	1	0004d29e328aa19d4d0a15dec943e86580300e32f6c58154379f13ce44e506fe	12557:6486-6551	12557	6486	6551	32	32	openspec/changes/cross-project-dependencies/ordinary-runtime-custody-design-20261105.md
+change-document	6	3	2	00056c81f473acd52508e2dfc8f63eddeeb3971780c1f864c4326f16bdaf420d	8864:75948-76010	8864	75948	76010	1105	1106	openspec/changes/cross-project-dependencies/design.md
+change-document	7	1		000637d66361159ade01cb4d12a0765cce78d052e69614780975b6c8b8000509	12974:256318-256523	12974	256318	256523	3620	3622	openspec/changes/dual-optimized-scheduler/tasks.md
+change-document	8	2		0008aa48fd3c8e607c203173b0cc2507533d4739db2c5183587be12c4acec076	17072:9879-9955	17072	9879	9955	194	195	openspec/changes/work-item-deadline/design.md
+change-document	9	3		0008bd25c1939a4941d42267082dc5fbf77c9835ac2cc8d1ac91959f3823e97d	6429:98677-98761	6429	98677	98761	1217	1218	openspec/changes/automatic-trusted-activation/design.md
+change-document	10	1		000c779c4c0ec702b426d4993409127054209d10d5cf20e9ec8bb86c29402be9	15975:18953-18999	15975	18953	18999	267	268	openspec/changes/twilight-agentic-workflows/design.md
+change-document	11	2		000e39d343cc91c9574852f4637efd8b323fdb589fbbf7274240d49da0914875	16078:2443-2527	16078	2443	2527	51	51	openspec/changes/twilight-control-plane/design.md
+change-document	12	3		000f99202358c3c73a843d0df63790acd5bf2fbaf199a342b94f116cffad8a76	13356:386-477	13356	386	477	8	8	openspec/changes/gantt-legibility/tasks.md
+change-document	13	1		0010d381908be3cb5b989b9301e825e67c9a4d125d707838f97521e371ccab4e	12531:3115-3231	12531	3115	3231	20	20	openspec/changes/cross-project-dependencies/known-body-refusal-recipe-20261105.md
+change-document	14	2		00118e9d11f888fcb548453657a3348697fc7a20cf0d62a2590ac5a774497ad7	15270:36285-36354	15270	36285	36354	375	375	openspec/changes/share-people-across-projects/6j-architecture.md
+change-document	15	3		0011c3ceceda3d2df9905dcb60d8cf83459a35d9eef66d4ea24f172314177871	13347:29294-29421	13347	29294	29421	417	418	openspec/changes/gantt-calendar-markers/tasks.md
+change-document	16	1		0011defc4e2227a0efac73424151ac627eaca84c4647c3e86a10b55fb09b186b	12974:10298-10718	12974	10298	10718	151	156	openspec/changes/dual-optimized-scheduler/tasks.md
+change-document	17	2		0013d3feff9933a73577e63b0a4efcdab70a3b04c302f4ab9414f9c6c0edbb89	12974:209226-209263	12974	209226	209263	2899	2899	openspec/changes/dual-optimized-scheduler/tasks.md
+change-document	18	3		0015f12f73a8ce8ab96c0cafc04be74f2eebe9873d050a1bfe75cd3530fea507	17061:7322-7361	17061	7322	7361	48	48	openspec/changes/website-request-retention-lifecycle/design.md
+document	1	1	3	000448e522f999e7808b3362258f4792a98b90cbaeb25b0b307a25d544213f00	2828:67158-67216	2828	67158	67216	294	294	docs/2026-09-02-refactoring-plan.md
+document	2	2	1	00064aa7717f426f8df88ecda1aa6d3c373410bfbf0777d5849173f97ea5e2d9	3218:19766-19941	3218	19766	19941	106	108	docs/twilight-structure/spec.md
+document	3	3	2	000798460fdd8c6070bb7d06b38a26e6d22f50e3393b3a2a1ba92918a325fe85	3196:23664-23716	3196	23664	23716	254	254	docs/twilight-structure/research/unit-economics/sources/anthropic-subscriptions.md
+document	4	1	3	0007b4e1f162dc0ca7f6846a2f573b4ffa12dc2307d0159914d8d0f58c55d2fd	3242:4630-4680	3242	4630	4680	43	43	docs/website/conversion-research.md
+document	5	2	1	000858e72307a197ba423b00d69ec47f99b699e214b2ac9196b8c106c60f9983	2828:164388-164469	2828	164388	164469	1744	1745	docs/2026-09-02-refactoring-plan.md
+document	6	3	2	000cf043e3323f69ec3739d5eb18e59d56e252817e0463788b011ab71d063197	2953:33866-33980	2953	33866	33980	433	434	docs/findings/registry-backup-workspace.md
+document	7	1		000d01450d0f096ff3085e8e3f1cde680e115e5596524243473e67ca8e20c6e0	3026:61250-61377	3026	61250	61377	835	837	docs/runbook-prod-deploy.md
+document	8	2		000dd8375b668c0324077779d962191bd5ca8af8fece9d2804c41590f4ac6e1a	2963:5218-5258	2963	5218	5258	67	67	docs/infra/gate-hosts.md
+document	9	3		000f5038023499881f57882ad1dd81ce28f91cc483258c1b9411ae3de2010078	2945:36112-36301	2945	36112	36301	138	138	docs/findings/puni-assessment-2026-10-21/infrastructure.md
+document	10	1		000fbc8921300770fabdc4783922d34668e938b1eba59ed2650e7c192ee6ba48	2946:24375-24456	2946	24375	24456	296	297	docs/findings/puni-assessment-2026-10-21/live-evidence.md
+document	11	2		00169d4d889353f548a25983835bbf89f0e126289907f9f916e563aba3350b7f	2831:72651-72994	2831	72651	72994	948	948	docs/2026-09-02-refactoring-review/C-fe-wbs-table.md
+document	12	3		00196afbc27b26ec7402a6a29ac3904236be2ff8895f9ad09d948e9e40f49b55	2833:57138-57276	2833	57138	57276	723	725	docs/2026-09-02-refactoring-review/E-gw-mcp-libs.md
+document	13	1		001a685265912fccaa6de0023e48fced60f76c55c4bbbd41865b2cf22078efc8	2952:16443-16534	2952	16443	16534	226	227	docs/findings/registry-backup-accounting.md
+document	14	2		001d660bb36bd14f27e7c0fcbcc7260686d9e8e7a6f83f6098acbff67ffe0132	3012:806-890	3012	806	890	18	19	docs/research/2026-09-17-react-dependency-composition.md
+document	15	3		001e2f71cb6c2a25b209425770ca8bd6bb7fcc3613e71892a992362b287bbe38	113:9411-9446	113	9411	9446	110	110	apps/twilight-structure/twilight-burokrat/cli/README.md
+document	16	1		001ea7e3afa748405c63a0e69fcd33406539905f8ac45593c3e7fa3166d037b3	3187:24327-24508	3187	24327	24508	231	232	docs/twilight-structure/research/unit-economics/README.md
+document	17	2		0024f0e6aa76cd60a3e8650143a8e2f9464c4967cd7ef41194c9ccbff5bba7e1	2832:8109-8308	2832	8109	8308	132	135	docs/2026-09-02-refactoring-review/D-fe-rest.md
+document	18	3		00255397133c2d213213a8d4f2b9dae7cbedadead21cf5888cf75c524cd6891f	3263:8027-8102	3263	8027	8102	55	55	docs/workspace/portability.md
+evidence-document	1	1	3	0000c68db43e1428045df54473af17e4a3f7964cc8b4fe6f3e6ac5118dbb5e13	5611:37943-38110	5611	37943	38110	195	195	openspec/changes/add-step-node-blocking/verify.md
+evidence-document	2	2	1	0001a816db103b3651427930c45d212ef388a337b180e478ce83cfdefa004fd3	16114:1140-1264	16114	1140	1264	16	16	openspec/changes/twilight-review-hardening/evidence/skill-scenarios.md
+evidence-document	3	3	2	0002a5a7341111c41dd74f1a18477665c5b600422ff9393b74a9fc5ebb583bad	14244:2285-2336	14244	2285	2336	39	39	openspec/changes/serialize-release-lease-parking/verify.md
+evidence-document	4	1	3	00036eeaf530e187dc4a5fcb13c28f72fbf52e96a764812fed736707d4e041af	12749:8378-8424	12749	8378	8424	141	141	openspec/changes/cross-project-dependencies/verify-origin-receipt.md
+evidence-document	5	2	1	00040e01142d80f8cc2437917ac8dcce9450e48093b454695dae932d7fdaa75b	13717:1489-1558	13717	1489	1558	9	9	openspec/changes/observability-environment-parity/evidence/ci-compatibility-staging-review-20261106.md
+evidence-document	6	3	2	00048c975e24297eb422a9924ebe27e0d0e2ea7825ee382510b12b9b49bcd265	12891:16004-16092	12891	16004	16092	269	270	openspec/changes/dash-resource-cleanup/verify.md
+evidence-document	7	1		00064e72aa21fc9360a8766c7becff20211936b8e29c1fc69d0e5d858d0e1950	8162:199177-199207	8162	199177	199207	2098	2098	openspec/changes/automatic-trusted-activation/verify.md
+evidence-document	8	2		0006dd46f25121b7b8e123052de5329eb84b9217a33129c4a81d653d3766616a	12874:14177-14247	12874	14177	14247	118	119	openspec/changes/dash-host-jobs/verify.md
+evidence-document	9	3		0006e31dd12b1a6fcf01e4116350f7489706af1580ff5d1cca2a307a8e099aeb	15923:307756-308050	15923	307756	308050	1607	1607	openspec/changes/test-axes/verify.md
+evidence-document	10	1		000765a524a519f9a2b61da31385841a6d2c6beb1739abef843b110015afd6da	5680:127979-128020	5680	127979	128020	1481	1482	openspec/changes/agent-scalable-llm-wiki/verify.md
+evidence-document	11	2		000864575de9dd610b42fea779835d9068d23da427855b9e389b571e3be6e26b	13893:1133730-1133839	13893	1133730	1133839	7364	7364	openspec/changes/observability-environment-parity/verify.md
+evidence-document	12	3		00089b0dd547628650781165e581e64744e74e65e84e19b127cdd710330d4728	14201:2913-2975	14201	2913	2975	16	16	openspec/changes/runtime-write-delivery/evidence/runtime-write-acceptance-reconciliation-20261105.md
+evidence-document	13	1		00097c77b91de2dfbbaa960c3306f10bde39795a1aacd5b0a1487fabacb91e27	12669:2334-2396	12669	2334	2396	37	38	openspec/changes/cross-project-dependencies/verify-fe-image-context.md
+evidence-document	14	2		0009a3dfcc5f3cdc57d597e5e0d477c12c3aa89c337f1cc58d60f073377101d1	13893:88024-88065	13893	88024	88065	595	595	openspec/changes/observability-environment-parity/verify.md
+evidence-document	15	3		0009e367cebf54210effdc6029c174fce943ee7b7545d3eb1065be6aa9b0a65c	8782:59639-59682	8782	59639	59682	641	641	openspec/changes/ci-remote-capacity/verify.md
+evidence-document	16	1		0009f09931d16978cc6d7e50f2f43b12563992077198d3c97dafd4993dbaf6b8	12750:7177-7292	12750	7177	7292	29	29	openspec/changes/cross-project-dependencies/verify-original-handoff.md
+evidence-document	17	2		000a28df1e541f0e9df776b718d8fe805431a31cbd264ecc8faa7f92943a6592	16240:2221-2374	16240	2221	2374	30	30	openspec/changes/wbs-burokrat-evaluation/evidence/cache-outcome-boundary/verify.md
+evidence-document	18	3		000a42bbd28c868e70f3716416c5849e96bd8a24f66e33a4c62f63753c575fb4	15928:16385-16549	15928	16385	16549	145	146	openspec/changes/toolchain-2026-09/verify.md
+plan-or-design	1	1	3	0001cd207b6c02d33c2dc6ac3b43e1f64eadc22af4a2c7ef278126a194d02f64	3115:110289-110417	3115	110289	110417	1918	1918	docs/superpowers/plans/2026-09-21-batch-6/050-7-g-project-prerequisites.md
+plan-or-design	2	2	1	0002150811cc0ec7afb8ebaffbb2efacada15961377ff94e6de5de06e71ef1a4	2999:820-853	2999	820	853	16	16	docs/plans/2026-09-15-infra-evolution-plan-review-claude.md
+plan-or-design	3	3	2	0002cf749924419b51ed568723d31c66352dabe11cde1a6365775b54e144f541	3086:7672-7710	3086	7672	7710	64	64	docs/superpowers/plans/2026-09-21-batch-4/RESULTS.md
+plan-or-design	4	1	3	000435cb170d444864359b267821451e86b2c6f2cd9e6ed2c6fb490eb9d28a19	3090:4990-5084	3090	4990	5084	59	59	docs/superpowers/plans/2026-09-21-batch-6/040-6-a-di-composition-first-module.md
+plan-or-design	5	2	1	00067b69669df1da764c7349c36f4d7a305a21bd8b7a2695e4a27c0c24e9578b	3054:9186-9267	3054	9186	9267	136	137	docs/superpowers/plans/2026-09-19-batch-1/060-1-evaluate-emdash.md
+plan-or-design	6	3	2	0006ef3bd3166f4c75663c1be1afa3ec03ad556c6ce3695487512ef59aaca54a	3055:53151-53271	3055	53151	53271	515	515	docs/superpowers/plans/2026-09-19-batch-1/110-5-reword-current-documents.md
+plan-or-design	7	1		0007f40d05b1224abb9bf56a4882a447cdd37f908f30281fbaa0125aa2f6109f	3080:95497-95677	3080	95497	95677	1240	1242	docs/superpowers/plans/2026-09-21-batch-3/u2-staffed-cell-clipping.md
+plan-or-design	8	2		000841a9bc35e4864c6c37ae82481dfac87b2eaa128882c1923cbb1e196f60bd	3102:60323-60334	3102	60323	60334	336	336	docs/superpowers/plans/2026-09-21-batch-6/040-6-g-plan-commands.md
+plan-or-design	9	3		000941c9f4511bc723bac53cb5acc1e76ddadb13897f4dde4f472d7f36bed19b	3068:50899-50973	3068	50899	50973	772	773	docs/superpowers/plans/2026-09-20-batch-2/110-6-retire-upstream-sync.md
+plan-or-design	10	1		000ab151c6dc130a3472c50a5029382b1253b52b7a9c87eb24d20dad0b4fbda9	3055:78122-78168	3055	78122	78168	870	870	docs/superpowers/plans/2026-09-19-batch-1/110-5-reword-current-documents.md
+plan-or-design	11	2		000b99475540f3970bc7de9d9b88d466c55964b2d8017e243f4150b0ae00c99d	3100:97982-98086	3100	97982	98086	684	685	docs/superpowers/plans/2026-09-21-batch-6/040-6-e7-per-admission-resources.md
+plan-or-design	12	3		000bad6ff340da8b729f897fda42de17b9d129f9987a3c2e9b420b2bd310579d	3078:38461-38585	3078	38461	38585	395	396	docs/superpowers/plans/2026-09-21-batch-3/g1-gate-installs-dependencies.md
+plan-or-design	13	1		000d8376e4b3c3535dc0536a42a9266fa13d5761bac41baf357bd4237351da1f	3119:121487-121533	3119	121487	121533	2424	2424	docs/superpowers/plans/2026-09-21-batch-6/050-7-k-log-out.md
+plan-or-design	14	2		000e3d17808a330e3fdfc76669d2d15caa984cff5754cc9cc9d76ab0cf916c9a	3125:193404-193605	3125	193404	193605	3274	3276	docs/superpowers/plans/2026-09-25-batch-7/suite-directory-move.md
+plan-or-design	15	3		000fca9151e9dc76bba7347717f61a17c3f0c047452741b7064ee93731397c96	3101:133108-133156	3101	133108	133156	1699	1699	docs/superpowers/plans/2026-09-21-batch-6/040-6-e8-work-item.md
+plan-or-design	16	1		00103f1ee1bee2b1c922cbf1c61f69ebdd190f08b11ac88be55ceccbfbbfe1e6	3104:84839-84938	3104	84839	84938	1133	1133	docs/superpowers/plans/2026-09-21-batch-6/040-6-i-label-agreement.md
+plan-or-design	17	2		0016fa9021065efec29bad7a4e20e720e2fdd18f415412af4747003163b1a94d	3065:58193-58812	3065	58193	58812	922	922	docs/superpowers/plans/2026-09-20-batch-2/040-1-chromium-proof.md
+plan-or-design	18	3		0018b87cd92039c73d25611cfd2b6aae8704f0e3a0dd1df110eda812e62d3741	3089:24557-24657	3089	24557	24657	368	368	docs/superpowers/plans/2026-09-21-batch-5/burokrat-json-declarations.md
+text-record	1	1	3	000a4b148d65332b6a36f01747d741aebf41655783f5c745dd2fc88c1f8c8534	12362:5042-5109	12362	5042	5109	32	32	openspec/changes/cross-project-dependencies/evidence/task-9-autocomplete-round2-proofs/puni-dependency-autocomplete-round2-report.md.txt
+text-record	2	2	1	000bc35cedf5779ad107d873e931eefb52687e2f3f89a37e6e31157162e40915	16844:0-158	16844	0	158	1	1	openspec/changes/wbs-reference-set-presentation-boundary/evidence/single-member.log.txt
+text-record	3	3	2	000f23fa85c698eea811ecd5055eb44fa35696999379fbc09d29ee74818d429f	12288:657-695	12288	657	695	7	7	openspec/changes/cross-project-dependencies/evidence/task-9-2-remote-navigation-audit/local-chart.log.txt
+text-record	4	1	3	000f5c89616e57406cdca8b8ecec463bb4e623a8f44fd5d58b113c0d8a122b75	9834:2029-2047	9834	2029	2047	51	51	openspec/changes/cross-project-dependencies/evidence/source-node-collector/0188.txt
+text-record	5	2	1	0016db82683f262d1f8c1dab100bc8051f926c52e08be44350cee5040ef21329	16511:1408-1488	16511	1408	1488	19	19	openspec/changes/wbs-estimate-presentation-boundary/evidence/check-source-preservation.ts.txt
+text-record	6	3	2	0016f90b6279d43a7936976522fd0734836e2c42ddd2cf22a44ea5e8fb699480	9336:1908-2123	9336	1908	2123	28	29	openspec/changes/cross-project-dependencies/evidence/persisted-remote-edit/red.log.txt
+text-record	7	1		001791266135fa746499bcb329fdc559d64afc52ab8ccfe9e00ad1ad4af3bcdb	12287:307-372	12287	307	372	5	5	openspec/changes/cross-project-dependencies/evidence/task-9-2-remote-navigation-audit/baseline.log.txt
+text-record	8	2		00192f40758d49ec508cb497a8d95ead8e0b29b45e1844d7471111ae7ce3280d	9320:734-792	9320	734	792	16	16	openspec/changes/cross-project-dependencies/evidence/persisted-remote-edit/fault-desktop-removed.log.txt
+text-record	9	3		001ae98e5be5d43c10f425e34e5af1fc3a978ed1057f1e6cdc2ce745e1018d49	10110:29994-29997	10110	29994	29997	654	654	openspec/changes/cross-project-dependencies/evidence/source-start-20261030/0009.txt
+text-record	10	1		001d2dad69c2c88fb2792b23c99ea58003be3a428962bddf5acae79ae7c57d72	14383:27186-27206	14383	27186	27206	991	991	openspec/changes/set-step-node-parallelism/evidence/duplicate-2026-10-17/mutation-late-writes.txt
+text-record	11	2		002132439f9e91ad2a012b39a4bc8d628095536266d787df52da672c6a04250d	10111:11980-12043	10111	11980	12043	305	305	openspec/changes/cross-project-dependencies/evidence/source-start-20261030/0010.txt
+text-record	12	3		0021f3373ce02db1d4c9d789ceb9769debb9159e790fef8694bc4ca5f66ca599	10644:548-634	10644	548	634	9	13	openspec/changes/cross-project-dependencies/evidence/task-3-search-proofs/address-routes-green.txt
+text-record	13	1		002621ba6b48e103d2440db5ad348b1c4ac57ec03e405bfab95c97b974040278	14485:8246-8602	14485	8246	8602	289	296	openspec/changes/set-step-node-parallelism/evidence/export-fence-2026-10-17/mutation-refusal.txt
+text-record	14	2		00264716bc058eb76d9c51fcd909dcc3442c40c3ab58b21067b340e06e7dd345	14471:3383-3409	14471	3383	3409	135	135	openspec/changes/set-step-node-parallelism/evidence/export-fence-2026-10-17/mutation-capture-empty.txt
+text-record	15	3		0028ef0b4b71e99cbb9080c0af53984db48da63b7b7ada7442d14d9c20d74979	10019:93-223	10019	93	223	3	3	openspec/changes/cross-project-dependencies/evidence/source-role-observer/controls/source-go.md.txt
+text-record	16	1		002b1dea63f27d72c29f50664db6b140b3cd0e1f9dd7ba11a5b59bcbf2a59176	9127:71528-71563	9127	71528	71563	588	588	openspec/changes/cross-project-dependencies/evidence/k8s-controller-lifecycle/target-test-pre-review.log.txt
+text-record	17	2		002d447898c4e57b7e43b5274314cb509efd68e916ee4116dea63d4358880c82	12296:5571-5599	12296	5571	5599	28	28	openspec/changes/cross-project-dependencies/evidence/task-9-autocomplete-review-proofs/puni-dependency-autocomplete-report.md.txt
+text-record	18	3		002db613a6c86689b600e3a1ff07929cd479eedf9f6b34ef1cdfd9e690d0b090	14388:745-777	14388	745	777	31	31	openspec/changes/set-step-node-parallelism/evidence/duplicate-2026-10-17/mutation-public-scope.txt

@@ -1,7 +1,7 @@
 # Twilight Structure SDLC pilot tasks
 
 One tracked checkbox per deliverable. This plan is for the documentation/schema
-trial. [Product delivery](../twilight-control-plane/tasks.md) is separate and
+trial. [Product delivery](/openspec/changes/twilight-control-plane/tasks.md) is separate and
 remains unimplemented. Each slice includes its own review and verification.
 
 ## Task 1: Frame the request and resolve vocabulary

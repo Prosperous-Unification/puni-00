@@ -21,7 +21,7 @@ backend calculation, drag engine, Backlog mapping or scheduler coupling.
 
 ## Decisions
 
-The identity/ownership decision is [ADR 0035](../../../docs/adr/0035-board-cards-project-step-progress.md).
+The identity/ownership decision is [ADR 0035](/docs/adr/0035-board-cards-project-step-progress.md).
 The combined design stress test resolved the remaining branches:
 
 | Question / counterexample                     | Adopted answer                                                                                |

@@ -29,7 +29,7 @@ None in canonical `openspec/specs`. The still-active `website-production-release
 
 ## Domain Terms
 
-Release qualification, release preflight, repository gate: [factory language](../../../docs/twilight-structure/CONTEXT.md).
+Release qualification, release preflight, repository gate: [factory language](/docs/twilight-structure/CONTEXT.md).
 
 ## Decisions Recorded
 

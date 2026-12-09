@@ -55,11 +55,7 @@ the suite watched green again. Messages are quoted as the runner printed them.
 
 ### The scale (§1)
 
-| Check                                                     | Fault injected                                                | Observed                                                                                                                                         |
-| --------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `crosses a daylight-saving boundary as whole days`        | `calendarDaysBetween` parsing both ends as **local** midnight | `1 fail / 29 pass`, `Expected: 2  Received: 1.9583333333333333` under `TZ=America/New_York`                                                      |
-| `ends a span that finished on the Friday at the Saturday` | `endOf` aliased to `startOf`                                  | `2 failed \| 51 passed`, both `expected 7 to be 5`; every pre-weekend case stayed green                                                          |
-| `begins a Saturday project on the Monday`                 | origin taken as `startDate`, not `addWorkdays(startDate, 0)`  | `2 failed \| 51 passed`: `expected 9 to be 7`, and `refuses a start date that is not a calendar date` on `expected [Function] to throw an error` |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/gantt-calendar-axis/verify.md?plain=1#L58-L62)
 
 The rounding fault named in `tasks.md` as **not** a valid negative was not run: with the
 local-midnight fault in place `Math.round` gives 2 both under `TZ=UTC` and under
@@ -118,10 +114,7 @@ Recorded in `AGENTS.md` under R5.
 
 ### The browser (§6.2)
 
-| Check                                                                                | Fault injected                             | Observed                                                                                                                                    |
-| ------------------------------------------------------------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `draws a bar at the pixel its calendar day says…`                                    | the pixel left multiplying the raw workday | `… is not 8 calendar days from the plan's first day: Expected <= 1, Received 56`                                                            |
-| the same, with the plan narrowed to one week (`1/1/1`) and the fixture guard removed | the same fault                             | the pixel loop **passed**; the test then failed on the weekend cell not existing (`locator('[data-axis-day="5"]')`, `element(s) not found`) |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/gantt-calendar-axis/verify.md?plain=1#L121-L124)
 
 The second row is the vacuity `tasks.md` warned about, and it is the reason `PAST_THE_WEEKEND`
 exists. One correction to the task's premise, measured rather than assumed: the **original**
@@ -254,3 +247,12 @@ positions or the scheduling facts beneath them.
   off, and pressing Detail draws the bar inside the unchanged canvas
 
 ```
+
+## Audit follow-up — clearing the project start date
+
+The [mounted panel test](/apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx) keeps the
+schedule fixed while clearing and restoring its start date. The bar moves from calendar day 7
+to workday 5 and back. Date labels and weekend paint disappear on the workday axis, and the
+engine offsets remain 5 through 8. Removing the start-date dependency from the placement memo
+left the bar at 7 after the date was cleared and failed the test. Blanking the workday label
+independently failed the expected text `5`. The deployment review remains open.

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -21,12 +22,20 @@ const promptDocument = readFileSync(
   'utf8',
 );
 
-test('the shipped prompt equals the reviewed document text', () => {
-  const block = /```text\n([\s\S]*?)\n```/.exec(promptDocument)?.[1];
-  if (block === undefined) throw new Error('system-prompt.md has no text block');
-  // Proof: changing one word in system-prompt.md failed this equality.
-  expect(salesSystemPrompt).toBe(block);
-  expect(promptDocument).toContain(`# System prompt draft: \`${salesPromptVersion}\``);
+function expectReviewedPrompt(document: string, heading: string, prompt: string): void {
+  const lines = document.split('\n');
+  expect(lines[0]).toBe(heading);
+  const digest = createHash('sha256').update(prompt, 'utf8').digest('hex');
+  // Proof: a changed prompt byte, a competing review digest and a mismatched version heading each failed.
+  expect(lines.filter((line) => line.startsWith('SHA-256 '))).toEqual([`SHA-256 \`${digest}\``]);
+}
+
+test('the shipped sales prompt matches its version review', () => {
+  expectReviewedPrompt(
+    promptDocument,
+    `# System prompt draft: \`${salesPromptVersion}\``,
+    salesSystemPrompt,
+  );
 });
 
 test('each stage hint equals its row in the reviewed document', () => {
@@ -48,11 +57,11 @@ test('the separately versioned scoping prompt equals its reviewed source', () =>
     join(import.meta.dir, '../../../../../openspec/changes/conversion-scoping/system-prompt.md'),
     'utf8',
   );
-  const block = /```text\n([\s\S]*?)\n```/.exec(document)?.[1];
-  if (block === undefined) throw new Error('Missing prompt block');
-  // Proof: keeping the v3 runtime against the revised v4 source failed this equality.
-  expect(scopingSystemPrompt).toBe(block);
-  expect(document).toContain(scopingPromptVersion);
+  expectReviewedPrompt(
+    document,
+    `# System prompt: \`${scopingPromptVersion}\``,
+    scopingSystemPrompt,
+  );
 });
 
 // Source policy assertions certify reviewed instructions only, never model compliance.

@@ -20,40 +20,7 @@ Given the accepted personal loop, selected controls and dependency evidence,
 which existing M0–M4 work is required for personal use, which belongs to customer
 readiness, and what amendments must be made to the one delivery plan?
 
-The agent prepares the task ordering and traces each placement to established
-requirements and real dependencies. Dany reviews concrete product tradeoffs;
-he is not being asked to sort implementation tasks himself.
-
-Retain genuine technical prerequisites and explicit earlier choices. Examine
-client templates, clean client fixtures, planning storage migration, installation
-and support requirements individually rather than moving everything with the
-word client. Identify the customer questions that can now be specified; do not
-invent a target customer or service commitment.
-
-The [complete personal loop](01-personal-delivery-acceptance.md) requires both
-development acceptance and production deployment in the personal phase. Include
-the corresponding Task 13 capabilities and their prerequisites when amending
-the plan; further improvements can follow without leaving that loop incomplete.
-The [required testing and delivery practices](04-personal-delivery-controls.md)
-also require scenario coverage, layered tests, frequent main/dev publication,
-scheduled cloud-browser sweeps and linked reports in the personal phase.
-
-The later [environment requirement](07-staging-and-branch-devs.md) adds concurrent
-branch devs, dev-main tracking main, and staging for final testing before merge.
-Carry its resulting gate order into the control-plane design, delta specification,
-execution profile and ordered implementation slices together. Frequent commits
-and branch-dev deployments make work observable before it qualifies for main;
-main follows staging acceptance. Retain candidate-bound automated/manual evidence
-and the explicit production command. Include scheduled dev sweeps,
-scenario-to-report coverage, served-revision verification and visible
-failure/staleness in the resulting acceptance scenarios.
-
-Account for environment-to-branch assignment, concurrent long-running branches,
-independent environment lifecycle and state, desired versus deployed revisions,
-staging/prod parity, and resource admission. Staging tests the feature branch
-composed with current main; merge that tested candidate and promote its built
-artifact. A moved main requires recomposition, rebuilding and fresh testing.
-Detailed topology, staging concurrency and lifecycle defaults remain to specify.
+The inputs were the [complete delivery loop](01-personal-delivery-acceptance.md), [quality obligations](04-personal-delivery-controls.md) and [staging decision](07-staging-and-branch-devs.md). Dany reviewed product tradeoffs. The agent owned task ordering and dependency analysis.
 
 ## Answer
 

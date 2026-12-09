@@ -1,6 +1,6 @@
 # Retained workflow binding recovery implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development. One coherent task, task review and bounded whole-phase review. Root owns Git and tracked planning metadata.
+One coherent task, task review and bounded whole-phase review. Root owns Git and tracked planning metadata.
 
 **Goal:** Reconstruct immutable Burokrat acceptance from a retained RunStore manifest and original artifact bytes.
 

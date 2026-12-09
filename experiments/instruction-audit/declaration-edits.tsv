@@ -1,0 +1,3 @@
+file_id	path	old_start	old_end	old_bytes	new_bytes	replacement_sha256	symbol	owner
+6416	openspec/changes/audit-columns/design.md	1307	1464	157	93	8d14e1ad2a42f8a066e435a54ae02d3a0f4ef862350035f32f91549be07aa73b	WriteStamp	libs/wbs/application/core/src/ports/write-stamp.ts
+14215	openspec/changes/scaffold-tech-setup/plan.md	113890	116061	2171	552	e3d818b38de3bb4eeac52fc52caaeafee248834575a52720011ba224e813a09f	SubscriptionMap	apps/wbs/gw-01/src/service/subscription-map.ts

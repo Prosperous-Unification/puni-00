@@ -2,6 +2,8 @@
 
 Latest continuation: [independent reporting-availability consumer](#independent-reporting-availability-consumer--2026-11-20).
 
+Read a linked command block offline with `bun tools/tool-devsync/src/read-journal-command.ts bound-registry-storage FIRST:LAST`, using the line numbers in the link.
+
 Implementation in progress, 2026-10-25. Policy, journal, physical-storage, capacity/fencing, publication and manifest-census slices have independent
 review approval. Deployment code review and corrected native smoke/Caddy checks passed. These receipts do not establish live capacity enforcement,
 retirement, notifications or readiness for product adoption. Production has not
@@ -74,15 +76,7 @@ skip maintenance verification, and failed/crashed replacement files leaked
 allocated capacity. Five new regressions first failed, then passed after the fixes.
 The final 15 additional removal negatives all exited 1 with covering-test failure:
 
-| Injected fault                                                                     | Observed failure                                              |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Remove active/resume equality, operation phase membership or failed-state evidence | Corrupt recovery/read command unexpectedly succeeds           |
-| Remove failed-write cleanup or crash-orphan unlink                                 | Allocated replacement remains in directory                    |
-| Remove orphan directory fsync                                                      | Expected command refusal disappears                           |
-| Permit unknown replacement names or nonregular/foreign/public/hard-linked files    | Unsafe replacement command unexpectedly succeeds              |
-| Allow initialization with replacement evidence                                     | Initialization unexpectedly succeeds                          |
-| Reclaim before validating canonical state                                          | Corrupt canonical state no longer preserves recovery evidence |
-| Drop the cleanup cause or replace the aggregated failure                           | Expected EACCES/AggregateError is absent                      |
+[Recorded fault injections (7)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/bound-registry-storage/verify.md?plain=1#L77-L85)
 
 The crash test kills a real child after file fsync but before rename. Canonical
 corruption preserves the orphan; restoring valid canonical state allows locked
@@ -495,97 +489,13 @@ and independent recovery receipts remain pending. Earlier registry activation ev
 
 ## Requirement completion audit
 
-This is a requirement-level checkpoint, not a completion claim. Every row still
-needs final integrated and live evidence before the goal can be marked complete.
-Prior slice receipts retain their original snapshot scope. All 19 current delta
-requirements are listed; narrower local proofs do not replace the final audit.
-
-| Requirement                                             | Prior slice receipts and remaining work                                                                                                                                                         |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Enforced registry storage boundary                      | Physical fixtures and scoped review passed; production provisioning/startup pending.                                                                                                            |
-| Publication admission and pressure response             | Authority/supervisor and publication/copy proofs reviewed; corrected permission sampling tested locally and natively; live activation pending.                                                  |
-| Protect images before referring to them                 | Publication and deployment code reviewed; native and installed proofs pending.                                                                                                                  |
-| Complete trusted consumer inventory                     | Adapter code reviewed; installed readers and complete native registry census pending.                                                                                                           |
-| Release-aware retirement eligibility                    | Policy and bound census/plans reviewed; serialized execution and live retirement pending.                                                                                                       |
-| Complete image dependency closure                       | Complete census/closure code and native proof reviewed; live integration pending.                                                                                                               |
-| Serialized recoverable maintenance                      | Durable authority reviewed; coordinated backup/delete/GC/recovery integration pending.                                                                                                          |
-| Bounded backup lifecycle                                | Budget, retention and isolated post-prune restore pending.                                                                                                                                      |
-| Proven monitoring and adoption                          | Real alert destination/delivery, missed-check proof and staged adoption pending.                                                                                                                |
-| Durable bounded alert delivery                          | Local source capture/outbox/sender prerequisite accepted after scoped review; enrolled storage, actual destination, independent observer and live receipts remain pending.                      |
-| Physical backup accounting                              | Provider version/multipart census and budget admission pending.                                                                                                                                 |
-| Durable backup effect consumption                       | Prior local durable-consumption implementation and fault proofs reviewed; physical funding, installed access and exact-revision integrated evidence remain pending.                             |
-| Early pressure response                                 | Threshold policy reviewed; periodic service/retirement/notification integration pending.                                                                                                        |
-| Per-environment rollback coverage                       | History/protection code reviewed; native fourteen-promotion/two-environment fixture passed; installed proof pending.                                                                            |
-| Independent journal capacity and durable fences         | Independent journal/HTTP fence proofs and parser review passed; live activation pending.                                                                                                        |
-| Mandatory installed selection and compatible artifacts  | Catalog and artifact boundaries reviewed in deployment slice; actual installed catalogs, all entrypoints and private Bun compatibility still require exact-revision proof.                      |
-| Source-proved owning history and authenticated repair   | Owning-history and authenticated resume code reviewed; live initialization/transfer and lost-owner-persistence repair remain unverified.                                                        |
-| Registry-wide Docker coverage and environment ownership | Registry/global and Compose projection code reviewed; complete installed SSH/UID/catalog census, including stopped containers and shared-environment retirement, pending.                       |
-| Consumer completion precedes promotion                  | First-start/release/Compose/private completion code reviewed and smoke behavior exercised; exact installed smoke, locked retries and downstream private Flux/runtime completion proofs pending. |
+The [adoption checkpoint](adoption-checkpoint.json) records 19 requirements and 55 scenarios that remained unverified for final adoption. Every listed requirement still needs integrated and live evidence. The [delta specification](specs/registry-storage-lifecycle/spec.md) owns their definitions.
 
 ## Named scenario completion audit
 
-All 55 current named scenarios remain unverified for final adoption. Prior scoped
-receipts preserve their snapshot and modeling limits. Record the exact deployed
-revision, command/receipt, observed outcome and failure witness before marking
-an integrated scenario complete. The linked specification is the behavior contract.
+The checkpoint groups identical scenario evidence requirements and preserves the scope of earlier local receipts.
 
-| Scenario                                                                                                                                                                                   | Evidence still required for final adoption                                                                                                                                                                            |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Storage fills without consuming the host root filesystem](specs/registry-storage-lifecycle/spec.md#scenario-storage-fills-without-consuming-the-host-root-filesystem)                     | Actual bounded-volume exhaustion and host-root reserve measurements from the final rehearsal.                                                                                                                         |
-| [Registry mount is missing](specs/registry-storage-lifecycle/spec.md#scenario-registry-mount-is-missing)                                                                                   | Installed startup refusal with the mount missing or replaced; verify no registry content reaches root.                                                                                                                |
-| [A large publication would cross the cutoff](specs/registry-storage-lifecycle/spec.md#scenario-a-large-publication-would-cross-the-cutoff)                                                 | Actual publication entrypoint refusal before its first upload, with the specified reservation and measured capacity.                                                                                                  |
-| [Two publishers compete for the remaining space](specs/registry-storage-lifecycle/spec.md#scenario-two-publishers-compete-for-the-remaining-space)                                         | Concurrent installed publishers sharing the real authority; receipts show one admitted slot and no double-spent reservation.                                                                                          |
-| [Permission checking overlaps an authority update](specs/registry-storage-lifecycle/spec.md#scenario-permission-checking-overlaps-an-authority-update)                                     | Final-source actual authority update across sampling converges within three attempts; revoked/expired/stably mismatched/churning permission refuses. Removal witnesses and installed guard regression remain pending. |
-| [Pressure cannot be resolved safely](specs/registry-storage-lifecycle/spec.md#scenario-pressure-cannot-be-resolved-safely)                                                                 | Protected-content reads, persistent admission refusal and delivered capacity alert at the configured destination.                                                                                                     |
-| [An old release still serves an environment](specs/registry-storage-lifecycle/spec.md#scenario-an-old-release-still-serves-an-environment)                                                 | Complete installed desired-state census including a scaled-to-zero consumer, followed by retained-closure verification.                                                                                               |
-| [Deployment crashes before switching traffic](specs/registry-storage-lifecycle/spec.md#scenario-deployment-crashes-before-switching-traffic)                                               | Actual interrupted deployment and restart/reconciliation receipts preserving candidate and rollback ownership.                                                                                                        |
-| [A consumer cannot be inspected](specs/registry-storage-lifecycle/spec.md#scenario-a-consumer-cannot-be-inspected)                                                                         | Destructive orchestration refusal for missing, unreadable and malformed registered evidence; observe no deletion.                                                                                                     |
-| [Partial publication never became a release](specs/registry-storage-lifecycle/spec.md#scenario-partial-publication-never-became-a-release)                                                 | Final-source partial three-tier publication, trusted abandonment/grace evidence, exact cleanup and preserved shared protections. Earlier Task8 native receipts are development evidence.                              |
-| [Ten release bundles share tiers](specs/registry-storage-lifecycle/spec.md#scenario-ten-release-bundles-share-tiers)                                                                       | Integrated repeated retirement preserves shared retained closures and can later reclaim newly unprotected residual content. Earlier policy/native receipts are scoped.                                                |
-| [An untagged platform image belongs to a protected index](specs/registry-storage-lifecycle/spec.md#scenario-an-untagged-platform-image-belongs-to-a-protected-index)                       | Final-source offline GC followed by complete retained index/platform/blob verification and an uncached pull.                                                                                                          |
-| [Protection changes after planning](specs/registry-storage-lifecycle/spec.md#scenario-protection-changes-after-planning)                                                                   | Actual authority revision change followed by stale-plan refusal before manifest deletion.                                                                                                                             |
-| [A process dies during garbage collection](specs/registry-storage-lifecycle/spec.md#scenario-a-process-dies-during-garbage-collection)                                                     | Real process termination after deletion, terminal descendant cleanup, durable restart fence and verified recovery. An injected callback exception does not prove process death.                                       |
-| [Reclamation timestamps contradict durable chronology](specs/registry-storage-lifecycle/spec.md#scenario-reclamation-timestamps-contradict-durable-chronology)                             | Local chronology restoration independently reviewed with 217 current broader tests and nine predicate-removal proofs; installed/exact-revision integration remains unverified.                                        |
-| [An unrelated restricted process exposes no mount rows](specs/registry-storage-lifecycle/spec.md#scenario-an-unrelated-restricted-process-exposes-no-mount-rows)                           | Later scoped receipts describe local prerequisites; final integrated/installed and applicable real-destination evidence remain unverified.                                                                            |
-| [A restricted process hides access to registry storage](specs/registry-storage-lifecycle/spec.md#scenario-a-restricted-process-hides-access-to-registry-storage)                           | Later scoped receipts describe local prerequisites; final integrated/installed and applicable real-destination evidence remain unverified.                                                                            |
-| [Backup retention cannot satisfy its budget](specs/registry-storage-lifecycle/spec.md#scenario-backup-retention-cannot-satisfy-its-budget)                                                 | Real budget admission, preserved last-verified snapshot and recovery pins, no destructive retirement, and visible capacity refusal.                                                                                   |
-| [Backup recovery coverage is incomplete](specs/registry-storage-lifecycle/spec.md#scenario-backup-recovery-coverage-is-incomplete)                                                         | Later scoped receipts describe local prerequisites; final integrated/installed and applicable real-destination evidence remain unverified.                                                                            |
-| [Backup storage paths change](specs/registry-storage-lifecycle/spec.md#scenario-backup-storage-paths-change)                                                                               | Later scoped receipts describe local prerequisites; final integrated/installed and applicable real-destination evidence remain unverified.                                                                            |
-| [Monitoring stops](specs/registry-storage-lifecycle/spec.md#scenario-monitoring-stops)                                                                                                     | Independent five-minute missed-check delivery plus installed publication refusal of stale measurements; metric/log emission alone is insufficient.                                                                    |
-| [Healthy pressure observation leaves canonical history unchanged](specs/registry-storage-lifecycle/spec.md#scenario-healthy-pressure-observation-leaves-canonical-history-unchanged)       | Later scoped receipts describe local prerequisites; final integrated/installed and applicable real-destination evidence remain unverified.                                                                            |
-| [Local status cannot refresh an old observation](specs/registry-storage-lifecycle/spec.md#scenario-local-status-cannot-refresh-an-old-observation)                                         | Later scoped receipts describe local prerequisites; final integrated/installed and applicable real-destination evidence remain unverified.                                                                            |
-| [Maintenance holds the canonical command lock](specs/registry-storage-lifecycle/spec.md#scenario-maintenance-holds-the-canonical-command-lock)                                             | Later scoped receipts describe local prerequisites; final integrated/installed and applicable real-destination evidence remain unverified.                                                                            |
-| [Future observations use chronological ordering](specs/registry-storage-lifecycle/spec.md#scenario-future-observations-use-chronological-ordering)                                         | Later scoped receipts describe local prerequisites; final integrated/installed and applicable real-destination evidence remain unverified.                                                                            |
-| [Reservation totals remain separate from physical usage](specs/registry-storage-lifecycle/spec.md#scenario-reservation-totals-remain-separate-from-physical-usage)                         | Later scoped receipts describe local prerequisites; final integrated/installed and applicable real-destination evidence remain unverified.                                                                            |
-| [Historical backup verification retains its origin](specs/registry-storage-lifecycle/spec.md#scenario-historical-backup-verification-retains-its-origin)                                   | Later scoped receipts describe local prerequisites; final integrated/installed and applicable real-destination evidence remain unverified.                                                                            |
-| [Healthy reports follow an undelivered cutoff](specs/registry-storage-lifecycle/spec.md#scenario-healthy-reports-follow-an-undelivered-cutoff)                                             | Local durable preservation/restart behavior reviewed; enrolled-host incident retention and actual destination receipts remain required.                                                                               |
-| [Pressure moves between thresholds without normal recovery](specs/registry-storage-lifecycle/spec.md#scenario-pressure-moves-between-thresholds-without-normal-recovery)                   | Local reporter/fence/reopen sequence and replacement mutations reviewed; installed same-episode and delivered-receipt evidence remain required.                                                                       |
-| [Sender recovers a failure missed before enqueue](specs/registry-storage-lifecycle/spec.md#scenario-sender-recovers-a-failure-missed-before-enqueue)                                       | A killed ordinary producer and separate sender reach an owned receiver; installed unattended recovery and complete effect-replay evidence remain required.                                                            |
-| [Sender stops after possible submission](specs/registry-storage-lifecycle/spec.md#scenario-sender-stops-after-possible-submission)                                                         | Local acceptance/kill/restart identity and allowance tests reviewed; real-destination lost-acknowledgement and bounded-retry evidence remain required.                                                                |
-| [Notification response is not the selected protocol acknowledgement](specs/registry-storage-lifecycle/spec.md#scenario-notification-response-is-not-the-selected-protocol-acknowledgement) | Conditional acknowledgement/rejection/redirect and stale-binding tests reviewed; actual selected-protocol and destination evidence remain required.                                                                   |
-| [Established alert state disappears](specs/registry-storage-lifecycle/spec.md#scenario-established-alert-state-disappears)                                                                 | Local missing/unreadable/schema/identity refusals reviewed; actual enrolled-storage and root-marker loss proofs remain required.                                                                                      |
-| [Directory access recovers after uncertain alert finalization](specs/registry-storage-lifecycle/spec.md#scenario-directory-access-recovers-after-uncertain-alert-finalization)             | Local compound sync/actual-EACCES fresh refusal reviewed under the bounded two-marker protocol; native durability and installed recovery evidence remain required.                                                    |
-| [Alert spool is full](specs/registry-storage-lifecycle/spec.md#scenario-alert-spool-is-full)                                                                                               | Local critical reserve, bounded fault and exhaustion behavior reviewed; actual dedicated-storage exhaustion and source-failure delivery remain required.                                                              |
-| [Retry would clear a maintenance failure](specs/registry-storage-lifecycle/spec.md#scenario-retry-would-clear-a-maintenance-failure)                                                       | Local common retry-boundary capture and stable-attempt proofs reviewed; installed backup/cleanup failure and complete-owner delivery remain required.                                                                 |
-| [Alert storage profile is not established](specs/registry-storage-lifecycle/spec.md#scenario-alert-storage-profile-is-not-established)                                                     | Actual file IO with modeled profile/counter refusals reviewed; dedicated backing, quota, root enrollment and installed exclusion facts remain required.                                                               |
-| [Sparse or metadata-heavy source exceeds its envelope](specs/registry-storage-lifecycle/spec.md#scenario-sparse-or-metadata-heavy-source-exceeds-its-envelope)                             | Later scoped receipts describe local prerequisites; final integrated/installed and applicable real-destination evidence remain unverified.                                                                            |
-| [Source changes after snapshot admission](specs/registry-storage-lifecycle/spec.md#scenario-source-changes-after-snapshot-admission)                                                       | Later scoped receipts describe local prerequisites; final integrated/installed and applicable real-destination evidence remain unverified.                                                                            |
-| [Logical backups fit but retained object versions do not](specs/registry-storage-lifecycle/spec.md#scenario-logical-backups-fit-but-retained-object-versions-do-not)                       | Complete enrolled-provider version and multipart accounting followed by physical-budget refusal.                                                                                                                      |
-| [Worker dies after consumption](specs/registry-storage-lifecycle/spec.md#scenario-worker-dies-after-consumption)                                                                           | Later scoped receipts describe local prerequisites; final integrated/installed and applicable real-destination evidence remain unverified.                                                                            |
-| [Repeated preparation cannot mint another reservation](specs/registry-storage-lifecycle/spec.md#scenario-repeated-preparation-cannot-mint-another-reservation)                             | Later scoped receipts describe local prerequisites; final integrated/installed and applicable real-destination evidence remain unverified.                                                                            |
-| [Effect state would spend canonical failure headroom](specs/registry-storage-lifecycle/spec.md#scenario-effect-state-would-spend-canonical-failure-headroom)                               | Later scoped receipts describe local prerequisites; final integrated/installed and applicable real-destination evidence remain unverified.                                                                            |
-| [Effect ledger disappears after enrollment](specs/registry-storage-lifecycle/spec.md#scenario-effect-ledger-disappears-after-enrollment)                                                   | Later scoped receipts describe local prerequisites; final integrated/installed and applicable real-destination evidence remain unverified.                                                                            |
-| [Canonical recovery rotates the token](specs/registry-storage-lifecycle/spec.md#scenario-canonical-recovery-rotates-the-token)                                                             | Later scoped receipts describe local prerequisites; final integrated/installed and applicable real-destination evidence remain unverified.                                                                            |
-| [Usage crosses the cleanup threshold](specs/registry-storage-lifecycle/spec.md#scenario-usage-crosses-the-cleanup-threshold)                                                               | Integrated pressure-triggered cleanup preserves the protected 75%, reports the unreachable target and does not weaken protection.                                                                                     |
-| [An environment has not deployed the newest product releases](specs/registry-storage-lifecycle/spec.md#scenario-an-environment-has-not-deployed-the-newest-product-releases)               | Installed environment history/consumer evidence and retirement preserving its older rollback closure.                                                                                                                 |
-| [Registry storage fills during an upload](specs/registry-storage-lifecycle/spec.md#scenario-registry-storage-fills-during-an-upload)                                                       | Actual upload ENOSPC with an independently writable bounded journal, failure receipt and persistent fence after restart.                                                                                              |
-| [Canonical receipt clock moves backwards](specs/registry-storage-lifecycle/spec.md#scenario-canonical-receipt-clock-moves-backwards)                                                       | Local chronology restoration independently reviewed with 217 current broader tests and nine predicate-removal proofs; installed/exact-revision integration remains unverified.                                        |
-| [Canonical receipt clock advances across year formats](specs/registry-storage-lifecycle/spec.md#scenario-canonical-receipt-clock-advances-across-year-formats)                             | Local chronology restoration independently reviewed with 217 current broader tests and nine predicate-removal proofs; installed/exact-revision integration remains unverified.                                        |
-| [An adopted target loses its environment selector](specs/registry-storage-lifecycle/spec.md#scenario-an-adopted-target-loses-its-environment-selector)                                     | All installed mutating entrypoints with the selector unset still enforce the trusted catalog and managed receipt before effects.                                                                                      |
-| [Promotion succeeds but owner persistence is lost](specs/registry-storage-lifecycle/spec.md#scenario-promotion-succeeds-but-owner-persistence-is-lost)                                     | Authenticated installed resume returns the original promoted receipt, repairs source history and leaves deployment effects and authority unchanged.                                                                   |
-| [Durable evidence crosses accepted ISO year formats](specs/registry-storage-lifecycle/spec.md#scenario-durable-evidence-crosses-accepted-iso-year-formats)                                 | Local chronology restoration independently reviewed with 217 current broader tests and nine predicate-removal proofs; installed/exact-revision integration remains unverified.                                        |
-| [One of two environments sharing an image retires](specs/registry-storage-lifecycle/spec.md#scenario-one-of-two-environments-sharing-an-image-retires)                                     | Actual complete Docker census including stopped containers and exact environment ownership; retirement of A preserves B and its global roots.                                                                         |
-| [Managed Compose smoke fails after all tiers commit](specs/registry-storage-lifecycle/spec.md#scenario-managed-compose-smoke-fails-after-all-tiers-commit)                                 | Exact installed artifact, real whole-environment lock, failed smoke and full-candidate retry without repeated committed swaps or migrations.                                                                          |
+Before marking an integrated scenario complete, record the exact deployed revision, command or receipt, observed outcome and failure witness.
 
 ## Permission sampling development proof
 
@@ -4574,7 +4484,7 @@ registry safeguard activation, product migration or Victoria retirement occurred
 The actual population caller now uses fixture-owned scratch completion, retaining
 the exact original rejection and ordered diagnostic/cleanup errors. Its four
 changed/new files are scoped-lint clean; the guard and omission bindings are in
-the [proof inventory](../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#population-scratch-completion).
+the proof inventory (`../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#population-scratch-completion`).
 
 Commands recorded by `/tmp/task8-population-scratch/run-checks.py` and its local
 socket retry:
@@ -4609,7 +4519,7 @@ activation or product migration.
 
 Index publication, cleanup and required reporting errors now survive in order;
 tag descriptor completion preserves its existing outcomes without throwing from
-finally. The [proof inventory](../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#index-and-tag-completion)
+finally. The proof inventory (`../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#index-and-tag-completion`)
 records exact counterfactual witnesses and their modeled/native limits.
 
 - Final-harness old index:9pass/9fail. Repaired index completion18/0, plus existing
@@ -4643,7 +4553,7 @@ the goal; Tasks4.2,4.3,5.1,5.2 are incomplete, without product migration.
 ## Docker proof completion — 2026-10-30T18:02:09.416087+00:00
 
 The Docker proof caller now preserves every required failure in phase order and
-always observes owned-child cleanup before completion. The [proof inventory](../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#docker-proof-completion)
+always observes owned-child cleanup before completion. The proof inventory (`../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#docker-proof-completion`)
 records exact fault witnesses and synthetic/kernel limits.
 
 - Initial actual-caller cases5pass/12fail before repair; final-harness old source
@@ -4680,7 +4590,7 @@ safeguard activation or product migration.
 
 Runtime lint now exits0 across105 selected runtime files, resolving the remaining
 37findings without a waiver. Broad test lint still fails with242errors/174files
-(previous411), including5 test unsafe-finally findings. The [proof inventory](../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#runtime-lint-and-callback-contract)
+(previous411), including5 test unsafe-finally findings. The proof inventory (`../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#runtime-lint-and-callback-contract`)
 records exact negative witnesses and modeled/native limits.
 
 - Fresh full fleet: `bun test --preload ../test/scratch/preload.ts --timeout=30000`
@@ -4716,8 +4626,8 @@ product migration occurred in this slice.
 The five test unsafe-finally findings are resolved using an exact-outcome fixture
 completion boundary. Required runtime lint passes106files; test lint remains
 FAILED231errors/175files (previous242), no waiver. Unsafe-finally is0 in both sets;
-this static result does not certify all completion or rescue paths. The [proof
-inventory](../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#fixture-completion)
+this static result does not certify all completion or rescue paths. The proof
+inventory (`../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#fixture-completion`)
 records real-file, modeled-error and actual-caller limits.
 
 - Finally-based helper9pass/4fail; repaired helper13/0/42. Owning3-file scope
@@ -4748,7 +4658,7 @@ full17requirements/24scenarios. No new host rehearsal, notification or migration
 
 Two dynamic source-extracted harnesses are replaced by isolated actual module
 imports, retaining all ten prior scenarios and adding eleven guard/dependency
-cases. The [proof inventory](../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#whole-module-collection-and-protection-observations)
+cases. The proof inventory (`../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#whole-module-collection-and-protection-observations`)
 records exact faults and modeled-effect limits.
 
 - Fresh original baseline10/0/31; final copied whole-module baseline21/0/115 across
@@ -4777,7 +4687,7 @@ incomplete within the full17requirements/24scenarios; no migration or activation
 ## Mechanical test forms — 2026-10-30T20:31:41.802772+00:00
 
 Sixty-four findings are resolved in17 test files while preserving callback outcomes,
-guards, assertion calls and primitive fixture bytes. The [proof inventory](../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#mechanical-test-callback-and-template-forms)
+guards, assertion calls and primitive fixture bytes. The proof inventory (`../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#mechanical-test-callback-and-template-forms`)
 records the compiler/runtime/AST evidence and its limits.
 
 - 21 empty arrows:16async stubs retain fresh native Promise behavior through the
@@ -4972,7 +4882,7 @@ exact-SHA repository host gate and adoption remain required. GoalACTIVE.
 
 Three extracted-function boundaries now import actual modules in isolated workers;
 six reap cases added, original identity/forwarding/cleanup assertions retained.
-The [proof inventory](../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#whole-module-backup-observations)
+The proof inventory (`../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#whole-module-backup-observations`)
 records the modeled effect scope, exact old baseline, failures and remaining limits.
 
 - Original baseline14/0/93; final private baselines14/0/66 for the three targeted
@@ -5000,7 +4910,7 @@ adoption obligations are still required. GoalACTIVE.
 
 The actual process reader and selector replace two extracted test boundaries;
 three additional identity/non-Error cases close observed coverage gaps. The
-[proof inventory](../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#whole-module-backup-process-observations)
+proof inventory (`../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#whole-module-backup-process-observations`)
 records models, retained assertions, failed probes and limits.
 
 - Two private baselines: 14 cases/80 assertions. Twenty actual SUT mutations fail
@@ -5025,7 +4935,7 @@ remain required. Goal active; no product migration.
 ## Whole-module server cleanup observations — 2026-10-30T22:56:26.398270+00:00
 
 Two extracted server harnesses and one implied-eval suppression are replaced by
-actual-module worker observations. The [proof inventory](../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#whole-module-server-cleanup-observations)
+actual-module worker observations. The proof inventory (`../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#whole-module-server-cleanup-observations`)
 records preserved cases, modeled boundaries, native group evidence and limits.
 
 - Original18/0/116; migrated18/0/136; private modeled baseline17/0/123. Actual
@@ -5049,7 +4959,7 @@ remain required. Goal active, no product migration or new notification.
 ## Whole-starter guard process observations — 2026-10-30T23:03:18.842342+00:00
 
 The actual guard starter replaces an extracted observer closure. The
-[proof inventory](../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#whole-starter-guard-process-observations)
+proof inventory (`../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#whole-starter-guard-process-observations`)
 records original cases, modeled privilege/lifetime, stronger census input control
 and remaining limits.
 
@@ -5073,7 +4983,7 @@ remain required. Goal active; no new notification, activation or product migrati
 ## Whole-module native owner outcomes — 2026-10-30T23:11:44.393836+00:00
 
 The actual native owner module replaces an extracted test boundary. The
-[proof inventory](../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#whole-module-native-owner-outcomes)
+proof inventory (`../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#whole-module-native-owner-outcomes`)
 records identity/settlement observations, setup failure, export comparison and limits.
 
 - Original1case/3samples/13assertions retained; six added cases; private7/37 pass.
@@ -5097,7 +5007,7 @@ remain required. Goal active; no new notification, activation or product migrati
 ## Whole-caller contention and reporting failure — 2026-10-30T23:29:22.204815+00:00
 
 Actual callers replace two extracted contender/reporting boundaries. The
-[proof inventory](../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#whole-caller-backup-contention-and-diagnostic-preservation)
+proof inventory (`../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#whole-caller-backup-contention-and-diagnostic-preservation`)
 records real owned-journal scope, modeled probes and the reproduced masking bug.
 
 - Original2/12; RED6/1 lost the stage/refusal aggregate when both reporters failed.
@@ -5124,7 +5034,7 @@ remain required. Goal active; no new notification, activation or product migrati
 ## Whole-module unsafe collection dispatch — 2026-10-30T23:52:42.495201+00:00
 
 The actual unsafe collection fixture replaces its extracted test boundary. The
-[proof inventory](../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#whole-module-unsafe-collection-dispatch)
+proof inventory (`../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#whole-module-unsafe-collection-dispatch`)
 records preserved checks, modeled authority, intermediate gaps and final scope.
 
 - Original13/49; final17/72, four additional opaque/reporting cases. Three missed
@@ -5149,7 +5059,7 @@ remain required. Goal active; no new notification, activation or product migrati
 ## Whole-module tag cleanup observations — 2026-10-31T00:15:41.891923+00:00
 
 The actual tag-cleanup helper and diagnostic association replace extracted source.
-The [proof inventory](../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#whole-module-tag-cleanup-observations)
+The proof inventory (`../../../.superpowers/sdd/bound-registry-storage/task-8-proof-inventory.md#whole-module-tag-cleanup-observations`)
 records real file/descriptor scope, modeled authority and pre-rescue observations.
 
 - All36 cases retained: original318assertions, owning/private528. Sixteen explicit
@@ -6029,7 +5939,7 @@ historical executions on the preceding da7f bundle, with their scoped source/evi
 bindings; do not silently transfer complete execution to e635.
 
 A clean-context read-only reviewer was dispatched under
-[requesting-code-review](/home/df/.codex/skills/requesting-code-review/SKILL.md).
+requesting-code-review (`/home/df/.codex/skills/requesting-code-review/SKILL.md`).
 Parent remains sole editor. The initial partial pass was continued on the same
 reviewer; its final covered production maintenance/runtime/root control/process/
 recovery/backup-lock/authority/journal/inventory/policy/publication and selected
@@ -7625,7 +7535,7 @@ migration, PVC deletion, commit, push or notification was performed here. Local
 unprivileged descriptor and thread experiments are distinct from those root proofs.
 
 Backup research is now linked beside the design at
-[registry backup accounting](../../../docs/findings/registry-backup-accounting.md).
+[registry backup accounting](/docs/findings/registry-backup-accounting.md).
 It follows official S3 pagination, versioning/deletion, restic0.19.1 and provider
 billing sources. Neither the registry's current provider identity nor a complete
 fresh physical/billable-byte upper bound was authenticated in this continuation.
@@ -7715,15 +7625,7 @@ lost authority during a versioning preflight and changed metadata/ciphertext.
 The root UID, inherited kernel-lock and timer authority seams are modeled. These
 tests do not prove actual root authority, native provider semantics or billing.
 
-| Boundary / injected fault                                                                                                                                                                                              | Observed proof                                                                                                                                                                                                                                                                                          |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Missing version ID/size or lexical empty scalar defaults, malformed root/DTD/attributes, wrong scope/encoding, duplicate/latest history, missing pages, parts progress, safe totals and response/record/request bounds | Disposable production SDK copies failed their controlled wire tests with guards removed or dependencies broken; adjacent Proof comments identify the tests. Original evidence: `/tmp/registry-backup-s3-census-20261101.md` and `/tmp/registry-s3-mutations/`, `/tmp/registry-s3-lifecycle-mutations/`. |
-| Method cancellation timer removed                                                                                                                                                                                      | Actual SDK wire test timed out at its 65-second watchdog, rather than observing the required 60-second cancellation; original green took 60.16 seconds. `/tmp/registry-s3-total-deadline-{green,mutation}.log`.                                                                                         |
-| SDK constructor/destructor or simultaneous operation/cleanup failure, body cancellation and primary/cause ordering broken                                                                                              | Isolated SDK consumer children and controlled streams failed their covering tests; final cleanup/error tests pass. No external diagnostic text is retained.                                                                                                                                             |
-| Ambient SDK configuration dependence                                                                                                                                                                                   | Poisoned fake configuration child was observed RED, then GREEN after explicit SDK defaults. No file-access trace establishes whether earlier development calls attempted ambient config reads; real credentials/helpers were not intentionally inspected.                                               |
-| Ten cursor direction/cycle/page-key-order/echo guards removed                                                                                                                                                          | 10/10 isolated SDK consumer negatives failed, including empty truncated pages and request-count assertions before followup. `/tmp/registry-s3-round1-mutations/report.json`.                                                                                                                            |
-| Invalid returned-page cursor membership requirement reintroduced                                                                                                                                                       | Both official-contract success controls failed. These two observations establish compatibility regressions, not valid safety guards. The old membership-specific negative/proof is RETIRED; do not describe the original 49 observations as 49 valid safety proofs.                                     |
-| Root authority, cancellation, scope, revision/ownership, shared cycle deadline, ciphertext/hash/size/count/metadata bounds, stable history, exact visible deletion and forwarding fields removed/broken                | 22/22 disposable production consumer mutations caught; `/tmp/registry-provider-proofs-20261101/proofs.json`. Count/serialized-size wrapper witnesses deliberately inject an oversized SDK producer; they are dependency faults, not real-wire provider observations.                                    |
+[Recorded fault injections (7)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/bound-registry-storage/verify.md?plain=1#L7718-L7726)
 
 Independent review found one P2 compatibility error: requiring each supplied
 continuation tuple to appear in its preceding page. AWS documents first-unreturned
@@ -7741,6 +7643,8 @@ integration ran 200 pass/0 fail/505 assertions with the prior core revision; thi
 is historical scope evidence, not the final-source owning receipt.
 
 Fresh parent checks on the frozen owning source/config:
+
+#### Owning command list
 
 ```sh
 NX_DAEMON=false bunx nx run tool-fleet:lint --skip-nx-cache
@@ -7790,6 +7694,8 @@ delivery, complete lifecycle rehearsal, exact-SHA canonical host gate and activa
 Payload census and local fixtures close none of these remaining obligations.
 
 Final owning test receipt for the frozen S3 continuation:
+
+#### Pinned restic test command
 
 ```sh
 PUNI_TEST_RESTIC_BINARY=/tmp/puni-restic-0.19.1 NX_DAEMON=false bunx nx run tool-fleet:test --skip-nx-cache
@@ -7869,13 +7775,7 @@ sample time authorizing future points. Invalid early fixture counts, scratch
 paths/permissions and too-short mutation watchdogs were corrected and excluded
 from valid proof totals; no production guard was weakened to make them pass.
 
-| Boundary / fault family                                                                                                                                                                                                                       | Observed evidence and scope                                                                                                                                                                                                                                                |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mandatory pin/receipt inputs, copied protection state, uniqueness/presence, full physical row/current completeness, snapshot parser/identity/ownership/paths, safe arithmetic, calendar/nanoseconds/bootstrap, repository and journal binding | 32/32 final-source disposable core faults caught via actual `store.inspectRetention` consumers; `/tmp/registry-retention-mutations/report.json`.                                                                                                                           |
-| Final authority/repository, configured identity, canonical journal, oversized stdout, operation tag, independent coverage minima, permissive Date.parse and actual deadline                                                                   | 10/10 earlier extra core faults caught; `/tmp/registry-retention-mutations/extra-report.json`. The Unicode/year correction came later; the report states this revision scope rather than claiming every campaign was rerun.                                                |
-| Unicode order, year0000/signed UTC compatibility regressions, future sample, receipt paths/bytes/journal/time and week/timezone policy                                                                                                        | 10/10 final-source faults/regressions caught; `/tmp/registry-retention-mutations/final-report.json`. Campaigns overlap and are not 52 unique safety checks.                                                                                                                |
-| Actual retention deadline extended to 120 seconds                                                                                                                                                                                             | Real consumer hit its 65-second failure watchdog, after the original green observed approximately 60-second cancellation. This witness did not substitute a fake clock.                                                                                                    |
-| Provider signal/scope/names/uploads/safe-byte/count/metadata/deadline/authority, required bounded unique pins, root call/lastVerified/configured-pin forwarding, local directory/read/hash/identity/authority/cancellation                    | 27/27 disposable faults caught; `/tmp/registry-retention-integration-proofs-20261101/proofs.json`. Oversized SDK/readdir producers and root/kernel/timer seams are explicitly modeled; other wire/local-file witnesses use actual signed SDK or ordinary-user files/flock. |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/bound-registry-storage/verify.md?plain=1#L7872-L7878)
 
 Adjacent Proof comments name observed tests. Required-pin absence is serialized
 without a property; the missing-receipt witness requires its exact sentinel so a
@@ -7887,10 +7787,7 @@ Implementation reports: `/tmp/registry-retention-store-20261101.md` and
 
 Frozen-source focused checks:
 
-```sh
-PUNI_TEST_RESTIC_BINARY=/tmp/puni-restic-0.19.1 bun test --preload ./tools/test/scratch/preload.ts tools/tool-fleet/src/registry-backup-retention.test.ts tools/tool-fleet/src/registry-backup-store.test.ts
-bun test --preload ./tools/test/scratch/preload.ts tools/tool-fleet/src/registry-backup-retention-action.test.ts tools/tool-fleet/src/registry-backup-provider.test.ts tools/tool-fleet/src/registry-maintenance-backup.test.ts tools/tool-fleet/src/registry-backup-local.test.ts
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/bound-registry-storage/verify.md?plain=1#L7890-L7893)
 
 Both exited 0: **44 pass/0 fail/0 skip/146 assertions/96.78 seconds**, then
 **113 pass/0 fail/390 assertions/15.73 seconds**. Logs:
@@ -7916,13 +7813,7 @@ captured original byte copies; full source was reviewed without inventing a diff
 
 Fresh parent owning checks:
 
-```sh
-NX_DAEMON=false bunx nx run tool-fleet:lint --skip-nx-cache
-NX_DAEMON=false bunx nx run tool-fleet:typecheck --skip-nx-cache
-NX_DAEMON=false bunx nx run tool-fleet:build --skip-nx-cache
-bunx openspec validate bound-registry-storage --strict --json
-bunx openspec validate --all --json
-```
+[Owning command list](#owning-command-list).
 
 All exited 0: lint no findings (64 s), forced TypeScript no diagnostics (3.6 s),
 configured CLI build succeeds. A fresh output directory using the exact configured
@@ -7978,9 +7869,7 @@ analysis was attempted. All four remaining task boxes stay open.
 
 Final full owning receipt for the reviewed retention source:
 
-```sh
-PUNI_TEST_RESTIC_BINARY=/tmp/puni-restic-0.19.1 NX_DAEMON=false bunx nx run tool-fleet:test --skip-nx-cache
-```
+[Pinned restic test command](#pinned-restic-test-command).
 
 Terminal exit 0: **3,712 pass, 0 fail, 0 skip, 14,866 assertions, 218 files,
 964.73 seconds**. Log `/tmp/registry-retention-owning-tests-20261101.log`.
@@ -7993,7 +7882,7 @@ both-root backup/restore/corrupt-pack refusal (**12,067.89 ms**), and new catalo
 missing/corrupt/unreadable ciphertext refusal (**15,012.98 ms**). These are local
 ordinary-user evidence, not provider billing, root isolation or post-prune restore.
 
-The separate [source/workspace research](../../../docs/findings/registry-backup-workspace.md)
+The separate [source/workspace research](/docs/findings/registry-backup-workspace.md)
 is now linked from the accounting note and design. It follows pinned primary
 restic/chunker/compression/MinIO/backoff sources and separates conditional
 arithmetic from proposed inputs and unexecuted proofs. Exact binary plus allowlisted
@@ -8102,9 +7991,7 @@ Logs `/tmp/registry-backup-source-round1-{red,green,root-red,partial}-20261101.l
 
 Final v2 implementer covering command:
 
-```sh
-PUNI_TEST_RESTIC_BINARY=/tmp/puni-restic-0.19.1 bun test --preload ./tools/test/scratch/preload.ts tools/tool-fleet/src/registry-backup-source.test.ts tools/tool-fleet/src/registry-backup-store.test.ts tools/tool-fleet/src/registry-maintenance-backup.test.ts tools/tool-fleet/src/registry-backup-retention-action.test.ts tools/tool-fleet/src/registry-backup-retention.test.ts tools/tool-fleet/src/registry-backup-provider.test.ts --timeout=120000 --test-name-pattern '^(?!.*whole retention observation cycle)'
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/bound-registry-storage/verify.md?plain=1#L8105-L8107)
 
 Exit 0: **212 pass, 0 fail, 1 filtered, 895 assertions, 209.38 seconds**.
 Only the unchanged actual retention-cycle timer is filtered; the parent full
@@ -8157,13 +8044,7 @@ writer exclusion.
 
 Fresh parent v2 checks:
 
-```sh
-NX_DAEMON=false bunx nx run tool-fleet:lint --skip-nx-cache
-NX_DAEMON=false bunx nx run tool-fleet:typecheck --skip-nx-cache
-NX_DAEMON=false bunx nx run tool-fleet:build --skip-nx-cache
-bunx openspec validate bound-registry-storage --strict --json
-bunx openspec validate --all --json
-```
+[Owning command list](#owning-command-list).
 
 Owning lint, forced TypeScript and build each print Nx target success on v2.
 Their sessions completed before context compaction; printed tool-contract success
@@ -8204,16 +8085,14 @@ Reviewed frozen v2 SHA-256:
 The parent full uncached owning test target is running on **497** frozen source/
 configuration pins in `/tmp/registry-source-owning-source-pins-20261101.json`:
 
-```sh
-PUNI_TEST_RESTIC_BINARY=/tmp/puni-restic-0.19.1 NX_DAEMON=false bunx nx run tool-fleet:test --skip-nx-cache
-```
+[Pinned restic test command](#pinned-restic-test-command).
 
 Its terminal receipt will be appended below. No timer/native filter is applied.
 Binary SHA-256 freshly checked before launch:
 `20d4142678d0d95ec11a4759def1b73fd9190abc9ca19e4b62d067c0b387e639`;
 `restic 0.19.1 compiled with go1.26.4 on linux/amd64`.
 
-The [workspace note](../../../docs/findings/registry-backup-workspace.md) now records
+The [workspace note](/docs/findings/registry-backup-workspace.md) now records
 additional pinned Go/restic encoding research: the public binary is CGO-disabled,
 so account names use the pure-file resolver, but immutable bounded account inputs
 remain necessary. Invalid-UTF8 symlinks carry escaped and raw representations;
@@ -8292,7 +8171,7 @@ real effect port to every store command and the exact-version provider DELETE
 boundary. Only controlled tests supply the explicit modeled override; the
 unchanged production worker callsite supplies none. Persisting consumption does
 not mutate captured contents or canonical source revision. Restoring contents
-cannot recreate/refund spent authority; [ADR 0078](../../../docs/adr/0078-registry-backup-consumption-survives-content-restore.md)
+cannot recreate/refund spent authority; [ADR 0078](/docs/adr/0078-registry-backup-consumption-survives-content-restore.md)
 records that trade-off. Missing established state/lock/whole directory refuses
 runtime and provisioning convergence; only fresh backing receives initial state.
 Existing-volume enrollment/upgrade and installed worker accessibility remain unproved.
@@ -8383,9 +8262,7 @@ Binary freshly checked by parent before the full owning run: SHA-256
 
 Covering consumer command:
 
-```sh
-PUNI_TEST_RESTIC_BINARY=/tmp/puni-restic-0.19.1 bun test --preload ./tools/test/scratch/preload.ts tools/tool-fleet/src/registry-backup-{reservation,enrollment,source,store,retention,provider,retention-action,encrypted-lock,locks,session,worker,runtime}.test.ts tools/tool-fleet/src/registry-maintenance-backup.test.ts tools/tool-fleet/src/registry-callback.test.ts tools/tool-fleet/src/registry-restore-worker.test.ts --timeout=120000 --test-name-pattern '^(?!.*whole retention observation cycle)'
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/bound-registry-storage/verify.md?plain=1#L8386-L8388)
 
 Terminal exit 0: **371 pass, 0 fail, one unchanged real retention timer filtered,
 1,396 assertions, fifteen files, 231.76 seconds**,
@@ -8416,45 +8293,7 @@ patterns/patches, pins and logs:
 The independent reviewer inspected every indexed failure diagnostic and selected
 complete logs; no mutation suite was independently rerun by the reviewer.
 
-| Injected fault                   | Required production-consumer assertion observed failing                                                                                                                                   |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stable-binding`                 | operation effect authority refuses changed operationId; operation effect authority refuses changed registryId; 4 further named cases in index                                             |
-| `attempt-token`                  | operation effect authority refuses changed tokenSha256                                                                                                                                    |
-| `stale-port`                     | a stale action port cannot consume after a newer canonical attempt binds                                                                                                                  |
-| `replay`                         | new canonical action attempt cannot refill a spent fixed slot; real child sees durable consumption and terminal execution never refunds it                                                |
-| `directory`                      | trusted effect state refuses public-directory without consumption                                                                                                                         |
-| `file-metadata`                  | trusted effect state refuses hardlink without consumption                                                                                                                                 |
-| `short-lock`                     | a held short sidecar flock refuses a real store command even with shared canonical authority                                                                                              |
-| `unknown-entry`                  | trusted effect state refuses foreign-entry without consumption                                                                                                                            |
-| `headroom-threshold`             | effect consumption preserves canonical journal headroom under modeled bytes pressure; effect consumption preserves canonical journal headroom under modeled inodes pressure               |
-| `canonical-headroom-term`        | modeled sidecar pressure refusal still permits the real canonical maintenance failure receipt                                                                                             |
-| `effect-count`                   | bounded effect slots cannot refill after one thousand twenty four executions                                                                                                              |
-| `record-bytes-pair`              | effect record cap refuses consumption before a real child                                                                                                                                 |
-| `state-scope-schema`             | trusted effect state refuses malformed without consumption                                                                                                                                |
-| `source-binding`                 | snapshot phase refuses changed-source rather than replacing its one source binding; snapshot phase refuses changed-census rather than replacing its one source binding                    |
-| `snapshot-phase`                 | inspection and recovery bindings cannot authorize snapshot or normal lock effects                                                                                                         |
-| `recovery-phase`                 | inspection and recovery bindings cannot authorize snapshot or normal lock effects                                                                                                         |
-| `fixed-kind`                     | actual store refuses a descriptor whose claimed kind differs from its fixed slot                                                                                                          |
-| `uncertainty`                    | an uncertain consumed effect blocks a different unused normal command slot                                                                                                                |
-| `settlement`                     | a newer action cannot settle an older action consumed ticket                                                                                                                              |
-| `required-metadata`              | actual store refuses missing path dev before sidecar metadata coercion; actual store refuses missing path ino before sidecar metadata coercion; 2 further named cases in index            |
-| `canonical-lineage-read`         | actual canonical recovery rotates token without refilling spent store slots                                                                                                               |
-| `file-sync`                      | effect file-sync failure never acknowledges consumption                                                                                                                                   |
-| `directory-sync`                 | effect directory-sync failure never acknowledges consumption                                                                                                                              |
-| `atomic-publication`             | real child sees durable consumption and terminal execution never refunds it                                                                                                               |
-| `store-consumption`              | store refuses unavailable durable effect authority before a real child can launch                                                                                                         |
-| `delete-consumption`             | actual SDK DELETE consumes durable authority: durable-missing                                                                                                                             |
-| `delete-settlement`              | actual SDK DELETE consumes durable authority: durable-delete                                                                                                                              |
-| `source-directory-dependency`    | real pinned restic snapshot consumes sibling state without changing captured journal source                                                                                               |
-| `initializer-freshness`          | ordinary production enrollment preserves existing effect state and refuses every established absence                                                                                      |
-| `initializer-entry-set`          | ordinary production enrollment preserves existing effect state and refuses every established absence                                                                                      |
-| `initializer-file-metadata`      | ordinary production enrollment preserves existing effect state and refuses every established absence                                                                                      |
-| `initializer-directory`          | ordinary production enrollment preserves existing effect state and refuses every established absence                                                                                      |
-| `missing-budget`                 | missing recovery phase budget refuses before a real child despite valid vacant state                                                                                                      |
-| `consistent-history`             | inconsistent duplicate ticket history refuses before a real child                                                                                                                         |
-| `historical-ticket-grammar`      | actual store refuses malformed historical ticket identity before launching                                                                                                                |
-| `canonical-census-normalization` | recovery inspection binds a deterministic complete census despite collation-equivalent version identities; recovery inspection does not invent a new census from property insertion order |
-| `fresh-state-read`               | trusted effect state refuses missing without consumption                                                                                                                                  |
+[Recorded fault injections (37)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/bound-registry-storage/verify.md?plain=1#L8419-L8457)
 
 The table reports actual assertion failures, not thirty-seven independent
 external-effect acceptance bypasses. Record-size removal combines the input-size
@@ -8482,13 +8321,7 @@ same progress ledger for final review.
 
 Fresh parent owning checks on all nineteen frozen source files:
 
-```sh
-NX_DAEMON=false bunx nx run tool-fleet:lint --skip-nx-cache
-NX_DAEMON=false bunx nx run tool-fleet:typecheck --skip-nx-cache
-NX_DAEMON=false bunx nx run tool-fleet:build --skip-nx-cache
-bunx openspec validate bound-registry-storage --strict --json
-bunx openspec validate --all --json
-```
+[Owning command list](#owning-command-list).
 
 All terminal exit 0. Lint no findings (72 seconds; standard Node color-environment
 warning retained), forced TypeScript no diagnostics (4.9 seconds), configured build
@@ -8533,9 +8366,7 @@ The full uncached unfiltered owning target is running as exec2300 on **502**
 frozen source/configuration pins in
 `/tmp/registry-reservation-owning-input-pins-20261101.json`:
 
-```sh
-PUNI_TEST_RESTIC_BINARY=/tmp/puni-restic-0.19.1 NX_DAEMON=false bunx nx run tool-fleet:test --skip-nx-cache
-```
+[Pinned restic test command](#pinned-restic-test-command).
 
 All 502 pins matched freshly after independent review and before launch. Terminal
 receipt will be appended below; targeted filtered tests do not replace it.
@@ -8543,7 +8374,7 @@ Log `/tmp/registry-reservation-owning-tests-20261101.log`.
 
 The user confirmed the bucket is Hetzner during this continuation. Parent reopened
 the official overview/FAQ/supported-actions pages and updated the existing
-[accounting note](../../../docs/findings/registry-backup-accounting.md). This resolves
+[accounting note](/docs/findings/registry-backup-accounting.md). This resolves
 provider identification only. Exact live endpoint/versioning/installed scope and
 a complete conservative billed-byte formula remain unverified. No live bucket or
 billing API was called, and the answer supplied no root/remote/live-call approval.
@@ -8627,7 +8458,7 @@ unavailable. Reservation output has count, byte/inode totals and entries. The
 canonical zero-or-one reservation invariant makes its safe-integer totals exact.
 Backup output retains original source identities and verification time; failure
 cannot refresh the success age. See the
-[staged contract](../../../infra/systemd/registry-maintenance/README.md).
+[staged contract](/infra/systemd/registry-maintenance/README.md).
 
 ### TDD, review and proofs
 
@@ -8708,13 +8539,13 @@ links, source pins and whitespace checks follow this record.
 
 Fresh Hetzner primary-source clarification is in
 `/tmp/registry-hetzner-accounting-check-20261101.md` and the
-[accounting note](../../../docs/findings/registry-backup-accounting.md). Provider
+[accounting note](/docs/findings/registry-backup-accounting.md). Provider
 identity is confirmed; endpoint, installed scope and complete conservative byte
 accounting remain unverified. The closed physical adapter stays byte-identical.
 No provider request or additional billed-overhead claim was inferred.
 
 Conditional public Slack protocol research is captured in
-[monitoring delivery research](../../../docs/findings/registry-monitoring-delivery.md).
+[monitoring delivery research](/docs/findings/registry-monitoring-delivery.md).
 It identifies acknowledgement and retry ambiguity without selecting the actual
 configured destination. No notification request, secret read or live channel
 receipt occurred. The accepted five-minute dead-source path does not imply an
@@ -9237,7 +9068,7 @@ not channel identity or registry delivery receipts. The live Slack overlay is
 later than the checked-in dev baseline, which described a local-only receiver.
 Do not select a registry destination from that old baseline or held platform
 configuration. Details and limits live in
-[monitoring delivery findings](../../../docs/findings/registry-monitoring-delivery.md#live-docker-monitoring-route--2026-11-03);
+[monitoring delivery findings](/docs/findings/registry-monitoring-delivery.md#live-docker-monitoring-route--2026-11-03);
 receipt: `/tmp/registry-h3-monitoring-observation-20261103.json`.
 
 This is new host evidence that narrows the next integration action. No alert was
@@ -9274,7 +9105,7 @@ readiness-output corrections. Current head is
 `47be0234c7f8e18b8e882302e51d137857a18a14`. The original registry feature sources,
 accepted 25-input local-alert checkpoint and all eleven parent task checkboxes are
 unchanged. Details and scope limits live in
-[monitoring findings](../../../docs/findings/registry-monitoring-delivery.md#maintained-source-integration--pr-833).
+[monitoring findings](/docs/findings/registry-monitoring-delivery.md#maintained-source-integration--pr-833).
 
 The final companion owning suite passed451/0 with980 assertions across15files;
 uncached lint, forced types, asset-copy build, scoped format, strict owning
@@ -9777,7 +9608,7 @@ printed nor retained. No provider or backup command, configuration mutation,
 service restart, deployment or existing-product migration occurred.
 
 The reader's exact contract, source hash, successful receipt and evidence limits
-are recorded in [backup accounting](../../../docs/findings/registry-backup-accounting.md#approved-installed-repository-identity--2026-11-03).
+are recorded in [backup accounting](/docs/findings/registry-backup-accounting.md#approved-installed-repository-identity--2026-11-03).
 REG-B2 is resolved. This does not resolve provider accounting, bucket versioning,
 immutable repository identity, physical funding, installed/native storage or the
 remaining lifecycle proofs. REG-B1 and REG-B3 persist; backup admission stays

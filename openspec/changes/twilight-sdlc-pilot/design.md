@@ -1,7 +1,7 @@
 # Twilight Structure SDLC pilot design
 
 This is the design of the repository trial, not the runtime implementation.
-The [assumptions](../../../docs/twilight-structure/assumptions.md) record this
+The [assumptions](/docs/twilight-structure/assumptions.md) record this
 request's autonomous discovery. The current user instruction supersedes earlier
 interview pauses and skill defaults for separate plan paths or design approvals.
 
@@ -14,11 +14,11 @@ planning uses writing-plans but redirects its output into `tasks.md`. Discovery
 notes, source records, and a focus brief are linked supporting knowledge, not
 additional required artifacts. A non-trivial change carries `design.md`.
 
-The [stage guide](../../../docs/twilight-structure/sdlc-stages.md) owns the stage
+The [stage guide](/docs/twilight-structure/sdlc-stages.md) owns the stage
 mapping. Its lifecycle policy is descriptive in this pilot. OpenSpec owns its
 artifact graph; a future Twilight Dash compiler and BE transition operation will
 enforce content, approvals, budgets, and evidence. No prose file is an authority
-boundary. [Requirements and the wiki](../../../docs/twilight-structure/knowledge.md#requirements-and-the-wiki-the-boundary)
+boundary. [Requirements and the wiki](/docs/twilight-structure/knowledge.md#requirements-and-the-wiki-the-boundary)
 records the settled split between contracts and knowledge.
 
 ## Tests and the counterexamples they need

@@ -1,23 +1,19 @@
-# Verification Report
+# Readable Name cells
 
-**Change**: `readable-name-cells`
-**Verified at**: 2026-10-11
-**Verifier**: UI subagent
+## Local verification
 
-## Structural validation
+Two Chromium cases passed on the restored stylesheet on December 9, 2026. The title case used a 900px viewport and verified the Name column was at most 240px wide. It measured the wrapped bold text at rest, then checked the focused textarea’s content edge and right inset against the notes marker. The completion case checked the number’s strike and muted ink, the rendered title’s decoration, color and bold weight, and the committed fact end. [Name geometry](/apps/wbs/fe-01/e2e/name-markdown.spec.ts) · [Completion](/apps/wbs/fe-01/e2e/status.spec.ts)
 
-- `bunx @fission-ai/openspec@1.12.0 validate readable-name-cells --json`: 1 item, 1 passed,
-  0 failed, with this report present.
-- `bunx prettier --check` on the eight touched source, test, and Markdown files: all matched
-  Prettier style before this report was added.
-- `git diff --check`: exit 0 before this report was added.
+| Injected CSS fault                   | Chromium observation                                                              |
+| ------------------------------------ | --------------------------------------------------------------------------------- |
+| Remove only the rendered title inset | Text reached x=511.92 while the marker began at x=500.23 in the default viewport. |
+| Remove only the editor inset         | The editor reported 2px while the rendered title retained 24px.                   |
+| Give the done title the muted color  | Title ink changed while its font weight stayed 700.                               |
+| Make the number transparent          | Its strike remained, but its color differed from the resolved muted foreground.   |
 
-## Task completion
+The original alignment test passed both inset faults. The mounted cell and column checks also verified the menu position and the actions offered to unknown and in-progress leaves. [Columns](/apps/wbs/fe-01/src/components/wbs/plan-layout.test.tsx) · [Status and dates](/apps/wbs/fe-01/src/components/wbs/plan-cells.test.tsx)
 
-Tasks 1.1, 1.2, 2.1, and 2.2 remain unchecked. The text and CSS changes are present, and the
-existing status browser assertion was updated, but browser geometry and behavior have not been
-observed. The focused browser tests and full gate were not run in this turn under the instruction
-not to add or run tests unless requested. These gaps block archive and a verified visual claim.
+## Outstanding
 
 ## Delta spec sync
 

@@ -84,35 +84,21 @@ name.
 
 ### Requirement: A project entry says who owns it and when it was made
 
-Each entry in the open picker SHALL show the project's name followed by its
-**entry meta** — the owner's name and the project's creation day, muted and
-parenthesised, as `(kat · 1 Jun)`. The year appears only when it is not the
-current one.
-
-Which formatter prints that day is decided by the type of the value, not by
-where it is shown. A project's creation time is an **epoch millisecond**, so it
-SHALL be printed by the short instant formatter, in the browser's own zone. The
-table's own date cells are not the precedent: a project's start date and a
-schedule's days are **calendar days** with no time and no zone, and they are
-printed by the zone-free short calendar-day formatter. Neither formatter SHALL
-be used for the other's type — an instant read as a calendar string and a
-calendar day parsed into a moment are the two ways to print the wrong day.
-
-The meta SHALL be part of the entry's accessible name, so two projects sharing
-a name are told apart by a screen reader as well as by eye.
+Each option SHALL include the project name, local creation day and owner in its
+accessible name. The muted metadata shows the date first so it remains visible
+when a long owner name is clipped. [Picker tests](/apps/wbs/fe-01/src/components/wbs/work-package-picker.test.ts)
 
 #### Scenario: two projects with one name
 
 - **GIVEN** `kat` and `strip` each own a project called `Rewire the shed`
 - **WHEN** the picker is opened
-- **THEN** the two entries read `Rewire the shed (kat · …)` and `Rewire the
-shed (strip · …)`, and each accessible name carries its owner
+- **THEN** each option’s accessible name includes `Rewire the shed`, its creation day and its respective owner
 
 #### Scenario: a project made in another year
 
 - **GIVEN** a project created in 2027 and a picker opened in 2026
 - **WHEN** its entry is shown
-- **THEN** the day carries the year, as `1 Jun 2027`
+- **THEN** the day carries the year, as `1 Jun '27`
 
 #### Scenario: a project made this year
 
@@ -139,19 +125,9 @@ typed into the box SHALL NOT make a project match.
 
 ### Requirement: The open picker never widens the page
 
-The open listbox SHALL be bounded by the viewport: no entry, however long,
-SHALL push it past the window edge or give the document a horizontal scroll.
-An entry too wide for that bound SHALL wrap inside it, and the entry SHALL
-carry its full text — name and meta — in a hover title.
-
-The half that truncates SHALL be the meta, never the name (amended 2026-08-10,
-Dany: a long owner name squeezed every project name to `New pr…` and the picker
-offered choices nobody could tell apart). The name SHALL be shown whole: a name
-wider than the listbox SHALL wrap onto further lines and SHALL NOT clip at the
-box's edge (amended 2026-10-16, UI review F-086, change `ui-review-sheet-picker`:
-an import's dated suffix is at the end of its name, so a clipped name made two
-imports read alike). The meta SHALL take a line of its own when the name leaves
-it no room, and only the meta SHALL truncate.
+The listbox SHALL fit the viewport at every supported header width. Long project
+names wrap in full. Metadata moves to its own line when necessary and may truncate.
+The option’s hover card exposes the full name and metadata. [Browser layout tests](/apps/wbs/fe-01/e2e/header.spec.ts)
 
 #### Scenario: the name is never the half that gives way
 
@@ -159,12 +135,6 @@ it no room, and only the meta SHALL truncate.
   glyphs
 - **WHEN** the picker is opened in a browser
 - **THEN** the name is shown whole and the meta is the half that is clipped
-
-The bound SHALL be proven in a browser, at each width the header is required to
-fit one row at, against the widest entry be-01 can produce: a username of the
-longest length registration permits, in the widest glyphs it permits, beside a
-long project name. A measurement environment that lays nothing out cannot
-observe this bound and does not satisfy it.
 
 #### Scenario: the widest entry the backend permits
 
@@ -179,7 +149,7 @@ observe this bound and does not satisfy it.
 - **GIVEN** that same entry
 - **WHEN** it is shown
 - **THEN** its name is drawn whole on more than one line inside the listbox, and
-  its title carries the full name and meta
+  its hover card carries the full name and metadata
 
 #### Scenario: a short entry is not truncated
 

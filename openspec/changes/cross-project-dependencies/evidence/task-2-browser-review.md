@@ -34,4 +34,4 @@ I independently reran the schema positive/negative checks and reviewed existing 
 
 ## Durable artifacts
 
-Referenced reports/proof outputs are retained in [task-2-browser-proofs](task-2-browser-proofs/). Probe/driver source is stored as text, not discovered tests. Log trailing whitespace alone was normalized. Initial failing, diagnostic-only and superseded observations remain classified in these reports.
+[Retained files and capture conventions](task-2-browser.md#durable-artifacts)

@@ -1,6 +1,6 @@
 ## Design Summary
 
-A WBS (Work Breakdown Structure) tool built **local-first** (browser is source of truth; server sync is opt-in) with a hybrid **table + nested list** as the core UX — same columns per row, rows nest so sub-items aggregate into parents. On top of that: three-point estimates, item-to-item dependencies, configurable role assignments, and a d3 Gantt driven by estimates + deps + assignees.
+The [original WBS brief](/init-spec-prompt.md) proposed browser-owned plans with optional server sync, a nested estimating table and a dependency-driven Gantt. [ADR 0003](/docs/adr/0003-the-work-breakdown-lives-on-the-server.md) records the subsequent storage decision.
 
 This change scaffolds **only the tech foundation**: an Nx monorepo with a backend app (`be-01`), a **WebSocket gateway app (`gw-01`)** adopted upfront, a frontend app (`fe-01`), seven `@wbs/*` shared libs (see Decision 8), and `tool-*` Nx projects for deploy/infra/scripting (see Decision 14), plus a minimal `ssh`/`scp` deploy path to a single Hetzner host. No product features land in this change — no WS endpoints either; only the tier seams are in place.
 

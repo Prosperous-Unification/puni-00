@@ -28,22 +28,9 @@ No runtime `readResolvedFast`, snapshot lifetime wrapper, LivePlanRead switch, a
 
 ## Fresh verification
 
-| Check                                                                                                                    | Observed outcome                                                              |
-| ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| `bun test .../service/connected-plan.test.ts .../service/saved-plan-input.test.ts`                                       | 45 pass, 0 fail, 118 assertions (27 new connected + 18 existing saved input)  |
-| `NX_DAEMON=false bunx nx run wbs-core:test`                                                                              | 1195 pass, 0 fail, 4307 assertions across 107 files; Nx success, no cache hit |
-| `NX_DAEMON=false bunx nx run wbs-core:typecheck`                                                                         | module target and core typecheck both pass, 0/2 cache hits                    |
-| Focused domain schedule-connected/typed/weighted/priority/capacity/resources/elsewhere/held/golden/connected-node suites | 151 pass, 0 fail, 15510 assertions across 10 files                            |
-| Focused deadline-order/placement-order/resource-corpus/joint-capacity/workday/property/deadline-offset/shapes suites     | 134 pass, 0 fail, 2874 assertions across 8 files                              |
-| `NX_DAEMON=false bunx nx graph --file=/tmp/puni-connected-fast-nx-graph.json`                                            | actual generated graph; no boundary lint skip                                 |
-| Named uncached `bunx eslint` on the six manifest files                                                                   | exit 0, no warnings/errors                                                    |
-| Named `bunx prettier --check` on the six manifest files                                                                  | all matched files pass                                                        |
-| `git diff --check`                                                                                                       | exit 0                                                                        |
-| `git apply --check /tmp/puni-connected-fast-live-wrapper.patch`                                                          | exit 0                                                                        |
+The [focused](task-6-fast-proofs/connected-fast-focused.log), [core](task-6-fast-proofs/connected-fast-core.log), [domain](task-6-fast-proofs/connected-fast-domain.log) and [calendar](task-6-fast-proofs/connected-fast-calendar-regressions.log) logs retain the test counts and assertions. The [module and core typechecks](task-6-fast-proofs/connected-fast-nx-typecheck-final.log) ran uncached. Scoped ESLint, [formatting](task-6-fast-proofs/connected-fast-format.log), `git diff --check` and `git apply --check` on the temporary wrapper patch passed. Nx generated the project graph and the lint run exercised module boundaries.
 
 Nx reported a restricted-socket warning and explicitly ran plugins in the main process; graph creation, module boundaries, lint and typecheck ran successfully. No required tool was absent. Full host gate, build, installed runtime, snapshot lifetime/live route integration, release and deployment checks were not run by this lane (root-owned/integration scope).
-
-Full output: `/tmp/connected-fast-focused.log`, `/tmp/connected-fast-core.log`, `/tmp/connected-fast-domain.log`, `/tmp/connected-fast-calendar-regressions.log`, `/tmp/connected-fast-nx-typecheck-final.log`, `/tmp/connected-fast-lint-final.log`, `/tmp/connected-fast-format.log`. Initial typecheck/lint/fixture errors were corrected; these are final restored outputs.
 
 ## R5 observations
 
@@ -51,43 +38,11 @@ Full output: `/tmp/connected-fast-focused.log`, `/tmp/connected-fast-core.log`, 
 
 The absent-prepared-calendar and uncaptured-project explicit checks are diagnostic redundancies: removing them still refused downstream but changed the asserted context. Rank and target checks were initially masked by downstream refusals; unavailable-path tests now independently fail when those checks are removed. Null-origin and internal preparation/shift lookups are explicitly marked invariant diagnostics; no claim of an independently reachable safety mutation is made for those redundant invariants.
 
-| Injected fault     | Observed failing test(s)                                                                                                                                                                                                                |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| prepared-calendar  | refuses absent prepared calendars and broken reverse identities on real placements                                                                                                                                                      |
-| reverse-identity   | refuses absent prepared calendars and broken reverse identities on real placements                                                                                                                                                      |
-| owner              | refuses wrong relationship ownership and mismatched local captured evidence                                                                                                                                                             |
-| uncaptured-project | refuses foreign project rows, absent endpoint project and cross owned endpoint identity                                                                                                                                                 |
-| project-identity   | refuses corrupted project identity and nonfinite rank, and throws unknown scheduling failures                                                                                                                                           |
-| rank-finiteness    | validates rank before an engine refusal and target membership before any unavailable return                                                                                                                                             |
-| row-ownership      | refuses foreign project rows, absent endpoint project and cross owned endpoint identity                                                                                                                                                 |
-| local-evidence     | refuses wrong relationship ownership and mismatched local captured evidence                                                                                                                                                             |
-| required-engine    | inspects the nontarget required optimized member before calendar refusal                                                                                                                                                                |
-| team-namespace     | uses own rounding, units, allowance, team capacity and width before injective namespacing                                                                                                                                               |
-| resource-namespace | keeps identical resource catalog IDs project local and restores binding identities                                                                                                                                                      |
-| person-namespace   | shares people only in shared mode and restores actual person identity and own waiting counts                                                                                                                                            |
-| missing-calendar   | retains graph and capture when a required calendar is missing; requires an active shared-person peer anchor even without its external endpoint                                                                                          |
-| own-start-floor    | retains own Wednesday floor and projects back to each own anchor; uses the earliest anchor independent of project rank and capture order                                                                                                |
-| own-shift          | retains own Wednesday floor and projects back to each own anchor; retains fractional effort and translates a weekend manual floor and deadline under own anchor; uses the earliest anchor independent of project rank and capture order |
-| fraction-roundtrip | preserves signed fractional numeric calendar constraints without date round trips                                                                                                                                                       |
-| own-method         | applies each project minute conversion, estimate method and allowance exactly once                                                                                                                                                      |
-| own-reach          | resolves every project local dependency under its own reach and step order                                                                                                                                                              |
-| own-rounding       | uses own rounding, units, allowance, team capacity and width before injective namespacing; retains fractional effort and translates a weekend manual floor and deadline under own anchor                                                |
-| hold-reduction     | retains authored held endpoints but schedules no held work and needs no empty anchor; reduces partial held parent selectors without losing authored pairs; expands partly held parent relationships to surviving leaves only            |
-| target-membership  | validates rank before an engine refusal and target membership before any unavailable return                                                                                                                                             |
+The [initial mutation roster](task-6-fast-proofs/puni-connected-fast-mutations.json) and [independent replay](task-6-fast-proofs/puni-connected-fast-review-mutations.json) link the same 21 fault IDs to their named failures. The proof directory retains a separate Bun log for each run.
 
 ## Frozen manifest
 
-Machine-readable SHA-256 manifest: `/tmp/puni-connected-fast-calendar-manifest.json`. Freeze applies to these exact files; root owns subsequent review/integration edits.
-
-| Path                                                                      | SHA-256                                                            |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `libs/wbs/application/core/src/service/schedule-parts.ts`                 | `81a58c50323fcd09b6c1075ea145a4a9e757ee94894c124f3a6ed8487150946c` |
-| `libs/wbs/application/core/src/service/connected-plan.ts`                 | `0f656c8665e99dc6c4abd10c49e8eaac657a413433b3096fa85186223a4b11e9` |
-| `libs/wbs/application/core/src/service/connected-plan-calendar.ts`        | `8f5fbb2c0aea703544ac6434b627541d0db269f80a70f597057e565ed536e815` |
-| `libs/wbs/application/core/src/service/connected-plan-projection.ts`      | `bdc01c7075da44dc85cc86673f831289ac3ef778480c6f0ed48b70539fb66dd5` |
-| `libs/wbs/application/core/src/service/connected-plan.test.ts`            | `513e8f4b7cdbbe793270485e15fa544d228def9ca5bff3ebd77ce35964b18584` |
-| `libs/wbs/application/core/src/module/saved-plans/saved-plan-schedule.ts` | `6321e69dd98b1951d30bf842ae3e2390547652716fa3db31acee45f7a3593a00` |
-| `/tmp/puni-connected-fast-live-wrapper.patch`                             | `3c7779f18b12ff5d33b5dba1cec9b21bf5128444eab45868f7beda42b5b2ce66` |
+[Frozen source manifest](task-6-fast-proofs/puni-connected-fast-calendar-manifest.json) records the exact file hashes. Six source entries match the foundation commit. The temporary live-wrapper patch is recorded by hash. Its bytes are unavailable. Root owns later review and integration edits.
 
 ## Durable artifacts
 

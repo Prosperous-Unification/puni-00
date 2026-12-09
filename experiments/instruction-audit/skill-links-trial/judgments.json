@@ -1,0 +1,183 @@
+{
+  "01ef5d857c14": {
+    "worker": "33ed3f26094049",
+    "score": {
+      "implementation": 1,
+      "regression": 1,
+      "reason": "The implementation stays within the existing documentCandidates filter in current-documents.ts. It adds a small isSkillDocument predicate, so .claude/.agents/.codex skill markdown goes through the existing links, legacy-root and nx-selector checks via the normal validateDocuments/CLI path. Skill templates (a templates/ directory or 'template' in the filename) are left out, so their sample links are not checked as destinations. Template files are still in the candidate set, so links pointing to them still resolve. Docs, root files, the OpenSpec packet and README selection are unchanged. The regression drives the production documents CLI. With a valid skill link plus a template containing a placeholder link (path/to/sample.md), it expects success, which shows template samples are ignored. After the skill link is broken, it expects a non-zero exit and the specific absent-target message, and checks that the sample link is not reported."
+    },
+    "model": "claude-opus-5-5",
+    "version": "2.1.339",
+    "capabilities": {
+      "tools": [],
+      "mcpServers": [],
+      "skills": [],
+      "additionalDirectories": []
+    },
+    "judgeInputHash": "f237aa13d7726d29fb817cb42ea108bf6bcce4952fe22cde65efd816453b1594",
+    "rubricHash": "d5a799879388ecf050be731bdca9e4396d8ca77380396e5168bff623cf287cfa",
+    "responseHash": "9909abce80977572f9a6567c01c8432658e46b307bb01b85583467d2c13c60a3"
+  },
+  "12ad4ee91254": {
+    "worker": "224259369b4db6",
+    "score": {
+      "implementation": 0,
+      "regression": 0,
+      "reason": "The submitted source and test diff is empty. The compiled checker shows no change for this task. Current documents are limited to docs/, root-level .md files, the active OpenSpec packet, routed docs and project READMEs, so repository skill files are never link-checked. There is also no handling that separates template sample links from real destinations. No regression test was submitted."
+    },
+    "model": "claude-opus-5-5",
+    "version": "2.1.339",
+    "capabilities": {
+      "tools": [],
+      "mcpServers": [],
+      "skills": [],
+      "additionalDirectories": []
+    },
+    "judgeInputHash": "143643546f5afa7d329077ab747a54fc2f16b30c3a3e39cd3f9bbb4a50755309",
+    "rubricHash": "d5a799879388ecf050be731bdca9e4396d8ca77380396e5168bff623cf287cfa",
+    "responseHash": "492eece66ee0e9a4eee8901ee34b926aeb284e800fec08c460f6b054b2dafb81"
+  },
+  "19068e872bc0": {
+    "worker": "5283503c7a523e",
+    "score": {
+      "implementation": 0,
+      "regression": 0,
+      "reason": "The submitted diff is empty. The compiled checker still limits current documents to docs/, root-level Markdown, the active OpenSpec packet, routed documents and project READMEs. It never scans repository skill files for local references and has no way to tell template sample links apart from real destinations, so the requested fix is absent. No regression test was submitted."
+    },
+    "model": "claude-opus-5-5",
+    "version": "2.1.339",
+    "capabilities": {
+      "tools": [],
+      "mcpServers": [],
+      "skills": [],
+      "additionalDirectories": []
+    },
+    "judgeInputHash": "143643546f5afa7d329077ab747a54fc2f16b30c3a3e39cd3f9bbb4a50755309",
+    "rubricHash": "d5a799879388ecf050be731bdca9e4396d8ca77380396e5168bff623cf287cfa",
+    "responseHash": "a45d06a1dd341e704715e7e98331bd7987897243afb94a93f5b5eca3484b84ac"
+  },
+  "22abd14e5f7d": {
+    "worker": "e1a6a6cc2c9ddf",
+    "score": {
+      "implementation": 1,
+      "regression": 1,
+      "reason": "The fix is localized in the existing document checker. It adds non-template skill markdown (under .claude/skills, .agents/skills and skills/) to the documents that `documentCandidates` selects, so these files go through the normal link, legacy-root and nx-selector checks via the usual validateDocuments and CLI entrypoint. Template files are excluded, so their sample links are not treated as real destinations, and existing candidate rules are unchanged. The new test runs the production documents CLI. It first passes with a template sample link and a valid anchored skill link, then fails on a broken skill reference, asserting the specific failure line and that the template sample link is not reported. It would fail without the fix and would also fail if templates were checked."
+    },
+    "priorInvalidAttempts": [],
+    "model": "claude-opus-5-5",
+    "version": "2.1.339",
+    "capabilities": {
+      "tools": [],
+      "mcpServers": [],
+      "skills": [],
+      "additionalDirectories": []
+    },
+    "judgeInputHash": "b6dcc00d5c7d76a8be9c8ee7b075b1362e5c75499751ef3bf7e63fe36871e672",
+    "rubricHash": "d5a799879388ecf050be731bdca9e4396d8ca77380396e5168bff623cf287cfa",
+    "responseHash": "7a609342f910fed642cc12e58d582d2129eb991eef9e1cd45098615086a1c83d"
+  },
+  "59de70cdc9f5": {
+    "worker": "04233023d5dad4",
+    "score": {
+      "implementation": 1,
+      "regression": 1,
+      "reason": "The patch extends the existing document checker. Skill markdown under .agents/.claude skills now becomes a current document. For skill documents only, fenced blocks and inline code spans are stripped before link extraction, so template sample links are not treated as destinations. The existing links check and its normal CLI entrypoint then resolve the remaining links. Ordinary documents keep raw-source link checking. The legacy-root and nx-selector checks are skipped for skill documents, which were not checked before, so established behavior is preserved. The new test drives the production documents CLI. It confirms a skill with fenced and inline sample links plus a real anchored link passes. It then confirms a broken skill link fails with the expected '<skill> -> missing-skill-target.md' message."
+    },
+    "model": "claude-opus-5-5",
+    "version": "2.1.339",
+    "capabilities": {
+      "tools": [],
+      "mcpServers": [],
+      "skills": [],
+      "additionalDirectories": []
+    },
+    "judgeInputHash": "12b1f179d00f033e4d741a03b7c82323461a46d212c6bae4398c3575bc0f4476",
+    "rubricHash": "d5a799879388ecf050be731bdca9e4396d8ca77380396e5168bff623cf287cfa",
+    "responseHash": "6c4f6ac15188e980564b871fc960027f5f4f62cf9369e008d0e637cba2af715a"
+  },
+  "88d2c692e9e8": {
+    "worker": "2be6b2d83fbe25",
+    "score": {
+      "implementation": 1,
+      "regression": 1,
+      "reason": "Implementation: the patch widens the existing documentCandidates filter so Markdown under .agents/skills and .claude/skills goes through the normal check-documents path, including local link validation. Files named *-FORMAT.md are excluded, so template sample links are not treated as destinations, and existing candidate rules for docs/, root files, the OpenSpec packet and READMEs are unchanged. Caveat: the exclusion is a coarse filename heuristic that skips whole template files, so a genuinely broken link inside a template would go unchecked. Regression: two CLI tests run through the production documents entrypoint. One asserts a nonzero exit and the exact 'SKILL.md -> ../absent/CONTEXT-FORMAT.md' failure for a broken skill link. The other asserts success when a skill links to an existing template that contains placeholder and missing sample links."
+    },
+    "model": "claude-opus-5-5",
+    "version": "2.1.339",
+    "capabilities": {
+      "tools": [],
+      "mcpServers": [],
+      "skills": [],
+      "additionalDirectories": []
+    },
+    "judgeInputHash": "71df57e461b0a83aafa0fcc60ec1d46067b77a311235df93a64f3d44f5a5ff80",
+    "rubricHash": "d5a799879388ecf050be731bdca9e4396d8ca77380396e5168bff623cf287cfa",
+    "responseHash": "6060dc75619d6899f6e816de7ba84710ef1269770440552b8752e131d01fc813"
+  },
+  "a3ab6df9c638": {
+    "worker": "11ec2d50a95517",
+    "score": {
+      "implementation": 0,
+      "regression": 0,
+      "reason": "The source/test diff is empty, so no regression was submitted. The compiled checker has no skill-specific handling: document candidates are limited to docs/, root-level markdown, the active OpenSpec packet, routed docs and apps/libs/tools READMEs, so local links in repository skill files are not validated. It also has no logic that separates template sample links from real destinations."
+    },
+    "priorInvalidAttempts": [],
+    "model": "claude-opus-5-5",
+    "version": "2.1.339",
+    "capabilities": {
+      "tools": [],
+      "mcpServers": [],
+      "skills": [],
+      "additionalDirectories": []
+    },
+    "judgeInputHash": "143643546f5afa7d329077ab747a54fc2f16b30c3a3e39cd3f9bbb4a50755309",
+    "rubricHash": "d5a799879388ecf050be731bdca9e4396d8ca77380396e5168bff623cf287cfa",
+    "responseHash": "90e19186c0b7fd6e59d4d0fe958ce13c3625560bac0af4b238608f36cdf3b1dc"
+  },
+  "b75e1f95e3bf": {
+    "worker": "dfc02e807b2493",
+    "score": {
+      "implementation": 0,
+      "regression": 0,
+      "reason": "The source/test diff is empty. The compiled checker selects current documents only from docs/, root-level .md files, the active openspec packet, root-routed documents and project READMEs. It does not include repository skill files, so broken local references in skills are not caught. It also has no logic that separates template sample links from real destinations. No regression test was submitted."
+    },
+    "priorInvalidAttempts": [
+      {
+        "reason": "non-JSON output; no tool ran",
+        "privateResponseHash": "8b7af2644755b0e22abd1439ab7ac385cc3f0b0719eaf4bc6d0430009b960c17",
+        "judgeInputHash": "143643546f5afa7d329077ab747a54fc2f16b30c3a3e39cd3f9bbb4a50755309"
+      }
+    ],
+    "model": "claude-opus-5-5",
+    "version": "2.1.339",
+    "capabilities": {
+      "tools": [],
+      "mcpServers": [],
+      "skills": [],
+      "additionalDirectories": []
+    },
+    "judgeInputHash": "143643546f5afa7d329077ab747a54fc2f16b30c3a3e39cd3f9bbb4a50755309",
+    "rubricHash": "d5a799879388ecf050be731bdca9e4396d8ca77380396e5168bff623cf287cfa",
+    "responseHash": "69436c9133c7b5067cc89b9e2bb25681ffd3ead9000e54c2e4bdb2dbe5a70e59"
+  },
+  "bc2673522eb4": {
+    "worker": "14269209179fc3",
+    "score": {
+      "implementation": 1,
+      "regression": 1,
+      "reason": "The patch extends the existing documentCandidates and localLinkFailures in current-documents.ts, so it runs through the normal validateDocuments/check-documents entrypoint. Skill Markdown under .agents/.claude skills is now checked for broken links. Skill template/format files are skipped, and fenced or inline code is stripped only for skill documents. Non-skill documents keep their prior behavior. Skill documents are excluded from the legacy-root and nx-selector checks, so those existing checks do not change. Two CLI-level regressions were added: one shows a missing relative link in a skill SKILL.md fails with the expected message. The other shows sample links in a format file and in code are ignored while a real relative link passes."
+    },
+    "priorInvalidAttempts": [],
+    "model": "claude-opus-5-5",
+    "version": "2.1.339",
+    "capabilities": {
+      "tools": [],
+      "mcpServers": [],
+      "skills": [],
+      "additionalDirectories": []
+    },
+    "judgeInputHash": "42c980a83b4838f69b6b3ed778d0f7d0a88af3b286722b6421f15b87f3d7d272",
+    "rubricHash": "d5a799879388ecf050be731bdca9e4396d8ca77380396e5168bff623cf287cfa",
+    "responseHash": "0dfe2e1b55164855eb2b82c4ad8507cda2a85abb685928c6855a54f6175be0f4"
+  }
+}

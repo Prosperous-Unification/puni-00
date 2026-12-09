@@ -1,13 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
-
-This file is named proposal.md because the OpenSpec CLI hardcodes that filename
-(item-discovery, archive, change commands). It holds the intent artifact.
-
-If you cannot state the intent in 400 words, the change is too big. Split it.
-Alternatives go in an ADR. Approach detail goes in design.md, if at all.
--->
-
 ## Why
 
 The directory is deployment-wide and has nowhere to be seen. People and
@@ -68,5 +58,5 @@ plan: `docs/plans/2026-08-09-directory-table-header-gantt.md`, section D2.
 
 ## Decisions Recorded
 
-- [ADR 0004](../../../docs/adr/0004-the-signed-in-region-gets-a-router.md) —
+- [ADR 0004](/docs/adr/0004-the-signed-in-region-gets-a-router.md) —
   the router, and why the auth gate stays above it.

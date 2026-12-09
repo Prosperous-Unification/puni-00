@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { WORK_ITEM_FIELD_GROUPS, WORK_ITEM_OUTLINE } from '@wbs/contracts';
+import { SqliteOrganizationAccess } from '@wbs/store-sqlite';
+import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
 
 import { OrganizationHarness } from '../testing/organization-harness';
 import { createFixturePackage } from '../testing/space-rollup';
@@ -108,6 +110,24 @@ async function wholeTree(): Promise<TreeWorkItem[]> {
   return (answer.body as { workItems: TreeWorkItem[] }).workItems;
 }
 
+it('refuses malformed paging before resolving the organization for either list', async () => {
+  const resolve = spyOn(SqliteOrganizationAccess.prototype, 'resolve');
+  try {
+    for (const path of ['/api/work-packages', `/api/work-packages/${own}/work-item-rows`]) {
+      resolve.mockClear();
+      expect(await h.call('ada', 'GET', `${path}?limit=201`)).toEqual({
+        status: 400,
+        body: { error: 'invalid_query' },
+      });
+      expect(resolve).not.toHaveBeenCalled();
+      expect((await h.call('ada', 'GET', `${path}?limit=1`)).status).toBe(200);
+      expect(resolve).toHaveBeenCalled();
+    }
+  } finally {
+    resolve.mockRestore();
+  }
+});
+
 describe('GET /api/work-packages/:id/work-item-rows', () => {
   it('walks the whole tree once, with the whole-tree read’s order, numbers and dates', async () => {
     const walked: Row[] = [];
@@ -122,6 +142,22 @@ describe('GET /api/work-packages/:id/work-item-rows', () => {
       tree.map(({ id, number, dates }) => ({ id, number, dates })),
     );
     expect(walked).toHaveLength(7);
+  });
+
+  it('uses 25 rows by default and resumes at the first omitted row', async () => {
+    await batch(
+      'ada',
+      own,
+      Array.from({ length: 19 }, (_, index) => child(`extra-${String(index)}`, null, null)),
+    );
+    const expected = (await wholeTree()).map((workItem) => workItem.id);
+    expect(expected).toHaveLength(26);
+    const first = await page('');
+    expect(first.rows.map((row) => row.id)).toEqual(expected.slice(0, 25));
+    if (first.nextCursor === null) throw new Error('missing cursor for row 26');
+    const last = await page(`cursor=${first.nextCursor}`);
+    expect(last.rows.map((row) => row.id)).toEqual(expected.slice(25));
+    expect(last.nextCursor).toBeNull();
   });
 
   it('keeps every row once across a page boundary while siblings are inserted', async () => {
@@ -177,6 +213,33 @@ describe('GET /api/work-packages/:id/work-item-rows', () => {
     expect(grouped.rows.map((row) => row.notes)).toEqual(['notes of a11']);
     expect(grouped.rows[0]?.slices?.every((slice) => slice.workItemId === refs['a11'])).toBe(true);
     expect(grouped.rows[0]).not.toHaveProperty('schedule');
+  });
+
+  it('returns exactly the declared fields of each group from the whole-tree read', async () => {
+    const tree = await h.call('ada', 'GET', `/api/work-packages/${own}/work-items`);
+    expect(tree.status).toBe(200);
+    const { workItems, slices } = tree.body as {
+      workItems: TreeWorkItem[];
+      slices: { workItemId: string }[];
+    };
+    for (const [group, fields] of Object.entries(WORK_ITEM_FIELD_GROUPS)) {
+      const { rows } = await page(`fields=${group}`);
+      expect(rows.map((row) => row.id)).toEqual(workItems.map((workItem) => workItem.id));
+      const exposed = new Set<string>([...WORK_ITEM_OUTLINE, ...fields]);
+      for (const [index, workItem] of workItems.entries()) {
+        const expected = Object.fromEntries(
+          Object.entries(workItem).filter(([field]) => exposed.has(field)),
+        );
+        const { updatedAt, ...projected } = rows[index];
+        expect(typeof updatedAt).toBe('number');
+        expect<Record<string, unknown>>(projected).toEqual({
+          ...expected,
+          ...(group === 'slices'
+            ? { slices: slices.filter((slice) => slice.workItemId === workItem.id) }
+            : {}),
+        });
+      }
+    }
   });
 
   it('answers a foreign work package as not found', async () => {
@@ -255,6 +318,7 @@ describe('GET /api/work-packages/:id/work-item-rows', () => {
       'depth=65',
       'q=%20',
       'cursor=%2B%2F',
+      'cursor=bnVsbA', // JSON null is distinct from an absent cursor.
       'status=done&status=ready',
       'sort=name',
     ]) {
@@ -270,10 +334,12 @@ describe('GET /api/work-packages/:id/work-item-rows', () => {
 
 describe('GET /api/work-packages/:id/work-items', () => {
   it('answers full=true byte for byte as the parameterless whole-tree read', async () => {
-    const plain = await h.call('ada', 'GET', `/api/work-packages/${own}/work-items`);
-    const full = await h.call('ada', 'GET', `/api/work-packages/${own}/work-items?full=true`);
-    expect(plain.status).toBe(200);
-    expect(JSON.stringify(full)).toBe(JSON.stringify(plain));
+    const plain = await h.respond('ada', 'GET', `/api/work-packages/${own}/work-items`);
+    const full = await h.respond('ada', 'GET', `/api/work-packages/${own}/work-items?full=true`);
+    expect([plain.status, full.status]).toEqual([200, 200]);
+    expect(new Uint8Array(await full.arrayBuffer())).toEqual(
+      new Uint8Array(await plain.arrayBuffer()),
+    );
   });
 
   it('refuses any other query with 400', async () => {

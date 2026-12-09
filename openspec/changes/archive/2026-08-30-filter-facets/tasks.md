@@ -1,18 +1,3 @@
-<!--
-Ordered TDD slices. There is no separate plan.md in this schema — this file
-absorbed it.
-
-A slice is a coherent unit of behavior with a test that proves it, not a
-two-minute keystroke. "Add a failing test for X, then make it pass" is ONE
-slice.
-
-Any slice that adds a safety check must also name the negative test proving the
-check fails when the guarded thing is broken. See AGENTS.md, "Non-vacuous
-checks". A check with no negative test is not done.
-
-Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The predicate
 
 - [x] 1.1 `RowFacets`, `FilterCriteria`, `NO_FACETS`, `NO_FILTER` and `isFiltering` in `tree-search.ts`: the seven fields of §9's Q8 as a description the table fills in, because every one of them is already client-side. Tests: within-facet OR (`takes any of the values ticked within one facet`), across-facet AND (`takes only the rows answering every facet ticked`), a person on any phase, a band by its label, an unprioritised row matching no band, a phase's estimate, the readiness badge's leaves, the critical path. **Watched red 3** proves `isFiltering` has to know about facets and not only the query.

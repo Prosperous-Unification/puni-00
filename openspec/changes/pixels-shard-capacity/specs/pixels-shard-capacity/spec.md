@@ -2,7 +2,7 @@
 
 ### Requirement: Complete eight-way browser partition
 
-When the browser stack is affected, CI SHALL schedule shards 1 through 8 with matching `/8` display names and Playwright shard arguments and disabled fail-fast. The finite job and phase limits SHALL satisfy the active [browser-validation-budget requirement](../../../separate-browser-setup-budget/specs/browser-validation-budget/spec.md).
+When the browser stack is affected, CI SHALL schedule shards 1 through 8 with matching `/8` display names and Playwright shard arguments and disabled fail-fast. The finite job and phase limits SHALL satisfy the active [browser-validation-budget requirement](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/separate-browser-setup-budget/specs/browser-validation-budget/spec.md).
 
 #### Scenario: Every partition is scheduled
 

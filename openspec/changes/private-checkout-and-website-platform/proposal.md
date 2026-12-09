@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 The `dev.puni.dev` preview is moving from a Compose stack onto the platform k3s cluster as its
@@ -46,5 +42,5 @@ repository from inside a public checkout without risking a leak into public hist
 
 ## Decisions Recorded
 
-- [ADR 0036](../../../docs/adr/0036-private-companions-are-nested-ignored-clones.md): private
+- [ADR 0036](/docs/adr/0036-private-companions-are-nested-ignored-clones.md): private
   companions are nested, ignored clones.

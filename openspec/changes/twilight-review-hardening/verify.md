@@ -238,17 +238,7 @@ twenty `.claude` outputs. They are machine outputs of `tool-workflows:generate`;
 | "Skill and command are at parity"                              | **Withdrawn.** That claim compared renamed invocations, not behaviour; the two are different documents and the divergence is now measured and documented.                     | [skill-command-divergence](evidence/skill-command-divergence.txt)            |
 | Rows claiming counts with no artifact                          | This file restructured onto the sdd-lean verify sections; every count and exit above links a retained file.                                                                   | `evidence/*-round-2.txt`, `doc-links-and-caps.txt`                           |
 
-**The parity claim, precisely.** Round 1 wrote that a reviewer "independently
-compared all ten Claude skill renderings". What that comparison established is that
-each `.claude` copy carries the `/opsx:*` invocations and each `.agents` source
-carries `/openspec-*`. It did **not** establish that a skill and its command say the
-same thing, and they do not: `.claude/commands/opsx/explore.md` is 231 lines to the
-skill's 349 and lacks the skill's 108-line `## Handling Different Entry Points`
-section, while `.claude/commands/opsx/archive.md` is 239 lines to the skill's 194
-and carries three output-template headings the skill has not. This is upstream
-OpenSpec's shape — commands render from `source-command-opsx-*`, skills from
-`openspec-*` — and this change deliberately does not alter it. Recorded in
-[the upgrade document](../../../docs/2026-09-06-openspec-upgrade.md#the-skill-and-the-command-are-different-documents).
+Round 1 compared invocation names. Round 2 found different authored content in the Explore and Archive pairs. The [ten-pair comparison](evidence/skill-command-divergence.txt) preserves the original counts and heading differences. Reproduce the counts at `3b0c8c80` with the [publication check](/experiments/instruction-audit/workflow-publication.py). The [upgrade guide](/docs/2026-09-06-openspec-upgrade.md#the-skill-and-the-command-are-different-documents) describes current ownership.
 
 ---
 

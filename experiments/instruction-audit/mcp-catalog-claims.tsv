@@ -1,0 +1,27 @@
+span	path	lines	disposition	basis
+2540:1390-1406	apps/wbs/mcp-01/README.md	24-24	mechanical	Count comes from derived resources and the returned list. Name/schema parity supersedes the README count. apps/wbs/mcp-01/src/server.ts:152.
+2540:1408-1498	apps/wbs/mcp-01/README.md	26-26	restatement	Timezone, page and individual reads are advertised endpoints. libs/wbs/domain/contracts/src/http/directory-shapes.ts.
+2540:1499-1596	apps/wbs/mcp-01/README.md	27-27	restatement	Discovery, dependency lookup and address resolution are advertised endpoints. libs/wbs/domain/contracts/src/http/project-address-shapes.ts.
+2540:1597-1707	apps/wbs/mcp-01/README.md	28-28	restatement	Delivery semantics are attached to the saved-reference operation description. libs/wbs/domain/contracts/src/http/delivery-shapes.ts.
+2540:1708-1816	apps/wbs/mcp-01/README.md	29-30	restatement	Startable and claimed steps are described by the endpoint. libs/wbs/domain/contracts/src/http/startable-shapes.ts.
+2540:1817-2046	apps/wbs/mcp-01/README.md	31-33	mixed	The headroom definition is on the endpoint. The budget-setting commands remain in the client guide. libs/wbs/domain/contracts/src/http/budget-headroom-shapes.ts.
+2540:2047-2197	apps/wbs/mcp-01/README.md	34-35	restatement	Assignments, claims and lease fields are in the person-work endpoint description. libs/wbs/domain/contracts/src/http/person-work-shapes.ts.
+2540:2198-2370	apps/wbs/mcp-01/README.md	36-37	restatement	The project claims read describes holder, run, revocation and observation time. libs/wbs/domain/contracts/src/http/project-claims-shapes.ts.
+2540:2371-2565	apps/wbs/mcp-01/README.md	38-40	restatement	History operations and reasons are described by the project claim-history endpoint. libs/wbs/domain/contracts/src/http/claim-history-shapes.ts.
+2540:2566-2657	apps/wbs/mcp-01/README.md	41-41	mixed	The claim-renew discovery entry repeats the catalog. Client lease renewal, deadline and idle behavior remain in the guide. libs/wbs/domain/contracts/src/http/claim-lease-shapes.ts.
+2540:2658-2753	apps/wbs/mcp-01/README.md	41-42	mixed	The claim-renew discovery entry repeats the catalog. Client lease renewal, deadline and idle behavior remain in the guide. libs/wbs/domain/contracts/src/http/claim-lease-shapes.ts.
+2540:2754-2853	apps/wbs/mcp-01/README.md	42-43	mixed	The raw HTTP client restriction and refusal remain in the guide. libs/wbs/domain/contracts/src/http/claim-lease-shapes.ts.
+2540:2854-3015	apps/wbs/mcp-01/README.md	44-45	restatement	Capacity and demand properties are described by the resource read. libs/wbs/domain/contracts/src/http/resource-shapes.ts.
+2540:3016-3219	apps/wbs/mcp-01/README.md	46-48	mixed	The preview endpoint describes its response. The guide keeps the read-only preview and permission boundary. libs/wbs/domain/contracts/src/http/resource-shapes.ts.
+2540:3220-3320	apps/wbs/mcp-01/README.md	48-49	mixed	The guide retains the admin boundary and directory command. libs/wbs/domain/contracts/src/http/resource-shapes.ts.
+2540:3321-3449	apps/wbs/mcp-01/README.md	50-51	restatement	The runtime operations are advertised. The following authority and receipt workflow remains in the guide. libs/wbs/domain/contracts/src/http/runtime-command-shapes.ts.
+2540:3450-3726	apps/wbs/mcp-01/README.md	52-54	mixed	Measure definitions and seeds are described on the read. The guide keeps the three admin-only commands. libs/wbs/domain/contracts/src/http/measure-shapes.ts.
+2540:3727-3787	apps/wbs/mcp-01/README.md	55-55	restatement	Person load, project rank and move are advertised operations. libs/wbs/domain/contracts/src/http/person-load-shapes.ts.
+2540:3788-3828	apps/wbs/mcp-01/README.md	56-56	restatement	The capacity-mode read is advertised. libs/wbs/domain/contracts/src/http/capacity-mode-shapes.ts.
+2540:3829-4044	apps/wbs/mcp-01/README.md	57-60	mixed	The guide keeps the machine-token and consent-refusal rules, which a route name cannot express. libs/wbs/domain/contracts/src/http/compute-provider-shapes.ts.
+2540:4045-4128	apps/wbs/mcp-01/README.md	61-61	restatement	Commands, undo/redo, project and step operations, import and export are discoverable. apps/wbs/mcp-01/src/server.ts:152.
+2540:4129-4316	apps/wbs/mcp-01/README.md	62-63	restatement	Snapshot lifecycle and comparison are discoverable. libs/wbs/domain/contracts/src/http/saved-plan-shapes.ts.
+2540:4317-4424	apps/wbs/mcp-01/README.md	64-65	restatement	Calendar marker actions are discoverable. The separate-write rule stays below. libs/wbs/domain/contracts/src/http/calendar-marker-shapes.ts.
+2540:4425-4604	apps/wbs/mcp-01/README.md	66-67	restatement	Space actions are discoverable. The separate-write rule stays below. libs/wbs/domain/contracts/src/http/space-shapes.ts.
+2540:4605-4667	apps/wbs/mcp-01/README.md	68-68	mixed	Retry is discoverable. The guide keeps its project lifecycle placement outside the plan command batch. libs/wbs/domain/contracts/src/http/project-shapes.ts.
+2540:4668-4738	apps/wbs/mcp-01/README.md	68-69	mixed	Retry is discoverable. The guide keeps its project lifecycle placement outside the plan command batch. libs/wbs/domain/contracts/src/http/project-shapes.ts.

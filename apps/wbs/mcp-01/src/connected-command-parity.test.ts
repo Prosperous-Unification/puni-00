@@ -381,6 +381,39 @@ test('a discovered Work Package destination still requires current creation perm
   }
 });
 
+test('the MCP batch starts a referenced attempt by step node ID and one undo removes it', async () => {
+  const fixture = await openFixture();
+  try {
+    const { workPackageId, steps, workItemId } = fixture.successor;
+    const stepId = steps.at(0);
+    if (stepId === undefined) throw new Error('Missing successor step');
+    const reference = 'build 17';
+    const readRow = async () => {
+      const reply = await fixture.call('getApiWorkPackagesByIdWork-items', { id: workPackageId });
+      expect(reply.isError).not.toBe(true);
+      const tree = JSON.parse(reply.text) as {
+        workItems: { id: string; attempts?: Record<string, unknown[]> }[];
+      };
+      const row = tree.workItems.find((entry) => entry.id === workItemId);
+      if (row === undefined) throw new Error('Missing successor in the MCP plan');
+      return row;
+    };
+    const started = await fixture.call('postApiWorkPackagesByIdCommands', {
+      id: workPackageId,
+      commands: [{ kind: 'startAttempt', stepNodeId: `sn1.${workItemId}.${stepId}`, reference }],
+    });
+    expect(started.isError).not.toBe(true);
+    // Proof: omitting reference during MCP request serialization returned null here.
+    expect((await readRow()).attempts?.[stepId]).toMatchObject([{ attemptNumber: 1, reference }]);
+
+    const undone = await fixture.call('postApiWorkPackagesByIdUndo', { id: workPackageId });
+    expect(undone.isError).not.toBe(true);
+    expect((await readRow()).attempts?.[stepId] ?? []).toEqual([]);
+  } finally {
+    await fixture.close();
+  }
+});
+
 // Proof: dropping nested workPackageId in wbs-client.ts failed MCP add with 404; replacing
 // command-bindings minted id failed the response/SQLite identity assertion; omitting
 // resolveConnectedGraph external edges failed the expected 2→4 placement (2026-10-22).

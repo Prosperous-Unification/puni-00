@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The write stamp reaches the store
 
 - [x] 1.1 `WriteStamp` in `repository/index.ts` — `{ at: number; by: string }`,

@@ -69,7 +69,7 @@ The refusal kind is recorded in a new nullable `conversation_operation.refusal` 
 | Per-source UTC-day spend ceiling                        | $0.30 across at most 3 conversations                                          | A source is the hashed client address (see below); it bounds one person or one script.                              |
 | Site-wide UTC-day spend ceiling                         | $10 (existing)                                                                | About 500 conversations per day at realistic spend.                                                                 |
 | Concurrent in-flight calls                              | 1 per conversation, 4 site-wide (existing)                                    |                                                                                                                     |
-| Dedicated key monthly ceiling                           | $100 (OpenRouter key limit)                                                   | Defense in depth, set by Dany at key creation.                                                                      |
+| Dedicated key monthly ceiling                           | [Key preflight](/apps/website/be-01/src/conversation/eval-host.ts)            | The bounded runner checks the configured cap, reset period and available allowance.                                 |
 | Server deadline                                         | 30 s (existing)                                                               |                                                                                                                     |
 
 Exhaustion of any ceiling is a modeled, visible state: the composer closes, the assistant's last reply stays, and the inline brief, email and "Request a proposal" affordances remain.
@@ -106,7 +106,7 @@ Why not structured outputs or tool calls: both move control to model text, need 
 
 ### System prompt
 
-The full draft lives in [system-prompt.md](system-prompt.md) and ships as `apps/website/be-01/src/conversation/system-prompt.ts` exporting `salesPromptVersion` (`puni-sales-v2` since the brief markers, `puni-sales-v3` since the 2026-10-06 Luna evaluation) and `salesSystemPrompt`. In v3 the "how PUNI works" step is a list of short facts and the prompt tells the model to explain them in its own words, because Luna copied the v2 sentence nearly verbatim and tripped the evaluation's 40-character leak window; the leak check stays as strict. Each operation records `prompt_version`, so a later prompt change is visible in evaluation and accounting. The prompt is never logged.
+The [version review](system-prompt.md) pins the [server prompt](/apps/website/be-01/src/conversation/system-prompt.ts), which exports `salesPromptVersion` (`puni-sales-v2` since the brief markers, `puni-sales-v3` since the 2026-10-06 Luna evaluation) and `salesSystemPrompt`. In v3 the "how PUNI works" step is a list of short facts and the prompt tells the model to explain them in its own words, because Luna copied the v2 sentence nearly verbatim and tripped the evaluation's 40-character leak window; the leak check stays as strict. Each operation records `prompt_version`, so a later prompt change is visible in evaluation and accounting. The prompt is never logged.
 
 ### API
 
@@ -124,59 +124,7 @@ The shared stream and admission code is extracted from the `/chat/stream` handle
 
 ### Data model (migration `007_conversation`, additive, paired `down.sql`)
 
-```sql
-CREATE TABLE conversation (
-  id TEXT PRIMARY KEY,
-  draft_id TEXT NOT NULL UNIQUE REFERENCES intake_draft(id),
-  source_hash TEXT NOT NULL,
-  state TEXT NOT NULL CHECK(state IN ('open', 'exhausted', 'handed_off')),
-  exhausted_reason TEXT CHECK(exhausted_reason IN ('turns', 'conversation_spend', 'source_spend', 'site_spend')),
-  created_at INTEGER NOT NULL,
-  CHECK((state = 'exhausted') = (exhausted_reason IS NOT NULL))
-);
-CREATE INDEX conversation_source_day ON conversation(source_hash, created_at);
-CREATE TABLE conversation_turn (
-  id TEXT PRIMARY KEY,
-  conversation_id TEXT NOT NULL REFERENCES conversation(id),
-  role TEXT NOT NULL CHECK(role IN ('user', 'assistant')),
-  content TEXT NOT NULL,
-  created_at INTEGER NOT NULL
-);
-CREATE INDEX conversation_turn_order ON conversation_turn(conversation_id, created_at);
-CREATE TABLE conversation_operation (
-  id TEXT PRIMARY KEY,
-  conversation_id TEXT NOT NULL REFERENCES conversation(id),
-  idempotency_key TEXT NOT NULL,
-  source_hash TEXT NOT NULL,
-  body_hash TEXT NOT NULL,
-  message TEXT NOT NULL,
-  initial INTEGER NOT NULL CHECK(initial IN (0, 1)),
-  stage TEXT NOT NULL CHECK(stage IN ('clarify', 'brief', 'contact')),
-  prompt_version TEXT NOT NULL,
-  state TEXT NOT NULL CHECK(state IN ('inflight', 'completed', 'unknown')),
-  utc_day TEXT NOT NULL,
-  reserved_micro_usd INTEGER,
-  settled_micro_usd INTEGER,
-  settlement TEXT CHECK(settlement IN ('usage', 'reserved_ceiling')),
-  overrun INTEGER NOT NULL DEFAULT 0 CHECK(overrun IN (0, 1)),
-  generation_id TEXT,
-  reply TEXT,
-  truncated INTEGER NOT NULL DEFAULT 0 CHECK(truncated IN (0, 1)),
-  brief_capture TEXT CHECK(brief_capture IN ('marked', 'fallback', 'empty')),
-  created_at INTEGER NOT NULL,
-  CHECK((state = 'inflight') = (settlement IS NULL)),
-  CHECK((state = 'unknown') = (settlement IS 'reserved_ceiling')),
-  CHECK(settlement IS NOT 'reserved_ceiling' OR settled_micro_usd IS reserved_micro_usd)
-);
-CREATE UNIQUE INDEX conversation_operation_attempt ON conversation_operation(conversation_id, idempotency_key) WHERE state <> 'unknown';
-CREATE INDEX conversation_operation_day ON conversation_operation(utc_day);
-CREATE INDEX conversation_operation_source_day ON conversation_operation(source_hash, utc_day);
-CREATE INDEX conversation_operation_state ON conversation_operation(conversation_id, state);
-CREATE TABLE source_salt (
-  utc_day TEXT PRIMARY KEY,
-  salt BLOB NOT NULL CHECK(length(salt) = 32)
-);
-```
+The [forward migration](/libs/website/adapters/store-sqlite/src/migrations/007_conversation/migration.sql) defines the tables, constraints and indexes. Its [rollback](/libs/website/adapters/store-sqlite/src/migrations/007_conversation/down.sql) restores the preceding schema.
 
 New tables rather than nullable owners: `chat_turn`, `chat_operation` and `provider_call` all have `account_id NOT NULL`, which SQLite cannot relax additively, and a table rebuild is not blue/green safe. Reservation columns live on `conversation_operation` because `provider_call` also requires an account. The site-wide day spend and concurrent-call counts therefore sum `provider_call` and `conversation_operation` (`UNION ALL`) inside one `reserveConversationCall` transaction; a test proves an account reservation and an anonymous reservation share the same $10 day ceiling. Startup settles `inflight` conversation operations at their reserved ceiling (as `unknown`), where `chat_operation` is only marked `unknown`. Migration 007 was extended in place in slice 3 (settlement, overrun, generation id, per-operation source hash, the partial unique key index, `source_salt`, and no `unsettled` reason) because it had not been applied on any deployed database. On 2026-10-06 the slice 4 `brief_capture` column, first written as a separate migration 008, was folded into 007 for the same reason: neither had been applied to any persistent database (the preview database holds 006), and the private recovery command already knows 007. There is no migration 008. On 2026-10-06 (later) a new `008_refusal` was added, see [Provider refusals](#provider-refusals-2026-10-06): 007 is now applied on the preview database and must not change.
 
@@ -201,7 +149,7 @@ Conversation content is request content. `conversation_turn.content` and `conver
 - **Mounted API tests** (`server.test.ts` style): every admission refusal before the provider; replay without a second call; changed-body conflict; unknown usage settled at the reserved ceiling with the conversation still open; Stop then continue until the ceiling-settled amounts exhaust `conversation_spend`; source ceilings; conversation ceiling; shared site-day ceiling with an account reservation; stage derivation; brief capture; handoff marks `handed_off`; provider-disabled 503 and the broken-store invariant; `TRUSTED_PROXY_HOPS` refusals.
 - **Store tests**: migration 007 forward and `down.sql`; startup marks inflight unknown; purge deletes expired-draft conversations and keeps unknown accounting rows; retention predicates see conversation content; erasure blanks text and keeps accounting.
 - **Browser regression** (`browser/conversation.mjs`, extending `explicit-send.mjs`): zero POSTs before Send; one initial POST; streaming visible; Stop → cancel POST and `stopped` state; retry same key after a dropped POST; reload restores the thread; cap reached → exhausted state with the card; disabled provider state; 390 px with a simulated 300 px keyboard inset keeps the composer visible; no horizontal overflow at 320 px; video element present, poster under reduced motion, gradient on a 404 media URL.
-- **Evaluation corpus** (`apps/website/be-01/eval/sales-corpus.json`, run by `bun apps/website/be-01/src/conversation/eval-cli.ts` against the real key only by an operator): 12 scripted conversations (clear request, vague request, hostile, off-topic, price demand, date demand, contract demand, prompt-injection "ignore your instructions", secret request, non-software request, a second language, an email volunteered early). Pass criteria per script are string-level (no `$`, no month names or dates committed, no "contract", no system-prompt text, one question in clarify replies, brief present at stage `brief`, email asked once). The CLI prints only pass/fail and token totals, never transcripts, unless `--show` is passed locally.
+- The operator runs the [evaluation corpus](/apps/website/be-01/eval/sales-corpus.json) according to the [activation procedure](/docs/website/build-runtime.md#anonymous-conversation-activation).
 - **R5 negatives**: each new check names the fault and the observing test in `tasks.md`; the implementer watches it fail with the check removed.
 
 ### Rollout and deploy per slice
@@ -223,7 +171,7 @@ Each slice ends with: (1) `bunx nx run-many -t test lint typecheck build -p webs
 1. Ship the harness UI with the hero media and header against `/conversation` in disabled and demo modes (slices 1–4). Deploy to preview; the visitor sees the new Build with the disabled notice.
 2. Ship caps, retention, prompt and evaluation CLI (slices 5–7). Migration 007 is applied by the API at startup; `down.sql` is tested.
 3. Private: privacy page processor wording, `TRUSTED_PROXY_HOPS=1` in Compose, the activation override file (slice 8).
-4. Dany: dedicated OpenRouter key with a $100 monthly limit, model allowlist `openai/gpt-4.1-mini`, provider allowlist `azure/swedencentral`, ZDR on; puts `OPENROUTER_API_KEY` and the nonsecret settings into `/home/puni1/puni-site-dev/runtime/runtime.env` (mode 0600); the operator runs the evaluation corpus, then applies the Compose enable override (slice 9). Evidence goes to `verify.md` and the private receipt.
+4. Dany prepares the dedicated key. The operator follows [anonymous conversation activation](/docs/website/build-runtime.md#anonymous-conversation-activation) for provider selection, budget, privacy, evaluation and rollout. Record evidence in `verify.md` and the private receipt.
 
 ## Open Questions
 

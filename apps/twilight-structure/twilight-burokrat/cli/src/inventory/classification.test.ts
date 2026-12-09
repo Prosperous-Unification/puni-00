@@ -588,6 +588,27 @@ describe('entry classification production CLI', () => {
     });
   });
 
+  // Proof: the previous pilot policy refused check-v10.sh with two matching rules.
+  // Omitting the document archive declaration also refused its actual committed bytes.
+  test('the pilot policy classifies the complete repository commit', async () => {
+    const workspace = join(import.meta.dir, '../../../../../..');
+    const revision = runGit(workspace, ['rev-parse', 'HEAD']);
+    const pilot = JSON.parse(
+      readFileSync(join(workspace, 'docs/wiki-policy/policy.json'), 'utf8'),
+    ) as {
+      classificationPolicy: ClassificationPolicy;
+    };
+    const snapshot = await classify(
+      workspace,
+      revision,
+      writePolicy(createRepository(), pilot.classificationPolicy),
+    );
+    expect(snapshot.exitCode, snapshot.stderr || snapshot.stdout.slice(0, 500)).toBe(0);
+    const classified = JSON.parse(snapshot.stdout) as { entries: { path: string }[] };
+    const committed = runGit(workspace, ['ls-tree', '-rz', '--name-only', revision]).split('\0');
+    expect(classified.entries.map(({ path }) => path)).toEqual(committed.filter(Boolean));
+  }, 60_000);
+
   test('uses the shipped policy to classify a real TSX test suffix as test content', async () => {
     const repository = createRepository();
     const path = 'apps/fe-01/src/app.test.tsx';

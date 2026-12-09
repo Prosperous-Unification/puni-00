@@ -96,18 +96,7 @@ both of its documented behaviours are unsafe in the opposite direction:
    it is the _strictest possible_ deadline — "finish on day zero" — silently
    substituted for what the user typed.
 
-So `libs/domain/src/workday.ts` gains
-
-```
-deadlineOffsetOf(projectStart: IsoDate, deadline: IsoDate):
-  | { kind: 'offset'; offset: number }
-  | { kind: 'before-project-start' }
-```
-
-which rolls **backward** (`previousWorkday`) and returns the typed
-`before-project-start` rather than a number when the rolled date falls before
-`addWorkdays(projectStart, 0)` — day zero, which is `nextWorkday(projectStart)`,
-not `projectStart` itself.
+[`deadlineOffsetOf`](/libs/wbs/domain/domain/src/workday.ts) converts the deadline relative to the project’s first working day. Its typed result preserves a deadline that falls before that origin.
 
 **Backward is the honest reading** and is recorded as an assumption, falsifiable
 by Dany: no work happens on Saturday, so "by Saturday the 10th" means the last
@@ -123,12 +112,7 @@ is `{ kind: 'offset', offset: k }`.
 
 ### 1.4 Effective deadline: propagation and precedence
 
-The **effective deadline** of a leaf is the minimum of its own deadline and
-every ancestor's, `null` where none exists:
-
-```
-effective(leaf) = min over { deadline(n) | n = leaf or n is an ancestor of leaf, deadline(n) ≠ null }
-```
+[`leafDeadlinesOf`](/libs/wbs/domain/domain/src/leaf-constraints.ts) folds authored deadlines onto the affected leaves.
 
 Earliest applicable wins, unconditionally — a parent dated the 5th tightens a
 child dated the 20th, and a child dated the 5th is _not_ loosened by a parent
@@ -159,19 +143,9 @@ structural edit.
 
 ### 1.6 Zero-duration work
 
-A slice with `days: 0` (or an unestimated slice resolved to zero) has
-`finish === start`. Under §1.2 its last workday is
-`max(firstWorkdayOf(start), ceil(snapWorkdays(start)) − 1)`, and the `max` is
-what decides it: a milestone starting at exactly offset `3.0` has
-`ceil(3) − 1 = 2` but occupies day 3, so the `firstWorkdayOf` term is the true
-one. **A zero-duration slice is on its deadline iff the day it sits in is at or
-before the deadline day**, which is the same rule as everything else, and the
-naive `finish <= deadline` would have said a milestone at the very start of the
-day after its deadline was on time.
-
-In the solver's integer domain this is the reason the constraint is written
-`startUnits + max(durationUnits, 1) <= (D + 1) × quantum` rather than
-`finishUnits <= (D + 1) × quantum` (§3.2).
+A milestone occupies its standing day. A zero-duration step on an item with
+positive work uses the work item's projected finish. The
+[lateness cases](/libs/wbs/domain/domain/src/schedule-lateness.test.ts) cover both.
 
 ### 1.7 Impossible dates
 
@@ -188,11 +162,9 @@ Two kinds, and they are **not** the same thing:
 
 ### 1.8 What does not change
 
-`schedule()`'s existing floor, priority, reach, capacity and person semantics
-are untouched. A deadline never moves work **earlier** and never overrides a
-floor: where a floor and a deadline contradict, the plan is late (Fast) or
-infeasible (PRI/Time), and the floor still wins the placement. A deadline is a
-constraint on the _outcome_, never a scheduling instruction.
+Fast can advance a ready slice under the deadline ordering in §3.1. Its start
+floor, dependencies and earlier steps still bound its start. A floor beyond the
+deadline makes Fast report lateness and PRI/Time report `plan-infeasible`.
 
 ## §2 Persistence, API, realtime, undo
 
@@ -285,181 +257,42 @@ feasibility.
 
 ### 3.2 PRI and Time — a hard constraint, before the objective
 
-Both optimized objectives treat every effective deadline as a **hard
-constraint**, added to the model **before** the objective terms and independent
-of them. It is not a penalty, not a soft term and not a lexicographic stage:
-a plan that violates any effective deadline is not in the feasible set.
-
-The CP-SAT form, per slice `s` with effective deadline offset `D`:
-
-```
-startUnits(s) + max(durationUnits(s), 1) <= (D + 1) × quantum
-```
-
-`(D + 1) × quantum` is the first instant of the day after the deadline day, so
-the constraint is exactly "the work occupies no instant of any later day". The
-`max(·, 1)` is §1.6: it is what makes a zero-duration milestone sit _within_ day
-`D` rather than at the boundary that belongs to `D + 1`. Writing
-`finishUnits <= (D + 1) × quantum` instead is a watched red (§7) — it passes
-every non-zero-duration fixture and admits a milestone one day late.
+A deadline defines feasibility for both objectives. The
+[CP-SAT model](/libs/wbs/adapters/solver-py/src/wbs_solver/model.py) distinguishes a
+milestone from a zero-duration step on an item with positive work. Its
+[deadline cases](/libs/wbs/adapters/solver-py/tests/test_model.py#L465) exercise both boundaries.
 
 ### 3.3 `plan-infeasible` is a typed state, not a failure
 
-**A legitimate outcome, at the first stage only.** CP-SAT proving the model
-infeasible **at stage 1** means the user's deadlines cannot all be met; the
-engine worked correctly.
+A first-stage infeasibility certificate reports the dates the plan cannot meet.
+A later-stage infeasibility is an engine error because the previous incumbent
+already satisfies the hard deadlines and the added bounds. The [stage tests](/libs/wbs/adapters/solver-py/tests/test_solve.py#L149)
+verify both outcomes.
 
-**The stage qualifier is not decoration, and this note had it wrong.** The rule
-being amended says `INFEASIBLE` is `invalid-output` **at any stage**, because
-Fast placed the same graph and every later stage's added constraint is satisfied
-by the previous incumbent. Deadlines enter _before_ the objective terms (§3.2),
-so they are present at stage 1 — which is the one case that blanket rule now
-over-covers, and the only case that changes. A **later-stage** `INFEASIBLE` is
-still impossible on a correct engine, stays `invalid-output`, and could not
-populate the payload below in any event: it carries no offending-item
-certificate. The "at any stage" clause and the stage-status matrix are amended
-in the same commit (§6 slice 8). Merging an unqualified new rule against the
-unamended old one leaves two requirements mandating opposite outcomes for one
-solver status, and if the new one wins, a later-stage engine failure is cached
-as "your deadlines cannot be met", with no Retry, at the moment the solver's own
-earlier stage proved a deadline-satisfying schedule exists. It is **not** the
-`invalid-output` / `failed` path, and it must not reach the
-`Optimization unavailable · Retry` indicator, because retrying is guaranteed to
-produce the same answer and Retry would be a lie.
-
-`plan-infeasible` therefore joins the stored variant state machine (§3.2 of the
-dual-scheduler design) as its own row state beside `ok` and `failed`, with:
-
-- **Payload** naming every offending work item and its **effective** deadline —
-  the effective one, because a leaf whose parent's date is the binding
-  constraint must show the date that actually bound it, and pointing at the
-  leaf's own later date would send the user to edit a field that changes
-  nothing. Each entry carries the work item that _owns_ the binding date and the
-  work item the constraint _fell on_, which are the same id when it is a leaf's
-  own.
-- **Cached like `ok`**, keyed identically. It is a deterministic function of the
-  input, so re-solving the same input to learn the same answer is waste. It does
-  **not** suppress a new hash's generation.
-- **No auto-respawn**, the same rule a `failed` row carries, and for a stronger
-  reason: the answer is stable.
-- **UI:** `Plan infeasible · N work item deadlines`, with the offending items
-  listed on demand. Fast stays on screen and stays usable. There is no toast and
-  no modal, matching the settled failure UX.
-
-**The distinction that must survive review:** `plan-infeasible` is CP-SAT
-returning `INFEASIBLE` on a well-formed model. Malformed or invalid solver
-output — an unparseable line, an unknown status, a missing or unknown offset key,
-or any offset that fails the Bun revalidation — remains `invalid-output` and an
-**engine failure**, exactly as today. A solver that returns a _feasible_ schedule
-violating a deadline is likewise `invalid-output`, not `plan-infeasible`: the
-revalidator (§3.5) catches it and the engine is at fault.
+The [deadline specification](specs/scheduler-optimization/spec.md#requirement-plan-infeasible-is-a-typed-cached-state-not-an-engine-failure)
+owns the durable outcome, the binding owner and affected item, and the no-retry interaction.
+Separate identities let the user change the date that actually constrained the affected item.
 
 ### 3.4 Canonical input and cache identity
 
-§2.2 of the dual-scheduler design defines the canonical input as **the exact
-argument tuple of `schedule()`**. `deadline` is a seventh argument:
-
-```
-schedule(rows, edges, slices, notBefore, poolSizes, reach, deadlines)
-```
-
-`deadlines: ReadonlyMap<string, number>` — `[workItemId, deadlineOffset]`
-entries **sorted by id**, offsets already resolved by `deadlineOffsetOf` against
-`project.startDate` into whole workdays from day zero, exactly as `notBefore`
-entries are. Keys are as-authored work item ids, **not** pre-expanded to leaves:
-the fold (§1.4) is derived, and hashing the expansion would hide a parent's
-deadline edit that binds no leaf today and binds one after a move — the same
-argument §2.2 already makes for hashing `priority` as written.
-
-Consequences that must be written into the dual-scheduler artifacts, not left
-implied:
-
-- The canonical input list grows from six entries to seven, which makes four
-  existing statements false on merge. **Do not grep for "six".** Verified
-  2026-09-03 against the artifacts themselves: the word appears in exactly one
-  of the four, and the other three state the tuple literally with no numeral, so
-  a count-word grep passes green while three normative artifacts still say the
-  hash covers six arguments. **Grep for the literal string
-  `schedule(rows, edges, slices, notBefore, poolSizes, reach)`**, which is what
-  actually occurs in all four:
-
-  | File                                                                             | Where                                                               | What is stale                           |
-  | -------------------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------- |
-  | `openspec/changes/dual-optimized-scheduler/specs/scheduler-optimization/spec.md` | §"The canonical input is the exact argument tuple of the Fast pass" | the normative tuple and its enumeration |
-  | `openspec/changes/dual-optimized-scheduler/design.md`                            | the **Canonical input** bullet                                      | the tuple and its hashed-fields list    |
-  | `openspec/changes/dual-optimized-scheduler/tasks.md`                             | slice 1.1                                                           | the tuple the implementer builds from   |
-  | `notes/wbs-dual-optimized-scheduler-design.md` §2.2                              | "carries all six arguments and nothing else" + the numbered list    | the count word **and** the list         |
-
-  `openspec/changes/dual-optimized-scheduler/tasks.md` was missing from the
-  first version of this list and is the one an implementer actually follows.
-  **`notes/wbs-dual-optimized-scheduler-design.md` is a workspace file, not a
-  wbs one** — a grep run inside the wbs checkout will never see it.
-
-  **One occurrence must NOT be amended:** the round-1 row of that note's review
-  ledger ("Canonical input rebuilt from `schedule()`'s actual six arguments"). A
-  ledger records what a past round found and fixed; rewriting it to say seven
-  would make it a false record of round 1. Amend normative text, never history.
-
-- `SCHEDULER_CONTRACT_VERSION` **must be bumped**. The canonical input, the wire
-  and the materialiser all change, so every pre-existing cache row is describing
-  a different function. The bump is what evicts them; there is no data migration
-  of cached results.
-- The Fast golden corpus is keyed on `SCHEDULER_CONTRACT_VERSION`, so the bump
-  re-keys it in the same commit — and every existing corpus case must produce a
-  **byte-identical** schedule under the seventh argument defaulted to an empty
-  map. That is the no-op proof (§7).
-- `deadline` is **not** a new cache-key dimension. It is inside the hash, like
-  every other input. Objective, contract version and budget remain the only
-  key dimensions beside `(projectId, inputHash)`.
+The [cache identity](/libs/wbs/domain/domain/src/canonical-schedule-input.ts) retains authored deadlines before effective deadlines are computed.
+This lets a parent's authored edit affect identity before a later move adds constrained work.
+The contract version invalidates prior cached results.
+The [Fast corpus](/libs/wbs/domain/domain/src/fast-golden-corpus.test.ts) checks existing schedules
+without deadlines.
 
 ### 3.5 Solver wire
 
-The wire schema `libs/contracts/solver/solver-wire.v1.json` is the single
-normative definition and this note does not restate it — the same rule TASK-218
-settled after its prose request twice disagreed with the schema. Two additions:
-
-- **Per slice: `deadlineUnits`** — `integer | null`, in the same units as
-  `notBeforeUnits`, `horizonUnits` and every returned offset. It is the
-  **effective** deadline for that slice, already folded (§1.4) and already
-  converted to `(D + 1) × quantum`, so Python applies §3.2 without seeing the
-  tree, exactly as it already never sees `reach`. `null` is "unconstrained".
-- **Response `status`: `infeasible`** joins the stage-status matrix as a
-  first-class outcome. It is distinct from `unknown` (budget exhausted with no
-  proof) and must not be mapped onto it: `unknown` may become feasible with more
-  budget, `infeasible` never will.
-
-`horizonUnits` is **unchanged**. It stays
-`max(0, ...notBeforeUnits) + Σ durationUnits` — a serial upper bound that every
-feasible schedule fits inside. Tightening it to the latest deadline would be
-wrong twice: it would make an infeasible plan indistinguishable from a
-horizon-overflow, and it would remove the serial fallback that makes the bound
-provably safe.
-
-Because tasks.md 2.1 carries a repository check comparing every tagged
-enumeration in the planning files against the schema's own `required` sets and
-failing on the symmetric difference, **every `<!-- wire-fields:slice -->` and
-`<!-- wire-fields:response -->` marker must be amended in the same commit** as
-the schema. A partial edit is a red gate, by design.
+The [solver wire schema](/libs/wbs/domain/contracts/solver/solver-wire.v5.json) defines the message.
+The [request preflight](/libs/wbs/domain/contracts/solver/src/solver-preflight.ts) keeps the constructive serial horizon independent of dates that may be impossible.
+The [request regression](/libs/wbs/domain/contracts/solver/src/build-solver-request.test.ts)
+checks a deadline already missed at the earliest start.
 
 ### 3.6 Bun-side revalidation
 
-The coordinator's independent revalidation (§3.3 of the dual-scheduler design)
-gains one clause, stated in the **real fractional domain** on the materialised
-schedule and not in quantised units:
-
-> for every slice, `lastWorkdayOf(start, finish) <= effectiveDeadlineOffset`
-
-Checking it in units would re-implement §1.2's rounding a second time and could
-disagree with what the End date column prints — the same argument §2.2 already
-makes for `sameOrder` being compared in the real domain. A violation is
-`invalid-output` (§3.3), because a solver that returns a deadline-violating
-schedule is a broken engine, not an infeasible plan.
-
-`materialiseOptimized` needs **no** change: it pins the optimized starts and
-replays Fast's annotation pass, and a deadline changes no annotation. The
-`ScheduleFloor` union is **not** extended — a deadline never _causes_ a start, so
-nothing is ever `boundBy: 'deadline'`. Adding a member there would be a category
-error and is a watched red (§7).
+The [independent revalidation](/libs/wbs/domain/contracts/solver/src/revalidate-solver-result.ts) checks the materialised fractional schedule using the domain's
+occupied-workday predicate. Sharing that reading with End date avoids a second rounding rule.
+A solver that reports feasibility for a violating schedule produces an engine failure.
 
 ## §4 Migration and rollback
 
@@ -542,9 +375,9 @@ Six, one per claim that a green suite would otherwise not defend:
 1. **`lastWorkdayOf`'s `max` term dropped** in the deadline predicate (use
    `ceil(snapWorkdays(finish)) − 1` alone) → a zero-duration milestone starting
    at exactly offset `D + 1.0` must be reported **on time**, which is wrong.
-2. **`finishUnits <= (D + 1) × quantum`** substituted for
-   `startUnits + max(durationUnits, 1) <= (D + 1) × quantum` in the solver model
-   (§3.2) → the same milestone one day late must be admitted as feasible.
+2. **Milestone occupancy removed from the model** (§3.2) → the
+   [milestone boundary test](/libs/wbs/adapters/solver-py/tests/test_model.py#L561)
+   detects admission on the day after its deadline.
 3. **`workdaysBetween` substituted for `deadlineOffsetOf`** (§1.3) → a Saturday
    deadline must grant two extra calendar days, and a pre-start deadline must
    silently become day zero.

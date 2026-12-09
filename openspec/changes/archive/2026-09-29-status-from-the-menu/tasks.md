@@ -1,5 +1,3 @@
-<!-- Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase. -->
-
 One branch, `change/actions-set-status`; one PR, reviewed on :4200 before merge.
 
 ## 1. The row menu

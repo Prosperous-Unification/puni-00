@@ -1,6 +1,6 @@
 import { doesNotReject, rejects } from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { scratchSync } from '@tools/test-scratch';
@@ -186,6 +186,23 @@ describe('down script rules', () => {
     const file = migration('20260101000000_no_down', 'CREATE TABLE t (id text);');
     const issue = await lintMigration(file, root);
     expect(issue?.reason).toMatch(/no down\.sql/);
+  });
+
+  it('rejects a directory in place of the rollback script on both CI input paths', async () => {
+    const file = migration('20260101000004_down_directory', 'SELECT 1;');
+    const down = join(dir, '20260101000004_down_directory', 'down.sql');
+    mkdirSync(down);
+    for (const path of [file, down])
+      expect((await lintMigration(path, root))?.reason).toContain('regular file');
+  });
+
+  it('refuses unreadable rollback input on both CI paths', async () => {
+    const file = migration('20260101000005_down_unreadable', 'SELECT 1;');
+    const down = join(dir, '20260101000005_down_unreadable', 'down.sql');
+    symlinkSync('down.sql', down);
+    for (const path of [file, down]) {
+      expect((await lintMigration(path, root))?.reason).toContain('could not be inspected or read');
+    }
   });
 
   it('passes a migration that ships one', async () => {

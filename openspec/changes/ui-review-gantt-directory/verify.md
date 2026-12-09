@@ -37,17 +37,6 @@ conflict in `e2e/header.spec.ts`: #515's `two imports of one long name read apar
 this lane's F-107 test sat at the same place. Both tests were kept in full. Shift 3700,
 `--workers 2`.
 
-| Command                                                      | Result                                    |
-| ------------------------------------------------------------ | ----------------------------------------- |
-| `header.spec.ts` on the merged tree                          | 16 passed                                 |
-| `lint:fast typecheck -p wbs-fe-01 --skip-nx-cache`           | Successfully ran                          |
-| Vitest `gantt-bar-labels`, `gantt-panel`, `gantt-panel-fill` | 311 passed                                |
-| Playwright `gantt-legibility.spec.ts`, `directory.spec.ts`   | 18 passed                                 |
-| Playwright marker rule, `--repeat-each 2`                    | 2 passed, `changedPixels=0` at every rung |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`     | 225 passed, 0 failed                      |
+[Recorded command outcomes (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/ui-review-gantt-directory/verify.md?plain=1#L40-L47)
 
-| Check                                                           | Injected fault                         | Observed                                                                 |
-| --------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------ |
-| vitest `keeps an estimated bar’s own words where it runs past…` | code at 52cdd2ae5; `spill` always null | `sand-dev’s own label: expected null not to be null`                     |
-| vitest `writes a lane stack’s one label in the file…`           | spills ignored in the SVG export       | `expected [ 'sand · 2 steps · 1 no estimate' ] to deeply equal [ …(2) ]` |
-| e2e `a row whose steps share one instant…` (`030` row)          | `gantt-panel.tsx` at 52cdd2ae5         | `labels for 030`, received list missing `bar: 030 · Row long`            |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/ui-review-gantt-directory/verify.md?plain=1#L49-L53)

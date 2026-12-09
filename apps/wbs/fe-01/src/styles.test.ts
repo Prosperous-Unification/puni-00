@@ -1,9 +1,5 @@
 // @vitest-environment node
-//
-// Same reason as `vite-config.test.ts`: importing the real `vite` pulls in
-// esbuild, which refuses to load where `new TextEncoder().encode('') instanceof
-// Uint8Array` is false — and under jsdom it is. This file runs a Vite build, so
-// it needs the node realm twice over.
+// The Vite build needs esbuild and TextEncoder in the same realm.
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -345,10 +341,10 @@ describe('the kit theme this app paints from', () => {
       ...readCustomProperties(kitTheme, ':root').keys(),
       ...readCustomProperties(kitTheme, '.dark').keys(),
     ]);
-    const ownNames = new Set([
-      ...readCustomProperties(ownSheet, ':root').keys(),
-      ...readCustomProperties(ownSheet, '.dark').keys(),
-    ]);
+    const ownNames = new Set<string>();
+    postcss.parse(ownSheet).walkDecls(/^--/, (declaration) => {
+      ownNames.add(declaration.prop);
+    });
     expect([...kitNames].filter((name) => ownNames.has(name))).toEqual([]);
   });
 });

@@ -1,7 +1,3 @@
-<!--
-Commands, their output, and the failure-proof table R5 asks for.
--->
-
 ## Commands
 
 Run on this macOS host, on `feat/hint-press-cancels` off `23e22360`.

@@ -1,8 +1,14 @@
 # Who holds h2puni's heavy lock?
 
-Run this from a machine with the `h2puni` SSH alias. It only reads the host's
-canonical lock status, process table and checkout. Run it again whenever you need
-a current answer; a prior report is not a reservation or a live ownership claim.
+For running and queued Dash jobs on an enrolled host, run this in the gate launcher checkout:
+
+```sh
+bun apps/twilight-structure/twilight-dash/cli/src/entrypoint.ts ops job status --config ~/.config/dash/host-pool.json
+```
+
+To identify the process and checkout holding h2puni's shared lock, run the following from a machine
+with the `h2puni` SSH alias. It reads lock status, the process table and the checkout. Repeat the
+lookup for current ownership.
 
 ```sh
 ssh h2puni 'bash -s' <<'SH'
@@ -121,12 +127,8 @@ the running gate is testing.
 
 ## Launchers enter through `run_heavy_job`
 
-Every launcher (`bin/h2puni-gate.sh`, `bin/publish-release.sh`, `bun run test:queued <sha>`, the
-solver image publish) now calls `run_heavy_job` in `bin/heavy-lock-lib.sh`. On a host without
-`/home/puni1/.config/dash/host-pool.json` that is the same `flock` queue, so this runbook reads
-its holder exactly as before. The holder's process is the launcher's payload script, such as
-`bin/h2puni-gate-payload.sh <sha>`, under the launcher.
-
-No gate host is enrolled yet. Once one is, `twilight-dash ops job status` names its running
-host jobs, and this runbook applies only while the pool is in observe mode or holds the
-singleton guard. See [heavy job launchers](infra/heavy-job-launchers.md).
+`bin/h2puni-gate.sh`, `bin/publish-release.sh`, `bun run test:queued <sha>` and solver image
+publishing call `run_heavy_job` in `bin/heavy-lock-lib.sh`. On an unenrolled host, the payload takes the legacy lock.
+If the pool ledger exists but its configuration is missing, the launcher refuses with exit 70.
+On an enrolled host, the lookup covers the observe-mode queue or a held concurrent-mode singleton guard.
+See [heavy job launchers](infra/heavy-job-launchers.md) for routing and enrollment.

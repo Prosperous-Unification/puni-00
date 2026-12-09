@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 # The shell when a tier is down, and the drop cue, after the UI review
 
 ## Why

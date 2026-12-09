@@ -34,7 +34,7 @@ The actual new Nx target also ran uncached under Bun: 13 pass / 41 assertions, s
 
 ## Versioned reader foundation, 2026-11-09
 
-The [PUNI reader checkpoint](../puni-cli/verify.md#versioned-toolkit-and-activation-readers-2026-11-09) records toolkit1/2 and activation3/4 verification, exact versioned role types, current-format execution refusal,49 restored faults and existing consumer regressions. Production writers and launchers remain legacy in this component checkpoint; this does not close script-port task3.1 or demonstrate a Bun-only installed client.
+The [PUNI reader checkpoint](/openspec/changes/puni-cli/verify.md#versioned-toolkit-and-activation-readers-2026-11-09) records toolkit1/2 and activation3/4 verification, exact versioned role types, current-format execution refusal,49 restored faults and existing consumer regressions. Production writers and launchers remain legacy in this component checkpoint; this does not close script-port task3.1 or demonstrate a Bun-only installed client.
 
 ## Import-safe selected snapshotter, 2026-11-09
 
@@ -52,7 +52,7 @@ Final API and gate-control subset passed11/0 /34 assertions,52 filtered out (/tm
 
 ## Standalone Bun lint ownership, 2026-11-10
 
-The [C14 checkpoint](../puni-cli/verify.md#standalone-bun-lint-process-ownership-2026-11-10) records the private Bun launcher, activation4 writer, selected snapshot/validator chain, physical authority/PATH boundaries, asynchronous group/output ownership and169 restored fault proofs. Real native closed/stalled-stream controls and the strict package clock guard pass. Production producers/self-check/bootstrap/CI consumers still require their coherent current-format switch; this component does not close task3.1 or establish installed PUNI/Bun-only acceptance.
+The [C14 checkpoint](/openspec/changes/puni-cli/verify.md#standalone-bun-lint-process-ownership-2026-11-10) records the private Bun launcher, activation4 writer, selected snapshot/validator chain, physical authority/PATH boundaries, asynchronous group/output ownership and169 restored fault proofs. Real native closed/stalled-stream controls and the strict package clock guard pass. Production producers/self-check/bootstrap/CI consumers still require their coherent current-format switch; this component does not close task3.1 or establish installed PUNI/Bun-only acceptance.
 
 ## Shared native heavy-lock primitive, 2026-11-10
 
@@ -104,7 +104,7 @@ The exact19-path validation receipt records format, scoped lint, all343 OpenSpec
 
 Task2.1c is implemented and locally verified. PUNI Dash owns foreground lock run/status and the protected Bun durable helper; its callers use captured executable prefixes and explicit clocks. The guard watcher serializes adoption, retirement, lost-authority recording and shutdown with ledger writes. Resource commands preserve primary and independent cleanup failures and retain signal handlers through owned settlement. The canonical shell gate and host defaults have not switched; parent2.1 and the whole change remain open.
 
-The durable protocol arbitrates Ready, cancellation and retirement through one exclusive tagged decision. Complete helper identity survives log-first generation cleanup. New work requires current Ready; existing legacy continuity remains separate. Dead-guard recovery records lost authority without releasing charged compute or reservations. See [ADR0085](../../../docs/adr/0085-durable-holds-retain-helper-identities.md). ADR0084 and its window runbook were copied byte-for-byte from the accepted entity-branch prerequisite; this CLI checkpoint does not claim that window implementation or activation.
+The durable protocol arbitrates Ready, cancellation and retirement through one exclusive tagged decision. Complete helper identity survives log-first generation cleanup. New work requires current Ready; existing legacy continuity remains separate. Dead-guard recovery records lost authority without releasing charged compute or reservations. See [ADR0085](/docs/adr/0085-durable-holds-retain-helper-identities.md). ADR0084 and its window runbook were copied byte-for-byte from the accepted entity-branch prerequisite; this CLI checkpoint does not claim that window implementation or activation.
 
 | Check                                                          | Observed output                                    |
 | -------------------------------------------------------------- | -------------------------------------------------- |
@@ -233,7 +233,7 @@ Root and same-Astra clear bounded Task1b integration. Only2.2c closes; parent2.2
 
 The private implementation retains the8a936ade archive base and captured fixture commit23a9dcd3a3cd068475912b75ffa059cf1c819765. Actual buildPackage/buildPuniAssets, tarball and outside-consumer installation bind PUNI SHA25652f2a71eb9e5a1b1036a5c814cb2a460337e100cb69b153b14e4070366ba5bb3. Earlier source-bundle/native/systemd/package/namespace-emulation groups keep their own epochs; this is no new installed/default/host qualification.
 
-Root and same Astra accepted72 canonical scoped negative/restored-positive pairs, plus separately human-selected report-text17 and encoder-policy40. The [compact C34 record](../../../apps/twilight-structure/twilight-dash/cli/docs/gated-payload-proof.md) maps every ID to acceptance/evidence SHA256 and retained limits. These are74 scoped observations, not74 independent guards or all Boolean arms. Original17/old23/40/46/47 absent originalGREENS, formal02 setup, the unused API GOv1, preparation failures and unreproduced composition stall remain immutable. NUL API2 never pairs with old native46/47.
+Root and same Astra accepted72 canonical scoped negative/restored-positive pairs, plus separately human-selected report-text17 and encoder-policy40. The [compact C34 record](/apps/twilight-structure/twilight-dash/cli/docs/gated-payload-proof.md) maps every ID to acceptance/evidence SHA256 and retained limits. These are74 scoped observations, not74 independent guards or all Boolean arms. Original17/old23/40/46/47 absent originalGREENS, formal02 setup, the unused API GOv1, preparation failures and unreproduced composition stall remain immutable. NUL API2 never pairs with old native46/47.
 
 Private closing adds only scope-limited adjacent comments, current documentation and a measured nine-module actual Bun-emission bridge. Candidate shared docs are append-only against C35 commit5a52563394660c50e402fc6bdedbddb129c8fbe6, preserving all its Task1a/2.2a/2.2b bytes and reserving2.2c; C34 uses2.2d. Do not replace newer shared files with this private older-base document. Final current-source scoped QA and closing Astra/root review are pending at this entry's authoring epoch and will be recorded below. Parent1.1/2.1/2.2, full script migration, live import/default/enrollment, publication and host gates remain open.
 
@@ -440,7 +440,7 @@ WBS runtime,CLI runtime,historical identity,public commit/push/PR/merge/deploy o
 
 ## 2026-11-21 — native output environment correction
 
-The earlier pipe-output failures are sandbox restrictions. Original probes are restored while Compose coverage remains; the proper native cohort passes244/0. Two copied Git guard omissions expose false greens inside restriction and fail as intended outside. See [the primary record](../puni-cli/verification-native-output-environment-20261121.json) and [incident catalogue](../../../docs/findings/checks-that-cannot-fail.md) for source-bound evidence and qualifications. All inventory/client/container/review/gate obligations remain open.
+The earlier pipe-output failures are sandbox restrictions. Original probes are restored while Compose coverage remains; the proper native cohort passes244/0. Two copied Git guard omissions expose false greens inside restriction and fail as intended outside. See [the primary record](/openspec/changes/puni-cli/verification-native-output-environment-20261121.json) and [incident catalogue](/docs/findings/checks-that-cannot-fail.md) for source-bound evidence and qualifications. All inventory/client/container/review/gate obligations remain open.
 
 ### Docker execution inventory — 2026-11-21
 
@@ -456,7 +456,7 @@ Fresh PUNI package integration builds, packs and installs, then source selection
 
 The historical PAX refusal above is superseded byV119's complete package success and
 the freshV123 success, not by weakening archive validation.
-[The current probe record](../puni-cli/verification-backend-probe-20261121.json)
+[The current probe record](/openspec/changes/puni-cli/verification-backend-probe-20261121.json)
 owns all receipts, source identities, eleven qualified fault/restoration pairs,
 temporary-storage premises and exclusions. `puni dash|d dev-probe be ORIGIN` now
 embeds the former backend auth-probe behavior in Bun HTTP with the same HTTP200,
@@ -483,7 +483,7 @@ open. No public commit, push, PR update, merge, deployment or activation follows
 
 ## V124 — retire the backend probe's Bash entrypoint
 
-The [PUNI caller verification record](../puni-cli/verification-backend-caller-20261121.json)
+The [PUNI caller verification record](/openspec/changes/puni-cli/verification-backend-caller-20261121.json)
 and its adjacent failure-proof table own the complete evidence. `bin/dev-be-probe.sh`
 is removed; its protected Bun replacement forwards to explicitly selected installed
 PUNI. The actual manual deployment caller preflights the grammar before Git/SSH and

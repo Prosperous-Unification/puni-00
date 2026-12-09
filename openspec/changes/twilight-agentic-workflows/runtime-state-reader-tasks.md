@@ -1,6 +1,6 @@
 # Retained RuntimeState Reader Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development for this single-owner task. Root authorizes one implementer, owns metadata/review/commit/publication, and forbids nested agents.
+Root authorizes one implementer, owns metadata/review/commit/publication, and forbids nested agents.
 
 **Goal:** Expose the existing retained full-state decode once while preserving every current target-observation caller.
 

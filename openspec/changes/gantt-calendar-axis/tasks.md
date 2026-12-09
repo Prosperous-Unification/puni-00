@@ -1,18 +1,3 @@
-<!--
-Ordered TDD slices. There is no separate plan.md in this schema — this file
-absorbed it.
-
-A slice is a coherent unit of behavior with a test that proves it, not a
-two-minute keystroke. "Add a failing test for X, then make it pass" is ONE
-slice.
-
-Any slice that adds a safety check must also name the negative test proving the
-check fails when the guarded thing is broken. See AGENTS.md, "Non-vacuous
-checks". A check with no negative test is not done.
-
-Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 Every fixture below starts **Monday 2026-08-10** — the date `gantt-panel.test.tsx`
 already seeds — and every coordinate assertion is taken at an offset **past the
 first weekend**, where the calendar number differs from the workday number. An

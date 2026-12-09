@@ -1,6 +1,6 @@
 # Frontend label agreement
 
-## Problem
+## Why
 
 `tools/tool-devsync/src/module-labels.test.ts` checks that every module's DI Bag label, README
 index, wiki pilot row and boundary agree with the identifier its location implies, but it reads
@@ -8,7 +8,7 @@ only the application and backend roots. All eight frontend modules under
 `apps/wbs/fe-01/src/modules` now have index blocks and pilot registrations, so nothing stops one
 from drifting (WBS 040.12).
 
-## Outcome
+## What Changes
 
 The check reads `apps/wbs/fe-01/src/modules` with the `frontend` segment. Each frontend module
 must be indexed and registered as `module.frontend.<directory>` with boundary

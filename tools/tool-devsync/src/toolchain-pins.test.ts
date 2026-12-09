@@ -1,43 +1,21 @@
-import { readFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'bun:test';
+import { ESLint } from 'eslint';
+import { type ParseError, parseTree, printParseErrorCode } from 'jsonc-parser';
 
-/**
- * The version pins that can drift apart, held together by a test.
- *
- * Bun's version used to be typed in six places — the CI workflow twice, three
- * app Dockerfiles and the dev-src Dockerfile — and on 2026-09-06 they said
- * three different things: 1.3.14, 1.3.14 and 1.2.20, against a 1.4.0 on the
- * workspace box. Nothing read them side by side, so nothing could say so.
- * `.bun-version` is now the one source: `setup-bun` reads it through
- * `bun-version-file`, and the Dockerfiles, which cannot read a file, are held
- * to it here.
- *
- * Every file this suite reads from outside its own project is named in
- * `tool-devsync:test`'s `inputs`, and that is not bookkeeping: Nx caches the
- * target, and a read it does not know about is a change it cannot see.
- * Measured 2026-09-06: with `{workspaceRoot}/apps/*\/Dockerfile` declared, a
- * Dockerfile put back to 1.3.14 re-ran this suite and failed it; with that
- * line removed, the same edit answered `nx run tool-devsync:test [local
- * cache]` — green, having run nothing. `workspace-targets.test.ts` cannot see
- * these reads (it looks for `'../../../…'` literals), so the list is kept by hand.
- *
- * Proof: with `apps/wbs/be-01/Dockerfile`'s first stage put back to
- * `oven/bun:1.3.14-alpine`, `every Bun image tag equals .bun-version` failed
- * on `- []` / `+ [ "apps/wbs/be-01/Dockerfile: 1.3.14" ]` (2026-09-06). And with
- * `bun-version: 1.3.14` put back in place of `bun-version-file` in the
- * `pixels` job, `CI reads the file rather than a literal` failed on
- * `Expected: 0 · Received: 1`.
- */
 const WORKSPACE = new URL('../../../', import.meta.url);
 
 async function read(path: string): Promise<string> {
-  return readFile(new URL(path, WORKSPACE), 'utf8');
+  return readFile(join(fileURLToPath(WORKSPACE), path), 'utf8');
 }
 
-/** Every Dockerfile that starts from a Bun image. Listed, so a new one is added here on the day it is written. */
-const BUN_DOCKERFILES = [
+const REQUIRED_BUN_IMAGES = [
   'apps/wbs/be-01/Dockerfile',
   'apps/wbs/gw-01/Dockerfile',
   'apps/wbs/fe-01/Dockerfile',
@@ -52,26 +30,49 @@ describe('the Bun version', () => {
 
   it('every Bun image tag equals .bun-version', async () => {
     const pinned = (await read('.bun-version')).trim();
-    const drifted: string[] = [];
-    for (const file of BUN_DOCKERFILES) {
-      // The version alone: `1.4.2-alpine AS deps` and `1.4.2-debian` are both one pin.
-      const tags = [...(await read(file)).matchAll(/^FROM oven\/bun:(\d+\.\d+\.\d+)/gm)].map(
-        (m) => m[1],
-      );
-      // A Dockerfile with no Bun stage is a listing error, not a pass.
-      expect(tags.length).toBeGreaterThan(0);
-      for (const tag of tags) if (tag !== pinned) drifted.push(`${file}: ${tag}`);
+    const paths = execFileSync('git', ['ls-files', '-z', '--', '*Dockerfile*', '*Containerfile*'], {
+      cwd: WORKSPACE,
+      encoding: 'utf8',
+    })
+      .split('\0')
+      .filter(Boolean);
+    const usingBun = new Set<string>();
+    for (const path of paths) {
+      if (
+        !/^(?:(?:Dockerfile|Containerfile)(?:\..+)?|.+\.(?:Dockerfile|Containerfile))$/.test(
+          path.split('/').at(-1) ?? '',
+        )
+      )
+        continue;
+      const source = (await read(path)).replace(/\\\r?\n/g, '');
+      for (const stage of source.matchAll(/^[ \t]*FROM[ \t]+(?:--[^\s]+[ \t]+)*([^\s]+)/gim)) {
+        const image = stage[1];
+        if (!/^(?:(?:docker\.io|index\.docker\.io)\/)?oven\/bun(?=[:@]|$)/.test(image)) continue;
+        usingBun.add(path);
+        // Proof: an MCP version drift and a floating gateway stage both passed the old numeric-only scan.
+        const tag = image.split('@')[0].split(':')[1] ?? '';
+        expect(tag.split('-')[0], path + ' uses ' + image).toBe(pinned);
+      }
     }
-    expect(drifted).toEqual([]);
+    for (const path of REQUIRED_BUN_IMAGES) expect(usingBun.has(path), path).toBe(true);
   });
 
-  it('CI reads the file rather than a literal', async () => {
-    const workflow = await read('.github/workflows/ci.yml');
-    const literals = workflow.match(/^\s*bun-version:/gm) ?? [];
-    expect(literals.length).toBe(0);
-    const fromFile = workflow.match(/^\s*bun-version-file: \.bun-version$/gm) ?? [];
-    // Both jobs set Bun up; one reading the file and one floating is the drift this exists to stop.
-    expect(fromFile.length).toBe((workflow.match(/uses: oven-sh\/setup-bun@/g) ?? []).length);
+  it('CI installs the pinned Bun before using it', async () => {
+    const workflow = await readCiWorkflow();
+    expect(workflow.jobs?.gate_mode).toBeDefined();
+    for (const [job, { steps = [] }] of Object.entries(workflow.jobs ?? {})) {
+      const installsBun = (step: WorkflowStep) => step.uses?.startsWith('oven-sh/setup-bun@');
+      const install = steps.findIndex((step) => /^\s*bun install\b/m.test(step.run ?? ''));
+      if (install !== -1) {
+        // Proof: deleting gate_mode's setup passed the old count comparison.
+        expect(steps.slice(0, install).some(installsBun), job).toBe(true);
+      }
+      for (const setup of steps.filter(installsBun)) {
+        // Proof: moving this input to actions/checkout also preserved both old counts.
+        expect(setup.with?.['bun-version-file'], job).toBe('.bun-version');
+        expect(setup.with, job).not.toHaveProperty('bun-version');
+      }
+    }
   });
 
   it('CI and the heavy gate use the moved solver and image paths', async () => {
@@ -177,23 +178,19 @@ describe('the two TypeScripts', () => {
   });
 });
 
-/**
- * ESLint is told React's version rather than detecting it — see the
- * `settings.react.version` comment in `apps/wbs/eslint.product.mjs` for why — and a told
- * version can go stale. This is the line that says when it has.
- *
- * Proof: with the pin set to `18.3.1` against React 19.2.8 installed,
- * `the React version ESLint is told is the one installed` failed on
- * `Expected: "19.2.8" · Received: "18.3.1"` (2026-09-06).
- */
 describe('the React version ESLint is told', () => {
-  it('is the one installed', async () => {
-    const config = await read('apps/wbs/eslint.product.mjs');
-    const told = /settings: \{ react: \{ version: '([^']+)' \} \}/.exec(config)?.[1];
-    const require = createRequire(import.meta.url);
-    const { version } = require('react/package.json') as { version: string };
-    expect(told).toBe(version);
-  });
+  const lint = new ESLint({ cwd: fileURLToPath(WORKSPACE) });
+  const { version } = createRequire(import.meta.url)('react/package.json') as { version: string };
+  it.each(['apps/wbs/fe-01/src/app.tsx', 'libs/wbs/adapters/realtime/src/reconnecting-ws.ts'])(
+    'matches the installed package for %s',
+    async (path) => {
+      // Proof: a comment containing the installed version masked an active 18.3.1 setting in the old text scan.
+      expect(await lint.calculateConfigForFile(path)).toHaveProperty(
+        'settings.react.version',
+        version,
+      );
+    },
+  );
 });
 
 interface WorkflowStep {
@@ -203,7 +200,7 @@ interface WorkflowStep {
   env?: Record<string, string>;
   run?: string;
   uses?: string;
-  with?: { 'fetch-depth'?: number };
+  with?: { 'fetch-depth'?: number; 'bun-version-file'?: string };
 }
 
 interface CiJob {
@@ -245,6 +242,82 @@ function gateStep(workflow: CiWorkflow, job: GateJob, name: string): WorkflowSte
   expect(step, `the ${job} job has no \`${name}\` step`).toBeDefined();
   return step ?? {};
 }
+
+describe('CI validates one nonempty OpenSpec report', () => {
+  for (const job of ['gate_checks', 'gate_docs'] as const) {
+    it(job, async () => {
+      const step = gateStep(await readCiWorkflow(), job, 'OpenSpec');
+      if (!step.run) throw new Error('Missing OpenSpec validation command');
+      const root = await mkdtemp(join(tmpdir(), 'openspec-ci-'));
+      try {
+        const tools = join(root, 'node_modules/.bin');
+        await mkdir(tools, { recursive: true });
+        await symlink(new URL('bin', WORKSPACE), join(root, 'bin'), 'dir');
+        await writeFile(
+          join(tools, 'openspec'),
+          '#!/bin/sh\n[ "$*" = "validate --all --json" ] || exit 2\nprintf "%s" "$REPORT"\nexit "$VALIDATOR_STATUS"\n',
+          { mode: 0o755 },
+        );
+        const items = [
+          { id: 'first-change', type: 'change', valid: true },
+          { id: 'second-change', type: 'change', valid: true },
+          { id: 'current-spec', type: 'spec', valid: true },
+        ];
+        const byType = {
+          change: { items: 2, passed: 2, failed: 0 },
+          spec: { items: 1, passed: 1, failed: 0 },
+        };
+        const report = (passed: unknown, failed: unknown, rows: unknown = items, count = 3) =>
+          JSON.stringify({
+            items: rows,
+            summary: { byType, totals: { items: count, passed, failed } },
+          });
+        const green = report(3, 0);
+        for (const [output, status, accepted] of [
+          [green, 0, true],
+          [green, 17, false],
+          [report(3, 0, [items[0], { ...items[1], valid: false }, items[2]]), 0, false],
+          [report(3, 0, [items[0], { ...items[1], valid: undefined }, items[2]]), 0, false],
+          [report(3, 0, [items[0], { ...items[1], valid: 'true' }, items[2]]), 0, false],
+          [report(3, 0, [items[0], items[0], items[2]]), 0, false],
+          [report(3, 0, [items[0], { ...items[1], id: undefined }, items[2]]), 0, false],
+          [
+            green.replace('"change":{"items":2,"passed":2', '"change":{"items":2,"passed":1'),
+            0,
+            false,
+          ],
+          [report(3, 0, []), 0, false],
+          [report(3, 0, { first: { valid: true } }), 0, false],
+          [report(3, 0, items, 2), 0, false],
+          [report(2, 0), 0, false],
+          [report(0, 0), 0, false],
+          [report(3, 1), 0, false],
+          [report('0', 0), 0, false],
+          [report(1.5, 0), 0, false],
+          [report(2, 1) + '\n' + green, 0, false],
+          [green + '\n' + green, 0, false],
+          ['', 0, false],
+          ['{', 0, false],
+        ] as const) {
+          const run = Bun.spawnSync(['bash', '-c', step.run], {
+            cwd: root,
+            env: {
+              ...process.env,
+              RUNNER_TEMP: root,
+              REPORT: output,
+              VALIDATOR_STATUS: String(status),
+            },
+          });
+          expect(run.stdout.toString()).toBe(output);
+          expect(await readFile(join(root, 'openspec-validate.json'), 'utf8')).toBe(output);
+          expect(run.exitCode === 0, JSON.stringify({ output, status })).toBe(accepted);
+        }
+      } finally {
+        await rm(root, { recursive: true, force: true });
+      }
+    });
+  }
+});
 
 /**
  * `on` is the one key YAML 1.1 reads as a boolean, so `workflow.on` is undefined and a
@@ -698,9 +771,8 @@ describe('the CI gate scope', () => {
  * The owner-maintained libraries are pinned exactly: report formats are stored data, and
  * coordination consumes the native CTT work-session contract.
  *
- * The second test reads lock KEYS and the version each key resolves, which is what the
- * lockfile can say. That the copies a duplicate would produce are actually one module at
- * runtime is a different claim, proved by the resolution probe in the task's verification.
+ * Lock entries identify the installed names and resolved versions. Runtime resolution
+ * cases below compare the module paths that the root and its consumers load.
  */
 // Proof (2026-09-26): reverting the manifest's di-bag pin to 0.5.0 failed the exact-pin test
 // with expected 0.5.1 and received 0.5.0; changing this expectation to 0.5.0 made it pass.
@@ -710,6 +782,33 @@ const OWNER_PACKAGES = {
   'caught-object-report-json': '15.0.0',
   'configurable-tree-traversal': '0.13.0',
 } as const;
+
+/** Read the installation key and identity from each lock entry, including duplicate keys. */
+function lockedCopies(source: string, name: string): string[][] {
+  const errors: ParseError[] = [];
+  const root = parseTree(source, errors, { allowTrailingComma: true });
+  if (errors.length)
+    throw new Error(
+      'Invalid bun.lock: ' + errors.map(({ error }) => printParseErrorCode(error)).join(', '),
+    );
+  const sections = root?.children?.filter(
+    (property) => property.children?.[0]?.value === 'packages',
+  );
+  const packages = sections?.[0]?.children?.[1];
+  if (root?.type !== 'object' || sections?.length !== 1 || packages?.type !== 'object')
+    throw new Error('Expected one packages object in bun.lock');
+  const copies: string[][] = [];
+  for (const property of packages.children ?? []) {
+    const key: unknown = property.children?.[0]?.value;
+    const entry = property.children?.[1];
+    const identity: unknown = entry?.children?.[0]?.value;
+    if (typeof key !== 'string' || entry?.type !== 'array' || typeof identity !== 'string')
+      throw new Error('Expected a package key and resolved identity in bun.lock');
+    if (key === name || key.endsWith('/' + name) || identity.startsWith(name + '@'))
+      copies.push([key, identity]);
+  }
+  return copies;
+}
 
 // Proof: `"di-bag": "^0.4.0"` failed `are pinned to exact versions in the root manifest` on the
 // expected map. Installing application-exception 0.4.0, which needs the report library at ^10,
@@ -737,32 +836,62 @@ describe('the owner-maintained libraries', () => {
   });
 
   it('resolve to one copy of the report library, at the pinned version', async () => {
-    const lock = await read('bun.lock');
-    // The key names the copy — a nested one is `"<parent>/caught-object-report-json"` — and
-    // the first array element names the version. Asserting the key alone would accept a
-    // single entry resolving 10.0.0.
-    const copies = lock.split('\n').flatMap((line) => {
-      const entry =
-        /^ {4}"((?:[^"]+\/)?caught-object-report-json)": \["caught-object-report-json@([^"]+)"/.exec(
-          line,
-        );
-      return entry === null ? [] : [`${entry[1]}@${entry[2]}`];
-    });
-    expect(copies).toEqual(['caught-object-report-json@15.0.0']);
+    const name = 'caught-object-report-json';
+    expect(lockedCopies(await read('bun.lock'), name)).toEqual([
+      [name, name + '@' + OWNER_PACKAGES[name]],
+    ]);
   });
 
   it('resolves to one copy of the coordination library, at the pinned version', async () => {
-    const lock = await read('bun.lock');
-    const copies = lock.split('\n').flatMap((line) => {
-      const entry =
-        /^ {4}"((?:[^"]+\/)?configurable-tree-traversal)": \["configurable-tree-traversal@([^"]+)"/.exec(
-          line,
-        );
-      return entry === null ? [] : [`${entry[1]}@${entry[2]}`];
-    });
-    // Proof: changing only CTT's locked identity to @0.12.0 failed this assertion,
-    // 25 pass and 1 fail, and the restored lock passed 26 (2026-11-07).
-    expect(copies).toEqual(['configurable-tree-traversal@0.13.0']);
+    const name = 'configurable-tree-traversal';
+    expect(lockedCopies(await read('bun.lock'), name)).toEqual([
+      [name, name + '@' + OWNER_PACKAGES[name]],
+    ]);
+  });
+
+  it('counts package entries across JSONC layout, nested installations and aliases', () => {
+    // Proof: the line scans missed indented nested copies and aliases, and counted a commented-out entry.
+    const source = `{
+      "packages": {
+        /* "ignored": ["lib@9"], */
+        "lib":
+          ["lib@1", "", {}],
+        "scope/lib": ["different@2"],
+        "scope/alias": ["lib@2"],
+        "lib-extra": ["lib-extra@1"],
+      },
+    }`;
+    expect(lockedCopies(source, 'lib')).toEqual([
+      ['lib', 'lib@1'],
+      ['scope/lib', 'different@2'],
+      ['scope/alias', 'lib@2'],
+    ]);
+    expect(lockedCopies('{"packages":{"lib":["lib@1"],"lib":["lib@2"]}}', 'lib')).toHaveLength(2);
+    expect(() => lockedCopies(source + 'unreadable syntax', 'lib')).toThrow();
+    expect(() => lockedCopies('{"packages":{"lib":[]}}', 'lib')).toThrow();
+  });
+
+  it('loads the pinned composition and exception packages', () => {
+    const fromRoot = createRequire(new URL('package.json', WORKSPACE));
+    for (const name of ['di-bag', 'application-exception'] as const) {
+      const metadata: unknown = fromRoot(name + '/package.json');
+      // Proof: changing only the installed version of either package passed the former owner suite.
+      expect(metadata).toHaveProperty('version', OWNER_PACKAGES[name]);
+    }
+  });
+
+  it('imports the reporting and composition entry points used by the workspace', async () => {
+    // Proof: redirecting each package entry to an empty implementation passed the old suite and failed here.
+    const { DiBag } = await import('di-bag');
+    const { makeReportPair, makeRedactionPolicy } = await import('application-exception');
+    const { makeCaughtObjectReport } = await import('caught-object-report-json');
+    for (const operation of [
+      DiBag.createBuilder,
+      makeReportPair,
+      makeRedactionPolicy,
+      makeCaughtObjectReport,
+    ])
+      expect(typeof operation).toBe('function');
   });
 
   it('installs the coordination library at the pinned version', () => {

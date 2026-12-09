@@ -1,10 +1,20 @@
 import { createHash } from 'node:crypto';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import { sliceView } from '@/testing/views';
 
-import { type PlanExport, planToCsv, planToMarkdown } from './plan-export';
+import {
+  type ExportRow,
+  type ExportSlice,
+  type ExportTrio,
+  type FilteredScope,
+  type NamedEntry,
+  type PlanExport,
+  planToCsv,
+  planToMarkdown,
+} from './plan-export';
+import type * as ExportModel from './plan-export-model';
 import { planToMermaid, planToMermaidDocument } from './plan-mermaid';
 
 /** Fixed input captured before extracting the export model. */
@@ -65,6 +75,16 @@ const document: PlanExport = {
 };
 
 describe('fixed plan export documents', () => {
+  // Proof: omitting the NamedEntry reexport passed the old forced frontend build and failed this type check.
+  it('retains all six public model types on the writer module', () => {
+    expectTypeOf<ExportTrio>().toEqualTypeOf<ExportModel.ExportTrio>();
+    expectTypeOf<ExportRow>().toEqualTypeOf<ExportModel.ExportRow>();
+    expectTypeOf<ExportSlice>().toEqualTypeOf<ExportModel.ExportSlice>();
+    expectTypeOf<FilteredScope>().toEqualTypeOf<ExportModel.FilteredScope>();
+    expectTypeOf<NamedEntry>().toEqualTypeOf<ExportModel.NamedEntry>();
+    expectTypeOf<PlanExport>().toEqualTypeOf<ExportModel.PlanExport>();
+  });
+
   it('changes only the explicit work-package headers and preserves every other byte', () => {
     const mermaid = planToMermaid(document);
     const bundled = planToMermaidDocument(document);

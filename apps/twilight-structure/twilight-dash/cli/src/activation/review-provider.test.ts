@@ -408,6 +408,11 @@ test('provider refuses unpinned and noncanonical descriptor bytes', () => {
     expect(() => readReviewProviderDescriptor(path, { identity: hashBytes(noncanonical) })).toThrow(
       'review provider descriptor malformed',
     );
+    const prefixed = `\uFEFF${bytes}`;
+    writeFileSync(path, prefixed);
+    expect(() => readReviewProviderDescriptor(path, { identity: hashBytes(prefixed) })).toThrow(
+      'review provider descriptor malformed',
+    );
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -599,6 +604,12 @@ test('pinned provider descriptor joins the explicit bootstrap authority', () => 
         identity: pin.reviewProviderIdentity,
       }).descriptor.control.workflowId,
     ).toBe(8103);
+    writeFileSync(fixture.bootstrapPath, `\uFEFF${serializeCanonical(fixture.bootstrap)}`);
+    expect(() =>
+      readReviewProviderAuthority(fixture.bootstrapPath, pin, fixture.descriptorPath, {
+        identity: pin.reviewProviderIdentity,
+      }),
+    ).toThrow('bootstrap configuration malformed');
     fixture.selected.journal.executorId = 'review.foreign';
     const changedPin = fixture.writeAuthority();
     expect(() =>

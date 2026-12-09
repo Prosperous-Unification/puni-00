@@ -26,7 +26,4 @@ Audit and preserve state; prepare and test host integration; review and gate cha
 
 ## Source integration note — 2026-11-08
 
-The 2026-10-24 authorization and activation receipts above are historical evidence.
-The current bound-registry-storage revision stages source only, preserves supported
-legacy delivery routing and neither repeats activation nor establishes current
-installed readiness. It grants no new production action.
+The [integration note](proposal.md#source-integration-note--2026-11-08) limits this revision to source staging. The October activation receipts grant no new production action.

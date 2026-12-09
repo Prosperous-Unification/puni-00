@@ -212,7 +212,7 @@ source tests/types/static checks, independent review and eventual exact-head
 CI/host-gate acceptance remain pending at this merge-preparation entry.
 
 The current compatibility source/ordinary evidence is independently accepted in
-[main7e0 verification](../wbs-mcp-agent-surface/verify.md#private-main7e0-compatibility-closure-2026-10-31):343 passes, configured types,
+[main7e0 verification](/openspec/changes/wbs-mcp-agent-surface/verify.md#private-main7e0-compatibility-closure-2026-10-31):343 passes, configured types,
 scoped lint/format and exact executable workflow equivalence except the residual
 workspace90-to-120 allowance. The private capacity test's stale expectation was
 observed failing and corrected only for workspace; other controls remain.

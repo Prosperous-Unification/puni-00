@@ -60,10 +60,12 @@ export function readStoredBlockage(row: StepBlockageRecord): StoredStepBlockage 
 export function readStoredParallel(row: StepParallelRecord): StoredStepParallel {
   const workItemId = readCatalogueId(row.workItemId, 'parallel work item');
   const stepId = readCatalogueId(row.stepId, 'parallel step');
-  if (typeof row.maxParallel !== 'number')
-    throw new Error('step parallelism has an invalid maximum');
-  assertStepParallel(row.maxParallel);
-  return { workItemId, stepId, maxParallel: row.maxParallel };
+  // Proof: reading the maximum again during validation refused the real Memory
+  // replacement when the source returned 2 first and 1001 on subsequent reads.
+  const { maxParallel } = row;
+  if (typeof maxParallel !== 'number') throw new Error('step parallelism has an invalid maximum');
+  assertStepParallel(maxParallel);
+  return { workItemId, stepId, maxParallel };
 }
 
 /** Driver declarations do not validate trusted stored actuals. */

@@ -2,6 +2,7 @@ import { buildBrowserProbeBundle } from './browser-probe-bundle';
 // A type-only import, and it has to stay one: Playwright loads a spec in Node, so a value
 // imported from the probe would execute the probe here and fail before a browser existed.
 import type { LifetimeFaultProof } from './lifetime-fault-probe';
+import { openOfflineProbe } from './open-offline-probe';
 import { expect, test } from './ordinary-test';
 
 /**
@@ -10,15 +11,6 @@ import { expect, test } from './ordinary-test';
  * Written out rather than derived: `lifetime-fault-probe.ts` throws exactly these.
  */
 const RAW_MARKERS = ['alice@example.com', 'Bearer live-token', 'row 42 of plan_steps'];
-
-/**
- * An origin nothing serves, fulfilled by the route below.
- *
- * `https`, so the page is a secure context and `crypto.getRandomValues` exists — which is
- * what every occurrence identifier needs. `fault-boundary.spec.ts` bootstraps its own
- * bundle the same way and for the same reason.
- */
-const bootstrap = 'https://lifetime-fault-probe.invalid/';
 
 test('a refused application runtime discloses a public report and nothing raw', async ({
   page,
@@ -34,18 +26,11 @@ test('a refused application runtime discloses a public report and nothing raw', 
   page.on('pageerror', (thrown) => {
     pageErrors.push(String(thrown));
   });
-  await page.route('**/*', async (route) => {
-    if (route.request().url() === bootstrap) {
-      await route.fulfill({
-        status: 200,
-        contentType: 'text/html',
-        body: '<!doctype html><meta charset="utf-8"><title>lifetime fault probe</title>',
-      });
-      return;
-    }
-    await route.abort('blockedbyclient');
-  });
-  await page.goto(bootstrap);
+  const unexpectedRequests = await openOfflineProbe(
+    page,
+    'https://lifetime-fault-probe.invalid/',
+    'lifetime fault probe',
+  );
 
   const bundle = await buildBrowserProbeBundle('e2e/lifetime-fault-probe.ts');
   await page.addScriptTag({ content: bundle.code, type: 'module' });
@@ -72,4 +57,5 @@ test('a refused application runtime discloses a public report and nothing raw', 
   expect(consoleLines).toContain(
     `the page's runtime failed Something went wrong ${String(proof?.reference)} nothing`,
   );
+  expect(unexpectedRequests).toEqual([]);
 });

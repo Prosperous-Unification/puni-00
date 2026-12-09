@@ -382,13 +382,7 @@ Also run the "OpenSpec validation" standard block (§2) once, before any edit:
 set -euo pipefail
 mkdir -p "$TMPDIR/evidence"
 report=$(mktemp "$TMPDIR/evidence/openspec-validation-baseline.XXXXXX.json")
-OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate --all --json | tee "$report"
-jq -s -e '
-  length == 1 and
-  (.[0] | type == "object") and
-  (.[0].summary.totals.failed | type == "number" and floor == . and . == 0) and
-  (.[0].summary.totals.passed | type == "number" and floor == . and . > 0)
-' "$report" >/dev/null
+bash docs/superpowers/plans/checks/validate-openspec.sh "$report"
 ```
 
 Expect exit 0. Record `jq -r '.summary.totals.passed' "$report"` as `N` (observed `114`; this
@@ -508,167 +502,8 @@ not name.
 
 ### 10.1 `module.test.ts` (slice 1, step 1)
 
-```ts
-import { inMemoryPlanEvents } from '@wbs/store-memory/history-fixture';
-import { inMemoryEventLog } from '@wbs/store-memory/replay-fixture';
-import { describe, expect, it } from 'bun:test';
-import { DiBag } from 'di-bag';
-
-import type { Intervals } from '../../ports/timers';
-import { installBoundedReplaySweep } from './check';
-import { BOUNDED_REPLAY_SWEEP_LABEL } from './contract';
-import { boundedReplaySweepModule } from './module';
-
-/** Never fires on its own; the one test that needs a tick uses {@link fakeSchedule}. */
-const noopIntervals: Intervals = {
-  every: () => () => undefined,
-};
-
-/**
- * A schedule a test advances by hand, borrowed from `retention-timer.test.ts`'s
- * own fixture: real `setInterval` would make this file flaky under load, and
- * the thing under test is the sweep the module wires, not the clock.
- */
-function fakeSchedule(): { every: Intervals['every']; advance: () => void } {
-  let tick: (() => void) | null = null;
-  return {
-    every: (_milliseconds, fire) => {
-      tick = fire;
-      return () => {
-        tick = null;
-      };
-    },
-    advance: () => {
-      if (tick === null) throw new Error('the timer never scheduled');
-      tick();
-    },
-  };
-}
-
-const requirements = () => ({
-  eventLog: inMemoryEventLog(),
-  planEvents: inMemoryPlanEvents(),
-  intervals: noopIntervals,
-  now: () => 0,
-  maxPerSubscription: 10,
-  planEventRetentionDays: 365,
-  intervalMs: 1_000,
-  onError: () => undefined,
-});
-
-/**
- * A complete host graph over the same requirements.
- *
- * Written out rather than shared with the incomplete graph below: a helper
- * returning either registration object gives DI Bag's builder a union it
- * refuses at the type level, the same TS2345 Plan history's own module.test.ts
- * records for its two graphs.
- */
-const completeHost = () =>
-  DiBag.createBuilder()
-    .installModule(boundedReplaySweepModule)
-    .register({
-      eventLog: DiBag.fromSyncFactory(() => inMemoryEventLog()),
-      planEvents: DiBag.fromSyncFactory(() => inMemoryPlanEvents()),
-      intervals: DiBag.fromSyncFactory((): Intervals => noopIntervals),
-      now: DiBag.fromSyncFactory(() => () => 0),
-      maxPerSubscription: DiBag.fromSyncFactory(() => 10),
-      planEventRetentionDays: DiBag.fromSyncFactory(() => 365),
-      intervalMs: DiBag.fromSyncFactory(() => 1_000),
-      onSweep: DiBag.fromSyncFactory(() => undefined),
-      onError: DiBag.fromSyncFactory(() => () => undefined),
-    })
-    .build();
-
-describe('the Bounded replay sweep module', () => {
-  it('builds a timer that is not running until started', () => {
-    const { retention } = installBoundedReplaySweep(requirements());
-
-    expect(retention.isRunning()).toBe(false);
-  });
-
-  it('starts, sweeps on the borrowed schedule and stops', async () => {
-    const schedule = fakeSchedule();
-    const eventLog = inMemoryEventLog();
-    await eventLog.record('project:a', {});
-    await eventLog.record('project:a', {});
-    const { retention } = installBoundedReplaySweep({
-      ...requirements(),
-      eventLog,
-      intervals: { every: schedule.every },
-      maxPerSubscription: 1,
-    });
-
-    retention.start();
-    expect(retention.isRunning()).toBe(true);
-    schedule.advance();
-    await retention.stop();
-
-    expect(retention.isRunning()).toBe(false);
-    expect(await eventLog.rangeSince('project:a', -1)).toHaveLength(1);
-  });
-
-  /**
-   * The production installer hands out the contract's exports and nothing
-   * else. Same reasoning as Plan history's own installer test: an object with
-   * an extra property still satisfies `BoundedReplaySweepExports`, so only
-   * enumerating the returned surface catches a leak the type checker would not.
-   */
-  it('exposes only the contract exports from its installer', () => {
-    const exposed: object = installBoundedReplaySweep(requirements());
-
-    expect(Object.keys(exposed)).toEqual(['retention']);
-    expect(
-      Object.values(exposed).every((value) => !(value instanceof Object && 'resolve' in value)),
-    ).toBe(true);
-  });
-
-  /** A host that installs the module cannot name what the module did not export. */
-  it('keeps its private bindings out of a host graph', () => {
-    const host = completeHost();
-
-    expect(() =>
-      (host as unknown as { resolve: (key: string) => unknown }).resolve('retentionOptions'),
-    ).toThrow('DI_BAG_MISSING_REGISTRATION: Service "retentionOptions" is not registered.');
-  });
-
-  /** The label is what makes a private binding identifiable in any graph report. */
-  it('labels its private bindings with the module name', () => {
-    const host = completeHost();
-
-    expect(host.inspectGraph().bindings.map((binding) => binding.label)).toContain(
-      `${BOUNDED_REPLAY_SWEEP_LABEL}/retentionOptions`,
-    );
-  });
-
-  /**
-   * The label reaches a real DI failure message.
-   *
-   * A host that forgets a requirement is refused by the type checker, so the
-   * cast reaches the runtime path an untyped or generated host reaches.
-   */
-  it('names itself when a host omits a requirement', () => {
-    const partial = DiBag.createBuilder()
-      .installModule(boundedReplaySweepModule)
-      .register({
-        eventLog: DiBag.fromSyncFactory(() => inMemoryEventLog()),
-        intervals: DiBag.fromSyncFactory((): Intervals => noopIntervals),
-        now: DiBag.fromSyncFactory(() => () => 0),
-        maxPerSubscription: DiBag.fromSyncFactory(() => 10),
-        planEventRetentionDays: DiBag.fromSyncFactory(() => 365),
-        intervalMs: DiBag.fromSyncFactory(() => 1_000),
-        onSweep: DiBag.fromSyncFactory(() => undefined),
-        onError: DiBag.fromSyncFactory(() => () => undefined),
-      }) as unknown as {
-      build: () => { resolve: (key: string) => unknown };
-    };
-    const host = partial.build();
-
-    expect(() => host.resolve('retention')).toThrow(
-      `Cannot resolve "${BOUNDED_REPLAY_SWEEP_LABEL}/retentionOptions": dependency "planEvents" is not registered. Resolution path: retention -> ${BOUNDED_REPLAY_SWEEP_LABEL}/retentionOptions -> planEvents.`,
-    );
-  });
-});
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e-bounded-replay-sweep/512-module.test.ts
 ```
 
 ### 10.2 The three moved files, exact relative-import diffs
@@ -706,311 +541,53 @@ describe('the Bounded replay sweep module', () => {
 
 `libs/wbs/application/core/src/use-cases/retention-sweep.ts`:
 
-```ts
-/**
- * Compatibility re-export: Bounded replay sweep moved into its own sealed module.
- *
- * Kept because `use-cases/admission.test.ts` imports this relative path
- * directly and `@wbs/core`'s barrel still deep-imports it. It goes when every
- * importer names the module.
- */
-export * from '../module/bounded-replay-sweep/bounded-replay-sweep.feature';
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e-bounded-replay-sweep/710-retention-sweep.ts
 ```
 
 `libs/wbs/application/core/src/service/retention-timer.ts`:
 
-```ts
-/**
- * Compatibility re-export: Bounded replay sweep moved into its own sealed module.
- *
- * Kept because `service-boundaries.test.ts` lints this path and delivery still
- * deep-imports it. It goes when every importer names the module.
- */
-export * from '../module/bounded-replay-sweep/retention-timer';
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e-bounded-replay-sweep/723-retention-timer.ts
 ```
 
 `libs/wbs/application/core/src/service/retention-job.ts`:
 
-```ts
-/**
- * Compatibility re-export: Bounded replay sweep moved into its own sealed module.
- *
- * Kept because `service-boundaries.test.ts` lints this path and be-01's own
- * `retention-job.ts` re-export shim still deep-imports it through `@wbs/core`.
- * It goes when every importer names the module.
- */
-export * from '../module/bounded-replay-sweep/retention-job';
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e-bounded-replay-sweep/735-retention-job.ts
 ```
 
 ### 10.4 `contract.ts`, `module.ts`, `check.ts`, `README.md` (slice 1)
 
 `contract.ts`:
 
-```ts
-import type { EventLogStore } from '../../ports/event-log-store';
-import type { PlanEventStore } from '../../ports/plan-event-store';
-import type { Intervals } from '../../ports/timers';
-import type { RetentionTimer, Swept } from './retention-timer';
-
-/**
- * What a host must supply to install {@link boundedReplaySweepModule}.
- *
- * Both stores are repository ports, and that is existing K3 debt this
- * extraction preserves rather than fixes — the same preserved debt
- * `libs/wbs/application/core/src/module/plan-history/contract.ts` records for
- * `HistoryService`. Closing it needs resource-services over these two stores
- * that no accepted change supplies, so `adopt-di-composition` records it as
- * open and this module claims no K3 compliance either.
- *
- * `onSweep` is optional because a process that does not care to log a sweep's
- * counts still needs the sweep to run; `onError` is required for the reason
- * `retention-timer.ts`'s own JSDoc gives: a silently dead timer looks identical
- * to a healthy one from outside.
- */
-export interface BoundedReplaySweepRequirements {
-  readonly eventLog: EventLogStore;
-  readonly planEvents: PlanEventStore;
-  readonly intervals: Intervals;
-  readonly now: () => number;
-  readonly maxPerSubscription: number;
-  readonly planEventRetentionDays: number;
-  readonly intervalMs: number;
-  readonly onSweep?: (removed: Swept) => void;
-  readonly onError: (err: unknown) => void;
-}
-
-/** What installing {@link boundedReplaySweepModule} adds to a host graph. */
-export interface BoundedReplaySweepExports {
-  readonly retention: RetentionTimer;
-}
-
-/**
- * The DI Bag label this module's private bindings are named under.
- *
- * `application` is the ring, matching `module.application.plan-history`'s; the
- * wiki module identifier is `module.application.bounded-replay-sweep` and the
- * label drops the `module.` prefix.
- */
-export const BOUNDED_REPLAY_SWEEP_LABEL = 'application.bounded-replay-sweep';
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e-bounded-replay-sweep/750-contract.ts
 ```
 
 `module.ts`. Its single `buildModule` call is where faults 5 and 6 go, and where the two dated
 `Proof:` comments land after those faults are observed:
 
-```ts
-import { DiBag } from 'di-bag';
-
-import type { EventLogStore } from '../../ports/event-log-store';
-import type { PlanEventStore } from '../../ports/plan-event-store';
-import type { Intervals } from '../../ports/timers';
-import { BOUNDED_REPLAY_SWEEP_LABEL } from './contract';
-import { RetentionTimer, type RetentionTimerOptions, type Swept } from './retention-timer';
-
-/**
- * Bounded replay sweep as a sealed DI Bag module.
- *
- * Only `retention` is exported. `retentionOptions` stays private to each
- * installation, so a host cannot name it — resolving it answers
- * `DI_BAG_MISSING_REGISTRATION` — and a requirement the host forgot is
- * reported against `application.bounded-replay-sweep/retentionOptions` rather
- * than against an anonymous binding.
- *
- * `principal: { kind: 'internal' }` is fixed here rather than a host
- * requirement: `compose.ts` has only ever supplied this one value, and
- * `retention-timer.test.ts`'s every case constructs `RetentionTimer` directly
- * with it too, so no caller has ever varied it. `RetentionTimer` itself keeps
- * `principal` in its own options — this module chooses the value, it does not
- * change what the class accepts.
- *
- * The module registers no disposer, because nothing it owns has one: the
- * timer's own handle is started and stopped by `bootBe01`, exactly as before
- * this module existed. Its lifetime therefore stays the composition root's.
- */
-export const boundedReplaySweepModule = DiBag.createBuilder()
-  .register({
-    retentionOptions: DiBag.fromSyncFactory(
-      ({
-        eventLog,
-        planEvents,
-        intervals,
-        now,
-        maxPerSubscription,
-        planEventRetentionDays,
-        intervalMs,
-        onSweep,
-        onError,
-      }: {
-        eventLog: EventLogStore;
-        planEvents: PlanEventStore;
-        intervals: Intervals;
-        now: () => number;
-        maxPerSubscription: number;
-        planEventRetentionDays: number;
-        intervalMs: number;
-        onSweep: ((removed: Swept) => void) | undefined;
-        onError: (err: unknown) => void;
-      }): RetentionTimerOptions => ({
-        principal: { kind: 'internal' },
-        repo: eventLog,
-        planEvents,
-        maxPerSubscription,
-        planEventRetentionDays,
-        intervalMs,
-        intervals,
-        now,
-        ...(onSweep === undefined ? {} : { onSweep }),
-        onError,
-      }),
-    ),
-  })
-  .register({
-    retention: DiBag.fromSyncFactory(
-      ({ retentionOptions }: { retentionOptions: RetentionTimerOptions }): RetentionTimer =>
-        new RetentionTimer(retentionOptions),
-    ),
-  })
-  // Proof (2026-09-23): widening the key tuple to `['retention', 'retentionOptions']` left
-  // `keeps its private bindings out of a host graph` and `labels its private bindings with the
-  // module name` failing (3 pass, 3 fail) — `resolve('retentionOptions')` stopped throwing and
-  // `inspectGraph()` reported the bare key `retentionOptions` with no label prefix.
-  // Proof (2026-09-23): dropping `{ label: BOUNDED_REPLAY_SWEEP_LABEL }` left only the two label
-  // tests failing (4 pass, 2 fail): `inspectGraph()` reported `retentionOptions` unlabelled, and a
-  // missing requirement's message named `retentionOptions` instead of
-  // `application.bounded-replay-sweep/retentionOptions`.
-  .buildModule(['retention'], { label: BOUNDED_REPLAY_SWEEP_LABEL });
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e-bounded-replay-sweep/801-module.ts
 ```
 
 `check.ts`. The single `return` is faults 3 and 4's location:
 
-```ts
-import { DiBag } from 'di-bag';
-
-import type { BoundedReplaySweepExports, BoundedReplaySweepRequirements } from './contract';
-import { boundedReplaySweepModule } from './module';
-
-/**
- * Installs {@link boundedReplaySweepModule} over supplied requirements and
- * returns only what the module exports.
- *
- * The graph is built here and nowhere else, so no caller of Bounded replay
- * sweep can reach a private binding or a host key through it. The type
- * checker does not enforce that on its own: an object with an extra property
- * returned through a variable still satisfies {@link BoundedReplaySweepExports},
- * so the module's tests enumerate what this function returns.
- */
-export function installBoundedReplaySweep(
-  requirements: BoundedReplaySweepRequirements,
-): BoundedReplaySweepExports {
-  const bag = DiBag.createBuilder()
-    .installModule(boundedReplaySweepModule)
-    .register({
-      eventLog: DiBag.fromSyncFactory(() => requirements.eventLog),
-      planEvents: DiBag.fromSyncFactory(() => requirements.planEvents),
-      intervals: DiBag.fromSyncFactory(() => requirements.intervals),
-      now: DiBag.fromSyncFactory(() => requirements.now),
-      maxPerSubscription: DiBag.fromSyncFactory(() => requirements.maxPerSubscription),
-      planEventRetentionDays: DiBag.fromSyncFactory(() => requirements.planEventRetentionDays),
-      intervalMs: DiBag.fromSyncFactory(() => requirements.intervalMs),
-      onSweep: DiBag.fromSyncFactory(() => requirements.onSweep),
-      onError: DiBag.fromSyncFactory(() => requirements.onError),
-    })
-    .build();
-  // Proof (2026-09-23): returning `{ retention: bag.resolve('retention'), bag }` left
-  // `exposes only the contract exports from its installer` failing on its first assertion —
-  // `Object.keys(exposed)` reported `["retention", "bag"]` — 0 pass, 1 fail, 5 filtered out.
-  // Proof (2026-09-23): keeping the key list correct but hanging `resolve` on the returned
-  // service (`Object.assign(bag.resolve('retention'), { resolve: bag.resolve.bind(bag) })`) left
-  // the same test failing on its SECOND assertion instead (`Expected: true`, `Received: false`),
-  // with `wbs-core:typecheck` still exiting 0 on both mutations.
-  return { retention: bag.resolve('retention') };
-}
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e-bounded-replay-sweep/886-check.ts
 ```
 
 `README.md` (slice 1's version — no `module-index` block, no "Wiki registration" section yet):
 
-```md
-# Bounded replay sweep
-
-The bounded replay sweep, run on a schedule. This is the second sealed DI Bag module in the core,
-following Plan history's pattern: `module.ts` seals the graph and exports `retention` alone,
-`check.ts` is the only place that builds a bag, and `contract.ts` states the two repository ports
-and the scheduling primitives a host must supply — the same preserved K3 debt Plan history's
-contract records, not compliance. Private bindings are named under the
-`application.bounded-replay-sweep` label, so a DI failure says which module asked.
-
-`bounded-replay-sweep.feature.ts` (the moved `use-cases/retention-sweep.ts`) coordinates both
-bounded rules; `retention-job.ts` is its private port-backed pruning pair; `retention-timer.ts` is
-the lifecycle adapter that runs the sweep on a schedule — its `start()`/`stop()` stay called by
-`bootBe01` exactly as before this module existed, so the module registers no disposer of its own.
-
-## Checks
-
-The applicable check is the `wbs-core:test` target declared in
-`libs/wbs/application/core/project.json`, recorded above as `check.core.test`.
-
-## Consumers
-
-`libs/wbs/application/core/src/compose.ts` installs the module;
-`libs/wbs/application/core/src/index.ts`,
-`libs/wbs/application/core/src/service/retention-job.ts`,
-`libs/wbs/application/core/src/service/retention-timer.ts` and
-`libs/wbs/application/core/src/use-cases/retention-sweep.ts` keep the former `@wbs/core` deep-import
-names. Workspace-relative paths rather than Markdown links:
-`tools/tool-devsync/src/repo-namespacing-handoff.test.ts` resolves a relative link against the file
-that carries it, and this listing is quoted inside a plan document at another depth.
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py --document debe8800791e4d3d7101a993ca42ad47077017b0:libs/wbs/application/core/src/module/bounded-replay-sweep/README.md
 ```
 
 ### 10.5 `ports/sideways-type-boundaries.test.ts`, exact diff (slice 1)
 
-```diff
-  * Each row is a preparation of
-  * `docs/superpowers/plans/2026-09-21-batch-4/040-6-backend-module-map.md`: the
-- * first three are preparations 4 and 5 (no use case and no retention timer
-- * imports Authentication or the HTTP endpoint for a principal), the fourth is
-- * preparation 3 (Plan document reads markers through a port, not through the
-- * Calendar marker resource).
-+ * first two are preparations 4 and 5 (no use case imports Authentication or the
-+ * HTTP endpoint for a principal); the third and fourth are the same rule
-+ * re-scoped to the Bounded replay sweep module's own directory once its
-+ * `retention-timer.ts` and `retention-sweep.ts` (now
-+ * `bounded-replay-sweep.feature.ts`) moved out of `use-cases/` and stopped
-+ * being covered by the first two rows' `path.startsWith('use-cases/')` — a
-+ * directory row rather than the single-file one this replaces, since the
-+ * module also holds `retention-job.ts`, which never carried a principal type
-+ * but should not gain one unnoticed either; the fifth is preparation 3 (Plan
-+ * document reads markers through a port, not through the Calendar marker
-+ * resource).
-+ *
-+ * Proof: importing `type { Identity } from '../../http/endpoint'` into the
-+ * module's `retention-timer.ts` failed this suite with both a module-specifier
-+ * and an identifier violation — `"module/bounded-replay-sweep/retention-timer.ts:
-+ * '../../http/endpoint' reaches http/endpoint.ts"` and `"…: Identity reaches
-+ * http/endpoint.ts"` — against an expected empty array, 0 pass and 1 fail
-+ * (2026-09-23).
-+ * Proof: importing `type { AuthenticatedUser } from '../../service/auth.service'`
-+ * into the same file, independently, failed this suite with only
-+ * `"module/bounded-replay-sweep/retention-timer.ts: '../../service/auth.service'
-+ * reaches service/auth.service.ts"` — no `http/endpoint.ts` entry — against an
-+ * expected empty array, 0 pass and 1 fail (2026-09-23). Deleting the new
-+ * `service/auth.service.ts` row while leaving the HTTP-endpoint fault above in
-+ * place leaves that fault's two violations unchanged, so this second fault is
-+ * what proves the Authentication row independently.
-  */
- const routes = [
-   { reaches: 'service/auth.service.ts', from: (path: string) => path.startsWith('use-cases/') },
-   { reaches: 'http/endpoint.ts', from: (path: string) => path.startsWith('use-cases/') },
--  { reaches: 'http/endpoint.ts', from: (path: string) => path === 'service/retention-timer.ts' },
-+  {
-+    reaches: 'service/auth.service.ts',
-+    from: (path: string) => path.startsWith('module/bounded-replay-sweep/'),
-+  },
-+  {
-+    reaches: 'http/endpoint.ts',
-+    from: (path: string) => path.startsWith('module/bounded-replay-sweep/'),
-+  },
-   {
-     reaches: 'service/calendar-marker.service.ts',
-     from: (path: string) => path === 'service/plan-document.ts',
+```sh
+bun docs/superpowers/plans/read-git-diff.mjs debe8800791e4d3d7101a993ca42ad47077017b0 libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts 3 7:54
 ```
 
 ### 10.6 `compose.ts`, `index.ts`, exact diffs (slice 2)
@@ -1060,13 +637,8 @@ and the trailing `,` becomes `.retention,`. Prove it after editing with
 `sed -n '/onSweep: (removed) => {/,/^    }).retention,/p' libs/wbs/application/core/src/compose.ts`
 matching the block shown here.
 
-```diff
- export * from './compose';
- export * from './http/import.routes';
-+export * from './module/bounded-replay-sweep/contract';
-+export * from './module/bounded-replay-sweep/module';
- export * from './module/plan-history/contract';
- export * from './module/plan-history/module';
+```sh
+bun docs/superpowers/plans/read-git-diff.mjs bb51b6df76f565e2b7f032f6ad7f921a7db6d192 libs/wbs/application/core/src/index.ts 3 7:12
 ```
 
 Run `bunx eslint --fix libs/wbs/application/core/src/compose.ts` after applying the first diff if
@@ -1165,52 +737,8 @@ file's total width recalculation changed — this is reflow, not a content chang
 
 ### 10.9 `README.md`, final content (slice 3 replaces the slice-1 version)
 
-```md
-# Bounded replay sweep
-
-<!-- module-index {"schemaVersion":1,"moduleId":"module.application.bounded-replay-sweep","memberships":[{"kind":"path","path":"bounded-replay-sweep.feature.ts"},{"kind":"path","path":"check.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"module.test.ts"},{"kind":"path","path":"module.ts"},{"kind":"path","path":"retention-job.ts"},{"kind":"path","path":"retention-timer.ts"}],"relationshipSelectors":[],"applicableChecks":["check.core.test"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; Consumers below names every reader this packet verified by reading compose.ts and index.ts."},{"section":"invariants","reason":"The read-before-events and single-timer-loop invariants are documented on RetentionTimer and retentionSweep; none spans more than one file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"libs/wbs/application/core/src/compose.ts"},{"kind":"path","path":"libs/wbs/application/core/src/index.ts"},{"kind":"path","path":"libs/wbs/application/core/src/service/retention-job.ts"},{"kind":"path","path":"libs/wbs/application/core/src/service/retention-timer.ts"},{"kind":"path","path":"libs/wbs/application/core/src/use-cases/retention-sweep.ts"}],"knowledgeLimit":"Only the composition root, the core barrel and the three compatibility shims are declared; a deep import of bounded-replay-sweep.feature.ts, retention-timer.ts or retention-job.ts by a test fixture elsewhere is not tracked here."}} -->
-
-The bounded replay sweep, run on a schedule. This is the second sealed DI Bag module in the core,
-following Plan history's pattern: `module.ts` seals the graph and exports `retention` alone,
-`check.ts` is the only place that builds a bag, and `contract.ts` states the two repository ports
-and the scheduling primitives a host must supply — the same preserved K3 debt Plan history's
-contract records, not compliance. Private bindings are named under the
-`application.bounded-replay-sweep` label, so a DI failure says which module asked.
-
-`bounded-replay-sweep.feature.ts` (the moved `use-cases/retention-sweep.ts`) coordinates both
-bounded rules; `retention-job.ts` is its private port-backed pruning pair; `retention-timer.ts` is
-the lifecycle adapter that runs the sweep on a schedule — its `start()`/`stop()` stay called by
-`bootBe01` exactly as before this module existed, so the module registers no disposer of its own.
-
-## Checks
-
-The applicable check is the `wbs-core:test` target declared in
-`libs/wbs/application/core/project.json`, recorded above as `check.core.test`.
-
-## Consumers
-
-`libs/wbs/application/core/src/compose.ts` installs the module;
-`libs/wbs/application/core/src/index.ts`,
-`libs/wbs/application/core/src/service/retention-job.ts`,
-`libs/wbs/application/core/src/service/retention-timer.ts` and
-`libs/wbs/application/core/src/use-cases/retention-sweep.ts` keep the former `@wbs/core` deep-import
-names. Workspace-relative paths rather than Markdown links:
-`tools/tool-devsync/src/repo-namespacing-handoff.test.ts` resolves a relative link against the file
-that carries it, and this listing is quoted inside a plan document at another depth.
-
-## Wiki registration
-
-This module is a full member of `docs/wiki-policy/modules.json`'s content-review pilot, as
-`module.application.bounded-replay-sweep` (`docs/wiki-policy/policy.json`'s
-`boundary.application.bounded-replay-sweep`). The boundary's `sourceSelector` binds this new
-directory to the single pre-namespacing use case it was extracted from, the file
-`docs/code-organization/kinds.json` classified `capability: bounded-replay-sweep` before the move,
-which existed at the pilot's frozen `sourceRevision` — the same mechanism
-`boundary.application.plan-history` uses for its own predecessor. `retention-timer.ts` and
-`retention-job.ts` are not separately named in the source
-selector: the wiki registration's guarantee is narrower than "every file in this module has a
-pilot-tracked predecessor", exactly as Plan history's own README says of its label agreement — see
-the plan's "Deferred: label agreement" for why, and what a later change needs before it can be.
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py --document 8e6f808e57cdb44f881be25e074c639ed149b49c:libs/wbs/application/core/src/module/bounded-replay-sweep/README.md
 ```
 
 **Deliberately does not spell the pre-move path.** Section 6 row 11 records what happens when a
@@ -1227,44 +755,18 @@ draft of this paragraph does; write it exactly as above.
 
 ### 10.11 `tools/tool-devsync/src/repo-namespacing-handoff.test.ts`, exact diff (slice 3)
 
-```diff
-       'current recursive selector': 31,
-       'frozen migration evidence': 19,
-       'historical bootstrap policy or mapping': 44,
--      'historical policy selector or baseline': 41,
-+      'historical policy selector or baseline': 43,
-       'production proof or revision transition': 18,
-       'test fixture or proof': 106,
+```sh
+bun docs/superpowers/plans/read-git-diff.mjs 8e6f808e57cdb44f881be25e074c639ed149b49c tools/tool-devsync/src/repo-namespacing-handoff.test.ts 3 6:12
 ```
 
-```diff
-     // both naming the pre-move `libs/core/src/service/history.service.ts` this module was
-     // extracted from; raised `historical policy selector or baseline` from 39 to 41 and occurrences
-     // from 257 to 259, no unclassified entries (2026-09-22).
--    digest: '55fafcaf0420dd5b2e0018b0a0dd467b7c3b8fae950eca69e72a99f52364b725',
--    occurrences: 259,
-+    // Proof: registering `module.application.bounded-replay-sweep` added its
-+    // `boundary.application.bounded-replay-sweep`'s `sourceSelector` and one `baselineEntries` path,
-+    // both naming the pre-move `libs/core/src/use-cases/retention-sweep.ts` this module was
-+    // extracted from; raised `historical policy selector or baseline` from 41 to 43 and occurrences
-+    // from 259 to 261, no unclassified entries (2026-09-23).
-+    digest: 'fb0d422785019f2351c00082e4533b820b0aca3cce8f9789a348e6167099363e',
-+    occurrences: 261,
-     unclassified: [],
+```sh
+bun docs/superpowers/plans/read-git-diff.mjs 8e6f808e57cdb44f881be25e074c639ed149b49c tools/tool-devsync/src/repo-namespacing-handoff.test.ts 3 15:27
 ```
 
 ### 10.12 `openspec/changes/adopt-di-composition/tasks.md`, exact diff (slice 3)
 
-```diff
--- [ ] 3.1 Bounded replay sweep, borrowing the timer `bootBe01` starts and stops.
-+- [x] 3.1 Bounded replay sweep, borrowing the timer `bootBe01` starts and stops. Proof: the
-+      module's own tests; negatives: the installer leaking its bag, the private
-+      `retentionOptions` binding exported, and the label dropped. Landed 2026-09-23 as
-+      `libs/wbs/application/core/src/module/bounded-replay-sweep/`, with
-+      `use-cases/retention-sweep.ts`, `service/retention-timer.ts` and `service/retention-job.ts`
-+      kept as compatibility re-export shims, and `docs/code-organization/kinds.json`'s three rows
-+      for them rewritten in place (95 entries, unchanged) rather than added or removed, because
-+      `tools/tool-devsync/src/service-kinds.ts`'s `SERVICE_ROOTS` does not scan `src/module`.
+```sh
+bun docs/superpowers/plans/read-git-diff.mjs 8e6f808e57cdb44f881be25e074c639ed149b49c openspec/changes/adopt-di-composition/tasks.md 3 9:17
 ```
 
 The unedited file's actual final line (`tasks.md:115` at `dac77244`) reads
@@ -1272,19 +774,8 @@ The unedited file's actual final line (`tasks.md:115` at `dac77244`) reads
 trailing text. Replace that exact line with the continuation below, so the whole addition stays one
 paragraph of the same `- [x] 7.5` item:
 
-```diff
--      own design, not part of 7.5. Each future module ticks 7.5 for its own directory.
-+      own design, not part of 7.5. Each future module ticks 7.5 for its own directory. Landed
-+      again 2026-09-23 for Bounded replay sweep as
-+      `libs/wbs/application/core/src/module/bounded-replay-sweep/README.md`,
-+      `docs/wiki-policy/modules.json`'s `module.application.bounded-replay-sweep` row and
-+      `docs/wiki-policy/policy.json`'s `boundary.application.bounded-replay-sweep`, using a
-+      `sourceSelector` bound to the pre-move `libs/core/src/use-cases/retention-sweep.ts` alone —
-+      the file `kinds.json` classified `capability: bounded-replay-sweep` before the move.
-+      `retention-timer.ts` and `retention-job.ts` have no separate baseline entry: 7.5's guarantee
-+      names one predecessor per module directory, not one per file it holds, exactly as Plan
-+      history's single `history.service.ts` predecessor did not separately name a
-+      `contract.ts`/`module.ts`/`check.ts` predecessor either.
+```sh
+bun docs/superpowers/plans/read-git-diff.mjs 8e6f808e57cdb44f881be25e074c639ed149b49c openspec/changes/adopt-di-composition/tasks.md 3 25:36
 ```
 
 Write the whole addition (both diffs above) as one continuous paragraph per list item, never a

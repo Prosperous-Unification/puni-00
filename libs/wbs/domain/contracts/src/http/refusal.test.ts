@@ -216,9 +216,6 @@ test('the compiler enforces closed refusal codes, detail variants and command co
       // The gate's own compiler (`bunx tsc`); the `typescript` package is the
       // TS6 API kept for ESLint and ships no `tsc` bin.
       'node_modules/.bin/tsc',
-      '--noEmit',
-      '--strict',
-      '--skipLibCheck',
       '--project',
       'libs/wbs/domain/contracts/tsconfig.refusal-test.json',
     ],

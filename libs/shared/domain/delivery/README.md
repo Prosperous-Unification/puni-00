@@ -1,21 +1,5 @@
 # Shared delivery observations
 
-`@shared/delivery` defines version 1 provider-neutral observations and a read-only
-`DeliveryReader`. Opaque IDs, revisions, native state, resources, URLs and observation
-times retain their source provenance. No provider transport lives here.
+At a provider boundary, pass observations or readings through the semantic validator before calculating delivery timing. Consumers need to distinguish partial evidence from a measured zero. Summed work, elapsed time and waiting overlap. [Wire types and validators](src/observation.ts) · [Timing measures](src/timing.ts)
 
-`DeliveryObservationSchema` and `DeliveryReadingSchema` are inline ArkType wire
-schemas without transforms or refinements. At the external boundary use
-`validateDeliveryObservation` or `validateDeliveryReading` as well: these enforce
-real calendar instants, chronology, current-check revision identity and unique
-performed execution identity.
-
-`summarizeDeliveryTiming` accepts a validated observation. Summed performed work
-excludes carried and not-performed outcomes. Unknown attribution and incomplete
-inventories remain explicit. Elapsed time is the first performed start to the last
-performed completion, including gaps across attempts. Waiting means
-attempt-start-to-execution-start, never runner queue time. These overlapping
-measurements must not be added together. Empty checks imply no acceptance claim.
-
-Run `bunx nx run shared-delivery:test:unit`, `shared-delivery:lint`,
-`shared-delivery:typecheck` and `shared-delivery:build` from the repository root.
+[Validation cases](src/observation.test.ts) · [Timing cases](src/timing.test.ts) · [Nx targets](project.json)

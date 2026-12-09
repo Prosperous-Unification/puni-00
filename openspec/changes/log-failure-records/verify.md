@@ -104,7 +104,7 @@ The command logs are `c5-prettier.log`, `c5-observability-lint.log`, `c5-observa
 
 ## Slice D — Failure report search (WBS 080.23)
 
-**Verifier**: Claude Opus 5.5 lane `failure-reports-elastic`, 2026-10-11, branch `batch-10/080-23-failure-reports-elastic`. The platform-side record is the Failure reports part of [docs/infra/platform.md](../../../docs/infra/platform.md#failure-reports).
+**Verifier**: Claude Opus 5.5 lane `failure-reports-elastic`, 2026-10-11, branch `batch-10/080-23-failure-reports-elastic`. The platform-side record is the Failure reports part of [docs/infra/platform.md](/docs/infra/platform.md#failure-reports).
 
 `bin/with-heavy-lock.sh` refused on this workstation (`heavy lock: /home/puni1/.cache does not exist`), so the labs ran directly. No real host was touched.
 
@@ -161,7 +161,7 @@ Not verified: Flux reporting a failed `kibana-objects` Job (no Flux in this lab)
 
 ## Slice E — Log loss alert (2026-10-12, A30)
 
-**Verifier**: Claude Opus 5.5 lane `failure-exporter-alert`, 2026-10-12, branch `batch-10/080-failure-exporter-alert`. Runbook: "Log loss" in [docs/infra/platform.md](../../../docs/infra/platform.md#log-loss). `bin/with-heavy-lock.sh` refused on this workstation (`heavy lock: /home/puni1/.cache does not exist`), so the lab ran directly. No real host was touched.
+**Verifier**: Claude Opus 5.5 lane `failure-exporter-alert`, 2026-10-12, branch `batch-10/080-failure-exporter-alert`. Runbook: "Log loss" in [docs/infra/platform.md](/docs/infra/platform.md#log-loss). `bin/with-heavy-lock.sh` refused on this workstation (`heavy lock: /home/puni1/.cache does not exist`), so the lab ran directly. No real host was touched.
 
 ### promtool (`bun tools/tool-fleet/src/platform-alerts.ts`, locked Prometheus v3.14.0 image, network off)
 

@@ -1,6 +1,10 @@
 # OTLP mTLS canary
 
+## Why
+
 Workers currently send unauthenticated OTLP across the private network. A private CIDR does not identify an enrolled workers cluster.
+
+## What Changes
 
 Add a native Collector TLS receiver on 14317 exposed through canary NodePort 30419. Workers use the existing `otlp` exporter and persistent queue with a client certificate, server trust bundle and explicit server name. Platform server and per-workers client signing CAs remain separate from runtime trust bundles. Flux installs cert-manager on workers and waits for issued certificates before telemetry.
 

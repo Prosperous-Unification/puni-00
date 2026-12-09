@@ -2,31 +2,9 @@
 
 ### Requirement: A row's depth is visible past the Number column's cap
 
-A row's indent SHALL resolve as two named quantities from one step size: the
-**number indent**, capped at a stated deepest level so the Number column's
-declared width can never be outgrown, and the **hierarchy indent**, one step
-per level with no cap. Every surface that draws the outline SHALL state which
-of the two it takes, on the symbol that takes it.
-
-In the table, the Number cell SHALL keep the capped indent and the Name cell
-SHALL additionally carry the difference between the two — zero until the cap,
-one step per level past it — so that the outline a reader's eye adds up across
-the two cells is the hierarchy indent at every depth. No single element's edge
-moves at every level: the Number cell's share is flat past the cap and the
-Name cell's share is zero below it, so the quantity that is measured SHALL be
-the **sum** of the two shares, strictly increasing to at least depth 6, in a
-browser.
-
-The Gantt panel's label rail SHALL take the hierarchy indent whole: its labels
-are not width-capped by the Number column.
-
-The mobile cards SHALL take a stated cap of their own, deeper than the Number
-column's — `min(depth, 6)` at the cards' step — because a 390px card cannot
-spend an unbounded margin. The cap is recorded on the symbol, not discovered
-at a viewport.
-
-The Number column's display envelope, width and clipping bargain are
-untouched: its existing browser proof SHALL stay green, unchanged.
+The outline SHALL keep successive levels distinguishable while preserving the
+Number column’s display envelope. Number stops at its cap and Name carries the remaining indentation. The Gantt label rail takes the full indent. Phone cards cap their
+margin so deep rows leave space for their labels.
 
 #### Scenario: two levels past the cap, in the table
 

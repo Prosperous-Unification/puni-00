@@ -1,7 +1,6 @@
 # WBS Tool
 
-The domain glossary for this repo. Terms only — one or two sentences each, defining what
-a thing IS. Design decisions live in `docs/adr/`, behaviour lives in `openspec/`.
+The WBS glossary. Design decisions live in `docs/adr/` and behavior contracts in `openspec/`.
 
 ## Language
 
@@ -57,7 +56,7 @@ _Avoid_: tenant, workspace, account; not Twilight Structure's installation
 [Organization](docs/twilight-structure/CONTEXT.md#authority)
 
 **Membership**:
-One user's association with one organization: it admits the user and lets access grants name them, and by itself opens nothing but their own agent persons and credentials. Access grants, not the membership, decide access. Separate from a directory person's service-team membership.
+A user’s association with one organization admits them, makes them eligible for access grants and gives them access to their own agent persons and credentials. Access to anything else requires a grant, and service-team membership is a separate directory relationship.
 _Avoid_: team membership, IdP group, role
 
 **Principal**:
@@ -213,7 +212,7 @@ _Avoid_: claim row, active claim, slot
 ### Spaces
 
 **Space**:
-An organizational unit of the organization, a department or a team of people, that holds projects, persons and service teams and carries settings resolved by the projects beneath it. It owns no project lifecycle and grants no access: deleting it deletes no project. It holds its own local settings.
+An organizational unit, such as a department, that holds projects, persons, service teams and local settings that its projects resolve. It grants no access and deleting it leaves its projects in place.
 _Avoid_: portfolio, program, folder, workspace
 
 **Space membership**:
@@ -259,7 +258,8 @@ _Avoid_: projection, include, expand
 
 ### WBS
 
-**First visible row**: The first logical plan row whose laid-out box extends below a scrolling face's sticky heading. Its identity plus the fraction hidden by that heading describes the reader's vertical position independently of row height.
+**First visible row**:
+The first logical plan row whose bottom edge lies below the sticky heading. Its identity and the fraction hidden by the heading locate the reader across rows of different heights.
 
 **Work package**:
 One work breakdown structure and everything scoped to it — its work items, its steps, its
@@ -345,11 +345,7 @@ together keeping their order. Frozen work items move with the rest; nothing chan
 _Avoid_: sort, reorder, sort by Gantt, sequence, sync with chart
 
 **Step**:
-A named kind of work defined once in an organization's step catalogue and bound, per work
-item type or for every type, at the organization, a space or a project; a leaf's steps are
-the bindings along its chain, and each work package keeps its own unit and allowance per
-step. A definition, not an occurrence: its work within one leaf is a **step node**. Its
-**default estimate unit** seeds a package's unit; the effective unit is the package's.
+A named kind of work whose occurrence on a leaf is a **step node**. The proposed organization catalogue defines its scoped bindings and package defaults. [proposed organization catalogue](openspec/changes/wbs-step-catalogue/specs/step-catalogue/spec.md)
 _Avoid_: discipline, type, category, phase
 
 **Retired step**:
@@ -357,14 +353,11 @@ A step definition retained for its existing package values and history, but no l
 _Avoid_: deleted step, hidden step, reusable code
 
 **Step binding**:
-One statement that one step applies, at one scope (organization, space or project), to work
-items of one work item type or of every type. Bindings add along the chain and never hide an
-inherited step. An every-type binding reaches typed leaves too; an untyped leaf is one that
-resolves only every-type bindings.
+In the proposed catalogue, a statement at organization, space or project scope that applies a step to one work item type or to every type. Bindings accumulate down the chain, so an every-type binding reaches typed leaves and is the only kind an untyped leaf resolves. [Catalogue requirement](openspec/changes/wbs-step-catalogue/specs/step-catalogue/spec.md)
 _Avoid_: step assignment, step rule, step override
 
 **Default estimate unit**:
-The estimate unit a catalogue step proposes, copied into a work package's own row when the
+In the proposed catalogue, the estimate unit copied into a work package's own row when the
 step first reaches that package; changing it later changes no package.
 _Avoid_: step unit, effective unit (which is the package's)
 
@@ -374,12 +367,7 @@ A step's short, immutable reference name, unique within its organization's catal
 _Avoid_: slug, step key, step id (which is the stored identity)
 
 **Step node**:
-One leaf work item's occurrence of one step — the addressable unit that carries that
-pair's estimate, actual, measures, progress, assignment and dependencies. It exists for every
-leaf and every step that leaf resolves, whether or not anything is stored for it, and a
-parent has none. Not a work item:
-no tree position, title, type or number of its own ([ADR
-0031](docs/adr/0031-a-step-node-is-a-pair-not-a-work-item.md)).
+A leaf work item paired with one resolved step, carrying the pair’s estimate, actual, measures, progress, assignment and dependencies. The node exists even without a stored value and has no tree identity of its own. [ADR 0031](docs/adr/0031-a-step-node-is-a-pair-not-a-work-item.md)
 _Avoid_: sub-item, step item, task, cell (which is only its table drawing)
 
 **Suspended unsent draft**:
@@ -458,11 +446,7 @@ grant may read it; `org-admin` and `org-super-admin` may edit it.
 _Avoid_: roster, address book, org chart, users
 
 **Service team**:
-A team work can be labelled with, unique by name across the directory: a label on the work,
-never a constraint on who may be assigned it. How many may be at work at once is a per-work-package
-[Capacity](openspec/changes/archive/2026-08-30-capacity-per-project/specs/wbs-domain/spec.md),
-not a property of the team. It is a label on the work, not an organizational unit; a
-department or a team of people is a space. A service team may be linked to a space.
+A directory-wide, uniquely named label on work that can link to a space and places no restriction on who can do the work. A space represents the team of people, and each work package sets its own capacity. [Capacity](openspec/changes/archive/2026-08-30-capacity-per-project/specs/wbs-domain/spec.md)
 _Avoid_: department, squad, group
 
 **Service**:
@@ -473,12 +457,7 @@ is a separate map, and owning it constrains nothing about who may be assigned th
 _Avoid_: component, system, area, service team
 
 **Work item type**:
-A word for what a work item **is** — `epic`, `story`, `spike` — named globally and unique
-across the directory; a project may narrow which of them its work items may carry to an
-allow-list, none meaning all. A work item carries at most one, and none is allowed. Unlike a Tag it
-does not inherit at all ([ADR
-0009](docs/adr/0009-a-work-item-type-does-not-inherit-at-all.md)): a row's type is the row's
-own, and an ancestor's says nothing about it.
+A directory-wide, uniquely named category, such as epic, story or spike, that a row can carry independently of its ancestors. A row may have zero or one type, and a project can restrict its allowed types, with all types eligible when no restriction is set. [ADR 0009](docs/adr/0009-a-work-item-type-does-not-inherit-at-all.md)
 _Avoid_: kind, category, issue type, tag
 
 **Type conflict**:
@@ -607,10 +586,7 @@ the startable read filters by it.
 _Avoid_: Scope, territory, ownership
 
 **Claim**:
-A record that one person, under one run, occupies a step so nobody else picks it up; or, on a
-non-leaf, reserves dispatch of the subtree. Separate from the assignment, which is the plan of
-who does the work. Refused where the step is blocked, held, done or already claimed. Giving it
-back is a **release**, which leaves progress as it is.
+One person’s exclusive reservation under a run, either to work on a step or to dispatch a non-leaf subtree. Assignment records who is planned to do the work, while claim admission refuses blocked, held, done or already-claimed steps and release leaves progress unchanged. [Admission and refusal cases](libs/wbs/application/core/src/module/work-item/work-package-claims.test.ts)
 _Avoid_: Lock, lease, reservation, checkout
 
 **Step manifest**:
@@ -716,11 +692,7 @@ It is separate from forecast placement, node-reading labels and manual progress 
 _Avoid_: readiness, waiting, eligible slice, completion lock
 
 **Startable**:
-A step whose leaf is not blocked, held or done, whose progress is not done, whose prerequisites permit a new start, and that no claim
-holds; startable **for a team** when that team is also in the leaf's effective team set.
-Derived from the folds the table uses, never stored. A startable step whose leaf's demand the
-work package's free units do not cover is still startable, but listed apart as not fitting, with its
-shortfall.
+An unclaimed, unfinished step whose prerequisites allow it to start on an unblocked, unheld, unfinished leaf; it is startable for each effective team. The table derives this reading and lists steps with insufficient free work-package capacity separately with their shortfall.
 _Avoid_: Available, free, unassigned, ready (which is a readiness value)
 
 **Agent run**:
@@ -878,12 +850,7 @@ one membership.
 _Avoid_: tag, pill, badge
 
 **Add button**:
-The `+` on a reference cell — Tags, Teams, Services, Types and Depends on. It **toggles**: it
-opens the cell's picker, and pressed again with that picker's search open it closes it and
-leaves the cell at rest. What it reads is whether the search is open, never whether the focus
-is in the cell — a box holding the focus with no search open is where a reader stands the
-moment after taking a value, and the `+` has to open from there. It never takes the keyboard
-itself.
+The `+` in a Tags, Teams, Services, Types or Depends on cell toggles its picker according to whether the search is open. It leaves keyboard focus with the cell or picker, so after a value is chosen it can reopen the search even if focus stayed in the cell.
 _Avoid_: plus, add affordance, new button, opener
 
 **Work package entry**:
@@ -898,9 +865,7 @@ the day it was created. Shown to tell same-named work packages apart, never sear
 _Avoid_: subtitle, caption, details
 
 **Estimate**:
-Three durations in the step's **estimate unit** — optimistic, realistic, pessimistic — held for
-one step node. Workday-unit trios may be fractions; minute-unit trios are whole minutes. A work
-item with children has no estimates of its own.
+Optimistic, realistic and pessimistic durations for one step node, expressed in fractional workdays or whole minutes according to its step’s unit. A work item with children has no estimates of its own. [Estimate cases](libs/wbs/domain/domain/src/estimate.test.ts)
 _Avoid_: points, effort, sizing, days (as the only unit)
 
 **Step allowance**:
@@ -979,18 +944,11 @@ nothing about whether a token figure exists.
 _Avoid_: unit, kind (which is the definition's), measure type
 
 **Measure definition**:
-An organization's description of one thing worth estimating and recording: an immutable key,
-a name, a unit, a kind (`duration`, `count`, `money`) and scale fixed at creation, whether it
-takes three points, whether its columns show by default, whether it schedules work, whether
-its facts are derived, its list order, and for money a currency. Five are seeded (`time`,
-`tokens`, `hours`, `cost`, `agent_minutes`); more are a directory command. A **plan
-document** carries the ones its figures name, and an import matches them by key.
+An organization’s description of what its step nodes estimate or record, identified by an immutable key that plan documents carry and imports match. Its kind, unit, scale, currency where applicable and behavior govern how its figures are stored, displayed and used. [Typed fields and five seeded definitions](libs/wbs/domain/domain/src/measure-definition.ts) · [Measure contract](openspec/changes/wbs-measure-budgets/specs/measure-budgets/spec.md)
 _Avoid_: metric type, measure config, KPI
 
 **Scheduling measure**:
-The one measure definition per organization whose estimates the solver reads — `time`. Its
-trio is the **estimate**, its fact the **recorded days**, and it takes no **budget**. Every
-other measure's figures leave every date unchanged.
+The one measure per organization that sets dates is `time`, whose three-point estimate is the **estimate** and whose fact is the **recorded days**. It takes no budget, and changing any other measure’s figures leaves dates unchanged. [Measure contract](openspec/changes/wbs-measure-budgets/specs/measure-budgets/spec.md)
 _Avoid_: primary measure, duration measure
 
 **Measure estimate**:
@@ -1010,11 +968,7 @@ either side is.
 _Avoid_: overrun, delta, drift
 
 **Budget**:
-A cap on one measure other than the **scheduling measure** for one work item, strict or
-advisory, stated by a person (with an optional **spend hold** per attempt) or derived from the
-subtree's pessimistic points times the **budget factor**; a parent's budget bounds its
-subtree. Facts are recorded past it and the read says `exceeded`; a strict one refuses the
-next attempt's start (**budget admission**). Only stated budgets are stored and exported.
+A strict or advisory cap on a work item’s subtree for one non-scheduling measure, stated by a person or derived from pessimistic points and the budget factor. Facts can exceed the cap, but a strict cap can refuse the next attempt’s start. [Spend holds, admission and export](openspec/changes/wbs-measure-budgets/specs/measure-budgets/spec.md)
 _Avoid_: allowance, limit (which is the plan's), quota
 
 **Budget factor**:
@@ -1148,10 +1102,7 @@ basis that produced it.
 _Avoid_: assumed, auto-resolved, outcome, verdict (which is the review's), status
 
 **Review**:
-A verdict on a question by somebody permitted to edit the plan: `accepted`, `overturned` with
-the real answer, or, for a blocked question, `resolved` with the answer; any of them may mark
-declared facts wrong. Overturning creates one follow-up work item beside the leaf; resolving
-removes the step blockage the question owns in the same act. Never undone.
+An irreversible verdict by a plan editor who accepts a question, overturns it with the real answer or resolves a blocked question with an answer, and may mark declared facts wrong. Overturning creates one follow-up beside the leaf, while resolution removes the step blockage the question owns. [Question contract](openspec/changes/wbs-questions/specs/wbs-domain/spec.md)
 _Avoid_: validation, approval, resolution (for the record), closing
 
 **Follow-up work item**:
@@ -1161,10 +1112,7 @@ note. An ordinary work item from then on.
 _Avoid_: revert task, correction, fix-up, comment
 
 **Question policy**:
-What a work package uses to dispose of questions: a mode, a phase profile per phase, its topics
-with push flags, and its notice ages and digest. A work package without its own holds the
-organization's; an organization without its own holds the deployment default. Hard gates are
-not part of it.
+A work package’s mode, phase profiles, topics with push flags, notice ages and digest. It inherits the organization’s policy or the deployment default; hard gates apply independently.
 _Avoid_: autonomy level, assumption config, agent freedom, rules
 
 **Policy mode**:
@@ -1190,21 +1138,15 @@ A step definition's choice of the phase profile used for questions on its nodes:
 _Avoid_: stage, step kind, step type, period
 
 **Phase profile**:
-The part of a policy for one phase: the fact conditions that block and the fact conditions
-that notify. The planning profile is stricter by default so that questions arrive while they
-are cheap. Topic pushes sit on the topics, per phase, not here.
+A policy’s blocking and notification conditions for one phase, with stricter planning defaults so questions surface early. Each topic carries its own push flags by phase.
 _Avoid_: ruleset, level, preset
 
 **Hard gate**:
-A risk fact that blocks under every mode and profile and that no policy can name or lift:
-spends, touches production, destructive, changes access. Fixed per deployment; the basis
-records the set that applied. What acting would do cannot be reviewed after.
+A deployment-defined risk fact that always blocks a question, irrespective of mode or profile, because acting would spend, touch production, destroy something or change access. The disposition basis records the applicable set, which no question policy can change. [Disposition order](openspec/changes/wbs-questions/specs/wbs-domain/spec.md#requirement-disposition-follows-hard-gates-then-offline-then-the-phase-profile-then-topics)
 _Avoid_: safety rule, forbidden action, always-block list
 
 **Reviewer**:
-An account a work package lists to receive its notices, with a channel and address. Being listed
-decides notice only; answering a question is the permission to edit the plan, refused to an
-agent credential whatever it holds. A work package with an empty list writes no notices.
+An account listed with a channel and address to receive a work package’s notices; an empty list produces no notices. Answering requires permission to edit the plan and a human credential.
 _Avoid_: author, approver, admin (which is a role), owner (a project has none)
 
 **Notice**:
@@ -1226,9 +1168,7 @@ its node's downstream reach, then its age.
 _Avoid_: urgency, score, rank (which is the project's), weight
 
 **Unnoticed question**:
-A queued or notified question still without a verdict after the effective policy's unnoticed
-age. Blocked questions are never unnoticed; they carry blocked time instead. Counted per
-work package and per submitter beside the overturn rate, the wrong-fact rate and blocked time.
+A queued or notified question still awaiting a verdict after the effective policy’s unnoticed age. Work-package and submitter counts separate unnoticed questions from blocked questions, which accrue blocked time.
 _Avoid_: stale, forgotten, overdue, backlog
 
 **Waiting**:
@@ -1273,10 +1213,7 @@ finished holding none. Read by no engine; absent means nobody has said.
 _Avoid_: actual start, real start, started at, start date
 
 **Fact end**:
-The day work on a work item actually finished, date-only in the work package timezone. Filled when a
-work item is marked done holding none: from the last attempt's end day when one exists, else
-the day of the act. Where a done work item's bar stops, whatever the estimate says ([ADR
-0024](docs/adr/0024-a-done-work-item-draws-its-facts-not-its-slices.md)).
+The actual finish day in the work-package timezone, where a done work item’s bar ends. Marking a work item done with no fact end fills it from the last attempt’s end day when available, otherwise from the day it was marked done ([ADR 0024](docs/adr/0024-a-done-work-item-draws-its-facts-not-its-slices.md)).
 _Avoid_: actual end, finished at, completion date, done at
 
 **Status strip**:
@@ -1310,10 +1247,7 @@ step nodes; a dependency constrains each resolved predecessor/successor pair.
 _Avoid_: anchor (for an explicit endpoint), bar end
 
 **Relationship type**:
-The lower-bound boundary ordering of a typed dependency: finish-to-start (FS), start-to-start
-(SS), or finish-to-finish (FF). SS and FF permit a later start or finish; they never require
-simultaneous boundaries. A typed edit that creates a cycle in the combined slice graph is
-refused atomically.
+The boundary ordering a dependency requires: finish-to-start (FS), start-to-start (SS) or finish-to-finish (FF). Each is a lower bound, allowing the successor’s relevant boundary to occur later, and a typed edit that creates a cycle in the combined slice graph is refused atomically. [Connected graph contract](openspec/changes/cross-project-dependencies/specs/cross-project-dependencies/spec.md)
 _Avoid_: dependency reach, link mode
 
 **All descendants**:
@@ -1439,18 +1373,16 @@ different heights; sideways they are independent
 _Avoid_: scroll sync, scroll lock, pinned scroll
 
 **Pointed row**:
-The one work item both faces of the plan agree the pointer is on, lit in three places at once:
-the plan renderer's row, the Gantt panel's label for it, and a band across its Gantt row. One
-at a time, from whichever face the pointer is over or a bar holds the focus — including the
-plan renderer's own row, which since 2026-09-01 carries the row light like any other. It moves
-nothing: nothing scrolls to a pointed row ([spec](openspec/specs/wbs-domain/spec.md)).
+The single work item highlighted across the plan row, Gantt label and Gantt band by a pointer on
+either face or by a focused bar.
+[Pointing](openspec/specs/wbs-domain/spec.md#requirement-one-pointed-row-and-each-face-lights-the-others-answer)
+scrolls neither face.
 _Avoid_: hovered row, active row, current row, selection, highlight
 
 **Row line**:
-A Gantt row's whole width as a thing the pointer can be on, bar or no bar: what makes the empty
-part of a row point it, and the only surface a row nobody has estimated has
-([spec](openspec/specs/wbs-domain/spec.md)). Not a mark — it is never painted, and it draws
-under every bar so a bar keeps its own hover.
+The [invisible pointer
+surface](openspec/specs/wbs-domain/spec.md#requirement-a-row-with-no-bars-is-still-pointable) across
+a Gantt row, including its empty space. Each bar, even an assumed bar, has its own hover surface.
 _Avoid_: row hit area, row track, row background, lane
 
 **Row light**:
@@ -1481,10 +1413,9 @@ offered is a rendered state.
 _Avoid_: zoom level, slider position, minute view
 
 **Calendar period**:
-A named, coloured span of one or more absolute calendar days, end inclusive, defined at an
-organization, its optional space, a project or a work package for every work package beneath
-it. Not a work item; whether the scheduler sees it is its period kind's decision. The planning
-change is still named `wbs-calendar-ranges`.
+A [named, coloured span](openspec/changes/wbs-calendar-ranges/specs/calendar-periods/spec.md) of one
+or more calendar dates, both ends inclusive, set for a work package or inherited from its project,
+optional space or organization. Its period kind determines whether it affects scheduling.
 _Avoid_: range, marker, calendar marker, milestone, date tag
 
 **Period kind**:
@@ -1504,9 +1435,10 @@ effective non-working periods. It is held as excluded dates, not as available da
 _Avoid_: business calendar, holiday calendar, working-day set
 
 **Workday axis**:
-The Gantt panel's horizontal scale on a plan with **no** start date: one unit per workday,
-printing the offset itself. Weekends are not on it — there is no calendar to have one on — so a
-week is five cells rather than seven. A rendered state, not a fallback.
+The Gantt scale for a plan [without a start
+date](openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md#requirement-without-a-project-start-date-the-chart-stays-on-the-workday-axis),
+labelled by workday offset. Each workday takes one cell and a week takes five, with no weekend
+cells.
 _Avoid_: time axis, date axis, offset axis
 
 **Horizon**:
@@ -1524,16 +1456,16 @@ numbers it carries stay the engine's.
 _Avoid_: segment, block, task bar
 
 **Assumed duration**:
-The drawing-only span, currently two workdays, shown for a slice nobody has estimated. It
-contributes no scheduling duration or resource demand. It is never an estimate: nothing is
-written, the days column and the roll-up stay blank, and the readiness badge still counts the
-gap ([spec](openspec/specs/wbs-domain/spec.md)).
+The two workdays drawn for a slice with no estimate. It [takes no scheduling time or
+resources](openspec/changes/unestimated-steps-take-no-schedule-time/specs/wbs-domain/spec.md) and
+leaves the estimate blank wherever the plan reports it.
 _Avoid_: default duration, placeholder estimate, assumed estimate
 
 **Assumed span**:
-How an unestimated slice is painted: a dotted translucent bar with a `?`, drawn across
-the **assumed duration** from its scheduled start. Its width is a visual placeholder,
-not the slice's scheduled duration.
+The [translucent, dashed
+bar](openspec/specs/wbs-domain/spec.md#requirement-leaves-draw-bars-for-the-work-somebody-costed-and-the-rest-is-behind-the-switch)
+drawn for the assumed duration from an unestimated slice’s scheduled start, labelled `no estimate`
+when space permits.
 _Avoid_: ghost bar, placeholder bar
 
 **Lane stack**:
@@ -1633,38 +1565,31 @@ data, so the cheat sheet and the keyboard cannot disagree.
 _Avoid_: shortcut, hotkey, accelerator
 
 **Cheat sheet**:
-The modal list of every key binding, opened by `?` from outside a text box. It reads the
-keyboard out; it does not change it.
+The read-only [list of key bindings](apps/wbs/fe-01/src/components/wbs/keyboard-cheat-sheet.tsx)
+opened as a modal by pressing `?` outside a text box.
 _Avoid_: help, shortcuts dialog, legend
 
 **Name cell**:
-The one box a work item's name and its notes are written in: the first line is the name,
-everything under it is the notes. At rest the cell shows the name alone, whole, wrapped and
-read as inline markdown; writing in it gives the source back. The notes appear while it is
-edited and in its hover preview. They stay two fields in storage — the cell is where they are
-composed for reading and split again on the way out
-([name-title-body](openspec/changes/archive/2026-08-10-name-title-body/specs/wbs-domain/spec.md)).
+The [editor for a work item’s name and
+notes](openspec/changes/archive/2026-08-10-name-title-body/specs/wbs-domain/spec.md) takes its first
+line as the name and stores the remaining lines separately as notes. At rest it shows the whole
+wrapped name in inline markdown, with notes available in the hover preview.
 _Avoid_: title field, notes column, description
 
 **Inline markdown**:
-How a work item's name is read on every face that draws one — the Name cell, the hover
-preview's heading, a plan card and the chart's row label. Emphasis, strong, inline code,
-strikethrough and links parse; block syntax does not, and a heading, list, quote, fence, table
-or rule marker is shown as the characters it is rather than stripped. A name never changes the
-height of what it is drawn in, a link is followable only from the hover preview, and the export
-and the search read the source instead.
+The [inline formatting](openspec/changes/markdown-work-item-names/specs/wbs-domain/spec.md) for a
+work item’s name on every plan surface, with emphasis, strong text, code, strikethrough and links,
+and literal block markers. Only the hover preview follows links, and search and export read the
+source.
 _Avoid_: rich text, formatted name, markdown name
 
 **Hover preview**:
-The one positioned surface a mark shows on hover or focus, wherever the plan is drawn; the Name
-cell's and a Gantt bar's are the same surface with different bodies. The Name cell's is the
-rendered reading of one work item: the name as a level-one heading the application itself
-writes, with the name's own inline markdown inside it, and the notes as markdown under it. One
-card, shown two ways — opened over its Name cell from the notes marker on hover, and shown
-beside the box while it is being written in, the same size and content either way. The name is
-never composed into the notes' markdown source; this is the only place notes render, and
-nowhere does raw HTML in either field become markup
-([name-title-body](openspec/changes/archive/2026-08-10-name-title-body/specs/wbs-domain/spec.md)).
+The shared hover or focus surface for plan marks, including Name cells and Gantt bars. A Name cell
+[shows the same card](openspec/changes/notes-preview-unify/specs/wbs-domain/spec.md) on marker hover
+and beside its editor, with the [inline-formatted name as a
+heading](openspec/changes/markdown-work-item-names/specs/wbs-domain/spec.md) above the separately
+rendered notes, with [raw HTML treated as
+text](openspec/changes/archive/2026-08-10-name-title-body/specs/wbs-domain/spec.md).
 _Avoid_: tooltip, popover, hovercard, notes preview
 
 **Notes marker**:
@@ -1682,10 +1607,9 @@ The Name cell's hover preview is one; an open one gives way by Takeover.
 _Avoid_: tooltip, title attribute, hint
 
 **Takeover**:
-How an open hover card gives way to another cell's: only once the pointer has rested on the
-other trigger for a moment (50ms), so a hand crossing that trigger on its way to the open card
-keeps what it was reaching for. Arriving on the open card, or leaving the trigger, drops a
-pending takeover; with nothing open a trigger opens at once. One rule for every card.
+The [transfer of an open hover card](openspec/changes/card-takeover-delay/specs/wbs-domain/spec.md)
+after the pointer rests on another trigger for 50 ms. Leaving that trigger or reaching the open card
+cancels the transfer, and the first card opens immediately.
 _Avoid_: hover intent, switch delay, debounce, grace period
 
 **Work package fact**:
@@ -1732,11 +1656,10 @@ resolved Theme choice puts on screen. Not a Colour, which is a deploy slot.
 _Avoid_: theme (for what is painted), colour scheme, skin
 
 **Flexible column**:
-The one column whose `<col>` never declares a width — the name — which absorbs whatever the
-viewport leaves over, down to a floor it does not shrink past. Draggable like any other: a
-dragged width becomes a column width override riding on its cells, with the `<col>` still
-silent. Asking for its width with no override in force is an error, because the pinned offsets
-are sums of declared widths.
+The Name column absorbs remaining viewport width down to its minimum.
+[Dragging](openspec/changes/name-column-drag/specs/wbs-domain/spec.md) overrides its cells’ width
+while its `<col>` stays widthless, and [requesting its declared
+width](apps/wbs/fe-01/src/components/wbs/table-frame.ts) without an override is an error.
 _Avoid_: auto column, fill column, stretch
 
 **Table minimum width**:
@@ -1746,18 +1669,16 @@ it the frame scrolls and the pinned columns hold the left edge.
 _Avoid_: total width, table width, min size
 
 **Frame layout**:
-Every width one drawing of the table declares, resolved together from the columns on screen and
-the plan being drawn: each column's declared width, the table minimum, and the offset each
-pinned column is held at. One resolution, read by every consumer, so a width that changes
-changes all of them. What a width may depend on is one object, so a new fact is a field rather
-than an argument somebody forgets to pass.
+The [widths and pinned offsets](apps/wbs/fe-01/src/components/wbs/table-frame.ts) resolved together
+for one drawing of the table from the visible columns and the plan. The table minimum, column widths
+and pinned positions all use that resolution.
 _Avoid_: width table, column config, geometry, sizing
 
 **Display envelope**:
-The widest content a column undertakes to show whole, where there is no widest content to size
-it to. The Number column's is eleven characters at the deepest indent, beside the row's
-expander and its frozen-number lock; a number past it is clipped and kept whole in the cell's
-title. Measured by a browser, never chosen by reading the markup.
+The largest content a column promises to show whole when the value has no fixed maximum. The [Number
+column](openspec/changes/compact-columns/specs/wbs-domain/spec.md) fits eleven characters at the
+deepest indent beside the expander and lock, clipping longer numbers while keeping them whole in the
+title.
 _Avoid_: max width, longest value, cap
 
 **Number indent**:
@@ -1809,20 +1730,17 @@ is on screen. Number, Name and the row's controls cannot be.
 _Avoid_: collapsed column, disabled column, removed column, folded column
 
 **Short date**:
-A calendar day as somebody reads one — `1 Jun`, and `1 Jun 2027` when the year is not the
-current one — with the whole `YYYY-MM-DD` still in the cell's title. Read out of the day's own
-components, never parsed into a moment: a moment has a zone and a calendar day has none. An
-instant printed this way is a different question and a different formatter.
+A [calendar day](apps/wbs/fe-01/src/components/wbs/short-date.ts) displayed as `1 Jun` in the
+current year or `1 Jun 2027` in another, with the full `YYYY-MM-DD` in the cell title. It reads the
+date’s own components without conversion to a time zone.
 _Avoid_: formatted date, pretty date, display date
 
 **Edit exit**:
-How an edit in a field ends, as one of two answers: committed, or abandoned. Leaving and Enter
-commit; Escape abandons and puts back what the server agreed, so nothing is left for the blur
-it causes to send — except in the Name box, where Escape leaves the box and leaving is the
-save, so a paragraph of markdown is not thrown away on a stray key; the Done button in the
-cell's top-right, by the notes marker, is the same exit by pointer. Closing returns the focus
-to the cell that was being edited; the Name box, whose rest is itself, returns it to nobody, as
-a click away does.
+A field edit [commits on blur or Enter](apps/wbs/fe-01/src/components/wbs/plan-cells.test.tsx) or
+ends on Escape with the server value restored and nothing left for blur to send. Closing returns
+focus to the cell except in the [Name
+box](openspec/changes/archive/2026-11-21-notes-done-by-the-marker/specs/wbs-domain/spec.md), where Escape, Done beside
+the notes marker, and leaving all save and close without refocusing.
 _Avoid_: cancel, dismiss, close, blur handling
 
 **Plan renderer**:
@@ -1863,12 +1781,11 @@ figures were taken. Always the whole work package, never the view of it.
 _Avoid_: report, download, dump, extract
 
 **Plan document**:
-The one plan export the tool can read back: a JSON file carrying the work package's settings,
-steps, priority ladder, capacity, every work item with everything typed on it, and the names
-behind every directory id it uses, under a format name and version. Version 11 adds the
-measure definitions its figures name, measure facts and estimates with their money basis,
-stated budgets and the budget factor, and is written only for a plan holding one of them.
-Derived figures ride along for readers and are never restored.
+The [versioned JSON export](openspec/changes/plan-json-import/specs/plan-import/spec.md) the tool
+can read back to restore a work package’s authored plan and its referenced directory names. [Version
+11](libs/wbs/application/core/src/module/plan-document/plan-document.resource.ts) carries measure
+definitions, estimates and facts with their money basis, stated budgets and the budget factor when
+the plan uses them, while derived figures are for readers only.
 _Avoid_: backup, dump, snapshot, JSON export (as a term)
 
 **Working plan**:
@@ -1877,11 +1794,9 @@ out its commands. It ends with that batch; a saved plan is a separate record of 
 _Avoid_: plan snapshot (for this), cached plan, saved plan (for this)
 
 **Saved plan**:
-One work package's whole plan copied by value at one instant and kept in the database: the settings,
-the tree, the estimates, the ownership, the names behind every id it uses, and the dates the
-scheduler gave it. Read to be looked at or compared, never exported, never imported, never
-applied to a work package — nothing puts one back. Not a Plan document: that one leaves the tool for
-a reader and can make a new work package; this one never leaves.
+A [database copy](openspec/changes/saved-plans/specs/wbs-domain/spec.md) of one work package’s whole
+plan at one instant, including referenced names and scheduled dates. It can be viewed or compared,
+but cannot be exported, imported or applied to a work package.
 _Avoid_: snapshot, checkpoint, backup, version
 
 **Import**:
@@ -1913,20 +1828,15 @@ token reaches with nothing but a name it already knows.
 _Avoid_: integration, link, external project
 
 **Command journal**:
-The last fifty reversible commands one acting person ran on one work package, held on the server in
-the order they happened — one stack per work package, account and **acting person**, because undo is
-personal. Supersedes the per-account stack of
-[conditional-undo](openspec/changes/archive/2026-08-10-conditional-undo/specs/wbs-domain/spec.md);
-see [undo-per-acting-person](openspec/changes/undo-per-acting-person/proposal.md).
-Not the plan history.
+The server’s execution-ordered stack of the last fifty reversible commands for one work package, account and acting person. [Undo per acting person](openspec/changes/undo-per-acting-person/proposal.md) supersedes [conditional undo](openspec/changes/archive/2026-08-10-conditional-undo/specs/wbs-domain/spec.md); plan history is separate.
 _Avoid_: history, audit log, activity, event log
 
 **Acting person**:
-Whom a request's undo stack belongs to besides its account: the agent person a machine or
-consent credential is pinned to, or none when the account acts as itself (a browser session, an
-upstream token). Two credentials pinned to one agent person share its stack. It is also the
-person a claim or release naming no person is for
-([wbs-claim-own-person](openspec/changes/wbs-claim-own-person/proposal.md)).
+The agent person pinned to a machine or consent credential, or none when an account uses its browser
+session or upstream token. Credentials pinned to the same person [share the account’s undo
+stack](openspec/changes/undo-per-acting-person/specs/wbs-domain/spec.md) for the project, and a
+[claim or release](openspec/changes/wbs-claim-own-person/specs/plan-command-registry/spec.md)
+without a named person uses the acting person.
 _Avoid_: actor, principal, pin
 
 **Plan history**:
@@ -1996,10 +1906,9 @@ batch-scoped name.
 _Avoid_: link (alone), reference, external link, integration
 
 **Link name**:
-What a reader calls one external ref, typed by them and stored as typed. Never fetched — a Jira
-summary is somebody's to write down here, not this tool's to go and read. A ref may carry none,
-which is a stated absence and the only spelling of one; the surfaces then show its **derived
-link label** instead.
+A reader’s optional, [verbatim name](openspec/changes/link-names-and-card/specs/wbs-domain/spec.md)
+for an external ref. The tool never fetches it and shows the derived link label when the name is
+absent.
 _Avoid_: title, subject, summary (alone), label
 
 **Derived link label**:
@@ -2050,11 +1959,11 @@ token and expiry. Ending it makes the next request carrying that MCP token fail 
 _Avoid_: connector session, provider session, access token
 
 **Registered MCP client**:
-A public OAuth client mcp-01 admitted by dynamic client registration: its `client_id`,
-exact redirect URIs, forwarding source and lifetimes, kept in the MCP store so it survives a
-restart. Unproven until its first code exchange. An unknown or expired `client_id` at
-authorization answers `invalid_client` to the browser, whose description asks for a new
-registration; whether a client re-registers on its own is unobserved.
+A public OAuth client admitted by mcp-01 through [dynamic
+registration](openspec/changes/mcp-oauth-client-persistence/specs/mcp-session/spec.md), retained
+across restarts and unproven until its first code exchange. At authorization, mcp-01 returns
+`invalid_client` for an unknown or expired ID and asks the browser to register again, though
+automatic re-registration remains unverified.
 _Avoid_: connector, app registration, OIDC client
 
 **Reauthentication marker**:
@@ -2098,9 +2007,11 @@ ranks. An undated work package stops traversal because it neither consumes nor s
 _Avoid_: recursive project dependencies, recursive work package dependencies
 
 **Elsewhere**:
-Other work by a person named on a work package that holds up this work. It includes bookings
-from outranking work packages, including those in another project, and direct person constraints
-in a connected plan. A slice waiting for one records an `elsewhere` floor.
+Other work that holds up a named person on a work package, through [bookings in outranking
+packages](openspec/changes/share-people-across-projects/specs/elsewhere-scheduling/spec.md) even
+across projects or [direct person constraints in a connected
+plan](openspec/changes/cross-project-dependencies/specs/scheduler-optimization/spec.md). A slice
+held up this way records an `elsewhere` floor.
 _Avoid_: foreign load
 
 **Shared people**:
@@ -2400,16 +2311,7 @@ than an Input hash input — both are solved, and Objective picks which stored o
 _Avoid_: strategy, goal, optimization mode
 
 **Input hash**:
-The SHA-256 of the canonical JSON of the exact argument tuple `schedule()` receives — rows with
-`position`/`frozenNumber`/as-written priority, authored dependency edges, the slice array
-grouped by work item with groups ordered by id and each group's own order preserved (only that
-intra-item order is step precedence — the order between groups is whatever SQL returned),
-`notBefore` floors in days from day zero, pool sizes, the work package's dependency reach and the
-work-item deadlines. Two scheduling inputs are the same exactly when their hashes match.
-Engine, Objective, the optimization toggle, the display variant, the clock, the acting user and
-the solver budget are all excluded from the hash; Objective, Contract version and the solver
-budget are cache-key columns instead, and the rest are read by nothing that produces a schedule
-and appear nowhere in the cache identity.
+The SHA-256 digest of the [canonical scheduling input](libs/wbs/domain/domain/src/canonical-schedule-input.ts), which preserves step order within each work item. Objective, Contract version and solver budget are separate cache-key columns.
 _Avoid_: plan hash, cache key, fingerprint
 
 **Contract version**:
@@ -2420,14 +2322,7 @@ the Python package version does not describe.
 _Avoid_: solver version, schema version, cache version
 
 **Generation**:
-A monotonic optimization counter held per `(work package, Contract version)` in the
-`optimization_generation` table — not on the work package row, because a canonicalizer bump would
-otherwise let two coexisting releases increment one counter against each other for ever. It is
-stored beside the Input hash it was allocated for and carried by every solver run; an equal
-hash reuses the generation and a different one increments it under a compare-and-swap, which
-makes allocation atomic across processes. Every cache write is conditional on it still being
-current, so a superseded run cannot store, evict, or broadcast — which an Input hash alone
-cannot prevent, because an undo can make an old hash current again.
+The [monotonic counter](openspec/changes/dual-optimized-scheduler/specs/scheduler-optimization/spec.md#requirement-a-generation-records-the-input-hash-it-was-allocated-for) for one work package and Contract version, reused for the current Input hash and advanced atomically when it changes. Every solver write checks its generation because an undo can make an older Input hash current.
 _Avoid_: run id, epoch, version; not Twilight Structure's admission
 [Generation](docs/twilight-structure/CONTEXT.md#execution)
 
@@ -2445,32 +2340,21 @@ resource and lifetime guarantees. A development-only alternative to the solver s
 _Avoid_: direct solver, direct optimizer, unsupervised solver, embedded solver
 
 **Solver quantum**:
-`SOLVER_QUANTUM = 48`, the number of integer solver units in one workday: Fast durations can be
-fractional, while CP-SAT intervals are integer. Positive durations round up to a unit; zero and
-unknown durations remain zero. For FS and SS, integer precedence with rounded durations is
-conservative; for FF, rounded finish order alone can admit a real finish-order violation, so
-the solver enforces `W_FF = max(D_a − D_b, ceil(48 × (d_a − d_b)))` and independently checks
-materialized real finishes. Rounding can also exclude a real-feasible plan, so the solver's
-hint and bound come from a validated Quantised baseline, never directly from real Fast.
+The [fixed scale](libs/wbs/domain/domain/src/solver-quantum.ts) of 48 integer solver units per
+workday, with positive durations rounded up and zero or unknown durations kept at zero.
+[Finish-to-finish precedence](libs/wbs/domain/contracts/solver/src/solver-units.ts) also accounts
+for the difference in real durations, and real finishes are independently validated.
 _Avoid_: tick, granularity, resolution
 
 **Quantised baseline**:
-Fast's own placement re-run over the rounded durations, in integer solver units. It is what the
-solver receives as `fastHint` and `baselineOffsets` and what bounds the first stage when
-validated against all active constraints and deadlines. Distinct from the Baseline schedule,
-which is the real-domain Fast result the publication guard scores against.
+Fast’s placement recomputed with rounded durations in [integer solver
+units](libs/wbs/domain/contracts/solver/src/quantised-baseline.ts). The solver receives it as
+`fastHint` and `baselineOffsets`, and uses it to bound the first stage only after validation against
+all active constraints and deadlines.
 _Avoid_: rounded Fast, hint schedule
 
 **Cancel epoch**:
-A counter carried by each `(work package, Contract version)` generation row, advanced on every one
-of a work package's rows when optimization is switched OFF. It exists because the toggle is excluded
-from the Input hash, so an OFF transition cannot advance the Generation that allocation is
-required to reuse. **Worker-owned outcome writes** are conditional on it, with the current
-generation, the toggle and the writer's own attempt token; allocation eviction is authorised
-instead by the winning generation CAS, OFF cleanup by its own epoch increment, and
-deletion/retirement eviction by the cancel-and-drain protocol — none of those three holds a
-child token, so a universal predicate would make them unimplementable. Owners observe the epoch
-on their slot heartbeat, so a child owned by another backend process is cancelled too.
+A counter advanced across all Contract versions of a work package when optimization is switched off. The [cancellation protocol](openspec/changes/dual-optimized-scheduler/specs/scheduler-optimization/spec.md#requirement-cancellation-is-a-durable-epoch-observed-across-processes) defines heartbeat observation, per-attempt outcome guards and each cleanup authority.
 _Avoid_: cancel flag, kill switch, generation bump
 
 **Attempt token**:
@@ -2483,10 +2367,9 @@ binding, refreshing, releasing or writing over the replacement.
 _Avoid_: lease id, lock, owner id
 
 **Baseline schedule**:
-The real-domain Fast schedule for the same canonical input, with fractional `days / width`
-intact. It never crosses the solver wire: that is the Quantised baseline, which also supplies
-the movement reference. Its only consumer is the real-domain publication guard (task 4.11b),
-which scores a materialised optimized result against it before storage.
+Fast’s real-domain schedule for the same canonical input, with fractional `days / width` intact. The
+[publication guard](libs/wbs/domain/domain/src/publication-guard.ts) scores the materialized
+optimized schedule against it before storage, while the solver receives the Quantised baseline.
 _Avoid_: current schedule, published schedule, previous plan
 
 **Optimized result**:
@@ -2519,23 +2402,15 @@ budgets and an observer applying its own would reclaim a child still inside its 
 _Avoid_: slot TTL, heartbeat timeout, expiry window
 
 **Lifecycle launcher**:
-The distinct entrypoint the coordinator spawns for an admitted slot — never `wbs-solver`
-itself. It loads no CP-SAT and solves nothing; its lifecycle wrapper reads the clock once to
-convert `--child-deadline-epoch-ms` into CP-SAT's `max_time_in_seconds`, and it blocks for the
-bind verdict before it touches the request at all. On `abort`, a closed stdin,
-`BIND_TIMEOUT_MS` expiry, or a `bound` verdict arriving when the child deadline has already
-passed, it exits **without** `exec`ing `wbs-solver`. That is what makes the ceiling literal: a
-process named `wbs-solver` cannot exist before its row is `running`, so a delayed spawn after
-reclaim creates no uncounted solver (deadline kill: [supervisor
-amendment](openspec/changes/dual-optimized-scheduler/supervisor-amendment.md)).
+The process spawned for an admitted slot that waits for a successful bind before reading the request
+or executing `wbs-solver`. The [launcher](libs/wbs/adapters/solver-py/src/wbs_solver/launcher.py)
+exits without starting the solver on abort, closed stdin, bind timeout or a bind received after the
+child deadline.
 _Avoid_: shim, supervisor, solver wrapper (the lifecycle wrapper is the launcher's own
 clock-reading part, not a second process)
 
 **Slot lifecycle**:
-The `solver_slot.lifecycle` column, `'starting' | 'running'`. Admission inserts `starting` with
-a null `pid`; a successful bind CAS moves it to `running` and records the launcher's pid. A
-`starting` row counts against the ceilings of four slots per work package and 16 for the fleet exactly like a `running`
-one — it _is_ the reservation — and is reclaimed by the same `now > admittedDeadlineAt` rule.
+A solver slot starts in `starting` without a PID and becomes `running` when a successful bind records the launcher’s PID. Both [states](openspec/changes/dual-optimized-scheduler/supervisor-amendment.md) count against the four-per-work-package and sixteen-per-fleet limits and use the same admission deadline.
 _Avoid_: slot state, pending, provisional
 
 ### Host tooling

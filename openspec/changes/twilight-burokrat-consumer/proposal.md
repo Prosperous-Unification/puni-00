@@ -1,10 +1,10 @@
 # Intent
 
-## Problem
+## Why
 
 Repository hooks, CI admission, the full gate, and deployment preparation still invoke the in-repository wiki implementation. Candidate changes can therefore affect code or dependency inputs near the trusted admission path.
 
-## Desired outcome
+## What Changes
 
 Install a pinned Twilight Burokrat release from trusted base-owned inputs with scripts disabled, use it across every current consumer path, and bind deployment admission to source, package, activation, and image identities.
 

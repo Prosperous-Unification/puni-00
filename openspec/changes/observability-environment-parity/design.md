@@ -2,7 +2,7 @@
 
 PR #741 merged at `f5904f9e67b666d7adb0459ef6f67659b16974ff`. It provides a working bounded dev stack on h3mon and an observer on h1claw. The user requires environments to work the same unless a concrete reason justifies a difference. This packet plans convergence; it does not retroactively claim the existing Compose rollout proves production parity.
 
-The following source comparison and fresh read-only probes are planning evidence, not implementation acceptance. A post-implementation verify.md will record actual parity proofs. The existing [production rollout](../production-observability/design.md) remains the owner of production activation, backup objectives and Victoria retirement. [Delivery timing](../measure-delivery-waiting/design.md) remains a separate consumer.
+The following source comparison and fresh read-only probes are planning evidence, not implementation acceptance. A post-implementation verify.md will record actual parity proofs. The existing [production rollout](/openspec/changes/production-observability/design.md) remains the owner of production activation, backup objectives and Victoria retirement. [Delivery timing](/openspec/changes/measure-delivery-waiting/design.md) remains a separate consumer.
 
 | Area             | Running dev implementation                                            | Existing Kubernetes candidate                        | Required convergence                                                                       |
 | ---------------- | --------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------ |
@@ -69,7 +69,7 @@ Executable retention logic must be common across profiles. Policy identities bel
 
 ### Validation boundary
 
-Add a semantic comparison of rendered service configuration and effective Helm/workload output. Validate the exception records themselves, reject unused/stale paths and compare siblings after each permitted scalar difference. Do not normalize all annotations, environment variables or URLs away: those can contain routing, auth and ownership behavior.
+Compare rendered services and effective Helm workloads. Annotations, environment variables and URLs can carry routing or ownership behavior, so keep their individual fields visible to the [comparator](/tools/tool-observability-stack/src/configuration/parity.ts).
 
 The comparison adapter keeps a closed destination/value policy independent of supplied difference records. Records describe an allowed difference; matching metadata cannot authorize a null backup endpoint, broader ingress or changed filtering behavior. Source-admission expressions come from the same pure generators as the shared signal builder. Concrete profile bindings stay in this adapter while the shared signal model accepts identities and endpoints as inputs. A new legitimate profile value needs a deliberate policy and record update with its proof.
 

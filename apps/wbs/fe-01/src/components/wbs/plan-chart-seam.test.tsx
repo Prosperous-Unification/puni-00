@@ -11,9 +11,10 @@ import { planRead, sliceView, workItemView, workPackageListEntry } from '@/testi
 import { WbsTableOverClient, type WbsTableOverClientProps } from '@/testing/wbs-table-over-client';
 import { workPackageServicesOf } from '@/testing/work-package-services-of';
 
+import { cellKey } from './editable-grid';
 import type * as GanttGeometryModule from './gantt-geometry';
 import type * as PlanChartInputModule from './plan-chart-input';
-import type * as TableFrameModule from './table-frame';
+import * as cardSubscription from './use-card-open-on';
 import { type SubscriptionHandlers } from './wbs-table';
 
 // fe-01 tests require jsdom; only Vitest provides it. Skip under plain `bun test`.
@@ -47,21 +48,6 @@ vi.mock('./gantt-geometry', async (importOriginal) => {
   };
 });
 
-/**
- * How many `<td>`/`<th>` renders the table has performed, counted through
- * {@link flexibleCellStyle} — every body cell and heading computes its flexible
- * width exactly once per render (wbs-table.tsx's `<td>`/`<th>` style spreads),
- * so the count divided by the column count is "how many rows rendered".
- *
- * The pointed-row probes read this to assert render isolation: pointing a row
- * must re-render the rows whose light changed and nothing else. jsdom can see
- * nothing else that distinguishes "memo held" from "memo silently vacuous" —
- * React reuses the DOM nodes either way.
- *
- * The mock is call-through: every other test sees the real module unchanged.
- */
-const cellStyleCalls = vi.hoisted(() => ({ count: 0 }));
-
 vi.mock('./plan-chart-input', async (importOriginal) => {
   const real = await importOriginal<typeof PlanChartInputModule>();
   return {
@@ -69,17 +55,6 @@ vi.mock('./plan-chart-input', async (importOriginal) => {
     usePlanChartInput: (...args: Parameters<typeof real.usePlanChartInput>) => {
       ownerRenders.count += 1;
       return real.usePlanChartInput(...args);
-    },
-  };
-});
-
-vi.mock('./table-frame', async (importOriginal) => {
-  const real = await importOriginal<typeof TableFrameModule>();
-  return {
-    ...real,
-    flexibleCellStyle: (...args: Parameters<typeof real.flexibleCellStyle>) => {
-      cellStyleCalls.count += 1;
-      return real.flexibleCellStyle(...args);
     },
   };
 });
@@ -392,29 +367,48 @@ describe('the pointed row', () => {
     expect(litBands()).toEqual(['2']);
   });
 
-  itDom('pointing a row from the chart re-renders no unrelated row', async () => {
-    await planWithTheChartOpen();
-    // Three more rows, so "every row rendered" and "only the two lights" are
-    // far enough apart that no off-by-one commit can blur them: six rows plus
-    // the heading row make the faulted reading 7 and the isolated one 3.
-    for (const number of ['040', '050', '060']) {
-      click('Add work item');
-      await screen.findByLabelText(`Name of ${number}`);
-    }
+  itDom('pointing a row from the chart re-renders no unrelated row', async ({ onTestFinished }) => {
+    // Proof: subscribing row 030’s cells to unrelated pointer changes exposed w3::drag,
+    // w3::number and its other keys. The old row-equivalent count passed that fault.
+    const renders = vi.spyOn(cardSubscription, 'useCardOpenOn');
+    onTestFinished(() => {
+      renders.mockRestore();
+    });
+    const api = await planWithTheChartOpen();
+    const mountedCells = () =>
+      new Map(
+        api.rows.flatMap((row) =>
+          Array.from(
+            trOf(row.number).querySelectorAll<HTMLTableCellElement>('td[data-column]'),
+            (td) => {
+              const column = td.dataset['column'];
+              if (!column) throw new Error('Mounted plan cell has no column');
+              return [cellKey(row.id, column), td] as const;
+            },
+          ),
+        ),
+      );
+    const before = mountedCells();
+    const observed = new Set(renders.mock.calls.map(([, key]) => key));
+    for (const row of api.rows) expect(before.has(cellKey(row.id, 'name'))).toBe(true);
+    expect([...before.keys()].filter((key) => !observed.has(key))).toEqual([]);
+
+    const litOrUnlit = [trOf('010'), trOf('020')];
+    const allowed = new Set(
+      [...before]
+        .filter(([, cell]) => litOrUnlit.some((row) => row.contains(cell)))
+        .map(([key]) => key),
+    );
 
     fireEvent(barOf('010'), pointerEvent('mouse', 'pointerover'));
     expect(litRows()).toEqual(['010']);
-
-    const columnCount = document.querySelectorAll('thead th').length;
-    const before = cellStyleCalls.count;
+    renders.mockClear();
     fireEvent(barOf('020'), pointerEvent('mouse', 'pointerover'));
     expect(litRows()).toEqual(['020']);
-
-    // Row-equivalents rendered by moving the light: the heading row plus the
-    // row unlit plus the row lit. Anything above four means rows whose light
-    // never changed rendered again.
-    const rendered = (cellStyleCalls.count - before) / columnCount;
-    expect(rendered).toBeLessThanOrEqual(4);
+    expect(renders.mock.calls.map(([, key]) => key).filter((key) => !allowed.has(key))).toEqual([]);
+    const after = mountedCells();
+    expect([...after.keys()]).toEqual([...before.keys()]);
+    for (const [key, cell] of before) expect(after.get(key)).toBe(cell);
   });
 
   itDom('is pointed by a bar’s focus, and the pointer outranks it', async () => {
@@ -433,6 +427,48 @@ describe('the pointed row', () => {
     expect(litRows()).toEqual(['010']);
   });
 
+  itDom('refreshes and hovers bar facts without remounting a focused Name editor', async () => {
+    let notify: SubscriptionHandlers['onChange'] = () => {
+      throw new Error('the table never subscribed');
+    };
+    const api = await planWithTheChartOpen(fakeApi(), (_projectId, handlers) => {
+      notify = handlers.onChange;
+      return { seen: () => undefined, unsubscribe: () => undefined };
+    });
+    const name = screen.getByLabelText('Name of 010');
+    name.focus();
+    fireEvent.change(name, { target: { value: 'Unfinished name' } });
+    expect(name).toHaveFocus();
+
+    const peer = api.rows.find((row) => row.number === '020');
+    if (peer === undefined) throw new Error('fixture has no peer row');
+    peer.name = 'Sanding revised by peer';
+    notify('tree_replaced');
+    await waitFor(() => {
+      expect(barOf('020').getAttribute('aria-label')).toContain('Sanding revised by peer');
+    });
+    expect(screen.getByLabelText('Name of 010')).toBe(name);
+    expect(name).toHaveFocus();
+    expect(name).toHaveValue('Unfinished name');
+
+    const bar = barOf('020');
+    const sliceId = bar.getAttribute('data-gantt-bar');
+    if (!sliceId) throw new Error('fixture bar has no slice id');
+    const hit = document.querySelector(`[data-gantt-hit="${sliceId}"]`);
+    if (!hit) throw new Error('fixture bar has no pointer target');
+    vi.spyOn(hit, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 18, 18));
+    const pointer = pointerEvent('mouse', 'pointerover');
+    Object.defineProperties(pointer, {
+      clientX: { value: 109 },
+      clientY: { value: 9 },
+    });
+    fireEvent(bar, pointer);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('020 - Sanding revised by peer');
+    expect(screen.getByLabelText('Name of 010')).toBe(name);
+    expect(name).toHaveFocus();
+    expect(name).toHaveValue('Unfinished name');
+  });
+
   itDom('is not pointed by a tap', async () => {
     await planWithTheChartOpen();
 
@@ -447,24 +483,22 @@ describe('the pointed row', () => {
   });
 
   itDom('points a row without remounting the cells under a half-typed name', async () => {
-    // The landmine: `columns` may depend on `steps` and `unfoldedSteps` and
-    // nothing else. A `columns` that rebuilt on a pointed row would hand every
-    // cell a new component type on the first hover and React would remount the
-    // lot, dropping the focus to the body and the half-typed name with it. The
-    // lit row is asserted first so this cannot pass vacuously on a hover that
-    // wrote nothing.
-    await planWithTheChartOpen();
-    const input = screen.getByLabelText('Name of 010');
+    const api = await planWithTheChartOpen();
+    const input = screen.getByLabelText<HTMLTextAreaElement>('Name of 010');
     input.focus();
     fireEvent.change(input, { target: { value: 'Strip the old wir' } });
-    expect(document.activeElement).toBe(input);
+    input.setSelectionRange(6, 9);
 
-    fireEvent(barOf('030'), pointerEvent('mouse', 'pointerover'));
-
-    expect(litRows()).toEqual(['030']);
-    expect(screen.getByLabelText('Name of 010')).toBe(input);
-    expect(document.activeElement).toBe(input);
-    expect(input).toHaveProperty('value', 'Strip the old wir');
+    // Proof: keying 010’s children on its light replaced this textarea on the return crossing.
+    for (const number of ['020', '030', '010']) {
+      fireEvent(barOf(number), pointerEvent('mouse', 'pointerover'));
+      expect(litRows()).toEqual([number]);
+      expect(screen.getByLabelText('Name of 010')).toBe(input);
+      expect(document.activeElement).toBe(input);
+      expect(input.value).toBe('Strip the old wir');
+      expect([input.selectionStart, input.selectionEnd]).toEqual([6, 9]);
+      expect(api.rows.find((row) => row.number === '010')?.name).toBe('Strip');
+    }
   });
 
   itDom(

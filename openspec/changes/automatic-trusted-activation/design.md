@@ -16,7 +16,7 @@ Current source: `trusted-wiki.yml` consumes one selected exact-SHA archive. The 
 preparer imports operator attestation; `assertReviewBinds` checks identity joins rather than
 authenticating external execution. The local invoker is explicitly `local-cooperative`.
 Integration certification already requires an external receipt/journal verifier.
-The [activation runbook](../../../docs/runbook-tool-wiki-activation.md) remains the operational
+The [activation runbook](/docs/runbook-tool-wiki-activation.md) remains the operational
 contract until implementation is installed.
 
 ## Goals / Non-Goals
@@ -29,7 +29,7 @@ turning review findings into automatic approvals, or marking WBS complete from t
 
 ## Decisions
 
-[ADR 0048](../../../docs/adr/0048-activation-authority-is-independent-of-the-candidate.md)
+[ADR 0048](/docs/adr/0048-activation-authority-is-independent-of-the-candidate.md)
 records the authority and selection decision. Reuse Toolkit activation and Review attestation
 from CONTEXT.md; an Activation controller coordinates their lifecycle.
 
@@ -2399,98 +2399,16 @@ runtime authentication or parent .3 completion.
 
 ### Effective retained typeRoots admission prerequisite (2.1d.1.3e6a)
 
-`TypeScriptConfigurationMode` selects compatible behavior by default. Retained activation
-internally selects `retained-type-roots`; callers do not control that choice. The shared runner
-validates the closed mode before source callbacks and passes it to every requested root project.
-After `parseJsonConfigFileContent` succeeds and before creating its compiler host or program,
-`parseProject` admits every effective normalized `options.typeRoots` entry. An omitted option
-means no explicit admission. Parser inheritance and override semantics determine the roots;
-there is no second interpretation of raw config spelling or discarded inherited values.
-
-`TypeScriptSystem.admitTypeRoot` charges the existing compiler probe budget then calls
-`TypeScriptSource.pathKind` directly. It deliberately bypasses the generic outside-probe mask,
-so the retained source owns candidate containment, ancestor symlink traversal and its existing
-path/probe/step bounds. An admitted absent path is valid: admission does not require existence.
-Repeated equivalent roots remain repeated work. Ordinary compiler default-root, module,
-package-metadata and ancestor probes still use the existing absent namespace behavior.
-
-The scope is effective root-project typeRoots only, including `types:[]`. Nested project-reference
-configs, general imports/extends/references admission and original spelling provenance remain
-open. No TypeScriptPolicy, legacy limits/bytes, namespace V1, runtime trust or extraction owner
-publication semantics change. Successful envelopes continue to report unverified runtime trust.
-
-Pinned TypeScript 6.0.3 does not automatically discover visible @types when `types` is omitted:
-`getAutomaticTypeDirectiveNames` returns `options.types ?? []` unless `usesWildcardTypes`
-finds a literal '*'. Compatibility therefore has two distinct controls: both options omitted
-preserve no discovery, while omitted typeRoots with `types:['*']` exercises visible packages and
-ordinary default-root ancestor probes. This is observed compiler behavior, not a changed default.
+Explicit configuration roots must be admissible even when the compiler never uses them. Ordinary package and ancestor probes still report missing paths. The policy covers requested root projects. Nested references, original spelling provenance, a complete compiler manifest and authenticated runtime ownership remain separate work. [Parser and modes](/apps/twilight-structure/twilight-burokrat/cli/src/relationships/typescript-compiler.ts) · [Pinned compiler discovery and replay](/apps/twilight-structure/twilight-dash/cli/src/activation/review-typescript-roots.test.ts)
 
 ### Effective retained rootDirs admission prerequisite (2.1d.1.3e6b)
 
-**Intent.** Unused explicit rootDirs can currently escape the retained candidate without source
-admission. Retained activation must refuse every effective outside root before constructing that
-project's compiler host, while preserving parser inheritance and overrides, valid absent roots,
-ordinary namespace misses, retained bytes and unverified runtime trust. This scope covers only
-root projects requested by the caller; nested reference configurations, raw spelling provenance,
-general configuration admission, a complete manifest and runtime authentication remain open.
-
-The internal admission operation is renamed `TypeScriptSystem.admitConfigurationRoot`, retaining
-one compiler probe followed by direct source `pathKind` admission. The closed configuration modes
-are `compatible`, `retained-type-roots` and `retained-config-roots`; generic callers retain the
-compatible default and retained activation selects the new mode. The shared runner validates the
-mode before accessing any source callback. Both retained modes admit effective typeRoots; only
-the new mode then admits effective rootDirs. Each sequential loop runs after successful parser
-normalization and before that project's compiler host. Neither loop deduplicates within or across
-options, so both consume the same existing compiler and source budgets. Admission ignores the
-path-kind outcome, preserving admissible absence.
-
-TypeScript alone determines inheritance bases, normalized path spelling and effective override
-values. Discarded inherited values never reach admission. Actual rootDirs fallback remains the
-compiler's resolution behavior; a `src/index.ts` import can resolve `generated/provider.ts` from
-retained bytes and contributes the exact declaration closure and raw-byte census. The deliberate
-cost is conservative refusal of an unused explicit outside rootDirs value even when the compiler
-would never probe it. Ordinary default-root/module/package/ancestor probes retain absent
-namespace behavior, and the old retained-type-roots mode does not acquire rootDirs admission.
-
-No TypeScriptPolicy, legacy limits, namespace schema, owner publication or envelope format changes.
-Failure on a later config can follow earlier host construction, but never constructs the rejected
-project's host or publishes a successful extraction owner. Parent 2.1d.1.3 remains open.
+The retained compiler charges repeated explicit roots because each traversal consumes work. TypeScript owns fallback resolution. [Shared ordering and compatibility tests](/apps/twilight-structure/twilight-burokrat/cli/src/relationships/typescript-compiler.test.ts) · [Retained fallback, budgets and byte census](/apps/twilight-structure/twilight-dash/cli/src/activation/review-typescript-config-roots.test.ts)
 
 ### Effective retained baseUrl admission prerequisite (2.1d.1.3e6c)
 
-**Intent.** An unused effective baseUrl can currently escape retained candidate ownership because
-ordinary compiler namespace probes mask outside paths as absent. Admit that explicit root before
-its project host, including when no import uses it. Keep the existing retained source owner,
-compiler and traversal budgets, unverified trust and canonical byte census.
-
-The pinned parser computes inheritance, declaring-config bases and effective overrides. In
-retained-config-roots mode, after successful parsing, pass defined parsed.options.baseUrl to
-system.admitConfigurationRoot after effective typeRoots and rootDirs. Use a definedness check;
-an empty raw string normalizes to its declaring directory. Do not inspect discarded raw options,
-require existence, rewrite compiler options or change candidate classification. Earlier modes
-retain ordinary namespace probes. The existing source traversal checks link ancestors, including
-missing descendants, and records raw link bytes. The existing compiler and source counters remain
-shared with ordinary parsing and extraction.
-
-Scope is baseUrl alone. Wildcard paths with an admitted base and paths without baseUrl receive
-compatibility controls; general paths-root admission, project references, full manifest,
-authentication and freeze remain separate work.
+The effective parser value is authoritative after inheritance and override. [Mounted bare-import, budget and replay tests](/apps/twilight-structure/twilight-dash/cli/src/activation/review-typescript-base-url.test.ts)
 
 ### Effective literal paths admission prerequisite (2.1d.1.3e6d)
 
-**Intent.** Unused literal paths substitutions can escape retained candidate ownership because
-ordinary compiler misses mask outside paths. Admit each effective fixed substitution before the
-project host, including substitutions under wildcard keys. Preserve compiler fallback behavior,
-shared traversal budgets, unverified trust and byte census. Wildcard expansion, project-reference
-policy, complete manifest, runtime authentication and protected freeze remain separate work.
-
-After effective baseUrl admission in retained-config-roots, validate effective paths as mapping
-arrays of strings. Traverse the existing key and array order without deduplication. Skip targets
-containing `*`. For each literal require a string effective baseUrl when defined, otherwise the
-parser-owned pathsBasePath; never infer origin from cwd or the root config. The parser owns
-inheritance, replacement and `${configDir}` expansion. The pinned @typescript/old 6.0.3 pure
-resolvePath helper normalizes combinePaths(base, substitution), including backslashes and drive
-roots. Validate its runtime version, callable signature and returned string at the private API
-boundary. Admit through system.admitConfigurationRoot without changing options or requiring
-existence. Existing source traversal checks lexical and symlink ancestors, charges repeated
-work, and records link bytes. Earlier modes retain their current compiler probe behavior.
+The pinned compiler owns path normalization, including drive roots and declaring-config origins. Wildcard expansion and protected freeze remain separate work. [Compiler boundary and ordering tests](/apps/twilight-structure/twilight-burokrat/cli/src/relationships/typescript-compiler.test.ts) · [Mounted alias resolution and replay](/apps/twilight-structure/twilight-dash/cli/src/activation/review-typescript-literal-paths.test.ts)

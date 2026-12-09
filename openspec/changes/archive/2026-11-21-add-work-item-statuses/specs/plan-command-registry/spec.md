@@ -5,7 +5,7 @@
 The `setStatus` plan command SHALL accept `status` of `unknown`, `draft`, `ready`,
 `in_progress`, `on_hold`, `blocked` or `done`, with an optional `on` date, through HTTP and MCP
 alike. It SHALL refuse `blocked_by_proxy` and every other value `400 invalid_status` before any
-service runs. The registry SHALL keep its current count of command kinds. Its history entry
+service runs. Its history entry
 SHALL use the existing `status` kind and say what was set, such as "put X on hold" or "mark X
 ready".
 
@@ -17,9 +17,8 @@ ready".
 
 #### Scenario: the kind count does not move
 
-- **GIVEN** the plan command registry after this change
-- **WHEN** its kinds are counted
-- **THEN** the count equals the count before it
+- **WHEN** the registered kinds before and after this change are compared
+- **THEN** both registries expose the same command kinds
 
 #### Scenario: holding done work is refused
 

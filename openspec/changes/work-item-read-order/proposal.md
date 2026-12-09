@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 `WorkItemRepository.listByProject` answers in whatever order SQLite chose. That array is not
@@ -22,17 +18,7 @@ not belong inside a solver-core PR unannounced. This is that change, said out lo
 
 ## What Changes
 
-- `listByProject` orders by `work_item.id`, and its **response order becomes a stated
-  contract** — in the JSDoc and in the spec — so a later reader knows the order is load-bearing
-  rather than incidental.
-- A `(project_id, id)` index, so the ordered read is index-served rather than a sort of every
-  row in the project. Additive, which is what blue/green needs.
-- The three tests TASK-219 excised come back verbatim, driving the real repository. All three
-  go red with the `ORDER BY` absent — 31 pass / 3 fail against a green 34 / 0, measured in
-  TASK-219 run 13.
-- The one-time date movement is **measured against the live population and announced** before
-  the deploy, not discovered: pre/post fixtures over projects holding two siblings tied on
-  `position`.
+Return work items ordered by ID. Index (project_id, id) for that read. Restore the three repository regressions removed in TASK-219. Run 13 recorded 31 passes and three failures without ORDER BY, then 34 passes with it. Measure and announce the deployment’s date movement for projects with tied sibling positions. [Repository tests](/libs/wbs/adapters/store-sqlite/src/work-item.db.test.ts)
 
 ## Non-goals
 

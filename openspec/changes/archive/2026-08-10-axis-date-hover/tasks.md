@@ -1,5 +1,3 @@
-<!-- Ordered TDD slices. Only checkboxes are tracked. -->
-
 ## 1. The card
 
 - [x] 1.1 `axisDayWords(day)` beside `monthWords`: the two lines above, from

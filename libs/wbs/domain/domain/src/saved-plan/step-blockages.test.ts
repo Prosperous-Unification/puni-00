@@ -6,6 +6,7 @@ import { describe, expect, it } from 'bun:test';
 import { canonicalisePlanInput, serialiseCanonicalPlanInput } from './canonical-plan-input';
 import { projectSavedPlanInput } from './comparison-input';
 import { diffPlans } from './diff-plans';
+import { LEGACY_PLAN_INPUT_SCHEMA_VERSION } from './legacy-input-fields';
 import { readLegacySavedPlanInput11 } from './legacy-input11';
 import { normalisePlanInputForward as normaliseLegacyBody } from './normalise-plan-input';
 import { canonicalisePlanInputV12 } from './versioned-plan-input';
@@ -59,7 +60,9 @@ describe('saved direct step blockage', () => {
     expect(omitted).toEqual([fact]);
     const body = { ...legacy, schemaVersion: 6 };
     const bytes = JSON.stringify(body);
-    expect(normalisePlanInputForward(body, 6)['stepBlockages']).toEqual([]);
+    const upgraded = normalisePlanInputForward(body, 6);
+    expect(upgraded['schemaVersion']).toBe(LEGACY_PLAN_INPUT_SCHEMA_VERSION);
+    expect(upgraded['stepBlockages']).toEqual([]);
     expect(JSON.stringify(body)).toBe(bytes);
   });
 
@@ -79,6 +82,53 @@ describe('saved direct step blockage', () => {
     expect(diffPlans(side([fact]), side([{ ...fact, blockedAt: 4 }])).input).toEqual([
       { category: 'progress', path: 'stepBlockages[w2:s1].blockedAt', left: -3, right: 4 },
     ]);
+  });
+
+  it('reports each blocked-time change when owner and step IDs contain delimiters', () => {
+    const pairs = [
+      { workItemId: 'a', stepId: 'b:c', blockedAt: -7 },
+      { workItemId: 'a:b', stepId: 'c', blockedAt: 0 },
+      { workItemId: 'a', stepId: 'b%3Ac', blockedAt: 9 },
+    ];
+    const capture = (stepBlockages: typeof pairs) => ({
+      comparison: { kind: 'captured' as const },
+      ...projectSavedPlanInput(
+        canonicalisePlanInputV12(
+          {
+            ...planFixtureRows,
+            workItems: [
+              ...planFixtureRows.workItems,
+              ...['a', 'a:b'].map((id) => ({
+                ...planFixtureRows.workItems[0],
+                id,
+                parentId: null,
+              })),
+            ],
+            steps: [
+              ...planFixtureRows.steps,
+              ...['b:c', 'c', 'b%3Ac'].map((id) => ({ ...planFixtureRows.steps[0], id })),
+            ],
+            stepBlockages,
+          },
+          { kind: 'local' },
+        ),
+        12,
+      ),
+      schedule: { present: false as const, absentReason: 'pending' },
+    });
+    const original = capture(pairs);
+    const paths = ['a:b%3Ac', 'a%3Ab:c', 'a:b%253Ac'];
+    for (const [index, pair] of pairs.entries()) {
+      const changed = capture(pairs.map((row) => (row === pair ? { ...row, blockedAt: 42 } : row)));
+      expect(diffPlans(original, changed).input).toEqual([
+        {
+          category: 'progress',
+          path: `stepBlockages[${paths[index]}].blockedAt`,
+          left: pair.blockedAt,
+          right: 42,
+        },
+      ]);
+    }
   });
 
   for (const [name, facts] of [

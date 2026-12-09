@@ -321,20 +321,9 @@ retires these tables owes an export first.
 
 ## Integrity is checked, not assumed
 
-A hash that nothing recomputes is a comment. Every read recomputes SHA-256 over
-the stored bytes and compares it with the header; a mismatch is a typed refusal
-(R5 — malformed trusted data throws, never defaults).
-
-The header hashes must themselves be unrewritable, or the comparison
-`schedule_input_sha256 = input_sha256` proves nothing: one `UPDATE` satisfies it
-for a schedule computed from a different input. So the immutability guard covers
-**both** tables — no `UPDATE` on `saved_plan_body` at all, and none on
-`saved_plan` except `name`.
-
-`name` is the one exception, and it is deliberate: A-1 saves immediately with the
-server timestamp as the default name and lets the user name it afterwards, which
-is an `UPDATE` of that column. Renaming is permissioned like delete (creator or
-project owner) and touches nothing else.
+The [stored-body contract](specs/wbs-domain/spec.md#requirement-stored-bytes-are-checked-against-their-hash-on-every-read)
+owns the read and refusal rules. The direct-update guard and mounted rename test check that
+the stored input and its schedule stay tied to the original immutable hashes.
 
 ## People stay named — a recorded limit
 
@@ -345,9 +334,7 @@ person leaves the live plan.
 The consequence is held rather than re-decided: **deleting a person from the live
 plan no longer deletes them from stored data.** A person-erasure obligation would
 need a purpose-built cross-saved-plan job this release deliberately does not
-have. In exchange, no write ever touches an already-written body, so immutability
-is "no `UPDATE` ever targets `saved_plan_body`" — a property a test can state in
-one line.
+have.
 
 ## What was rejected
 

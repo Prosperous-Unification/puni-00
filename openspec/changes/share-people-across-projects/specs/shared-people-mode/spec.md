@@ -736,21 +736,18 @@ ledger even when all modes are isolated and no switch audit exists.
 
 ### Requirement: Shared people backups have a canonical offline digest
 
-The v1 shared-people backup boundary SHALL preserve existing shape, semantic mode, integer rank
-field and uniqueness validation. Every rank SHALL name an organization included in the complete
-backup. A malformed or incomplete backup SHALL fail before producing a digest or recovery write.
+The v1 reader SHALL validate shape, semantic modes, integer rank fields, unique organization and project
+IDs, and membership of every rank's organization in the backup before hashing or recovery writes.
 
-The canonical representation SHALL be UTF-8 JSON without whitespace, with root fields
+The digest SHALL be lowercase SHA-256 of compact UTF-8 JSON with root fields
 `format,version,organizations,ranks`, organization fields `organizationId,mode`, and rank fields
-`projectId,organizationId,position,createdAt,updatedAt,createdBy` in that order. Organization and
-rank arrays SHALL sort by ordinal organization/project ID, never locale collation. The digest
-SHALL be lowercase SHA-256 of those canonical bytes, including every normalized saved fact.
+`projectId,organizationId,position,createdAt,updatedAt,createdBy`, in those orders. Both arrays SHALL
+sort by ordinal ID (organization and project respectively). Every saved fact contributes to the digest.
 
-`shared-people-rollback-cli.ts digest <backup-file>` SHALL emit only that digest and a newline,
-without requiring `DB_PATH`, opening SQLite or changing any database. Invalid arguments and
-absent, unreadable, malformed or invalid backups SHALL exit nonzero without digest output.
-Existing isolated `save|remove|restore <file>` recovery SHALL retain its contract and shared
-backups SHALL remain refused by bare restore.
+`shared-people-rollback-cli.ts digest <backup-file>` SHALL emit the digest and one newline without a
+database connection or `DB_PATH`. Invalid arguments and absent, unreadable, malformed or invalid backups
+SHALL exit nonzero with empty stdout. The existing isolated `save|remove|restore <file>` contract and
+bare restore's shared-mode refusal SHALL remain in force.
 
 #### Scenario: equivalent backup presentation
 
@@ -871,40 +868,34 @@ are valid. The host entrypoint SHALL NOT start containers or activate runtime ca
 
 ### Requirement: Approved restore commits one durable completion without replay
 
-The installed SQLite restore owner SHALL validate the operation's original canonical backup digest
-and exact supplied approval-ID set inside one immediate writer transaction. An existing receipt
-SHALL be returned only for that same digest and exact consumed approval set, before checking
-current restore eligibility or membership. Its original completion time and organization, rank,
-mode-change and event counts SHALL remain stable; retry SHALL NOT replay state, audits or events
-following later edits. Missing or inconsistent receipt consumption SHALL refuse.
+In one immediate SQLite writer transaction, the restore owner SHALL validate the original canonical
+digest and exact approval-ID set. For a completed operation it SHALL verify consumption and return the
+original completion time and counts before checking current eligibility or membership. Missing or
+inconsistent consumption SHALL refuse. A successful retry SHALL leave subsequent state, audits and
+events untouched.
 
-A new completion SHALL require activated organization state, every saved organization present,
-all current organizations isolated and no current ranks. It SHALL preserve additional isolated
-organizations. Changed organizations SHALL be exactly saved shared-mode organizations union saved
-rank organizations. Each SHALL have exactly one supplied personally issued approval for the same
-operation, organization and original digest, whose recorded actor remains a super-admin there on
-the immediate writer. Missing, duplicate, foreign or extra approvals SHALL refuse atomically.
+New recovery SHALL require activated organization state, all saved organizations present, all current
+modes isolated and no ranks. Additional isolated organizations SHALL be preserved. Every organization
+contributing a shared mode or a rank SHALL supply exactly one personal approval bound to the operation,
+original digest and organization. The approving actor SHALL still be its super-admin on this writer.
+Missing, duplicate, extra or foreign approvals SHALL refuse atomically.
 
-Historical rank fields SHALL be restored through the borrowed rank writer. Only actual
-isolated-to-shared changes SHALL update organization audit fields or append a mode audit, with
-the corresponding approval actor. Every project owned by each mode-changing organization,
-including unranked projects, SHALL receive exactly one durable null-cause `elsewhere_changed`
-event on the borrowed writer. Isolated rank-only recovery SHALL produce neither mode audits nor
-mode-change events. Modes, ranks, audits, event sequences, receipt and approval-consumption links
-SHALL commit together or all roll back. Public asynchronous writers SHALL NOT be used inside
-this owner.
+The borrowed rank writer SHALL restore historical fields. Only actual mode changes SHALL update
+organization audit fields, append a mode audit attributed to the approval actor and record one
+null-cause `elsewhere_changed` for every owned project, including unranked projects. The owner SHALL
+commit modes, ranks, audits, event sequences, receipt and consumption together without calling public
+asynchronous writers. Isolated rank-only recovery SHALL leave mode audits and events untouched.
 
-The additive receipt schema SHALL bind the original operation/digest, completion time and
-nonnegative integer counts. Consumption SHALL bind exact approval/operation/organization
-identities and prevent duplicate consumption. Completion or pre-existing approval evidence SHALL
-prevent schema rollback without advancing the migration ledger. A completed operation SHALL NOT
-gain further approvals; an identical existing personal approval retry retains its issuance contract.
+The additive schema SHALL bind each receipt to its operation, original digest, completion time and
+nonnegative integer organization, rank, mode-change and event counts, and prevent duplicate consumption
+of an approval bound to its operation and organization. Completion or pre-existing approval evidence
+SHALL block schema rollback without advancing the ledger. After completion, issuance SHALL refuse new
+approvals and honor identical personal retries under its existing membership checks.
 
-The host SHALL dispatch approved requests to this owner using its retained backup and connection
-under existing flock/container preflight. This installation SHALL NOT expand supported capacity
-modes: production physical shared restore remains refused before the writable opener. Legacy
-container-local recovery SHALL refuse shared input independently of release capability, including
-in a test-supported shared release. Shared physical acceptance and activation remain later work.
+Under the host's flock and container checks, approved requests SHALL use the retained backup and
+connection. Production SHALL continue to refuse physical shared restoration before writable open. Legacy
+container-local recovery SHALL refuse shared input even in a test-supported release. Shared physical
+acceptance and activation remain later work.
 
 #### Scenario: approved shared restoration includes unranked projects
 

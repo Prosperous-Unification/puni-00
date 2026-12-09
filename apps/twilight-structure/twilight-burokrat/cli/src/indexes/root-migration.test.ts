@@ -51,57 +51,6 @@ function writeBytes(repository: string, path: string, source: Uint8Array): void 
   writeFileSync(absolutePath, source);
 }
 
-function hash(source: string): string {
-  return new Bun.CryptoHasher('sha256').update(source).digest('hex');
-}
-
-function forgedSourceBlocks(source: string, heading: string): SourceBlock[] {
-  const headingText = `## ${heading}`;
-  const lines = source.split('\n');
-  const start = lines.indexOf(headingText);
-  expect(start).toBeGreaterThanOrEqual(0);
-  const endOffset = lines.slice(start + 1).findIndex((line) => line.startsWith('## '));
-  const end = endOffset < 0 ? lines.length : start + 1 + endOffset;
-  const body = lines
-    .slice(start + 1, end)
-    .join('\n')
-    .replace(/^\n+|\n+$/g, '');
-  const payloads = body.length === 0 ? [] : body.split(/\n\n+/);
-  return [
-    {
-      sourceId: 'forged.migrations.heading',
-      locator: { kind: 'heading' },
-      sha256: hash(headingText),
-      destinationAnchor: 'forged-migrations-heading',
-    },
-    ...payloads.map((payload, index) => ({
-      sourceId: `forged.migrations.${String(index + 1).padStart(3, '0')}`,
-      locator: { kind: 'block' as const, ordinal: index + 1 },
-      sha256: hash(payload),
-      destinationAnchor: `forged-migrations-${String(index + 1).padStart(3, '0')}`,
-    })),
-  ];
-}
-
-function forgedDestination(source: string, heading: string, blocks: SourceBlock[]): string {
-  const headingText = `## ${heading}`;
-  const lines = source.split('\n');
-  const start = lines.indexOf(headingText);
-  const endOffset = lines.slice(start + 1).findIndex((line) => line.startsWith('## '));
-  const end = endOffset < 0 ? lines.length : start + 1 + endOffset;
-  const body = lines
-    .slice(start + 1, end)
-    .join('\n')
-    .replace(/^\n+|\n+$/g, '');
-  const payloads = body.length === 0 ? [] : body.split(/\n\n+/);
-  return `${blocks
-    .map((block, index) => {
-      const payload = index === 0 ? headingText : payloads[index - 1];
-      return `<a id="${block.destinationAnchor}"></a>\n<!-- root-source:${block.sourceId} -->\n\n${payload}`;
-    })
-    .join('\n\n')}\n`;
-}
-
 function createRepository(): string {
   const parent = mkdtempSync(join(tmpdir(), 'tool-wiki-root-migration-'));
   repositories.push(parent);
@@ -504,26 +453,19 @@ describe('root migration production CLI', () => {
   test('refuses a candidate map that replaces the trusted historical authority', async () => {
     const replacementRepository = createRepository();
     const replacementFixture = buildFixture(replacementRepository);
-    const agents = readFileSync(join(replacementRepository, 'AGENTS.md'), 'utf8');
-    const blocks = forgedSourceBlocks(agents, 'Migrations');
-    replacementFixture.map.sources = [
-      {
-        sourcePath: 'AGENTS.md',
-        sourceRevision: replacementFixture.candidate,
-        sourceBlob: git(replacementRepository, [
-          'rev-parse',
-          `${replacementFixture.candidate}:AGENTS.md`,
-        ]),
-        sourceHeading: 'Migrations',
-        destinationPath: 'docs/findings/forged.md',
-        blocks,
-      },
-    ];
-    write(
-      replacementRepository,
-      'docs/findings/forged.md',
-      forgedDestination(agents, 'Migrations', blocks),
-    );
+    const source = replacementFixture.map.sources[0];
+    const historicalTree = git(replacementRepository, [
+      'rev-parse',
+      source.sourceRevision + '^{tree}',
+    ]);
+    source.sourceRevision = git(replacementRepository, [
+      'commit-tree',
+      historicalTree,
+      '-p',
+      source.sourceRevision,
+      '-m',
+      'Reattribute exact historical bytes',
+    ]);
     write(
       replacementRepository,
       'docs/findings/root-migration.v1.json',

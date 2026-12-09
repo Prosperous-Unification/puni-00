@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 All fixtures keep `gantt-panel.test.tsx`'s Monday 2026-08-10 seed. Every slice
 below is presentational; the browser gate re-measures the two marks whose
 geometry changes (bracket → rect) and jsdom carries the rest — none of the four

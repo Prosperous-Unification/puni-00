@@ -12,7 +12,7 @@ What exists, read on 2026-10-24 at `2e0ab3245`; counts and line numbers re-deriv
 | A grant's subject              | `users.id`; `person.account_id` binds an agent person to an account; a machine principal acts as that account with `authentication.kind` `machine` or `consent` and is capped by `organizationRoleOf` (A23)                                                                                                                                                                                                                    | a group of accounts; a members-wide subject; a machine credential as its own subject (P17) |
 | Listing                        | `listForInOrganization(userId, organizationId)` and the spaces' omit-never-hint rule (`space-authorization`)                                                                                                                                                                                                                                                                                                                   | a list filtered by grants in one statement                                                 |
 | Audit                          | `organization_audit` with 23 actions and 9 subject kinds, widened by compatible rebuild (`20261012090200`, `20261022110000`)                                                                                                                                                                                                                                                                                                   | grant and group acts                                                                       |
-| The technical basis            | [Authorization model research](../../../docs/wbs/research/2026-10-23-authorization-model.md): typed grant table, seeded role catalogue, strongest-wins down the scope chain, `MIN(MAX(level), cap)`, permissions not roles, one EXISTS listing query, in-transaction check, backfill, deny and custom roles addable without reshaping grants                                                                                   | the owner's answers to its open questions Q1 to Q6: E7, and P1 to P14 below                |
+| The technical basis            | [Authorization model research](/docs/wbs/research/2026-10-23-authorization-model.md): typed grant table, seeded role catalogue, strongest-wins down the scope chain, `MIN(MAX(level), cap)`, permissions not roles, one EXISTS listing query, in-transaction check, backfill, deny and custom roles addable without reshaping grants                                                                                           | the owner's answers to its open questions Q1 to Q6: E7, and P1 to P14 below                |
 
 Three facts shape the design. First, the stores already re-check the role inside the
 write's transaction (`admitEditInOrganization` refuses "an actor demoted on another
@@ -254,7 +254,7 @@ the organization's creator, who is `org-super-admin`.
 
 Task 2.5 clarification: member summaries report the full permission union and provenance of organization-kind grants at organization scope, or null, plus the distinct account-reaching grant count over all scopes; they do not invent a strongest role or include package identifiers. List admission uses the actual caller's `organization.read`; invitation/join lists require `organization.manage_members`. Initial organization roles require `organization.manage_organization_roles`; initial project roles require `organization.manage_access`, in addition to `organization.manage_members` and the full-set subset rule. Personal-only invitation/join guards remain the durable issuer boundary. Only new membership acceptance creates initial access: it rechecks the stored personal issuer's current membership and P11 authority, records grant/audit actor as issuer with origin invitation, and consumes an existing member's offer without upgrading access.
 
-Initial access is persisted as an explicit bounded none/role selection. NULL is reserved for legacy-writer omission; additive backfill and an old-writer-only insert trigger preserve all historical admin/member/viewer offers. Runtime reads only the validated selection, never the old role column. Down first rejects any historical nonrepresentable, malformed or inverse-incoherent selection. See [ADR0081](../../../docs/adr/0081-initial-grant-offers-preserve-legacy-writer-intent.md). A required deployment cutover boundary must route or quiesce acceptance and onboarding onto upgraded grant-and-audit owners before applying this migration; the compatibility trigger cannot upgrade old owners.
+Initial access is persisted as an explicit bounded none/role selection. NULL is reserved for legacy-writer omission; additive backfill and an old-writer-only insert trigger preserve all historical admin/member/viewer offers. Runtime reads only the validated selection, never the old role column. Down first rejects any historical nonrepresentable, malformed or inverse-incoherent selection. See [ADR0081](/docs/adr/0081-initial-grant-offers-preserve-legacy-writer-intent.md). A required deployment cutover boundary must route or quiesce acceptance and onboarding onto upgraded grant-and-audit owners before applying this migration; the compatibility trigger cannot upgrade old owners.
 
 CP14 checks the post-write direct built-in user-holder count on the owner connection and throws a modeled rollback refusal before returning 409. A reciprocal removal race may remove the second actor first, so fresh not-a-member/403 precedes the target invariant; two self-leaves instead produce success and last_super_admin. Bootstrap permits transient zero only until the creator's direct grant and audit are written.
 
@@ -429,61 +429,7 @@ A machine credential's id is refused
 
 ## Tables
 
-All additive, one migration `add_access_grants` with `down.sql`; names are SQLite.
-
-```sql
-CREATE TABLE access_role (
-  id              text PRIMARY KEY,   -- built-in: the name ('org-super-admin' …); custom: ULID
-  name            text NOT NULL,      -- built-in: = id (wbs-custom-permissions CP7)
-  object_kind     text NOT NULL CHECK (object_kind IN ('organization','project','work_package')),
-  level           integer CHECK (level BETWEEN 1 AND 5),   -- built-ins only, display order (CP1)
-  organization_id text REFERENCES organization(id),   -- NULL = built-in
-  created_at integer NOT NULL, updated_at integer, created_by text REFERENCES users(id),
-  CHECK ((organization_id IS NULL) = (level IS NOT NULL)),
-  UNIQUE (organization_id, name)
-);
-CREATE TABLE access_role_permission (
-  role_id    text NOT NULL REFERENCES access_role(id) ON DELETE CASCADE,
-  permission text NOT NULL,           -- validated at the boundary, thrown on read if unknown (CP9)
-  PRIMARY KEY (role_id, permission)
-);
--- seeded: the nine built-ins (org-super-admin 5, org-admin 4, org-viewer 1; project-manager 3,
---         project-contributor 2, project-viewer 1; package-manager 3, package-contributor 2,
---         package-viewer 1) and their sets from permission-matrix.md, asserted equal by test;
---         a trigger refuses a custom name equal to a built-in id (reserved_name)
-
-CREATE TABLE access_group (
-  id text PRIMARY KEY, organization_id text NOT NULL REFERENCES organization(id),
-  name text NOT NULL, created_at integer NOT NULL, updated_at integer,
-  created_by text REFERENCES users(id),
-  UNIQUE (organization_id, name), UNIQUE (organization_id, id)
-);
-CREATE TABLE access_group_member (
-  organization_id text NOT NULL, group_id text NOT NULL,
-  user_id text NOT NULL REFERENCES users(id), created_at integer NOT NULL,
-  created_by text REFERENCES users(id),
-  PRIMARY KEY (group_id, user_id),
-  FOREIGN KEY (organization_id, group_id) REFERENCES access_group(organization_id, id) ON DELETE CASCADE,
-  FOREIGN KEY (organization_id, user_id) REFERENCES organization_membership(organization_id, user_id)
-);
-CREATE INDEX access_group_member_user ON access_group_member (organization_id, user_id);
-
-CREATE TABLE access_grant (
-  id              text PRIMARY KEY,
-  organization_id text NOT NULL REFERENCES organization(id),
-  scope_kind      text NOT NULL CHECK (scope_kind IN ('organization','project','work_package')),
-  scope_id        text NOT NULL,
-  subject_kind    text NOT NULL CHECK (subject_kind IN ('user','group','organization_members',
-                                                       'machine_credential')),   -- P17
-  subject_id      text NOT NULL,
-  role_id         text NOT NULL REFERENCES access_role(id),
-  origin          text NOT NULL CHECK (origin IN ('backfill','route','invitation','creation','operator')),  -- operator = P21's CLI (added 2026-11-08)
-  created_at integer NOT NULL, created_by text REFERENCES users(id),
-  UNIQUE (organization_id, scope_kind, scope_id, subject_kind, subject_id, role_id)
-);
-CREATE INDEX access_grant_subject ON access_grant (organization_id, subject_kind, subject_id);
-CREATE INDEX access_grant_scope   ON access_grant (organization_id, scope_kind, scope_id);
-```
+The [migration](/apps/wbs/be-01/drizzle/20261102120000_add_access_grants/migration.sql) defines the five tables, keys, triggers, seed and indexes. Its [rollback](/apps/wbs/be-01/drizzle/20261102120000_add_access_grants/down.sql) and the [migration tests](/apps/wbs/be-01/src/access-grant-migration.db.test.ts) cover the backfill and later writes.
 
 Invariants the store checks in the grant's transaction (each with a negative):
 
@@ -512,53 +458,9 @@ Invariants the store checks in the grant's transaction (each with a negative):
 
 ## Permission vocabulary
 
-_Amended 2026-10-25 (`wbs-custom-permissions` CP1, CP4, CP16):_ a permission's "minimum
-level" below describes which built-ins are seeded with it (permission-matrix.md is the
-seed); the decision itself is set membership. The vocabulary is the enumerated ids of the
-table below, the 22 permissions of the matrix (P19 `organization.manage_settings` included);
-tests compare ids, never a count. The "Kind" column is each permission's metadata, read by
-role validation and administration, never the id's prefix; `organization.navigate` is
-`any`. A new permission is a new row plus a seed for the built-ins that imply it.
+CP1 replaced level thresholds with set membership. [Domain permission metadata](/libs/wbs/domain/domain/src/access-role.ts) assigns each permission its evaluation kind. [The matrix](permission-matrix.md) assigns the built-in roles and maps commands and route families to permissions.
 
-Twenty-two permissions over four evaluation kinds (P19 added `organization.manage_settings`).
-The full inventory of every plan-command kind (61), every directory command (21 of those 61)
-and every route family (133 contract endpoints today, 159 after #698 and this change;
-counted at `0b1dddaa0`, corrected 2026-10-25 after the Codex review of #723, F11) with
-its permission is
-[permission-matrix.md](permission-matrix.md), which is the heart of this change and the
-source the tests enumerate.
-
-| Permission                               | Kind         | Min level | Held by                                     |
-| ---------------------------------------- | ------------ | --------- | ------------------------------------------- |
-| `organization.navigate`                  | any          | 1         | any grant in the organization               |
-| `organization.read`                      | organization | 1         | org-viewer, org-admin, org-super-admin      |
-| `organization.manage_members`            | organization | 4         | org-admin, org-super-admin                  |
-| `organization.manage_directory`          | organization | 4         | org-admin, org-super-admin                  |
-| `organization.manage_spaces`             | organization | 4         | org-admin, org-super-admin                  |
-| `organization.create_project`            | organization | 4         | org-admin, org-super-admin                  |
-| `organization.manage_access`             | organization | 4         | org-admin, org-super-admin                  |
-| `organization.manage_organization_roles` | organization | 5         | org-super-admin                             |
-| `organization.manage_security`           | organization | 5         | org-super-admin                             |
-| `organization.manage_capacity_mode`      | organization | 5         | org-super-admin                             |
-| `organization.recover_restricted`        | organization | 5         | org-super-admin                             |
-| `project.read`                           | project      | 1         | project-viewer and up, org-viewer and up    |
-| `project.manage_settings`                | project      | 3         | project-manager, org-admin, org-super-admin |
-| `project.manage_budgets`                 | project      | 3         | project-manager, org-admin, org-super-admin |
-| `project.manage_dependencies`            | project      | 3         | reserved for cross-package dependencies     |
-| `project.manage_packages`                | project      | 3         | project-manager, org-admin, org-super-admin |
-| `project.grant`                          | project      | 3         | project-manager, org-admin, org-super-admin |
-| `package.read`                           | work_package | 1         | every viewer and up                         |
-| `package.write`                          | work_package | 2         | every contributor and up                    |
-| `package.manage_settings`                | work_package | 3         | every manager and up                        |
-| `package.claim_for_others`               | work_package | 3         | every manager and up; never a machine       |
-| `organization.manage_settings` (P19)     | organization | 4         | org-admin, org-super-admin                  |
-
-Kind `any` means the principal's maximum level over every grant in the organization,
-whatever its scope: it never refuses (P10) and decides only whether the directory rows the
-WBS table needs, the spaces and the project shells that lead to a package (P3) are in a
-list's subset.
-Organization-kind permissions consider organization roles only; project-kind consider
-organization and project roles; package-kind consider all three. `project.manage_budgets`
+Navigation (`any`) lets a member see the directory rows, spaces and project shells needed to reach a package (P3, P10). `project.manage_budgets`
 gates the live `setBudget` and `clearBudget` plan commands (`definitions.ts:244,257`; the
 budgets' behaviour stays `wbs-measure-budgets`'), checked at the batch's work package's
 project, which is the organization row only until #698 slice 2 (review PM-2).
@@ -567,61 +469,9 @@ change adds behaviour without renumbering.
 
 ## The `may` port
 
+[Domain types](/libs/wbs/domain/domain/src/access-role.ts) define `ScopeChain`, permissions and effective roles. The [application port](/libs/wbs/application/core/src/ports/access-decisions.ts) defines the principal, target and decision methods. Task 3.4 widens the interim package target when the listing can follow its project. Callers will use the proposed `authorize` contract.
+
 ```ts
-// @wbs/domain
-type Permission = (typeof PERMISSIONS)[number]['id'];
-interface EffectiveRole {
-  permissions: ReadonlySet<Permission>; // union of the reaching roles' sets, kind-filtered, cap-intersected (CP1, CP8)
-  via: GrantProvenance[];
-}
-function may(effective: EffectiveRole | null, permission: Permission): boolean;
-
-// shared with #698's resolveSetting; discriminated by level, ending at the target (P13)
-type ScopeChain = OrganizationChain | SpaceChain | ProjectChain | WorkPackageChain;
-interface OrganizationChain {
-  level: 'organization';
-  organizationId: string;
-}
-interface SpaceChain {
-  level: 'space';
-  organizationId: string;
-  spaceId: string;
-}
-interface ProjectChain {
-  level: 'project';
-  organizationId: string;
-  spaceId: string | null; // null = organization-level project (P14)
-  projectId: string;
-}
-interface WorkPackageChain {
-  level: 'work_package';
-  organizationId: string;
-  spaceId: string | null;
-  projectId: string;
-  workPackageId: string;
-}
-/** Until #698 slice 2 only: a work package before projects exist; removed by task 3.4. */
-interface InterimPackageChain {
-  level: 'work_package';
-  organizationId: string;
-  workPackageId: string;
-}
-
-// @wbs/core ports/access-decisions.ts
-type AccessTarget =
-  | { kind: 'organization'; organizationId: string }
-  | { kind: 'project'; chain: ScopeChain }
-  | { kind: 'work_package'; chain: ScopeChain & { workPackageId: string }; restricted: boolean };
-interface AccessDecisions {
-  /** null = invisible: the target's read permission is not in the set (CP17); evaluated with the principal's cap, inside the caller's transaction when on the admitted turn's stores. */
-  effectiveRoleAt(principal: ScopedPrincipal, target: AccessTarget): Promise<EffectiveRole | null>;
-  /** one statement; fast path when an organization-scope grant's transformed set holds package.read (CP17) */
-  readablePackageIds(
-    principal: ScopedPrincipal,
-    organizationId: string,
-  ): Promise<ReadonlySet<string>>;
-}
-// @wbs/core: the one call sites make
 function authorize(
   decisions,
   principal,
@@ -672,86 +522,13 @@ switches every caller to `ScopeChain`. Every existing check becomes one call:
 
 ### Effective level of one principal on one work package
 
-_Superseded 2026-10-25 (`wbs-custom-permissions` CP1, CP9, CP18):_ the statement below is
-the level form, kept as the record. The shipped statement is that change's "Effective
-set": one statement returning each reaching grant's raw permission rows; `@wbs/domain`
-then validates every row (`UnknownPermissionRow`, `PermissionKindRow`, `EmptyRoleSet`),
-applies P5 per grant (unchanged for project and package grants, built-in `org-admin` and
-`org-super-admin` at organization scope intersected with `organization.navigate`,
-`project.read`, `package.read`, every other organization-scope grant skipped) and the cap.
-The negatives below are replaced by task 1.3's.
-
-```sql
-WITH subject(kind, id) AS (   -- :machine = 1 for authentication kind machine or consent (P17)
-  SELECT 'machine_credential', :credential WHERE :machine = 1
-  UNION ALL SELECT 'user', :user WHERE :machine = 0
-  UNION ALL SELECT 'group', group_id FROM access_group_member
-            WHERE organization_id = :org AND user_id = :user AND :machine = 0
-  UNION ALL SELECT 'organization_members', :org WHERE :machine = 0
-),
-scope(kind, id, organization_wide) AS (VALUES
-  ('organization', :org, 1), ('project', :project, 0), ('work_package', :work_package, 0))
-SELECT MIN(MAX(CASE WHEN c.organization_wide = 1 AND :restricted = 1 THEN 1 ELSE r.level END),
-           :cap),                                                     -- P5 read-only, P12 cap
-       json_group_array(json_object('scopeKind', g.scope_kind, 'scopeId', g.scope_id,
-         'subjectKind', g.subject_kind, 'subjectId', g.subject_id, 'roleId', g.role_id))
-FROM access_grant g
-JOIN subject s ON s.kind = g.subject_kind AND s.id = g.subject_id
-JOIN scope   c ON c.kind = g.scope_kind   AND c.id = g.scope_id
-JOIN access_role r ON r.id = g.role_id
-WHERE g.organization_id = :org
-  AND r.object_kind IN ('organization', 'project', 'work_package')   -- P9: kinds for the target
-  AND NOT (c.organization_wide = 1 AND :restricted = 1                -- P5
-           AND (g.subject_kind = 'organization_members'
-                OR r.id NOT IN ('org-admin', 'org-super-admin')))
-  AND EXISTS (SELECT 1 FROM organization_membership m
-              WHERE m.organization_id = :org AND m.user_id = :user);
-```
-
-The kind list is a literal per target kind, never a bound list: a work package target keeps
-all three, a project target drops the `work_package` scope row and the `work_package` kind,
-the organization target keeps the `organization` row and kind only. Project and
-organization targets bind `:restricted = 0` (only a work package carries the flag). The
-`any` kind drops the `scope` join and the kind filter. `:cap` is 2 for a machine principal,
-5 otherwise. SQLite's two-argument `MIN` is NULL when `MAX` is, and NULL is "invisible".
-Negatives of the level form (replaced by task 1.3's set-form negatives): drop the kind
-filter and a `package-manager` grant at organization scope satisfies
-`project.manage_settings`; drop the P5 clause and an `org-viewer` reads a restricted
-package; drop the `CASE` and an `org-admin` writes one; drop the `:machine = 0` guards and
-an `org-admin`'s agent writes a work package no grant of its credential names.
-`:user` stays the bound account for a machine principal, so the membership `EXISTS` holds
-for both kinds.
+CP1 replaced the maximum-level calculation with a union of permission sets. CP9 requires checking every reaching row before the P5 transformation and the machine cap. The [effective-set design](/openspec/changes/wbs-custom-permissions/design.md#effective-set-of-one-principal-on-one-target) records the remaining scope work. The [adapter](/libs/wbs/adapters/store-sqlite/src/access-decisions.ts) implements task 1.3.
 
 ### Listing without N queries
 
-_Superseded 2026-10-25 (`wbs-custom-permissions` CP17):_ the statement below admits a
-package through any reaching grant, which was sound only while every role held
-`package.read`. The shipped statement is that change's listing: a reaching grant admits a
-package only when its set, after P5, contains `package.read`, and corrupt role rows throw.
+CP17 superseded the draft assumption that every role grants `package.read`. The [list/detail tests](/libs/wbs/adapters/store-sqlite/src/access-decisions.db.test.ts) compare both paths on generated fixtures and inspect the native query plans. The project branch depends on #698 slice 2.
 
-```sql
-WITH subject(kind, id) AS (…as above…)
-SELECT wp.id FROM work_package wp
-JOIN work_package_organization wpo ON wpo.resource_id = wp.id
-WHERE wpo.organization_id = :org AND EXISTS (
-  SELECT 1 FROM access_grant g
-  JOIN subject s ON s.kind = g.subject_kind AND s.id = g.subject_id
-  JOIN access_role r ON r.id = g.role_id
-  WHERE g.organization_id = :org
-    AND ((g.scope_kind = 'organization' AND g.scope_id = :org
-          AND (wp.restricted = 0
-               OR (g.subject_kind <> 'organization_members'
-                   AND r.id IN ('org-admin', 'org-super-admin'))))   -- P5
-      OR (g.scope_kind = 'project' AND g.scope_id = wp.project_id)
-      OR (g.scope_kind = 'work_package' AND g.scope_id = wp.id)));
-```
-
-`package.read` admits every role kind, so the listing needs no kind filter. The principal's
-grants are read once; with any organization-scope grant the list is every unrestricted
-package plus the restricted ones a project or package grant reaches, or every restricted
-one for an `org-admin` or `org-super-admin` (P5). The statement runs from slice 3, after
-#698 slice 1 gives these names and slice 2 `work_package.project_id`, so task 3.2 runs after
-#698 slice 2 (review PM-5). Spaces, roll-ups,
+Spaces, roll-ups,
 person load, startable reads, work package rank and every other cross-package read filter
 through `readablePackageIds`, as `space-authorization` already demands. A project is in
 `GET /api/projects` when `project.read` holds at it, or as a shell (id and name) when one of

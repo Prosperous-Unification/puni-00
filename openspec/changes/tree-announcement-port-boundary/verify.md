@@ -61,10 +61,7 @@ graph; it does not survey the full repository or activate enforcement.
 
 ## Failure proofs
 
-| Check                                     | Injected fault                                                                           | Observed production-path failure                                            |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Retained K6 exact-edge oracle             | Restore the original concrete WorkItemService import and Pick                            | Direct candidate reports the edge; oracle exits 1 (`direct-oracle.log.txt`) |
-| Same oracle through transitive resolution | Import WorkItemService through a re-export in the neutral-looking tree-announcement port | Barrel candidate reports the edge; oracle exits 1 (`barrel-oracle.log.txt`) |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/tree-announcement-port-boundary/verify.md?plain=1#L64-L67)
 
 Adjacent `Proof:` on `TreeAnnouncement` names both faults and this report.
 No runtime safety check changed; filesystem absence/unreadability is not a new

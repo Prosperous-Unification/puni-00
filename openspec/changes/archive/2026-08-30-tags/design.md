@@ -1,7 +1,3 @@
-<!--
-Only for a non-trivial technical shape. Do not restate an ADR's rationale.
--->
-
 ## Context
 
 R10-B, and the third of the three answers R10's brief §6 ranked. The design is

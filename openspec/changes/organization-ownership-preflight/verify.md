@@ -61,7 +61,7 @@ Skipped by authorized bounded scope: `bin/h2puni-gate.sh <sha>`, raw full Nx for
 
 ## Source and merge reconciliation — 2026-10-19
 
-[The parent reconciliation](../organization-ownership-and-access/verify.md#source-and-merge-reconciliation--2026-10-19)
+[The parent reconciliation](/openspec/changes/organization-ownership-and-access/verify.md#source-and-merge-reconciliation--2026-10-19)
 verifies preflight checkpoint `a0ed2adf9` is in main through PR #565. The
 read-only CLI and snapshot report are merged source, not unpublished work to
 rebuild. Earlier skipped release checks describe their checkpoint.

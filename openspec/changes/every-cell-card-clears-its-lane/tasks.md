@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. Measure every column first
 
 - [x] 1.1 A throwaway probe walked all seven columns in Chromium and reported, per column, what

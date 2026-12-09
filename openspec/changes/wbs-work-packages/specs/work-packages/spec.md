@@ -22,10 +22,8 @@ listing every residual outside its allow-list.
 
 #### Scenario: A residual fails the check
 
-- **WHEN** a line `const projectId = x` is injected into a file outside the allow-list and
-  `tool-rename-work-package check` runs
-- **THEN** it exits 1 and lists that path and line; with the line in an allow-listed path it
-  exits 0
+- **WHEN** a tracked file contains a residual
+- **THEN** `check` names its path and line and exits 1, or exits 0 when every match is allow-listed
 
 #### Scenario: New permission tokens do not hide an old argument
 
@@ -274,11 +272,14 @@ SHALL NOT automatically restore old-role authority.
 
 - **WHEN** the report's source path differs from `DB_PATH`
 - **THEN** the gate exits 1 naming `sourcePath`
+- **AND** a valid report must also match the source SHA-256 after checkpoint, an empty WAL, the
+  snapshot's SHA-256 and all applied migration names and hashes
 
 #### Scenario: An unreadable state directory refuses even with a valid report
 
 - **WHEN** the report matches the live database and the state directory cannot be read
 - **THEN** the gate exits 1 as unreadable state
+- **AND** an absent state directory also refuses the window
 
 #### Scenario: A running application refuses the window
 
@@ -291,6 +292,7 @@ SHALL NOT automatically restore old-role authority.
   `space_work_package`, carries the compatible-rebuild marker instead of its waiver
 - **THEN** `migration-lint` refuses it on `DROP TABLE`; with its waiver and gate script
   present it passes
+- **AND** no window migration may use the compatible-rebuild exemption
 
 #### Scenario: The waiver needs its gate
 
@@ -381,18 +383,11 @@ Only corresponding connected-stage-v1 versus connected-stage-v2 pairs MAY replac
 
 ### Requirement: A project is an organization's named collection of work packages
 
-`POST /api/projects` SHALL create a project with a unique name within the organization,
-and with `workPackage: { name }` SHALL create the project and its first work package in one
-transaction; the same transaction SHALL write the creator's `project-manager` grant, with a
-work package the creator's `package-manager` grant on it, and the audit rows
-`project_created` and one `access_granted` per grant, so that either all of them commit or
-none does. `PATCH` renames a project; `DELETE` removes it only while it holds no work
-package, the organization's only project included. Every work package SHALL reference
-exactly one project of its own organization, enforced in storage. `POST /api/work-packages`
-and the import route SHALL refuse `422 project_required` when `projectId` is missing or
-`null`, `422 invalid_body` when it is malformed, and `404 not_found` when it names no
-project of the caller's organization. The import body SHALL be `{ projectId, document }`;
-the document's own project fields SHALL be informational.
+`POST /api/projects` SHALL create a project with a unique name in its organization, optionally
+with its first work package. Creator grants and audit rows commit in that transaction.
+`PATCH` renames the project. `DELETE` requires it to be empty. Storage SHALL bind every work
+package to exactly one project of its own organization. Creation and import require an explicit
+target project.
 
 Every current create/import API, including an explicitly legacy internal call, SHALL require
 an explicitly supplied nonempty parent ID. The actual queued owner SHALL revalidate current
@@ -486,6 +481,8 @@ credential policy.
   import tool is called without `projectId` over the MCP transport
 - **THEN** the route answers `422 project_required`, the tool answers an error naming
   `project_required`, and no work package is created
+- **AND** the import route takes `{ projectId, document }` and uses the same null, malformed,
+  missing-target and foreign-target responses as work-package creation
 
 #### Scenario: Explicit legacy and internal producers validate their parent in the owner
 
@@ -507,6 +504,8 @@ credential policy.
 - **WHEN** the insert of the creator's `package-manager` grant fails during
   `POST /api/projects { name, workPackage }`
 - **THEN** the request fails and no project, work package, grant or audit row exists
+- **AND** successful creation grants the creator `project-manager`, plus `package-manager` when
+  a package is created, and writes `project_created` and one `access_granted` per grant
 
 #### Scenario: The creator keeps a restricted package
 
@@ -550,14 +549,10 @@ project; nothing SHALL mark one project of an organization as special.
 
 ### Requirement: Slice 2 back-fills one migration project where work packages exist
 
-The migration SHALL create one ordinary project named "Migrated work packages" in every
-organization that holds work packages and none in an organization that holds none, and
-point every work package of the organization at it. A back-filled project's `created_by`
-SHALL be null (no actor); a project created through `POST /api/projects` SHALL carry its
-creator. The same migration SHALL drop `work_package.owner_id` after copying it into a null
-`work_package.created_by`, SHALL then make `work_package.created_by` NOT NULL, and SHALL
-refuse on a database where `access_grant` does not exist. Where a list or space row showed
-the owner's name it SHALL show the creator's (`createdByName`).
+The migration SHALL group each organization's existing work packages in one ordinary project
+named "Migrated work packages". Empty organizations get none. Copy `work_package.owner_id`
+into a null `created_by`, make `created_by` NOT NULL and drop `owner_id`. Lists and space rows
+that showed the owner SHALL show `createdByName`. The migration requires `access_grant`.
 
 Current permissions SHALL NOT derive from package owner/creator metadata. Live
 `SavedPlanPrincipals` and SQLite/memory projections SHALL omit `workPackageOwnerId`.
@@ -722,6 +717,7 @@ future settings/type and step-code policies SHALL NOT be fabricated in this slic
 - **WHEN** an admin of organization A moves W of A into a project of organization B, and
   again into a project id that does not exist
 - **THEN** both answer `404 not_found` with identical bodies and W stays
+- **AND** an absent or unreadable work package gives the same response
 
 #### Scenario: The store refuses across organizations
 
@@ -874,23 +870,11 @@ claim operational activation, installed composition readiness, full-suite or par
 
 ### Requirement: Every setting resolves down the chain with provenance
 
-Every catalogue entry SHALL declare its resolution (`nearest` or `additive`) and its
-storage. A nearest key SHALL resolve from the read's own level upward, work package →
-project → the project's space when it has one → organization → catalogue default, and
-answer `{ value, provenance }`; an organization or space read SHALL resolve without any
-project. A write at a level the catalogue does not allow SHALL be refused
-`409 not_overridable_here`; `null` SHALL clear that level's value. `timezone`,
-`calendarMarkers` and `allowedWorkItemTypes` SHALL be writable at space; `pertWeights` and
-`budgetFactor` SHALL NOT. A stored value that fails its key's type, an unknown stored key
-or a scope row naming a missing entity SHALL fail the read, never read as inherited. A
-write at an organization, space or project, a project entering or leaving a space, and a
-space deletion SHALL change the resolved values beneath at once and announce
-`work_package_settings_changed` for each affected work package; any of them that would
-leave a work item with a type outside its resolved `allowedWorkItemTypes` SHALL be refused
-`409 types_in_use { count, workItems }`, listing every such work item (`id`, `name`, `typeId`,
-`workPackageId`, `projectId`; the first 200, `count` the total) and change nothing; each such
-write SHALL accept `dryRun: true` and answer the same list, or the work packages that would be
-announced, under the write's permission without writing or announcing.
+Each catalogue key SHALL declare its storage, resolution and writable levels. Nearest values
+resolve through work package, project, optional space, organization and default, returning
+`{ value, provenance }`. A forbidden level refuses with `409 not_overridable_here` and `null`
+clears the local value. Ancestor writes and membership changes SHALL validate affected packages
+and announce committed changes. Dry runs use the write permission and leave no effects.
 
 #### Scenario: Inherited, overridden, cleared
 
@@ -927,11 +911,13 @@ budgetFactor: 1.5 }`
   package W of P sets none, and project Q sits in no space
 - **THEN** W and P read `Europe/Kyiv` with provenance `{ space, S }`, and Q reads the
   organization's value or the catalogue default with that provenance
+- **AND** space accepts `timezone`, `calendarMarkers` and `allowedWorkItemTypes`
 
 #### Scenario: A project-only setting refuses the space
 
 - **WHEN** `PATCH /api/spaces/S/settings { pertWeights: { optimistic: 1, realistic: 3, pessimistic: 1 } }`
 - **THEN** `409 not_overridable_here` and no space row is written
+- **AND** space also refuses `budgetFactor`
 
 #### Scenario: An empty organization and an empty space resolve
 
@@ -957,6 +943,7 @@ budgetFactor: 1.5 }`
   an IANA zone
 - **THEN** `GET /api/work-packages/W/settings` fails naming the row and does not answer the
   inherited value
+- **AND** an unknown key or a scope row naming a missing entity likewise fails the read naming the row
 
 #### Scenario: A narrowing that existing work violates is refused
 
@@ -965,6 +952,8 @@ budgetFactor: 1.5 }`
   when P is added to a space whose list lacks `spike`
 - **THEN** both answer `409 types_in_use { count: 1, workItems: [{ id: I, name, typeId: spike, workPackageId: W, projectId: P }] }`
   and nothing changes
+- **AND** on organization, space or project writes, project entry or exit, or space deletion,
+  `count` includes every offending item and `workItems` contains the first 200
 
 #### Scenario: A dry run lists what would break without writing
 
@@ -979,6 +968,7 @@ budgetFactor: 1.5 }`
 - **WHEN** project P sets no timezone, space S sets `Europe/Kyiv`, and P is added to S
 - **THEN** every work package of P reads `Europe/Kyiv` with provenance `{ space, S }` on the
   next read, and each received `work_package_settings_changed`
+- **AND** ancestor writes, leaving a space and deleting it also announce each affected package after commit
 
 ### Requirement: The slice 3a migration lifts only real overrides
 
@@ -1005,13 +995,10 @@ package SHALL read the same values as before.
 
 ### Requirement: Calendar markers add across levels
 
-`calendarMarkers` SHALL be the catalogue's additive key, stored only in `calendar_marker`. A
-work package's calendar SHALL be the union of its organization's, its project's space's
-(when it has one), its project's and its own markers, each read with its own provenance. A
-level's write SHALL add or remove only that level's own markers; `null` SHALL delete that
-level's own markers; no write SHALL remove a marker of another level. Export SHALL carry
-the union with provenance, and import SHALL write only the markers of provenance
-`work_package`.
+`calendarMarkers` SHALL resolve by union across organization, optional project space, project
+and work package, with provenance per marker. Only `calendar_marker` stores markers.
+Writes and clears affect only their own level. Export SHALL include the union with provenance.
+Import SHALL write only markers with `work_package` provenance.
 
 #### Scenario: Union across four levels
 
@@ -1125,14 +1112,11 @@ type_not_allowed_in_project { typeIds }`. The slice 3a migration SHALL write no 
 
 ### Requirement: A project sits in one space or none
 
-After slice 3a a project SHALL sit in at most one space (`spaceId`, null for an
-organization-level project). The back-fill SHALL take, per (project, space) pair, the lowest
-`position` among the project's work packages in that space; SHALL keep, per project, the
-first pair by (that position, `space.created_at`, `space.id`); SHALL renumber each space's
-kept projects by (that position, `project.created_at`, `project.id`); and SHALL write every
-other pair once to `space_project_dropped` with its original position; adding a project that sits in another space SHALL be refused;
-deleting a space SHALL return its projects to none; roll-ups SHALL answer one row per
-project folded from its work packages' roll-ups with the work package rows beneath.
+After slice 3a a project SHALL have at most one space (`spaceId` is nullable). Back-fill from
+package memberships deterministically, renumber kept projects within each space, and record
+each discarded pair with its original candidate position in `space_project_dropped`.
+Adding a project already in another space SHALL refuse. Deleting a space releases its projects.
+Roll-ups group work-package rows under their project's aggregate.
 
 Before reducing a pair with MIN or sorting candidates, the back-fill SHALL validate every
 participating raw ordering value. Membership positions and space creation timestamps SHALL
@@ -1163,18 +1147,21 @@ SHALL refuse naming its field and entity, with schema, rows and migration ledger
 - **WHEN** space S1 holds W1 and W4 of P1 at positions 5 and 3, and space S2 holds W2 of P1
   at position 4
 - **THEN** P1 sits in S1, and `space_project_dropped` holds one row, P1 in S2 at position 4
+- **AND** every project/space pair uses the lowest position among that project's packages in the space
 
 #### Scenario: Equal positions fall back to the space's age and id
 
 - **WHEN** P1's packages sit at position 1 in S1 and in S2, both spaces created at the same
   instant, and S1's id sorts first
 - **THEN** P1 sits in S1 and the S2 pair is reported
+- **AND** when ages differ the earlier space wins before comparing IDs
 
 #### Scenario: Tied projects in one space renumber deterministically
 
 - **WHEN** P1 and P2 both keep S1 at candidate position 1 with equal `created_at`, and P1's
   id sorts first
 - **THEN** P1's `space_position` is 10 and P2's is 20, on every run
+- **AND** the ordering uses candidate position, then project creation time, then project ID
 
 #### Scenario: A project with no membership sits in no space
 

@@ -811,6 +811,14 @@ test('requires unused class prompts and deduplicates shared references', () => {
   ]);
 });
 
+test('refuses an undeclared prompt replacing a declared source at the same count', () => {
+  const checked = checkedDecision();
+  const bytes = new TextEncoder().encode('Review the change.');
+  expect(() => acceptWorkflowBinding(checked, [{ path: 'unrelated.md', bytes }])).toThrow(
+    'invalid_prompt_sources: prompts:',
+  );
+});
+
 test('canonical acceptance ignores source, step and object order but preserves tool order', () => {
   const candidate = fixture();
   candidate.classes.api.tools = ['read', 'write'];

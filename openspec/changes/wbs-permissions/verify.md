@@ -8,12 +8,7 @@ Commands, results and R5 proofs, per task. Tasks 1.1 and 1.2 also carry
 `apps/wbs/be-01/drizzle/20261102120000_add_access_grants/{migration,down}.sql`, test
 `apps/wbs/be-01/src/access-grant-migration.db.test.ts` (19 cases).
 
-| Command                                                                                           | Result                                   |
-| ------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `env -u CLAUDECODE bun test src/access-grant-migration.db.test.ts` (be-01)                        | 19 pass, 0 fail                          |
-| `env -u CLAUDECODE bun test --timeout=30000` (store-sqlite, every migration stack list moved)     | 1904 pass, 0 fail, 145 files             |
-| `env -u CLAUDECODE bun test .db.test.ts --timeout=30000` (be-01, full, after the two constraints) | 2477 pass, 0 fail, 2480 tests, 159 files |
-| `bun tools/tool-git-hooks/src/hooks/migration-lint.ts` on both scripts                            | exit 0                                   |
+[Recorded command outcomes (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-permissions/verify.md?plain=1#L11-L16)
 
 Each fault injected alone into the shipped script, the named case watched failing, the
 script restored:
@@ -57,10 +52,7 @@ Amended 2026-11-08 before the first deploy of this migration: the `origin` CHECK
 `access-role.test.ts` (41 cases; the matrix parsed from this change's
 `permission-matrix.md`, the kinds from design.md's vocabulary table).
 
-| Command                                                         | Result                       |
-| --------------------------------------------------------------- | ---------------------------- |
-| `env -u CLAUDECODE bun test src/access-role.test.ts`            | 41 pass, 0 fail              |
-| `env -u CLAUDECODE bunx nx run wbs-domain:test --skip-nx-cache` | exit 0, 1354 tests, 98 files |
+[Recorded command run (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-permissions/verify.md?plain=1#L62-L63)
 
 | Fault                                                                     | Case that failed                                                               |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -85,16 +77,7 @@ test listing the stack names it last (first to reverse). Main's text added
 credential backfill is unchanged: main's `machine_credential` keeps `person_id`,
 `organization_id` and `revoked_at`, and a revoked agent pool revokes its credentials.
 
-| Command                                                                                                       | Result                |
-| ------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `env -u CLAUDECODE bunx nx run-many -t test --projects=wbs-store-sqlite,wbs-domain,wbs-be-01 --skip-nx-cache` | exit 0, 3 projects    |
-| `env -u CLAUDECODE bun test src/access-grant-migration.db.test.ts` (be-01)                                    | 20 pass, 0 fail       |
-| `env -u CLAUDECODE bun test src/access-role.test.ts` (domain)                                                 | 43 pass, 0 fail       |
-| `bunx nx affected -t typecheck --base=origin/main`                                                            | 54 projects, exit 0   |
-| `bunx nx affected -t lint --base=origin/main`                                                                 | 54 projects, exit 0   |
-| `bunx nx format:check --all`                                                                                  | exit 0                |
-| `bunx openspec validate --all --json`                                                                         | 318 items, 318 passed |
-| CI's migration lint over `git ls-files '*.sql'`                                                               | exit 0, 256 files     |
+[Recorded command outcomes (8)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-permissions/verify.md?plain=1#L88-L97)
 
 | Fault (2026-11-03)                                                    | Case that failed                                                                            |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -179,17 +162,7 @@ assertion reads the unique key's autoindex name from `PRAGMA index_list`/`index_
 (SQLite numbers `sqlite_autoindex_<table>_<n>` by constraint order); the two design.md
 amendments and task 2.1's single-reader rule.
 
-| Command                                                                                               | Result                |
-| ----------------------------------------------------------------------------------------------------- | --------------------- |
-| `env -u CLAUDECODE bunx nx run tool-rename-work-package:test --skip-nx-cache`                         | exit 0                |
-| `bunx nx run tool-rename-work-package:typecheck`                                                      | exit 0                |
-| `env -u CLAUDECODE bun test src/access-decisions.db.test.ts` (store-sqlite)                           | 28 pass, 0 fail       |
-| `nx run-many -t test -p wbs-domain,wbs-conformance,wbs-store-memory,wbs-store-sqlite --skip-nx-cache` | exit 0, 4 projects    |
-| `nx run-many -t typecheck,typecheck:module` (11 wbs projects)                                         | exit 0, 11 projects   |
-| `nx run-many -t lint` (5 touched wbs projects)                                                        | exit 0, 5 projects    |
-| Burokrat `check-indexes working . HEAD`                                                               | exit 0                |
-| `nx format:check --all`                                                                               | exit 0                |
-| `openspec validate --all --json`                                                                      | 328 items, 328 passed |
+[Recorded command outcomes (9)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-permissions/verify.md?plain=1#L182-L192)
 
 | Fault                                                                      | Case that failed                                                                                        |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -829,13 +802,13 @@ Astra source9 review remains immutable and CLEAR; final strengthened tests/calle
 
 ### Current project writer prerequisite ordinary evidence
 
-The reviewed borrowed project operations and required current-context ProjectAdministration capability are recorded in [WBS verification](../wbs-work-packages/verify.md#borrowed-project-operations-and-current-authority-writer-capability). Actual native34/0/84 and configured roots/lint/format pass; route wiring, final hierarchy/P3 projection and new R5 remain open.
+The reviewed borrowed project operations and required current-context ProjectAdministration capability are recorded in [WBS verification](/openspec/changes/wbs-work-packages/verify.md#borrowed-project-operations-and-current-authority-writer-capability). Actual native34/0/84 and configured roots/lint/format pass; route wiring, final hierarchy/P3 projection and new R5 remain open.
 
 ### Recovery contract distinguishes additive and snapshot-only transitions
 
 DesignF, open task6.4f and the organization-access delta now distinguish preselected ordinary additive reversal from explicitly reviewed snapshot-only entity-window restoration. Exact capture/down/full-baseline-ledger comparison and nonrepresentable-offer refusal remain required for reversible additions; failed additive down never chooses snapshot fallback. Snapshot-only recovery requires the verified pre-window snapshot, bound store family, pinned pre-window schema/full ledger and exact compatible code. Authenticated read continuity, live-store writer exclusion, prepared deadline and no automatic old-role restoration after possible/unknown exposure, unknown ownership/retirement or failed validation remain mandatory. Four finite scenarios state the planned distinctions. No transition permit or successful recovery is implied.
 
-The coordinated eight-document amendment, actual source/validation bindings and qualifications are recorded in [the WBS verification ledger](../wbs-work-packages/verify.md#entity-window-admission-recovery-and-child-privacy-contracts-aligned). Packet /tmp/puni-recovery-contract-amendment-v1/evidence.json (bef5aaa041ec39197cfa19ceda5d2641a50070021f785a3c9fe4aa9fe55f61ab); bounded Astra successor83c21c22deb98f5554974dbd008689b6f3f9ef6c3ce51cbcfd35b1964a276d5e is CLEAR. Target permissions OpenSpec0 with0errors/24long-requirement warnings, WBS0 with0errors/15warnings; changed-five formatting0 plus unchanged-three priorcheck0. Permissions33 and WBS43 task identifiers/states are preserved. These are contract checks without runtime/SQL/host/formal proof/parent6.4 completion.
+The coordinated eight-document amendment, actual source/validation bindings and qualifications are recorded in [the WBS verification ledger](/openspec/changes/wbs-work-packages/verify.md#entity-window-admission-recovery-and-child-privacy-contracts-aligned). Packet /tmp/puni-recovery-contract-amendment-v1/evidence.json (bef5aaa041ec39197cfa19ceda5d2641a50070021f785a3c9fe4aa9fe55f61ab); bounded Astra successor83c21c22deb98f5554974dbd008689b6f3f9ef6c3ce51cbcfd35b1964a276d5e is CLEAR. Target permissions OpenSpec0 with0errors/24long-requirement warnings, WBS0 with0errors/15warnings; changed-five formatting0 plus unchanged-three priorcheck0. Permissions33 and WBS43 task identifiers/states are preserved. These are contract checks without runtime/SQL/host/formal proof/parent6.4 completion.
 
 ## 4.2 Grant routes (partial), 2026-11-30, branch `feat/wbs-grant-routes`
 

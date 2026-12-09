@@ -1,6 +1,6 @@
 # Managed local resource runtime
 
-The broader [resource-release design](../wbs-resource-release/design.md) defines the target
+The broader [resource-release design](/openspec/changes/wbs-resource-release/design.md) defines the target
 model. This change records the concrete local implementation and transport contracts.
 
 ## Authority and storage

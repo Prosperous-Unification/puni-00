@@ -1432,45 +1432,27 @@ typescript/lib, and installed wrapper metadata can differ from the executing com
 
 ### Requirement: Effective retained TypeScript typeRoots admission
 
-Retained extraction SHALL admit each effective parser-normalized root-project `typeRoots`
-through its retained source after successful configuration parsing and before compiler program
-construction. Every explicit root SHALL consume the compiler probe budget and existing source
-path, probe and traversal budgets even when `types` is empty or roots repeat. Admission SHALL
-allow absent paths inside the retained namespace and SHALL refuse lexical or symlink escapes,
-including escapes through existing ancestors of absent descendants.
+Before constructing each root project's compiler host, retained extraction SHALL admit every effective `typeRoots` entry from the parsed config. Each entry, including duplicates with `types: []`, consumes the shared compiler probe and source traversal budgets. Missing in-namespace paths are valid. Lexical and symlink escapes, including ancestors of missing descendants, fail admission.
 
 #### Scenario: Effective roots follow parser inheritance and override semantics
 
-- **WHEN** a root project inherits `typeRoots` from another configuration
-- **THEN** admission uses the paths resolved relative to the declaring configuration
-- **AND** an explicit root override replaces discarded inherited roots before admission
-- **AND** effective outside roots refuse before program construction even with `types:[]`
+- **WHEN** a config inherits or overrides type roots
+- **THEN** admission uses each effective root at its declaring base and refuses an outside root before program construction.
 
 #### Scenario: Compatible ordinary compiler probes remain absent outside the namespace
 
-- **WHEN** typeRoots is omitted or the compiler probes default roots, package metadata,
-  modules or ancestor directories outside its namespace
-- **THEN** ordinary probes preserve their existing absent behavior
-- **AND** generic source and legacy wrapper calls default to compatible configuration behavior
-- **AND** unknown configuration modes refuse before source callbacks
+- **WHEN** compatible callers or ordinary compiler probes look outside the namespace
+- **THEN** those probes report absence. An unknown mode fails before any source callback.
 
 #### Scenario: Pinned TypeScript default type discovery remains compatible
 
-- **WHEN** both typeRoots and types are omitted under the pinned TypeScript 6 compiler
-- **THEN** extraction preserves its existing absence of automatic ambient type discovery
-- **WHEN** typeRoots is omitted and types contains the wildcard '*'
-- **THEN** visible declared @types packages are discovered through default type-root searches
-- **AND** ancestor searches outside the namespace remain absent probes
+- **WHEN** the pinned compiler receives no explicit type roots
+- **THEN** omitted `types` discovers no ambient packages. `types: ['*']` discovers visible declared packages.
 
 #### Scenario: Retained root admission uses owned bytes after capture roots disappear
 
-- **WHEN** a SHA-1 or SHA-256 retained candidate uses existing, absent or valid linked roots
-  after its original physical capture roots have been removed
-- **THEN** extraction succeeds from retained bytes with the same canonical identities and census
-- **AND** runtime trust remains unverified and failed admission publishes no successful envelope
-
-This prerequisite does not admit nested project-reference configs, raw discarded spellings,
-general configuration paths, a full compiler manifest or authenticated runtime authority.
+- **WHEN** physical capture roots are removed for either Git object format
+- **THEN** replay preserves canonical output, byte census and unverified trust. Failed admission produces no envelope.
 
 ### Requirement: Retained source byte-read census
 
@@ -1560,100 +1542,67 @@ The record SHALL bind the detached validated activation request and exact verifi
 
 ### Requirement: Effective retained TypeScript rootDirs admission
 
-Retained activation SHALL select the closed `retained-config-roots` configuration mode. After
-successful parsing and before constructing each requested root project's compiler host, that
-mode SHALL sequentially admit every effective parser-normalized typeRoots entry followed by
-every effective rootDirs entry through the retained source. Each entry SHALL charge the same
-existing compiler probe and source traversal budgets, with no deduplication within or across
-options. The existing compatible default and retained-type-roots mode SHALL preserve their
-prior behavior, and unknown modes SHALL refuse before source callbacks.
+Retained activation SHALL select `retained-config-roots`. After parsing each requested root project, admit its effective `typeRoots` followed by `rootDirs` in order, charging every occurrence to the shared compiler and source budgets. Earlier modes retain their previous behavior.
 
 #### Scenario: Unused outside rootDirs refuse before the rejected project's host
 
-- **WHEN** an effective rootDirs entry is outside the retained namespace, directly, by inherited
-  configuration or through symlink ancestors of existing or absent paths
-- **THEN** extraction refuses before constructing that project's compiler host
-- **AND** it publishes no successful extraction envelope or owner even with types empty
-- **AND** an earlier valid root project may already have constructed its own compiler host
+- **WHEN** an effective root escapes directly or through a symlink, even with an absent descendant or empty `types`
+- **THEN** reject before that project's host or successful owner publication. Earlier projects may already have hosts.
 
 #### Scenario: Effective rootDirs preserve parser semantics and admissible absence
 
-- **WHEN** rootDirs values are inherited, overridden, repeated or normalized
-- **THEN** admission uses only effective parser paths at the declaring configuration base
-- **AND** inside existing, absent and valid linked roots are admitted
-- **AND** discarded inherited outside values are not admitted
-- **AND** long paths and exact-fit/one-less compiler, source and traversal budgets remain bounded
+- **WHEN** roots are inherited, overridden, normalized or repeated
+- **THEN** admit only effective paths at their declaring base. Existing, missing and linked inside roots pass within path, probe and traversal limits.
 
 #### Scenario: RootDirs fallback resolves from retained bytes after physical removal
 
-- **WHEN** src/index.ts imports a provider found through rootDirs in generated/provider.ts
-- **THEN** extraction emits the exact declaration closure and raw-byte census
-- **AND** SHA-1 and SHA-256 retained replay after physical capture roots disappear preserves the
-  canonical envelope and census, including acquired link bytes, without ambient filesystem IO
-- **AND** runtimeTrust remains unverified and generic outside compiler probes remain absent
+- **WHEN** a source imports a provider through a configured fallback directory
+- **THEN** SHA-1 and SHA-256 replay preserve declarations, file and link census, and unverified trust after capture removal.
 
-This prerequisite does not establish nested project-reference config policy, general configuration
-admission, a complete compiler manifest, runtime authentication or parent 2.1d.1.3 completion.
+The configuration policy applies to requested root projects. Nested project references, a complete compiler manifest and runtime authentication remain open.
 
 ### Requirement: Retained effective root-project baseUrl admission
 
-Retained TypeScript extraction SHALL admit a defined effective root-project baseUrl through its
-owned source after successful config parsing and before constructing that project's compiler host.
-The pinned parser SHALL supply declaring-config normalization and effective override semantics.
-Outside roots and symlink ancestor escapes SHALL refuse even when unused or followed by absent
-descendants. Inside absent roots SHALL remain valid. Admission SHALL charge the existing shared
-compiler probe and source traversal budgets and preserve raw symlink byte census entries.
+Before constructing a project host, retained extraction SHALL admit the parser's effective `baseUrl` through the owned source. Count shared probes and traversal, preserve raw link reads, and admit missing in-namespace paths.
 
 #### Scenario: Inherited outside base replaced inside
 
-- **WHEN** a root project replaces an inherited outside baseUrl with an inside baseUrl
-- **THEN** extraction admits only the effective inside root and preserves bare import resolution
+- **WHEN** the project overrides an inherited outside base
+- **THEN** bare imports resolve against the inside replacement.
 
 #### Scenario: Unused outside root refuses before host
 
-- **WHEN** an effective baseUrl is outside the candidate even with types empty and no bare imports
-- **THEN** extraction refuses before that project's host and publishes no extraction owner
+- **WHEN** the effective base escapes directly or through a symlink ancestor, including for a missing descendant
+- **THEN** refuse before the project's host or extraction owner, even for an unused base with empty `types`.
 
 #### Scenario: Omitted roots and narrower modes remain compatible
 
-- **WHEN** baseUrl is omitted or a caller selects compatible or retained-type-roots mode
-- **THEN** no new explicit baseUrl admission is invented and ordinary package/default misses remain absent
+- **WHEN** the base is omitted or the mode is compatible or type-roots-only
+- **THEN** ordinary namespace probes retain their absent behavior without additional base admission.
 
 #### Scenario: Replay uses retained bytes
 
-- **WHEN** SHA-1 or SHA-256 captured roots are removed and ambient filesystem ports throw
-- **THEN** replay produces the same canonical relationships and byte census
+- **WHEN** capture roots disappear and filesystem callbacks throw
+- **THEN** both Git object formats reproduce canonical relationships and byte census.
 
 ### Requirement: Retained effective literal TypeScript paths admission
 
-Retained-config-roots extraction SHALL admit every effective paths substitution containing no
-asterisk after effective baseUrl and before its project host, independent of key shape or usage.
-Admission SHALL use the pinned compiler pure-path normalization with effective baseUrl when
-defined, otherwise parser-owned declaring pathsBasePath. Malformed mappings, nested arrays,
-strings, required origin or pinned helper shape SHALL refuse before host construction.
+After `baseUrl` admission and before the host, retained extraction SHALL admit each literal `paths` substitution through the pinned compiler's path normalizer. Use the effective base URL or the parser's declaring origin. Malformed mappings, substitutions, required origins or compiler helpers fail admission.
 
 #### Scenario: Unused literal substitutions escape
 
-- **WHEN** an unused absolute, relative or inherited literal target escapes lexically or through
-  a symlink ancestor, including missing descendants and fixed targets under wildcard keys
-- **THEN** extraction refuses before the rejected project host, census seal or successful owner
+- **WHEN** any fixed substitution escapes directly or through a symlink ancestor, including an unused wildcard key or missing descendant
+- **THEN** refuse before the rejected host, census seal or successful owner.
 
 #### Scenario: Effective mappings preserve compiler behavior
 
-- **WHEN** mappings are inherited, replaced including an empty map, normalized, repeated or use
-  an effective baseUrl override or parser configDir expansion
-- **THEN** only effective literals are admitted in existing key and substitution order
-- **AND** options, duplicates, fallback order and admissible absence remain intact
-- **AND** wildcard-bearing substitutions and compatible or retained-type-roots modes gain no
-  explicit literal admission
+- **WHEN** the parser resolves inheritance, replacements, `baseUrl` and `${configDir}`
+- **THEN** admit effective literals in key and substitution order, preserving duplicates, missing targets and fallback behavior. Wildcard substitutions and earlier modes retain ordinary compiler behavior.
 
 #### Scenario: Retained literal aliases replay and remain bounded
 
-- **WHEN** exact or fixed wildcard aliases resolve declarations, including ordered fallbacks
-- **THEN** declarations, import targets, raw file/link census and unverified trust remain exact
-- **AND** SHA-1 and SHA-256 extraction replays after physical capture roots disappear
-- **AND** repeated targets consume shared compiler probes, source probes and traversal steps at
-  exact-fit and one-less limits
+- **WHEN** an exact or wildcard alias resolves a fixed target through ordered fallbacks
+- **THEN** both Git formats reproduce the declarations, imports, file and link census, and unverified trust after capture removal. Repeated targets charge shared compiler probes, source probes and traversal steps, including at exact limits.
 
 ### Requirement: Pinned compiler paths attempt observation prerequisite
 

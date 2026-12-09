@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 The UI review of 2026-10-14 (findings F-057, F-058, F-063) found three problems in the plan table:

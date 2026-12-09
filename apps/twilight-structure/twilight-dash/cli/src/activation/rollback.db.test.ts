@@ -32,8 +32,10 @@ const PRE_RELOCATION_ARCHIVE = join(
   'activation',
   'pre-relocation-activation.tar',
 );
-const PRE_RELOCATION_ARCHIVE_SHA256 =
-  '3c0ee3fecd16a45e47b97b190db3debce02b40d3bed8ad894848c424501a3c2d';
+const PRE_RELOCATION_ARCHIVE_SHA256 = readFileSync(
+  join(import.meta.dir, '../../fixtures/activation/archive.sha256'),
+  'utf8',
+).trimEnd();
 const WORKSPACE_ROOT = join(import.meta.dir, '..', '..', '..', '..', '..', '..');
 
 const scratch: string[] = [];

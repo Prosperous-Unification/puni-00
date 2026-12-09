@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The store
 
 - [x] 1.1 `TAKEOVER_MS` and the takeover timer in `createCellCards`: `arriveOn` on another cell

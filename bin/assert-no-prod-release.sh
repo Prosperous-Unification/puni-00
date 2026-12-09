@@ -3,7 +3,7 @@
 # exists, so there is no outgoing colour to stay backward-compatible with.
 #
 # `20260831120000_rename_role_to_step` renames tables and columns. Blue and
-# green share one SQLite file mid-swap (`AGENTS.md`, "Migrations"), so that
+# green share one SQLite file mid-swap, so that
 # migration is only safe while nothing is deployed. Once a colour is serving,
 # the change this script refuses is the expand/contract pair recorded in
 # `openspec/changes/steps-schema-rename/design.md` D2 — seven views and

@@ -1805,6 +1805,44 @@ describe("4.1b's retention bound, which is a bound and not an exclusion", () => 
     }
   });
 
+  it('reads each release’s successful result after both store the same generation', () => {
+    const db = tempDb();
+    try {
+      prepared(db.path);
+      enable(db.path);
+      const handle = openDrizzle(db.path);
+      const green = '8+1.0.0';
+      expect(allocateGeneration(handle, 'p-1', green, HASH, 1)).toBe(1);
+      const releases = [
+        { contractVersion: CONTRACT, now: 10 },
+        { contractVersion: green, now: 20 },
+      ];
+      const plan = solverResult(realPlan());
+      for (const { contractVersion, now } of releases) {
+        reserve(db.path, BUDGET, contractVersion);
+        expect(
+          storeOptimizedOutcome(handle, {
+            claim: { ...CLAIM, contractVersion },
+            inputHash: HASH,
+            admittedCancelEpoch: 0,
+            outcome: { kind: 'ok', result: plan },
+            now,
+          }),
+        ).toBe('stored');
+      }
+      for (const { contractVersion, now } of releases) {
+        expect(read(db.path, { ...KEY, contractVersion }).pri).toEqual({
+          kind: 'ok',
+          result: plan,
+          generation: 1,
+          createdAt: now,
+        });
+      }
+    } finally {
+      db.cleanup();
+    }
+  });
+
   /**
    * The livelock the exclusive rule caused, as the state that used to be
    * impossible: two budgets under ONE contract version both survive, so

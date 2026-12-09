@@ -7,11 +7,7 @@ own editing state and writes.
 
 ## What Changes
 
-Extract contracts into adjacent `reference-set-contract.ts` and shared chip
-presentation into `reference-set-presentation.tsx`. Preserve original exports
-through `reference-set-field.tsx`, retaining complete strip and sheet component
-declarations. Every production file stays below 800 lines. The PM assigned this
-bounded extraction and approved the existing contracts as its boundary.
+Separate [contracts and chip presentation](specs/reference-set-presentation-boundary/spec.md) from editing state. Preserve the original public imports and complete strip and sheet declarations. The PM approved using the existing contracts as the boundary.
 
 ## Non-Goals
 
@@ -32,19 +28,6 @@ the preceding evaluator attempt exceeded the 900 MiB watchdog.
 ### New Capabilities
 
 - `reference-set-presentation-boundary`: compatible reference field extraction.
-
-### Modified Capabilities
-
-None.
-
-## Domain Terms
-
-None. Existing reference, inherited member and type conflict terms retain their
-meaning.
-
-## Decisions Recorded
-
-None. This reversible extraction applies the existing size ceiling.
 
 ## Impact
 

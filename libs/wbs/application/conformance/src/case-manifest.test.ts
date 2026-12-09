@@ -59,6 +59,19 @@ describe('the closed case manifest', () => {
     }).toThrow('duplicate registered cases');
   });
 
+  it('includes every manifest case in both admission modes', () => {
+    const cases = Object.entries(CASE_MANIFEST).flatMap(([family, ids]) =>
+      ids.map((caseId) => `${family}:${caseId}`),
+    );
+    // Proof: removing organizationLimits from PORT_NAMES dropped its four cases.
+    for (const admission of ['immediate-busy', 'independent-write'] as const) {
+      const expected = expectedCasesFor(admission)
+        .filter(({ family }) => family !== 'history')
+        .map(({ family, caseId }) => `${family}:${caseId}`);
+      expect(expected.toSorted()).toEqual(cases.toSorted());
+    }
+  });
+
   it('contains the complete source families and exact history mechanisms', () => {
     // Proof (2026-10-14): deleting the production blockage family failed this inventory;
     // replacing its case ID with blockages.set:broken failed the exact case assertion below.

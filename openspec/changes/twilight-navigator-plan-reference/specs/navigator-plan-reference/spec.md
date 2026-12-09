@@ -2,8 +2,8 @@
 
 ### Requirement: Navigator accepts only its declared commands and flags
 
-The `twin` CLI SHALL accept exactly `plan-reference` and `receipt-to-commands`, each with its
-declared flags given once with a nonempty value. It SHALL refuse any other command and any
+The `twin plan-reference` and `twin receipt-to-commands` commands SHALL require their
+declared operands once with a nonempty value. The CLI SHALL refuse an unknown command and any
 unknown, duplicate, missing or valueless flag with exit code 2 before reading any input or
 creating any output.
 
@@ -14,10 +14,10 @@ creating any output.
 
 ### Requirement: Navigator writes a plan reference from a WBS plan export
 
-`twin plan-reference` SHALL read one WBS plan export of version 7 and one requirements file and
+`twin plan-reference` SHALL read a supported WBS plan export and one requirements file and
 write `tasks.json` and `plan-reference.json` into an existing output directory, each created
 exclusively with mode 0600. The plan reference SHALL decode through Burokrat's `decodeRecord`,
-bind the task export by digest, and take its `createdAt` from the export. Identical inputs SHALL
+preserve the original wire version, bind the task export by digest, and take its `createdAt` from the export. Identical inputs SHALL
 produce identical bytes. Nothing is sent over a network.
 
 #### Scenario: Valid export
@@ -27,7 +27,7 @@ produce identical bytes. Nothing is sent over a network.
 
 #### Scenario: Wrong document version
 
-- **WHEN** the export's document version is not 7
+- **WHEN** the export's document version is unsupported by the Navigator decoder
 - **THEN** the command fails and creates no file
 
 #### Scenario: Missing, unreadable or malformed input

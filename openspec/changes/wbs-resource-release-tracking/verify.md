@@ -29,7 +29,7 @@ The evidence below is durable; temporary task reports were removed after review 
 | UI request state            | Treat pending as released              | Incorrect completion label appears                | Verified |
 
 These tracking checks do not certify physical release. The implemented companion runtime
-and its physical cleanup proofs are recorded in [Dash verification](../dash-resource-cleanup/verify.md).
+and its physical cleanup proofs are recorded in [Dash verification](/openspec/changes/dash-resource-cleanup/verify.md).
 
 The backend implementer watched 21 restored production mutants fail at the intended assertion:
 manual evidence/revision/terminal/retention checks; tenant/viewer/pinned-person access;

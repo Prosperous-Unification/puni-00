@@ -7,6 +7,9 @@ import { join } from 'node:path';
 // it against the real Nx graph.
 // eslint-disable-next-line @nx/enforce-module-boundaries -- no TypeScript build to protect
 import { parseOrThrow, type } from '@shared/validation';
+import ts from 'typescript';
+
+import { inspectGlossary } from './glossary';
 
 /** The reviewed classification, relative to the workspace root. */
 export const KINDS_POLICY_PATH = 'docs/code-organization/kinds.json';
@@ -38,12 +41,22 @@ export const KindEntry = type({
   // Proof: widening this to `string` failed "a policy that fails the schema is refused with the
   // failing field" at its ValidationError assertion (2026-09-20).
   kind: "'delivery' | 'feature' | 'repository' | 'resource' | 'support'",
-  'capability?': 'string>0',
-  'term?': 'string>0',
-  'disposition?': 'string>0',
-  'rationale?': 'string>0',
+  // Proof: the prior schema accepted whitespace alone in all four classification evidence fields.
+  'capability?': /\S/,
+  'term?': /\S/,
+  'disposition?': /\S/,
+  // Proof: the former string schema accepted a multiline reason in "a policy rationale stays on one line".
+  'rationale?': /^(?=.*\S).+$/,
 });
 export type KindEntry = typeof KindEntry.infer;
+
+type ClassifiedService = KindEntry &
+  (
+    | { kind: 'delivery' | 'repository' }
+    | { kind: 'feature'; capability: string }
+    | { kind: 'resource'; term: string }
+    | { kind: 'support'; disposition: string }
+  );
 
 /** The whole policy file: the date it was last reviewed and every entry. */
 export const KindsPolicy = type({
@@ -51,32 +64,46 @@ export const KindsPolicy = type({
   entries: KindEntry.array(),
 });
 
-/**
- * The entries whose kind is asserted without the field that makes it checkable, as
- * `<path>: <field>`, sorted.
- *
- * Rule K9 is the reason: a feature that names no capability and a resource that names no glossary
- * term are claims nobody can test. A support entry owes the disposition that says where the file
- * should end up instead.
- */
-export function entriesMissingRequiredField(entries: readonly KindEntry[]): readonly string[] {
+/** Enforces the ownership fields before a classification can be used. */
+function assertClassificationFields(entries: KindEntry[]): asserts entries is ClassifiedService[] {
   const missing: string[] = [];
   for (const entry of entries) {
-    // Proof: deleting this clause failed "a kind asserted without the field that makes it
-    // checkable is named" at its expected missing-fields array (2026-09-20).
     if (entry.kind === 'feature' && entry.capability === undefined) {
       missing.push(`${entry.path}: capability`);
     }
-    // Proof: deleting this clause failed "a kind asserted without the field that makes it
-    // checkable is named" at its expected missing-fields array (2026-09-20).
     if (entry.kind === 'resource' && entry.term === undefined) missing.push(`${entry.path}: term`);
-    // Proof: deleting this clause failed "a kind asserted without the field that makes it
-    // checkable is named" at its expected missing-fields array (2026-09-20).
     if (entry.kind === 'support' && entry.disposition === undefined) {
       missing.push(`${entry.path}: disposition`);
     }
   }
-  return missing.sort();
+  // Proof: a policy missing the feature capability, resource term and support disposition used to parse.
+  if (missing.length)
+    throw new Error('Missing classification fields: ' + missing.sort().join(', '));
+}
+
+function forwardsExport(statement: ts.Statement): boolean {
+  if (
+    !ts.isExportDeclaration(statement) ||
+    !statement.moduleSpecifier ||
+    !ts.isStringLiteral(statement.moduleSpecifier) ||
+    statement.moduleSpecifier.text.length === 0
+  ) {
+    return false;
+  }
+  const clause = statement.exportClause;
+  return clause === undefined || ts.isNamespaceExport(clause) || clause.elements.length > 0;
+}
+
+function isReexportShim(path: string, source: string): boolean {
+  const { statements } = ts.createSourceFile(path, source, ts.ScriptTarget.Latest);
+  if (statements.length === 0 || !statements.every(forwardsExport)) return false;
+  // Proof: the recovered AST for an unterminated module name passed the declaration check with TS1002.
+  const { diagnostics } = ts.transpileModule(source, {
+    fileName: path,
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext },
+    reportDiagnostics: true,
+  });
+  return diagnostics?.length === 0;
 }
 
 /**
@@ -84,17 +111,32 @@ export function entriesMissingRequiredField(entries: readonly KindEntry[]): read
  *
  * Every classification but a re-export shim is a reading of the file's callers, its stores and the
  * glossary, and that reading is the only evidence a reviewer has: no check can prove a kind right.
- * A shim is exempt because its disposition already states the whole of its evidence.
+ * A shim disposition is exempt only when its tracked source exclusively forwards exports.
  */
-export function entriesMissingRationale(entries: readonly KindEntry[]): readonly string[] {
-  // Proof: dropping the `rationale === undefined` conjunct failed "every entry but a re-export
-  // shim owes a written rationale" at its expected paths array (2026-09-20).
-  return entries
-    .filter(
-      ({ disposition, rationale }) =>
-        rationale === undefined && !(disposition ?? '').startsWith(SHIM_DISPOSITION_PREFIX),
-    )
+export async function entriesMissingRationale(
+  workspaceRoot: string,
+  entries: readonly KindEntry[],
+): Promise<readonly string[]> {
+  const missing = entries.filter(({ rationale }) => rationale === undefined);
+  const claimedShims = new Set(
+    missing
+      .filter(({ disposition }) => disposition?.startsWith(SHIM_DISPOSITION_PREFIX))
+      .map(({ path }) => path),
+  );
+  const verifiedShims = new Set<string>();
+  if (claimedShims.size > 0) {
+    for (const path of await listServiceCandidates(workspaceRoot)) {
+      if (!claimedShims.has(path)) continue;
+      const source = await readFile(join(workspaceRoot, path), 'utf8');
+      // Proof: a false shim disposition on optimizer-wiring.ts passed the old repository inventory.
+      if (isReexportShim(path, source)) {
+        verifiedShims.add(path);
+      }
+    }
+  }
+  return missing
     .map(({ path }) => path)
+    .filter((path) => !verifiedShims.has(path))
     .sort();
 }
 
@@ -192,9 +234,9 @@ export async function listSuffixDeclaredFiles(workspaceRoot: string): Promise<re
  * Reads and validates the classification policy.
  *
  * @throws When the file is absent or unreadable, is not JSON, fails the schema, or classifies one
- *   path twice. Never defaults: an empty policy would read as "nothing needs classifying".
+ *   path twice, omits a classification field, or references an undeclared WBS resource term.
  */
-export async function readKinds(workspaceRoot: string): Promise<readonly KindEntry[]> {
+export async function readKinds(workspaceRoot: string): Promise<readonly ClassifiedService[]> {
   const path = join(workspaceRoot, KINDS_POLICY_PATH);
   let source: string;
   try {
@@ -225,6 +267,19 @@ export async function readKinds(workspaceRoot: string): Promise<readonly KindEnt
     throw new Error(
       `the service kinds policy at ${path} classifies twice: ${[...twice].sort().join(', ')}`,
     );
+  }
+  assertClassificationFields(entries);
+  const resources = entries.filter((entry) => entry.kind === 'resource');
+  if (resources.length) {
+    const glossaryPath = join(workspaceRoot, 'CONTEXT.md');
+    const { terms } = inspectGlossary(glossaryPath, await readFile(glossaryPath, 'utf8'));
+    const names = new Set([...terms].map((term) => term.toLowerCase()));
+    for (const { path: service, term } of resources) {
+      // Proof: naming an alias that also appeared in an example passed the previous policy reader.
+      if (!names.has(term.trim().toLowerCase())) {
+        throw new Error(`${service}: unknown WBS glossary term "${term}"`);
+      }
+    }
   }
   return entries;
 }

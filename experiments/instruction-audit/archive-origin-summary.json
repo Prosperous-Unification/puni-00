@@ -1,0 +1,46 @@
+{
+  "archivedChanges": 145,
+  "archivedMarkdown": 664,
+  "counts": {
+    "archive-reading": {
+      "archived-normative-delta": 1441,
+      "historical-document-prose": 24327,
+      "reported-command-output": 25,
+      "retired-marked-task": 2749
+    },
+    "canonical-equivalent": {
+      "False": 28329,
+      "True": 213
+    },
+    "files": {
+      "changed-blob": 37,
+      "no-parent-source": 15,
+      "same-blob": 612
+    },
+    "former-role": {
+      "delta-spec": 1491,
+      "design.md": 4431,
+      "other-attachment": 845,
+      "proposal.md": 4042,
+      "tasks.md": 5702,
+      "verify.md": 12031
+    },
+    "historical-bytes": {
+      "exact": 26360,
+      "unmatched": 2182
+    },
+    "semantic-transfer": {
+      "J": 1,
+      "M": 36,
+      "R": 3,
+      "none": 28502
+    },
+    "template-equivalent": {
+      "False": 28148,
+      "True": 394
+    }
+  },
+  "filesWithInitialU": 657,
+  "initialU": 28542,
+  "revision": "646f8bdd175eeb6d70ae7931bf122c8c55404ec1"
+}

@@ -116,9 +116,7 @@ the isolated clone. Baseline green and restored final green bound these faults.
 
 ## Final restored outcomes
 
-- Booted HTTP/MCP: **21 pass, 0 fail, 698 assertions** (`boot-final.txt`).
-- Contract/normalizer/generated-document suites: **57 pass, 0 fail, 392 assertions**
-  (`unit-final.txt`). Controller regression counts above are retained in `controllers.txt`.
+- The restored [HTTP/MCP suite](boot-final.txt) and [contract, normalizer and generated-document suites](unit-final.txt) passed. The [controller run](controllers.txt) records the earlier regressions.
 - Final core and MCP `bunx tsc --build --force` exited 0 after all faults were restored.
 - Final scoped `bunx eslint` on all six changed TypeScript files exited 0 with no diagnostics.
   Full project lint targets were not run.

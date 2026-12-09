@@ -853,22 +853,7 @@ Explicit overrides:
 - `@typescript-eslint/consistent-type-imports` → error with `fixStyle: 'separate-type-imports'`.
 - Nx `enforce-module-boundaries` tag set from D1.
 
-**Prettier 3 config** (`.prettierrc.json`, one file, non-negotiable):
-
-```json
-{
-  "semi": true,
-  "singleQuote": true,
-  "trailingComma": "all",
-  "printWidth": 100,
-  "tabWidth": 2,
-  "useTabs": false,
-  "arrowParens": "always",
-  "endOfLine": "lf",
-  "bracketSameLine": false,
-  "plugins": ["prettier-plugin-tailwindcss"]
-}
-```
+The [root Prettier configuration](/.prettierrc.json) owns the formatter settings. The [D21 settings at the audited revision](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/.prettierrc.json) preserve the exact bootstrap input for the implementation plan.
 
 `prettier-plugin-tailwindcss` sorts shadcn className strings.
 

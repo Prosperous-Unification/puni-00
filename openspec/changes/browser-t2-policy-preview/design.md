@@ -1,6 +1,6 @@
 ## Context
 
-Design-only packet on wave11 #556, `37dbc32c8144ea2f1f37e003f3bd407865a93995`, tree `cf2455746ccf14ea7df453369c0878916df9089f`. The coordinator authorized the bounded recommendation after source inspection and adversarial discussion of modes, scope and authority. The combined brainstorming/grilling/domain-modeling work resolves only this preview; it does not select a trusted issuer or authorize implementation. One new term is recorded in [CONTEXT.md](../../../CONTEXT.md).
+Design-only packet on wave11 #556, `37dbc32c8144ea2f1f37e003f3bd407865a93995`, tree `cf2455746ccf14ea7df453369c0878916df9089f`. The coordinator authorized the bounded recommendation after source inspection and adversarial discussion of modes, scope and authority. The combined brainstorming/grilling/domain-modeling work resolves only this preview; it does not select a trusted issuer or authorize implementation. One new term is recorded in [CONTEXT.md](/CONTEXT.md).
 
 Existing `evidence/browser-t2.ts` calls the real Browser-only scenario ledger, verifies its identity and complete citation partition, and exits zero for any valid diagnostic. `browser-source-levels.ts` adds source ownership and classification, but source ownership is not tested-module evidence. The preview needs no additional ownership join: T2 already carries each exact ReportCase and isolated Browser levels. Paths in this document are relative to `apps/twilight-structure/twilight-burokrat/cli/src/`.
 

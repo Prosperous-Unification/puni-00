@@ -1,22 +1,8 @@
-import type { ProjectSummaryView } from '@/lib/wbs-api';
+import type { ProjectSummaryView, WorkPackageListEntry } from '@/lib/wbs-api';
 
 import { shortInstant, shortIsoDate } from './short-date';
 
-/**
- * A work package as the picker **matches** it: a name, and the id it selects.
- *
- * Two fields, though the entries handed in carry more — a `WorkPackageListEntry`
- * also holds the creator's name and the day it was made, and the entry meta puts
- * both on screen. They are shown and never searched: typing a creator's
- * username must not conjure a work package whose name says nothing of the sort, or
- * the box stops being a name box and nobody is told. Widening this interface is
- * the change that would let that in, which is why the rule is stated on the
- * type rather than only in the filter below.
- */
-export interface PickableWorkPackage {
-  id: string;
-  name: string;
-}
+export type PickableWorkPackage = Pick<WorkPackageListEntry, 'id' | 'name'>;
 
 /**
  * The parenthetical an entry carries after its name: `(1 Jun · kat)`.
@@ -46,25 +32,10 @@ export function entryMeta(
   return `(${shortInstant(entry.createdAt, now)} · ${entry.createdByName})`;
 }
 
-/**
- * The moments a hover card needs from an entry to print its meta rows.
- *
- * Structural rather than {@link PickableWorkPackage} on purpose: the card is
- * placed by the page that owns the full {@link WorkPackageListEntry}, and naming
- * only the fields it reads is the same honesty the list type already applies
- * to be-01's wire. Every field is already on the wire — `startDate` included —
- * so the card costs no new request, which is the whole of the "immediately"
- * requirement.
- */
-export interface WorkPackageCardSource {
-  createdByName: string;
-  /** An epoch millisecond, chosen because it is a moment and not a calendar day. */
-  createdAt: number;
-  /** `YYYY-MM-DD`, or null while the plan is not on a calendar. */
-  startDate: string | null;
-  /** An epoch millisecond, or null for a work package the account has never opened. */
-  lastOpenedAt: number | null;
-}
+export type WorkPackageCardSource = Pick<
+  WorkPackageListEntry,
+  'createdByName' | 'createdAt' | 'startDate' | 'lastOpenedAt'
+>;
 
 /**
  * The rows a hover card prints for a work package: creation, start day, and when

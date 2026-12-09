@@ -438,14 +438,20 @@ function readText(bytes: Buffer): string {
   return stripVTControlCharacters(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
 }
 
-/** Reads only the contiguous terminal Bun receipt; earlier nested summaries cannot supply it. */
-function readReceipt(stderr: Buffer, expectedCallbacks?: number): ExecutionReceipt {
-  const text = readText(stderr);
+interface SuccessfulTestCounts {
+  readonly passed: number;
+  readonly tests: number;
+  readonly files: number;
+  readonly selection: 'absent' | 'zero' | 'nonzero';
+}
+
+/** Reads the terminal Bun counts after nested children settle. Only successful, nonempty runs qualify. */
+export function successfulTestCounts(text: string): SuccessfulTestCounts | undefined {
   const summary =
     /(?:^|\n)[ \t]*(\d+) pass\r?\n((?:[ \t]*\d+ (?:skip|todo|filtered out)\r?\n)*)[ \t]*(\d+) fail\r?\n(?:[ \t]*\d+ expect\(\) calls\r?\n)?Ran (\d+) tests? across (\d+) files?\.[^\r\n]*\s*$/.exec(
       text,
     );
-  if (summary === null) throw new Error('Remote test child produced no complete terminal receipt');
+  if (summary === null) return undefined;
   const passed = Number(summary[1]);
   const failed = Number(summary[3]);
   const tests = Number(summary[4]);
@@ -457,7 +463,22 @@ function readReceipt(stderr: Buffer, expectedCallbacks?: number): ExecutionRecei
     tests < passed ||
     files <= 0
   )
+    return undefined;
+  return {
+    passed,
+    tests,
+    files,
+    selection:
+      summary[2] === '' ? 'absent' : /^[ \t]*[1-9]\d* /m.test(summary[2]) ? 'nonzero' : 'zero',
+  };
+}
+
+function readReceipt(stderr: Buffer, expectedCallbacks?: number): ExecutionReceipt {
+  const text = readText(stderr);
+  const counts = successfulTestCounts(text);
+  if (counts === undefined)
     throw new Error('Remote test child produced no successful nonempty receipt');
+  const { passed, tests, files, selection } = counts;
   const titles =
     expectedCallbacks === undefined
       ? []
@@ -469,7 +490,7 @@ function readReceipt(stderr: Buffer, expectedCallbacks?: number): ExecutionRecei
       files !== 1 ||
       titles.length !== expectedCallbacks ||
       new Set(titles).size !== expectedCallbacks ||
-      /\n[ \t]*[1-9]\d* (?:skip|todo|filtered out)\r?\n/.test(summary[0]))
+      selection === 'nonzero')
   )
     throw new Error('Remote graph phase produced an incomplete selected callback receipt');
   return { passed, tests, files, titles };

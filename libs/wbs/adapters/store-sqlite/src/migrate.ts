@@ -6,9 +6,8 @@ import { drizzle } from 'drizzle-orm/bun-sqlite';
 import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 
 import { assertPragmas, openDatabase } from './db';
+import { needsForeignKeysOff } from './migration-pragmas';
 import { createMigrationCleanupFailure } from './sqlite-cleanup';
-
-const FOREIGN_KEYS_OFF_MARKER = '-- foreign-keys-off-rebuild';
 
 /** The migrations already recorded in drizzle's ledger, by folder name. */
 function appliedMigrationNames(sqlite: ReturnType<typeof openDatabase>): Set<string> {
@@ -37,44 +36,13 @@ function migrationFoldersInOrder(migrationsFolder: string): string[] {
     .sort();
 }
 
-function asksForForeignKeysOff(migrationsFolder: string, name: string): boolean {
-  return readFileSync(join(migrationsFolder, name, 'migration.sql'), 'utf8').includes(
-    FOREIGN_KEYS_OFF_MARKER,
-  );
-}
-
 /**
- * The pending migrations that have to run with foreign keys off: everything up
- * to and including the newest pending one that asks for it.
+ * SQLite freezes `foreign_keys` at transaction entry. Drizzle applies each
+ * group in one transaction, so split at the last pending rebuild to preserve
+ * ledger order and enforce foreign keys during later table renames.
  *
- * **This split is the fix for a real fault, not tidiness.** `PRAGMA
- * foreign_keys` cannot be changed inside a transaction and drizzle wraps its
- * whole run in one, so the only lever is the pragma's state when `migrate()` is
- * called — and this used to be decided **once for the entire run**: if any
- * pending migration carried {@link FOREIGN_KEYS_OFF_MARKER}, every pending
- * migration ran with foreign keys off.
- *
- * On dev and prod that was invisible, because the one marker migration
- * (`20260824010000_add_oidc_identity`) was applied long ago and nothing pending
- * asks for it. On a **fresh** database — every test, every new install — every
- * migration is pending, so the whole bootstrap ran unenforced. `ALTER TABLE
- * role RENAME TO step` in `20260831120000_rename_role_to_step` is where that
- * became visible: SQLite rewrites other tables' `REFERENCES` clauses on a table
- * rename **only when foreign keys are enabled**, so the same migration produced
- * a correct schema on dev and five dangling `REFERENCES role(id)` clauses on
- * every fresh database. Any insert into `estimate`, `actual`, `assignment`,
- * `step_progress` or `step_measure` then failed with
- * `no such table: main.role`.
- *
- * The returned group runs first, with foreign keys off; `runMigrations` then
- * applies whatever is left with them on. Splitting at the newest marker rather
- * than isolating each one keeps both groups in ledger order, which is the order
- * the migrations were written to be applied in.
- *
- * Proof: `migrate.test.ts` `renames the step table with every reference to it
- * rewritten, on a database built from nothing` — watched failing before this
- * split on `no such table: main.role`, and again with the split reduced to the
- * old whole-run decision. Observed 2026-08-31.
+ * Proof: the whole-run switch caused `no such table: main.role` in the fresh
+ * database step-rename regression in `migrate.db.test.ts` on 2026-08-31.
  */
 function pendingNeedingForeignKeysOff(
   sqlite: ReturnType<typeof openDatabase>,
@@ -84,7 +52,8 @@ function pendingNeedingForeignKeysOff(
   const pending = migrationFoldersInOrder(migrationsFolder).filter((name) => !applied.has(name));
   let lastMarked = -1;
   for (const [at, name] of pending.entries()) {
-    if (asksForForeignKeysOff(migrationsFolder, name)) lastMarked = at;
+    const sql = readFileSync(join(migrationsFolder, name, 'migration.sql'), 'utf8');
+    if (needsForeignKeysOff(sql)) lastMarked = at;
   }
   return pending.slice(0, lastMarked + 1);
 }

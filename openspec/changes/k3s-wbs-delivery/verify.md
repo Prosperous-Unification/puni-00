@@ -10,11 +10,10 @@ current/previous logs if a rollout fails. Production declares an operator-provid
 the SOPS ciphertext and credentials remain deployment inputs, not committed test values.
 The production MCP Dockerfile is now an admitted Dagger tier and the F8 lab builds it.
 
+[Recorded command run (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/k3s-wbs-delivery/verify.md?plain=1#L15-L17)
+
 | Command                                                                 | Observed result                                                                                                            |
 | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `bunx nx run tool-deploy:test --skip-nx-cache`                          | exit 0, 262 pass, 0 fail                                                                                                   |
-| `bunx nx run tool-dagger:test --skip-nx-cache`                          | exit 0, 64 pass, 0 fail                                                                                                    |
-| `bunx nx run wbs-mcp-01:test --skip-nx-cache`                           | exit 0, 165 pass, 0 fail                                                                                                   |
 | `PUNI_TOOL_CACHE=/tmp/puni-tools bunx nx run tool-fleet:check`          | exit 0, including its dependent tests and rendered manifest checks                                                         |
 | `bunx nx run tool-deploy:lint`                                          | exit 0                                                                                                                     |
 | `bunx nx run tool-dagger:lint`; `bunx nx run tool-dagger:typecheck`     | exit 0 for both                                                                                                            |
@@ -420,9 +419,9 @@ the `k3d-puni-f8-lab` network (re-run of the `lab.ts` line: no `f8` container or
   protected environments, and the `puni-deploy` runner.
 - **Staging rollout/rollback through `deploy-k3s`**: blocked on the installed-package admission
   route (P5 flip), the WBS Flux unit and deploy repository, the environments/secrets/variables in
-  [deployment.md](../../../docs/infra/deployment.md#cicd), and a production MCP image.
+  [deployment.md](/docs/infra/deployment.md#cicd), and a production MCP image.
 - **h2puni gate**: `bin/h2puni-gate.sh <sha>` not run from this worktree (the gate host is h2puni).
-- **Production cutover**: plan only ([cutover-plan.md](../../../docs/infra/cutover-plan.md));
+- **Production cutover**: plan only ([cutover-plan.md](/docs/infra/cutover-plan.md));
   no authorization, nothing applied.
 
 ## F8 real solve from a k3s pod (2026-09-18, `change/tbf-vm` at `93960ee0`)

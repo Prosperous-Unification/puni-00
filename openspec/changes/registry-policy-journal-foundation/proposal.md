@@ -26,7 +26,7 @@ None.
 
 ## Domain Terms
 
-Registry release bundle, registry publication reservation, registry image protection, registry maintenance record; defined in [the factory glossary](../../../docs/twilight-structure/CONTEXT.md#registry-foundation).
+Registry release bundle, registry publication reservation, registry image protection, registry maintenance record; defined in [the factory glossary](/docs/twilight-structure/CONTEXT.md#registry-foundation).
 
 ## Decisions Recorded
 

@@ -33,18 +33,14 @@ operation.
 
 ## Landmines
 
-- The limits and each caller's policy are long-lived values, built once.
-  application-exception 0.7.0 snapshots its option bags on every call and
-  caches no report maker, so building them once is about doing the work once,
-  not about a cache.
+- Reuse the limits and the caller-owned redaction policy across reports. The [policy and wrapper](src/report-failure.ts) define which settings apply to each audience.
 - Key matching is case-insensitive because HTTP header names arrive with
   varying capitalisation.
 - The report-size limit, `FAILURE_REPORT_MAX_BYTES`, bounds the diagnostic
   report only, context and reporting errors included. Truncation and
   omission markers are part of the report rather than a second JSON slicing
   pass.
-- Unit and type checks here do not prove browser execution. This library makes
-  no browser-execution claim.
+- The [root fault-boundary browser case](../../../../apps/wbs/fe-01/e2e/fault-boundary.spec.ts) builds the application boundary and exercises its public report in Chromium.
 
 ## Test
 

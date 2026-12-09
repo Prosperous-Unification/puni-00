@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The five shapes
 
 - [x] 1.1 `priority-chevron.tsx` holds one shape per rank — a double chevron up,

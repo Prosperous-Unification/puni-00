@@ -191,39 +191,7 @@ export function EstimatePresentation({
   return (
     <>
       {showsResult && (
-        // A distinct step result, and the cell's main reading: the
-        // row's own type and foreground, which it takes by **declaring neither**
-        // and inheriting from the wrapper — so a complaint recolours it for free
-        // — and tabular numerals, so results line up down a column and can be
-        // scanned like a ledger. No leading `·`: the separator was the
-        // annotation's, and this is not an annotation any more. Dropping it also
-        // returns about six pixels, which is most of what growing from the
-        // caption size to the row's costs.
-        //
-        // `flex: none`, so a narrow column takes its pixels out
-        // of the box rather than out of this: a clipped `2.` is worse than a
-        // clipped trio the box can still be scrolled through.
-        //
-        // **What pays for it is the trio going quiet** ({@link QUIET_TRIO_PX}).
-        // This span was drawn at 10px from 2026-08-30 until this change, for the
-        // opposite reason: at the row's own 13px the widest trio anybody has
-        // typed here in anger — `20/24/30`, live on dev, 2026-08-22 — did not fit,
-        // and the box clipped by 8px in a 96px column. Proof from that day, kept
-        // because it is what the budget is known from: the figure written at the
-        // row's own type instead, `holds a trio and its figure on one line of a
-        // folded step cell` failed on `the trio does not fit the box beside its
-        // figure — Expected: <= 0, Received: 8`. Watched in Chromium, 2026-08-30.
-        // The same test is what holds the budget now, with the sizes the other
-        // way round: the committed cases are the seeded one and the unstaffed
-        // wide one, and they now also pin that the box is unfocused at 10px and
-        // that this span takes the row's own size, ink and tabular numerals.
-        //
-        // **The staffed, fractional case is committed too, since 2026-09-21.** It
-        // clips by 16px before this change and after it, and no size the trio can
-        // be set at closes that, so what `yields the trio to an ellipsis where a
-        // staffed cell's result is fractional` pins is not a fit: it is that the
-        // trio ends in an ellipsis rather than a sliced glyph while this span and
-        // the assignee keep their boxes inside the cell.
+        // The result inherits complaint ink. Keeping its width lets the trio yield first.
         <span
           data-folded-final={step.id}
           style={{

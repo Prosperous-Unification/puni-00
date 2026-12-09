@@ -1,31 +1,3 @@
-/**
- * A calendar marker's colour, and the two WCAG bars it clears.
- *
- * A marker is two things at once, so it answers to two thresholds: **3:1** for
- * the chip fill and the body rule against whatever the chart has already
- * painted (1.4.11, the non-text bar), and **4.5:1** for the chip's label
- * against its own fill (1.4.3). `design.md` §6 of the `gantt-calendar-markers`
- * change names both bars and both sets of backdrops and deliberately leaves the
- * eight hex values here, because they are a *measured* result: writing eight
- * unmeasured hexes into a design document asserts an accessibility outcome
- * nobody computed.
- *
- * **The body rule is not drawn on `--background`.** It sits at slot 7 of the
- * paint order, over four area fills the base background does not account for —
- * the weekend column, the zebra band, the pointed row's light and today's
- * column. Three are translucent tints; the pointed row's light is an *opaque*
- * `color-mix`, so it replaces what is beneath it rather than compositing over
- * it. That is what makes the set **10 per theme, 20 in all** rather than two:
- * eight composites without the pointed light (weekend × zebra × today, each
- * optional) and two with it (which erase the weekend and zebra beneath and take
- * only the optional today tint).
- *
- * `MARKER_BACKDROPS` is the whole of that set, resolved, and it is the single
- * table both the palette measurement and `validateCustomColor` read — "the same
- * 20 backdrops" is a sentence unless one table is the only place they come
- * from.
- */
-
 /** Three numbers, whichever space they are in. */
 export type Triple = readonly [number, number, number];
 
@@ -166,16 +138,7 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
 
 // --- the measured tables ---------------------------------------------------
 
-/**
- * The 20 surfaces the 3:1 bar is measured against — 10 per theme.
- *
- * Derived from `apps/wbs/fe-01/src/styles.css` and the four fill classes in
- * `gantt-panel.tsx`, and recorded here as resolved literals rather than
- * recomputed at import time. `marker-color.test.ts` re-derives the whole set
- * from `styles.css` and deep-equals it against this table, so a theme change
- * that darkened a band breaks the test rather than the chart, and a wrong
- * literal here cannot agree with itself.
- */
+/** Modeled surfaces for automatic and custom marker contrast. The opaque pointed row replaces weekend and zebra fills. */
 export const MARKER_BACKDROPS: readonly MarkerBackdrop[] = [
   { name: 'light:base', color: '#ffffff' },
   { name: 'light:base+today', color: '#dbf2fc' },
@@ -205,24 +168,7 @@ export const MARKER_FILL_BAR = 3;
 /** The text bar (WCAG 1.4.3) the chip's label clears against its own fill. */
 export const MARKER_LABEL_BAR = 4.5;
 
-/**
- * Eight entries, and the count is load-bearing: a test can iterate eight, it
- * cannot iterate "a fixed accessible palette".
- *
- * **Every entry sits at essentially one luminance, and that is forced rather
- * than chosen.** Clearing 3:1 against both the darkest light backdrop
- * (`light:pointed+today`, luminance 0.7242) and the lightest dark one
- * (`dark:base+weekend+zebra+today`, 0.02908) confines the fill to
- * `0.1872 ≤ L ≤ 0.2081`; the two constraints balance at `L = 0.19744`, where
- * the best attainable worst-case ratio over the whole set is **3.129**. So the
- * palette is at the measurement's ceiling, no palette can do better against
- * this backdrop set, and the entries are distinguished by hue and chroma rather
- * than by lightness. All eight therefore take **black** ink, which is why
- * `labelInk`'s discrimination is proved at the ends of the sRGB cube and not by
- * this table (see `marker-color.test.ts`).
- *
- * All 160 measured ratios are in the change's `verify.md`.
- */
+/** Automatic marker fills in stable hash order. Light and dark bands constrain their luminance, so hue and chroma distinguish entries. */
 export const PALETTE: readonly PaletteEntry[] = [
   { name: 'crimson', fill: '#f70100', label: '#000000' },
   { name: 'amber', fill: '#ab6e00', label: '#000000' },

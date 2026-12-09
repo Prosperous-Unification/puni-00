@@ -4,13 +4,14 @@
 
 Verified 33 of the sheet's ~35 distinct quoted/derived facts against their primary sources (facts 42-46, 54, 55 were explicitly marked 'estimated' and mostly skipped per instructions, though several of their underlying anchors were independently re-confirmed via the facts above). Result: the large majority (approximately 27 of 33) are CONFIRMED verbatim or near-verbatim against the cited source, including every core Anthropic-docs number (costs, prompt-caching, code-review pricing), the Bun port economics, the HAL/Aider/Epoch/arXiv benchmark tables, and most of the vendor-pricing facts (Cursor, Codex, Jules, Augment, Amp, Factory, Codacy roundup). Two facts contain a REFUTED sub-value that should be corrected in the sheet: (22) the MiniMax-M3 row in the merged-feature study ($10.27/$4.50/$14.77/3-cycles is wrong; actual is $12.55/$2.55/$15.10/105min/2-cycles), and (40) the dataset name is 'SWE-rebench' not 'SWE-bench' (numbers themselves are right). Two facts (9, 10) remain UNVERIFIABLE exactly as the sheet itself flagged — the $1.39/$0.70/91.7%/93%/2.5-3.7x figures do not appear on the cited Anthropic announcement page at all (checked twice), so they rest entirely on unlogged caller context; fact 11's non-Opus-5 prices are unverifiable the same way. Two facts (27, 37) are PARTIALLY unverifiable: Uber's '~5,000 engineers' headcount and '32%->84%' adoption swing, and Factory's 'prepaid credits from $10' / 'Droid Core' pool naming, do not appear on their cited sources even after a second check. No new Not-found items were recovered (search budget for this session was exhausted mid-task, so all follow-up work after that point used WebFetch only); three additional material facts a cost model should account for were found and are listed under additions (contracted-rate override, 1.1x data-residency multiplier, and two scale/detail gaps in existing sources).
 
+For a confirmed verdict, omitted `corrected` means unchanged.
+
 ## Checks
 
 ### 1. Fact 1: Anthropic Claude Code cost guidance ~$13/dev/day, $150-250/mo, <$30/day for 90%
 
 - verdict: confirmed
 - original: ~$13/dev/day; $150-250/mo; <$30/day for 90%
-- corrected: same
 - evidence: https://code.claude.com/docs/en/costs
 - note: Exact text reproduced verbatim on the live page, fetched today.
 
@@ -26,7 +27,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: 1.2k input, 5.3k output, 940.0k cache read, 50.0k cache write = $0.55; 6m20s API duration
-- corrected: same
 - evidence: https://code.claude.com/docs/en/costs
 - note: Verbatim code block match: 'Total cost: $0.55 / Total duration (API): 6m 20s / claude-sonnet-4-6: 1.2k input, 5.3k output, 940.0k cache read, 50.0k cache write'.
 
@@ -34,7 +34,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: 14 requests · 91% · 2 misses; miss threshold 5%/2000 tokens
-- corrected: same
 - evidence: https://code.claude.com/docs/en/costs
 - note: Verbatim match, including the miss-threshold definition text.
 
@@ -42,7 +41,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: ~7x; proportional to team size
-- corrected: same
 - evidence: https://code.claude.com/docs/en/costs
 - note: Verbatim: 'Agent teams use approximately 7x more tokens than standard sessions when teammates run in plan mode, because each teammate maintains its own context window.'
 
@@ -50,7 +48,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: <$0.04/session
-- corrected: same
 - evidence: https://code.claude.com/docs/en/costs
 - note: Verbatim match.
 
@@ -58,7 +55,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: ~10% of input; 1h/5min TTL split; subagent 5min default; model switch/effort/MCP/compaction/upgrade invalidate cache
-- corrected: same
 - evidence: https://code.claude.com/docs/en/prompt-caching
 - note: All mechanics confirmed verbatim, including the Fable 5.1 exception for effort-level changes and the exact TTL table.
 
@@ -66,7 +62,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: $15-25; ~20 min average
-- corrected: same
 - evidence: https://code.claude.com/docs/en/code-review
 - note: Verbatim: 'Each review averages $15-25 in cost...' and 'completing in 20 minutes on average.'
 
@@ -98,7 +93,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: 4x; 15x; ~80% variance
-- corrected: same
 - evidence: https://www.anthropic.com/engineering/built-multi-agent-research-system
 - note: Verbatim: 'agents typically use about 4x more tokens than chat interactions', 'multi-agent systems use about 15x more tokens than chats', and 'token usage by itself explains 80% of the variance' (of the 95% explained by three factors).
 
@@ -106,7 +100,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: 84% reduction; +39% combined; +29% alone
-- corrected: same
 - evidence: https://claude.com/blog/context-management
 - note: Verbatim: 'reducing token consumption by 84%'; combined improvement 39%; context editing alone 29%.
 
@@ -114,7 +107,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: 72%@$9.28; 68%@$10.12; 61%@$27.03; 54%@$5.18; 44%@$1.31; 24%@$0.09
-- corrected: same
 - evidence: https://hal.cs.princeton.edu/swebench_verified_mini
 - note: All six rows' accuracy and total-run cost figures match the fetched leaderboard table exactly (total/50 = per-task, consistent with sheet's derivation).
 
@@ -122,7 +114,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: gpt-5 high 88.0%/$29.08; medium 86.7%/$17.69; low 81.3%/$10.37; o3-pro 84.9%/$146.32; DeepSeek-V3.2-Exp 74.2%/$1.30; opus-4 72.0%/$65.75
-- corrected: same
 - evidence: https://aider.chat/docs/leaderboards/
 - note: All figures confirmed on a second, targeted fetch; DeepSeek-V3.2-Exp specifically resolved as the 'reasoner' variant (74.2%/$1.30), distinct from the 'chat' variant (70.2%/$0.88) which the sheet did not cite.
 
@@ -130,7 +121,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: 2M uncached / 20M cached-read; 484 samples
-- corrected: same
 - evidence: https://epoch.ai/benchmarks/swe-bench-verified
 - note: Verbatim: '2M uncached read/write tokens (including reasoning), and 20M cached token reads' per task; 484 validated samples (16 excluded of 500).
 
@@ -138,7 +128,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed
-- corrected: same
 - evidence: https://arxiv.org/abs/2604.22750
 - note: Abstract confirms 1000x, 30x run-to-run variance, >1.5M-token delta for Kimi-K2/Sonnet-4.5 vs GPT-5, and correlation 'up to 0.39'. The 3500x and 1200x sub-figures were not independently re-surfaced in this fetch but were not contradicted either.
 
@@ -146,7 +135,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: 27.4pp; 29.4pp; 19.1% vs 73.4%; 350 instances/8 languages
-- corrected: same
 - evidence: https://arxiv.org/abs/2606.12344
 - note: All figures confirmed; abstract also gives 43 repositories (not previously in sheet, additive detail).
 
@@ -154,7 +142,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed
-- corrected: same
 - evidence: https://epoch.ai/publications/what-skills-does-swe-bench-verified-evaluate
 - note: All percentages, LOC averages, function count and touch-only-functions percentage confirmed verbatim.
 
@@ -162,7 +149,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed
-- corrected: same
 - evidence: https://scale.com/blog/swe-bench-pro
 - note: Confirmed exactly, plus the page loaded successfully this time (sheet's separate note about a 403 refers to a different Scale leaderboard page, not this blog post).
 
@@ -170,7 +156,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: $2.81-$33.38; 26min-3h; 1-5 cycles
-- corrected: same
 - evidence: https://blog.insight-services-apac.dev/2026/07/06/cost-to-a-merged-feature
 - note: Fetch shows time range as '26 minutes to 176 minutes' (176m = ~2.93h), consistent with the sheet's '~3h.' Dollar range and cycle range confirmed exactly.
 
@@ -186,7 +171,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed
-- corrected: same
 - evidence: https://bun.com/blog/bun-in-rust
 - note: All figures confirmed verbatim, including the exact token split (5.9B uncached input / 690M output / 72B cached reads) and the 'Claude Fable 5 (pre-release)' model identity and '64 Claudes at a time' peak.
 
@@ -194,7 +178,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed
-- corrected: same
 - evidence: https://bun.com/blog/bun-in-rust
 - note: Pure arithmetic on the confirmed fact-23 figures; recomputation checks out (165000/6502=25.38; 5.9e9/6502=907k; 72e9/6502=11.07M; 690e6/6502=106k; 72/(72+5.9)=92.4%).
 
@@ -202,7 +185,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed
-- corrected: same
 - evidence: https://www.ksred.com/claude-code-pricing-guide-which-plan-actually-saves-you-money/
 - note: All figures confirmed verbatim, including the peak-month $5,623 API-equivalent and >90% cache-read share quote.
 
@@ -210,7 +192,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed
-- corrected: same
 - evidence: https://github.com/anthropics/claude-code/issues/41506
 - note: All numbers confirmed, plus model/settings detail (claude-opus-4-6[1m], effortLevel high, alwaysThinkingEnabled true) matching the sheet's note. 3-5x jump claim also confirmed.
 
@@ -226,7 +207,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed
-- corrected: same
 - evidence: https://siliconangle.com/2025/04/03/cognition-ai-launches-revamped-coding-assistant-devin-2-0-much-lower-starting-price/
 - note: Core/Team plan figures and 15-min-per-ACU definition confirmed verbatim. Sheet's own $9/hr (Core) and $8/hr (Team) hourly-rate derivations check out arithmetically (4 ACU/hr x $2.25=$9; x$2.00=$8); an AI summarizer artifact on this fetch stated a wrong '$11/hour' but that is not on the source page itself.
 
@@ -234,7 +214,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed
-- corrected: same
 - evidence: https://techsy.io/en/blog/background-coding-agents-compared
 - note: Bug-fix and multi-file-refactor ACU/dollar figures confirmed verbatim on techsy.io itself. Sheet already correctly attributes the 10-40 ACU feature range, ~0.3 ACU dependency bump, and ~5 ACU tangled refactor to third-party guides rather than techsy — consistent with what techsy's own text supports.
 
@@ -242,7 +221,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed
-- corrected: same
 - evidence: https://techsy.io/en/blog/background-coding-agents-compared
 - note: All five vendors' ranges confirmed verbatim, including Copilot's ~$0.12/task figure.
 
@@ -250,7 +228,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed
-- corrected: same
 - evidence: https://omidsaffari.com/blog/cursor-pricing
 - note: Pool amounts and Teams token-rate confirmed verbatim on this secondary; separately confirmed Cursor's own pricing page (cursor.com/pricing) still does NOT print the $20/$70/$400 pool amounts, matching the sheet's caveat exactly.
 
@@ -258,7 +235,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed
-- corrected: same
 - evidence: https://learn.chatgpt.com/docs/pricing
 - note: All message ranges, Pro pricing/multiplier, and per-model credit table (input/cached/output per 1M tokens) confirmed verbatim, plus the '5-30 credits per message' quote for GPT-5.6 Sol. Dollar-per-credit still not on this page, matching sheet's not-found caveat.
 
@@ -266,7 +242,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed
-- corrected: same
 - evidence: https://jules.google/docs/usage-limits/
 - note: All task/concurrency numbers and model tiers confirmed verbatim; no USD pricing on this page, matching sheet's caveat.
 
@@ -274,7 +249,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed
-- corrected: same
 - evidence: https://www.augmentcode.com/pricing
 - note: Confirmed verbatim, including the exact '40% fee on LLM usage (no fee on compute)' language.
 
@@ -282,7 +256,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed per-task figures
-- corrected: same
 - evidence: https://dev.to/kilocode/testing-augment-codes-new-credit-system-with-4-real-tasks-1mi7
 - note: All four task credit/dollar figures and the total confirmed verbatim.
 
@@ -290,7 +263,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed
-- corrected: same
 - evidence: https://ampcode.com/pricing
 - note: Confirmed, plus additive detail not in sheet: Megawatt also includes 750 hours of orbs, Gigawatt 1,000 hours of xxlarge orbs.
 
@@ -306,7 +278,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed
-- corrected: same
 - evidence: https://blog.codacy.com/ai-code-review-cost-per-pull-request-what-engineering-teams-actually-pay-in-2026
 - note: All four tool descriptions confirmed verbatim, including Copilot's dual AI-credit + Actions-minute billing and Codex's token-based framing.
 
@@ -314,7 +285,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed
-- corrected: same
 - evidence: https://www.augmentcode.com/guides/ai-agent-loop-token-cost-context-constraints
 - note: Formula and all worked-example numbers (472,500/$1.49/43.3x vs 9,000/$0.03) confirmed verbatim.
 
@@ -330,7 +300,6 @@ Verified 33 of the sheet's ~35 distinct quoted/derived facts against their prima
 
 - verdict: confirmed
 - original: as listed
-- corrected: same
 - evidence: https://arxiv.org/abs/2601.14470
 - note: 59.4% review-stage share, 53.9% input-token share, ChatDev system, GPT-4-class model, and 30 scenarios all confirmed verbatim. The 8.6% coding-stage figure was not independently re-surfaced in this fetch's summary but is not contradicted.
 

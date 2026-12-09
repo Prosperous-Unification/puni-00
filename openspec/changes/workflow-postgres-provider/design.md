@@ -1,6 +1,6 @@
 # PostgreSQL provider design in progress
 
-**Engine and serialized-write direction approved on 2026-11-04. The private connection/transaction/close prerequisite is implemented; the [concrete physical-store protocol](physical-store-design.md) and [its TDD plan](physical-store-tasks.md) are proposed for owner review.** Current semantic contracts are pinned to merged PR787 source `9917286d18ae327182558f9eec17463fe01339ac`, tree `f40d36482cfdfb2bdf915e48b4a97be0fdaa732d`. [ADR0069](../../../docs/adr/0069-postgresql-is-the-second-workflow-store.md) records the selected direction. [The lifecycle plan](lifecycle-tasks.md) and [publication record](publication.md) distinguish accepted private work from the still-missing complete RunStore/ArtifactStore adapter, schema, configuration and transfer.
+**Engine and serialized-write direction approved on 2026-11-04. The private connection/transaction/close prerequisite is implemented; the [concrete physical-store protocol](physical-store-design.md) and [its TDD plan](physical-store-tasks.md) are proposed for owner review.** Current semantic contracts are pinned to merged PR787 source `9917286d18ae327182558f9eec17463fe01339ac`, tree `f40d36482cfdfb2bdf915e48b4a97be0fdaa732d`. [ADR0069](/docs/adr/0069-postgresql-is-the-second-workflow-store.md) records the selected direction. [The lifecycle plan](lifecycle-tasks.md) and [publication record](publication.md) distinguish accepted private work from the still-missing complete RunStore/ArtifactStore adapter, schema, configuration and transfer.
 
 ## Context
 
@@ -12,7 +12,7 @@ The recent experiment established a private exact-key indexing primitive and dem
 
 ## Decisions
 
-The selected engine and serialized-write direction are recorded in [ADR0069](../../../docs/adr/0069-postgresql-is-the-second-workflow-store.md). The advisory lock/key mechanism below remains proposed; metadata-row locking is also viable pending its own proofs.
+The selected engine and serialized-write direction are recorded in [ADR0069](/docs/adr/0069-postgresql-is-the-second-workflow-store.md). The advisory lock/key mechanism below remains proposed; metadata-row locking is also viable pending its own proofs.
 
 ## Goals / Non-Goals
 
@@ -44,7 +44,7 @@ Future production-path negatives must independently disable fsync/full-page writ
 4. Preserve adapter guard/replay ordering, then run the existing pure planner. Write every affected row, acknowledgement, revision, history counter and reservation atomically. Expected refusals remain the existing unions and preserve existing clock-observation behavior. Artifact retention also participates in the write lock; it does not acquire semantic execution ownership.
 5. Await COMMIT acknowledgement before returning applied/duplicate/refused. Never expose a reply from the transaction callback before the driver confirms the commit. Do no remote WBS/worker work in the transaction.
 
-The [physical-store proposal](physical-store-design.md#namespace-and-writer-exclusion) specifies one explicit schema and a versioned signed64-bit advisory key derived from its exact name. Bootstrap and every later writer use the same database-scoped single-bigint transaction lock, including before metadata exists; locked admission revalidates the retained derivation and physical incarnation. [Proposed ADR0070](../../../docs/adr/0070-workflow-store-locks-bind-to-postgres-namespaces.md) records the alternatives. No physical protocol or new format is accepted or experimentally proved by publishing this design.
+The [physical-store proposal](physical-store-design.md#namespace-and-writer-exclusion) specifies one explicit schema and a versioned signed64-bit advisory key derived from its exact name. Bootstrap and every later writer use the same database-scoped single-bigint transaction lock, including before metadata exists; locked admission revalidates the retained derivation and physical incarnation. [Proposed ADR0070](/docs/adr/0070-workflow-store-locks-bind-to-postgres-namespaces.md) records the alternatives. No physical protocol or new format is accepted or experimentally proved by publishing this design.
 
 ## Reads, retries and uncertain outcomes
 

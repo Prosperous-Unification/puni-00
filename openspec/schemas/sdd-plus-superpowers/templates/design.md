@@ -1,21 +1,25 @@
 ## Context
 
-<!-- Background and current state -->
+<!-- Current state, constraints and stakeholders. -->
 
 ## Goals / Non-Goals
 
 **Goals:**
 
-<!-- What this design aims to achieve -->
-
 **Non-Goals:**
-
-<!-- What is explicitly out of scope -->
 
 ## Decisions
 
-<!-- Key design decisions and rationale -->
+<!-- Technical choices, alternatives and rationale. Link existing ADRs. -->
 
 ## Risks / Trade-offs
 
-<!-- Known risks and trade-offs -->
+<!-- Pair each risk with its mitigation. -->
+
+## Migration Plan
+
+<!-- Where applicable, describe deployment and rollback. -->
+
+## Open Questions
+
+<!-- Decisions that remain unresolved. -->

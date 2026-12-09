@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 `assignSubtree` takes the assignment of a claimed step away from its holder without

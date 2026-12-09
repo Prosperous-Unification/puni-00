@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The containment assertion, before the fix
 
 - [x] 1.1 Add to `e2e/gantt.spec.ts`: after a drag far past the available room, the panel's bottom is at or above the column's bottom, and `document.scrollHeight === window.innerHeight` — test: `stays inside the column it lives in`. **This must fail on the current code first**, on the measured `1200 > 955`; record the figures in `verify.md`. A fix written before this test is a fix with no oracle. **Run at last**, 2026-08-30, on shifted ports (`CI=1 E2E_PORT_SHIFT=900`). Green on the fix, and watched failing on the regime it replaced: `the chart is drawn past the bottom of its column · Expected: <= 893 · Received: 956`. **Containment turned out to be a conjunction** — the viewport cap alone and `max-height: 80vh` alone each passed, because the other half contained the panel; only both together fail. Written into the test beside the assertion, and into `verify.md`.
