@@ -258,16 +258,34 @@ describe('CI validates one nonempty OpenSpec report', () => {
           '#!/bin/sh\n[ "$*" = "validate --all --json" ] || exit 2\nprintf "%s" "$REPORT"\nexit "$VALIDATOR_STATUS"\n',
           { mode: 0o755 },
         );
-        const items = [{ valid: true }, { valid: true }, { valid: true }];
+        const items = [
+          { id: 'first-change', type: 'change', valid: true },
+          { id: 'second-change', type: 'change', valid: true },
+          { id: 'current-spec', type: 'spec', valid: true },
+        ];
+        const byType = {
+          change: { items: 2, passed: 2, failed: 0 },
+          spec: { items: 1, passed: 1, failed: 0 },
+        };
         const report = (passed: unknown, failed: unknown, rows: unknown = items, count = 3) =>
-          JSON.stringify({ items: rows, summary: { totals: { items: count, passed, failed } } });
+          JSON.stringify({
+            items: rows,
+            summary: { byType, totals: { items: count, passed, failed } },
+          });
         const green = report(3, 0);
         for (const [output, status, accepted] of [
           [green, 0, true],
           [green, 17, false],
-          [report(3, 0, [{ valid: true }, { valid: false }, { valid: true }]), 0, false],
-          [report(3, 0, [{ valid: true }, {}, { valid: true }]), 0, false],
-          [report(3, 0, [{ valid: true }, { valid: 'true' }, { valid: true }]), 0, false],
+          [report(3, 0, [items[0], { ...items[1], valid: false }, items[2]]), 0, false],
+          [report(3, 0, [items[0], { ...items[1], valid: undefined }, items[2]]), 0, false],
+          [report(3, 0, [items[0], { ...items[1], valid: 'true' }, items[2]]), 0, false],
+          [report(3, 0, [items[0], items[0], items[2]]), 0, false],
+          [report(3, 0, [items[0], { ...items[1], id: undefined }, items[2]]), 0, false],
+          [
+            green.replace('"change":{"items":2,"passed":2', '"change":{"items":2,"passed":1'),
+            0,
+            false,
+          ],
           [report(3, 0, []), 0, false],
           [report(3, 0, { first: { valid: true } }), 0, false],
           [report(3, 0, items, 2), 0, false],

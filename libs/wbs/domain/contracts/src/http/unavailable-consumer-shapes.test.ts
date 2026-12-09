@@ -84,9 +84,8 @@ test('reads every work-item status, including a dependency-derived block', async
   // Proof: narrowing the response enum to writable states rejected blocked_by_proxy here.
   for (const status of WORK_ITEM_STATUSES) {
     const reply = projectReply(null, status);
-    expect(await validateSchema(readSpaceRollUps.responses[0].schema, reply)).toEqual({
-      value: reply,
-    });
+    const validated: unknown = await validateSchema(readSpaceRollUps.responses[0].schema, reply);
+    expect(validated).toEqual({ value: reply });
   }
 });
 

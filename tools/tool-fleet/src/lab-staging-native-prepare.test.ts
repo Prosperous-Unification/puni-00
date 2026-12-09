@@ -590,7 +590,8 @@ with tempfile.TemporaryDirectory(prefix='puni-operator-component-') as temporary
                 assert time.monotonic()-started<4, 'publication exceeded functioning outer fixture watch'
                 if mode=='stalled-publication':
                     assert not missing_watchdog and 'operator-hard-timeout' in graph and 'operator-capture-unavailable' in graph,graph
-                    assert 'operator-work-timeout' in graph or 'injected-real-work-alarm' in graph,graph
+                    # CI observed the synchronous wall check win the race with SIGALRM.
+                    assert any(reason in graph for reason in ('operator-work-timeout','injected-real-work-alarm','operator-wall-timeout')),graph
                 else:
                     assert missing_watchdog and 'fixture outer watch exposed' in graph,graph
                 for descriptor in publication_fds:

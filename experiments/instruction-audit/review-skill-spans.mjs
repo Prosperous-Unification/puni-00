@@ -94,6 +94,7 @@ function decide(s, code, basis, reason) {
   reasons.set(basis, reason);
   s.decision = { code, basis };
 }
+const syntaxDelimiters = new Set(['-->', '--!>', '<!--', '-', '*', '+', '**', '---']);
 for (const f of scope.values())
   for (const s of f.spans) {
     const t = s.text;
@@ -105,7 +106,7 @@ for (const f of scope.values())
     );
     if (applied.length > 1) throw Error('Overlapping ranges ' + s.key);
     if (applied.length) decide(s, applied[0].classification, applied[0].key, applied[0].reason);
-    if (/^(?:\d+\.|-->|<!--|[-*+]|\*\*|---|\|[\s|:—-]*\|)$/.test(t))
+    if (syntaxDelimiters.has(t) || /^(?:\d+\.|\|[\s|:—-]*\|)$/.test(t))
       decide(
         s,
         'X',

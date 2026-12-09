@@ -443,7 +443,7 @@ describe('one work package’s saved plans', () => {
     const held = heldRoutes();
     let availability: boolean | Error = true;
     const { savedPlans, close } = openSavedPlans({
-      projectId: 'p1',
+      workPackageId: 'p1',
       routes: {
         ...held.routes,
         available: () =>

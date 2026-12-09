@@ -19,7 +19,6 @@
     },
     "test": {
       "executor": "nx:run-commands",
-      "inputs": ["default", "^production", "{workspaceRoot}/docs/code-organization/kinds.json"],
       "options": {
         "command": "bun run run-tests.ts",
         "cwd": "libs/wbs/application/core"
@@ -28,6 +27,7 @@
       "inputs": [
         "default",
         "^production",
+        "{workspaceRoot}/docs/code-organization/kinds.json",
         "{workspaceRoot}/openspec/changes/wbs-work-packages/fixtures",
         "{workspaceRoot}/openspec/changes/wbs-work-packages/fixtures/**/*",
         "{workspaceRoot}/apps/twilight-structure/twilight-navigator/cli/src/fixtures/**/*"
@@ -35,7 +35,6 @@
     },
     "test:unit": {
       "executor": "nx:run-commands",
-      "inputs": ["default", "{workspaceRoot}/docs/code-organization/kinds.json"],
       "options": {
         "command": "mkdir -p ../../../../tmp/junit && rm -f ../../../../tmp/junit/wbs-core.unit.xml && files=$(find ./src -name '*.test.ts') && if [ -z \"$files\" ]; then echo 'no-cases: wbs-core:test:unit' >&2; exit 1; fi && bun test $files --coverage --coverage-reporter=lcov --reporter=junit --reporter-outfile=../../../../tmp/junit/wbs-core.unit.xml --timeout=10000",
         "cwd": "libs/wbs/application/core"
@@ -44,6 +43,7 @@
       "inputs": [
         "default",
         "^production",
+        "{workspaceRoot}/docs/code-organization/kinds.json",
         "{workspaceRoot}/openspec/changes/wbs-work-packages/fixtures",
         "{workspaceRoot}/openspec/changes/wbs-work-packages/fixtures/**/*",
         "{workspaceRoot}/apps/twilight-structure/twilight-navigator/cli/src/fixtures/**/*"
