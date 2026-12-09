@@ -15,6 +15,7 @@ const remote = ['tool-remote-scripts'];
 const excluded = [...twilight, ...remote];
 const backend = ['wbs-be-01', 'wbs-store-sqlite', 'wbs-mcp-01'];
 const frontend = ['wbs-fe-01'];
+const solutionChecks = ['wbs-core', 'wbs-store-sqlite', 'wbs-be-01', 'wbs-mcp-01', 'wbs-fe-01'];
 
 export const phases = {
   build: { targets: ['build'], exclude: excluded },
@@ -22,7 +23,10 @@ export const phases = {
   backend: { targets: ['test'], projects: backend, prepared: true },
   frontend: { targets: ['test'], projects: frontend },
   remaining: { targets: ['test'], exclude: [...excluded, ...backend, ...frontend] },
-  checks: { targets: ['lint', 'typecheck'], exclude: excluded },
+  checks: { targets: ['lint'], exclude: excluded },
+  types: { targets: ['typecheck'], exclude: [...excluded, ...solutionChecks] },
+  modules: { targets: ['typecheck:module'], projects: ['wbs-core', 'wbs-be-01', 'wbs-fe-01'] },
+  solutions: { targets: ['typecheck'], projects: solutionChecks, prepared: true },
 } satisfies Record<string, Phase>;
 
 export const latePhases = {
@@ -170,7 +174,12 @@ export function verifyGatePlan(
   }
   const caddy = requirePreparedPhase(graph, latePhases.caddy, beforeChecks);
   const restOwners = requirePreparedPhase(graph, latePhases.rest, caddy);
-  const checked = new Set(owners.keys());
+  const solutions = ordered.indexOf(phases.solutions);
+  // Proof: counting the solution phase here accepted an injected Twilight test
+  // prerequisite on wbs-core:typecheck before the gate dispatches that target.
+  const checked = new Set(
+    [...owners].filter(([, index]) => index < solutions).map(([task]) => task),
+  );
   const tested = requirePreparedPhase(graph, latePhases.twilight, checked);
   const burokratLint = requirePreparedPhase(graph, latePhases.burokratLint, tested);
   const ordinaryOwners = requirePreparedPhase(graph, latePhases.dashLint, burokratLint);

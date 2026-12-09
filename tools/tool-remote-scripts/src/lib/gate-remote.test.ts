@@ -99,6 +99,7 @@ test('late gate peers cannot depend on the other peer or an unplanned preparatio
     ['tool-remote-scripts', 'test:ci:rest', 'twilight-dash', 'test'],
     ['twilight-dash', 'test', 'tool-remote-scripts', 'test:caddy'],
     ['tool-remote-scripts', 'test:ci:rest', 'tool-fleet', 'lint'],
+    ['twilight-dash', 'test', 'wbs-core', 'typecheck'],
   ] as const) {
     const altered = structuredClone(graph);
     const task = altered.nodes[project].data.targets?.[target];

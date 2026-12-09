@@ -86,8 +86,14 @@ After the ordinary workspace tests, run the Caddy owner once and let it settle i
 container before starting the late peers. The peers reuse the already completed Twilight
 builds. Verify the native Nx graphs of the original phases. Their build and MCP prerequisites
 must already belong to the earlier workspace preparation. One peer runs canonical Remote rest
-in the existing Remote manager subgroup. The other runs the ordinary workspace lint/typechecks and existing Twilight
-test, typecheck and lint targets. Both keep the same checkout. Keep their Nx state and scratch
-separate. Check each completed process and its cgroup before accepting its output. Let one
-failure stop both peers and drain their scopes. The coverage receipt and solver smoke follow
-both successful settlements. The gate keeps the existing resource caps and deadline.
+in the existing Remote manager subgroup. The other runs workspace lint, the remaining workspace
+typechecks, the WBS module typechecks, and the Twilight test, typecheck and lint targets. Both
+keep the same checkout and use separate Nx state and scratch. Check each completed process and
+its cgroup before accepting its output. Let one failure stop both peers and drain their scopes.
+
+The kernel killed the five forced WBS solution typechecks under the WBS child's 5 GiB cap even
+with Nx running one task at a time. After both peers settle, run those existing Nx targets
+serially in the admitted gate payload. The completed module typechecks satisfy their prerequisites,
+and the graph refuses a dependency from a late peer on the deferred solutions. The coverage
+receipt and solver smoke follow all successful checks. The gate keeps its existing limits and
+deadline.
