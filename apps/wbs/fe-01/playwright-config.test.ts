@@ -720,6 +720,11 @@ function ordinaryTestProducer(): { specifier: string; modulePath: string } {
   };
 }
 
+// Leave time for the process owner to settle descendants after the worker deadline.
+const workerExecutionMs = 45_000;
+const workerDriverMs = 57_000;
+const workerTestMs = 60_000;
+
 const ordinaryWorkerDriver = String.raw`
 import { readFileSync, writeFileSync } from 'node:fs';
 import { open } from 'node:fs/promises';
@@ -752,7 +757,7 @@ try {
   child = owner.spawn(request.argv, request.cwd, request.environment, { stdout: stdout.fd, stderr: stderr.fd });
   writeFileSync(request.dispatch, JSON.stringify({ pid: child.pid, argv: request.argv, dispatchedAt: new Date().toISOString() }) + '\n', { flag: 'wx' });
   const observed = child.exited.then(exitCode => { original = { exitCode, signalCode: child?.signalCode, observedAt: new Date().toISOString() }; });
-  await Promise.race([observed, new Promise<never>((_, reject) => { deadline = setTimeout(() => reject(new Error('Ordinary worker probe exceeded 20000ms')), 20000); })]);
+  await Promise.race([observed, new Promise<never>((_, reject) => { deadline = setTimeout(() => reject(new Error('Ordinary worker probe exceeded ${workerExecutionMs}ms')), ${workerExecutionMs}); })]);
 } catch (failure) { primaryOccurred = true; primary = failure; }
 finally {
   if (deadline !== undefined) clearTimeout(deadline);
@@ -890,12 +895,20 @@ test('ordinary worker effects', async () => { writeFileSync(${JSON.stringify(bod
     driver = join(directory, 'driver.ts');
   writeFileSync(requestPath, JSON.stringify(request, null, 2), { flag: 'wx' });
   writeFileSync(driver, ordinaryWorkerDriver, { flag: 'wx' });
-  execFileSync('bun', ['--no-env-file', '--config=/dev/null', driver, requestPath], {
-    cwd: repoRoot,
-    env: environment,
-    timeout: 25_000,
-    encoding: 'utf8',
-  });
+  try {
+    execFileSync('bun', ['--no-env-file', '--config=/dev/null', driver, requestPath], {
+      cwd: repoRoot,
+      env: environment,
+      timeout: workerDriverMs,
+      encoding: 'utf8',
+    });
+  } catch (cause) {
+    // Proof: a 46-second CLI delay exposed the 45-second timeout and successful owner settlement.
+    const diagnostic = existsSync(receiptPath)
+      ? readFileSync(receiptPath, 'utf8').trim()
+      : 'driver stopped before recording its receipt';
+    throw new Error(`Ordinary worker driver failed at ${directory}\n${diagnostic}`, { cause });
+  }
   const receipt: unknown = JSON.parse(readFileSync(receiptPath, 'utf8'));
   if (
     typeof receipt !== 'object' ||
@@ -944,10 +957,8 @@ test('ordinary worker effects', async () => { writeFileSync(${JSON.stringify(bod
 }
 
 describe('ordinary worker state before actual effects', () => {
-  // The native driver owns a 20-second run inside the unchanged 25-second outer deadline.
-  // A finite 8-second CLI startup delay made the old 10-second driver time out before
-  // actual private-state refusal; the 20-second control joined exit1 at 11.1 seconds with
-  // neither effect. Keep room for cold worker imports under concurrent CI tasks.
+  // Proof: a 21-second pause before the Playwright CLI exhausted the former deadline.
+  // The longer allowance lets the genuine missing-state refusal settle without worker effects.
   for (const fault of ['missing', 'stale', 'malformed', 'private'] as const)
     it(
       'refuses ' + fault + ' context before worker beforeAll and body effects',
@@ -969,24 +980,32 @@ describe('ordinary worker state before actual effects', () => {
                 : 'Ordinary browser state must be a private owned regular file';
         expect(probe.stdout + probe.stderr).toContain(diagnostic);
       },
-      30_000,
+      workerTestMs,
     );
 
-  it('lets one real worker reach its effects with matching constructed private protocol state', () => {
-    const probe = runOrdinaryWorkerProbe('valid');
-    expect(probe.exitCode, probe.stderr).toBe(0);
-    expect(probe.beforeAllExists).toBe(true);
-    expect(probe.bodyExists).toBe(true);
-  }, 30_000);
+  it(
+    'lets one real worker reach its effects with matching constructed private protocol state',
+    () => {
+      const probe = runOrdinaryWorkerProbe('valid');
+      expect(probe.exitCode, probe.stderr).toBe(0);
+      expect(probe.beforeAllExists).toBe(true);
+      expect(probe.bodyExists).toBe(true);
+    },
+    workerTestMs,
+  );
 
-  it('discovers the actual test producer with missing state without worker effects', () => {
-    const probe = runOrdinaryWorkerProbe('missing', true);
-    expect(probe.exitCode, probe.stderr).toBe(0);
-    expect(probe.beforeAllExists).toBe(false);
-    expect(probe.bodyExists).toBe(false);
-    expect(probe.stdout).toContain('ordinary worker effects');
-    expect(probe.stdout + probe.stderr).not.toContain('Ordinary browser state');
-  }, 30_000);
+  it(
+    'discovers the actual test producer with missing state without worker effects',
+    () => {
+      const probe = runOrdinaryWorkerProbe('missing', true);
+      expect(probe.exitCode, probe.stderr).toBe(0);
+      expect(probe.beforeAllExists).toBe(false);
+      expect(probe.bodyExists).toBe(false);
+      expect(probe.stdout).toContain('ordinary worker effects');
+      expect(probe.stdout + probe.stderr).not.toContain('Ordinary browser state');
+    },
+    workerTestMs,
+  );
 });
 
 it('keeps the three local quiet-load cases outside ordinary current workers', async () => {
