@@ -220,25 +220,22 @@ function appliedPatch(original: string): string {
   const scratch = mkdtempSync(join(tmpdir(), 'plan-patch-index-'));
   try {
     execFileSync('git', ['init', '--bare', '--quiet', scratch]);
-    const objects = execFileSync(
-      'git',
-      ['rev-parse', '--path-format=absolute', '--git-path', 'objects'],
-      {
-        cwd: repository,
-        encoding: 'utf8',
-      },
-    ).trim();
     const options = {
       cwd: scratch,
       env: {
         ...process.env,
         GIT_DIR: scratch,
         GIT_INDEX_FILE: join(scratch, 'index'),
-        GIT_ALTERNATE_OBJECT_DIRECTORIES: objects,
       },
     };
     for (const [, name, before] of headers) {
-      const oid = execFileSync('git', ['rev-parse', '--verify', before + '^{blob}'], options)
+      // Proof: another alternate store made the nested docs target lose the plan-import and
+      // authentication preimages when Git rejected its history chain as too deep.
+      const preimage = execFileSync('git', ['cat-file', 'blob', before], { cwd: repository });
+      const oid = execFileSync('git', ['hash-object', '-w', '--stdin'], {
+        ...options,
+        input: preimage,
+      })
         .toString()
         .trim();
       execFileSync(
