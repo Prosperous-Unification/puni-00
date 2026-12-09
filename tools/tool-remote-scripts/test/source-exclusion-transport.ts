@@ -1,5 +1,9 @@
 import { createHash } from 'node:crypto';
+import { lstatSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+
+import { scratchRoot } from '@tools/test-scratch';
 
 import type { RunDocker } from '../src/lib/docker-deadline';
 import { EDGE_CONTAINER } from '../src/lib/env';
@@ -210,16 +214,20 @@ export function bindStartedSource(
  * verifies their physical coordinates, then translates only exact source/edge names,
  * the private source tag and the private runtime bind. No native lifecycle/startup is synthesized.
  */
-export function createFixtureDocker(options: FixtureDockerOptions): RunDocker {
+export function createFixtureDocker(
+  options: FixtureDockerOptions,
+  storage: 'native-scratch' | 'process-scratch' = 'native-scratch',
+): RunDocker {
   const { token, root, sourceName, sourceTag, runtime, caddyName, plans, run } = options;
   assertProof(/^[a-f0-9-]{36}$/.test(token), 'fixture UUID required');
-  // Proof: omitting only the allowed-parent predicate admitted /home with the
-  // correct UUID; the outside-parent constructor negative failed. Restoring the
-  // old /tmp-only predicate also reproduces the genuine /var/tmp mock refusal.
-  assertProof(
-    (root.startsWith('/tmp/') || root.startsWith('/var/tmp/')) && root.includes(token),
-    'fixture root must contain UUID',
-  );
+  // Proof: omitting the native parent predicate admitted /home with the correct UUID.
+  // Omitting either process scratch check failed the direct-child case by admitting
+  // a nested directory or a symlink before the first Docker callback.
+  const parent =
+    storage === 'native-scratch'
+      ? root.startsWith('/tmp/') || root.startsWith('/var/tmp/')
+      : resolve(root) === root && dirname(root) === scratchRoot() && lstatSync(root).isDirectory();
+  assertProof(parent && root.includes(token), 'fixture root must contain UUID');
   assertProof(runtime.startsWith(`${root}/`), 'fixture runtime outside root');
   assertProof(
     [sourceName, sourceTag, caddyName].every((name) => name.includes(token)),

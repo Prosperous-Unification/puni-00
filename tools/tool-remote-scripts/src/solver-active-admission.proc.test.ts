@@ -192,7 +192,15 @@ pwd.getpwnam=lambda name:FixtureUser(0 if name=='root' else 1000,name)
 pwd.getpwuid=lambda uid:FixtureUser(uid,'root' if uid==0 else 'puni1')
 `
       : 'fixture_accounts()\n';
-  const configuration = `\nMACHINE=${JSON.stringify(machine)}\nCRON=${JSON.stringify(cron)}\nUNIT=${JSON.stringify(unitPath)}\nUNIT_FILE=${JSON.stringify(unit)}\nCOMMAND=${JSON.stringify(command)}\nARGV=${JSON.stringify(argv)}\n`;
+  const configuration = `
+FIXTURE_ROOT=${JSON.stringify(root)}
+MACHINE=os.path.join(FIXTURE_ROOT,'machine-id')
+CRON=os.path.join(FIXTURE_ROOT,'crontab')
+UNIT=${JSON.stringify(unitPath)}
+UNIT_FILE=os.path.join(FIXTURE_ROOT,'supervisor.service')
+COMMAND=os.path.join(FIXTURE_ROOT,'effective-command')
+ARGV=${JSON.stringify(argv)}
+`;
   let entry = 'supervisor_entry(collect_runtime_launch)\n';
   if (fault !== 'normal')
     entry = String.raw`
@@ -208,7 +216,7 @@ os._exit(0)
       'os.read(0,65536)',
       `FAULT=${JSON.stringify(fault)}\nWRITER=${JSON.stringify(writer)}\nRETIRE=${JSON.stringify(retire)}\nos.read(0,65536)`,
     );
-  const sessionConfiguration = `\nSESSION_MODE=${JSON.stringify(sessionMode)}\nPASS_RECORD=${JSON.stringify(join(root, 'observation-count'))}\n`;
+  const sessionConfiguration = `\nSESSION_MODE=${JSON.stringify(sessionMode)}\nPASS_RECORD=os.path.join(FIXTURE_ROOT,'observation-count')\n`;
   const suffix =
     configuration +
     sessionConfiguration +
