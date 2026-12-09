@@ -229,3 +229,34 @@ and failed its timing test.
 The actual candidate profile passed both prod+dev tests locally with 502
 assertions. Admission and routing passed 24 tests. The whole-gate test still
 requires the committed source and an exact terminal record.
+
+## Three isolated workers and the late peers
+
+On 2026-12-08–09, h2puni job `b0bb52ca-be53-431a-aede-85c5e3ea0c04` ran
+`084bac2fb8e4448b26916f14e2f8bbcf55cef608`. All seven isolated workers and the
+four WBS suites passed. The 53-project workspace test phase took 109m21s. Fleet's
+ten missing-interpreter fixture failures and PUNI's one installed Forge observation
+failure stopped the gate before the remaining checks. Dash recorded exit 1 at
+394m11s and released compute, scratch, checkout and lock. The separate fixture
+repairs were verified in PRs #1118 and #1119.
+
+Restoring two gate workers made the gated admission and cancellation tests fail to
+start the third worker. In the new test, one failure stops further admission and
+waits for each of the two existing siblings. The original Storage tests continue to
+exercise both orders of prerequisite settlement and the wrong-release and occupied-scope
+refusals. Standalone qualification still refuses three workers.
+
+Using the first-stage Storage protocol for independent peers sent an unwanted byte
+to the native Rest peer. Moving the native Rest peer to the already delegated Remote
+parent failed the kernel PID write. The restored fixture creates the same controller
+layout and exercises the real manager leaf. It accepts distinct settled output and
+checks cleanup after failure on each side. Caddy runs before this overlap so peer
+cancellation cannot interrupt its Docker cleanup.
+
+The actual Nx graph verifies the earlier owner of both Twilight builds and refuses
+late cross-peer prerequisites. Independently removing the duplicate, continuous,
+Twilight-build or cross-peer ownership checks accepted the corresponding injected
+fault. The actual Rest Nx command forwards the exact head and rejected a deliberately
+different checkout identity before executing the suite. The local proof covers the
+production boundaries. Native duration and full terminal coverage for this schedule
+still require one eligible host run.

@@ -61,17 +61,17 @@ export function qualificationArguments(args: string[]) {
   const kind = args[0] === '--gate' ? 'gate' : 'standalone';
   if (kind === 'gate' && args.length !== 3)
     throw new Error('Expected gate head and evidence directory');
-  const [head, scratch, count, ...selection] =
-    kind === 'gate' ? [args[1], args[2], '2', ...leaves] : args;
+  const [head, scratch, count, ...selection] = args.slice(kind === 'gate' ? 1 : 0);
   const medium: ScratchMedium = selection.at(-1) === '--scratch=tmpfs' ? 'tmpfs' : 'host';
   const requested = medium === 'tmpfs' ? selection.slice(0, -1) : selection;
+  if (kind === 'gate') requested.push(...leaves);
   if (
     !head ||
     !/^[a-f0-9]{40}$/.test(head) ||
     !scratch ||
     !isAbsolute(scratch) ||
     resolve(scratch) !== scratch ||
-    (count !== '1' && count !== '2') ||
+    (kind === 'standalone' && count !== '1' && count !== '2') ||
     requested.length === 0 ||
     !requested.every(isLeaf) ||
     new Set(requested).size !== requested.length
@@ -84,7 +84,8 @@ export function qualificationArguments(args: string[]) {
   return {
     head,
     scratch,
-    lanes: Number(count),
+    // Proof: restoring two gate lanes stopped before admitting the third worker in the cancellation test.
+    lanes: kind === 'gate' ? 3 : Number(count),
     leaves: requested,
     kind,
     medium: kind === 'gate' ? 'mixed' : medium,
