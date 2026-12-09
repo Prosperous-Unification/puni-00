@@ -226,29 +226,48 @@ it('holds the same-process flock until a killed SQLite restore rolls back and re
     `import { restoreSharedPeopleOnHost } from ${JSON.stringify(module)}; await restoreSharedPeopleOnHost(${JSON.stringify({ backup, approvalIds: [] })}, ${JSON.stringify({ database, lock: join(directory, 'deploy.lock'), docker })});`,
   );
   const owner = Bun.spawn([process.execPath, fixture], { stdout: 'pipe', stderr: 'pipe' });
-  try {
-    const deadline = Date.now() + 5000;
-    let writing = false;
-    while (Date.now() < deadline) {
-      try {
-        sqlite.run('BEGIN IMMEDIATE');
-        sqlite.run('ROLLBACK');
-      } catch (cause) {
-        if (!(cause instanceof Error) || !cause.message.includes('locked')) throw cause;
-        writing = true;
-        break;
-      }
+  const stdout = new Response(owner.stdout).text();
+  const stderr = new Response(owner.stderr).text();
+  const observe = async (phase: string, until: () => boolean, budgetMs: number) => {
+    const deadline = performance.now() + budgetMs;
+    while (performance.now() < deadline) {
+      // Proof: an injected owner error was reported before the SQLite write probe.
+      if (owner.exitCode !== null || owner.signalCode !== null)
+        throw new Error(
+          `Restore owner exited before ${phase} (${String(await owner.exited)}, signal ${String(owner.signalCode)}): ${await stderr}`,
+        );
+      if (until()) return;
       await Bun.sleep(5);
     }
-    expect(writing).toBe(true);
-    while (Date.now() < deadline && statSync(database + '-wal').size < initialWalBytes + 1000000)
-      await Bun.sleep(5);
-    expect(statSync(database + '-wal').size).toBeGreaterThan(initialWalBytes + 1000000);
+    throw new Error(`Restore owner did not reach ${phase} within ${String(budgetMs)} ms`);
+  };
+  try {
+    // A delayed owner reproduced the five-second native failure before the writer began.
+    await observe(
+      'SQLite write admission',
+      () => {
+        try {
+          sqlite.run('BEGIN IMMEDIATE');
+        } catch (cause) {
+          if (!(cause instanceof Error) || !cause.message.includes('locked')) throw cause;
+          return true;
+        }
+        sqlite.run('ROLLBACK');
+        return false;
+      },
+      15_000,
+    );
+    await observe(
+      'uncommitted WAL growth',
+      () => statSync(database + '-wal').size > initialWalBytes + 1_000_000,
+      5_000,
+    );
     const contender = Bun.spawn(['flock', '--nonblock', join(directory, 'deploy.lock'), 'true']);
     expect(await contender.exited).toBe(1);
     await refuses(invoke(), 'deploy lock held');
     owner.kill('SIGKILL');
-    expect(await owner.exited).not.toBe(0);
+    await owner.exited;
+    expect(owner.signalCode).toBe('SIGKILL');
     const successor = Bun.spawn(['flock', '--nonblock', join(directory, 'deploy.lock'), 'true']);
     expect(await successor.exited).toBe(0);
     expect(rows()).toEqual([]);
@@ -259,15 +278,14 @@ it('holds the same-process flock until a killed SQLite restore rolls back and re
     sqlite.run('DROP TRIGGER block_restore');
     expect(await invoke()).toEqual({ organizations: 2, ranks: 1 });
   } finally {
-    if (owner.exitCode === null) {
+    if (owner.exitCode === null && owner.signalCode === null) {
       owner.kill('SIGKILL');
       await owner.exited;
     }
     sqlite.close();
-    await new Response(owner.stdout).text();
-    await new Response(owner.stderr).text();
+    await Promise.all([stdout, stderr]);
   }
-}, 10000);
+}, 30_000);
 
 it('refuses absent, unreadable and malformed retained backups before Docker or SQLite writes', async () => {
   for (const path of [join(directory, 'absent'), directory, join(directory, 'malformed')]) {
