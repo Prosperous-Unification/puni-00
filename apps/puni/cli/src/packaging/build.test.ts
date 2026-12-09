@@ -1153,12 +1153,10 @@ it('packs and installs the captured PUNI package outside its checkout with prote
       PUNI_EXECUTABLE: selectedEntry,
       BUN_INSTALL_CACHE_DIR: join(root, 'forge cache'),
     },
-    // Four full selection checks precede install. The current178MiB profile takes6.5s per
-    // check; the actual retained installed entry returns its named refusal in27.329s.
-    // Proof: canonical-package-budget-v118 hit the20s observation deadline and refused
-    // native/pipe settlement; canonical-forge-entry-probe-v118 settled normally with65.
-    // This is the test observer's budget; Forge's20s stop grace remains unchanged.
-    60000,
+    // Four full installed selections precede the frozen-install refusal.
+    // Proof: h2puni job b0bb52ca hit the 60-second observer and could not confirm settlement.
+    // Its isolated replay exited 65 in 63.94 seconds. Forge retains its 20-second stop grace.
+    150_000,
     'supervision',
   );
   expect(packedForge.signalCode).toBeUndefined();
