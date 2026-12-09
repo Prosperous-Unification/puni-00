@@ -260,3 +260,20 @@ fault. The actual Rest Nx command forwards the exact head and rejected a deliber
 different checkout identity before executing the suite. The local proof covers the
 production boundaries. Native duration and full terminal coverage for this schedule
 still require one eligible host run.
+
+### Forced WBS solution typechecks
+
+On 2026-12-09, h2puni job `3f5e8810-2477-4bd4-b72a-57ab24ab621b` on
+`bdfc1236be9706c74d6e28af1d04c042dc8f17ae` passed all seven isolated Remote
+leaves, all WBS suites, the 53-project workspace test phase and Caddy. The
+kernel recorded five `tsc` memory kills at the WBS child's 5 GiB limit in
+the late phase. The same five forced Nx targets passed locally with the
+pinned Node heap and no Nx cache, in 105.09 seconds combined. The largest
+per-command maximum resident set size was 10,587,928 KiB. The candidate puts
+the five jobs in the admitted payload after the late peers drain.
+
+The actual Nx graph retains each workspace lint and module prerequisite
+once. Adding the deferred Core solution as a Twilight test prerequisite
+was accepted by the old graph check and rejected by the restored test.
+Time and resource use for the entire candidate remain native gate
+measurements.

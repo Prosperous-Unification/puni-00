@@ -1,7 +1,8 @@
-import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { scratchAsync, scratchRoot } from '@tools/test-scratch';
 import { expect, test } from 'bun:test';
 
 import { readFields } from '../src/lib/managed-cohort';
@@ -66,31 +67,39 @@ function fixture(
   });
   return { docker, calls };
 }
-function rootedFixture(privateRoot: string, runtime: string, calls: string[][]) {
+function rootedFixture(
+  privateRoot: string,
+  runtime: string,
+  calls: string[][],
+  storage?: Parameters<typeof createFixtureDocker>[1],
+) {
   const physical = structuredClone(source);
   physical.Mounts[0].Source = runtime;
-  return createFixtureDocker({
-    token,
-    root: privateRoot,
-    sourceName: `source-${token}`,
-    sourceTag: `source-${token}:1`,
-    runtime,
-    caddyName: `edge-${token}`,
-    plans: [
-      {
-        name: `source-${token}`,
-        id: source.Id,
-        imageRef: source.Config.Image,
-        imageId: source.Image,
+  return createFixtureDocker(
+    {
+      token,
+      root: privateRoot,
+      sourceName: `source-${token}`,
+      sourceTag: `source-${token}:1`,
+      runtime,
+      caddyName: `edge-${token}`,
+      plans: [
+        {
+          name: `source-${token}`,
+          id: source.Id,
+          imageRef: source.Config.Image,
+          imageId: source.Image,
+        },
+      ],
+      run: (args) => {
+        calls.push(args);
+        if (args[0] === 'ps') return Promise.resolve(source.Id);
+        if (args[0] === 'inspect') return Promise.resolve(JSON.stringify([physical]));
+        throw new Error('unexpected mocked Docker command');
       },
-    ],
-    run: (args) => {
-      calls.push(args);
-      if (args[0] === 'ps') return Promise.resolve(source.Id);
-      if (args[0] === 'inspect') return Promise.resolve(JSON.stringify([physical]));
-      throw new Error('unexpected mocked Docker command');
     },
-  });
+    storage,
+  );
 }
 
 for (const parent of ['/tmp', '/var/tmp']) {
@@ -137,6 +146,21 @@ for (const [label, privateRoot, runtime] of [
     expect(calls).toEqual([]);
   });
 }
+
+test('process scratch accepts an owned direct child and refuses an outside directory or symlink', async () => {
+  const direct = await scratchAsync(`source-${token}-`);
+  const nested = join(direct, `nested-${token}`);
+  const alias = join(scratchRoot(), `alias-${token}`);
+  await mkdir(nested);
+  await symlink(direct, alias);
+  const calls: string[][] = [];
+  const create = (path: string) =>
+    rootedFixture(path, join(path, 'runtime'), calls, 'process-scratch');
+  expect(typeof create(direct)).toBe('function');
+  expect(() => create(nested)).toThrow('root must contain UUID');
+  expect(() => create(alias)).toThrow('root must contain UUID');
+  expect(calls).toEqual([]);
+});
 
 test('fresh owner census preserves unrelated complete inventory and native startup', async () => {
   const unrelated = structuredClone(source);

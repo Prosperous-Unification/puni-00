@@ -103,18 +103,21 @@ async function fixture(substitute = false, startedBinding = false) {
     }
     throw new Error('unexpected native source command');
   };
-  const docker = createFixtureDocker({
-    token,
-    root,
-    sourceName: name,
-    sourceTag: tag,
-    runtime,
-    caddyName: `edge-${token}`,
-    plans: [
-      { name, id: source.Id, imageId: source.Image, imageRef: tag, validate: binding?.validate },
-    ],
-    run,
-  });
+  const docker = createFixtureDocker(
+    {
+      token,
+      root,
+      sourceName: name,
+      sourceTag: tag,
+      runtime,
+      caddyName: `edge-${token}`,
+      plans: [
+        { name, id: source.Id, imageId: source.Image, imageRef: tag, validate: binding?.validate },
+      ],
+      run,
+    },
+    'process-scratch',
+  );
   return { root, layouts, source, commands, docker, created, expected, binding };
 }
 test('native omitted Init and inherited entrypoint survive full transport and owner exclusion', async () => {
