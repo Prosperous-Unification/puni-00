@@ -1725,6 +1725,8 @@ describe('source-bundled activation leaves', () => {
     }
   }, 30000);
 
+  // Proof: h2puni exceeded 30s. A controlled 32s delay reproduced the timeout
+  // and the 60s allowance let all 90 assertions run with the same delay.
   it('does not grant any activation alias to another importer', async () => {
     const aliases = [...new Set(ACTIVATION_IMPORTS.flatMap(([, aliases]) => [...aliases]))];
     for (const path of [
@@ -1753,7 +1755,7 @@ describe('source-bundled activation leaves', () => {
           '@nx/enforce-module-boundaries',
         );
     }
-  }, 30000);
+  }, 60_000);
 
   it('keeps activation record imports type-only', async () => {
     const path = 'tools/tool-remote-scripts/src/lib/dependency-activation-records.ts';
