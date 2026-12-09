@@ -705,18 +705,35 @@ describe('opening an imported work package', () => {
 
   itDom('resets catalogue import opt-in after success in the empty state', async () => {
     const api = fakeWorkPackages([]);
+    const tree = api.tree.bind(api);
+    let releaseTree: () => void = () => {
+      throw new Error('imported tree fixture was not initialized');
+    };
+    const heldTree = new Promise<void>((resolve) => {
+      releaseTree = resolve;
+    });
+    api.tree = async (workPackageId) => {
+      await heldTree;
+      return tree(workPackageId);
+    };
     const imported = vi.fn<WorkPackageApi['importPlan']>(async (projectId, document) => {
       const created = await api.createWorkPackage(projectId, document.settings.name);
       return { ...IMPORTED, workPackageId: created.id };
     });
     api.importPlan = imported;
     pageWith(api);
-    await chooseFixtureProject();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Define missing steps' }));
-    await importFile();
-    await waitFor(() => {
-      expect(picker()).toHaveValue('Imported exact');
-    });
+    try {
+      await chooseFixtureProject();
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Define missing steps' }));
+      await importFile();
+      await untilDocumentShows(
+        () => screen.queryByLabelText<HTMLInputElement>('Work package')?.value === 'Imported exact',
+      );
+    } finally {
+      releaseTree();
+    }
+    // Proof: holding the imported tree let the picker update before its table had a checkbox.
+    await untilDocumentShows(() => document.querySelector('[data-work-package-id="p1"]') !== null);
     expect(imported.mock.calls[0]?.[2]).toEqual({ defineMissing: true });
     expect(screen.getByRole('checkbox', { name: 'Define missing steps' })).not.toBeChecked();
     expect(imported).toHaveBeenCalledTimes(1);
