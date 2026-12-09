@@ -1,5 +1,3 @@
-<!-- INTENT. Hard cap: 400 words excluding these comments. -->
-
 ## Why
 
 The table reads in position order and the Gantt panel in time order; on any plan with

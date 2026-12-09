@@ -385,6 +385,22 @@
           {
             "kind": "path",
             "value": "bin/tsconfig.json"
+          },
+          {
+            "kind": "path",
+            "value": "apps/twilight-structure/twilight-dash/cli/fixtures/activation/check-v10.sh"
+          },
+          {
+            "kind": "path",
+            "value": "openspec/changes/observability-environment-parity/evidence/source-sha256.sh"
+          },
+          {
+            "kind": "path",
+            "value": "openspec/changes/repo-namespacing/read-preflight.sh"
+          },
+          {
+            "kind": "path",
+            "value": "openspec/changes/workflow-postgres-provider/evidence/read-provider-calls.sh"
           }
         ]
       },
@@ -700,6 +716,10 @@
           {
             "kind": "name",
             "value": "LICENSE"
+          },
+          {
+            "kind": "suffix",
+            "value": ".tsv"
           }
         ],
         "exclude": [
@@ -6033,6 +6053,1149 @@
         "regenerationAuthority": {
           "kind": "external",
           "authority": "Historical predecessor capture pinned by openspec/changes/wbs-work-packages/fixtures/legacy-shared-people-recovery1.json at Source 7bdb31fd592eba83e696f570fbf9d2e1d9f26ebf. Replacing this archive requires a newly characterized capture; historical receipts confer no current runtime or host authority."
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/2026-09-21-batch-6/050-7-e2a-hmr-amendment-patches.tar.gz",
+        "format": "application/gzip",
+        "consumer": "docs/superpowers/plans/2026-09-21-batch-6/read-frontend-plan-patches.sh",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/plan-remaining-patch-fixtures.py"
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/2026-09-21-batch-6/050-7-f1-theme-hook-model-patches.tar.gz",
+        "format": "application/gzip",
+        "consumer": "docs/superpowers/plans/2026-09-21-batch-6/read-frontend-plan-patches.sh",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/plan-remaining-patch-fixtures.py"
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/2026-09-21-batch-6/050-7-f2-delivery-call-sites-patches.tar.gz",
+        "format": "application/gzip",
+        "consumer": "docs/superpowers/plans/2026-09-21-batch-6/read-frontend-plan-patches.sh",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/plan-frontend-patch-fixtures.py"
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/2026-09-21-batch-6/050-7-g-project-prerequisites-patches.tar.gz",
+        "format": "application/gzip",
+        "consumer": "docs/superpowers/plans/2026-09-21-batch-6/read-frontend-plan-patches.sh",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/plan-frontend-patch-fixtures.py"
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/2026-09-21-batch-6/050-7-h-project-api-ports-fixtures.tar.gz",
+        "format": "application/gzip",
+        "consumer": "docs/superpowers/plans/2026-09-21-batch-6/unpack-project-api-ports.sh",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/plan-patch-fixtures.py"
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/2026-09-21-batch-6/050-7-i-session-runtime-patches.tar.gz",
+        "format": "application/gzip",
+        "consumer": "docs/superpowers/plans/2026-09-21-batch-6/read-frontend-plan-patches.sh",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/plan-frontend-patch-fixtures.py"
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/2026-09-21-batch-6/050-7-j-project-runtime-patches.tar.gz",
+        "format": "application/gzip",
+        "consumer": "docs/superpowers/plans/2026-09-21-batch-6/read-frontend-plan-patches.sh",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/plan-remaining-patch-fixtures.py"
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/2026-09-21-batch-6/050-7-k-log-out-patches.tar.gz",
+        "format": "application/gzip",
+        "consumer": "docs/superpowers/plans/2026-09-21-batch-6/read-frontend-plan-patches.sh",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/plan-remaining-patch-fixtures.py"
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/2026-09-21-batch-6/050-7-l-isolated-checks-and-architecture-patches.tar.gz",
+        "format": "application/gzip",
+        "consumer": "docs/superpowers/plans/2026-09-21-batch-6/read-frontend-plan-patches.sh",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/plan-remaining-patch-fixtures.py"
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/2026-09-21-batch-6/050-7-m-project-replacement-patches.tar.gz",
+        "format": "application/gzip",
+        "consumer": "docs/superpowers/plans/2026-09-21-batch-6/read-frontend-plan-patches.sh",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/plan-remaining-patch-fixtures.py"
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/2026-09-21-batch-6/composition-plan-inputs.zip",
+        "format": "application/zip",
+        "consumer": "docs/superpowers/plans/2026-09-21-batch-6/read-composition-inputs.py",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/composition-rehearsal-trees.tsv"
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/2026-09-25-batch-7/140-1-2-report-libraries-migration-patches.tar.gz",
+        "format": "application/gzip",
+        "consumer": "docs/superpowers/plans/2026-09-21-batch-6/read-frontend-plan-patches.sh",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/plan-remaining-patch-fixtures.py"
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/2026-09-25-batch-7/140-3-di-bag-patches.tar.gz",
+        "format": "application/gzip",
+        "consumer": "docs/superpowers/plans/2026-09-25-batch-7/unpack-di-bag-patches.sh",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/di-bag-proof-records.py"
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/rehearsed-documents.tar.xz",
+        "format": "application/x-xz",
+        "consumer": "docs/superpowers/plans/read-rehearsal.py",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/versioned-listings.tsv"
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/rehearsed-typescript.zip",
+        "format": "application/zip",
+        "consumer": "docs/superpowers/plans/read-rehearsal.py",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/rehearsal-source-origins.tsv.gz"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/apply-context-paths.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/archive-origin-files.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/archive-origins.py",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/archive-origins.py"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/archive-origin-spans.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/archive-origins.py"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/archive-tail-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/archive-tail-objects.json.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/archive-tail.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/blind-evidence.json.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/verify-scores.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Original instruction-audit session or run records identified by experiments/instruction-audit/verify-scores.mjs. A fresh run produces a separate observation."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/bun-diff-receipts.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/bun-diff-receipts.py"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/bun-source-frame-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/bun-source-frames.py"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/captured-markdown-spans.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/change-design-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/change-design-files.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/change-design-verify.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/checked-guidance-copies.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/verify-inventory.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/inventory.mjs"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/collector-pair-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/collector-pairs.py"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/composition-input-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/connected-graph-ranges.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/context-messages.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/context-usage.py",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Original instruction-audit session or run records identified by experiments/instruction-audit/context-usage.py. A fresh run produces a separate observation."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/cross-project-task-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/cross-project-task-edits.patch.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/cross-project-task-replay.py",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/cross-task-reads.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/dated-run-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/dated-run-observations.mjs"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/declaration-copies.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/declaration-copies.mjs"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/delta-additional.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/delta-contract-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/delta-owner-assertions.json.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/delta-owner-assertions.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/delta-owner-corrections.patch.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/delta-owner-replay.py",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/delta-predicates-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/delta-predicates-files.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/delta-predicates-replay.py",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/delta-predicates-vocabulary.patch.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/delta-predicates-replay.py",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/devsync-case-replay.json.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/devsync-case-receipt.json",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Original instruction-audit session or run records identified by experiments/instruction-audit/devsync-case-receipt.json. A fresh run produces a separate observation."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/di-bag-proof-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/dom-receipt-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/domain-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/evidence-breadth-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/exposure-paths.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/portable-exposure.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Original instruction-audit session or run records identified by experiments/instruction-audit/portable-exposure.mjs. A fresh run produces a separate observation."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/glossary-late-owners.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/domain-review.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/http-contract-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/http-contract-witnesses.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/claim-parts.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/indirect-exposure.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/indirect-exposure.py",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Original instruction-audit session or run records identified by experiments/instruction-audit/indirect-exposure.py. A fresh run produces a separate observation."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/integration-history-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/design-ledgers.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/lifecycle-packet-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/linked-outcomes.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/claim-parts.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/linked-outcomes.py"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/live-contract-additional.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/markdown-receipts.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/markdown-structure.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/migration-protocol-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/namespacing-preflight-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/operation-order-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/operation-order.py"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/parity-report-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/pending-by-file.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/review-coverage.mjs"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/pending-current.bits.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/review-coverage.mjs"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/pending-sample-frame.bits.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/draw-pending-sample.py",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/pending-sample-readings.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/pending-sample-results.py"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/pending-sample-review-1.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/pending-sample-results.py",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Original instruction-audit session or run records identified by experiments/instruction-audit/pending-sample-results.py. A fresh run produces a separate observation."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/pending-sample-review-2.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/pending-sample-results.py",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Original instruction-audit session or run records identified by experiments/instruction-audit/pending-sample-results.py. A fresh run produces a separate observation."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/pending-sample-review-3.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/pending-sample-results.py",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Original instruction-audit session or run records identified by experiments/instruction-audit/pending-sample-results.py. A fresh run produces a separate observation."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/pending-source-runs.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/pending-structural-labels.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/plan-frontend-patch-members.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/plan-frontend-patch-fixtures.py"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/plan-patch-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/plan-patch-fixtures.py"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/plan-project-port-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/plan-patch-fixtures.py"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/plan-remaining-patch-members.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/plan-remaining-patch-fixtures.py"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/portable-exposure.json.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/context-usage.py",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Original instruction-audit session or run records identified by experiments/instruction-audit/context-usage.py. A fresh run produces a separate observation."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/product-prompt-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/proposal-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/question-example-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/record-custody-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/record-custody.mjs"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/recorded-faults.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/registry-journal-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/rehearsal-source-origins.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/rehearsal-sources.py",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/research-boundary-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/research-boundary.mjs"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/root-migration-ranges.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/runbook-audit-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/runbook-audit-commands.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/claim-parts.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/runbook-audit-working.json.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/runbook-audit-surface.py",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/scenario-citations.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/scenario-citations.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/scenario-predicate-ranges.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/screen-design-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/design-ledgers.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/skill-additional-spans.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/skill-links-trial/exposure-paths.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/unopened.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Original instruction-audit session or run records identified by experiments/instruction-audit/unopened.mjs. A fresh run produces a separate observation."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/skill-links-trial/exposure.json.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/context-usage.py",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Original instruction-audit session or run records identified by experiments/instruction-audit/context-usage.py. A fresh run produces a separate observation."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/skill-links-trial/probe-evidence.json.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/skill-links-trial/score.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Original instruction-audit session or run records identified by experiments/instruction-audit/skill-links-trial/score.mjs. A fresh run produces a separate observation."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/skill-links-trial/transport-evidence.json.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/skill-links-trial/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Original instruction-audit session or run records identified by experiments/instruction-audit/skill-links-trial/README.md. A fresh run produces a separate observation."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/skill-spans.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/slice-ownership-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/source-digest-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/source-digests.py"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/source-line-context.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/source-line-context.mjs"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/source-start-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/spec-heading-ranges.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/standing-example-ranges.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/standing-examples.mjs"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/standing-refinements.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/store-selection-reviewed.patch.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/store-selection.py",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/strict-exposure-paths.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/unopened.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Original instruction-audit session or run records identified by experiments/instruction-audit/unopened.mjs. A fresh run produces a separate observation."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/strict/blind-evidence.json.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/verify-scores.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Original instruction-audit session or run records identified by experiments/instruction-audit/verify-scores.mjs. A fresh run produces a separate observation."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/sync-inventory-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/table-readings.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/task-description-exposure.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/task-description-exposure.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Original instruction-audit session or run records identified by experiments/instruction-audit/task-description-exposure.mjs. A fresh run produces a separate observation."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/task-review-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/task-review-links.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/claim-parts.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/task-review-native.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/cross-project-task-replay.py",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/test-axes-indexed-ranges.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/test-budget-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/text-record-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/text-record-files.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/bun-diff-receipts.py",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/tool-warning-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/ux-binding-workflow-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/verify-repeat-edits.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/claim-parts.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/verify-repeat-matches.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/verify-repeat.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/verify-task-report.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/verify-task-report.py",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/versioned-listing-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "source",
+          "path": "experiments/instruction-audit/versioned-listings.py"
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/workflow-history-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/build-index.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/workflow-maintenance-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/design-ledgers.mjs",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Instruction-audit evidence for baseline 646f8bdd175eeb6d70ae7931bf122c8c55404ec1 and its recorded working overlay. Changes to source inputs or review decisions require a new audit record."
         }
       }
     ],

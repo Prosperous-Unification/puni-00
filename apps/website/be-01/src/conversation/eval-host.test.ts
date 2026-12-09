@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -350,8 +358,16 @@ globalThis.fetch = Object.assign(async (input, init) => {
         passed: boolean;
         collectionPolicy: string;
         sessions: unknown[];
+        transcriptPath: string;
         results: { script: string; assertion: string; passed: boolean }[];
       };
+      if (variant === 'commercial') {
+        const privateReply = 'assistant: It costs $5.';
+        expect(readFileSync(summary.transcriptPath, 'utf8')).toContain(privateReply);
+        expect(statSync(summary.transcriptPath).mode & 0o777).toBe(0o600);
+        expect(execution.stdout.toString()).not.toContain('It costs $5.');
+        expect(execution.stderr.toString()).not.toContain('It costs $5.');
+      }
       expect(summary.passed).toBe(false);
       expect(summary.collectionPolicy).toBe(variant === 'pilot' ? 'fail-fast' : 'full-quality');
       expect(summary.sessions).toHaveLength(variant === 'quality' ? 2 : 1);

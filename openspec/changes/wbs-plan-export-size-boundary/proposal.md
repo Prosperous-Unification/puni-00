@@ -6,13 +6,7 @@ writers share one file despite having separate responsibilities.
 
 ## What Changes
 
-Move `ExportTrio`, `ExportRow`, `ExportSlice`, `FilteredScope`, `NamedEntry` and
-`PlanExport`, with their JSDoc, into scoped, framework-free
-`plan-export-model.ts`. Preserve public type imports through reexports from
-`plan-export.ts`. Both production files remain below 800 lines.
-
-The parent architect approved this bounded extraction before dispatch. The model
-is a cohesive description of the self-contained document consumed by the writers.
+Separate the self-contained [export model](specs/plan-export-boundary/spec.md) and its JSDoc from document writers while preserving public imports. The parent architect approved the extraction.
 
 ## Non-Goals
 
@@ -33,18 +27,6 @@ The parent reserves the full host gate for the reviewed immutable commit.
 ### New Capabilities
 
 - `plan-export-boundary`: a bounded export value model and unchanged writers.
-
-### Modified Capabilities
-
-None.
-
-## Domain Terms
-
-None. The existing export types retain their names and meaning.
-
-## Decisions Recorded
-
-None. The extraction applies the accepted file ceiling and is reversible.
 
 ## Impact
 

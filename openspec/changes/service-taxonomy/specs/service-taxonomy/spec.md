@@ -24,7 +24,7 @@ Every service file SHALL declare exactly one kind, by its filename suffix or by 
 
 ### Requirement: K2 delivery imports only its allowed dependencies
 
-Delivery SHALL import feature-services, the domain library and its own delivery files. Backend delivery SHALL import the contracts library; frontend delivery SHALL import only types from it. Neither SHALL import a resource-service, a repository port or a repository adapter. Frontend delivery SHALL be allowed to import React, and backend delivery SHALL NOT import it. The import matrix in the code organization design, not this scenario list, SHALL be the complete statement.
+Delivery SHALL follow the frontend or backend [import matrix](/docs/superpowers/specs/2026-09-19-code-organization-design.md#import-matrix) for its runtime.
 
 #### Scenario: [SERVICE-TAXONOMY-004] A component reaches through its feature
 
@@ -47,7 +47,7 @@ Delivery SHALL import feature-services, the domain library and its own delivery 
 
 ### Requirement: K3 feature-services coordinate resources
 
-A feature-service SHALL import resource-services, the domain library and the contracts library, and SHALL NOT import a repository port or adapter, a feature-service of another module, delivery, React or a vendor UI library. Layering SHALL be strict, with no exception for a resource-service that would only forward. The import matrix in the code organization design, not this scenario list, SHALL be the complete statement.
+Feature-services SHALL reach repositories through resource-services, including forwarding-only services. The [import matrix](/docs/superpowers/specs/2026-09-19-code-organization-design.md#import-matrix) covers dependencies.
 
 #### Scenario: [SERVICE-TAXONOMY-007] A feature reaches a repository
 
@@ -69,7 +69,7 @@ A feature-service SHALL import resource-services, the domain library and the con
 
 ### Requirement: K4 resource-services protect one resource
 
-A resource-service SHALL import repository ports, the domain library and the contracts library, and SHALL NOT import a feature-service, a resource-service of another module, delivery, React or a vendor UI library. The import matrix in the code organization design, not this scenario list, SHALL be the complete statement.
+Resource-services SHALL follow the [import matrix](/docs/superpowers/specs/2026-09-19-code-organization-design.md#import-matrix) and access repositories through their ports.
 
 #### Scenario: [SERVICE-TAXONOMY-010] A resource reaches a feature
 
@@ -91,7 +91,7 @@ A resource-service SHALL import repository ports, the domain library and the con
 
 ### Requirement: K5 repository adapters import nothing above them
 
-A repository adapter SHALL import the domain library, the contracts library and the port it implements, and SHALL import nothing above it: no resource-service, no feature-service, no delivery, no React and no vendor UI library. The import matrix in the code organization design, not this scenario list, SHALL be the complete statement.
+Repository adapters SHALL follow the [import matrix](/docs/superpowers/specs/2026-09-19-code-organization-design.md#import-matrix) and implement their declared ports.
 
 #### Scenario: [SERVICE-TAXONOMY-013] A repository reaches a resource
 
@@ -107,7 +107,7 @@ A repository adapter SHALL import the domain library, the contracts library and 
 
 ### Requirement: K6 kinds do not import sideways
 
-No kind SHALL import a sibling of the same kind from another module. Sideways work SHALL go through a published event. The import matrix in the code organization design, not this scenario list, SHALL be the complete statement.
+Same-kind services in different modules SHALL communicate through published events. The [import matrix](/docs/superpowers/specs/2026-09-19-code-organization-design.md#import-matrix) governs their import edges.
 
 #### Scenario: [SERVICE-TAXONOMY-015] A feature imports another module's feature
 
@@ -139,39 +139,39 @@ A composition root SHALL be exempt from K2 to K6 because it installs modules and
 
 ### Requirement: K7 feature-services own transactions
 
-The feature-service SHALL own the transaction. A resource-service SHALL NOT open a unit of work; it is built over the admitted stores. Until a static check for this rule exists, conformance SHALL be judged by review, and review SHALL be named as its check.
+Feature-services SHALL own units of work. Resources use admitted stores. The [WBS core check](/libs/wbs/application/core/src/module-boundaries.test.ts) rejects resolved `UnitOfWork.run` access in resources. Review covers wrappers and other projects.
 
 #### Scenario: [SERVICE-TAXONOMY-019] A resource opens a unit of work
 
-- **GIVEN** review of a resource-service
-- **WHEN** the resource-service opens a unit of work
-- **THEN** review refuses it and records that review is the current check
+- **GIVEN** a WBS core resource located by suffix or the kinds policy
+- **WHEN** its code calls or takes the resolved `UnitOfWork.run` method
+- **THEN** the static check reports the resource path and line
 
 #### Scenario: [SERVICE-TAXONOMY-020] A feature owns a multi-resource transaction
 
 - **GIVEN** a feature-service that opens a unit of work
 - **WHEN** it calls two resource-services inside that unit
-- **THEN** review accepts the transaction ownership
+- **THEN** the resource check leaves the feature call unflagged
 
 ### Requirement: K8 each table has one resource owner
 
-Each table SHALL belong to exactly one resource module, proved from the migration facts the wiki tool already extracts.
+Each table SHALL have one resource owner. WBS checks the migrated schema against [owner declarations](/docs/code-organization/wbs-table-ownership.json) and [recorded gaps](/libs/wbs/adapters/store-sqlite/src/table-ownership.db.test.ts).
 
 #### Scenario: [SERVICE-TAXONOMY-021] Two modules claim one table
 
-- **GIVEN** migration facts for a table
+- **GIVEN** a migrated WBS table
 - **WHEN** two resource modules claim it
 - **THEN** the ownership check fails and names both modules
 
 #### Scenario: [SERVICE-TAXONOMY-022] No module claims a table
 
-- **GIVEN** migration facts for a table
+- **GIVEN** a migrated WBS table
 - **WHEN** no resource module claims it
 - **THEN** the ownership check fails and names the table
 
 ### Requirement: K9 kinds name their domain owner
 
-A feature-service SHALL name the one capability it serves and a resource-service SHALL name the one glossary term it is named after, both machine-readably.
+A feature-service SHALL declare its capability and a resource-service its owning glossary term. The [WBS classification check](/tools/tool-devsync/src/service-kinds.test.ts) resolves resource owners in the WBS glossary.
 
 #### Scenario: [SERVICE-TAXONOMY-023] A feature has no capability
 
@@ -237,51 +237,51 @@ Feature-services, resource-services, stores and geometry SHALL be plain TypeScri
 
 ### Requirement: F2 stateful services expose one store contract
 
-Every stateful service SHALL expose one store contract: a subscribe function and a snapshot that is stable until something changed.
+Stateful services SHALL expose [Store](/apps/wbs/fe-01/src/modules/store.ts) with a stable snapshot between state changes.
 
 #### Scenario: [SERVICE-TAXONOMY-028] A snapshot changes without state changing
 
 - **GIVEN** a stateful service whose state has not changed
-- **WHEN** its snapshot is read twice
-- **THEN** its unit test fails if the snapshot identity differs
+- **WHEN** it is read again or refreshed with equivalent state
+- **THEN** its snapshot identity stays stable and subscribers remain idle
 
 ### Requirement: F3 vendor UI stays inside primitives
 
-Features SHALL import UI only from the application's own primitives layer, and only that layer SHALL import a vendor UI library or a web component.
+Features SHALL import UI through the application's primitives. [WBS lint](/apps/wbs/eslint.product.mjs) rejects direct Radix imports and points to `@ui/saas-01`. Review covers computed imports and other vendors.
 
 #### Scenario: [SERVICE-TAXONOMY-029] A feature imports vendor UI
 
 - **GIVEN** a feature file
-- **WHEN** it imports a vendor UI library
-- **THEN** the primitives boundary fails and names the import
+- **WHEN** it imports Radix UI
+- **THEN** lint reports the import location and the SaaS kit
 
 #### Scenario: [SERVICE-TAXONOMY-030] A non-primitive file imports vendor UI
 
 - **GIVEN** a file outside the primitives layer, whatever its kind
-- **WHEN** it imports a vendor UI library
-- **THEN** the primitives boundary fails and names the path
+- **WHEN** it imports Radix UI
+- **THEN** lint reports the source path
 
 #### Scenario: [SERVICE-TAXONOMY-031] A primitive imports vendor UI
 
-- **GIVEN** a file in the primitives layer
-- **WHEN** it imports a vendor UI library
-- **THEN** the primitives boundary passes that import
+- **GIVEN** a primitive in the SaaS kit
+- **WHEN** it imports Radix UI
+- **THEN** the WBS fence leaves the kit import unflagged
 
 ### Requirement: F7 source-file size is ratcheted
 
-A production source file SHALL NOT grow past the size ceiling, and a file already above the ceiling SHALL only shrink.
+F7 SHALL enforce the configured ceiling or pin on the selected source.
 
 #### Scenario: [SERVICE-TAXONOMY-032] An unlisted file exceeds the ceiling
 
 - **GIVEN** an unlisted production source file
 - **WHEN** its size exceeds the ceiling
-- **THEN** the size check fails and names the file, its size and the ceiling
+- **THEN** F7 reports the path, line count and ceiling
 
 #### Scenario: [SERVICE-TAXONOMY-033] A listed oversized file grows
 
 - **GIVEN** a production source file pinned above the ceiling
 - **WHEN** its size exceeds its pinned size
-- **THEN** the size check fails and names the file and both sizes
+- **THEN** F7 reports the path, line count and pinned maximum
 
 ### Requirement: A module has one declared boundary
 
@@ -318,7 +318,9 @@ A rule in observe mode SHALL report every taxonomy violation as debt and SHALL N
 
 ### Requirement: Ratchet mode protects touched and adopted code
 
-A rule in ratchet mode SHALL refuse a violation inside a module in the consumer's adopted set and SHALL report a violation outside it as debt without refusing. The adopted set SHALL be policy supplied by the consumer. Refusing a violation because the candidate **touched** its file SHALL additionally require a comparison base supplied as an explicit input, resolved to a tree object identity before judging and recorded in the verdict; until that input exists, scenario SERVICE-TAXONOMY-038 SHALL be unmet and SHALL NOT be claimed. Twilight Burokrat slice B2 supplies the adopted set; a policy that ratchets a rule without one SHALL be refused by name.
+Ratchet SHALL refuse violations in the consumer’s adopted set, report others as debt and reject a policy missing that set. [Policy and verdict checks](/apps/twilight-structure/twilight-burokrat/cli/src/rules/rules.test.ts)
+
+Touched-file refusal (SERVICE-TAXONOMY-038) additionally requires an explicit comparison base resolved to a tree identity and recorded in the verdict. It remains unmet until that input exists.
 
 #### Scenario: [SERVICE-TAXONOMY-038] Touched code introduces a violation
 

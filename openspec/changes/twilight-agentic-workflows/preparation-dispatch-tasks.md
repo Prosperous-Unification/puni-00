@@ -1,6 +1,6 @@
 # Durable preparation dispatch implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan with independent task and whole-branch review.
+Review each task independently and the branch as a whole.
 
 **Goal:** Connect durable preparation intent to a single real executor-open invocation and retain the complete locator before exposing the live session.
 

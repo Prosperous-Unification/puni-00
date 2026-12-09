@@ -12,8 +12,9 @@ const Difference = type({
   path: 'string>0',
   candidates: ["'local'", "'production'"],
   expected: { local: Scalar, production: Scalar, '+': 'reject' },
-  reason: 'string>0',
-  verification: 'string>0',
+  // Proof: whitespace-only reason or verification passed the CLI's former length check.
+  reason: /\S/,
+  verification: /\S/,
   '+': 'reject',
 });
 const Candidate = type({ rendered: 'string', effective: 'Record<string, string>', '+': 'reject' });
@@ -342,6 +343,7 @@ export function assertParity(input: ParityInput): {
       throw new Error(`exception values differ: ${difference.path}`);
     reviewed.set(difference.path, difference);
   }
+  const unreviewed: string[] = [];
   for (const path of new Set([...local.keys(), ...production.keys()])) {
     // Proof: capacity sibling, digest, auth and extra-empty-key CLI negatives fail when this comparison is removed.
     if (
@@ -350,8 +352,11 @@ export function assertParity(input: ParityInput): {
         !production.has(path) ||
         !isDeepStrictEqual(local.get(path), production.get(path)))
     )
-      throw new Error(`unreviewed difference: ${path}`);
+      unreviewed.push(path);
   }
+  // Proof: throwing on the first field hid the second unreviewed sibling of an admitted memory limit.
+  if (unreviewed.length)
+    throw new Error(unreviewed.map((path) => `unreviewed difference: ${path}`).join('\n'));
   return {
     candidates: ['local', 'production'],
     reviewedDifferences: reviewed.size,

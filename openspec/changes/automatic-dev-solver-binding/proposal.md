@@ -51,4 +51,4 @@ Solver compatibility binding.
 
 ## Decisions Recorded
 
-- [ADR 0025](../../../docs/adr/0025-the-dev-deploy-trigger-owns-solver-compatibility-preparation.md)
+- [ADR 0025](/docs/adr/0025-the-dev-deploy-trigger-owns-solver-compatibility-preparation.md)

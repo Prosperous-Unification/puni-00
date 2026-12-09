@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 Dany, 2026-09-12: _"when editing the md note of work item i want (1) so that ESC key hides the

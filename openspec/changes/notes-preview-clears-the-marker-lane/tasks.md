@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The preview clears the lane
 
 - [x] 1.1 `HoverCard` gains `clearsMarkerLane` — `left: -24` instead of `0`, with `100%` added

@@ -1,6 +1,6 @@
 # Twilight Burokrat Package and CI/CD Implementation Plan
 
-> **For agentic workers:** Use `executing-plans`; execute P0–P5 in order with a commit and observed verification per task.
+Execute P0–P5 in order. Commit and record observed verification for each task.
 
 **Goal:** Install and run `twilight-burokrat` from a pinned npm release in both ordinary CI and trusted admission.
 

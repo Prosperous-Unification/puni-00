@@ -44,7 +44,7 @@ Board card, board column, board lane, suspended unsent draft — root CONTEXT.md
 
 ## Decisions Recorded
 
-[ADR 0035](../../../docs/adr/0035-board-cards-project-step-progress.md).
+[ADR 0035](/docs/adr/0035-board-cards-project-step-progress.md).
 
 ## Impact
 

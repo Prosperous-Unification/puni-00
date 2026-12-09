@@ -125,15 +125,15 @@ Typed refusals now preserve validated clock metadata without changing domain sta
 
 Final candidate checks, run in the isolated worktree with Bun 1.4.2:
 
-| Command                                                                                                                                                                                                          | Observed output                         |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| `bun test --preload ./tools/test/scratch/preload.ts apps/twilight-structure/twilight-dash/cli/src/runs/admission.test.ts apps/twilight-structure/twilight-dash/cli/src/no-ambient-clock.test.ts --timeout=60000` | Exit 0; 20 pass, 0 fail, 110 assertions |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bun test --preload ./tools/test/scratch/preload.ts tools/tool-devsync/src/eslint-boundaries.test.ts --timeout=60000`                                                   | Exit 0; 28 pass, 174 assertions         |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run twilight-dash:typecheck --skip-nx-cache`                                                                                                                   | Exit 0; cache skipped, 1.8s             |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run twilight-dash:lint --skip-nx-cache`                                                                                                                        | Exit 0; cache skipped, 17.8s            |
-| `bunx eslint apps/twilight-structure/twilight-dash/cli/src/runs tools/tool-devsync/src/eslint-boundaries.test.ts`                                                                                                | Exit 0; no diagnostics                  |
-| `bunx prettier --check apps/twilight-structure/twilight-dash/cli/src/runs apps/twilight-structure/twilight-dash/eslint.product.mjs tools/tool-devsync/src/eslint-boundaries.test.ts`                             | Exit 0; all matched files formatted     |
-| `git diff --check`                                                                                                                                                                                               | Exit 0; no whitespace errors            |
+[Recorded command run (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/twilight-agentic-workflows/verify.md?plain=1#L130-L131)
+
+| Command                                                                                                                                                                              | Observed output                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
+| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run twilight-dash:typecheck --skip-nx-cache`                                                                                       | Exit 0; cache skipped, 1.8s         |
+| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run twilight-dash:lint --skip-nx-cache`                                                                                            | Exit 0; cache skipped, 17.8s        |
+| `bunx eslint apps/twilight-structure/twilight-dash/cli/src/runs tools/tool-devsync/src/eslint-boundaries.test.ts`                                                                    | Exit 0; no diagnostics              |
+| `bunx prettier --check apps/twilight-structure/twilight-dash/cli/src/runs apps/twilight-structure/twilight-dash/eslint.product.mjs tools/tool-devsync/src/eslint-boundaries.test.ts` | Exit 0; all matched files formatted |
+| `git diff --check`                                                                                                                                                                   | Exit 0; no whitespace errors        |
 
 Earlier lint/typecheck runs exposed and then corrected brand-constructor arguments,
 async/assertion style, the absent exact contracts import allowance and unnecessary test
@@ -359,13 +359,12 @@ current state. Expected revisions remain concurrency guards. Trusted attempt dec
 rejects potentially live states without capacity and settled states with unknown effects;
 seven valid-shaped corruptions first failed their public-reopen rejection assertions.
 
-| Command                                                                                                                   | Observed result                                      |
-| ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `bun test --preload ./tools/test/scratch/preload.ts ./apps/twilight-structure/twilight-dash/cli/src/runs --timeout=60000` | 178 pass, 0 fail, 613 assertions, 9 files, 7.12s     |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run twilight-dash:typecheck --skip-nx-cache`                            | Exit 0, 1.9s                                         |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run twilight-dash:lint --skip-nx-cache`                                 | Exit 0, 18.1s                                        |
-| Touched-source Prettier and `git diff --check`                                                                            | Exit 0                                               |
-| `bunx openspec validate twilight-agentic-workflows --json` after command-identity amendment                               | Valid, same seven existing long-requirement warnings |
+[Recorded command run (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/twilight-agentic-workflows/verify.md?plain=1#L364-L366)
+
+| Command                                                                                     | Observed result                                      |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Touched-source Prettier and `git diff --check`                                              | Exit 0                                               |
+| `bunx openspec validate twilight-agentic-workflows --json` after command-identity amendment | Valid, same seven existing long-requirement warnings |
 
 The R5 sweep retained **75 distinct fault cases from 79 invocations**. Each retained case
 has its exact mutation, command, intended failed test and assertion outcome in
@@ -497,12 +496,11 @@ the final assertion, and the previous log/entry remains archived.
 
 Final checks after that correction:
 
-| Command                                                                                                                   | Observed result                                   |
-| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `bun test --preload ./tools/test/scratch/preload.ts ./apps/twilight-structure/twilight-dash/cli/src/runs --timeout=60000` | 327 pass, 0 fail, 973 assertions, 14 files, 9.94s |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run twilight-dash:typecheck --skip-nx-cache`                            | Exit 0, 2.1s                                      |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run twilight-dash:lint --skip-nx-cache`                                 | Exit 0, 18.7s                                     |
-| `bunx prettier --check apps/twilight-structure/twilight-dash/cli/src/runs` and `git diff --check`                         | Exit 0                                            |
+[Recorded command run (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/twilight-agentic-workflows/verify.md?plain=1#L502-L504)
+
+| Command                                                                                           | Observed result |
+| ------------------------------------------------------------------------------------------------- | --------------- |
+| `bunx prettier --check apps/twilight-structure/twilight-dash/cli/src/runs` and `git diff --check` | Exit 0          |
 
 The final logs are `/tmp/task4-fix1-final-{tests,typecheck,lint,format}.log`. The retained
 fault evidence is **62 distinct cases from 102 mutation Bun invocations**: 39 preliminary
@@ -1979,7 +1977,7 @@ down's supported caller first validates the complete installed format and uses a
 explicit transaction with trimmed breakpoint execution, first-error rollback/rethrow.
 Its SQL guard checks runtime-use/count/meta consistency, not independent full-format
 authentication. No rollback API/CLI, old-format upgrade or power-loss proof is claimed.
-See the [observed SQL incident](../../../docs/findings/checks-that-cannot-fail.md#bun-sqlite-whole-script-errors-can-be-masked).
+See the [observed SQL incident](/docs/findings/checks-that-cannot-fail.md#bun-sqlite-whole-script-errors-can-be-masked).
 
 The prescribed root bare-path Bun invocation failed510pass/22fail/20errors/1421
 expect calls across40files in63.74s: two existing exact lifecycle/import fixtures
@@ -2590,7 +2588,7 @@ These proofs establish six direct SQLite trigger sensitivities only. They do not
 
 ## CLI-harness and ACP SDK readiness — 2026-10-25
 
-The next planned adapters were checked against current primary-source package metadata and exact tagged source before changing dependencies. [SDK readiness findings](../../../docs/research/2026-10-25-agent-executor-adapter-sdk-readiness.md) retain the version graph, permission/lifecycle/usage limitations, ACP stable-versus-unstable schema split and the existing module-placement constraint. These findings change the next implementation packet's acceptance checks; they do not choose G2, accept ADR0057, implement an adapter or complete a parent task. Existing October21 runtime spikes remain historical observations for their named versions.
+The next planned adapters were checked against current primary-source package metadata and exact tagged source before changing dependencies. [SDK readiness findings](/docs/research/2026-10-25-agent-executor-adapter-sdk-readiness.md) retain the version graph, permission/lifecycle/usage limitations, ACP stable-versus-unstable schema split and the existing module-placement constraint. These findings change the next implementation packet's acceptance checks; they do not choose G2, accept ADR0057, implement an adapter or complete a parent task. Existing October21 runtime spikes remain historical observations for their named versions.
 
 Root independently re-read the Codex permission guard, harness cleanup and usage normalization, ACP migration guide, installed usage declarations and current prototype/boundary callers. Four official registry tarball SHA512 integrity values matched retained downloads; four key source files matched independently fetched GitHub API source (apart from the API CLI's output newline). A browser raw-source cache miss was recovered through the official GitHub API.
 
@@ -2598,7 +2596,7 @@ No SDK/session/model/provider/process execution, credential access, token spend,
 
 ## G2 recovery direction selected — 2026-10-25
 
-After the two recovery models were explained with the crash-after-PR-before-WBS-update scenario, the project owner replied: "ok let's go with the recomendations". The recommendation was durable execution records, receipt-based reconciliation, scheduling rebuilt from WBS, explicit unresolved outcomes and replaceable storage adapters. [ADR 0061](../../../docs/adr/0061-execution-facts-survive-coordinator-restart.md) records that narrow authority decision; design/tasks now link it. Existing glossary terms already describe these concepts, so no implementation decisions were added to CONTEXT.md.
+After the two recovery models were explained with the crash-after-PR-before-WBS-update scenario, the project owner replied: "ok let's go with the recomendations". The recommendation was durable execution records, receipt-based reconciliation, scheduling rebuilt from WBS, explicit unresolved outcomes and replaceable storage adapters. [ADR 0061](/docs/adr/0061-execution-facts-survive-coordinator-restart.md) records that narrow authority decision; design/tasks now link it. Existing glossary terms already describe these concepts, so no implementation decisions were added to CONTEXT.md.
 
 This resolves G2 for further private work. It does not approve architectural merging, the whole proposed ADR 0057, missing S0/S7a behavior, exact-SHA integration gates or the separately rejected persistent Dash guard-removal patch. That patch remains unapplied and the protected planner/migration source is unchanged by this decision record.
 
@@ -3027,7 +3025,7 @@ Root independently reproduced Bun1.4.4's returned-Error matcher hazard: callback
 Error satisfies toThrow (exit0), strict assert.throws rejects it (exit1), and an actual throw
 passes strict assertion (exit0). Production T86 then visibly rejects malformed version/claim
 when its codec is removed; inherited request snapshot still rejects malformed request.
-The [incident catalogue](../../../docs/findings/checks-that-cannot-fail.md#bun-throw-assertions-can-accept-a-returned-error)
+The [incident catalogue](/docs/findings/checks-that-cannot-fail.md#bun-throw-assertions-can-accept-a-returned-error)
 records that bounded observation. Existing catalogue payload remains byte-identical.
 
 Independent initial Task1 review approves spec/quality without Critical/Important findings

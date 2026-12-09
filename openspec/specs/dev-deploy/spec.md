@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change dev-deploy-from-puni-00. Update Purpose after archive.
+Define how the development deployment follows puni-00 main, proves which revision is serving, and keeps rehearsals isolated from the live deployment.
 
 ## Requirements
 

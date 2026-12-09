@@ -6,12 +6,7 @@ hooks, keyboard editing and unfolded columns.
 
 ## What Changes
 
-Move rolled trio presentation into RolledEstimateTrio and the result/assignee/list/
-detail fragment into EstimatePresentation in adjacent `estimate-presentation.tsx`.
-Move ASSIGNEE_SLOT_PX and QUIET_TRIO_PX with their public exports forwarded through
-`estimates.tsx`. Keep the outer cell, CellInput, hooks, typing, readings, header
-and unfolded columns in place. Both production files remain below 800 lines.
-The PM approved this bounded extraction boundary.
+Keep cell state in the estimate column and extract the [presentation](specs/estimate-presentation-boundary/spec.md). The PM approved this boundary.
 
 ## Non-Goals
 
@@ -33,18 +28,6 @@ Installed full F7 and all hosted acceptance remain separate obligations.
 ### New Capabilities
 
 - `estimate-presentation-boundary`: compatible estimate column extraction.
-
-### Modified Capabilities
-
-None.
-
-## Domain Terms
-
-None. Existing estimate, trio, result, assignee and detail terms retain meaning.
-
-## Decisions Recorded
-
-None. This reversible extraction applies the existing size ceiling.
 
 ## Impact
 

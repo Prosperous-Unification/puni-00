@@ -2,14 +2,11 @@
 
 ### Requirement: Every row says its status at its left edge
 
-Every row of the table SHALL carry `data-row-status` holding its status, and SHALL draw a
-status strip at its left edge, before the drag handle, whether or not the Status column is
-shown: no strip for `unknown`, the in-progress colour for `in_progress`, the done colour for
-`done`. The strip SHALL be painted with `box-shadow` on the drag cell and SHALL move no
-pixel of the layout. A row whose status is `done` SHALL additionally be tinted with the done
-colour across every cell, pinned cells included, under the band, the hover, the dependency
-light and the drop light rather than in place of them. The two colours SHALL be palette
-tokens defined for both themes.
+The row SHALL expose its status and remain readable with the Status column hidden. The
+[table styles](/apps/wbs/fe-01/src/styles.css) paint the strip without changing layout.
+Done tint SHALL appear on pinned and unpinned cells together with existing row lights.
+The [browser tests](/apps/wbs/fe-01/e2e/status.spec.ts) check the strip, tint and dependency light
+on a completed row.
 
 #### Scenario: a done row wears the strip and the tint with its column hidden
 
@@ -93,14 +90,10 @@ exists. Choosing `Unknown` SHALL open no prompt.
 
 ### Requirement: The Status column is one glyph, pinned after the number
 
-The Status column SHALL sit after `#` and before Links, SHALL be a member of the pinned
-block between them, and SHALL be 28px wide. Its heading SHALL be the `○` glyph with the
-accessible name `Status`. Its cell SHALL show `○` for `unknown`, `◐` for `in_progress` and
-`✓` for `done`, coloured as the strip is, its accessible name naming the row (`Status of 010`)
-and its fact card saying the status in words, with no browser `title`; the picker SHALL keep
-offering `Unknown` and `Done` in words. The status itself SHALL be readable off `data-status-value`. The column SHALL stay
-hidden by default and SHALL be offered in the Columns control as `Status`, where it renders —
-after `Links` (`status-polish` moved it there from after `Deadline`).
+Status SHALL be hidden by default and appear after Links in Columns. When shown, it SHALL sit
+between the number and Links, using the [frame's width and pin order](/apps/wbs/fe-01/src/components/wbs/table-frame.ts).
+The header SHALL read Status. Cells SHALL pair status glyphs with row-specific accessible names,
+status facts and [applicable actions](/apps/wbs/fe-01/src/components/wbs/status-offers.ts).
 
 #### Scenario: the pinned block holds Status in its place
 
@@ -114,14 +107,13 @@ after `Links` (`status-polish` moved it there from after `Deadline`).
 - **GIVEN** a done leaf `010` with the Status column shown
 - **WHEN** its Status cell is read
 - **THEN** the cell shows `✓`, its fact begins `Status: Done.`, it has no `title`,
-  `data-status-value` is `done`, and opening it lists `Unknown` and `Done`
+  `data-status-value` is `done`, and opening it offers `Unknown` among the applicable actions
 
 ### Requirement: The Status cell's fact names the status, and its card leaves when the list opens
 
-The Status cell's fact SHALL begin with `Status: <word>.` — `Status: Unknown.`, `Status: In
-progress.`, `Status: Done.` — before the sentence about the row. When a hinted mark that is a
-combobox expands its list, by click or by keyboard, the hint layer SHALL close that mark's open
-card; a click that leaves the mark collapsed SHALL leave the card where it was.
+The fact SHALL name the status before the row description. Opening the combobox by pointer
+or keyboard SHALL dismiss its fact card. A click that leaves the list closed SHALL leave
+the card in place.
 
 #### Scenario: the card says the word the glyph does not
 

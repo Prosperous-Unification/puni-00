@@ -1,0 +1,137 @@
+{
+  "classifier": {
+    "path": "libs/shared/domain/test-levels/src/index.test.ts",
+    "pattern": "",
+    "sourceSha256": "1fe27d2b5ecd17c216c806d236dc9b4aee6512cacceb7273e3607ee77221f3b0",
+    "assertions": 25,
+    "passed": [
+      "uses the first matching rule across all eight levels",
+      "refuses unknown files and performance claims outside a browser suite",
+      "keeps the first policy row when memberships overlap",
+      "takes the frontend source root from caller evidence",
+      "earlier rows require no later evidence and preserve first-match overlap"
+    ]
+  },
+  "level-target": {
+    "path": "tools/tool-devsync/src/test-levels.test.ts",
+    "pattern": "resolves the plain and the database conformance suffixes|names the Conformance file and both levels|refuses aggregate membership that omits|keeps store-memory conformance",
+    "sourceSha256": "07450da2541060bf2de65252bccd1e583e0a67b2d1c264cbeb235a8d1a221796",
+    "assertions": 11,
+    "passed": [
+      "resolves the plain and the database conformance suffixes through target membership",
+      "refuses aggregate membership that omits a collected level",
+      "keeps store-memory conformance separate from its legacy unit aggregate",
+      "names the Conformance file and both levels when the API selector collects it"
+    ]
+  },
+  "journal": {
+    "path": "apps/twilight-structure/twilight-burokrat/cli/src/rules/scenarios.test.ts",
+    "pattern": "imports an existing identifier unchanged|keeps a retired identifier reserved|production CLI refuses importing an ID already assigned another title",
+    "sourceSha256": "154240e7e7215ccd40e603b9e06fad0d398d1d8a8509895f33b81aa87d7cdf8f",
+    "assertions": 8,
+    "passed": [
+      "imports an existing identifier unchanged, then allocates the next ordinal",
+      "keeps a retired identifier reserved and rejects reuse",
+      "production CLI refuses importing an ID already assigned another title"
+    ]
+  },
+  "authority": {
+    "path": "apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.test.ts",
+    "pattern": "ignores local Git replacement objects|refuses resurrection after deleting a retirement event|requires a reviewed bootstrap for an absent base journal|refuses a removed or rewritten predecessor event",
+    "sourceSha256": "c870d9541aa372720e38196220bc120a191358a9c73b2a5b1f9f1ccce0498863",
+    "assertions": 83,
+    "passed": [
+      "production check ignores local Git replacement objects for the trusted base",
+      "production check ignores local Git replacement objects for a selected journal blob",
+      "production check refuses a removed or rewritten predecessor event",
+      "production check refuses resurrection after deleting a retirement event",
+      "production check requires a reviewed bootstrap for an absent base journal"
+    ]
+  },
+  "manual": {
+    "path": "apps/twilight-structure/twilight-burokrat/cli/src/evidence/manual.test.ts",
+    "pattern": "maps a stale passing report|marks a touched module membership addition stale|maps an overdue approved report",
+    "sourceSha256": "1b35460460e1e30fe8b91c577b57ddad78ca72ed65c25f65e1a25650f4b3ada2",
+    "assertions": 18,
+    "passed": [
+      "inspect-manual maps a stale passing report to a failing CLI verdict",
+      "inspect-manual maps an overdue approved report to a named refusal verdict",
+      "inspect-manual marks a touched module membership addition stale"
+    ]
+  },
+  "canonical": {
+    "path": "apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.test.ts",
+    "pattern": "binds every active overlay even|requires retirement when a removed|identity changes when only the trusted base changes|refuses a removed identified heading|refuses a duplicated canonical identifier|refuses an identified heading without allocation|refuses a competing first pointed-row modification|refuses a pointed-row render overlay that drops editor continuity",
+    "sourceSha256": "c870d9541aa372720e38196220bc120a191358a9c73b2a5b1f9f1ccce0498863",
+    "assertions": 119,
+    "passed": [
+      "production evidence identity changes when only the trusted base changes",
+      "production check refuses a removed identified heading that remains active in the journal",
+      "production check refuses an identified heading without allocation",
+      "production check refuses a duplicated canonical identifier",
+      "production selector refuses a competing first pointed-row modification",
+      "production selector refuses a pointed-row render overlay that drops editor continuity",
+      "production selector requires retirement when a removed requirement contained adopted IDs",
+      "production evidence binds every active overlay even when effective requirements are unchanged"
+    ]
+  },
+  "split": {
+    "path": "apps/twilight-structure/twilight-burokrat/cli/src/rules/scenarios.test.ts",
+    "pattern": "records.*split|keeps the identifier on rename|renamed and split|renames.*split|preserves the identifier on rename|preserves an identifier on rename",
+    "sourceSha256": "154240e7e7215ccd40e603b9e06fad0d398d1d8a8509895f33b81aa87d7cdf8f",
+    "assertions": 2,
+    "passed": ["records a rename under the same identifier and a split under its predecessor"]
+  },
+  "find": {
+    "path": "tools/tool-devsync/src/test-levels.test.ts",
+    "pattern": "executes exact find operands|canonicalizes exactly one leading",
+    "sourceSha256": "07450da2541060bf2de65252bccd1e583e0a67b2d1c264cbeb235a8d1a221796",
+    "assertions": 41,
+    "passed": [
+      "[TEST-AXES-092] executes exact find operands for shared-test-evidence:test:unit:level",
+      "[TEST-AXES-092] executes exact find operands for shared-test-levels:test:unit:level",
+      "[TEST-AXES-092] executes exact find operands for shared-failures:test:unit:level",
+      "[TEST-AXES-092] executes exact find operands for shared-validation:test:unit:level",
+      "[TEST-AXES-092] executes exact find operands for wbs-store-sqlite:test:api",
+      "[TEST-AXES-092] executes exact find operands for wbs-store-sqlite:test:unit",
+      "[TEST-AXES-092] executes exact find operands for wbs-core:test:unit",
+      "[TEST-AXES-092] executes exact find operands for wbs-store-memory:test:unit:level",
+      "[TEST-AXES-092] executes exact find operands for wbs-store-memory:test:conformance:level",
+      "[TEST-AXES-092] executes exact find operands for wbs-store-sqlite:test:conformance:level",
+      "canonicalizes exactly one leading dot slash from collected operands"
+    ]
+  },
+  "browser": {
+    "path": "apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-scenarios.test.ts",
+    "pattern": "real isolated Browser scenarios retain complete reports|keeps passed failed skipped cases|unrelated competing overlays refuse before capability filtering",
+    "sourceSha256": "43491f37b706efbe7b7e37cdffe1e29be2e34f056fed4b9b8f4143cfe0d4268e",
+    "assertions": 32,
+    "passed": [
+      "[TEST-AXES-128] real isolated Browser scenarios retain complete reports and unobserved rows",
+      "[TEST-AXES-128] keeps passed failed skipped cases and unobserved rows without coverage credit",
+      "[TEST-AXES-130] unrelated competing overlays refuse before capability filtering"
+    ]
+  },
+  "performance-owner": {
+    "path": "apps/twilight-structure/twilight-burokrat/cli/src/evidence/performance-sources.test.ts",
+    "pattern": "binds the exact nested committed owner|refuses missing committed ownership despite a working repair|refuses a valid checked candidate with an unowned fixture",
+    "sourceSha256": "d8480b87aaa13ed19d1dfe77f75b2ee71d6d824f112c7ba4af4e2e2090ce1df4",
+    "assertions": 20,
+    "passed": [
+      "Performance source inspection binds the exact nested committed owner",
+      "Performance source inspection refuses missing committed ownership despite a working repair",
+      "Performance source inspection refuses a valid checked candidate with an unowned fixture"
+    ]
+  },
+  "manual-wrapper": {
+    "path": "apps/twilight-structure/twilight-burokrat/cli/src/evidence/manual.test.ts",
+    "pattern": "inspect-manual-observation binds the complete current Manual verdict|inspect-manual-observation digest covers|inspect-manual-observation ignores staged replacement",
+    "sourceSha256": "1b35460460e1e30fe8b91c577b57ddad78ca72ed65c25f65e1a25650f4b3ada2",
+    "assertions": 28,
+    "passed": [
+      "inspect-manual-observation binds the complete current Manual verdict without certification",
+      "inspect-manual-observation digest covers nested fields, instant, candidate and noncertifying markers",
+      "inspect-manual-observation ignores staged replacement and still requires inspector evidence and B3"
+    ]
+  }
+}

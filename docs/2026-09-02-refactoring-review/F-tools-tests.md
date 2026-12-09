@@ -355,35 +355,13 @@ under-select exactly them. Sequence: fix inputs → then reconsider `affected`.
 
 ### 4.4 The typecheck targets — 17 of 23 check zero files
 
-**Freshly proven this session.** `libs/{domain,config,contracts,observability,realtime,scripts,validation}`
-and `tools/{tool-remote-scripts,tool-deploy,tool-dagger,tool-smoke,tool-bootstrap,tool-compose,tool-devsync,tool-git-hooks,tool-observability-stack,tool-secrets}`
-all run `bunx tsc --noEmit -p <p>/tsconfig.json`. Each of those `tsconfig.json`
-files is a **solution config**: `"files": []`, `"include": []`, `references` only.
-`tsc --noEmit -p` does not follow references (only `--build` does).
+At `3346bb15`, 17 solution projects gave `tsc --noEmit -p` no files. The domain
+solution listed zero files in 0.39 s. Its library config listed 15 domain files.
+An injected type error in the remote swap code subsequently passed the old
+target and failed the repaired target. [W0-1 measurements and command output](../2026-09-02-refactoring-plan.md#6--verify--w0-1-2026-09-02)
 
-```
-$ bunx tsc --noEmit -p libs/domain/tsconfig.json --listFiles | wc -l
-0                                   # 0.39s
-$ bunx tsc --noEmit -p libs/domain/tsconfig.lib.json --listFiles | grep -c libs/domain
-15
-```
-
-Same result for all 17. Real: `be-01`, `gw-01`, `mcp-01`, `fe-01` (`tsc --build
---force`), `auth` (`--build` + a real spec config), `tool-dev-setup`
-(non-solution `include`).
-
-Consequences, in order of severity:
-
-1. **`tools/**`is typechecked by nothing.**`apps/be-01:typecheck`pulls 40`libs/`files transitively but **0**`tools/`files.`swap.ts`— 1,033 lines
-   that swap production — is covered only by ESLint's typed rules (which _do_
-   work:`projectService`finds`tsconfig.lib.json`).
-2. **Every lib's test files are typechecked by nothing.** `tsconfig.spec.json`
-   is referenced and never entered; consumers pull production sources only.
-3. It is fast for the wrong reason: 0.39s × 17 looks like a healthy typecheck
-   tier.
-
-Fix: `tsc --build <p>/tsconfig.json` (one word per target, 17 lines). Expect it
-to surface real errors on first run — that is the point.
+The [workspace tests](../../tools/tool-devsync/src/workspace-targets.test.ts)
+check each project's build command and use TypeScript to read its spec references.
 
 ### 4.5 Playwright — the largest single e2e lever
 
@@ -439,11 +417,9 @@ seam in fe-01.
   arguments-as-config done right — the jsdoc comment explaining why
   `require-jsdoc` is _deliberately absent_ is the best single paragraph of R5
   reasoning in the repo. **No `--cache` anywhere**; no `lint:fast` tier.
-- `tsconfig.base.json` (58): the eight `@wbs/domain/*` deep aliases are declared
-  in **six** places — here, `apps/fe-01/tsconfig.json`, `tsconfig.app.json`,
-  `tsconfig.e2e.json`, `vite.config.ts`, `vitest.config.ts`. `vite-config.test.ts`
-  asserts two of them agree as sets (after the drift happened three times, costing
-  8 uncollected files and a green 835-assertion run). Four copies remain unasserted.
+- The September audit recorded eight collection failures after an alias diverged. The current
+  [resolver test](../../apps/wbs/fe-01/vite-config.test.ts) now checks both maps
+  and the effective TypeScript targets for the workspace, app, E2E and unit suites.
 - root `package.json` (150): `test` = `nx run-many -t test`; no `test:unit`, no
   `typecheck:fast`, no `lint:fast`. `bun test` at the root is a trap
   (LLM_README says so) and nothing mechanical stops it.
@@ -577,19 +553,7 @@ excellent, and it is the only one.
 
 ### 1. `tsc --build` for the 17 vacuous typecheck targets
 
-**Files:** all 17 `project.json` `typecheck` targets (one word each).
-**Problem:** 17 of 23 typecheck targets load **0 files** (proven, §4.4).
-`tools/**` — including `swap.ts`, which swaps production — is typechecked by
-nothing, and every lib's test files are typechecked by nothing.
-**Solution:** `tsc --noEmit -p <p>/tsconfig.json` → `tsc --build <p>/tsconfig.json`.
-Drop `--force` locally, keep it in CI (`nx.json` `targetDefaults` can carry the
-difference), per the audit's L1.4.
-**Benefits:** _locality_ — the check that answers "did I break this project" is
-in that project. _Leverage_ — one word × 17. _Tests_ — this will fail on first
-run; each failure is a type error that has been latent.
-**Effort:** 1h to change, unknown to fix what it finds. **Risk:** low mechanically,
-unknown in fallout. **Deletion test:** the current targets could be deleted
-outright with zero loss of signal — that is the argument for the fix.
+Completed in W0-1. Section 4.4 links the regression and the recorded failure.
 
 ### 2. `apps/be-01/src/testing/harness.ts`
 
@@ -725,21 +689,11 @@ Add `projects` to `vitest.config.ts` so fe-01's pure suites run without jsdom.
 
 ## 8 · Agentic-workflow notes
 
-**What an agent must know today and cannot discover mechanically.**
+**Workflow findings at `3346bb15` and subsequent fixes.**
 
-1. **`nx run <p>:typecheck` is a no-op for 17 of 23 projects.** An agent that
-   edits `tools/tool-remote-scripts/src/swap.ts`, runs `nx run
-tool-remote-scripts:typecheck`, sees it pass in 0.4s and reports the change
-   type-safe is wrong, and nothing in the repo says so. This is the single most
-   dangerous undiscoverable fact in this area. Until candidate 1 lands, the only
-   honest type check for `tools/**` is `bunx tsc --build tools/<p>/tsconfig.json`.
-2. **Which suite covers what.** There is still no mechanical answer. An agent
-   editing `libs/domain/src/workday.ts` must know that `libs/domain:test` covers
-   it, that `apps/be-01:test` and `apps/fe-01:test` both consume it, and that
-   `vitest.config.ts` needs a matching alias if a _new_ deep entry point is added
-   — a fact that has cost three silent losses of 7–8 uncollected files, now
-   partly guarded by `vite-config.test.ts` but only across two of six alias
-   copies.
+1. **Typecheck coverage.** Section 4.4 links the check for references that can leave tests uncompiled.
+2. **Which suite covers what.** A workday change has domain, backend and frontend
+   consumers. The resolver test above covers alias drift across those configuration files.
 3. **Editing a `bin/*.sh` invalidates no Nx cache.** The shellcheck that guards
    it and the TS test that drives it both replay from cache. An agent must run
    the affected project's test target with `--skip-nx-cache`, or run

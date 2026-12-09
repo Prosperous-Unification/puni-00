@@ -1,0 +1,51 @@
+requirement_line	baseline_owner	scope
+3	apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-scenarios.ts:58	Selected Browser publication and whole-tree B3 reports; filtered capability is downstream of the join.
+31	apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-performance.ts:61	Reviewed-empty is an external assertion bound to the selected tree; no Performance execution follows.
+53	apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-levels.ts:53	Composition of four real membership readers; their completeness depends on admitted authority inputs.
+89	libs/shared/domain/test-levels/src/index.ts:73	First match on supplied facts; classification alone does not discover Playwright or policy membership.
+132	tools/tool-devsync/src/test-levels.ts:271	Adopted level targets and declared aggregates have separate checkers; other targets need their own evidence.
+148	tools/tool-devsync/src/performance-level.ts:1584	Execution owner identified. No FE/BE/gateway stack, fixture budget or detached release run was exercised in this pass.
+176	apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser.ts:302	Explicit selected Git identity and immutable publication, distinct from authenticated evidence.
+204	apps/twilight-structure/twilight-burokrat/cli/src/evidence/test-reports.ts:23	Real Browser output is bound to selected case sources. A source hash does not prove a suite ran.
+249	apps/twilight-structure/twilight-burokrat/cli/src/evidence/test-sources.ts:33	Index ownership names the containing module only, not the behavior it exercises.
+296	apps/twilight-structure/twilight-burokrat/cli/src/evidence/performance-sources.ts:11	Performance source diagnostic reads current-success evidence and the selected index.
+341	apps/twilight-structure/twilight-burokrat/cli/src/evidence/manual-observation.ts:6	Wrapper binds the selected source and evaluation instant; inner Manual is the verdict owner.
+382	apps/twilight-structure/twilight-burokrat/cli/src/evidence/spec-sources.ts:11	Spec source inspector is one of four named exact-commit callers; inspect all before generalizing.
+410	apps/twilight-structure/twilight-burokrat/cli/src/evidence/test-sources.ts:33	Selected index ownership exists. Proving the tested behavior belongs to that module is a separate judgment.
+420	apps/twilight-structure/twilight-burokrat/cli/src/rules/scenarios.ts:175	Adopted source and journal are reconciled. Unidentified headings can remain debt; no universal adopted status.
+436	apps/twilight-structure/twilight-burokrat/cli/src/rules/scenarios.ts:203	Proposal of allocations and imported reservations; a generated proposal does not record a real project adoption.
+458	apps/twilight-structure/twilight-burokrat/cli/src/rules/scenarios.ts:88	Event replay reserves names and checks transitions including retirement.
+468	apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.ts:129	External authority, immutable selected blobs and base-history continuity are separate conditions.
+484	apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.ts:129	Active source reconciliation, canonical overlay composition and journal checking are distinct.
+526	apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-t2.ts:178	T2 consumer is scoped to Browser evidence; it cannot establish the general Unit T1 policy.
+536	apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-t2.ts:178	Browser diagnostic distinguishes reportable debt; API/View/Performance/Manual enforcement is a wider contract.
+552	apps/twilight-structure/twilight-burokrat/cli/src/evidence/scenario-ledger.ts:215	Ledger records obligations and explicit debt. Lowest sufficient case level requires architectural judgment.
+568	apps/twilight-structure/twilight-burokrat/cli/src/evidence/scenario-ledger.ts:215	Per-scenario obligations do not show all modules meet their kind-specific coverage.
+578	apps/twilight-structure/twilight-burokrat/cli/src/evidence/scenario-ledger.ts:215	Capability ledger evidence does not establish a delivery-to-store witness for every capability.
+588	apps/twilight-structure/twilight-burokrat/cli/src/evidence/manual.ts:818	Report and procedure validation does not judge whether automation was possible.
+604	apps/twilight-structure/twilight-burokrat/cli/src/evidence/manual.ts:818	Report binds tested revision, procedures, environment and external review.
+620	apps/twilight-structure/twilight-burokrat/cli/src/evidence/manual.ts:818	Review expiration compares the supplied instant with admitted review evidence.
+630	apps/twilight-structure/twilight-burokrat/cli/src/evidence/spec-sources.ts:40	Source inventory enumerates declarations before selecting effective lineage.
+654	apps/twilight-structure/twilight-burokrat/cli/src/evidence/performance-bundle.ts:209	Reads an immutable publication. It cannot prove runner authorship.
+682	apps/twilight-structure/twilight-burokrat/cli/src/evidence/level-facts.ts:88	Authority declaration and pinned candidate facts; absence of a declared member has a limited scope.
+717	apps/twilight-structure/twilight-burokrat/cli/src/evidence/conformance-selection.ts:22	Only the bounded target envelope is decoded. The exact SQLite input exception is metadata.
+758	apps/twilight-structure/twilight-burokrat/cli/src/evidence/level-facts.ts:88	Architecture mapping comes from committed declared rule fixtures; other code does not gain authority.
+780	apps/twilight-structure/twilight-burokrat/cli/src/evidence/performance-levels.ts:176	Selection and publication join; level verdict is specific to the admitted collection.
+810	apps/twilight-structure/twilight-burokrat/cli/src/architecture-level.ts:18	Argument identity and fresh report apply to the mapped files.
+822	tools/tool-devsync/src/test-levels.ts:1100	Find-based selector and runner support the specified shell-compatible paths, with one-prefix canonicalization.
+834	apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-memberships.ts:51	Unknown and reviewed-empty are semantically different review states.
+856	apps/twilight-structure/twilight-burokrat/cli/src/evidence/performance-scenarios.ts:19	Only case citations in the isolated selected publication are evidence.
+886	apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-conformance.ts:54	Joins the admitted Browser collection and versioned Conformance authority.
+921	apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-conformance.ts:54	An explicit reviewed-empty disposition differs from empty intersection of a committed selection.
+953	apps/twilight-structure/twilight-burokrat/cli/src/evidence/scenario-ledger.ts:215	Normalized diagnostics and their digests do not grant coverage or admission.
+981	apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-architecture.ts:54	Architecture selection and source intersection are scoped to this Browser publication.
+1005	apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-performance.ts:61	Performance membership derives from declarations, not from a new Performance execution.
+1031	apps/twilight-structure/twilight-burokrat/cli/src/evidence/scenario-ledger.ts:215	Version-two authority adds Browser observations to the admitted diagnostic.
+1057	apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-scenario-ledger.ts:265	Browser-only evidence cannot cover obligations at unsupported levels.
+1081	apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-t2.ts:178	Consumes an isolated Browser-only ledger. It does not authenticate a test run.
+1105	apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-source-levels.ts:51	Joins bound sources to level facts; ownership is not tested-behavior ownership.
+1129	libs/shared/domain/validation/project.json:47	Registered shared-validation command; independent collection and JUnit checks are required.
+1143	apps/twilight-structure/twilight-burokrat/cli/src/evidence/bun-test-reports.ts:69	Source-bound Bun evidence concerns case identity and outcome, not level or isolation.
+1165	libs/shared/domain/failures/project.json:42	Registered shared-failures command; independent collection and JUnit checks are required.
+1179	libs/shared/domain/test-levels/project.json:41	Registered shared-test-levels command; direct classifier tests alone do not check the target envelope.
+1193	libs/shared/domain/test-evidence/project.json:39	Registered shared-test-evidence command; independent collection and JUnit checks are required.

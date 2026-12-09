@@ -38,12 +38,7 @@ The final passed count is exactly the baseline plus this one change.
 
 ## 4. Failure Proofs
 
-| Check                                     | Fault injected                                                         | Test that observed the failure    | Result                                                                                                                               |
-| ----------------------------------------- | ---------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Installed manifest includes `twib`        | Removed the `twib` entry and repacked.                                 | Focused package installation test | Failed at `expect(manifest).toMatchObject(...)`; diff showed the missing `"twib": "dist/bin.mjs"`.                                   |
-| Installer creates the short launcher      | Renamed `node_modules/.bin/twib` aside before the existence assertion. | Focused package installation test | Failed with `the installer did not link the short command`, expected `true`, received `false`.                                       |
-| Short launcher is executable              | Cleared the installed executable target's mode to `0644`.              | Focused package installation test | Aborted in `run` with `EACCES: permission denied, posix_spawn '<consumer>/node_modules/.bin/twib'` before the exit-status assertion. |
-| Short launcher runs the installed program | Replaced the short launcher with an executable that prints `9.9.9`.    | Focused package installation test | Failed the output assertion: expected `0.1.0`, received `9.9.9`.                                                                     |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/twilight-burokrat-short-command/verify.md?plain=1#L41-L46)
 
 - [x] Every changed check has a row.
 - [x] Each fault reached the package installation production path.

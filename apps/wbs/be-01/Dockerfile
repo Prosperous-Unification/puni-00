@@ -3,9 +3,7 @@
 # Build from the repo root:
 #   docker build -f apps/wbs/be-01/Dockerfile -t wbs-be-01:local .
 #
-# The Bun tag is the version in `.bun-version`, which CI also reads; a
-# Dockerfile cannot read a file, so `toolchain-pins.test.ts` holds this line
-# to it. The lockfile is still v1 text: Bun 1.4 reads and writes v1 for an
+# The lockfile is still v1 text: Bun 1.4 reads and writes v1 for an
 # existing lockfile and only starts new ones at v2.
 FROM oven/bun:1.4.4 AS deps
 WORKDIR /app

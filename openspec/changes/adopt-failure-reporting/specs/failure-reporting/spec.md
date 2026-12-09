@@ -2,19 +2,17 @@
 
 ### Requirement: One call captures both reports of one occurrence
 
-The reporting boundary SHALL produce its diagnostic and public reports with one reporting call and one shared occurrence identifier for object and primitive failures alike.
+The boundary SHALL capture each failure once and give both audiences the same occurrence ID.
 
 #### Scenario: An object failure is captured once
 
-- **GIVEN** an object failure
-- **WHEN** the reporting boundary captures it
-- **THEN** the diagnostic and public reports carry the same occurrence identifier
+- **WHEN** an object is thrown
+- **THEN** one capture supplies both report IDs
 
 #### Scenario: A primitive failure is captured once
 
-- **GIVEN** a thrown primitive
-- **WHEN** the reporting boundary captures it
-- **THEN** the diagnostic and public reports carry the same occurrence identifier
+- **WHEN** a primitive is thrown
+- **THEN** one capture supplies both report IDs
 
 ### Requirement: Unknown failures disclose only the generic public contract
 

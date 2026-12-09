@@ -16,16 +16,10 @@ Actual Hash4 manifest: /tmp/puni-ci-four-native-v3-zeysrnn0/actual-manifest.json
 
 ## Current scoped verification
 
-Final commands use the repository's pinned Bun and installed Nx; original processes and both output streams joined normally with exit0. Exact commands and raw stdout/stderr/custody hashes are in /tmp/puni-ci-source-preparation-20261029/final-*.json.
-
-- `bun test --preload ./tools/test/scratch/preload.ts` with the six explicit owning files (ci-remote-tests, ci-plan, pr-merge-base, ci-capacity-workflow, ci-runtime-selection and backend-mcp-inputs), `--timeout=30000`:259 passed,0 failed,1147 assertions in57.85s.
-- The committed-target-facts owning file with the same preload and timeout:2 passed,0 failed,24 assertions; both current and bootstrap declarations match the actual static extractor.
-- `bunx nx run-many -t typecheck -p tool-git-hooks tool-devsync --skip-nx-cache --parallel=2 --output-style=stream`: both projects passed. Explicit `bunx tsc -p /tmp/puni-ci-source-preparation-20261029/ci-leaf.tsconfig.json` also passed and includes the runner outside the library source tree.
-- Configured ESLint over all eight changed TypeScript paths passed. The four final annotated TypeScript carriers transpile byte-identically to their independently accepted pre-annotation bodies.
-- `bunx openspec validate --all --json`:310/310 passed. Existing unrelated requirement-length warnings remain warnings.
+The shared source packet records the commands, outputs and custody hashes for both changes. [Scoped verification](/openspec/changes/ci-remote-capacity/verify.md#current-scoped-verification)
 
 No old proof batch or full source/backend suite was rerun. Final independent source review `593f00fa` passed. Root completed normal CI checkpoint `1da108de6ed986ce5786a7a33aef41be8d532884` (tree `1b464fa5707efe3c34055cc3f04ad7f1cb6d6754`) with all hooks and backed it up on both owned branches. The separate three-file review bookkeeping delta is preserved at `/tmp/puni-ci-source-root-doc-delta-20261029`. Feature PR publication follows reviewed R20 reconciliation; hosted capacity task14 remains open.
 
 ## Final independent source review
 
-Astra accepted the exact 22-file source packet in `/tmp/puni-ci-source-final-independent-review-20261029.md`, SHA256 `593f00fa550a1f0313fb9e35e6331566dd2edc298a45e7048ef7328b5f349977`. The review binds all 725 evidence bodies, 17 separately audited observations, current scoped checks and comment-only equivalence. Root records this review linkage and completed CI review row as a separate factual documentation delta; runtime code is unchanged. Normal private checkpoint and incoming-main reconciliation follow. Hosted capacity task 14, full host/native/restoration acceptance, main adoption and deployment remain open.
+The joint 22-file source packet passed independent review. Hosted capacity rehearsal remained open at this checkpoint. [Review scope, digest and limits](/openspec/changes/ci-remote-capacity/verify.md#final-independent-source-review)

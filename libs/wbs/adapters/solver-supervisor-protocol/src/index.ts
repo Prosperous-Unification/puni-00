@@ -2,13 +2,11 @@
 export const SUPERVISOR_PROTOCOL_VERSION = 1;
 
 /**
- * The solver wire versions a start frame may carry: v1 from a backend released
- * before SS/FF typed dependencies, v2 after, v3 with fixed person calendars,
- * v4 with resource demands, and v5 with connected scope. The host
- * supervisor outlives either backend colour during a blue/green swap, so it
- * admits all five and leaves exact schema validation to the solver image.
+ * The host outlives both backend colours during a rolling deploy. It accepts
+ * requests from those backends and leaves payload validation to the solver image.
+ * Proof: admitting wire 7 passed the frame suite until the schema test tried to load its contract.
  */
-export const SOLVER_REQUEST_WIRE_VERSIONS: readonly unknown[] = [1, 2, 3, 4, 5];
+export const SOLVER_REQUEST_WIRE_VERSIONS: readonly unknown[] = [1, 2, 3, 4, 5] satisfies number[];
 
 export type SupervisorObjective = 'pri' | 'time';
 

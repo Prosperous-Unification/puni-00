@@ -1,6 +1,6 @@
 ## Why
 
-<!-- Problem and desired outcome. Length limits: see the intent artifact instruction. -->
+<!-- Problem and desired outcome. -->
 
 ## What Changes
 

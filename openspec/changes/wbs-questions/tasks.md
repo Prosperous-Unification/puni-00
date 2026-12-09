@@ -1,5 +1,3 @@
-<!-- Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase. -->
-
 Every negative below is watched failing **before** the production line is believed, and its
 observed output goes into the adjacent `Proof:` comment and into `verify.md`'s table. One
 branch per numbered section, each its own PR, in this order; section 0 is this proposal's PR.

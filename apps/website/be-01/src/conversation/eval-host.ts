@@ -219,7 +219,7 @@ if (import.meta.main) {
     const inputRate = Number(environment['OPENROUTER_INPUT_USD_PER_MILLION']);
     const outputRate = Number(environment['OPENROUTER_OUTPUT_USD_PER_MILLION']);
     const maximumUsd = mode === 'pilot' ? 0.05 : 0.5;
-    // Static reachable maxima: pilot 2 × 8 and unchanged 34-scenario full corpus; adaptive closure cannot raise them.
+    // Request ceilings bound each paid mode even when new scenarios enter the corpus.
     const maximumRequests = mode === 'pilot' ? 16 : 157;
     const get = async (path: string): Promise<unknown> => {
       const response = await fetch(`https://openrouter.ai/api/v1/${path}`, {
@@ -309,6 +309,7 @@ if (import.meta.main) {
       maximumMicroUsd: maximumUsd * 1_000_000,
       maximumRequests,
       write: (line) => {
+        // Proof: dropping the private write or printing the full reply failed the mounted commercial case.
         appendFileSync(path, line + '\n');
         if (line.startsWith('session:') || line.startsWith('FAIL ') || line.startsWith('result:'))
           console.log(line);

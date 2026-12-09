@@ -189,12 +189,12 @@ acceptance is inferred from these local results.
 The later unpublished composition preserves this aggregate and F7 ancestry;
 its exact source audit, declaration repairs, watched negatives and bounded
 verification limits are recorded in the
-[composition receipt](../wbs-burokrat-evaluation/evidence/org-f7-composition/verify.md).
+[composition receipt](/openspec/changes/wbs-burokrat-evaluation/evidence/org-f7-composition/verify.md).
 Full host, installed Tool Wiki and live organization acceptance remain pending.
 
 ## Source and merge reconciliation — 2026-10-19
 
-[The parent reconciliation](../organization-ownership-and-access/verify.md#source-and-merge-reconciliation--2026-10-19)
+[The parent reconciliation](/openspec/changes/organization-ownership-and-access/verify.md#source-and-merge-reconciliation--2026-10-19)
 verifies that the DNS, scheduling and verification SMTP checkpoints are in
 main through PR #565. Current `bootBe01` composes the configured resolver,
 proof worker, verification-only mail dispatcher and failure supervisor.

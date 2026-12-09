@@ -1,6 +1,6 @@
 ## Context
 
-The [coverage research](../../../docs/infra/research/2026-10-16-burokrat-coverage.md)
+The [coverage research](/docs/infra/research/2026-10-16-burokrat-coverage.md)
 distinguishes 262 committed infrastructure blobs from unsupported infrastructure
 semantics. `readCandidate` already freezes complete path/mode/object tuples;
 `loadRulePolicyWithIdentity` validates external bytes and every registry mode;

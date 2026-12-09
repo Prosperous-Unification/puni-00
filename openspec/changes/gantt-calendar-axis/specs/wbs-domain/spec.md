@@ -2,30 +2,12 @@
 
 ### Requirement: The calendar scale binds the chart to the project's first working day
 
-The panel SHALL hold one scale turning a workday offset into a calendar-day
-offset, and every calendar coordinate on the chart SHALL come from it.
-
-Its origin SHALL be `addWorkdays(startDate, 0)` — the plan's first working day —
-so a project whose start date falls on a weekend begins on the Monday, the same
-normalisation the Start column already makes. The scale SHALL NOT re-implement
-that rule; it inherits it.
-
-A **span's start** SHALL read `startOf(w)`:
-`calendarDaysBetween(origin, addWorkdays(origin, ⌊w⌋)) + (w − ⌊w⌋)` — the whole
-part walks working days, the fraction rides inside the workday it belongs to, so
-a slice 3.5 workdays into the schedule is still 3.5 workdays into it.
-
-A **span's end** SHALL read `endOf(w)`, the same scale's left limit: for a
-fractional offset it is `startOf(w)`, and for a whole offset `w > 0` it is
-`startOf(w − 1) + 1` — the end of the last workday the span is on, which is the
-`ceil − 1` nudge `lastWorkdayOf` and be-01's `datesOf` already make.
-The two readings differ only where a weekend sits between workday `w − 1` and
-`w`: work that finished on the Friday SHALL end at the Saturday, not at the
-Monday its successor starts on.
-
-Offsets below zero SHALL return the offset itself, one calendar day per unit,
-rather than throwing: they are the canvas band the marks route through and not
-schedule time, and `addWorkdays` refuses them.
+The [calendar scale](/apps/wbs/fe-01/src/components/wbs/gantt-geometry.ts) SHALL place all dated coordinates from the first working day,
+using the same weekend normalization as the Start column. Fractions stay within their workday.
+A nonempty span ending at a whole workday offset stops at the preceding workday's right edge.
+Negative offsets remain unchanged for routes outside the schedule. The
+[geometry suite](/apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts) checks weekend and
+fractional boundaries.
 
 #### Scenario: fractions ride inside their workday
 
@@ -63,18 +45,9 @@ schedule time, and `addWorkdays` refuses them.
 
 ### Requirement: One resolved calendar geometry places every mark
 
-Every mark the panel draws with a horizontal coordinate SHALL take that
-coordinate from one resolved calendar geometry, and no mark SHALL be positioned
-from a raw workday number while the plan has a start date. The marks are: bars,
-summary brackets, dependency elbow routes and their heads, person links,
-not-before carets, the ticks under zero-day estimates, the row bands, the
-gridlines, the HTML bar-label overlay, the horizon, the viewBox and its pad, and
-the axis header. A mark left on workday coordinates misaligns from the first
-weekend on, and the axis is the mark that makes it visible.
-
-A coordinate read from a **start** SHALL use the scale's start reading and one
-read from a **finish** its end reading, so a predecessor's right edge and its
-successor's left edge stand apart by exactly the weekend between them.
+The [placed geometry](/apps/wbs/fe-01/src/components/wbs/gantt-geometry.ts) SHALL govern the bars, brackets, links, carets, ticks,
+bands, gridlines, labels, canvas and axis. Starts and finishes use their respective scale
+readings. The [mounted panel](/apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx) checks the marks against one calendar fixture.
 
 #### Scenario: every mark for one workday lands on one calendar day
 
@@ -99,12 +72,9 @@ successor's left edge stand apart by exactly the weekend between them.
 
 ### Requirement: Without a project start date the chart stays on the workday axis
 
-A plan with no start date is not on a calendar, and its axis SHALL be exactly
-the one drawn today: one cell per workday printing the workday offset, no
-weekend cell anywhere, and every fifth gridline the heavy one. The unit those
-cells stand over is the workday, as "The calendar day is the SVG unit" states —
-this requirement adds no second answer about the unit, and nothing in this state
-builds a scale or asks one for a coordinate.
+Without a project start date, the [panel](/apps/wbs/fe-01/src/components/wbs/gantt-panel.tsx) SHALL use the original workday numbers.
+The axis prints workday numbers, omits weekends and emphasizes every fifth gridline. Clearing
+or restoring the date on an open chart SHALL change the coordinate system and labels together.
 
 #### Scenario: the axis is the workday axis
 
@@ -122,31 +92,10 @@ builds a scale or asks one for a coordinate.
 
 ### Requirement: The calendar day is the SVG unit
 
-**When the project has a start date**, the chart SHALL be one SVG whose
-user-space x unit is one calendar day, taken from the scale of "The calendar
-scale binds the chart to the project's first working day". A bar's `x` SHALL be
-the calendar-day offset of its slice's earliest start, and its `width` the
-calendar span it is drawn across — `endOf(start + drawnSpan) − startOf(start)`,
-the end reading of the drawn finish less the start reading of the start, never a
-span taken from the engine's `finish`, which for an unestimated slice equals its
-start and would draw a bar of no area at all.
-
-**When the project has no start date**, the unit SHALL stay one workday: every
-coordinate is the engine's own workday number verbatim, the scale SHALL NOT be
-built at all, and no mark SHALL ask it for anything. This is a rendered state
-the panel is in, not a path it falls through, and the axis drawn over it is
-"Without a project start date the chart stays on the workday axis". Those two
-paragraphs are the whole of what the unit is; no other requirement states it.
-
-Each bar SHALL carry `data-start` and `data-finish` holding the engine's
-**workday** numbers verbatim: the test hook stays engine-true, the drawn
-geometry is the scale's, and the difference between them is what a test reads to
-say the conversion happened. The viewBox SHALL cover the whole schedule in
-calendar days, 0 through the calendar horizon, plus the band outside it the
-marks of "The canvas holds every mark" are drawn in.
-
-Every bar with a non-zero drawn span SHALL have a non-zero width. A slice
-**estimated** at zero days keeps its drawn span of zero and its tick.
+The SVG unit SHALL be a calendar day on a dated plan and a workday on an undated plan.
+The [placed geometry](/apps/wbs/fe-01/src/components/wbs/gantt-geometry.ts) uses a bar's drawn span for its width. A nonzero span has nonzero
+width. A zero-day estimate keeps its tick. Each bar's `data-start` and `data-finish` SHALL keep
+the original workday offsets. The viewBox contains the schedule and routing margins.
 
 On a dated project, estimated bars, assumed bars and marks controlled by
 Detail SHALL use the same calendar scale and retain their engine workday
@@ -218,19 +167,10 @@ bar in place of its slices, with no `data-assumed`, as specified by
 
 ### Requirement: Calendar labels agree with the date columns
 
-The axis SHALL be a calendar: one cell per calendar day from the scale's origin
-through the calendar horizon, weekends among them. Cell `k` SHALL stand for
-`origin + k` calendar days and at user-space `x = k`, so the axis and the chart
-under it cannot drift. A cell whose date is a Saturday or a Sunday SHALL be
-drawn greyed and SHALL say so on the element, and the heavy gridline SHALL fall
-on Mondays rather than every fifth cell — on a calendar axis a week is seven
-cells and the fifth is a Saturday.
-
-The dates SHALL come from the same workday mapping the date columns use, the
-finish label following the `ceil − 1` rule, so a bar's labelled dates and its
-row's Start/End cells SHALL never disagree. Without a project start date the
-axis SHALL print workday offsets, as "Without a project start date the chart
-stays on the workday axis" requires.
+The dated axis SHALL draw one cell per calendar day from the first working day through the
+horizon. Cell `k` sits at `x = k`. Saturday and Sunday are marked and shaded. Monday carries the
+heavy gridline. Bar dates SHALL use the same workday mapping as the Start and End columns.
+The [mounted cases](/apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx) check both axes and the row dates.
 
 #### Scenario: the panel and the columns agree
 
@@ -253,24 +193,11 @@ stays on the workday axis" requires.
 
 ### Requirement: A bar explains itself and finds its row
 
-Hovering a bar SHALL name its slice's binding floor in words — for a person
-floor, naming the person and the slice they were finishing. Clicking a bar or
-its row label SHALL take the plan to that row: the row's name cell is scrolled
-into view and focused, under either renderer. Rows with a manual start SHALL
-carry a not-before flag at that date's **calendar** position — the start reading
-of the date's workday offset — so the caret stands on the day the row cannot
-begin before and not on some earlier one the weekends have swallowed. The words
-the caret shows on hover SHALL stay the stored date itself.
-
-The **dates a bar says in words** SHALL stay date arithmetic on the engine's
-workday numbers and SHALL NOT be read off a calendar coordinate: the start is
-`addWorkdays(origin, ⌊start⌋)` and the finish `addWorkdays(origin,
-lastWorkdayOf(start, finish))` — the same two dates the row's Start and End
-cells print. A coordinate is a position on the canvas, not an index into the
-working days: for a slice running 3 → 5 the end reading is 5 because that is
-where the Friday's bar stops, and the fifth calendar day after a Monday origin
-is a Saturday nobody worked, while `addWorkdays(origin, 5)` is the Monday after
-it. This change moves where a mark is drawn; it moves no date in any sentence.
+The hover text SHALL name the binding floor, including the person and preceding slice
+for a person floor. Clicking a bar or row label SHALL focus and reveal the Name cell in both
+renderers. A not-before caret uses its calendar position and speaks the stored date. The
+[panel](/apps/wbs/fe-01/src/components/wbs/gantt-panel.tsx) builds the bar's spoken dates from workday offsets. Its dates SHALL match the
+row's Start and End cells.
 
 #### Scenario: the reason is on the bar
 
@@ -299,15 +226,10 @@ it. This change moves where a mark is drawn; it moves no date in any sentence.
 
 ### Requirement: The canvas holds every mark
 
-The drawn canvas SHALL contain every mark the panel draws, including the parts
-of a dependency arrow's route that fall outside the schedule and the assumed
-span an unestimated bar is drawn across. The canvas SHALL be the calendar
-schedule plus one band of `CHART_PAD_PX` at either end, expressed in the same
-calendar-day unit, and the marks in that band SHALL keep their coordinates below
-zero and past the horizon rather than being clamped into it. A bar's
-`data-start`/`data-finish` SHALL remain the engine's workday numbers while its
-`x` is the scale's answer: the canvas's edges are not the schedule's, and
-neither is the calendar.
+The [canvas](/apps/wbs/fe-01/src/components/wbs/gantt-panel.tsx) SHALL cover the calendar horizon, assumed spans and arrow routes
+that extend outside the schedule. The routing band is `CHART_PAD_PX` on each side. Routes
+retain out-of-schedule positions. The [browser cases](/apps/wbs/fe-01/e2e/gantt.spec.ts) check
+the visible arrowheads and routes.
 
 #### Scenario: an arrow into workday 0
 

@@ -7,9 +7,9 @@ don't need to build one", that is multitenant and that the `puni-user-platform` 
 and chose Argo Workflows and Argo Events, with Dagger for what a job does.
 
 This change is the fourth of four that together are the new setup plan, beside
-[`separate-node-roles`](../separate-node-roles/proposal.md), which rebuilds the cluster,
-[`host-postgres`](../host-postgres/proposal.md) and
-[`add-agent-hosts`](../add-agent-hosts/proposal.md).
+[`separate-node-roles`](/openspec/changes/separate-node-roles/proposal.md), which rebuilds the cluster,
+[`host-postgres`](/openspec/changes/host-postgres/proposal.md) and
+[`add-agent-hosts`](/openspec/changes/add-agent-hosts/proposal.md).
 
 ## What Changes
 

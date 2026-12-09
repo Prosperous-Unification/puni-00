@@ -1,7 +1,7 @@
 # design — `step-node-attempts`
 
 Rationale lives in
-[ADR 0045](../../../docs/adr/0045-an-attempt-is-the-unit-of-execution-history.md).
+[ADR 0045](/docs/adr/0045-an-attempt-is-the-unit-of-execution-history.md).
 Interview: `puni-plan/batch-10/interviews/020.10-answers.md` Q1–Q6, Q8, Q9. This file is the
 shape.
 

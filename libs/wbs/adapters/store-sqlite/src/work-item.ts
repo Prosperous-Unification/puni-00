@@ -177,52 +177,14 @@ export class WorkItemRepository implements WorkItemStore {
   ) {}
 
   /**
-   * A read per dimension rather than a left join, and merged here: a join would
-   * return one row per (work item, team) pair times one per (work item, tag)
-   * pair times one per (work item, service) pair, so the caller would be
-   * reassembling exactly these maps out of a result set that multiplies. One
-   * indexed read each, and all three label reads are empty on most plans.
+   * Returns the project's rows in ascending work-item ID order. Fast consumes
+   * the rows and their derived slices in that order. ADR 0016 records why a
+   * tied sibling position is legal.
    *
-   * **One per dimension, and not one more per row**: the shape is a read plus a
-   * `setOf` per dimension, which is linear in the dimensions and flat in the
-   * rows. What it must never become is a read per row.
-   *
-   * Four since task 10.2, and the sentence that stood here — "still three, and
-   * that is the point of storing it as a column" — was true only while a row
-   * delivered one service. It delivers a set now, so the fourth read is the
-   * price of the fact being multi-valued, and it is the same price the other
-   * two joins pay: one indexed read, not one per row.
-   *
-   * Ordered by label id in every dimension, which is what makes two reads of an
-   * unchanged plan answer the same arrays — design.md D6, and the property
-   * `EffectiveTeams.teamIds`, `EffectiveTags.tagIds` and
-   * `EffectiveServices.serviceIds` all document.
-   *
-   * **The work-item select is ordered by `work_item.id`, and that order is a
-   * promise this method makes rather than a property of the query plan.** It is
-   * load-bearing, which is why it is stated here and in the spec rather than
-   * left to a reader to notice: `slicesOf` walks these rows in order and emits
-   * its `slices` argument in that order, and `deriveNumbers` sorts each sibling
-   * group **stably** — so for two siblings tied on `position` the array order is
-   * what breaks the tie, and the derived number is the third of `goesFirst`'s
-   * four tie-breaks. Unordered, two reads of an unchanged work package hand Fast two
-   * different argument tuples and produce two different plans.
-   *
-   * A tied `position` is a legal and reachable state rather than a corruption to
-   * repair — `work_item_siblings` is a plain index and `placeAfter` appends
-   * without a lock — and `work_item.id` is its documented resolution:
-   * arbitrary, because ids are UUIDv4, but **stable**, which is the property
-   * the defect was about. Why the tie is tolerated instead of constrained
-   * unique, and what the one-time date movement cost: `docs/adr/0016-a-tied-sibling-position-is-legal-and-the-row-id-resolves-it.md`.
-   *
-   * Index-served rather than sorted: `work_item_work_package_id_id` —
-   * `(work_package_id, id)` — covers this `WHERE` and this `ORDER BY` as one read.
-   * `work_item_siblings` opens on `work_package_id` too, so the filter always
-   * resolved; what did not was the sort, which SQLite spent a temp B-tree on.
-   *
-   * The optimized cache key is unaffected either way: `canonical-schedule-input`
-   * groups slices by work item rather than hashing the array it was handed, so
-   * the key does not read this order.
+   * Related labels are fetched in batches by dimension to avoid multiplying
+   * rows across independent memberships.
+   * IDs order the SQLite read and break tied sibling positions in Fast. The
+   * optimized cache key groups slices by work item and ignores that read order.
    */
   /** One synchronous transaction retains rows, direct types, bindings and values together. */
   async listTreeByWorkPackage(workPackageId: string): Promise<TreeWorkItem[]> {

@@ -2,12 +2,12 @@
 
 ### Requirement: Core carries the vocabulary and nothing else
 
-`@ui/core-01` SHALL export `vocabulary.css`, which maps every shadcn semantic token name (`--background`, `--foreground`, `--primary`, `--border`, `--ring`, `--radius` and the rest) into Tailwind utilities through `@theme inline` without assigning a value, plus `brand.css` holding the PUNI constants (gold, night, paper, ink, the Geist and Inter Tight faces and their files) and the `cn` helper. It SHALL export no component.
+`@ui/core-01` SHALL export `vocabulary.css`, which maps every shadcn semantic token name (`--background`, `--foreground`, `--primary`, `--border`, `--ring`, `--radius` and the rest) into Tailwind utilities through `@theme inline` using the kit’s tokens, plus `brand.css` holding the PUNI constants (gold, night, paper, ink, the Geist and Inter Tight faces and their files) and the `cn` helper. It SHALL export no component.
 
 #### Scenario: Vocabulary assigns no value
 
 - **WHEN** `vocabulary.test.ts` parses `vocabulary.css`
-- **THEN** every declaration under `@theme inline` is a `var()` reference and none is a literal colour, length or font
+- **THEN** each colour and font utility binds directly to its corresponding kit token, with no literal fallback or mix. The four radius utilities retain the established WBS scale relative to the kit’s `--radius`.
 
 #### Scenario: Core has no component
 

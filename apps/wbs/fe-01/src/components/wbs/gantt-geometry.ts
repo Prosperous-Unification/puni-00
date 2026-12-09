@@ -1219,11 +1219,6 @@ export function calendarScale(startDate: IsoDate): CalendarScale {
  * **laid out** across and never one taken from the engine's `finish` — an
  * unestimated slice has `finish === start`, and a width from that is a mark of
  * no area at all.
- *
- * Placed is not drawn: the panel narrows this list to the estimated slices
- * before it renders anything unless the detail switch is on (`drawnBars`), so
- * at rest an unestimated bar is a box this module still sizes — and the horizon
- * still reaches — that nothing paints.
  */
 export interface PlacedBar {
   bar: GanttBar;

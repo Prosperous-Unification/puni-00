@@ -44,6 +44,22 @@ describe('readLatestPrompt', () => {
     expect(await rejection(readLatestPrompt(dir))).toMatch(/share number 010/);
   });
 
+  it('refuses older files that share a number even when a later prompt exists', async () => {
+    // Proof: the former running-maximum check accepted both older files.
+    const dir = await dirWith({
+      '00020.current.md': 'current',
+      '010.old.md': 'a',
+      '10.other.md': 'b',
+    });
+    expect(await rejection(readLatestPrompt(dir))).toMatch(/share number/);
+  });
+
+  it('orders adjacent prompt numbers beyond the safe integer range', async () => {
+    // Proof: Number conversion made these consecutive integers collide.
+    const dir = await dirWith({ '9007199254740992.a.md': 'old', '9007199254740993.b.md': 'new' });
+    expect(await readLatestPrompt(dir)).toEqual({ file: '9007199254740993.b.md', text: 'new' });
+  });
+
   it('throws on a missing directory, an empty one, an unnumbered file, and an empty prompt', async () => {
     const missing = path.join(tmpdir(), `does-not-exist-${String(Date.now())}`);
     expect(await rejection(readLatestPrompt(missing))).toMatch(/ENOENT/);

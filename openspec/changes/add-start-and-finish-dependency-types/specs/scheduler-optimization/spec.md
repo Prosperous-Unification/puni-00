@@ -40,7 +40,7 @@ The scheduler input hash SHALL distinguish typed endpoint/type relationships fro
 
 ### Requirement: Fast replay and float support weighted relationships
 
-Fast SHALL place slices against the maximum of their own floor and FS, SS and FF weighted predecessor bounds, then satisfy actual resource availability. It SHALL permit a longer FF successor to be placed before an already processed predecessor when valid. Replay SHALL rebuild resource-order evidence from actual placements; latest dates, float and critical path SHALL use weighted constraints without clamping negative FF weights. Fast and optimized validators SHALL agree whether a given schedule satisfies shared constraints. A Fast deadline miss SHALL not be reported as global infeasibility; a solver timeout without a solution SHALL remain unknown, and quantized infeasibility SHALL not be described as proof of fractional infeasibility.
+Fast SHALL respect each floor, weighted predecessor bound and resource calendar. Replay resource order from actual placements. Use negative FF weights for latest dates, float and critical path. Both validators must agree on shared constraints. A Fast miss leaves other orders open. Timeout without a solution is unknown. Quantized infeasibility applies only to the quantized model. [Weighted placement and replay](/libs/wbs/domain/domain/src/schedule-weighted.test.ts)
 
 #### Scenario: Longer successor starts before predecessor
 

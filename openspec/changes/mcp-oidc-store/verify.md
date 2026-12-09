@@ -20,13 +20,7 @@ file passes **26 tests** with 110 assertions.
 
 ### Failure proofs
 
-| Check                                                             | Injected fault                                                             | Observed failure                                                                                                                                    |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `wrong state preserves the honest MCP login and browser cookie`   | Baseline delete-before-compare behavior                                    | Red first: after the forged response was applied to the cookie jar, the retained cookie was `undefined` instead of `__Host-wbs_mcp_oauth=random-2`. |
-| same route-level test                                             | Move `transactions.delete(binding)` before the state comparison            | The later honest callback returned **400**, expected **302**; upstream exchange remained unavailable to the success assertion.                      |
-| same route-level test                                             | Add `clearCookie()` to the wrong-state response while retaining the record | Applying that response removed the browser binding, and the later honest callback returned **400**, expected **302**.                               |
-| `expires before mismatch and clears the dead browser transaction` | Compare state before checking expiry                                       | Exact retained transaction count was **1**, expected **0**.                                                                                         |
-| `binds PKCE to a one-use upstream browser round trip`             | Omit matched-state deletion                                                | Exact upstream exchange count was **2**, expected **1**, after the second matching callback.                                                        |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/mcp-oidc-store/verify.md?plain=1#L23-L29)
 
 Each mutation was restored before the green runs. The browser helper applies the handler's
 single `Set-Cookie` field, including `Max-Age=0`, so the honest callback depends on the cookie
@@ -96,17 +90,7 @@ Every fault above was restored before the green runs.
 
 ### Section 2 commands
 
-| Command                                                                                                                  | Result                                         |
-| ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| `bun test apps/mcp-01/src/oauth.test.ts apps/mcp-01/src/pending-authorizations.test.ts libs/auth/src/oidc-store.test.ts` | 46 passed, 0 failed, 182 assertions            |
-| `bun test --coverage --coverage-reporter=lcov` from `apps/mcp-01`                                                        | 124 passed, 0 failed, 509 assertions, 11 files |
-| `bun test --coverage --coverage-reporter=lcov` from `libs/auth`, with localhost socket permission                        | 96 passed, 0 failed, 253 assertions, 7 files   |
-| `bunx eslint apps/mcp-01/src libs/auth/src`                                                                              | clean, exit 0                                  |
-| `bunx tsc --build --force apps/mcp-01/tsconfig.json libs/auth/tsconfig.json`                                             | clean, exit 0                                  |
-| `bunx prettier --check` over Section 2 files                                                                             | clean, exit 0                                  |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx format:check --all --output-style=static`                              | clean, exit 0                                  |
-| `git diff --check`                                                                                                       | clean, exit 0                                  |
-| `OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.3.0 validate mcp-oidc-store --strict --json`                           | valid, 1 passed, 0 failed                      |
+[Recorded command outcomes (9)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/mcp-oidc-store/verify.md?plain=1#L99-L109)
 
 The first typecheck correctly rejected grouped failure-outcome unions because they did not narrow
 to the consumed payload. Giving each outcome its own discriminated member fixed the type boundary;

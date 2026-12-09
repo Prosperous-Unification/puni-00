@@ -2,7 +2,7 @@
 
 WBS070.14's 2026-10-15 disposable F9 acceptance found two distinct failures: the first cold container was OOMKilled at the committed 2Gi limit, then its automatic restart waited on four Nx serve ownership records persisted under the mounted worktree's `/src/.nx`. Installed Nx 23.2.1 tracks continuous tasks there even with `NX_DAEMON=false`.
 
-## Outcome
+## What Changes
 
 Forge containers use `NX_WORKSPACE_DATA_DIRECTORY=/tmp/puni-forge-nx/workspace-data` in their writable container layer. A replacement container starts with fresh ownership state and can launch its own tasks independently of the mounted worktree's existing Nx ownership. The original worktree database remains untouched. Keep daemon disabling explicit.
 

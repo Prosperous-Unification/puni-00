@@ -148,7 +148,7 @@ The corrected [listener-first receipt](proofs/boot-faults.json) records exact be
 
 ## Source and merge reconciliation — 2026-10-19
 
-[The parent reconciliation](../organization-ownership-and-access/verify.md#source-and-merge-reconciliation--2026-10-19)
+[The parent reconciliation](/openspec/changes/organization-ownership-and-access/verify.md#source-and-merge-reconciliation--2026-10-19)
 verifies merged checkpoint `05fb0b0ba` and PR #565 ancestry. Current `bootBe01`
 starts configured retained-proof scheduling, owns stop/join before storage
 disposal and exposes background failure to the shared entrypoint supervisor.

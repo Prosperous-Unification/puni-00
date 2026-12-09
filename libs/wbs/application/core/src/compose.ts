@@ -450,10 +450,18 @@ export function composeServices(
     ...(source.stores.livePlans === undefined
       ? {}
       : {
-          captureSharedPlan: async (workPackageId: string, access: ResourceAccess) => {
+          captureSharedPlan: async (
+            workPackageId: string,
+            access: ResourceAccess,
+            snapshotOpened?: () => void,
+          ) => {
             // Proof: work-package-owned readWorkPackage bypassed revoked human membership: mounted
             // comparison returned 200 instead of 403/not_a_member; save writer still refused.
-            const captured = await source.stores.livePlans?.read(workPackageId, access);
+            const captured = await source.stores.livePlans?.read(
+              workPackageId,
+              access,
+              snapshotOpened,
+            );
             if (captured === undefined)
               throw new Error('installed shared saved-plan capture lost its live-plan store');
             // Proof: injecting process-scheduler live mode here for an enabled optimized

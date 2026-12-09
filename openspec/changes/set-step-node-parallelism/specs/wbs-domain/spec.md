@@ -2,13 +2,10 @@
 
 ### Requirement: Step maximum parallelism is a sparse authored fact
 
-The system SHALL store at most one maximum parallelism fact for each concrete
-`(workItemId, stepId)` pair. Values SHALL be integers from 1 through 1000. The owner SHALL
-exist, be a leaf, and belong to the same project as the referenced existing step. Absence
-SHALL remain distinct from a stored value equal to the work item's default. Set SHALL
-replace only its pair; remove SHALL restore absence. Invalid trusted state SHALL throw
-on read, including missing owners or steps, parent ownership, cross-project steps, invalid
-values and duplicate pairs. Project reads SHALL NOT hide an ownerless fact through a join.
+Each leaf and same-project step SHALL have at most one authored maximum, an integer from 1
+through 1000. Set SHALL replace only that pair. Remove SHALL restore absence, distinct from
+explicit equality with the row default. Reads SHALL throw on missing, foreign or parent
+references, invalid maxima and duplicate pairs. Project reads SHALL expose ownerless corruption.
 
 #### Scenario: Explicit equal-default survives a default change
 
@@ -36,11 +33,10 @@ values and duplicate pairs. Project reads SHALL NOT hide an ownerless fact throu
 
 ### Requirement: Override writes share the source transaction
 
-The memory and SQLite sources SHALL expose the same internal sparse store semantics.
-Committed writes SHALL be visible to readers outside the unit of work. A refused or throwing
-batch SHALL preserve all previous facts, including replacements and removals. SQLite SHALL
-preserve creation audit on replace, update modification audit and bump the owner's revision
-in the same transaction. Source inventories SHALL include this store explicitly.
+Memory and SQLite source inventories SHALL expose the same [sparse store](/libs/wbs/application/core/src/ports/step-parallel-store.ts). Outside readers SHALL
+see committed facts and the original rows after any refused or throwing batch. SQLite
+replacement SHALL retain creation audit, update modification audit and bump the owner revision
+in one transaction.
 
 #### Scenario: Late failure rolls back a mixed override batch
 
@@ -108,14 +104,11 @@ SHALL fail visibly.
 
 ### Requirement: Pure node policy resolution preserves provenance
 
-The domain resolver SHALL accept one concrete step-node pair, a row maximum and an optional
-stored override. It SHALL validate the row maximum even when an override is supplied, validate
-any supplied override maximum, and reject an override naming either a different work item or
-a different step. Absence SHALL return inherited provenance and the row maximum. Presence
-SHALL return explicit provenance and the override maximum, including equality with the row
-maximum. The resolver SHALL read the supplied maximum once and validate and return that same
-captured number. The returned maximum SHALL be detached from the supplied mutable fact. This resolver
-slice SHALL leave resource projections, scheduler consumers, writers and stepless boundaries unchanged.
+For one concrete node, [`resolveStepParallel`](/libs/wbs/domain/domain/src/step-parallel.ts) SHALL validate the row maximum and any supplied
+override's exact pair and maximum. Absence returns the inherited row maximum. Presence returns
+explicit provenance, even at equality. The resolver SHALL capture the override maximum once and
+return that validated value detached. Resource projections, scheduler consumers, writers and
+stepless boundaries SHALL retain their existing behavior.
 
 #### Scenario: Equal explicit value remains authored
 
@@ -138,14 +131,12 @@ slice SHALL leave resource projections, scheduler consumers, writers and steples
 
 ### Requirement: Saved plans preserve sparse authored parallelism
 
-Saved-plan input schema 8 SHALL require a `stepParallels` collection of exact leaf/step pairs
-and authored integer maxima from 1 through 1000. Capture and current stored reads SHALL refuse
-missing or malformed collections, invalid maxima, duplicate pairs, unknown owners or steps,
-and parent owners. Captures SHALL read this collection from the same source snapshot as the
-project and remain detached from subsequent writes. Canonical ordering SHALL use owner and
-step identity, and comparisons SHALL report additions, removals and maximum changes as capacity
-changes at the structured pair. Presence SHALL remain explicit even when equal to the row default.
-Schema 7 SHALL upgrade to an empty collection in memory without changing historical bytes.
+Schema 8 saved-plan input SHALL capture `stepParallels` from the project's snapshot, detach the
+collection and retain explicit equality. Capture and current stored reads SHALL require
+well-formed unique leaf/step pairs with known endpoints and integer maxima 1 through 1000.
+Canonical order SHALL use owner then step identity. Additions, removals and maximum edits SHALL
+compare as capacity changes at that pair. Schema 7 SHALL gain an empty collection in memory with
+historical bytes preserved.
 
 #### Scenario: Capture preserves equality and absence
 
@@ -161,17 +152,13 @@ Schema 7 SHALL upgrade to an empty collection in memory without changing histori
 
 ### Requirement: Step removal refuses retained sparse parallelism
 
-Authoritative step removal SHALL refuse either cascade value while the exact target step
-has a retained sparse parallelism fact, including explicit equality with the row default.
-The typed refusal SHALL be `referenced_by_step_parallel` with detached `nodes` ordered by
-work-item and step identity components. HTTP SHALL expose this refusal as 409. Authorization
-SHALL precede reference disclosure; absent steps and steps outside the requested project
-SHALL remain not-found. The guard SHALL read current facts inside the source write transaction,
-including facts inserted after service preflight. Refusal SHALL leave facts, revisions, journal
-and events unchanged. Corrupt target facts SHALL throw before mutation, including missing or
-foreign owners, parent ownership, invalid maxima and duplicate retained memory pairs.
-Clearing the last target fact SHALL permit the existing no-fact removal behavior, preserving
-sibling and foreign facts. Mixed units of work SHALL roll back removal and earlier writes together.
+Step removal SHALL check current sparse facts inside the write transaction after authorization.
+Absent and foreign steps remain not-found. Either cascade value SHALL refuse an explicit target,
+including equality, with HTTP 409 `referenced_by_step_parallel` and detached nodes ordered by
+work-item and step identity. Missing or foreign owners, parents, invalid maxima and duplicate
+memory pairs SHALL throw before mutation. Refusal SHALL preserve facts, revisions, journal and
+events and roll back earlier batch writes. Clearing the last target fact SHALL restore normal
+removal with sibling and foreign facts intact.
 
 #### Scenario: Cascade cannot erase authored parallelism
 
@@ -188,18 +175,15 @@ sibling and foreign facts. Mixed units of work SHALL roll back removal and earli
 
 ### Requirement: Version 9 JSON exports refuse unsupported authored parallelism
 
-The current version 9 JSON writer SHALL refuse a valid nonempty sparse parallelism collection
-with HTTP 409 and exactly `{ "error": "unsupported_step_parallelism" }`. Explicit equality
-with the row default SHALL count as authored policy. The private captured export evidence SHALL
-require sparse facts read from the same SQLite observation as the shared project and tree;
-isolated exports SHALL read their required project sparse store. Missing, unreadable or corrupt
-trusted evidence SHALL throw before document construction. Validation SHALL reject malformed
-collections and rows, invalid maxima, duplicate structured pairs, unknown or foreign owners or
-steps and parent ownership. Empty sparse evidence SHALL preserve version 9 canonical bytes.
-Uncoded-step refusal SHALL precede the modeled unsupported-policy refusal for valid sparse
-evidence. Shared trusted-state failures SHALL throw during capture even when steps are uncoded.
-Markdown projection, imports and the document version SHALL retain their existing contracts. Export refusal SHALL change no authored fact, revision, journal
-or event. No public sparse writer is enabled by this fence.
+The version 9 JSON writer SHALL return HTTP 409 with exactly `{ "error":
+"unsupported_step_parallelism" }` for valid authored policy, including equality. Shared capture
+SHALL read sparse facts with the project and tree in one SQLite observation. Isolated export
+SHALL require its project store. Missing, unreadable or malformed evidence SHALL throw,
+including invalid maxima, duplicate pairs, unknown or foreign owners or steps and parent owners.
+Shared capture SHALL fail even for uncoded steps. With valid facts, uncoded-step refusal takes
+precedence. Empty facts SHALL preserve canonical v9 bytes. Refusal SHALL preserve facts,
+revisions, journal and events. Markdown, imports, version and public writer availability SHALL
+retain their existing contracts.
 
 #### Scenario: Retained equality cannot be silently dropped
 
@@ -216,11 +200,10 @@ or event. No public sparse writer is enabled by this fence.
 
 ### Requirement: Create preserves retained sparse facts before a leaf becomes a parent
 
-Create SHALL consult a required sparse reader from its admitted command scope after
-project, actor and parent validation, before allocating a stamp or ID or mutating
-any state. A nonnull valid parent with valid retained facts SHALL refuse with
-`referenced_by_step_parallel` and detached structured nodes in store order.
-Malformed trusted facts and read failures SHALL throw before mutation.
+After project, actor and parent validation, create SHALL read the admitted sparse store before
+stamps, IDs or writes. A valid nonnull parent with retained facts SHALL return
+`referenced_by_step_parallel` with detached nodes in store order. Unreadable or malformed
+evidence SHALL throw before mutation.
 
 #### Scenario: Explicit equality blocks first-child create atomically
 
@@ -249,13 +232,12 @@ Malformed trusted facts and read failures SHALL throw before mutation.
 
 ### Requirement: Move preserves sparse destination policy before mutation
 
-Forward move SHALL read the required admitted sparse store for each valid nonnull
-destination after actor, membership and structural refusals, before stamps, destination
-statement clearing or writes. Valid retained facts SHALL refuse with
-`referenced_by_step_parallel` and detached exact destination nodes in store order through
-shared HTTP 409. Selected corrupt or unreadable trusted evidence SHALL throw, including
-existing-parent and same-parent destinations. Root moves SHALL skip sparse reads. Empty
-selected policy SHALL preserve movement and unrelated or incoming-subtree sparse facts.
+After actor, membership and structural checks, move SHALL read each nonnull destination in
+admitted scope before stamps, statement clearing or writes. Valid retained policy SHALL return
+HTTP 409 `referenced_by_step_parallel` with detached destination nodes in store order. Malformed
+or unreadable evidence SHALL throw, including on same-parent and existing-parent moves. Root
+moves skip the read. Empty selection SHALL preserve ordinary movement and incoming-subtree and
+unrelated facts.
 
 #### Scenario: Mixed command batch cannot make an authored sparse owner a parent
 
@@ -279,23 +261,19 @@ selected policy SHALL preserve movement and unrelated or incoming-subtree sparse
 
 ### Requirement: Work-item deletion refuses retained sparse owners
 
-Before sparse deletion snapshots and history ownership exist, work-item removal SHALL
-refuse retained sparse parallelism on the exact removed owners, including explicit equality
-with a row default. Leaf and cascade removal SHALL select the removed subtree; promote
-SHALL select only its removed root. Valid facts SHALL yield `referenced_by_step_parallel`
-with detached exact node references in authoritative store order through HTTP 409, including
-command index/kind. Authorization, missing context and required strategy refusals SHALL
-precede evidence lookup. Evidence SHALL come from the admitted source scope before stamping,
-ID allocation or mutation. Forward refusal SHALL leave statements, sparse facts, revisions,
-events and journal unchanged; a mixed command refusal SHALL roll back earlier writes.
-Missing, unreadable or corrupt trusted sparse evidence SHALL throw without deletion.
+Until deletion snapshots and history own sparse policy, removal SHALL reject retained facts,
+including equality. Leaf/cascade selects the removed subtree and promote only its root. After
+authorization, context and strategy checks, removal SHALL read admitted evidence before stamps,
+IDs or writes. Valid facts SHALL yield HTTP 409 `referenced_by_step_parallel` with command
+index/kind and detached nodes in store order. Missing, unreadable or corrupt evidence SHALL
+throw. Refusal SHALL preserve statements, facts, revisions, events and journal and roll back
+earlier batch writes.
 
-Compensating deletion SHALL independently read its exact `remove` owners before mutation,
-after trusted root, subtree and metadata checks, for redo-delete, undo-create and
-undo-duplicate. Retained valid policy SHALL produce `stale_undo`, roll back preceding replay
-writes and discard the stale entry under existing history policy. Trusted-state read failure
-SHALL propagate as HTTP 500 and preserve the exact journal. Empty policy and unrelated or
-surviving promoted-child policy SHALL retain existing deletion and replay behavior.
+Redo-delete, undo-create and undo-duplicate SHALL check their exact remove owners after root,
+subtree and metadata validation, before mutation. Retained policy SHALL return `stale_undo`,
+discard the stale entry and roll back earlier replay writes. Trusted-state failure SHALL return
+HTTP 500 and preserve the journal. Empty selection and unrelated or surviving promoted-child
+policy SHALL preserve ordinary deletion and replay.
 
 #### Scenario: Cascade retains descendant equality
 
@@ -321,13 +299,11 @@ surviving promoted-child policy SHALL retain existing deletion and replay behavi
 
 ### Requirement: Forward duplication refuses retained source sparse policy
 
-Forward duplication SHALL read the exact original subtree's sparse facts, including
-root and parent rows, through the required admitted reader after authorization,
-source validation and the existing size refusal. Valid nonempty evidence SHALL
-return `referenced_by_step_parallel` with detached nodes in reader order before
-allocating IDs, placement, stamps or writes. Absent, unreadable or malformed
-selected trusted evidence SHALL throw. Unrelated and foreign policy SHALL retain
-its owners and SHALL NOT refuse a selected empty duplication.
+After authorization, source and size checks, duplicate SHALL read the original subtree including
+root and parents in admitted scope. Valid policy SHALL return `referenced_by_step_parallel` with
+detached nodes in reader order before IDs, placement, stamps or writes. Missing, unreadable or
+corrupt selected evidence SHALL throw. Unrelated and foreign facts SHALL keep their owners and
+permit an empty selection to duplicate.
 
 #### Scenario: Retained equal-default descendant policy refuses a mixed batch
 
@@ -344,16 +320,12 @@ its owners and SHALL NOT refuse a selected empty duplication.
 
 ### Requirement: Restore preserves sparse destination policy before mutation
 
-Compensating subtree restore SHALL read required admitted sparse evidence for
-its surviving nonnull root parent after collision, missing-parent, projected
-shape, attempts and deletion-state refusals and before blockage replacement or
-subtree insertion. Every selected surviving destination SHALL be read, including
-already-parented destinations with corrupt policy. A null parent SHALL skip the
-sparse read. Valid nonempty policy SHALL return stale_undo, roll back preceding
-replay writes and discard the stale entry under existing history policy.
-Unreadable, absent or corrupt trusted evidence SHALL throw as HTTP 500, roll
-back all replay writes and preserve the exact journal. Redo-duplicate SHALL
-replay its historical snapshot without rereading its original source policy.
+Restore SHALL check the surviving root parent in admitted scope after collision, missing-parent,
+projected shape, attempts and deletion-state checks, before blockage replacement or insertion.
+Any nonnull parent requires a read, including existing parents. A null parent skips it. Retained
+policy SHALL roll back replay, return `stale_undo` and discard stale history. Absent, corrupt or
+unreadable evidence SHALL roll back replay with HTTP 500 and the journal intact. Redo-duplicate
+SHALL restore its snapshot without rereading source policy.
 
 #### Scenario: Redo-create and undo-delete detect retained policy without revision drift
 
@@ -429,12 +401,10 @@ work-package deletion; bystander policy SHALL remain byte-equal.
 
 ### Requirement: Browser writer presents sparse preservation refusals
 
-The existing plan writer SHALL recognize `referenced_by_step_parallel` from step deletion
-and project command responses as a modeled refusal. It SHALL announce once that retained
-step parallelism prevents the change, return `refused`, release busy state and issue no retry.
-A refused request SHALL add no refresh obligation; earlier completed requests in the same
-gesture SHALL retain their existing resource refresh obligations. Unknown variants SHALL
-continue to reach the exhaustive failure boundary.
+On a step-deletion or project-command `referenced_by_step_parallel`, the writer SHALL announce
+the preservation refusal once, return `refused`, release busy state and skip retries. Only
+completed requests in the gesture SHALL add refresh obligations. Unknown variants SHALL reach
+the exhaustive failure boundary.
 
 #### Scenario: Step deletion and commands meet retained sparse policy
 

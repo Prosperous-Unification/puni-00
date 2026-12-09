@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 0. Ordering
 
 - [x] 0.1 **After `unified-reference-cell-ux`** (including its section 4b): the Type cell adopts that change's settled strip, and building it first means building it twice.

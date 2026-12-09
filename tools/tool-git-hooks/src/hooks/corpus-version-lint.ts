@@ -22,7 +22,7 @@ import ts from 'typescript';
  * with no remote configured. Every wrong answer lands in one of two bad places:
  * a false red on somebody's laptop, or a silent skip — and a guard that skips
  * itself is the check-that-cannot-fail AGENTS.md R5 names, which
- * `fast-golden-corpus.test.ts` already quotes at itself. `Doc caps` and
+ * `fast-golden-corpus.test.ts` already quotes at itself. `Root documents` and
  * `Migration lint` are the established shape for a gate that has to look at the
  * repository rather than at one module, and CI is where the two-commit question
  * is answerable.

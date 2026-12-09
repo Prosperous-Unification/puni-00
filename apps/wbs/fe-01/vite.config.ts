@@ -117,35 +117,11 @@ export default defineConfig(({ command, mode }) => ({
         __dirname,
         '../../../libs/wbs/domain/domain/src/step-reference.ts',
       ),
+      // Import domain leaves directly so the browser does not load the validation barrel.
       '@wbs/domain/step-fact': resolve(
         __dirname,
         '../../../libs/wbs/domain/domain/src/step-fact.ts',
       ),
-      // **The module, not the barrel.** `libs/wbs/domain/domain`'s index re-exports
-      // `estimate.ts` as well, and the validators around it pull arktype into
-      // whatever imports it — which is why every wire type in `src/lib/wbs-api.ts`
-      // is declared by hand rather than imported. `workday.ts` is pure and
-      // dependency-free, and the Gantt panel needs exactly the calendar rule
-      // be-01 prints the Start and End columns with; a second copy of that rule
-      // is a chart that disagrees with the columns it sits under.
-      //
-      // The path mapping that makes the same import typecheck is in
-      // `tsconfig.base.json` and this app's three tsconfigs, which replace the
-      // base's `paths` rather than adding to them. `tsconfig.app.json` traded
-      // its `rootDir: "src"` for `noEmit: true` at the same time, and all
-      // three of the following were watched on 2026-08-09:
-      //
-      // - `rootDir: "src"` back: `nx typecheck wbs-fe-01` fails on
-      //   `wbs-table.tsx(9,33): error TS6059: File '…/libs/wbs/domain/domain/src/
-      //   workday.ts' is not under 'rootDir' '…/apps/wbs/fe-01/src'`.
-      // - neither `rootDir` nor `noEmit`: typecheck passes and writes
-      //   `workday.js` and `workday.js.map` into `libs/wbs/domain/domain/src` — a build
-      //   artefact in a source tree, from a target that only reads.
-      // - as it stands: a deliberate `const x: number = 'not a number'`
-      //   appended to `gantt-panel.tsx` still fails the target, on
-      //   `gantt-panel.tsx(406,7): error TS2322`. `noEmit` did not make the
-      //   gate vacuous, which is the property that matters (AGENTS.md R5, and
-      //   the one vacuous check ever found in the gate itself).
       '@wbs/domain/workday': resolve(__dirname, '../../../libs/wbs/domain/domain/src/workday.ts'),
       '@wbs/domain/estimate': resolve(__dirname, '../../../libs/wbs/domain/domain/src/estimate.ts'),
       '@wbs/domain/progress': resolve(__dirname, '../../../libs/wbs/domain/domain/src/progress.ts'),
@@ -153,19 +129,10 @@ export default defineConfig(({ command, mode }) => ({
         __dirname,
         '../../../libs/wbs/domain/domain/src/deadline-offsets.ts',
       ),
-      // The same bargain again, and this one is a single number: the workdays
-      // the schedule gives a slice nobody estimated. be-01 places the slice
-      // across it and the chart draws the bar across it, so a second copy here
-      // is a bar whose width contradicts the Start and End columns beside it.
       '@wbs/domain/assumed-duration': resolve(
         __dirname,
         '../../../libs/wbs/domain/domain/src/assumed-duration.ts',
       ),
-      // The same module-not-barrel import, one file along: `effective-team.ts`
-      // is pure and dependency-free, and the rule it holds — a leaf's team is
-      // its own label or the nearest ancestor's — is the one be-01 pools on.
-      // A second copy of it here is a table that disagrees with the dates it
-      // is printing.
       '@wbs/domain/effective-team': resolve(
         __dirname,
         '../../../libs/wbs/domain/domain/src/effective-team.ts',
@@ -194,9 +161,6 @@ export default defineConfig(({ command, mode }) => ({
         __dirname,
         '../../../libs/wbs/domain/domain/src/derive-numbers.ts',
       ),
-      // The order every reader draws a work package in (ADR 0023), and the sibling
-      // grouping it shares with the numbering. The fake answers the server's
-      // own numbers and row order through these rather than a second copy.
       '@wbs/domain/tree-order': resolve(
         __dirname,
         '../../../libs/wbs/domain/domain/src/tree-order.ts',
@@ -209,87 +173,40 @@ export default defineConfig(({ command, mode }) => ({
         __dirname,
         '../../../libs/wbs/domain/contracts/src/ws-frames.ts',
       ),
-      // Proof: removing either shared alias from both configs failed its explicit
-      // required-alias assertion in vite-config.test.ts, despite map parity.
       '@wbs/contracts': resolve(__dirname, '../../../libs/wbs/domain/contracts/src/index.ts'),
       '@wbs/validation': resolve(__dirname, '../../../libs/wbs/domain/validation/src/index.ts'),
-      // `@wbs/validation`'s index is a bare `export * from '@shared/validation'`,
-      // so an alias for the one without an alias for the other resolves to a
-      // file whose only statement cannot be resolved. Both Vite entries and all
-      // four tsconfig `paths` blocks carry it for that reason.
-      //
-      // Proof: deleted from this file and `vitest.config.ts` together — map
-      // parity intact — `vite-config.test.ts` failed on `expected [ '@',
-      // '@wbs/domain/workday', …(18) ] to include '@shared/validation'`. Deleted
-      // from `vitest.config.ts` alone, `src/lib/wbs-api.test.ts` failed to
-      // collect on `Failed to resolve import "@shared/validation"` with
-      // `Tests  no tests`. Both watched 2026-09-16.
       '@shared/validation': resolve(
         __dirname,
         '../../../libs/shared/domain/validation/src/index.ts',
       ),
-      // `@shared/failures` is the reporting policy the fault boundaries disclose
-      // through; it is `runtime:isomorphic` and has no Node import, so the same
-      // module serves the browser build and both test tiers.
       '@shared/failures': resolve(__dirname, '../../../libs/shared/domain/failures/src/index.ts'),
-      // Proof: removing this alias failed delivery-panel.test.tsx collection and alias parity.
       '@shared/delivery': resolve(__dirname, '../../../libs/shared/domain/delivery/src/index.ts'),
-      // The UI kit WBS paints with, and the core its primitives take `cn` from.
-      // Both are `product:shared` browser libraries, read from source like
-      // every alias here.
-      // Ahead of the bare key, which would otherwise take this subpath as
-      // `index.ts/testing`. Test helpers only; nothing under `src` that ships
-      // imports it.
       '@ui/core-01/testing': resolve(
         __dirname,
         '../../../libs/shared/adapters/ui-core-01/src/testing.ts',
       ),
       '@ui/core-01': resolve(__dirname, '../../../libs/shared/adapters/ui-core-01/src/index.ts'),
       '@ui/saas-01': resolve(__dirname, '../../../libs/shared/adapters/ui-saas-01/src/index.ts'),
-      // The same bargain a third time: `priority-band.ts` is four pure functions
-      // and a constant, and the rule it holds — which band a number falls in —
-      // is what be-01 validates a ladder against. A second copy here is a table
-      // that names a priority differently from the API that stored it.
       '@wbs/domain/priority-band': resolve(
         __dirname,
         '../../../libs/wbs/domain/domain/src/priority-band.ts',
       ),
-      // And a fourth: `dependency-reach.ts` is a two-member enum and its
-      // guard, and the rule it holds — how far into a predecessor a
-      // dependency reaches — is what be-01 schedules by. A second copy here
-      // is a chart drawing an arrow out of a slice the engine never joined
-      // the edge to.
       '@wbs/domain/dependency-reach': resolve(
         __dirname,
         '../../../libs/wbs/domain/domain/src/dependency-reach.ts',
       ),
-      // And a fifth, for `external-refs`: `external-system.ts` holds the ordered
-      // URL→system rules, and the deriving rule and the seeded vocabulary are
-      // one fact (`EXTERNAL_SYSTEMS` is asserted against the migration's seed).
-      // A second copy here is a paste that types itself as a system be-01 would
-      // refuse to store.
       '@wbs/domain/external-system': resolve(
         __dirname,
         '../../../libs/wbs/domain/domain/src/external-system.ts',
       ),
-      // And a sixth, for `step-node-readings`: `node-reading.ts` holds the eight
-      // reading words the corner glyphs and their tokens are keyed by, and its
-      // only import is a type. A second copy here is a glyph table that can
-      // miss a word be-01 derives.
       '@wbs/domain/node-reading': resolve(
         __dirname,
         '../../../libs/wbs/domain/domain/src/node-reading.ts',
       ),
-      // And a seventh, for Saved plans: `saved-plan-default-name.ts` is the one
-      // function be-01 names an unnamed save with, imports nothing, and is how
-      // the shelf tells a name somebody typed from a time be-01 wrote (F-067).
       '@wbs/domain/saved-plan-default-name': resolve(
         __dirname,
         '../../../libs/wbs/domain/domain/src/saved-plan-default-name.ts',
       ),
-      // And an eighth, for compute providers: `compute-provider.ts` holds the
-      // stale-at-three-cadences rule be-01 states a report with, and imports
-      // only a type, so the settings section reads a report as be-01 does.
       '@wbs/domain/compute-provider': resolve(
         __dirname,
         '../../../libs/wbs/domain/domain/src/compute-provider.ts',

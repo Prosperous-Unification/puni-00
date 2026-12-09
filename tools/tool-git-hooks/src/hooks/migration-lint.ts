@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { accessSync, constants, existsSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
@@ -230,16 +230,19 @@ export function isDownScript(file: string): boolean {
  * stays where the migration left it.
  */
 export function lintDownScriptPresence(file: string): MigrationIssue | null {
-  if (basename(file) !== 'migration.sql') return null;
+  if (basename(file) !== 'migration.sql' && !isDownScript(file)) return null;
   const down = join(dirname(file), 'down.sql');
-  if (existsSync(down)) return null;
-  return {
-    file,
-    reason:
-      `${basename(dirname(file))} has no down.sql. Every migration must ship the ` +
-      'script that reverses it, or a failed deploy cannot restore the schema the ' +
-      'still-serving release expects.',
-  };
+  // Proof: directory and permission faults both passed the old CI check for a forward migration.
+  // Its direct down.sql path skipped the check entirely.
+  try {
+    const attributes = statSync(down, { throwIfNoEntry: false });
+    if (!attributes) return { file, reason: basename(dirname(file)) + ' has no down.sql' };
+    if (!attributes.isFile()) return { file, reason: down + ' must be a readable regular file' };
+    accessSync(down, constants.R_OK);
+    return null;
+  } catch (cause) {
+    return { file, reason: down + ' could not be inspected or read: ' + String(cause) };
+  }
 }
 
 export async function lintMigration(

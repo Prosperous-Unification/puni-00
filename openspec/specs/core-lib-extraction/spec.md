@@ -27,43 +27,33 @@ fires for it.
 
 ### Requirement: The dependency direction is enforced, not documented
 
-`ring:domain` SHALL import only `ring:domain`. `ring:application` SHALL import
-`ring:domain` or `ring:application`. `ring:adapter` MAY import any ring.
-
-A `ring:application` or `ring:domain` **production** file SHALL NOT import `node:*`, `bun:*`,
-`elysia`, `@elysiajs/*`, `drizzle-orm` or `jose`, and SHALL NOT reference the globals `Bun`,
-`process`, `fetch`, `setTimeout`, `setInterval` or `Buffer`.
-
-Recognized test files and fixtures (`**/testing/**`) SHALL be exempt from the ring
-constraints and from the import ban, and SHALL remain subject to their test runtime constraints. That
-exemption is what lets core's own tests compose core over the memory source and import
-`bun:test`; it SHALL stop at the production file beside them.
+Production imports SHALL follow the [ring constraints](../../../eslint.config.js).
+Application and domain production files SHALL receive runtime behavior through ports, subject to the
+module and global restrictions in the [WBS lint policy](../../../apps/wbs/eslint.product.mjs).
+Recognized tests and `**/testing/**` fixtures MAY cross rings and import runtime modules within
+their test runtime constraints.
 
 #### Scenario: an adapter imported from the application ring
 
-- **WHEN** a `libs/core` production file imports `@wbs/store-sqlite`
+- **WHEN** a WBS core production file imports `@wbs/store-sqlite`
 - **THEN** the ring constraint refuses it
 
 #### Scenario: the same import from the test beside it
 
-- **WHEN** `libs/core/src/compose.test.ts` imports `@wbs/store-memory`
+- **WHEN** the [core composition test](../../../libs/wbs/application/core/src/compose.test.ts) imports `@wbs/store-memory`
 - **THEN** it is allowed, because a test composes what it is testing
 
 #### Scenario: a driver reached for from the application ring
 
-- **WHEN** a `libs/core` production file imports `drizzle-orm`, or references `Bun`
+- **WHEN** a WBS core production file imports `drizzle-orm` or references `Bun`
 - **THEN** the restricted-import or restricted-global rule refuses it
 
 ### Requirement: The core composes over any source and any runtime
 
-`composeServices({ source, runtime, shared })` SHALL build one service graph from a source's
-stores, a runtime's ports and the shared instances, and SHALL be the only place the graph is
-assembled.
-
-A composition over the in-memory source and the portable runtime adapters SHALL run a command
-batch, a saved-plan save, a replay and a retention sweep **without HTTP, without SQLite and
-without Bun** — which is the proof that the ports are ports rather than the SQLite adapter's
-shape under another name.
+`composeServices({ source, runtime, shared })` SHALL be the sole place the service graph is
+assembled from stores, runtime ports and shared instances. Over the in-memory source and portable
+adapters the graph SHALL run a command batch, saved-plan save, replay and retention sweep without
+HTTP, SQLite or Bun.
 
 #### Scenario: core over the memory source
 

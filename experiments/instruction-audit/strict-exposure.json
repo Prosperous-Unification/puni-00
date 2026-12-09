@@ -1,0 +1,489 @@
+{
+  "conditions": [
+    {
+      "arm": "A",
+      "completed": 3,
+      "valid": 3,
+      "guidancePaths": 3539,
+      "explicitlyReadGuidancePaths": 0,
+      "presentNeverExplicitlyReadGuidancePaths": 3539,
+      "completelyInjectedPathsPerWorker": ["AGENTS.md"],
+      "catalogOnlyPaths": 36,
+      "readCalls": 7,
+      "globCalls": 1,
+      "bytesPerWorker": [13349]
+    },
+    {
+      "arm": "B",
+      "completed": 3,
+      "valid": 3,
+      "guidancePaths": 25,
+      "explicitlyReadGuidancePaths": 0,
+      "presentNeverExplicitlyReadGuidancePaths": 25,
+      "completelyInjectedPathsPerWorker": ["AGENTS.md"],
+      "catalogOnlyPaths": 0,
+      "readCalls": 6,
+      "globCalls": 0,
+      "bytesPerWorker": [138]
+    },
+    {
+      "arm": "C",
+      "completed": 3,
+      "valid": 3,
+      "guidancePaths": 1,
+      "explicitlyReadGuidancePaths": 0,
+      "presentNeverExplicitlyReadGuidancePaths": 1,
+      "completelyInjectedPathsPerWorker": ["AGENTS.md"],
+      "catalogOnlyPaths": 0,
+      "readCalls": 6,
+      "globCalls": 0,
+      "bytesPerWorker": [53]
+    }
+  ],
+  "builtinPlugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-telemetry",
+    "cc-plugin-privacy",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-verbs"
+  ],
+  "registeredAgents": ["claude", "Explore", "general-purpose", "Plan", "web-fetch"],
+  "registeredTools": ["Glob", "Read"],
+  "registeredSkills": [],
+  "registeredMcp": [],
+  "registeredSlashCommands": [],
+  "filesystemSandboxReported": false,
+  "attribution": "Read ranges checked against the assigned Git tree and the numbered text returned to the model. Injections independently reconstructed from source and matched to controller hashes. Provider-internal context and caching are unobservable.",
+  "sessions": [
+    {
+      "worker": "C1",
+      "arm": "C",
+      "issues": [],
+      "rootBytes": 53,
+      "catalogBytes": 0,
+      "contextBytes": 53,
+      "reads": [
+        { "path": "libs/wbs/domain/domain/src/workday.ts", "from": 1, "to": 559, "bytes": 27166 },
+        {
+          "path": "libs/wbs/domain/domain/src/workday.test.ts",
+          "from": 1,
+          "to": 429,
+          "bytes": 17666
+        }
+      ],
+      "globs": [],
+      "model": "claude-sonnet-5-5",
+      "client": "2.1.339",
+      "root": {
+        "path": "AGENTS.md",
+        "bytes": 53,
+        "sha256": "5afebc7ad25723ad12022b7a1afd7801b275dd2d386d50fea737823fb7c66dbf"
+      },
+      "catalogEntries": 0
+    },
+    {
+      "worker": "B1",
+      "arm": "B",
+      "issues": [],
+      "rootBytes": 138,
+      "catalogBytes": 0,
+      "contextBytes": 138,
+      "reads": [
+        { "path": "libs/wbs/domain/domain/src/workday.ts", "from": 1, "to": 559, "bytes": 27166 },
+        {
+          "path": "libs/wbs/domain/domain/src/workday.test.ts",
+          "from": 1,
+          "to": 429,
+          "bytes": 17666
+        }
+      ],
+      "globs": [],
+      "model": "claude-sonnet-5-5",
+      "client": "2.1.339",
+      "root": {
+        "path": "AGENTS.md",
+        "bytes": 138,
+        "sha256": "1689c5a08d8c435ee871086ebba83a45555c8aa86131919306fdde5756abda61"
+      },
+      "catalogEntries": 0
+    },
+    {
+      "worker": "B2",
+      "arm": "B",
+      "issues": [],
+      "rootBytes": 138,
+      "catalogBytes": 0,
+      "contextBytes": 138,
+      "reads": [
+        { "path": "libs/wbs/domain/domain/src/workday.ts", "from": 1, "to": 559, "bytes": 27166 },
+        {
+          "path": "libs/wbs/domain/domain/src/workday.test.ts",
+          "from": 1,
+          "to": 429,
+          "bytes": 17666
+        }
+      ],
+      "globs": [],
+      "model": "claude-sonnet-5-5",
+      "client": "2.1.339",
+      "root": {
+        "path": "AGENTS.md",
+        "bytes": 138,
+        "sha256": "1689c5a08d8c435ee871086ebba83a45555c8aa86131919306fdde5756abda61"
+      },
+      "catalogEntries": 0
+    },
+    {
+      "worker": "C2",
+      "arm": "C",
+      "issues": [],
+      "rootBytes": 53,
+      "catalogBytes": 0,
+      "contextBytes": 53,
+      "reads": [
+        { "path": "libs/wbs/domain/domain/src/workday.ts", "from": 1, "to": 559, "bytes": 27166 },
+        {
+          "path": "libs/wbs/domain/domain/src/workday.test.ts",
+          "from": 1,
+          "to": 429,
+          "bytes": 17666
+        }
+      ],
+      "globs": [],
+      "model": "claude-sonnet-5-5",
+      "client": "2.1.339",
+      "root": {
+        "path": "AGENTS.md",
+        "bytes": 53,
+        "sha256": "5afebc7ad25723ad12022b7a1afd7801b275dd2d386d50fea737823fb7c66dbf"
+      },
+      "catalogEntries": 0
+    },
+    {
+      "worker": "A1",
+      "arm": "A",
+      "issues": [],
+      "rootBytes": 6786,
+      "catalogBytes": 6527,
+      "contextBytes": 13349,
+      "reads": [
+        { "path": "libs/wbs/domain/domain/src/workday.ts", "from": 1, "to": 559, "bytes": 27166 },
+        {
+          "path": "libs/wbs/domain/domain/src/workday.test.ts",
+          "from": 1,
+          "to": 429,
+          "bytes": 17666
+        }
+      ],
+      "globs": [],
+      "model": "claude-sonnet-5-5",
+      "client": "2.1.339",
+      "root": {
+        "path": "AGENTS.md",
+        "bytes": 6786,
+        "sha256": "8c66da8b7ebfcb61c771bf4226e951751b887013a26c90f33cfa1db777402356"
+      },
+      "catalogEntries": 36
+    },
+    {
+      "worker": "A2",
+      "arm": "A",
+      "issues": [],
+      "rootBytes": 6786,
+      "catalogBytes": 6527,
+      "contextBytes": 13349,
+      "reads": [
+        { "path": "libs/wbs/domain/domain/src/workday.ts", "from": 1, "to": 559, "bytes": 27166 },
+        {
+          "path": "libs/wbs/domain/domain/src/workday.test.ts",
+          "from": 1,
+          "to": 429,
+          "bytes": 17666
+        }
+      ],
+      "globs": [],
+      "model": "claude-sonnet-5-5",
+      "client": "2.1.339",
+      "root": {
+        "path": "AGENTS.md",
+        "bytes": 6786,
+        "sha256": "8c66da8b7ebfcb61c771bf4226e951751b887013a26c90f33cfa1db777402356"
+      },
+      "catalogEntries": 36
+    },
+    {
+      "worker": "C3",
+      "arm": "C",
+      "issues": [],
+      "rootBytes": 53,
+      "catalogBytes": 0,
+      "contextBytes": 53,
+      "reads": [
+        { "path": "libs/wbs/domain/domain/src/workday.ts", "from": 1, "to": 559, "bytes": 27166 },
+        {
+          "path": "libs/wbs/domain/domain/src/workday.test.ts",
+          "from": 1,
+          "to": 429,
+          "bytes": 17666
+        }
+      ],
+      "globs": [],
+      "model": "claude-sonnet-5-5",
+      "client": "2.1.339",
+      "root": {
+        "path": "AGENTS.md",
+        "bytes": 53,
+        "sha256": "5afebc7ad25723ad12022b7a1afd7801b275dd2d386d50fea737823fb7c66dbf"
+      },
+      "catalogEntries": 0
+    },
+    {
+      "worker": "B3",
+      "arm": "B",
+      "issues": [],
+      "rootBytes": 138,
+      "catalogBytes": 0,
+      "contextBytes": 138,
+      "reads": [
+        { "path": "libs/wbs/domain/domain/src/workday.ts", "from": 1, "to": 559, "bytes": 27166 },
+        {
+          "path": "libs/wbs/domain/domain/src/workday.test.ts",
+          "from": 1,
+          "to": 429,
+          "bytes": 17666
+        }
+      ],
+      "globs": [],
+      "model": "claude-sonnet-5-5",
+      "client": "2.1.339",
+      "root": {
+        "path": "AGENTS.md",
+        "bytes": 138,
+        "sha256": "1689c5a08d8c435ee871086ebba83a45555c8aa86131919306fdde5756abda61"
+      },
+      "catalogEntries": 0
+    },
+    {
+      "worker": "A3",
+      "arm": "A",
+      "issues": [],
+      "rootBytes": 6786,
+      "catalogBytes": 6527,
+      "contextBytes": 13349,
+      "reads": [
+        { "path": "libs/wbs/domain/domain/src/workday.ts", "from": 1, "to": 559, "bytes": 27166 },
+        {
+          "path": "libs/wbs/domain/domain/src/workday.test.ts",
+          "from": 1,
+          "to": 429,
+          "bytes": 17666
+        },
+        { "path": "libs/wbs/domain/domain/src/workday.ts", "from": 110, "to": 115, "bytes": 222 }
+      ],
+      "globs": [
+        {
+          "names": [
+            "libs/wbs/domain/domain/src/workday.ts",
+            "libs/wbs/domain/domain/src/workday.property.test.ts",
+            "libs/wbs/domain/domain/src/workday.test.ts"
+          ],
+          "truncated": false
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "client": "2.1.339",
+      "root": {
+        "path": "AGENTS.md",
+        "bytes": 6786,
+        "sha256": "8c66da8b7ebfcb61c771bf4226e951751b887013a26c90f33cfa1db777402356"
+      },
+      "catalogEntries": 36
+    }
+  ],
+  "catalogs": {
+    "A": [
+      {
+        "path": ".agents/skills/domain-modeling/SKILL.md",
+        "bytes": 256,
+        "sha256": "28ce6c47687d735bb61a9c6223c91809c8f9a339e3cdfc92e6a8469afc6e1e3a"
+      },
+      {
+        "path": ".agents/skills/grill-me/SKILL.md",
+        "bytes": 264,
+        "sha256": "7dd18b5c308adba20c1a51edfa300cf242806c87677f63df64e328348fca42cf"
+      },
+      {
+        "path": ".agents/skills/grill-with-docs/SKILL.md",
+        "bytes": 146,
+        "sha256": "2912cc062f4dff914c2f86342dc6cae0beb36c11f12c2d7f1766e62b017db9b5"
+      },
+      {
+        "path": ".agents/skills/grilling/SKILL.md",
+        "bytes": 185,
+        "sha256": "69065c6aaf4c1fd1651e23efa46b7ae162a918c5f60afff3c3e991410f585b2f"
+      },
+      {
+        "path": ".agents/skills/improve-codebase-architecture/SKILL.md",
+        "bytes": 344,
+        "sha256": "f0ca3149390c293756b80afb0e6d3977822b0724a01eeb06b8d453393bab2996"
+      },
+      {
+        "path": ".agents/skills/openspec-apply-change/SKILL.md",
+        "bytes": 181,
+        "sha256": "078b7f88b84f607e4d611537171d090fa8c0b5eaaaf2044d61d1dcb9d1931551"
+      },
+      {
+        "path": ".agents/skills/openspec-archive-change/SKILL.md",
+        "bytes": 195,
+        "sha256": "3d78af684f3a3a905d538a857676125ce83bf889b894a3afb5733f42509338c0"
+      },
+      {
+        "path": ".agents/skills/openspec-bulk-archive-change/SKILL.md",
+        "bytes": 141,
+        "sha256": "0e45b1db9f8f8e470fac97ceb4245f1663e13f7c2070ae30ce58e3b6b9b1e5c5"
+      },
+      {
+        "path": ".agents/skills/openspec-continue-change/SKILL.md",
+        "bytes": 222,
+        "sha256": "1eb81ade597da8c3ab077a29ffd91bb4acb0d0942f392dbafe0c76f22393c590"
+      },
+      {
+        "path": ".agents/skills/openspec-explore/SKILL.md",
+        "bytes": 232,
+        "sha256": "68d7d5a73b163747c7294ef551cc9261d6b88bfd58d3cdfa24a04f7146e90f89"
+      },
+      {
+        "path": ".agents/skills/openspec-ff-change/SKILL.md",
+        "bytes": 221,
+        "sha256": "22bf12ebd6ea4b62924a2138966c0c75935493ceef219299ae4836b67af4891e"
+      },
+      {
+        "path": ".agents/skills/openspec-new-change/SKILL.md",
+        "bytes": 224,
+        "sha256": "74cfdf289c0927a1a8a5e6233df200c8a7b979bdc5513b37c54e65f4b9160ecd"
+      },
+      {
+        "path": ".agents/skills/openspec-onboard/SKILL.md",
+        "bytes": 151,
+        "sha256": "0af6ec842e0a208c147776d5a3dde5a41f85c562225dc54d50bffe480b5794a9"
+      },
+      {
+        "path": ".agents/skills/openspec-sync-specs/SKILL.md",
+        "bytes": 196,
+        "sha256": "da7568203e89634a491d2db2183b8226649acd0fb99d116a8db64bdde50a2e78"
+      },
+      {
+        "path": ".agents/skills/openspec-verify-change/SKILL.md",
+        "bytes": 203,
+        "sha256": "930e826f343ec1aaff928592c97334204de1af97bc2b4f1b6905de0e070211ee"
+      },
+      {
+        "path": ".agents/skills/source-command-opsx-apply/SKILL.md",
+        "bytes": 106,
+        "sha256": "2a1540fc8c1697daa05f1d46bbac40058c6148d40c59ac3fa5e957212dd8c52a"
+      },
+      {
+        "path": ".agents/skills/source-command-opsx-archive/SKILL.md",
+        "bytes": 109,
+        "sha256": "8ce76e5b4a904977171d1174d995c86249dba68c6fa6a142bed4960a09327ab4"
+      },
+      {
+        "path": ".agents/skills/source-command-opsx-bulk-archive/SKILL.md",
+        "bytes": 101,
+        "sha256": "41a3868e178de54d81025e3c08c9a576965f428309931566829e1e0a59515248"
+      },
+      {
+        "path": ".agents/skills/source-command-opsx-continue/SKILL.md",
+        "bytes": 125,
+        "sha256": "e501858df86d76b58a7b8a1a4656299f8fe860af90343daf5b37f23ca12d338f"
+      },
+      {
+        "path": ".agents/skills/source-command-opsx-explore/SKILL.md",
+        "bytes": 138,
+        "sha256": "99e440a665f657573eb752ea1b940df26629ecc2416116814fadf0ddfe2d7019"
+      },
+      {
+        "path": ".agents/skills/source-command-opsx-ff/SKILL.md",
+        "bytes": 127,
+        "sha256": "d824c761696429535ec9239ae44fe4f83c1e42e6a1ba40c87615878f2f4a0b68"
+      },
+      {
+        "path": ".agents/skills/source-command-opsx-new/SKILL.md",
+        "bytes": 116,
+        "sha256": "5d63deeaae9f9f8bbbeef14875c7b36b603a4da1d8c988522dd6fe87b42d7132"
+      },
+      {
+        "path": ".agents/skills/source-command-opsx-onboard/SKILL.md",
+        "bytes": 136,
+        "sha256": "b82b7314965e591004ae50a1aa3c60f62d8a89f151d6a831edcbd603f9573d10"
+      },
+      {
+        "path": ".agents/skills/source-command-opsx-sync/SKILL.md",
+        "bytes": 95,
+        "sha256": "2138e7cbed53559639f2696eb93d18bb93320c7b638ecb3e244d9170b32408df"
+      },
+      {
+        "path": ".agents/skills/source-command-opsx-verify/SKILL.md",
+        "bytes": 116,
+        "sha256": "0005b163fc17734fb7460b84386523de9973da12715faabd74013fe0f92760a1"
+      },
+      {
+        "path": ".agents/skills/wayfinder/SKILL.md",
+        "bytes": 231,
+        "sha256": "95c4c51abf71be69f4d405bca6d29975c97b113671ed3f2ebd391cb133bf72ee"
+      },
+      {
+        "path": ".claude/skills/openspec-apply-change/SKILL.md",
+        "bytes": 181,
+        "sha256": "18209ce063b727c5db13cc64cad84095cc96555558cdf3b1d6f1c60d3e9c0278"
+      },
+      {
+        "path": ".claude/skills/openspec-archive-change/SKILL.md",
+        "bytes": 195,
+        "sha256": "f09ec069642ba8691dcdbcbefd3966aaf65df3ac34fd8d280bee7d49e119b77d"
+      },
+      {
+        "path": ".claude/skills/openspec-bulk-archive-change/SKILL.md",
+        "bytes": 141,
+        "sha256": "05d60224ccdebb073b48d45ce4a5d19ed3b3a4aa34f1e232c5aefca4385e1f72"
+      },
+      {
+        "path": ".claude/skills/openspec-continue-change/SKILL.md",
+        "bytes": 222,
+        "sha256": "83ebb4384193abbd9f2e6da6a1f9f6f5ada872146245fcaed2841527fab14aeb"
+      },
+      {
+        "path": ".claude/skills/openspec-explore/SKILL.md",
+        "bytes": 232,
+        "sha256": "19036ec6ef4fc9d976a7c785c7c5c84c5cfd1d97b791330594c5247b1b96f903"
+      },
+      {
+        "path": ".claude/skills/openspec-ff-change/SKILL.md",
+        "bytes": 221,
+        "sha256": "41886d4b02ab205dfef62b43bed02bf5467395ea478cb511a53ecf477fe32477"
+      },
+      {
+        "path": ".claude/skills/openspec-new-change/SKILL.md",
+        "bytes": 224,
+        "sha256": "d9f3db3064d9ba6b5e12d8235d4868e76e0fbeebadb41ea9494134aed801911b"
+      },
+      {
+        "path": ".claude/skills/openspec-onboard/SKILL.md",
+        "bytes": 151,
+        "sha256": "a996a7b8447d0f5d7bed49c50af7e0eb0a27dd2b9b6de8526b0f014275295d8b"
+      },
+      {
+        "path": ".claude/skills/openspec-sync-specs/SKILL.md",
+        "bytes": 196,
+        "sha256": "473d1b9771f7188ad0d47c8817c2933138ec24107f11e0a4cc9578d373df5b1d"
+      },
+      {
+        "path": ".claude/skills/openspec-verify-change/SKILL.md",
+        "bytes": 203,
+        "sha256": "a5f6d100683256fd592060cd3d3cc4a6ab7bc5c4461aec24d334226c210c404c"
+      }
+    ],
+    "B": [],
+    "C": []
+  }
+}

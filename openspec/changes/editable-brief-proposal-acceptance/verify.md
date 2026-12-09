@@ -12,15 +12,7 @@ Local only; the h2puni gate is the orchestrator's. Bun runs used `env -u CLAUDEC
 
 Each fault was injected into production source, observed, and reverted.
 
-| Check                                 | Fault                                     | Observed                                                                                                                                                     |
-| ------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Card saves on blur                    | delete `onBlur`                           | `(fail) an edited brief is saved to the draft when the field loses focus, once per change`; the browser flow timed out waiting for the saved line at 1440 px |
-| Saved line only after acceptance      | set saved in the catch                    | `(fail) a brief save the API refuses says the edit is not saved and offers no success`                                                                       |
-| Privacy line                          | delete the paragraph                      | `(fail) the card names how the email is used and links the privacy page`                                                                                     |
-| Storage failure is not success        | catch the store error and answer 201      | `(fail) a storage failure while submitting ...`: Received "null"                                                                                             |
-| Operator password required            | disable the `operator_unconfigured` guard | `(fail) operator sign-in without a configured password ...`: Expected 503, Received 401                                                                      |
-| No stale "previous submission" notice | (before the fix)                          | `proposal-flow.mjs`: "manual-1440: the refused submission is announced as a previous one"                                                                    |
-| Inbox keeps line breaks               | (before `white-space: pre-line`)          | `proposal-flow.mjs`: "Inbox 1440: the brief lost its line breaks"                                                                                            |
+[Recorded fault injections (7)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/editable-brief-proposal-acceptance/verify.md?plain=1#L15-L23)
 
 ## 2026-10-11 review fixes (Fable: MERGE AFTER FIXES)
 

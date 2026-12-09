@@ -32,7 +32,7 @@ Step blockage
 
 ## Decisions Recorded
 
-[ADR 0053: A step blockage is separate from step progress](../../../docs/adr/0053-step-blockage-is-a-separate-fact.md)
+[ADR 0053: A step blockage is separate from step progress](/docs/adr/0053-step-blockage-is-a-separate-fact.md)
 
 ## Impact
 

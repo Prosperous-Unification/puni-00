@@ -527,7 +527,7 @@ Exact replay SHALL preserve context without comparing it to current retry revisi
 
 ### Requirement: Provider bundle close has observed completion
 
-Provider bundles SHALL expose close(): Promise<void> outside semantic ports. Close SHALL fence new/queued work immediately, drain admitted work under existing rules, then release resources before fulfilling. Repeats SHALL share one disposal/outcome. Failure SHALL keep ports fenced and reject with its original cause on every close call without retry. Callers SHALL await completion before reopening, deleting storage or reporting graceful shutdown.
+Provider bundles SHALL implement the [openStores close contract](/apps/twilight-structure/twilight-dash/cli/src/runs/open-stores.ts) outside semantic ports. Callers SHALL await completion before reopening, deleting storage or reporting graceful shutdown.
 
 #### Scenario: Close starts while a writer executes and another operation waits
 

@@ -107,8 +107,15 @@ function shown(at: DeadlineOffset): string {
   return at.kind === 'offset' ? `offset ${String(at.offset)}` : at.kind;
 }
 
-/** A week that covers every start weekday, both weekend days included. */
-const A_WEEK: IsoDate[] = [
+/** Every weekday on both sides of the UTC epoch. The earlier week also crosses it under positive offsets. */
+const START_DATES: IsoDate[] = [
+  '1969-12-22',
+  '1969-12-23',
+  '1969-12-24',
+  '1969-12-25',
+  '1969-12-26',
+  '1969-12-27',
+  '1969-12-28',
   '2026-06-01', // Monday
   '2026-06-02',
   '2026-06-03',
@@ -119,39 +126,15 @@ const A_WEEK: IsoDate[] = [
 ];
 
 const isoDate = fc
-  .integer({ min: 0, max: 20_000 })
+  .integer({ min: -20_000, max: 20_000 })
   .map((days) => new Date(days * DAY_MS).toISOString().slice(0, 10));
 
-/**
- * The closed form is the loop, for every offset anybody can plan.
- *
- * `addWorkdays` and `workdaysBetween` walked a calendar day at a time until
- * 2026-09-02, allocating a `Date` per day — weekends included, and then skipped.
- * The scheduler calls the first per slice per read and the chart calls it per
- * bar, so this is not a micro-optimisation: a 250-workday plan of 200 rows was a
- * quarter of a million allocations per read.
- *
- * Replacing arithmetic that every date in the tool comes out of needs more than
- * a few examples, which is what this file is: 3,500 exhaustive pairs (every
- * offset 0..500 from each of seven start days, weekend starts included) plus a
- * thousand random ones, each compared against the walk that shipped.
- *
- * Proof that the comparison bites, both faults watched 2026-09-02. The `+ 3`
- * origin shift in `workdayIndexOf` changed to `+ 2` fails the sweep on
- * `+ "2026-06-01+0: 2026-06-02 ≠ 2026-06-01"` and 3,499 more, and the random
- * case with it. And `workdaysBetween`'s subtraction replaced by the **calendar**
- * difference fails on `+ "2026-06-01→2026-06-06: 7 ≠ 5"` — the weekend counted.
- *
- * One fault is **not** detectable, and it is worth saying which: clamping with
- * `Math.min(days % 7, 4)` in `workdayIndexOf` changes nothing, because
- * `nextWorkday` has already moved every input off a weekend. That precondition
- * is what makes the two forms equal, and it is the one thing `workdayIndexOf`
- * cannot be asked to answer without it.
- */
+// Proof: shifting the epoch by one day broke the projection sweep. Counting calendar
+// days in the inverse counted a weekend. The independent walker detected both faults.
 describe('the closed form and the walk agree', () => {
   it('for every offset 0..500 from every day of a week', () => {
     const disagreements: string[] = [];
-    for (const from of A_WEEK) {
+    for (const from of START_DATES) {
       for (let workdays = 0; workdays <= 500; workdays += 1) {
         const closed = addWorkdays(from, workdays);
         const walked = addWorkdaysByWalking(from, workdays);
@@ -175,7 +158,7 @@ describe('the closed form and the walk agree', () => {
 
   it('and `workdaysBetween` is the same inverse it was', () => {
     const disagreements: string[] = [];
-    for (const from of A_WEEK) {
+    for (const from of START_DATES) {
       for (let ahead = -3; ahead <= 400; ahead += 1) {
         const to = new Date(new Date(`${from}T00:00:00Z`).getTime() + ahead * DAY_MS)
           .toISOString()
@@ -203,7 +186,7 @@ describe('the closed form and the walk agree', () => {
 
   it('deadlineOffsetOf(s, addWorkdays(s, k)) is { kind: "offset", offset: k } for every s and k in 0..500', () => {
     const disagreements: string[] = [];
-    for (const from of A_WEEK) {
+    for (const from of START_DATES) {
       for (let offset = 0; offset <= 500; offset += 1) {
         const deadline = addWorkdays(from, offset);
         const closed = shown(deadlineOffsetOf(from, deadline));
@@ -218,7 +201,7 @@ describe('the closed form and the walk agree', () => {
 
   it('deadlineOffsetOf is the same inverse it was', () => {
     const disagreements: string[] = [];
-    for (const from of A_WEEK) {
+    for (const from of START_DATES) {
       for (let ahead = -10; ahead <= 400; ahead += 1) {
         const to = new Date(new Date(`${from}T00:00:00Z`).getTime() + ahead * DAY_MS)
           .toISOString()
@@ -239,7 +222,7 @@ describe('the closed form and the walk agree', () => {
 
   it('previousWorkday walks backward to the nearest workday', () => {
     const disagreements: string[] = [];
-    for (const from of A_WEEK) {
+    for (const from of START_DATES) {
       for (let behind = -3; behind <= 10; behind += 1) {
         const to = new Date(new Date(`${from}T00:00:00Z`).getTime() + behind * DAY_MS)
           .toISOString()

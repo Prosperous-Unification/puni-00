@@ -172,6 +172,7 @@ describe('pageWorkItems', () => {
       ['010.1.1', '030.1'],
     ]);
     expect(ids('q=ROOF')).toEqual(['010', '020']);
+    expect(ids('q=notes')).toEqual([]);
     expect(ids('updatedSince=106')).toEqual(['030.1']);
   });
 
@@ -292,6 +293,8 @@ describe('workItemPageQueryOf', () => {
       'depth=one',
       'parentId=',
       `cursor=${encodeCursor({ v: 1, k: [1, 'p'] })}`,
+      `cursor=${encodeCursor({ v: 1, after: '010', extra: true })}`,
+      `cursor=${encodeCursor({ v: 1 })}`,
       `cursor=${encodeCursor({ v: 1, after: 3 })}`,
       `cursor=${encodeCursor({ v: 1, after: '' })}`,
     ])

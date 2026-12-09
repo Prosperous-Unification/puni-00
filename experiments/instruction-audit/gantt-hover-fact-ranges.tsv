@@ -1,0 +1,159 @@
+file_id	start_byte	end_byte	first_line	last_line	coverage	owner	reading	class	initial_class
+13333	0	44	1	1	qualified	openspec/changes/gantt-bar-hover/design.md	Original design heading retained.	X	X
+13333	46	149	3	3	partial	apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.test.ts	The selector checks calendar and hover operation ownership. Human review stays pending.	M	U
+13333	150	282	3	3	partial	apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.test.ts	The selector checks calendar and hover operation ownership. Human review stays pending.	M	U
+13333	283	372	3	3	partial	apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.test.ts	The selector checks calendar and hover operation ownership. Human review stays pending.	M	U
+13333	374	488	5	5	partial	apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.test.ts	The selector checks calendar and hover operation ownership. Human review stays pending.	M	U
+13333	489	649	5	5	partial	apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.test.ts	The selector checks calendar and hover operation ownership. Human review stays pending.	M	U
+13333	650	672	5	5	partial	apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.test.ts	The selector checks calendar and hover operation ownership. Human review stays pending.	M	U
+13333	673	743	5	5	partial	apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.test.ts	The selector checks calendar and hover operation ownership. Human review stays pending.	M	U
+13333	744	817	5	5	partial	apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.test.ts	The selector checks calendar and hover operation ownership. Human review stays pending.	M	U
+13333	818	868	5	5	partial	apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.test.ts	The selector checks calendar and hover operation ownership. Human review stays pending.	M	U
+13333	870	1038	7	7	partial	apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.test.ts	The selector checks calendar and hover operation ownership. Human review stays pending.	M	U
+13333	1039	1148	7	7	partial	apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.test.ts	The selector checks calendar and hover operation ownership. Human review stays pending.	M	U
+13333	1149	1244	7	7	partial	apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.test.ts	The selector checks calendar and hover operation ownership. Human review stays pending.	M	U
+13333	1245	1340	7	7	partial	apps/wbs/fe-01/src/components/wbs/plan-chart-seam.test.tsx	The new peer refresh and hover case covers the remount mechanism. The historical exact hook relocation remains unperformed.	H	U
+13335	0	21	1	1	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	23	73	3	3	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	75	170	5	6	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted facts cover the slice dates and the unestimated drawing. The label source is chart projection code.	M	M
+13335	171	461	6	9	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted facts cover the slice dates and the unestimated drawing. The label source is chart projection code.	M	M
+13335	462	583	9	11	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted facts cover the slice dates and the unestimated drawing. The label source is chart projection code.	M	M
+13335	585	866	13	16	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The calendar-axis fixture observes Thursday through Friday for workdays 3 through 5 with the weekend visible.	M	M
+13335	867	1246	16	21	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The calendar-axis fixture observes Thursday through Friday for workdays 3 through 5 with the weekend visible.	M	U
+13335	1248	1480	23	26	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The formatter oracle observes shortIsoDate calls and tests a date in another year.	M	M
+13335	1482	1702	28	30	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted cases read the QA trio and both hidden predecessor names. Team and dependency label assembly now live alongside their projection.	M	M
+13335	1704	1940	32	35	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted cases read the QA trio and both hidden predecessor names. Team and dependency label assembly now live alongside their projection.	M	M
+13335	1942	2158	37	39	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Named absent and stale-team facts are retained in the scenarios and mounted assertions. Directory timing is explanatory.	M	M
+13335	2159	2387	39	42	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Named absent and stale-team facts are retained in the scenarios and mounted assertions. Directory timing is explanatory.	M	M
+13335	2389	2446	44	44	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	2448	2575	46	47	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted slice fixtures assert distinct role/step dates.	M	M
+13335	2576	2612	48	48	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted slice fixtures assert distinct role/step dates.	M	M
+13335	2613	2761	49	50	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted slice fixtures assert distinct role/step dates.	M	M
+13335	2763	2804	52	52	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	2806	2883	54	54	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The calendar-axis fixture compares the bar text against the row dates.	M	M
+13335	2884	2913	55	55	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The calendar-axis fixture compares the bar text against the row dates.	M	M
+13335	2914	3086	56	58	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The calendar-axis fixture compares the bar text against the row dates.	M	M
+13335	3088	3131	60	60	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	3133	3188	62	62	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted per-step case asserts each bar has its own estimate trio.	M	M
+13335	3189	3227	63	63	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted per-step case asserts each bar has its own estimate trio.	M	M
+13335	3228	3275	64	64	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted per-step case asserts each bar has its own estimate trio.	M	M
+13335	3277	3328	66	66	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	3330	3431	68	69	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted search test opens the dependent facts and reads the hidden predecessor name.	M	M
+13335	3432	3477	70	70	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted search test opens the dependent facts and reads the hidden predecessor name.	M	M
+13335	3478	3517	71	71	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted search test opens the dependent facts and reads the hidden predecessor name.	M	M
+13335	3519	3573	73	73	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	3575	3640	75	75	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted collapse test opens the dependent facts and reads the hidden predecessor name.	M	M
+13335	3641	3686	76	76	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted collapse test opens the dependent facts and reads the hidden predecessor name.	M	M
+13335	3687	3747	77	77	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted collapse test opens the dependent facts and reads the hidden predecessor name.	M	M
+13335	3749	3780	79	79	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	3782	3918	81	82	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted bar facts cover missing roles, assignments and other named absences.	M	M
+13335	3919	3955	83	83	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted bar facts cover missing roles, assignments and other named absences.	M	M
+13335	3956	4065	84	85	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted bar facts cover missing roles, assignments and other named absences.	M	M
+13335	4067	4121	87	87	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	4123	4216	89	90	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted case reads the unresolved team line from a rendered bar.	M	M
+13335	4217	4252	91	91	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted case reads the unresolved team line from a rendered bar.	M	M
+13335	4253	4330	92	92	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted case reads the unresolved team line from a rendered bar.	M	M
+13335	4332	4399	94	94	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	4401	4622	96	98	qualified	apps/wbs/fe-01/src/components/wbs/hover-card.tsx	The Name preview and chart both use the shared surface component.	R	M
+13335	4624	5223	100	107	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The scenario retains fact order. The renderer owns row labels, Float text and conditional dependency lines. Mounted assertions cover selected words.	M	M
+13335	5224	5271	107	108	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The scenario retains fact order. The renderer owns row labels, Float text and conditional dependency lines. Mounted assertions cover selected words.	M	M
+13335	5273	5403	110	111	partial	apps/wbs/fe-01/src/components/wbs/hover-card.test.tsx	The shared surface admits Markdown notes and a separate bar body. The spec retains the two-face requirement.	M	M
+13335	5405	5446	113	113	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	5448	5563	115	116	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The original full-field ordering scenario remains. Mounted assertions cover selected fields and labels.	M	M
+13335	5564	5601	117	117	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The original full-field ordering scenario remains. Mounted assertions cover selected fields and labels.	M	M
+13335	5602	5785	118	120	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The original full-field ordering scenario remains. Mounted assertions cover selected fields and labels.	M	M
+13335	5787	5828	122	122	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	5830	5863	124	124	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The critical-path case reads the exact line and rejects a Float figure.	M	M
+13335	5864	5895	125	125	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The critical-path case reads the exact line and rejects a Float figure.	M	M
+13335	5896	5980	126	127	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The critical-path case reads the exact line and rejects a Float figure.	M	M
+13335	5982	6014	129	129	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	6016	6072	131	131	partial	apps/wbs/fe-01/src/components/wbs/hover-card.test.tsx	The shared surface tests accept different body renderers. The exact paired product scenario remains in the spec.	M	M
+13335	6073	6110	132	132	partial	apps/wbs/fe-01/src/components/wbs/hover-card.test.tsx	The shared surface tests accept different body renderers. The exact paired product scenario remains in the spec.	M	M
+13335	6111	6215	133	134	partial	apps/wbs/fe-01/src/components/wbs/hover-card.test.tsx	The shared surface tests accept different body renderers. The exact paired product scenario remains in the spec.	M	M
+13335	6217	6246	136	136	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	6248	6290	138	138	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.tsx	The product reuses rowWords for the heading. The exact empty-name scenario remains.	M	M
+13335	6291	6328	139	139	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.tsx	The product reuses rowWords for the heading. The exact empty-name scenario remains.	M	M
+13335	6329	6418	140	141	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.tsx	The product reuses rowWords for the heading. The exact empty-name scenario remains.	M	M
+13335	6420	6480	143	143	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	6482	6678	145	147	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted assertions check accessible names and absence of a native title, focus and blur, Enter and Space and preventDefault.	M	M
+13335	6679	6751	147	148	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted assertions check accessible names and absence of a native title, focus and blur, Enter and Space and preventDefault.	M	M
+13335	6753	7015	150	153	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted assertions check accessible names and absence of a native title, focus and blur, Enter and Space and preventDefault.	M	M
+13335	7017	7204	155	157	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted assertions check accessible names and absence of a native title, focus and blur, Enter and Space and preventDefault.	M	M
+13335	7206	7249	159	159	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	7251	7279	161	161	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The accessible facts and absence of a native bar title are asserted in the mounted suite.	M	M
+13335	7280	7429	162	163	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The accessible facts and absence of a native bar title are asserted in the mounted suite.	M	M
+13335	7431	7480	165	165	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	7482	7528	167	167	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted focuses and blurs the same bar and checks the tooltip state.	M	M
+13335	7529	7602	168	168	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted focuses and blurs the same bar and checks the tooltip state.	M	M
+13335	7604	7658	170	170	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	7660	7704	172	172	qualified	apps/wbs/fe-01/e2e/gantt.spec.ts	Chromium presses Space and observes Name focus and the panel scroll position.	M	M
+13335	7705	7821	173	174	qualified	apps/wbs/fe-01/e2e/gantt.spec.ts	Chromium presses Space and observes Name focus and the panel scroll position.	M	M
+13335	7823	7896	176	176	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	7898	8063	178	180	partial	apps/wbs/fe-01/e2e/gantt.spec.ts	Chromium measures the fixed surface rectangle and exercises flipping, right-edge clamping and dismissing on scroll. Implementation rationale remains contextual.	M	M
+13335	8064	8267	180	182	partial	apps/wbs/fe-01/e2e/gantt.spec.ts	Chromium measures the fixed surface rectangle and exercises flipping, right-edge clamping and dismissing on scroll. Implementation rationale remains contextual.	M	M
+13335	8268	8507	182	185	partial	apps/wbs/fe-01/e2e/gantt.spec.ts	Chromium measures the fixed surface rectangle and exercises flipping, right-edge clamping and dismissing on scroll. Implementation rationale remains contextual.	M	U
+13335	8509	8626	187	188	partial	apps/wbs/fe-01/e2e/gantt.spec.ts	Chromium measures the fixed surface rectangle and exercises flipping, right-edge clamping and dismissing on scroll. Implementation rationale remains contextual.	M	M
+13335	8805	8879	190	191	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted tests cover delay, exclusivity, disappearing and reused anchors. Browser cases exercise the ordinary pane and full-screen touch paths.	M	M
+13335	8881	8991	193	194	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted tests cover delay, exclusivity, disappearing and reused anchors. Browser cases exercise the ordinary pane and full-screen touch paths.	M	M
+13335	8992	9376	194	199	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted tests cover delay, exclusivity, disappearing and reused anchors. Browser cases exercise the ordinary pane and full-screen touch paths.	M	M
+13335	9378	9472	201	202	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted tests cover delay, exclusivity, disappearing and reused anchors. Browser cases exercise the ordinary pane and full-screen touch paths.	M	M
+13335	9474	9512	204	204	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	9514	9592	206	206	qualified	apps/wbs/fe-01/e2e/gantt.spec.ts	Chromium measures the flipped surface against the bar and viewport.	M	M
+13335	9593	9671	207	207	qualified	apps/wbs/fe-01/e2e/gantt.spec.ts	Chromium measures the flipped surface against the bar and viewport.	M	M
+13335	9673	9715	209	209	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	9717	9854	211	212	qualified	apps/wbs/fe-01/e2e/gantt.spec.ts	Chromium measures the actual tooltip rectangle against the window.	M	M
+13335	9855	9879	213	213	qualified	apps/wbs/fe-01/e2e/gantt.spec.ts	Chromium measures the actual tooltip rectangle against the window.	M	M
+13335	9880	10006	214	215	qualified	apps/wbs/fe-01/e2e/gantt.spec.ts	Chromium measures the actual tooltip rectangle against the window.	M	M
+13335	10008	10042	217	217	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	10044	10079	219	219	qualified	apps/wbs/fe-01/e2e/gantt.spec.ts	Chromium scrolls the panel and observes tooltip removal.	M	M
+13335	10080	10112	220	220	qualified	apps/wbs/fe-01/e2e/gantt.spec.ts	Chromium scrolls the panel and observes tooltip removal.	M	M
+13335	10113	10205	221	222	qualified	apps/wbs/fe-01/e2e/gantt.spec.ts	Chromium scrolls the panel and observes tooltip removal.	M	M
+13335	10207	10254	224	224	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	10256	10326	226	226	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted timer case crosses bars before the open delay and observes no tooltip.	M	M
+13335	10327	10357	227	227	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted timer case crosses bars before the open delay and observes no tooltip.	M	M
+13335	10359	10387	229	229	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	10389	10426	231	231	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted case moves between marks and expects only the last tooltip.	M	M
+13335	10427	10475	232	232	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted case moves between marks and expects only the last tooltip.	M	M
+13335	10476	10541	233	233	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted case moves between marks and expects only the last tooltip.	M	M
+13335	10543	10593	235	235	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	10595	10630	237	237	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted disappearance case removes the bar and checks the tooltip.	M	M
+13335	10631	10679	238	238	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted disappearance case removes the bar and checks the tooltip.	M	M
+13335	10680	10750	239	239	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted disappearance case removes the bar and checks the tooltip.	M	M
+13335	10752	10796	241	241	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	10798	10935	243	244	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted chart-generation case proves React reused the node before checking dismissal.	M	M
+13335	10936	10998	245	245	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted chart-generation case proves React reused the node before checking dismissal.	M	M
+13335	10999	11044	246	246	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted chart-generation case proves React reused the node before checking dismissal.	M	M
+13335	11046	11077	248	248	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	11079	11123	250	250	qualified	apps/wbs/fe-01/e2e/gantt.spec.ts	The ordinary touch path navigates without opening a surface in Chromium.	M	M
+13335	11124	11196	251	251	qualified	apps/wbs/fe-01/e2e/gantt.spec.ts	The ordinary touch path navigates without opening a surface in Chromium.	M	M
+13335	11198	11269	253	253	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	11271	11716	255	260	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The original hover and focus scenario expectations survive. Mounted cases exercise bar labels, focus, and floor facts.	M	M
+13335	11718	11763	262	262	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	A mounted calendar case checks the not-before caret placement and its stored date title.	M	U
+13335	11764	11974	262	265	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	A mounted calendar case checks the not-before caret placement and its stored date title.	M	U
+13335	11976	12118	267	268	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted calendar and browser navigation cases cover the coordinate and click behavior. The preserved scenarios state the obligations.	M	M
+13335	12119	12381	268	272	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted calendar and browser navigation cases cover the coordinate and click behavior. The preserved scenarios state the obligations.	M	M
+13335	12382	12451	272	272	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted calendar and browser navigation cases cover the coordinate and click behavior. The preserved scenarios state the obligations.	M	M
+13335	12453	12844	274	279	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.test.ts	The mounted workday example asserts that the spoken dates match the row. The selector rejects deleting the workday arithmetic clause.	M	M
+13335	12845	13150	279	283	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.test.ts	The mounted workday example asserts that the spoken dates match the row. The selector rejects deleting the workday arithmetic clause.	M	U
+13335	13152	13191	285	285	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	13193	13254	287	287	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted bar tests exercise floor wording, accessible names and absence of a native bar title.	M	M
+13335	13255	13371	288	289	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted bar tests exercise floor wording, accessible names and absence of a native bar title.	M	M
+13335	13373	13417	291	291	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	13419	13472	293	293	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted focus opens the surface. The focus-specific floor example remains in the spec.	M	M
+13335	13473	13560	294	295	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted focus opens the surface. The focus-specific floor example remains in the spec.	M	M
+13335	13562	13599	297	297	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	13601	13642	299	299	partial	apps/wbs/fe-01/e2e/gantt.spec.ts	Chromium exercises click navigation from a bar into the cards face.	M	M
+13335	13643	13706	300	300	partial	apps/wbs/fe-01/e2e/gantt.spec.ts	Chromium exercises click navigation from a bar into the cards face.	M	M
+13335	13708	13746	302	302	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	13748	13845	304	305	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted calendar test checks caret day and native title.	M	M
+13335	13846	14015	306	308	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted calendar test checks caret day and native title.	M	M
+13335	14017	14058	310	310	qualified	openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md	Original heading retained in the current delta.	X	X
+13335	14060	14137	312	312	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted workday fixture compares bar and row text within the calendar scale.	M	M
+13335	14138	14396	313	316	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted workday fixture compares bar and row text within the calendar scale.	M	M
+13336	3568	4026	61	66	partial	apps/wbs/fe-01/src/components/wbs/plan-chart-seam.test.tsx;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted regression adds the identity, draft and focus check. The panel owns the two hidden-dependency cases. The exact original relocation is historical.	M	U
+13336	4033	4279	67	70	partial	apps/wbs/fe-01/src/components/wbs/plan-chart-seam.test.tsx;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted regression adds the identity, draft and focus check. The panel owns the two hidden-dependency cases. The exact original relocation is historical.	M	U
+13337	22979	23113	175	176	partial	apps/wbs/fe-01/src/components/wbs/plan-chart-seam.test.tsx	The original gap is recorded as history. A fault in the column memo dependencies reproduces the editor replacement through the mounted seam.	H	U
+13337	23114	23126	176	176	partial	apps/wbs/fe-01/src/components/wbs/plan-chart-seam.test.tsx	The original gap is recorded as history. A fault in the column memo dependencies reproduces the editor replacement through the mounted seam.	H	U
+13337	23127	23229	176	178	partial	apps/wbs/fe-01/src/components/wbs/plan-chart-seam.test.tsx	The original gap is recorded as history. A fault in the column memo dependencies reproduces the editor replacement through the mounted seam.	H	U
+13337	23230	23474	178	181	partial	apps/wbs/fe-01/src/components/wbs/plan-chart-seam.test.tsx	The original gap is recorded as history. A fault in the column memo dependencies reproduces the editor replacement through the mounted seam.	H	U
+13337	23475	23635	181	183	partial	apps/wbs/fe-01/src/components/wbs/plan-chart-seam.test.tsx	The original gap is recorded as history. A fault in the column memo dependencies reproduces the editor replacement through the mounted seam.	H	U

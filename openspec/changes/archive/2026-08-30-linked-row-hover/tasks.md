@@ -1,10 +1,3 @@
-<!--
-Ordered TDD slices. There is no separate plan.md in this schema — this file
-absorbed it.
-
-Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The pointed row exists and the table lights
 
 - [x] 1.1 `pointedRow: string | null` in `wbs-table.tsx`, beside `depHover` and

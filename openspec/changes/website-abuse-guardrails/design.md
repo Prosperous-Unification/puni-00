@@ -77,7 +77,7 @@ A table `login_failure (scope, key_hash, failures, window_opened_at, locked_unti
 
 ### D4. Browser check: a self-hosted proof of work once per conversation
 
-Rationale and the rejected Turnstile path: [ADR 0040](../../../docs/adr/0040-bot-deterrence-is-a-self-hosted-proof-of-work.md). The mechanism:
+Rationale and the rejected Turnstile path: [ADR 0040](/docs/adr/0040-bot-deterrence-is-a-self-hosted-proof-of-work.md). The mechanism:
 
 - **Challenge.** `GET /conversation` returns `challenge: { salt, challenge, maxnumber, expiresAt } | null`. It is non-null only while the conversation has no admitted operation and the provider is `openrouter`. The server picks a random `n` in `[0, maxnumber]`, `salt = "<claimHashPrefix16>.<mintedUtcDay>.<expiresMs>.<random8>"`, `challenge = sha256(salt ‖ n)`, and signs it: `signature = HMAC-SHA256(key, challenge)`. The key is derived from the day salt already in the store, `key = HMAC-SHA256(sourceSalt(mintedUtcDay), "puni-browser-check-v1")`, so blue and green agree, nothing new is stored, and the key dies with the salt. A challenge minted yesterday is still verifiable today because yesterday's salt is kept; one minted the day before is expired by construction. Minting writes nothing.
 - **Solving.** The harness solves in a Web Worker (`@noble/hashes` `sha256`, synchronous, zero dependencies; WebCrypto's async digest is an order of magnitude too slow for this) by counting `n` up until `sha256(salt ‖ n) === challenge`. Expected work is `maxnumber / 2` hashes. It starts in the background as soon as the harness loads with a live provider, so by the time a visitor has read the page the answer is ready. If the answer is older than its `expiresAt` at Send, the harness re-reads `GET /conversation`, shows `Checking your browser…` (`aria-live="polite"`) and solves again.
@@ -172,45 +172,9 @@ The live smoke on Luna (Azure) showed that after one provider refusal the next b
 
 ## Data model (migration `009_guardrails`, additive, paired `down.sql`)
 
-```sql
-CREATE TABLE admission_count (
-  scope TEXT NOT NULL CHECK(scope IN ('draft:source', 'draft:site', 'proposal:source', 'proposal:email', 'proposal:site')),
-  key_hash TEXT NOT NULL,
-  utc_day TEXT NOT NULL,
-  count INTEGER NOT NULL CHECK(count > 0),
-  PRIMARY KEY (scope, key_hash, utc_day)
-);
-CREATE TABLE login_failure (
-  scope TEXT NOT NULL CHECK(scope IN ('source', 'account')),
-  key_hash TEXT NOT NULL,
-  failures INTEGER NOT NULL CHECK(failures > 0),
-  window_opened_at INTEGER NOT NULL,
-  locked_until INTEGER,
-  PRIMARY KEY (scope, key_hash)
-);
-CREATE TABLE inference_pause (
-  id TEXT PRIMARY KEY,
-  paused_at INTEGER NOT NULL,
-  reason TEXT NOT NULL CHECK(reason IN ('site_spend', 'operator')),
-  paused_by TEXT NOT NULL CHECK(paused_by IN ('system', 'operator')),
-  resumed_at INTEGER,
-  resumed_by TEXT CHECK(resumed_by IN ('operator')),
-  CHECK((resumed_at IS NULL) = (resumed_by IS NULL))
-);
-CREATE UNIQUE INDEX inference_pause_open ON inference_pause((resumed_at IS NULL)) WHERE resumed_at IS NULL;
-CREATE TABLE guardrail_alert (
-  id TEXT PRIMARY KEY,
-  kind TEXT NOT NULL,
-  dedupe_key TEXT NOT NULL UNIQUE,
-  detail TEXT NOT NULL,
-  created_at INTEGER NOT NULL,
-  delivery TEXT NOT NULL CHECK(delivery IN ('recorded', 'sent', 'failed')),
-  delivered_at INTEGER
-);
-CREATE INDEX guardrail_alert_created ON guardrail_alert(created_at);
-```
+The [forward migration](/libs/website/adapters/store-sqlite/src/migrations/009_guardrails/migration.sql) owns the tables, checks and indexes. The paired [rollback](/libs/website/adapters/store-sqlite/src/migrations/009_guardrails/down.sql) removes them.
 
-`down.sql` drops the four tables and the index. Nothing existing changes; `008_refusal` stays the last applied migration on the preview database until this one is applied by the API at startup, and the private recovery list learns `009_guardrails`.
+The rollout plan kept `008_refusal` on preview until API startup applied `009_guardrails` and the private recovery list included it.
 
 ## API surface
 

@@ -1,0 +1,7 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "files": ["read-di-bag-proofs.ts", "slice-paths.ts"]
+}

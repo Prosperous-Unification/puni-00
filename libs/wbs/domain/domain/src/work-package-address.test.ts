@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test';
 import {
   parseWorkItemAddress,
   parseWorkPackageAbbreviation,
+  suggestWorkPackageAbbreviationCandidates,
   suggestWorkPackageAbbreviations,
 } from './work-package-address';
 
@@ -63,6 +64,23 @@ describe('suggestWorkPackageAbbreviations', () => {
       }
     }
   });
+});
+
+it('enumerates the complete ordered abbreviation family once per code', () => {
+  for (const [name, stem, recommendations] of [
+    ['Puni core', 'PUN', ['PUN', 'PUNI', 'PUNIC']],
+    ['A', 'AXX', ['AXX', 'AXXX', 'AXXXX']],
+    ['123', 'PRJ', ['PRJ', 'PRJX', 'PRJXX']],
+  ] as const) {
+    const candidates = suggestWorkPackageAbbreviationCandidates(name);
+    expect(candidates.slice(0, 3)).toEqual([...recommendations]);
+    const suffixes = candidates.slice(3);
+    // The five-letter recommendation already occupies one of the 26 × 26 suffixes.
+    expect(suffixes).toHaveLength(26 * 26 - 1);
+    expect(new Set(candidates).size).toBe(candidates.length);
+    expect(suffixes).toEqual([...suffixes].sort());
+    expect(suffixes.every((code) => code.startsWith(stem) && /^[A-Z]{5}$/.test(code))).toBe(true);
+  }
 });
 
 describe('parseWorkItemAddress', () => {

@@ -1,7 +1,3 @@
-<!--
-Only for a non-trivial technical shape. Do not restate an ADR's rationale.
--->
-
 ## Context
 
 R2-1 of six (`notes/wbs-brief-2026-08-13-r2-team-service.md` §6, in the

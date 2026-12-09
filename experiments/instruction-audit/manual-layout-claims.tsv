@@ -1,0 +1,56 @@
+file_id	start_byte	end_byte	first_line	last_line	scope	owner	observation	class	initial
+3233	3692	3764	50	50	qualified	experiments/instruction-audit/manual-layout.mjs	The pinned start is a Tuesday. Day zero maps to 2026-09-01 in the 26-date replay.	M	X
+3233	3766	3780	52	52	qualified	libs/wbs/domain/domain/src/workday.ts	Weekend-only ordinal arithmetic uses weekday normalization and no holiday registry.	R	U
+3233	3781	3793	52	52	qualified	libs/wbs/domain/domain/src/workday.ts	Weekend-only ordinal arithmetic uses weekday normalization and no holiday registry.	R	U
+3233	3794	3825	52	52	qualified	experiments/instruction-audit/manual-layout.mjs	The pinned start is a Tuesday. Day zero maps to 2026-09-01 in the 26-date replay.	M	U
+3233	3827	3897	54	54	qualified	docs/wbs/testing/2026-08-11-manual-ui-testing-plan.md	Table header, section delimiter or expectation label.	X	U
+3233	3898	3968	55	55	qualified	docs/wbs/testing/2026-08-11-manual-ui-testing-plan.md	Table header, section delimiter or expectation label.	X	X
+3233	3969	4039	56	56	qualified	experiments/instruction-audit/manual-layout.mjs	All printed offset, calendar-date and weekday triples match the production calendar helper. An altered date failed.	M	U
+3233	4040	4110	57	57	qualified	experiments/instruction-audit/manual-layout.mjs	All printed offset, calendar-date and weekday triples match the production calendar helper. An altered date failed.	M	U
+3233	4111	4181	58	58	qualified	experiments/instruction-audit/manual-layout.mjs	All printed offset, calendar-date and weekday triples match the production calendar helper. An altered date failed.	M	U
+3233	4182	4252	59	59	qualified	experiments/instruction-audit/manual-layout.mjs	All printed offset, calendar-date and weekday triples match the production calendar helper. An altered date failed.	M	U
+3233	4253	4323	60	60	qualified	experiments/instruction-audit/manual-layout.mjs	All printed offset, calendar-date and weekday triples match the production calendar helper. An altered date failed.	M	U
+3233	4324	4394	61	61	qualified	experiments/instruction-audit/manual-layout.mjs	All printed offset, calendar-date and weekday triples match the production calendar helper. An altered date failed.	M	U
+3233	4395	4465	62	62	qualified	experiments/instruction-audit/manual-layout.mjs	All printed offset, calendar-date and weekday triples match the production calendar helper. An altered date failed.	M	U
+3233	4466	4536	63	63	qualified	experiments/instruction-audit/manual-layout.mjs	All printed offset, calendar-date and weekday triples match the production calendar helper. An altered date failed.	M	U
+3233	4537	4607	64	64	qualified	experiments/instruction-audit/manual-layout.mjs	All printed offset, calendar-date and weekday triples match the production calendar helper. An altered date failed.	M	U
+3233	4609	4675	66	66	partial	libs/wbs/application/core/src/module/work-item/work-item.resource.ts	Both endpoint formulas are present. The stronger scope claim about every later expectation was not proved.	M	X
+3233	4677	4805	68	69	qualified	libs/wbs/application/core/src/module/work-item/work-item.resource.ts	Work-item resource and Gantt bar endpoints call the named shared functions. The floor and ceiling definitions match the domain source.	R	U
+3233	4806	4968	70	71	qualified	libs/wbs/application/core/src/module/work-item/work-item.resource.ts	Work-item resource and Gantt bar endpoints call the named shared functions. The floor and ceiling definitions match the domain source.	R	U
+3233	4969	5068	72	73	qualified	libs/wbs/domain/domain/src/workday.ts	The production snap threshold uses strict inequality at 1e-9. Rounding is to Math.round(workdays).	R	U
+3233	5070	5171	75	76	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.tsx	The three defaults are 28, 28 and 176. The rendered day width can vary with zoom.	M	U
+3233	5173	5176	78	78	qualified	docs/wbs/testing/2026-08-11-manual-ui-testing-plan.md	Table header, section delimiter or expectation label.	X	X
+3233	22068	22124	548	548	partial	apps/wbs/fe-01/e2e/layout.spec.ts	Current browser cases measure the starting Name geometry and an actual 60px increase. The precise historical setup and 120px travel were not replayed.	M	X
+3233	22126	22188	550	550	partial	apps/wbs/fe-01/e2e/layout.spec.ts	Current browser cases measure the starting Name geometry and an actual 60px increase. The precise historical setup and 120px travel were not replayed.	M	M
+3233	22189	22253	550	551	partial	apps/wbs/fe-01/e2e/layout.spec.ts	Current browser cases measure the starting Name geometry and an actual 60px increase. The precise historical setup and 120px travel were not replayed.	M	U
+3233	22255	22363	553	554	partial	apps/wbs/fe-01/src/components/wbs/column-resize.tsx	The selector is live. The hint is exposed via data-hint and the accessible name is Resize Name. The historical title and travel were not reproduced.	M	U
+3233	22365	22378	556	556	qualified	docs/wbs/testing/2026-08-11-manual-ui-testing-plan.md	Table header, section delimiter or expectation label.	X	U
+3233	22380	22459	558	558	partial	apps/wbs/fe-01/e2e/layout.spec.ts	Current browser cases measure the starting Name geometry and an actual 60px increase. The precise historical setup and 120px travel were not replayed.	M	U
+3233	22460	22519	559	559	partial	apps/wbs/fe-01/src/components/wbs/table-frame.ts	The Number width is derived from the current envelope and numbering depth. The historical constant cannot be generalized across viewports.	M	U
+3233	22520	22636	559	561	partial	apps/wbs/fe-01/e2e/layout.spec.ts	The wide-viewport case checks three fixed columns, the frame scroll width and Name. The all-column and every-viewport quantifiers remain open.	M	U
+3233	22637	22691	561	561	partial	apps/wbs/fe-01/e2e/layout.spec.ts	The browser case records the prior 103.48px measurement. This run exercised the current layout only.	H	U
+3233	22692	22745	562	562	partial	apps/wbs/fe-01/e2e/layout.spec.ts	The wide-viewport case checks three fixed columns, the frame scroll width and Name. The all-column and every-viewport quantifiers remain open.	M	U
+3233	22746	22824	563	563	partial	apps/wbs/fe-01/e2e/layout.spec.ts	The wide-viewport case checks three fixed columns, the frame scroll width and Name. The all-column and every-viewport quantifiers remain open.	M	U
+3233	22825	22933	564	565	partial	apps/wbs/fe-01/e2e/layout.spec.ts	The four focused width cases lack a DOM identity, active-element and selection-range assertion.	M	U
+3233	22935	22938	567	567	qualified	docs/wbs/testing/2026-08-11-manual-ui-testing-plan.md	Table header, section delimiter or expectation label.	X	X
+3233	22940	22985	569	569	qualified	apps/wbs/fe-01/e2e/layout.spec.ts	Chromium dragged beyond both limits and observed 200px and 600px before and after release. A 650px preview with a correct commit failed.	M	X
+3233	22987	23004	571	571	partial	docs/wbs/testing/2026-08-11-manual-ui-testing-plan.md	Historical fixture cross-reference. The Chromium regression uses the current layout suite’s own seeded plan.	M	U
+3233	23006	23100	573	574	qualified	apps/wbs/fe-01/e2e/layout.spec.ts	Chromium dragged beyond both limits and observed 200px and 600px before and after release. A 650px preview with a correct commit failed.	M	U
+3233	23101	23156	575	575	qualified	apps/wbs/fe-01/e2e/layout.spec.ts	Chromium dragged beyond both limits and observed 200px and 600px before and after release. A 650px preview with a correct commit failed.	M	U
+3233	23157	23197	575	576	partial	apps/wbs/fe-01/e2e/layout.spec.ts	The new assertion measures the Name header. It does not establish visibility of all text or width of every other column.	M	U
+3233	23198	23233	576	576	partial	apps/wbs/fe-01/e2e/layout.spec.ts	The new assertion measures the Name header. It does not establish visibility of all text or width of every other column.	M	U
+3233	23235	23293	578	578	qualified	apps/wbs/fe-01/e2e/layout.spec.ts	Chromium dragged beyond both limits and observed 200px and 600px before and after release. A 650px preview with a correct commit failed.	M	U
+3233	23294	23350	579	579	qualified	apps/wbs/fe-01/e2e/layout.spec.ts	Chromium dragged beyond both limits and observed 200px and 600px before and after release. A 650px preview with a correct commit failed.	M	U
+3233	23352	23456	581	582	qualified	apps/wbs/fe-01/e2e/layout.spec.ts	Chromium dragged beyond both limits and observed 200px and 600px before and after release. A 650px preview with a correct commit failed.	M	U
+3233	23458	23461	584	584	qualified	docs/wbs/testing/2026-08-11-manual-ui-testing-plan.md	Table header, section delimiter or expectation label.	X	X
+3233	23463	23518	586	586	partial	apps/wbs/fe-01/e2e/layout.spec.ts	The current browser cases persist and reset a Number width. They do not replay every historical Name reload and clearing expectation.	M	X
+3233	23520	23557	588	588	partial	docs/wbs/testing/2026-08-11-manual-ui-testing-plan.md	Historical fixture cross-reference. The Chromium regression uses the current layout suite’s own seeded plan.	M	U
+3233	23559	23589	590	590	qualified	apps/wbs/fe-01/e2e/layout.spec.ts	The browser runner performed a real page reload and clicked Reset layout in the respective production-path cases.	M	U
+3233	23590	23699	591	592	partial	apps/wbs/fe-01/e2e/layout.spec.ts	The current browser cases persist and reset a Number width. They do not replay every historical Name reload and clearing expectation.	M	U
+3233	23701	23738	594	594	qualified	apps/wbs/fe-01/e2e/layout.spec.ts	The browser runner performed a real page reload and clicked Reset layout in the respective production-path cases.	M	U
+3233	23739	23838	595	596	partial	apps/wbs/fe-01/e2e/layout.spec.ts	The current browser cases persist and reset a Number width. They do not replay every historical Name reload and clearing expectation.	M	M
+3233	23839	23857	596	596	partial	apps/wbs/fe-01/src/components/wbs/table-frame.ts	The Number width is derived from the current envelope and numbering depth. The historical constant cannot be generalized across viewports.	M	U
+3233	23859	23886	598	598	partial	apps/wbs/fe-01/e2e/layout.spec.ts	The current browser cases persist and reset a Number width. They do not replay every historical Name reload and clearing expectation.	M	U
+3233	23887	23920	599	599	partial	apps/wbs/fe-01/e2e/layout.spec.ts	The current browser cases persist and reset a Number width. They do not replay every historical Name reload and clearing expectation.	M	U
+3233	23921	23961	599	599	partial	apps/wbs/fe-01/e2e/layout.spec.ts	The current browser cases persist and reset a Number width. They do not replay every historical Name reload and clearing expectation.	M	U
+3233	23963	23966	601	601	qualified	docs/wbs/testing/2026-08-11-manual-ui-testing-plan.md	Table header, section delimiter or expectation label.	X	X

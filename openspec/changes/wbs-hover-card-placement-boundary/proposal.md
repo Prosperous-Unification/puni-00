@@ -7,14 +7,7 @@ component module even when tested from fixed measurements.
 
 ## What Changes
 
-Move the four placement functions, geometry types, and placement constants with
-their JSDoc into framework-free `hover-card-placement.ts`. Preserve every existing
-public geometry export through `hover-card.tsx`. Add fixed-output geometry cases
-in the node test tier and component-module function identity assertions.
-
-The parent architect approved this extraction boundary and the PM approved the
-exact plan and fixtures before production edits. Both production files stay
-below 800 lines.
+Separate pure geometry from React measurement and rendering. The [placement contract](specs/hover-card-placement-boundary/spec.md) covers coordinates and public identity. The parent architect approved the boundary and the PM approved the fixtures.
 
 ## Non-Goals
 
@@ -37,18 +30,6 @@ WBS100 remains `blocked_by_proxy` until its independent obligations are met.
 ### New Capabilities
 
 - `hover-card-placement-boundary`: pure placement geometry with compatible component exports.
-
-### Modified Capabilities
-
-None.
-
-## Domain Terms
-
-None. Existing geometry names retain their meaning.
-
-## Decisions Recorded
-
-None. This reversible extraction applies the accepted frontend file ceiling.
 
 ## Impact
 

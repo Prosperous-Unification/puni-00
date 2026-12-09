@@ -2,12 +2,12 @@
 
 ### Requirement: Concrete exploration guidance
 
-New scoping operations SHALL record puni-scoping-v9 and explicitly direct pure curiosity to concrete illustrative examples and an actionable next step, null question and brief, without invented work or email solicitation. Historical v1–v8 replay identities and presentation SHALL remain unchanged. Actual model quality SHALL require separate new-source QA.
+This release introduced `puni-scoping-v9`. New scoping operations SHALL record the [reviewed prompt](/apps/website/be-01/src/conversation/system-prompt.ts) they used. Historical replay SHALL preserve its identity and presentation. Actual reply quality requires separate observation.
 
 #### Scenario: Curiosity has no work request
 
 - **WHEN** the visitor only explores AI possibilities
-- **THEN** v9 directs examples plus a useful next step without a question, candidate, brief or email request
+- **THEN** the prompt directs concrete illustrative examples and an actionable next step with no question, candidate, brief, invented work or email request
 
 ### Requirement: Bounded positive provider evidence
 

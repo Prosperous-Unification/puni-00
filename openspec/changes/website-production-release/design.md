@@ -1,6 +1,6 @@
 ## Context
 
-The [launch plan](../../../docs/website/site-revamp-plan.md) already requires backend-first rollout, verified snapshots, rollback and actual request handoff. Source inspection on 2026-10-25 found only `website-dev` in public platform policy and private fleet. Private release tooling hardcodes development origins/paths. Its current rollback removes the newest receipt and selects the preceding receipt; additive migrations alone do not make that API compatible with versioned scoping.
+The [launch plan](/docs/website/site-revamp-plan.md) already requires backend-first rollout, verified snapshots, rollback and actual request handoff. Source inspection on 2026-10-25 found only `website-dev` in public platform policy and private fleet. Private release tooling hardcodes development origins/paths. Its current rollback removes the newest receipt and selects the preceding receipt; additive migrations alone do not make that API compatible with versioned scoping.
 
 Public source lives in this repository. The licensed Astro site and build/pin tools live in `private/puni-pr-00`; workload manifests and policy checks live in `private/puni-fleet`. The private deployment contract and `website-on-k3s` change govern their existing behavior. This plan adds production scope without transferring private source into the public tree.
 

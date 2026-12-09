@@ -32,8 +32,8 @@ The merged `tools/harness-example` is reusable as a synthetic worker workload an
 
 | Owner             | Location                                                                  | Responsibility                                                              |
 | ----------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Reusable package  | `apps/twilight-burokrat/cli/`                                             | Own npm manifest, compiled CLI, reusable toolkit, fixtures, package release |
-| Package templates | `apps/twilight-burokrat/consumer/`                                        | Minimal consumer workflow and instructions                                  |
+| Reusable package  | `apps/twilight-structure/twilight-burokrat/cli/`                          | Own npm manifest, compiled CLI, reusable toolkit, fixtures, package release |
+| Package templates | `apps/twilight-structure/twilight-burokrat/consumer/`                     | Minimal consumer workflow and instructions                                  |
 | Consumer          | `docs/wiki-policy/`, `docs/review-evidence/`, `docs/experiment-evidence/` | Policy, module identity, attestation and measurements                       |
 | Fleet controller  | `tools/tool-fleet/`                                                       | Typed observations, operation planning, guarded execution and evidence      |
 | Cloud resources   | `infra/terraform/`                                                        | Provider resource lifecycle, protected state and approved saved plans       |
@@ -114,8 +114,7 @@ Provide both k3d for fast application/platform rehearsals and disposable Ubuntu 
 
 - Built-in Pod Security `restricted` and `baseline` forbid hostPath; a ValidatingAdmissionPolicy cannot grant an exception to those admission checks. Use restricted ordinary app/worker namespaces. Trusted source-run forge and the backend's existing host-owned solver runtime mount require separate dedicated trusted namespaces with explicit admission/RBAC/path restrictions. This plan chooses those narrow exceptions, not a broadly privileged product namespace. Keep other WBS tiers restricted, configure cross-namespace connectivity explicitly, and prove solver admission/operation plus denial of alternate host paths and unapproved workloads. A later PVC-synchronized forge or portable solver service may remove these exceptions.
 - Cordon prevents new placement; it does not reserve CPU/memory from already running workloads. Keep host builds separate until measured resource reservations and isolation exist.
-- Flux `dependsOn` supplies reconciliation ordering, not transactional migration rollback. Implement the release coordinator and recovery journal.
-- Draining a backend does not drain the gateway's WebSockets. Reuse the actual gateway control path.
+- Flux reconciliation order alone cannot recover a partial release. [F5](#f5--stateful-wbs-release) assigns transaction recovery to the coordinator and WebSocket drain to the gateway.
 - Cloud Volumes are not backed up by server backup and cannot be assumed to support snapshots. Use application snapshots/FSB and prove restore.
 - A second ingress node does not make a single-server control plane or a single SQLite writer highly available. State those outage limits.
 - Avoid changing domain nameservers as a prerequisite. Stage explicit hostnames/TLS first; delegated DNS challenges or a broader DNS migration remain an explicit operator decision.

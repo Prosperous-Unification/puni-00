@@ -46,28 +46,8 @@ feed's `markers` resource comes out, and every answer a person sees arrives thro
 
 ## Relationships
 
-There is no `module.ts`: DI Bag 0.4.0 is installed but nothing in this application is composed
-through it yet, which is the rollout's lifetimes task, so `composition.ts` is a function, as
-`modules/plan-feed/composition.ts` is. Its one caller is the work package composition root,
-`modules/work-package/composition.ts`, which hands it the page's one client as its routes. The work package
-runtime, `apps/wbs/fe-01/src/runtime/work-package-runtime.ts`, builds the gestures once per selected
-work package through the work package's services and hands them the refresh owner of the plan feed it holds
-while it is current, and none once it has been withdrawn; the four chart gestures reach it through
-`wbs-table.tsx`.
+The [work package composition root](../work-package/composition.ts) supplies the marker routes. The [work package runtime](../../runtime/work-package-runtime.ts) binds edits to the current reader.
 
 ## Checks
 
-The applicable target is `test:unit` in `apps/wbs/fe-01/project.json`; the module's suites are
-`calendar-markers.resource.test.ts` and `calendar-markers.feature.test.ts`. The behaviour this
-extraction preserves is proved by `plan-chart-seam.test.tsx`, which drives the real table through
-the four gestures, and by the Gantt panel's own day-sheet suites, which run in the `test` target
-of the same work package.
-
-Its isolated type check is the `typecheck:module` target of the same work package, which `typecheck`
-depends on, recorded in the index above as `check.fe-01.typecheck-module`: `tsconfig.json` here
-extends `../tsconfig.module.json` and names what this module reaches beyond the shared list there.
-
-Its graph check is `tools/tool-devsync/src/frontend-module-graph.test.ts`, run by the `test`
-target of `tool-devsync`: the production files outside this directory that import it must equal
-`externalConsumers` in the index above, so a new importer or a dropped one fails under this
-module's name.
+[Resource cases](calendar-markers.resource.test.ts) and [feature cases](calendar-markers.feature.test.ts) cover edits. The [chart test](../../components/wbs/plan-chart-seam.test.tsx) drives them through the table.

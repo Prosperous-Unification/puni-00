@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The card nobody could see
 
 - [x] 1.1 `PlanTableCellView` raises **every pinned column that opens a

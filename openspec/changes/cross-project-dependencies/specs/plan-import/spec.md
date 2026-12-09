@@ -80,11 +80,9 @@ An imported project's abbreviation SHALL use the destination organization's allo
 
 ### Requirement: Connected exports preserve one detached read observation
 
-A connected JSON export SHALL write version 12 with required read-only `connected` evidence. It SHALL retain every captured member's stable identity, name, abbreviation, rank, calendar, revision and sequence, and every component relationship's original scoped selectors and successor ownership. Authored `typedDependencies` SHALL contain exactly relationships owned by the exported successor project, using file-local internal endpoints and original stable external predecessor identities. External display addresses SHALL identify the qualified row; step scope and name SHALL remain separate, including uncoded remote steps. Outgoing and unrelated component links SHALL remain historical evidence only.
+The [connected document producer](/libs/wbs/application/core/src/module/plan-document/connected-document.ts) owns the versioned history and authored relationship projection. Version 12 SHALL preserve the captured member facts, relationships, placements and stage evidence. Boundary infeasibility, plan infeasibility and unavailable placement SHALL remain distinguishable. Unavailable placement has null row dates.
 
-Scheduled evidence SHALL preserve complete baseline and selected component positions with explicit ownership and finite real workday offsets, idle members, and each retained optimization stage. A stage SHALL preserve the versioned exact canonical boundary, captured questions and candidate starts, variant states, stage-scoped comparisons and actual chosen outcome. Boundary infeasibility SHALL remain distinct from plan infeasibility. Calendar and engine absence and known placement failures SHALL remain explicit unavailable evidence with null row dates.
-
-Export authorization, capture, document facts and cache selection SHALL share one observation. Serialization SHALL perform no live lookup, scheduling or optimization admission after closure. Version 11 local/shared output and uncoded/sparse export refusals SHALL retain existing behavior. Import SHALL discard connected history and revalidate writable identities through current import admission; an archival success or certificate SHALL confer no authority.
+Export SHALL authorize and capture facts and cache selection in one observation. Serialization after closure SHALL use the captured values and allocate no optimizer work. Version 11 local/shared behavior and sparse or uncoded refusals remain governed by the [mounted export tests](/apps/wbs/be-01/src/controller/cross-work-package-export.controller.db.test.ts).
 
 #### Scenario: Export an incoming prerequisite and inspect outgoing history
 
@@ -116,7 +114,7 @@ Export authorization, capture, document facts and cache selection SHALL share on
 
 ### Requirement: Whole-project archival transfer separates authorship from history
 
-The downloaded version-12 JSON SHALL preserve exactly successor-owned authored typed relationships and legacy links through generated-client validation, Blob download, archival projection and classification. The archival request SHALL discard connected history and derived scheduling evidence, whether history is absent, valid or arbitrary. Historical evidence SHALL confer no current endpoint, graph or write authority.
+The v12 download and its writable projection SHALL preserve successor-owned typed relationships and legacy links through generated-client validation, download and classification. The [classifier](/libs/wbs/application/core/src/module/plan-document/plan-document.resource.ts) discards connected history and derived schedules regardless of their contents. The transactional importer SHALL validate current authority, endpoints and graph facts.
 
 #### Scenario: Downloaded successor content is imported into fresh identities
 

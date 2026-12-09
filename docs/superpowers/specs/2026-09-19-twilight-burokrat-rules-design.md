@@ -1,8 +1,8 @@
 # Twilight Burokrat rules design
 
-Status: proposed design, 2026-09-19. Nothing here is implemented. It extends the existing
+This September 19 design proposed extending the existing
 [Twilight Burokrat package](../../../apps/twilight-structure/twilight-burokrat/cli/README.md) from a wiki ledger validator
-into the single static judge of every rule in the repository. Names follow
+into a static judge for repository rules. The [registry](../../../apps/twilight-structure/twilight-burokrat/cli/src/rules/registry.ts) identifies implemented checks. Names follow
 [names and boundaries](../../twilight-structure/names.md). The rules it must judge first come
 from the [code organization design](2026-09-19-code-organization-design.md).
 
@@ -54,69 +54,37 @@ negative proof.
 
 ## The rule model
 
-Every rule has the same shape, whatever it judges.
-
-```ts
-export type RuleMode = 'observe' | 'ratchet' | 'enforce';
-
-export interface Rule {
-  /** Stable, short and quoted in messages: `K3`, `F7`, `T2`, `DOC-LINK`. */
-  readonly id: string;
-  readonly family: string;
-  /** One sentence. The same sentence the owning specification states. */
-  readonly statement: string;
-  /** Where the rule is specified: an OpenSpec requirement or an ADR. */
-  readonly source: string;
-  /** Selectors the rule reads. A changed selector stales the rule's earlier verdicts. */
-  readonly inputs: readonly string[];
-}
-
-export interface Finding {
-  readonly ruleId: string;
-  readonly path: string;
-  /** The module, scenario or term the finding is about, when there is one. */
-  readonly subject?: string;
-  readonly message: string;
-  /** `debt` in observe mode and outside a ratchet's adopted set; `refusal` otherwise. */
-  readonly effect: 'debt' | 'refusal';
-}
-
-export interface Verdict {
-  readonly candidate: string;
-  readonly policy: string;
-  readonly allowed: boolean;
-  readonly findings: readonly Finding[];
-}
-```
+The [rule model](../../../apps/twilight-structure/twilight-burokrat/cli/src/rules/rule.ts)
+defines rule declarations, findings and verdicts. A finding records observed debt or refusal.
+A failed evaluation is recorded separately and disallows the verdict in every mode.
 
 The mode of a rule is policy, not code. It lives in the consumer's trusted policy beside an
 adopted set and dated exemptions, the way the document check exemptions already carry an
 expiry. A candidate can propose a policy change; it cannot be judged by it.
 
-The verdict is the candidate record that Twilight Dash consumes. It adds what Dash needs to
-act: affected deployables, migration facts and environment facts, all derived from module
-indexes and the extracted relationships.
+The proposal also called for a Dash candidate record with affected deployables, migration
+facts and environment facts derived from module indexes and relationships. The rule verdict
+contains the rule evaluation outcome.
 
 ## Commands
 
-The sixteen existing commands stay, with their arguments unchanged. New commands group by what
-a caller wants to know. The short binary name is added by the
+The proposal grouped commands by what a caller wanted to know. The [package command reference](../../../apps/twilight-structure/twilight-burokrat/cli/README.md) documents the shipped interface. A rule verdict carries `certifies: false`, including a whole-tree check. The short binary name is added by the
 [rename plan](../plans/2026-09-19-twilight-rename.md).
 
-| Command                                          | Answers                                                                  | Certifies |
-| ------------------------------------------------ | ------------------------------------------------------------------------ | --------- |
-| `twib check <selection> <repository> <revision>` | Is this candidate allowed? Every rule, whole tree.                       | Yes       |
-| `twib check --rule <id>`                         | The same for one rule or one family                                      | No        |
-| `twib quick <paths>`                             | Fast feedback on a few artifacts while writing them                      | Never     |
-| `twib explain <rule-id>`                         | The statement, its source, its mode, its last negative proof             | No        |
-| `twib candidate <revision>`                      | The candidate record for Twilight Dash                                   | Yes       |
-| `twib module show <id>`                          | Purpose, exports, requirements, consumers, checks                        | No        |
-| `twib module tests <id> --level <level>`         | The test files of a module at a level, for Dash to run                   | No        |
-| `twib scenario allocate <capability>`            | New identifiers for scenarios that lack one, with predecessors preserved | No        |
-| `twib coverage scenarios <reports>`              | The scenario coverage ledger                                             | Yes       |
-| `twib coverage structure`                        | The structural coverage ledger                                           | Yes       |
-| `twib report validate <file>`                    | Is this report well-formed and bound to a real candidate or observation? | Yes       |
-| `twib template list`, `show`, `verify`           | Which templates exist, what one contains, whether an artifact matches    | Verify    |
+| Command                                          | Answers                                                                  | Proposed certification |
+| ------------------------------------------------ | ------------------------------------------------------------------------ | ---------------------- |
+| `twib check <selection> <repository> <revision>` | Is this candidate allowed? Every selected rule, whole tree.              | Yes (later rejected)   |
+| `twib check --rule <id>`                         | The same for one rule or one family                                      | No                     |
+| `twib quick <paths>`                             | Fast feedback on a few artifacts while writing them                      | Never                  |
+| `twib explain <rule-id>`                         | The statement, its source, its mode, its last negative proof             | No                     |
+| `twib candidate <revision>`                      | The candidate record for Twilight Dash                                   | Yes                    |
+| `twib module show <id>`                          | Purpose, exports, requirements, consumers, checks                        | No                     |
+| `twib module tests <id> --level <level>`         | The test files of a module at a level, for Dash to run                   | No                     |
+| `twib scenario allocate <capability>`            | New identifiers for scenarios that lack one, with predecessors preserved | No                     |
+| `twib coverage scenarios <reports>`              | The scenario coverage ledger                                             | Yes                    |
+| `twib coverage structure`                        | The structural coverage ledger                                           | Yes                    |
+| `twib report validate <file>`                    | Is this report well-formed and bound to a real candidate or observation? | Yes                    |
+| `twib template list`, `show`, `verify`           | Which templates exist, what one contains, whether an artifact matches    | Verify                 |
 
 A quick verdict never certifies. It says so in its output and its record, because it does not
 enumerate the tree. It exists so Twilight Navigator and Twilight Dash can validate an artifact
@@ -144,8 +112,7 @@ requirement of the control-plane design.
 
 The package ships default templates. A consumer's policy pins the template version it uses and
 may override a template, so a client repository can differ without forking the tool. Twilight
-Dash instantiates a template; Twilight Burokrat verifies the result. Because both read the
-same template, a generator and its validator cannot drift.
+Dash instantiates a template; Twilight Burokrat verifies the result. Their shared input lets a conformance fixture detect disagreements.
 
 ## Gates along the work request flow
 

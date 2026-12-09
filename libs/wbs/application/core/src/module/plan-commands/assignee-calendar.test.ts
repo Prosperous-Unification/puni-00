@@ -170,6 +170,33 @@ describe('assignments that run the plan past the calendar', () => {
     }
   });
 
+  it('preserves three team slots when one would push the placed finish out of range', async () => {
+    const { source, runner, workPackageId, idOf } = await seeded();
+    try {
+      const teamId = 'crew';
+      await source.stores.directory.addTeam({ id: teamId, name: 'Crew' }, { at: 1, by: F });
+      expect(
+        await runner.run(workPackageId, F, [
+          { kind: 'patchWorkItem', workItemId: idOf('P'), patch: { teamIds: [teamId] } },
+          { kind: 'setCapacity', teamId, size: 3 },
+        ]),
+      ).toMatchObject({ ok: true });
+      expect(
+        await runner.run(workPackageId, F, [{ kind: 'setCapacity', teamId, size: 1 }]),
+      ).toMatchObject({
+        ok: false,
+        at: 0,
+        kind: 'setCapacity',
+        reason: 'calendar_range',
+      });
+      expect(await source.stores.capacity.listFor(workPackageId)).toEqual([
+        { serviceTeamId: teamId, size: 3 },
+      ]);
+    } finally {
+      await source.close();
+    }
+  });
+
   it('refuses a claim that assigns past the calendar, and admits the same claim without assign', async () => {
     const { source, runner, workPackageId, dev, idOf } = await seeded();
     try {

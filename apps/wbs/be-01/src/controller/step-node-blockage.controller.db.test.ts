@@ -135,6 +135,65 @@ describe('public step blockage commands over mounted SQLite', () => {
     expect(facts()).toEqual([]);
   });
 
+  it('reads direct QA blockage separately from Dev, progress and row status after reopening', async () => {
+    const setProgress = (stepId: string, state: 'done' | 'in_progress') => ({
+      kind: 'setProgress',
+      workItemId: strip,
+      stepId,
+      state,
+    });
+    const days = { optimistic: 1, realistic: 1, pessimistic: 1 };
+    expect(
+      (
+        await batch([
+          ...[dev, qa].map((stepId) => ({ kind: 'setEstimate', workItemId: strip, stepId, days })),
+          setProgress(dev, 'done'),
+          setProgress(qa, 'in_progress'),
+        ])
+      ).status,
+    ).toBe(200);
+    const read = async (expectedFacts: Record<string, { blockedAt: number }>) => {
+      const response = await h.call('ada', 'GET', `/api/work-packages/${workPackage}/work-items`);
+      expect(response.status).toBe(200);
+      const { workItems } = response.body as { workItems: { blockages: unknown }[] };
+      expect(workItems).toHaveLength(1);
+      expect(workItems[0].blockages).toEqual(expectedFacts);
+      return workItems[0];
+    };
+    const progress = { [dev]: 'done', [qa]: 'in_progress' };
+    expect(await read({})).toMatchObject({
+      id: strip,
+      status: 'in_progress',
+      progress,
+      nodeReadings: progress,
+    });
+    expect(
+      (await batch([{ kind: 'setStepBlocked', workItemId: strip, stepId: qa, isBlocked: true }]))
+        .status,
+    ).toBe(200);
+    const stored = facts();
+    expect(stored).toHaveLength(1);
+    const blockages = { [qa]: { blockedAt: stored[0].blocked_at } };
+    const blocked = {
+      id: strip,
+      status: 'in_progress',
+      progress,
+      nodeReadings: { [dev]: 'done', [qa]: 'blocked' },
+      blockageCauses: {
+        [qa]: [{ kind: 'step', nodeId: formatStepNodeId({ workItemId: strip, stepId: qa }) }],
+      },
+    };
+    expect(await read(blockages)).toMatchObject(blocked);
+    expect((await batch([setProgress(qa, 'done')])).status).toBe(200);
+    expect(await read(blockages)).toMatchObject({
+      id: strip,
+      progress: { [dev]: 'done', [qa]: 'done' },
+      nodeReadings: { [dev]: 'done', [qa]: 'done' },
+    });
+    expect((await batch([setProgress(qa, 'in_progress')])).status).toBe(200);
+    expect(await read(blockages)).toMatchObject(blocked);
+  });
+
   it('equivalent presence and absence change no stored snapshot', async () => {
     for (const isBlocked of [false, true]) {
       expect(

@@ -1425,17 +1425,20 @@ describe('execute, stored vocabulary rollback guard', () => {
     expect(attempt.phases).toContain('old-stopped');
   });
 
-  it('refuses FS-only code with stored FF before migration and stops green', async () => {
-    const attempt = await runGuard('["FS"]', '[{"type":"FF","count":2}]');
-    expect(attempt.caught).toHaveProperty('message', expect.stringContaining('FF (2)'));
-    expect(attempt.caught).toHaveProperty(
-      'message',
-      expect.stringContaining('typed-dependency-rollback-cli.ts save'),
-    );
-    expect(attempt.ran.at(-1)).toEqual(['stop', 'be-01-green']);
-    expect(attempt.ran.some((args) => args.includes('src/migrate-cli.ts'))).toBe(false);
-    expect(attempt.phases).toEqual(['committed']);
-  });
+  it.each(['SS', 'FF'] as const)(
+    'refuses FS-only code with stored %s before migration and stops green',
+    async (type) => {
+      const attempt = await runGuard('["FS"]', JSON.stringify([{ type, count: 2 }]));
+      expect(attempt.caught).toHaveProperty('message', expect.stringContaining(`${type} (2)`));
+      expect(attempt.caught).toHaveProperty(
+        'message',
+        expect.stringContaining('typed-dependency-rollback-cli.ts save'),
+      );
+      expect(attempt.ran.at(-1)).toEqual(['stop', 'be-01-green']);
+      expect(attempt.ran.some((args) => args.includes('src/migrate-cli.ts'))).toBe(false);
+      expect(attempt.phases).toEqual(['committed']);
+    },
+  );
 
   it('allows stored FF when incoming code understands FS, SS and FF', async () => {
     const attempt = await runGuard('["FS","SS","FF"]', '[{"type":"FF","count":1}]');

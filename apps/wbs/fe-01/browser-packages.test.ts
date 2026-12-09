@@ -1,10 +1,5 @@
 // @vitest-environment node
-//
-// The same reason as `vite-config.test.ts` and `src/styles.test.ts`: this file runs a
-// real Vite build, and importing `vite` under jsdom fails because esbuild refuses to
-// load where `new TextEncoder().encode('') instanceof Uint8Array` is false — under
-// jsdom it is. `src/test-tiers.test.ts` reads this text, so the word above also keeps
-// this suite out of `vitest.node-suites.ts`, exactly as it does for those two files.
+// The Vite build needs esbuild and TextEncoder in the same realm.
 import { describe, expect, it } from 'vitest';
 
 import { type BrowserProbeBundle, buildBrowserProbeBundle } from './e2e/browser-probe-bundle';

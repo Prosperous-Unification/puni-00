@@ -211,7 +211,7 @@ Restored successor checks, serial:
 
 ## Source and merge reconciliation — 2026-10-19
 
-[The parent reconciliation](../organization-ownership-and-access/verify.md#source-and-merge-reconciliation--2026-10-19)
+[The parent reconciliation](/openspec/changes/organization-ownership-and-access/verify.md#source-and-merge-reconciliation--2026-10-19)
 verifies SMTP successor `17f83ffde` is in main through PR #565. Current
 `bootBe01` binds `createEmailDelivery` with explicit configuration; the
 production dispatcher still refuses every invitation/join purpose. The

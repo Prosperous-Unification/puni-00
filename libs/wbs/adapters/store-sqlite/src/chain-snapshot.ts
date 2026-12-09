@@ -42,6 +42,7 @@ import {
   type Connection,
   type Drizzle,
   drizzleReadTransaction,
+  markReadSnapshot,
   openReadOnlyConnection,
 } from './db';
 import { DirectoryRepository } from './directory';
@@ -595,8 +596,11 @@ export function createLivePlanStore(
       }),
     readExecution: (workPackageId, access, teamId) =>
       observe((db, lifetime) => readExecutionIn(db, workPackageId, access, teamId, lifetime)),
-    read: (workPackageId, access) =>
-      observe((db, lifetime) => readLivePlanIn(db, workPackageId, access, options, lifetime)),
+    read: (workPackageId, access, snapshotOpened) =>
+      observe((db, lifetime) => {
+        markReadSnapshot(db, snapshotOpened);
+        return readLivePlanIn(db, workPackageId, access, options, lifetime);
+      }),
     // Proof: bypassing this observation transaction for aggregate reads made the mounted
     // concurrent-write test combine A's old start with B's new chain (10-05/10-05).
     readAggregate: (actorId, access) =>

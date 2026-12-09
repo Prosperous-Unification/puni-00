@@ -1,0 +1,4 @@
+registration	sha256	registered_file_last_write_utc	first_new_transcript_created_utc	lead_seconds_floor_to_seconds	new_transcripts
+protocol.json	2d3e291cef4dbdf8745537c3dfbd8e2bd9b967d37245175b3ceced91b97497fc	2026-12-07T21:40:58Z	2026-12-07T21:42:08Z	70	9
+strict/registration.json	401038905c2c71e0911f7e76875e144d672e79d694febf4bb36ab1110480416b	2026-12-07T21:50:58Z	2026-12-07T21:51:25Z	27	6
+skill-links-trial/registration.json	009006ce42af7b6183e4c1673ac544e4bb876ccadd9ba531904aae275ab7875c	2026-12-07T22:29:35Z	2026-12-07T22:32:34Z	179	9

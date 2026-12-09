@@ -1,0 +1,19 @@
+# August Compose deployment design
+
+The baseline document has 351 spans at file ID 3135, including 277 originally marked U. The ledger preserves every original byte range and line range and names 28 pinned source paths. The historical handover records the August 3 cutover and identifies a private, uncommitted deployment report. It provides dated provenance. This audit made no observation of h2puni, live DNS, uptime or current host credentials. [Span ledger](compose-design-claims.tsv) · [Original handover](../../docs/superpowers/plans/2026-08-02-compose-blue-green-HANDOVER.md)
+
+| Disposition                                                   | All spans | Originally U |
+| ------------------------------------------------------------- | --------: | -----------: |
+| R · Restated source, configuration or dated record            |        47 |           42 |
+| M · Testable behavior, proposed procedure or partial evidence |        80 |           74 |
+| J · Design decision or acceptance judgment                    |        40 |           37 |
+| X · Document structure, example or provenance                 |        97 |           47 |
+| U · Unsupported, historical or contradicted assertion         |        87 |           77 |
+
+Three changes prevent the historical design from giving obsolete operating instructions.
+
+- **Writer and recovery authority.** The August design expected overlapping backend colors and described stopping green or restoring blue after failure. The Compose planner now verifies the old writer stopped before maintenance, migration and candidate start. Failure after durable stop intent preserves evidence and requires attended recovery. The Kubernetes coordinator has a separate journal, rollback boundary and migration-ledger verification. [Compose plan](../../tools/tool-remote-scripts/src/lib/reconcile.ts) · [Writer-barrier tests](../../tools/tool-remote-scripts/src/swap-writer-barrier.test.ts) · [Compose recovery](../../docs/runbook-prod-deploy.md#backend-writer-barrier-recovery) · [Kubernetes transaction](../../docs/infra/deployment.md#the-transaction)
+- **Routing, state and database settings.** A fragment on disk can name green before Caddy has loaded it. The executor reads the loaded configuration, and reconciliation compares it with the recorded tier color. The managed SQLite opener verifies WAL and the busy timeout. The frontend and gateway retain their own health and drain sequences. [Caddy observation](../../tools/tool-remote-scripts/src/swap.ts) · [Tier state](../../tools/tool-remote-scripts/src/lib/state.ts) · [SQLite opener](../../libs/wbs/adapters/store-sqlite/src/db.ts)
+- **Runnable examples.** The retained spike identifies its real remote engine port and explicit listener. The proposed older-version deploy switch was parsed and ignored before its removal. The WebSocket smoke now sends ping and expects pong. Its success establishes a point-in-time observation. [Dagger spike](../../docs/superpowers/spikes/2026-08-02-dagger-remote-engine.md) · [Deploy parser](../../tools/tool-deploy/src/affected.ts) · [WebSocket smoke](../../tools/tool-smoke/src/ws-ping.ts)
+
+The edit keeps the design’s eleven numbered decision headings, the backward-compatibility rationale and the dated account of a two-color DNS experiment. It removes 6,449 bytes from 30,546. All ledger owners and original coordinates were checked at the pinned baseline. The Compose reconciliation suite passed 18 tests, five focused writer-barrier cases passed, and five Kubernetes execution cases passed. These runs exercised the planner and executable fixtures. They did not operate a cluster, host or production database. [Reconciliation suite](../../tools/tool-remote-scripts/src/lib/reconcile.test.ts) · [Kubernetes execution cases](../../tools/tool-deploy/src/k8s/execute.test.ts)

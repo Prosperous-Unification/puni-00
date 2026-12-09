@@ -1,4 +1,3 @@
-import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 import ts from 'typescript';
@@ -18,23 +17,12 @@ const REPOSITORY = join(APP, '../../..');
  * module's `composition.ts` — are allowed to see everything, and `src/lib`
  * mixes adapters with hooks, so neither is delivery here.
  */
-function deliveryFiles(): readonly string[] {
-  const found: string[] = [];
-  const walk = (dir: string): void => {
-    for (const entry of readdirSync(join(APP, dir), { withFileTypes: true })) {
-      const path = `${dir}/${entry.name}`;
-      if (entry.isDirectory()) walk(path);
-      else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) found.push(path);
-    }
-  };
-  walk('src/components');
-  for (const module of readdirSync(join(APP, 'src/modules'), { withFileTypes: true })) {
-    if (!module.isDirectory()) continue;
-    const view = `src/modules/${module.name}/view`;
-    if (readdirSync(join(APP, 'src/modules', module.name)).includes('view')) walk(view);
-  }
-  found.push('src/app-router.tsx');
-  return found.sort();
+function isDeliveryFile(path: string): boolean {
+  return (
+    path.startsWith('src/components/') ||
+    path === 'src/app-router.tsx' ||
+    /^src\/modules\/[^/]+\/view\//.test(path)
+  );
 }
 
 /**
@@ -192,7 +180,7 @@ function underRepository(fileName: string): string {
 }
 
 /** The fe-01 application program, with its own `tsconfig.app.json` options. */
-function applicationProgram(rootNames: readonly string[]): ts.Program {
+function applicationProgram(): ts.Program {
   const configPath = join(APP, 'tsconfig.app.json');
   const read = ts.readConfigFile(configPath, (path) => ts.sys.readFile(path));
   if (read.error !== undefined) {
@@ -205,7 +193,7 @@ function applicationProgram(rootNames: readonly string[]): ts.Program {
     );
   }
   return ts.createProgram({
-    rootNames: rootNames.map((path) => join(APP, path)),
+    rootNames: parsed.fileNames,
     options: { ...parsed.options, noEmit: true },
   });
 }
@@ -339,9 +327,15 @@ function deliveryRoutes(judge: Judge, files: readonly string[]): readonly string
   for (const path of files) {
     const source = program.getSourceFile(join(APP, path));
     if (source === undefined) throw new Error(`the program holds no ${path}`);
+    const delivery = isDeliveryFile(path);
     const judgeSymbol = (symbol: ts.Symbol | undefined, how: string): void => {
       if (symbol === undefined) return;
+      // Proof: direct, computed and destructured DOM storage reads in preferences.resource.ts
+      // passed the delivery-only check. The application check reported each browser property.
+      // Delivery additionally rejects the other infrastructure types and ports listed above.
+      if (!delivery && symbol.name !== 'localStorage' && symbol.name !== 'sessionStorage') return;
       const is = infrastructure(symbol);
+      if (!delivery && is !== 'storage') return;
       if (is !== undefined) routes.add(`${path}: ${how} is ${is}`);
     };
     const propertiesOf = (object: ts.Node, key: ts.Node): readonly ts.Symbol[] => {
@@ -353,7 +347,7 @@ function deliveryRoutes(judge: Judge, files: readonly string[]): readonly string
     };
     const visit = (node: ts.Node): void => {
       const specifier = moduleSpecifierOf(node);
-      if (specifier !== undefined) {
+      if (delivery && specifier !== undefined) {
         const moduleSymbol = checker.getSymbolAtLocation(specifier);
         const declared = moduleSymbol?.declarations?.[0]?.getSourceFile().fileName;
         const byFile =
@@ -379,6 +373,7 @@ function deliveryRoutes(judge: Judge, files: readonly string[]): readonly string
           // this attempt). d17 — `import * as wbs …; export { wbs };`
           // failed with the same four lines. d20 — `import type * as wbs …; export type Api = typeof wbs;`
           // failed with the same four lines.
+          delivery &&
           !accessed &&
           end !== undefined &&
           end.declarations?.some((each) => ts.isSourceFile(each)) === true
@@ -395,7 +390,7 @@ function deliveryRoutes(judge: Judge, files: readonly string[]): readonly string
         whole && specifier !== undefined ? checker.getSymbolAtLocation(specifier) : undefined;
       // Proof: 2026-09-25, d19 — `export const load = () => import('@/lib/wbs-api');` failed with the four
       // lines `DirectoryApi`, `WorkPackageApi`, `httpDirectoryApi`, `httpWorkPackageApi` is a broad HTTP client.
-      if (wholeSymbol !== undefined) {
+      if (delivery && wholeSymbol !== undefined) {
         for (const exported of checker.getExportsOfModule(wholeSymbol))
           judgeSymbol(exported, exported.name);
       }
@@ -403,10 +398,26 @@ function deliveryRoutes(judge: Judge, files: readonly string[]): readonly string
       // `+ …: Storage is storage`.
       if (ts.isCallExpression(node)) {
         // What a call hands back, judged by its type: a generic getter or `Reflect.get` names no symbol.
-        const type = checker.getTypeAtLocation(node);
-        for (const part of type.isUnion() ? type.types : [type]) {
-          for (const symbol of [part.aliasSymbol, part.getSymbol()]) {
-            if (symbol !== undefined) judgeSymbol(symbol, symbol.name);
+        // Proof: Reflect.get(window, storageKey) in the preferences resource reported sessionStorage.
+        if (!delivery && node.arguments.length >= 2) {
+          const callee = checker.getTypeAtLocation(node.expression).getSymbol();
+          if (
+            callee?.name === 'get' &&
+            callee.declarations?.some((declaration) =>
+              declaration.getSourceFile().fileName.endsWith('/lib.es2015.reflect.d.ts'),
+            )
+          ) {
+            for (const property of propertiesOf(node.arguments[0], node.arguments[1])) {
+              judgeSymbol(property, property.name);
+            }
+          }
+        }
+        if (delivery) {
+          const type = checker.getTypeAtLocation(node);
+          for (const part of type.isUnion() ? type.types : [type]) {
+            for (const symbol of [part.aliasSymbol, part.getSymbol()]) {
+              if (symbol !== undefined) judgeSymbol(symbol, symbol.name);
+            }
           }
         }
       }
@@ -488,15 +499,16 @@ function contextRoutes(judge: Judge): readonly string[] {
 
 describe('delivery reaches no infrastructure', () => {
   it('refuses every route but the ones still owed', () => {
-    const files = deliveryFiles();
+    const program = applicationProgram();
+    const files = program
+      .getRootFileNames()
+      .map((file) => relative(APP, file).replaceAll('\\', '/'));
+    const adapter = 'src/modules/preferences/browser-storage.repository.ts';
+    expect(files).toContain(adapter);
     expect(files).toContain('src/components/wbs/work-package-page.tsx');
-    const program = applicationProgram([
-      ...files,
-      ...FORBIDDEN_EXPORTS.map(({ file }) => file),
-      ...CONTEXT_TYPES.map(({ file }) => file),
-    ]);
+    const production = files.filter((path) => !path.startsWith('src/testing/') && path !== adapter);
     const judge = judgeOver(program);
-    const found = [...deliveryRoutes(judge, files), ...contextRoutes(judge)].sort();
+    const found = [...deliveryRoutes(judge, production), ...contextRoutes(judge)].sort();
     expect(found).toEqual([...OWED].sort());
   }, 120_000);
 });

@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments. Change name is proposal.md (OpenSpec CLI hardcodes it).
--->
-
 ## Why
 
 A plan can say when work may **start** (`start_no_earlier_than`) and cannot say when it must **finish**. Every deadline in a WBS today lives outside the tool, so no schedule — Fast or optimized — can tell the user they are late, and the optimizer has no way to be told that a date is not negotiable.
@@ -31,7 +27,7 @@ A plan can say when work may **start** (`start_no_earlier_than`) and cannot say 
 **PRI and Time gain a hard constraint**
 
 - From: two objectives over an unconstrained feasible set.
-- To: every effective deadline is `startUnits + max(durationUnits, 1) <= (D + 1) × quantum`, added before the objective terms. `max(·, 1)` is what keeps a zero-duration milestone inside its own day.
+- To: every effective deadline constrains both objectives using the [work-item occupancy rule](design.md#32-pri-and-time--a-hard-constraint-before-the-objective).
 
 **`plan-infeasible` is a real answer**
 

@@ -1,6 +1,6 @@
 # Durable runtime authority history implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development. Root dispatches one coherent persistence task, independent task review and whole-branch review. Checkboxes record local scope only; final cohesive sender/host acceptance remains separate.
+Root dispatches one coherent persistence task, independent task review and whole-branch review. Checkboxes record local scope only; final cohesive sender/host acceptance remains separate.
 
 **Goal:** Persist exact authority intents and verified retained acceptance without confusing local ownership with receiver grants.
 

@@ -5,48 +5,25 @@ Implements [proposal.md](proposal.md), [design.md](design.md), and the eight
 `plan.md`. The checkboxes track completed slices. New external authoring stays dormant
 until the complete reader/writer runtime capability is active.
 
-For each checkbox: write and run its named failing behavior tests, implement the
-production seam, then rerun green. Each safety check also needs a watched
-production-path negative: remove that check or break its dependency, observe
-the specified test fail, restore it and rerun green. Record the exact fault,
-command, assertion and restoration in [verify.md](verify.md); add adjacent
-`Proof:` comments only after observation. Planned negatives are not evidence.
-Read callers, existing tests and scoped README/check contracts before changes.
-Update composition, barrels and conformance fakes with their owning slice.
+Use each slice’s named tests and scoped check contracts.
+Keep composition, barrel exports and conformance fakes with their owning slice.
+
+Record the observed fault, command, assertion and restoration in the
+[verification record].
+
+[verification record]: verify.md
 
 ## Execution contracts and parallel ownership
 
-These interfaces are planned additions, not existing exports:
-
-- Grammar slice 1.1 owns `parseProjectAbbreviation(value: string)` returning
-  `{ ok: true; abbreviation: string } | { ok: false; reason: 'invalid_abbreviation' }`,
-  `suggestProjectAbbreviations(name: string): readonly string[]`, and
-  `parseWorkItemAddress(token: string)` returning
-  `{ kind: 'local'; reference: string } | { kind: 'qualified'; abbreviation: string; reference: string } | { kind: 'invalid' }`.
-  Reference parsing reuses current work-item/step grammar. These functions do
-  no lookup/allocation; suggestions contain only 3–5 uppercase ASCII letters.
-- Unified relationship slice 4.1 adds explicit `projectId` to scoped endpoint
-  values while retaining `DependencyEndpoint` scopes/IDs. The stored row's
-  `projectId` remains the successor owner. Extend `TypedDependencyStore` with
-  `listIncident(projectIds: readonly string[]): Promise<StoredTypedDependency[]>`;
-  owned reads combine existing local and additive external rows. Local clients
-  adapt with the already-known project, never an inferred foreign owner.
-- Capture slice 5.1 introduces `ConnectedPlanCapture` with detached project-owned
-  `PlanInputReads`, incident relationships, mode/rank, labels and identities.
-  Extend `ChainSnapshot`/`LivePlanRead` with an explicit connected branch;
-  `captureConnected(projectId: string): Promise<ConnectedPlanCapture>` runs only
-  under authorized read snapshot or borrowed write transaction.
-- Graph slice 4.3 owns a domain `ConnectedGraphInput` containing project-local
-  resolved trees/step nodes/edges and scoped external relationships;
-  `resolveConnectedGraph(input: ConnectedGraphInput)` returns a domain graph.
-  Placement slice 6.1 owns domain `ResolvedScheduleInput` and pure
-  `scheduleResolved(input: ResolvedScheduleInput)`. Domain code imports no core
-  capture types. Core adapts `ConnectedPlanCapture` into these domain inputs;
-  core `deriveConnectedPlan(capture: ConnectedPlanCapture, scheduler:
-CapturedScheduler)` orchestrates capture-derived optimization and projection.
-  Its output is a complete detached component projection or explicit
-  engine/calendar unavailability; authored relationships and readiness remain
-  inspectable when calendar placement is unavailable.
+- Slice 1.1 owns the [project address grammar](/libs/wbs/domain/domain/src/work-package-address.ts).
+- Slice 4.1 owns the [typed dependency store](/libs/wbs/application/core/src/ports/typed-dependency-store.ts).
+  Local clients attach the project they already know.
+- Slice 5.1 owns [detached captures](/libs/wbs/application/core/src/service/connected-plan-values.ts)
+  under the authorized snapshot or borrowed write transaction.
+- Slice 4.3 owns the [domain graph](/libs/wbs/domain/domain/src/connected-step-node.ts) and
+  6.1 owns [schedule inputs](/libs/wbs/domain/domain/src/resolved-schedule-input.ts).
+  [Core derivation](/libs/wbs/application/core/src/service/connected-plan.ts) keeps authored
+  relationships and readiness inspectable when placement is unavailable.
 - Solver slices 7.1–7.3 provide captured stage inputs with fixed foreign starts,
   incoming/outgoing FS/SS/FF bounds and occupancy, immutable question identity,
   and terminal `boundary-infeasible` certificate. HTTP/cache/Python discriminate
@@ -70,8 +47,8 @@ frontend lookup can proceed separately. One integrator owns shared barrels,
 composition, `work-item.resource.ts`, `chain-snapshot.ts`, migration identities
 and solver versions. Do not schedule competing edits to those files.
 
-The WBS delivery packages map to the headings below. Each checkbox is a coherent
-TDD slice and independent review unit, not a two-minute keystroke.
+The headings below map slices to WBS delivery packages.
+Review each checkbox independently.
 
 ### Task 1: Pure abbreviation and address grammar — WBS 010.02
 
@@ -822,7 +799,7 @@ gate remains open. No live install or activation occurred.
 
 ### Task 10.2 solver supervisor continuous exclusion and compatible restoration
 
-The [proposed identity-broker followup](../solver-supervisor-identity-broker/proposal.md) is separate from delivery. Its captured-byte, TLS/broker and root-provisioning gates remain unimplemented there; they do not replace or block the continuous-exclusion obligations below. The existing installer shared-edge admission requirements and evidence above remain binding. [Delivery decision](../../../docs/adr/0073-supervisor-exclusion-does-not-require-an-identity-broker.md).
+The [proposed identity-broker followup](/openspec/changes/solver-supervisor-identity-broker/proposal.md) is separate from delivery. Its captured-byte, TLS/broker and root-provisioning gates remain unimplemented there; they do not replace or block the continuous-exclusion obligations below. The existing installer shared-edge admission requirements and evidence above remain binding. [Delivery decision](/docs/adr/0073-supervisor-exclusion-does-not-require-an-identity-broker.md).
 
 - [ ] 10.2-S1 Implement an actual coordinator-owned solver stop/drain boundary before protected storage work or activation, including current supervisor, in-flight managed solver attempts, request admission and all relevant prod/dev callers. Tests: `active solve drains or is terminally stopped before protected work`, `new solve cannot enter during exclusion`, `missing unreadable or incomplete solver drain evidence refuses`. Observe production-path negatives after independently removing stop, terminal/drain verification or request-admission closure; zero protected-store work may occur without proof. Existing participant/SQLite capacity and lifecycle evidence remain authoritative; socket absence alone is not a drain proof.
 - [ ] 10.2-S2 Fence effective supervisor restart and every supported install/replacement/launch path for the full protected interval, using retained owner state and canonical shared-edge admission with actual systemd/manual restart authority observations. Tests: `restart always cannot reintroduce supervisor during exclusion`, `installer local remote devsync and manual launch refuse retained fence`, `changing missing unknown restart authority refuses`, `live exclusion survives restart and interrupted coordinator recovery`. Independently bypass each restart/installer/owner guard and demonstrate the production competitor enters and fails acceptance. No source-only lock, copied unit or one-time stop is a complete continuous-exclusion proof; unexplained authority requires attended refusal.
@@ -1190,7 +1167,7 @@ V2 ordered additions within OH1–OH3: before full producer positives, implement
 
 ## V3 authority-supervision custody correction
 
-The full-entry authority transport uses the owned-original factory/core defined in authority-supervision-custody.md, registering real child/exit/independent reads before any catch. Late read failure after a valid terminal and unavailable original exit remain sticky unknown under the original locks; default generic refusal is not settlement. Exact complete actual envelope is serialized once, admitted against the existing Python65536-byte LF-inclusive bound, with unchanged request/census/96KiB program/original deadline. Existing default and runtime bounded-only semantics remain unchanged. Add installed-authority-supervision.ts and its owning test to proposed original45→47. The ordinary actual full-path late-read/unavailable-exit/prestart and settled-refusal witnesses are required; no omission/runtime grant. All closed store/Q0-Q3/terminal-source decisions are preserved.
+See the [full-entry authority supervision design and required tests](original-handoff-authority-supervision-custody.md).
 
 ## Shared INITIAL graph API prerequisite (private)
 

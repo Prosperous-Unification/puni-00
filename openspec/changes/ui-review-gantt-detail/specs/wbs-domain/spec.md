@@ -53,7 +53,7 @@ transparent bars. i want to encompass all decluttering into one button."
 - **THEN** once the read lands the switch reads `aria-pressed="true"` and every
   stored dependency's elbow and head is drawn
 
-#### Scenario: The chart opens with none of the three
+#### Scenario: A plan without links opens with detail off
 
 - **GIVEN** nothing remembered under `wbs.ganttDetail`
 - **WHEN** the chart is opened on a plan with a parent row and no dependency

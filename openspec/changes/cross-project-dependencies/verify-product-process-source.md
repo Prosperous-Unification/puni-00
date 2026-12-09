@@ -83,15 +83,15 @@ watch scripts retain exact substitutions and restore source in `finally`.
 
 The initial import-first RED is `fast-red.log`. Corrected frozen fast checks:
 
-| Command                                                                            | Observed evidence                                                                                 |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `bun test tools/tool-remote-scripts/src/lib/dependency-product-validation.test.ts` | 75 pass, 0 fail, 95 Bun assertions; `fast-freeze.log`                                             |
-| Focused ordinary harness, fake-CLI, real supervisor and byte-transport tests       | 19 pass, 0 fail, 53 assertions; `fast-io-freeze.log`                                              |
-| Genuine success and listener wiring extensions                                     | Both passed in `wiring-green.log`; that run's initial transport attempt failed and is retained    |
-| Corrected genuine private-stderr transport                                         | 1 pass, 139 assertions, 55.27s; `transport-green2.log`                                            |
-| Captured local settlement outside observer sanitization                            | Both actual transport cases passed, 280 assertions, 88.16s; `transport-settlement-freeze.log`     |
-| Deterministic genuine cleanup EOF                                                  | 1 pass, 138 assertions, 43.69s; `eof-green.log`; its framing omission failed in `eof-omitted.log` |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run tool-remote-scripts:<lint    | typecheck                                                                                         | build> --skip-nx-cache` | All targets passed; `lint-freeze.log`, `types-freeze.log`, `build-freeze.log` |
+| Command                                                                                                             | Observed evidence                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `bun test tools/tool-remote-scripts/src/lib/dependency-product-validation.test.ts`                                  | 75 pass, 0 fail, 95 Bun assertions; `fast-freeze.log`                                             |
+| Focused ordinary harness, fake-CLI, real supervisor and byte-transport tests                                        | 19 pass, 0 fail, 53 assertions; `fast-io-freeze.log`                                              |
+| Genuine success and listener wiring extensions                                                                      | Both passed in `wiring-green.log`; that run's initial transport attempt failed and is retained    |
+| Corrected genuine private-stderr transport                                                                          | 1 pass, 139 assertions, 55.27s; `transport-green2.log`                                            |
+| Captured local settlement outside observer sanitization                                                             | Both actual transport cases passed, 280 assertions, 88.16s; `transport-settlement-freeze.log`     |
+| Deterministic genuine cleanup EOF                                                                                   | 1 pass, 138 assertions, 43.69s; `eof-green.log`; its framing omission failed in `eof-omitted.log` |
+| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run tool-remote-scripts:<lint\|typecheck\|build> --skip-nx-cache` | All targets passed; `lint-freeze.log`, `types-freeze.log`, `build-freeze.log`                     |
 
 The first frozen combined collection at production source `b8e7b967d67b465cca2eefc483b59a6be6a82948`
 failed preparation: 95 pass, 2 fail, 152 assertions, 13.71s in `final-parent.log`.

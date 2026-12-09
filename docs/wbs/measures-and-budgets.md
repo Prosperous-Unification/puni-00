@@ -1,12 +1,5 @@
 # Measures and budgets in WBS
 
-What a planner or an operator needs to know about measures, their estimates and facts, and
-budgets. The rules themselves are in the
-[measure-budgets spec](../../openspec/changes/wbs-measure-budgets/specs/measure-budgets/spec.md)
-and the decisions (D1–D72) in its
-[design](../../openspec/changes/wbs-measure-budgets/design.md); the terms are in
-[CONTEXT.md](../../CONTEXT.md) under **Measure definition** through **Token estimate**.
-
 ## The model
 
 - **Definitions belong to the organization.** Every organization holds `time`, `tokens`,
@@ -69,9 +62,4 @@ and the decisions (D1–D72) in its
 
 ## Operating it
 
-Rollback of measure facts, trios, budgets, version-11 exports and schema-9 saved plans, and
-the rule to ship slices 2–4 in one deploy, are in
-[the prod runbook](../runbook-prod-deploy.md#measure-fact-rollback). Once a fact in a defined
-measure, a three-point trio, a priced figure or a stated budget exists, `down.sql` refuses and
-the older image answers 500 on those work items: the pre-deploy database backup is the
-rollback (design D72).
+Keep the pre-deploy database backup. A three-point estimate, a budget, a non-default budget factor or a priced figure can prevent rollback even without a fact in a custom measure. Older readers handle these cases differently. Use the recovery procedure for the affected migration. [Production rollback](../runbook-prod-deploy.md#measure-fact-rollback)

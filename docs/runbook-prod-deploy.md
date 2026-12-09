@@ -1,14 +1,6 @@
 # Runbook — deploying prod
 
-**Source staging — 2026-11-08:** Registry lifecycle libraries and manual provisioning
-sources are retained for future coordinated activation. Supported publish, copy,
-Compose and Kubernetes commands keep current-main routing and persisted writer
-formats; they do not select managed adapters. Explicit managed helpers
-require trusted enrollment. Active Kubernetes controller schema4 is separate from
-dormant registry-history schema4. Historical installed receipts below do not establish
-current readiness. Managed procedures remain attended future operations; this
-source merge performs no installation, adoption or production action. Full native,
-provider, storage, backup, isolation, recovery and delivery acceptance stays open.
+**Registry staging (2026-11-08).** Production delivery keeps its existing routing and writer formats. The active Kubernetes controller and dormant registry history use separate schema 4 formats. Managed activation is attended and requires trusted enrollment. [Registry operations and outstanding checks](infra/registry.md)
 
 This runbook covers the Compose-era image-based blue/green deploy on h2puni, unchanged by the
 source-run dev work. The Kubernetes release transaction is [WBS deployment on k3s](infra/deployment.md).
@@ -74,16 +66,12 @@ From an arm64 Mac instead, prepend a tunnel to prod's engine (QEMU otherwise):
 
 Dagger builds `linux/amd64` → self-hosted registry (the only build/deploy contract) → swap starts the
 idle colour for gateway/frontend, health-gates, repoints Caddy, drains WS, stops old, runs smoke. Backend swaps stop and prove every managed old writer before candidate startup, then gate migration, health and compatibility before any alias or routing exposure. `--dry-run` is default.
-It **refuses** on a dirty tree, a stale `release.json`, or an unbuilt executor bundle — those are the
-safety gates, not bugs. `deploy` builds the bundles itself via `dependsOn`.
+Deploy builds the executor bundles through Nx. A live deployment requires a clean checkout, a matching release bundle and current installed executors. [Planner and preflight tests](../tools/tool-deploy/src/deploy.test.ts)
 
-`swap.js` takes **one tier list per run**, not one tier per invocation:
-`bun bin/swap.js be,gw,fe --image-be=… --image-gw=… --image-fe=… --sha=… --execute`. That is what
-keeps the deploy lock held across the whole run. The installed `/home/puni1/wbs/bin/swap.js` must
-be reinstalled after this change or `assertBundleInstalled` will (correctly) refuse.
+Pass all tiers to one swap so the deployment lock covers the whole transaction:
+`bun bin/swap.js be,gw,fe --image-be=… --image-gw=… --image-fe=… --sha=… --execute`.
 
-`--version`, `--since` and `--skip-build` are **refused** — they were parsed and ignored
-until 2026-08-04, so `--version=v1.2.3` read as a rollback and deployed HEAD instead.
+To deploy an earlier revision, check it out and rebuild its bundle. The planner rejects the former version, base and skip-build selectors. [Argument contract](../tools/tool-deploy/src/affected.ts)
 
 **Predecessor step-code backfill.** Current catalogue boot and newly generated `be` swap
 plans omit this historical effect. Formerly uncoded steps require explicit SC23

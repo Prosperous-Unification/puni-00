@@ -145,6 +145,27 @@ describe('resolveStepReference', () => {
     });
   });
 
+  it('keeps canonical references sortable when step ten widens the ordinal', () => {
+    const steps = Array.from({ length: 10 }, (_, index) => ({
+      id: `step-${String(index)}`,
+      code: `code-${String(index)}`,
+      position: index,
+    }));
+    const project = { workItems: space.workItems, steps };
+    const references = steps.map(({ id, code }, index) => {
+      const resolved = resolveStepReference('010.' + code, project);
+      if (!resolved.ok) throw new Error(resolved.reason);
+      expect(resolved.ref).toEqual({ workItemId: 'w-010', stepId: id });
+      for (const ordinal of [String(index + 1), String(index + 1).padStart(2, '0')]) {
+        expect(resolveStepReference(`010.s${ordinal}-${code}`, project)).toEqual(resolved);
+      }
+      return resolved.reference;
+    });
+    expect(references[0]).toBe('010.s01-code-0');
+    expect(references[9]).toBe('010.s10-code-9');
+    expect(references.toSorted()).toEqual(references);
+  });
+
   it('refuses an alias whose position names another step', () => {
     expect(resolve('010.s2-dev')).toEqual({ ok: false, reason: 'alias_mismatch' });
     expect(resolve('010.s9-dev')).toEqual({ ok: false, reason: 'alias_mismatch' });

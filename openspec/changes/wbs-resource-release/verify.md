@@ -5,8 +5,8 @@
 Historical design-stage record, 2026-10-25. At that stage, no runtime, migration or automatic
 deletion code had changed. The table below preserves the original broader acceptance matrix;
 it is not the current implementation status. Executed local-provider proofs and review
-closure now live in [tracking verification](../wbs-resource-release-tracking/verify.md) and
-[automatic cleanup verification](../dash-resource-cleanup/verify.md). Unsupported transfers
+closure now live in [tracking verification](/openspec/changes/wbs-resource-release-tracking/verify.md) and
+[automatic cleanup verification](/openspec/changes/dash-resource-cleanup/verify.md). Unsupported transfers
 and additional provider kinds remain future work.
 
 Source basis: local `830e774d2302d852432c51ded1e1b38e85728f66`. Inspected WBS resource

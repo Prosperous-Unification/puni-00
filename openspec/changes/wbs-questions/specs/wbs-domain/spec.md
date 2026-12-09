@@ -86,15 +86,10 @@ SHALL NOT enter the command journal.
 
 ### Requirement: Disposition follows hard gates, then offline, then the phase profile, then topics
 
-A question with any hard-gate fact true (`spends`, `touchesProduction`, `destructive`,
-`changesAccess`) SHALL be `blocked` under every mode and profile. Otherwise under mode
-`offline` the question SHALL be `queued`. Otherwise the step's phase profile SHALL apply: a
-fact condition under `blocks` that the question matches makes it `blocked`; else a condition
-under `notifies` that it matches, or a topic the policy pushes for that phase, makes it
-`notified`; else `queued`. A fact condition names a fact and the value that matches. The
-deployment default SHALL be: `planning` blocks on `outward: true` and on `reversible: false`;
-`implementation` notifies on `outward: true` and on `reversible: false`; no topics. A topic
-SHALL never make a question `blocked`.
+The submitted question SHALL use the [phase policy and hard gates](/docs/superpowers/plans/wbs-questions-core/question.ts).
+Its disposition SHALL follow the [ordered conditions](/docs/superpowers/plans/wbs-questions-core/question-basis.ts)
+captured at submission. The [decision cases](/docs/superpowers/plans/wbs-questions-core/question-basis.test.ts)
+cover both modes, both phases and each hard gate.
 
 #### Scenario: a hard gate blocks before offline
 
@@ -424,17 +419,12 @@ lost. Delivery is at least once.
 
 A question SHALL be readable only by a principal holding `package.read` at its leaf's work
 package; reading one without it SHALL answer the invisible-object refusal, `404 not_found`,
-indistinguishable from a missing id. The review queue SHALL list the
-readable unreviewed questions of a project by question priority: the leaf's priority
-ascending with absent last, then downstream reach descending, then submitted instant
-ascending, where downstream reach is the number of distinct step nodes reachable from the
-question's node over successor dependency edges, deduplicated, whose reading is neither done
-nor skipped. Nothing of this order SHALL be stored. The project SHALL report over the readable
-questions, overall and per submitter: unnoticed (`queued` or `notified`, no verdict, older
-than the effective unnoticed age), overturn rate (`overturned` over accepted plus overturned,
-absent when none), wrong-fact rate (verdicts with at least one wrong fact over all verdicts,
-absent when none), and blocked time (sum over blocked questions of resolve instant or now
-minus submit instant).
+indistinguishable from a missing id. The review queue SHALL list the project's readable, unreviewed
+questions in [question priority order](/docs/superpowers/plans/wbs-questions-core/question-priority.ts).
+The project SHALL compute priority and downstream reach on read, and compute the overall
+and per-submitter counts over readable questions. The [count and ordering cases](/docs/superpowers/plans/wbs-questions-core/question-priority.test.ts)
+specify absent priorities, traversal through skipped nodes, verdict denominators, blocked
+time and the unnoticed-age boundary.
 
 #### Scenario: a diamond counts each node once
 

@@ -1,8 +1,10 @@
 # Serial legacy compiler extraction
 
-## Intent
+## Why
 
 The installed all-rule WBS baseline survey exceeded 8 GiB before returning a report. Its filesystem relationship extractor retains 21 TypeScript programs simultaneously. A bounded diagnostic reached 2 GiB while constructing the third program; the index pass also contributes substantial resident memory.
+
+## What Changes
 
 Run the filesystem compatibility extractor with one compiler program in scope at a time while preserving relationship identities, complete checks and their phase precedence. Reconstruct programs between phases and measure elapsed wall time and sampled resident memory. Keep the bounded-source runner and all callback accounting unchanged in behavior.
 

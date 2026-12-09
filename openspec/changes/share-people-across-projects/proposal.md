@@ -57,7 +57,7 @@ Booking, Load, Overlap, Project rank, Elsewhere, Shared people.
 
 ## Decisions Recorded
 
-[ADR 0034: A project works around the bookings of the projects above it](../../../docs/adr/0034-a-project-works-around-the-bookings-of-the-projects-above-it.md).
+[ADR 0034: A project works around the bookings of the projects above it](/docs/adr/0034-a-project-works-around-the-bookings-of-the-projects-above-it.md).
 
 ## Impact
 

@@ -1,6 +1,6 @@
 # Correlated runtime receiver client implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan with independent task and whole-packet review.
+Review each task independently and then the full packet.
 
 **Goal:** Preserve each actual receiver response body with its own validated shared-client reply for the durable authority/claim sender.
 

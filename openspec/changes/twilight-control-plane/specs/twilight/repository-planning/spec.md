@@ -1,6 +1,8 @@
-## ADDED Requirements
+## Purpose
 
-Twilight Navigator owns the repository-planning boundary described here.
+Twilight Navigator owns the repository-planning capability.
+
+## ADDED Requirements
 
 ### Requirement: The factory uses the client repository contract
 

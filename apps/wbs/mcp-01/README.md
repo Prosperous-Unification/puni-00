@@ -28,71 +28,19 @@ omitting the destination returns `project_required`. Direct creation requires
 destination Project and `project.manage_settings` when a Step code is missing from
 its defaults. Set `defineMissing: true` to allow import to define new catalogue codes.
 
-111 tools in all:
+Call MCP `tools/list` for the names, descriptions and input schemas exposed by the running server.
 
-- the five engagement-project tools (create, list, detail, rename and delete); creation accepts an optional first work package, written atomically with the project and creator grants;
-- the separate engagement-project settings read and write;
-- the active Organization and addressed Space settings reads and writes, including timezone and locally owned calendar markers;
-- the Work Package catalogue settings read and write, with inherited provenance and package-owned marker edits;
-- person and service-team space membership add/remove tools; their identities are required path parameters, with no request body or query string. Space reads include `personIds` and `serviceTeamIds`. Links change no grants, capacity or scheduling facts;
-- the organization step catalogue read, scope binding/definition creation, definition metadata/default edit and retirement (`listStepCatalogue`, `bindCatalogueStep`, `patchStepDefinition`, `retireStepDefinition`);
-- project step resolution (`readProjectSteps`): omit `type` for untyped leaves or supply an owned type id; returns all matching scope provenance under that project’s read permission, without package units or allowances;
-- revision-bound project applicability (`readProjectStepManifest`): untyped default codes and every owned type mapping by stable ID, captured with the actual project revision;
-- project step usage (`readProjectStepUsage`): a required `stepId` query lists protected pairs even with redundant bindings; only readable child packages contribute to count and the first200pairs;
-- exact scoped binding order (`reorderCatalogueBindings`): `scopeKind`, `scopeId` and the complete `ids` across all types; stale lists refuse and inherited scopes retain their own order;
-- scoped binding removal (`unbindCatalogueStep`): `dryRun:true` previews protected pairs, and `dryRun:false` applies removal under that binding’s scope permission;
-- work item type preview (`previewWorkItemTypeChange`) requires `dryRun: true`. Set `choice.typeId` to an existing type ID, set it to `null` to clear the type, or set `choice.typeName` to preview creating and choosing a type. The tool reports protected Step facts and uses the same permissions as the corresponding commands. It changes nothing.
-- Work Item Type deletion preview (`previewWorkItemTypeDeletion`) takes the type ID, `dryRun: true` and a boolean `cascade`. It requires directory management and settings permission for every binding scope. A 200 response lists any protected Step facts that would block deletion. With `cascade: false`, a labelled type still returns the directory command’s `409 in_use` refusal.
-- Space deletion and Project removal previews (`previewSpaceDeletion` and `previewSpaceProjectRemoval`) use the same permissions as their apply operations. Set `dryRun` to `true`. A 200 response reports any protected Step facts that would block the change. Other refusals keep the apply status and details.
-- work item move preview (`previewWorkItemMove`) checks the proposed placement under the same permission as the move command. Set `dryRun` to `true`, `parentId` to the destination parent or `null` for the root, and `afterId` to the preceding sibling or `null` for the first position. A 200 response lists any protected Step facts that would block the move. Other refusals carry the move command’s status and details.
-- addressed work-package units and allowance basis points (`patchWorkPackageStepValues`); definition names and defaults use the catalogue tools;
-- the reads (the timezone list among them), the work-item page and single work-item reads;
-- bounded work package discovery, work-package-qualified dependency endpoint lookup and address resolution;
-- the saved-reference delivery read, which observes public GitHub delivery without changing planning progress;
-- the startable read (`getApiWorkPackagesByIdStartable`: which steps a team may claim, and which are
-  claimed);
-- the budget headroom read (`getApiWorkPackagesByIdBudget-headroom`: per startable and claimed step,
-  the tightest budget per measure with what is spent, held and remaining, set with the `setBudget`
-  and `clearBudget` batch kinds);
-- the by-person read (`getApiWorkPackagesByIdPeopleByPersonIdWork`: one person's assignments and
-  claims in a work package, each claim with its lease expiry);
-- the claims read (`getApiWorkPackagesByIdClaims`: every claim held in a work package, with holder, run,
-  parent claim, lease expiry and revocation, and the server's read instant);
-- the claim history read (`getApiWorkPackagesByIdClaim-history`: a work package's newest claims and
-  releases, batched ones included, each with holder, items and reason, such as a lease that
-  expired);
-- the agent heartbeat (`postApiClaimsRenew`: renews every claim lease of the calling agent; a
-  claim an agent takes for itself is released 15 minutes after its last write unless renewed; a
-  raw HTTP caller sends no body and no query string, either is refused `400` and renews nothing);
-- the work package resource read (`getApiWorkPackagesByIdResources`: the directory's resources, each
-  with its directory capacity, the work package's capacities and demands);
-- the directory capacity preview
-  (`postApiOrganizationResourcesByResourceIdDirectory-capacityPreview`: what stating, lowering or
-  clearing a resource's directory capacity would leave, writing nothing; an organization admin or
-  super-admin only, set with the `setDirectoryCapacity` directory command);
-- the organization resource occupancy read (`getApiOrganizationResourcesByResourceIdOccupancy`).
-  An admin or super-admin acting as themselves can see held and free units, each readable project's
-  holding claims, and whether the project is restricted for release;
-- the four conditional runtime tools for coherent state, authority acquisition, exact claim/write
-  and accepted-receipt lookup;
-- the measure definition read (`getApiMeasures`: the organization's measure definitions, the five
-  seeded and any it defined, written with the `createMeasure`, `patchMeasure` and `deleteMeasure`
-  directory commands, which only an organization admin or super-admin may send);
-- the two person-load reads, the work package rank read and move;
-- the organization's capacity-mode read;
-- the capacity report
-  (`putApiCompute-providersByProviderIdResourcesByResourceIdCapacity-report`), which only a
-  machine token of an agent person may send: a consent session is refused
-  `not_an_agent_principal`;
-- the two batches, undo, redo, the work package and step routes, the export, the import;
-- the six saved-plan routes: the five that create, list, read, rename and delete a snapshot, plus
-  `getApiWorkPackagesByIdSaved-plansCompare`, which answers what changed between two of them;
-- the four calendar-marker routes that list, add, edit and delete a dated annotation on a
-  work package's axis;
-- the ten space routes that list, create, read, rename and delete a space, add, remove and move
-  its projects, and read work-package roll-ups and the work in progress across it;
-- one call that retries a failed or corrupt optimized variant; Retry is a work package lifecycle action
-  with no plan-command equivalent.
+A claim an agent takes for itself expires 15 minutes after its last write unless renewed.
+Call `postApiClaimsRenew` while idle. Raw HTTP callers must omit both the body and query
+string. Either produces a 400 and renews nothing.
+
+The directory capacity preview shows what `setDirectoryCapacity` would do. Only an
+organization admin or super-admin may preview or set directory capacity or send the
+`createMeasure`, `patchMeasure` and `deleteMeasure` directory commands. Capacity reporting requires an agent person's machine token. A consent session
+receives `not_an_agent_principal`.
+
+Set or clear work-item budgets with the `setBudget` and `clearBudget` batch commands.
+Retry a failed or corrupt optimized variant through its work package lifecycle tool.
 
 `readRuntimeState` returns coherent runtime facts, current authority and the revision basis.
 `acquireRuntimeAuthority` pins the ledger and compare-and-swaps the generation;

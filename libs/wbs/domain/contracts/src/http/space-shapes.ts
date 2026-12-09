@@ -1,4 +1,5 @@
 import { PERMISSIONS } from '@wbs/domain/access-role';
+import { WORK_ITEM_STATUSES, type WorkItemStatus } from '@wbs/domain/progress';
 import { type } from 'arktype';
 
 import { defineEndpointShape } from './endpoint-shape';
@@ -353,6 +354,7 @@ export const removeSpaceTeam = defineEndpointShape({
   document: { summary: 'Remove a service team from a space.' },
 });
 
+const workItemStatus = type.enumerated(...WORK_ITEM_STATUSES);
 const statusCounts = type({
   unknown: 'number',
   draft: 'number',
@@ -362,13 +364,12 @@ const statusCounts = type({
   on_hold: 'number',
   blocked: 'number',
   done: 'number',
-});
+} satisfies Record<WorkItemStatus, 'number'>);
 const rolledUp = type({
   kind: "'rolled_up'",
   dates: type({ startsOn: 'string', endsOn: 'string' }).or('null'),
   finalTotal: 'number',
-  status:
-    "'unknown' | 'draft' | 'ready' | 'in_progress' | 'blocked_by_proxy' | 'on_hold' | 'blocked' | 'done'",
+  status: workItemStatus,
   counts: { byStatus: statusCounts, leaves: 'number', estimated: 'number' },
   scheduleError,
   waitingForPerson: 'number',
@@ -382,8 +383,7 @@ const projectRollUp = type({
   kind: "'rolled_up'",
   dates: type({ startsOn: 'string', endsOn: 'string' }).or('null'),
   finalTotal: 'number',
-  status:
-    "'unknown' | 'draft' | 'ready' | 'in_progress' | 'blocked_by_proxy' | 'on_hold' | 'blocked' | 'done'",
+  status: workItemStatus,
   counts: { byStatus: statusCounts, leaves: 'number', estimated: 'number' },
   waitingForPerson: 'number',
   waitingForCapacity: 'number',

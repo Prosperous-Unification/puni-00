@@ -1,10 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
-
-This file is named proposal.md because the OpenSpec CLI hardcodes that filename.
-It holds the intent artifact. Approach detail belongs in design.md.
--->
-
 ## Why
 
 Teams, Tags, Services and Depends on all edit reference sets, but their cells and
@@ -63,7 +56,7 @@ Team set; Effective team set; Dependency.
 
 ## Decisions Recorded
 
-- [ADR 0006 — A multi-team work item spends every named team's pool](../../../docs/adr/0006-multi-team-work-spends-every-named-team-pool.md)
+- [ADR 0006 — A multi-team work item spends every named team's pool](/docs/adr/0006-multi-team-work-spends-every-named-team-pool.md)
 
 ## Impact
 

@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 The whole change is one CSS keyword and the browser test that makes it
 provable. The order matters more than the size: the sweep was written and
 watched failing first, because the existing drag tests pass over this defect —

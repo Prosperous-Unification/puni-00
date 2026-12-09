@@ -105,12 +105,10 @@ credit. No original log was overwritten in this slice.
 ## Proof and final verification status
 
 The exact V2 protocol packet232b2301 and independent source GOe0ad1da7 authorized
-37 functional guard groups. Original driver1416 joined exit0 after all74 phases.
-Each omitted run reached its selected real assertion with no selected success
-marker; the same selected consumer passed after exact saved-byte restoration.
-All146 current pins,37 saved bodies and5 controls matched. Original native exit
-and both original EOF readers joined for every phase; all74 named original model
-PIDs later returned exact ESRCH in the bounded census0e083449.
+37 functional guard groups. The [driver record](evidence/source-node-collector/0012.txt) names the session,
+exit and frozen inputs. The [PID census](evidence/source-node-collector/0093.txt)
+records the original children. The [pair verifier](/experiments/instruction-audit/collector-pairs.py)
+joins each omitted and restored case to its two raw streams, child exit and census entry.
 
 Independent actual review5b47ecb4 accepted all37 scoped groups after reading their
 raw outputs and custody records. This is not independent breakability evidence
@@ -123,11 +121,8 @@ missingSESSION asserts expected0/received1 ACK rather than crediting a later
 rejection. Source cleanup MEMBER reaches the full original observer and the
 restored same-context terminal no-dispatch assertions.
 
-The original V2 pre-comment epoch remains frozen at
-`/tmp/puni-source-node-proofs-8fgbwgoa/actual-freeze.sha256`,
-SHA35a1f78276908d8030fe8b8991f9f8eaa82fb0361aa0672ee949ffdeb866751f.
-Its279 bodies and280 hash-list entries are distinct from the later commented
-source. Thirty-seven factual adjacent comments describe the named group/fault and
+The [pre-comment hash list](evidence/source-node-collector/0013.txt) retains the
+original proof inputs. Thirty-seven factual adjacent comments describe the named group/fault and
 selected test. Exact in-memory inverses reconstruct both original runtime source
 bodies, preserving the actual proof epoch rather than relabeling it.
 

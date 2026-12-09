@@ -2,55 +2,37 @@
 
 ### Requirement: Plan calendar range is validated after placement
 
-The system SHALL validate the placed plan's latest finish against the project's
-start date before projecting any row onto calendar dates. The validation SHALL
-be plan-level and SHALL therefore cover duration accumulated through dependency,
-person, or capacity placement. It SHALL NOT lower the maximum of one authored
-estimate.
+The system SHALL check the latest placed finish against the project start before projecting rows, across dependency, person and capacity placement. Preserve the per-estimate maximum.
 
 #### Scenario: legal points form an unrepresentable plan
 
-- **WHEN** individually legal estimates produce a placed finish outside the
-  ECMAScript `Date` range
-- **THEN** the plan read SHALL return 200 with `scheduleError = calendar_range`
-  and SHALL NOT return partial dates
+- **WHEN** placement overflows
+- **THEN** GET returns 200, `calendar_range` and null dates on every row.
 
 #### Scenario: nearby representable control
 
-- **WHEN** the same shape has a placed finish within the `Date` range
-- **THEN** the plan read SHALL return its calendar dates unchanged
+- **WHEN** placement fits
+- **THEN** GET returns complete dates, including signed six-digit years. [Mounted read and recovery](/apps/wbs/be-01/src/controller/work-item.controller.test.ts)
 
 ### Requirement: Commands do not strand a plan outside calendar range
 
-A project command batch SHALL validate the resulting plan inside the batch's
-unit of work. If the resulting plan has `scheduleError = calendar_range`, the
-batch SHALL roll back and return 422 `calendar_range`, including the command
-index and kind. A recovery edit whose resulting plan is representable SHALL be
-allowed to commit.
+Commands SHALL validate the resulting plan inside their transaction.
 
 #### Scenario: overflowing estimate is refused atomically
 
-- **WHEN** an estimate command would move the placed plan beyond the calendar
-  range
-- **THEN** the system SHALL return 422 `calendar_range`
-- **AND** a subsequent read SHALL show the estimate was not stored
+- **WHEN** a batch overflows
+- **THEN** return 422 with `calendar_range`, command index and kind, and roll back all writes. [SQLite batch test](/apps/wbs/be-01/src/controller/step-allowance-edit.controller.db.test.ts)
 
 #### Scenario: historical bad state is recoverable
 
-- **GIVEN** a project already holds estimates whose placed finish exceeds the
-  calendar range
-- **WHEN** a command clears enough work to return the finish to range
-- **THEN** the command SHALL commit and the next read SHALL have no schedule
-  error
+- **WHEN** an edit restores representability
+- **THEN** commit and return the restored dates on the next read.
 
 ### Requirement: Range failure is typed at the calendar boundary
 
-The shared workday-to-calendar conversion SHALL throw `CalendarRangeError`
-naming the start date and requested workday offset when ECMAScript cannot
-represent the result. Other conversion failures SHALL remain unmodeled errors.
+Only calendar overflow SHALL produce `CalendarRangeError`.
 
 #### Scenario: Date range is exceeded
 
-- **WHEN** a finite non-negative offset produces an invalid ECMAScript `Date`
-- **THEN** conversion SHALL throw `CalendarRangeError` rather than allowing a
-  bare `toISOString` `RangeError` to escape
+- **WHEN** a valid offset exceeds the calendar
+- **THEN** the error identifies the project start and workday offset. [Domain tests](/libs/wbs/domain/domain/src/workday.test.ts)

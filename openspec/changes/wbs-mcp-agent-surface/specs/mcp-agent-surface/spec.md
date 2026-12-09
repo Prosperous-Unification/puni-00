@@ -322,17 +322,14 @@ at the refresh endpoint and `400 unsupported_token_type` at `/revoke`.
 
 ### Requirement: Every MCP principal sees one tool list without human-only tools
 
-`tools/list` SHALL answer the same names and descriptions for a consented human, a consented
-agent and a machine token. A shape with the `humanOnly` policy SHALL never be a tool,
-and a `humanOnly` shape matching no operation SHALL fail startup.
+`tools/list` SHALL publish one catalog for consented humans, consented agents and machines.
+Each entry has the derived name, description and input schema. Omit human-only operations.
+A policy entry without a matching operation SHALL refuse startup.
 
 #### Scenario: Administration is absent
 
-- **WHEN** any MCP principal calls `tools/list`
-- **THEN** no tool reaches machine credentials, trusted issuers, agent pools, provisioning
-  tokens, memberships, invitations, join requests, domains, SSO connections, session policy,
-  the limits read, the capacity-mode switch, restore approvals, onboarding or compute provider
-  administration (list, register, update, remove)
+Each principal sees the same descriptors. The independently enumerated human-only operations
+in `generated-document.test.ts` are absent, including compute-provider administration.
 
 #### Scenario: The capacity report is a tool
 

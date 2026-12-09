@@ -469,9 +469,9 @@ puni dash account-outcomes \
 ```
 
 The period is two required UTC instants; Dash reads no clock. An **accepted outcome** is a
-first-parent merge into `main` whose subject names a pull request; pull requests merged into a
-plan branch count through their parent merge and their head branches become its member
-branches. Usage comes from Claude Code transcripts (one row per request from its last line,
+first-parent merge into `main` during that period. A hand merge also counts when its subject
+names no pull request. Pull requests merged into a plan branch count through their parent
+merge and their head branches become its member branches. Usage comes from Claude Code transcripts (one row per request from its last line,
 since output grows while a response streams; subagent transcripts under a session directory
 included) and Codex rollouts (one row per `token_count` event from the advance of the
 cumulative counter, which makes repeated events count once). A line that is not JSON, which a

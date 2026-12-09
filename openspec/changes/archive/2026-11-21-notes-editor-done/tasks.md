@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. Escape
 
 - [x] 1.1 The Name cell's `onKeyDown` answers Escape by blurring the box, before the chords and

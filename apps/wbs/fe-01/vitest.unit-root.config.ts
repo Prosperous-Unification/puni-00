@@ -2,7 +2,7 @@ import { defineConfig, type ViteUserConfig } from 'vitest/config';
 
 import baseConfig from './vitest.config';
 
-/** Root Unit suites that need jsdom and are not in the fast Node tier. */
+/** The two root bundler suites each select their own Node environment. */
 const base: ViteUserConfig = baseConfig;
 
 export default defineConfig({

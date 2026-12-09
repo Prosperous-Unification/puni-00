@@ -656,21 +656,7 @@ export class SavedPlanRepository implements SavedPlanStore {
     }
   }
 
-  /**
-   * The one `UPDATE` this class issues, and it writes `name` alone.
-   *
-   * `.set({ name })` is not shorthand for brevity — `saved-plan-immutability.test.ts`
-   * scans this folder's `.set({ … })` literals and fails on any `saved_plan`
-   * column but this one, so the statement below is the guard's subject as well
-   * as the rename. A hash added to this object is caught there rather than in
-   * production, which is the point of writing the rename as one statement.
-   *
-   * On its own connection with the write lock refused rather than waited on,
-   * for {@link write}'s reason: a rename is a header row and must never hold a
-   * lock a live edit is queued behind.
-   * Both touch paths use an immediate owner for current admission and the header
-   * write; legacy checks the current marker and author without decoding bodies.
-   */
+  /** Renames the header with a fail-fast write lock. Scoped admission and audit share the write transaction. Legacy admission checks the marker and author without decoding bodies. */
   async renameTo(
     savedPlanId: string,
     name: string,
@@ -819,6 +805,7 @@ export class SavedPlanRepository implements SavedPlanStore {
               : { outcome: 'forbidden', permission: manager.permission };
           }
         }
+        // Proof: changing the creation timestamp here failed the source guard and the mounted rename's header comparison.
         if (name === undefined) await db.delete(savedPlan).where(eq(savedPlan.id, savedPlanId));
         else await db.update(savedPlan).set({ name }).where(eq(savedPlan.id, savedPlanId));
         transaction.commit();

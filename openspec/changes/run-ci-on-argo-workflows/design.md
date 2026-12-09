@@ -1,7 +1,7 @@
 ## Context
 
 This is the fourth part of the new setup plan. The core change,
-[`separate-node-roles`](../separate-node-roles/design.md), rebuilds the cluster and creates
+[`separate-node-roles`](/openspec/changes/separate-node-roles/design.md), rebuilds the cluster and creates
 the CI server; ids without a prefix (R…, A…, slices, "core decision n") are its ids. Ids with
 the prefix CI are this change's.
 

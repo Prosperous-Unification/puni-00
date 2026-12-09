@@ -1,14 +1,8 @@
 import { readFile } from 'node:fs/promises';
 
 /**
- * AGENTS.md caps LLM_README.md at 150 lines, and the file reached 207 before
- * anyone noticed — a stated rule that nothing enforced, which is the same
- * category of defect as a check that cannot fail. The cap exists so the file
- * stays what an agent needs *before* it knows its task; detail belongs in a
- * linked runbook, spec or ADR.
- *
- * Kept as data rather than one hardcoded path so a second capped doc costs one
- * line.
+ * Limits the orientation read before task selection. Detail belongs in a linked
+ * runbook, spec or ADR. The index reached 207 lines before CI checked it.
  */
 export const DOC_CAPS: readonly { file: string; maxLines: number }[] = [
   { file: 'LLM_README.md', maxLines: 150 },
@@ -38,13 +32,20 @@ export async function checkCap(file: string, maxLines: number): Promise<CapIssue
   return {
     file,
     reason:
-      `${String(lines)} lines, capped at ${String(maxLines)} (AGENTS.md). ` +
+      `${String(lines)} lines, capped at ${String(maxLines)}. ` +
       'Move detail into a linked runbook, spec or ADR rather than raising the cap.',
   };
 }
 
 async function main(): Promise<void> {
+  const args = process.argv.slice(2);
   const issues: CapIssue[] = [];
+  if (args.length > 0) {
+    if (args.length !== 2 || args[0] !== '--changed-intents')
+      throw new Error('Usage: doc-caps.ts [--changed-intents <base-sha>]');
+    const { checkChangedIntents } = await import('./intent-cap');
+    issues.push(...checkChangedIntents(args[1]));
+  }
   for (const { file, maxLines } of DOC_CAPS) {
     const issue = await checkCap(file, maxLines);
     if (issue) issues.push(issue);

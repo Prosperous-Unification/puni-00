@@ -1,0 +1,35 @@
+file_id	start_byte	end_byte	first_line	last_line	scope	owner	observation	class	initial
+13346	49806	50022	922	924	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	Refused PATCH leaves the old stored name. Cases check status, complete body and list after refusal.	M	M
+13346	50024	50151	926	927	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	The mounted cases compare the full response body and status for each refusal.	M	M
+13346	50152	50548	927	932	partial	libs/wbs/application/core/src/http/calendar-marker.routes.ts	The marker boundary constructs typed refusals directly. This review does not recheck examples from the unrelated routes.	H	U
+13346	50549	50620	932	933	qualified	libs/wbs/application/core/src/http/calendar-marker.routes.ts	refuse constructs a typed 422 for malformed input. The route has no default-status argument.	M	M
+13346	50622	50704	935	935	indexed	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Column headings for the historical refusal table.	X	U
+13346	50705	50787	936	936	indexed	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Markdown table delimiter.	X	X
+13346	50788	50870	937	937	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	Unpadded, timestamp and invalid dates return 422 with malformed/date and leave the list empty.	M	U
+13346	50871	50953	938	938	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	A non-UUID and a v1 ID both produce 422 with malformed/markerId and no stored row.	M	U
+13346	50954	51036	939	939	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	Malformed fills produce 422 with malformed/color and no new marker.	M	U
+13346	51037	51119	940	940	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	Empty and 121-code-point names return 422 with malformed/name. Independent 120-code-point fixture persists.	M	U
+13346	51120	51202	941	941	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	Low-contrast creation and recolouring return 422 with contrast/color and preserve storage.	M	U
+13346	51203	51285	942	942	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	Creating with a repeated ID returns 409 with taken/markerId and keeps the original row.	M	U
+13346	51286	51368	943	943	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	Mounted PATCH and DELETE cases cover project-scoped absence and the markerId detail.	M	U
+13346	51369	51453	944	944	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	Collection and individual routes return 404 with only not_found when the project is missing.	M	U
+13346	51454	51538	945	945	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	All four mutations produce exactly forbidden at 403 and leave the stored markers unchanged. A wrong denied DELETE label failed the updated test.	M	U
+13346	51540	51849	947	950	partial	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	Fixed astral fixtures detect limits of 119 and 121. The reason for selecting a chip-length label is a design judgment.	M	M
+13346	51850	51901	950	951	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	The empty-name case is refused. Single-code-point minimum is also explicit in the domain predicate.	M	U
+13346	51903	51984	953	954	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	Each failure family has a complete body and numeric status assertion.	M	M
+13346	51985	52193	954	956	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	The missing-project cases exercise both member and collection routes and compare the complete body.	M	M
+13346	52194	52422	956	959	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	A valid member ID and a missing project produce no field in the response.	M	U
+13346	52423	52579	959	961	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	Missing-project and read-only actor cases both compare bodies without field.	M	U
+13346	52581	52702	963	964	qualified	libs/wbs/application/core/src/http/calendar-marker.routes.ts	stateRefused branches on outcome.about together with reason and whether an ID was supplied.	M	M
+13346	52703	52925	964	967	qualified	libs/wbs/application/core/src/http/calendar-marker.routes.ts	The application boundary uses the subject supplied by CalendarMarkerRefused for marker versus project refusals.	M	M
+13346	52927	53065	969	970	qualified	libs/wbs/application/core/src/http/calendar-marker.routes.ts	Current marker status literals live in bareState and stateRefused. The shared CONFLICTS route description is superseded.	H	U
+13346	53066	53175	970	972	qualified	libs/wbs/application/core/src/http/calendar-marker.routes.ts	refuse constructs both 422 outcomes explicitly. The marker router has no default-status fallthrough.	H	U
+13346	53176	53287	972	973	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	Both cross-project mutation cases exercise the project-scoped not_found response.	M	U
+13347	36849	37440	521	528	partial	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	The text names eight rows. The original matrix has nine. Mounted tests cover status, detail and state including the two fixed astral boundaries.	M	U
+13347	37447	37761	529	533	partial	libs/wbs/application/core/src/http/calendar-marker.routes.ts	Marker handlers now construct typed bodies. The narrative includes older router design and unrelated endpoints.	H	U
+13347	37762	37796	533	533	qualified	libs/wbs/application/core/src/http/calendar-marker.routes.ts	Malformed marker body responses carry 422 explicitly.	M	U
+13347	37797	37879	533	534	qualified	libs/wbs/application/core/src/http/calendar-marker.routes.ts	Status values survive but the marker handler constructs them without shared status arms.	H	U
+13347	37880	38160	534	538	partial	libs/wbs/application/core/src/http/calendar-marker.routes.ts	Historical modeled mutation used a default-status parameter which the current marker handler no longer accepts.	H	U
+13347	38167	38639	539	545	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	The fixture uses astral characters whose code-point and UTF-16 lengths differ. The positive persisted marker and two refusal inputs exercise that boundary.	M	M
+13347	38640	38999	545	549	partial	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	The fixed fixtures contain 120 and 121 astral characters. This pass mutated the limit, not the historical length algorithm.	M	U
+13347	39006	39214	550	552	partial	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	The current refused rename compares list before and after. The historical write-before-validation fault was not replayed.	M	U

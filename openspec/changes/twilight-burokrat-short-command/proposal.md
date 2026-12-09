@@ -1,6 +1,6 @@
 ## Why
 
-The installed Twilight Burokrat package exposes only the long command name, which makes frequent command-line use unnecessarily cumbersome. Task 5 of the [Twilight rename plan](../../../docs/superpowers/plans/2026-09-19-twilight-rename.md) already selects `twib` as the short command; the package now needs to expose and verify it without removing the full name.
+The installed Twilight Burokrat package exposes only the long command name, which makes frequent command-line use unnecessarily cumbersome. Task 5 of the [Twilight rename plan](/docs/superpowers/plans/2026-09-19-twilight-rename.md) already selects `twib` as the short command; the package now needs to expose and verify it without removing the full name.
 
 ## What Changes
 

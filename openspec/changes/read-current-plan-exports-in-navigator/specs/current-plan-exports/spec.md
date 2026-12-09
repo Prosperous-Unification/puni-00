@@ -2,16 +2,16 @@
 
 ### Requirement: Navigator preserves native estimates from current exports
 
-Navigator SHALL accept strict WBS plan document versions 7, 8 and 9, rejecting every other version and every undeclared key before output. Versions 8 and 9 SHALL require each step's native estimate unit and write task schema 2 with per-step `estimates` carrying `unit` equal to `minutes` or `workdays` and unchanged three-point values. Version 7 SHALL retain historical task schema 1 with `estimateDays`. References SHALL bind the original wire version and SHA-256 of the original export bytes.
+Navigator SHALL preserve per-step estimate units and values, the wire version and the digest of the original bytes. The [reader and its version adapters](/apps/twilight-structure/twilight-navigator/cli/src/plan-reference.ts) define accepted exports.
 
 #### Scenario: Mixed native units
 
-- **WHEN** a current exporter-generated version-8 plan has a workday step and a minute step
+- **WHEN** an exporter-generated version-8 plan has a workday step and a minute step
 - **THEN** Navigator writes schema-2 tasks preserving each unit and numeric estimate and a version-8 reference decodable by Burokrat
 
 #### Scenario: Invalid current export
 
-- **WHEN** version 8 omits a step unit, carries an unknown nested or root key, or the header names version 10
+- **WHEN** version 8 omits a step unit, carries an unknown nested or root key, or the header names an unsupported version
 - **THEN** Navigator fails before creating outputs
 
 #### Scenario: Historical export
@@ -21,7 +21,7 @@ Navigator SHALL accept strict WBS plan document versions 7, 8 and 9, rejecting e
 
 ### Requirement: Receipt conversion preserves task digest identity across versions
 
-Receipt conversion SHALL decode task schemas 1 and 2 without normalization before verifying their canonical digest. Burokrat SHALL decode plan document versions 6, 7, 8 and 9 and refuse version 10. Unknown task keys and missing schema-2 estimate units SHALL fail before command output.
+Receipt conversion SHALL verify the digest of the original task schema and refuse malformed tasks before producing commands. The [record contracts](/apps/twilight-structure/twilight-burokrat/cli/src/contracts/navigator-records.test.ts) cover historical PlanRefs. The [receipt tests](/apps/twilight-structure/twilight-navigator/cli/src/receipt-to-commands.test.ts) exercise the supported pairings.
 
 #### Scenario: Historical and current task exports
 
@@ -35,7 +35,7 @@ Receipt conversion SHALL decode task schemas 1 and 2 without normalization befor
 
 ### Requirement: Strict direct facts in version 9
 
-Navigator SHALL require strict root `stepBlockages` in external v9. Every fact SHALL name an existing leaf owner and existing step, each owner/step pair SHALL occur once, and `blockedAt` SHALL be a safe integer. Negative instants and facts retained on done progress SHALL be accepted. Facts SHALL stay in the original export without creating commands or deriving eligibility.
+Navigator SHALL validate direct facts before preparing tasks. Direct facts remain archival and produce no blockage commands or eligibility decisions. The [CLI refusal matrix](/apps/twilight-structure/twilight-navigator/cli/src/plan-reference.test.ts) exercises each supported format carrying these facts.
 
 #### Scenario: Nonempty current export
 

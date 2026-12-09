@@ -1,0 +1,9 @@
+file_id	path	baseline_start	baseline_end	paragraph_sha256	action	new_bytes	canonical_owner
+2971	docs/infra/platform.md	27	678	cacc4ca671227a972fa1f33d85b8620c1ff8d16aeb69ab039dd0fca3b78f9831	linked owner	205	docs/infra/registry.md
+2973	docs/infra/registry-consumers.md	47	698	cacc4ca671227a972fa1f33d85b8620c1ff8d16aeb69ab039dd0fca3b78f9831	linked owner	205	docs/infra/registry.md
+2974	docs/infra/registry.md	30	681	cacc4ca671227a972fa1f33d85b8620c1ff8d16aeb69ab039dd0fca3b78f9831	retained owner	651	docs/infra/registry.md
+3002	docs/platform-map.md	16	747	95bbee02cd3006cd4dc4e79ffc1957ac0ecacab42ee5362addbe38d9335af408	linked owner	304	docs/infra/registry.md
+3026	docs/runbook-prod-deploy.md	30	761	95bbee02cd3006cd4dc4e79ffc1957ac0ecacab42ee5362addbe38d9335af408	linked owner; retained release-side schema distinction	322	docs/infra/registry.md
+3374	infra/ansible/roles/registry_storage/README.md	28	679	cacc4ca671227a972fa1f33d85b8620c1ff8d16aeb69ab039dd0fca3b78f9831	linked owner	228	docs/infra/registry.md
+3652	infra/systemd/registry-backup/README.md	50	701	cacc4ca671227a972fa1f33d85b8620c1ff8d16aeb69ab039dd0fca3b78f9831	linked owner	225	docs/infra/registry.md
+3657	infra/systemd/registry-maintenance/README.md	50	701	cacc4ca671227a972fa1f33d85b8620c1ff8d16aeb69ab039dd0fca3b78f9831	linked owner	225	docs/infra/registry.md

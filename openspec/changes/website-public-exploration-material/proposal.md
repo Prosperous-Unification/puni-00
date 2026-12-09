@@ -22,7 +22,7 @@ Keep the normalized forty-character detector and its secret sources unchanged. P
 
 ## Domain Terms
 
-Public scoping material, recorded in [website language](../../../docs/website/CONTEXT.md).
+Public scoping material, recorded in [website language](/docs/website/CONTEXT.md).
 
 ## Decisions Recorded
 

@@ -79,8 +79,11 @@ export class SavedPlanResource {
   constructor(private readonly opts: SavedPlanResourceOptions) {}
 
   /** Capture one detached and coherent live plan input. */
-  capturePlan(workPackageId: string): Promise<ResolvedPlanInputReads | null> {
-    return this.opts.capture.readPlanInput(workPackageId);
+  capturePlan(
+    workPackageId: string,
+    snapshotOpened?: () => void,
+  ): Promise<ResolvedPlanInputReads | null> {
+    return this.opts.capture.readPlanInput(workPackageId, snapshotOpened);
   }
 
   /** Read and verify saved bytes, preserving typed corruption refusals. */

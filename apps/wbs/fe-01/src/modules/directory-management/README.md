@@ -29,28 +29,8 @@ drafts, the boxes being typed into, the open confirmation and the chip focus —
 
 ## Relationships
 
-The exported types are in `contract.ts`; the service is `directory-management.feature.ts`.
-`module.ts` is the sealed DI Bag module: it exports `directoryManagement`, keeps the `directory`
-resource private under the `frontend.directory-management` label, and requires `directoryApi` and
-`isActiveReader` from its host. That host is the session runtime,
-`apps/wbs/fe-01/src/runtime/session-runtime.ts`, which installs it once per signed-in user over the
-client cut from that user's credential and withdraws it with the session. Delivery receives
-`DirectoryManagement` through router context; `view/use-directory-management.ts` is the React
-adapter its one page, `apps/wbs/fe-01/src/components/directory/directory-page.tsx`, reads it through.
-The page's suite draws the page over a client of its own with
-`apps/wbs/fe-01/src/testing/directory-page-over-client.tsx`.
+The [session runtime](../../runtime/session-runtime.ts) supplies the credential-bound client to the [module](module.ts) and withdraws it when the session ends.
 
 ## Checks
 
-The applicable target is `test:unit` in `apps/wbs/fe-01/project.json`; the module's own suites are
-`directory-management.feature.test.ts` and `module.test.ts`. The behaviour this extraction preserves is proved by
-`apps/wbs/fe-01/src/components/directory/directory-page.test.tsx`, in the `test` target.
-
-Its isolated type check is the `typecheck:module` target of the same work package, which `typecheck`
-depends on, recorded in the index above as `check.fe-01.typecheck-module`: `tsconfig.json` here
-extends `../tsconfig.module.json` and names what this module reaches beyond the shared list there.
-
-Its graph check is `tools/tool-devsync/src/frontend-module-graph.test.ts`, run by the `test`
-target of `tool-devsync`: the production files outside this directory that import it must equal
-`externalConsumers` in the index above, so a new importer or a dropped one fails under this
-module's name.
+[Feature cases](directory-management.feature.test.ts), [module cases](module.test.ts) and the [mounted page](../../components/directory/directory-page.test.tsx) exercise the workflow at each boundary.

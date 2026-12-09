@@ -58,26 +58,11 @@ Each mutation was applied to production code, the named real suite was run with
 --maxWorkers=1`, and the source was restored in `finally`. Exact per-fault logs are
 `/tmp/subday-proof-<fault>.log`. Adjacent `Proof:` comments name the observations.
 
-| Check                           | Fault injected                                            | Test that observed it                                                    | Observed                                                                                                      |
-| ------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Workday subdivision             | `1h.cellsPerWorkday` 8 → 24 (`cells`)                     | sub-day cells labelled from 09:00 at 224 px                              | 1 failed, 2 passed: 24 labels instead of eight. The independent 224px scale alone would not catch this fault. |
-| Weekend paint                   | Exclude sub-day rungs from weekend bands (`weekends`)     | weekends stay greyed at a sub-day rung                                   | 1 failed: Saturday band absent.                                                                               |
-| Offer/fallback                  | Remove `count > SUB_DAY_MARK_LIMIT` comparisons (`offer`) | 2501/3000 refusal, restored selection and filter fallback                | 4 failed, 2 passed: dense choices enabled and requested sub-day scale retained.                               |
-| Fallback width                  | Use 56 instead of Days' 28 (`fallback`)                   | a filter past the limit moves to Days and says so                        | 1 failed: selected width 56 instead of 28.                                                                    |
-| DOM selection limit             | Replace `count <= SUB_DAY_MARK_LIMIT` with true (`pick`)  | a restored sub-day selection above the limit opens at Days and says so   | 1 failed: injected disabled-option change produced `[28, 224]` instead of `[28]`.                             |
-| Stored-rung guard               | Accept every number/string (`storage`)                    | refuses a width that is not one of the rungs, and drops the key          | 1 failed: invalid 9 reached the drawing rather than the rendered reset.                                       |
-| Refusal reset/drop              | Replace refused predicate with false (`reset`)            | same production layout refusal case                                      | 1 failed: reset title absent and key retained.                                                                |
-| Optional runtime classification | Remove no-live-runtime arm (`claim`)                      | classifies a preference with no live runtime as absent and not persisted | 1 failed: null.claim TypeError.                                                                               |
-| Review memo                     | Omit new notice prop from comparator                      | clears a rung notice at the same day width                               | Red regression and removal mutation both failed (1 test) on stale title.                                      |
-| Review SVG                      | Omit clock-cell rendering                                 | exports the clock cells at 56/224/896 px                                 | Red regressions and removal mutation both failed (3 tests), clocks absent.                                    |
+[Recorded fault injections (10)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/sub-day-gantt-axis/verify.md?plain=1#L61-L72)
 
 Additional review mutations (same command pattern and restoration):
 
-| Check                   | Fault injected                                      | Test that observed it                                 | Observed                                                          |
-| ----------------------- | --------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------- |
-| Layout notice clearing  | Remove owner notice reset (`layout-notice`)         | layout reset clears a rung refusal notice at Days     | 1 failed: title retained.                                         |
-| Project notice clearing | Remove owner notice swap (`project-notice`)         | switching projects clears the old rung refusal notice | 1 failed: p1 refusal retained on p2.                              |
-| Caller notice handoff   | Remove callback reason argument (`reported-notice`) | a filter past the limit moves to Days and says so     | 1 failed: callback notice null instead of 3000-marks explanation. |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/sub-day-gantt-axis/verify.md?plain=1#L76-L80)
 
 The review-focused green run passed 17 tests with 342 intentionally skipped. Real SVG bar
 widths are asserted at 56/224/896 px using the bar's user-space width and its canvas scale;

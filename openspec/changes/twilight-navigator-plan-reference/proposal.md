@@ -1,24 +1,10 @@
 ## Why
 
-Twilight Navigator owns the planning question and today is only a name. Nothing turns an
-accepted WBS plan into a record that Twilight Dash can consume or Twilight Burokrat can judge.
-The suite says Navigator and Dash exchange records, not calls, yet Burokrat's contracts declare
-no plan reference or progress receipt, so every planning agent invents its own shape.
+Dash needed a reference to the accepted WBS plan. Navigator prepares that reference and translates step receipts into a batch that a person or the WBS MCP can apply.
 
 ## What Changes
 
-Add the Navigator CLI `twin` (`apps/twilight-structure/twilight-navigator/cli`, Nx
-`twilight-navigator`), local and non-mutating like Dash's first slice:
-
-1. Burokrat's contracts library declares the record kinds `plan-reference` and
-   `progress-receipt` (version 1), each carrying a SHA-256 digest of its canonical JSON;
-   `decodeRecord` refuses anything else. Navigator depends on Burokrat, never the reverse.
-2. `twin plan-reference` reads one exported WBS plan document (version 7) and a requirements
-   file, and writes a digest-identified plan reference and a deterministic task export,
-   created exclusively with mode 0600.
-3. `twin receipt-to-commands` checks a progress receipt against its plan reference and task
-   export and writes a WBS command-batch document. A person or the WBS MCP applies it;
-   Navigator applies nothing.
+The original slice added two local commands and their shared records. [Plan export](specs/navigator-plan-reference/spec.md) · [Receipt conversion](specs/navigator-receipt-commands/spec.md) · [Burokrat record contracts](specs/navigator-records/spec.md)
 
 ## Non-Goals
 
@@ -28,10 +14,7 @@ authority-store access.
 
 ## Constraints
 
-Bun and Nx; ArkType at every boundary with undeclared keys rejected; missing, unreadable and
-malformed inputs refuse before any write; unknown commands and flags refuse before any read;
-identical inputs give identical bytes; the Dash CLI layout and lint policy are copied, not
-shared.
+Keep preparation local and reproducible. The [design](design.md) records ownership and the step-level mapping decision.
 
 ## Capabilities
 

@@ -330,7 +330,7 @@ acceptance, attempt-inclusive performance or the full integration host gate. Tas
 ## Combined real-stack browser acceptance (2026-10-13)
 
 The combined estimate/API/renderer evidence and commands are in
-[estimate-units verification](../estimate-units/verify.md#combined-minute-axis-acceptance-2026-10-13).
+[estimate-units verification](/openspec/changes/estimate-units/verify.md#combined-minute-axis-acceptance-2026-10-13).
 The browser fixture persists three attempts over one completed slice, all four outcomes,
 a two-minute cancelled attempt, and a running row before the forecast origin. At 15 min
 it checks four forecast slices under attempts, translated header date, actual hit width,
@@ -350,5 +350,5 @@ The browser proof checks actual translated surfaces, independent of outcome attr
 
 Renderer measurement is supplied by merged benchmark head
 `ca1822547a3590be7a6f5ee7557ad0b4e60afeb5`; its source and measurements remain in
-[sub-day axis verification](../sub-day-gantt-axis/verify.md). Final host gate and broad
+[sub-day axis verification](/openspec/changes/sub-day-gantt-axis/verify.md). Final host gate and broad
 historical browser shard remain unrun here; task 3.1 remains open.

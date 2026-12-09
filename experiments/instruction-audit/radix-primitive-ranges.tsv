@@ -1,0 +1,21 @@
+file_id	start_byte	end_byte	first_line	last_line	coverage	owner	reading	class	initial_class
+3059	22910	23020	357	357	qualified	tools/tool-devsync/src/eslint-boundaries.test.ts	The shipped WBS rule and production-path F3 fixture supersede the future negative.	R	U
+3059	23021	23081	357	357	qualified	tools/tool-devsync/src/eslint-boundaries.test.ts	The negative uses the checked preference feature and the real application config.	R	U
+3138	10114	10231	160	160	partial	tools/tool-devsync/src/eslint-boundaries.test.ts	The delivery fixture reports direct Radix imports. The mixed architecture row also describes edges outside this check.	M	U
+3138	10232	10349	161	161	partial	tools/tool-devsync/src/eslint-boundaries.test.ts	The SaaS primitive remains permitted to import Radix. Other dependency columns are outside this check.	M	U
+3138	11304	11381	175	175	partial	tools/tool-devsync/src/eslint-boundaries.test.ts	The active contract and F3 fixture route literal Radix imports through the SaaS kit. Other vendors remain in review.	M	U
+3138	11382	11461	175	175	partial	tools/tool-devsync/src/eslint-boundaries.test.ts	WBS lint rejects literal Radix imports. The previous broad Enforced label exceeded that checked scope.	M	U
+3138	12531	12652	186	187	partial	tools/tool-devsync/src/eslint-boundaries.test.ts	The surviving design rationale is distinct from the checked import restriction.	J	U
+14248	11428	11575	250	250	partial	tools/tool-devsync/src/eslint-boundaries.test.ts	The check covers literal Radix imports and the broader design is scoped to review.	M	M
+14248	11644	11670	254	254	qualified	tools/tool-devsync/src/eslint-boundaries.test.ts	The fixture uses the real preference feature path in the WBS config.	M	M
+14248	11671	11712	255	255	qualified	tools/tool-devsync/src/eslint-boundaries.test.ts	The fixture injects the installed Radix dialog import.	M	M
+14248	11713	11774	256	256	qualified	tools/tool-devsync/src/eslint-boundaries.test.ts	The lint diagnostic identifies the source location and names the SaaS kit.	M	M
+14248	11854	11920	260	260	qualified	tools/tool-devsync/src/eslint-boundaries.test.ts	The app delivery source is covered in addition to a feature.	M	M
+14248	11921	11962	261	261	qualified	tools/tool-devsync/src/eslint-boundaries.test.ts	The fixture tries literal, template, type and CommonJS Radix import forms.	M	M
+14248	11963	12022	262	262	qualified	tools/tool-devsync/src/eslint-boundaries.test.ts	The fixture asserts the reported path and line.	M	M
+14248	12093	12135	266	266	qualified	tools/tool-devsync/src/eslint-boundaries.test.ts	The passing fixture reads the real SaaS modal primitive.	M	M
+14248	12136	12177	267	267	qualified	tools/tool-devsync/src/eslint-boundaries.test.ts	The modal source already imports Radix UI directly.	M	M
+14248	12178	12231	268	268	qualified	tools/tool-devsync/src/eslint-boundaries.test.ts	Widening the app-only fence into the kit failed the passing modal fixture.	M	M
+14249	1249	1284	13	13	partial	tools/tool-devsync/src/eslint-boundaries.test.ts	The direct Radix fence is implemented. The larger vendor coverage remains open.	J	U
+14249	1285	1401	13	13	qualified	tools/tool-devsync/src/eslint-boundaries.test.ts	The F3 fixture lives in the effective ESLint boundary suite.	R	U
+14249	1402	1517	13	13	qualified	tools/tool-devsync/src/eslint-boundaries.test.ts	The current negative uses a feature and delivery file and accepts the actual SaaS primitive path.	M	U

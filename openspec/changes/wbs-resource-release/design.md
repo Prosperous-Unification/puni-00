@@ -4,8 +4,8 @@
 
 Architecture baseline from `830e774d2302d852432c51ded1e1b38e85728f66`, read 2026-10-25.
 The user requires mandatory cleanup after work and the ability to track resource releases.
-Implementation is tracked in [WBS reported tracking](../wbs-resource-release-tracking/tasks.md)
-and [Dash automatic cleanup](../dash-resource-cleanup/tasks.md). Their concrete contracts
+Implementation is tracked in [WBS reported tracking](/openspec/changes/wbs-resource-release-tracking/tasks.md)
+and [Dash automatic cleanup](/openspec/changes/dash-resource-cleanup/tasks.md). Their concrete contracts
 and verification records establish current coverage; this broader design also describes
 future provider adapters and recovery operations.
 
@@ -18,9 +18,9 @@ The existing boundaries are binding:
   outcome separately from `setProgress`; attempt numbers belong to a work item and step.
 - Dash `report-capacity` measures resources. The compute-providers contract deliberately
   keeps measurements informational to WBS claims and scheduling.
-- The [control-plane design](../twilight-control-plane/design.md#states-attempts-and-leases)
+- The [control-plane design](/openspec/changes/twilight-control-plane/design.md#states-attempts-and-leases)
   assigns runtime reservation, fencing and `settleAttempt` to Dash.
-  Its [Tasks 4 and 6.2c](../twilight-control-plane/tasks.md) still list admission and
+  Its [Tasks 4 and 6.2c](/openspec/changes/twilight-control-plane/tasks.md) still list admission and
   workspace reclamation as open. This design refines those contracts; it does not assume
   that their future runtime paths already exist.
 
@@ -233,7 +233,7 @@ deletion but before commit reconciles the original target and intent before publ
 A stale writer, cleanup generation or authority epoch cannot release a replacement.
 
 Original proposed WBS surfaces, separate from undoable plan commands. The implemented local
-rollout uses the [concrete authority/event contracts](../dash-resource-cleanup/design.md#wbs-transport);
+rollout uses the [concrete authority/event contracts](/openspec/changes/dash-resource-cleanup/design.md#wbs-transport);
 the table below remains the broader target, not an API reference:
 
 | Surface                                                                   | Contract                                                                                                                                                                                                     |

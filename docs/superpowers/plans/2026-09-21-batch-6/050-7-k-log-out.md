@@ -327,82 +327,30 @@ a time — never two Vitest runs at once, and every multi-file run with `--no-fi
 
 ### Step 0 — at the start of **every** slice
 
-**0a. The starting state.** Before running this block, replace `<the SHA named in this attempt's
-slice note>` with the 40-character hash the slice note gives (`reviewed base <sha>`); unreplaced, the
-block dies on the unterminated quote. It compares that hash with `HEAD` and stops if they differ.
+**0a. The starting state.**
+
+Set `$reviewed` to the commit from the slice note and `$plan_checks` to the absolute directory
+containing the [checkout gate](../checks/reviewed-checkout.sh).
 
 ```sh
-set -euo pipefail
-mkdir -p "${TMPDIR:?}/evidence"
-base=$(git rev-parse HEAD)
-echo "base=$base" | tee "$TMPDIR/evidence/base.txt"
-# The reviewed SHA reaches the executor through this attempt's own slice note
-# (see Dispatch), not through the clone, so this comparison is independent of it.
-reviewed=<the SHA named in this attempt's slice note>
-test "$base" = "$reviewed"
-# One snapshot, one emptiness test; --untracked-files=all lists a new file inside
-# an untracked directory by itself rather than collapsing it into the directory.
-git status --porcelain --untracked-files=all | tee "$TMPDIR/evidence/status-before.txt"
-test ! -s "$TMPDIR/evidence/status-before.txt"
+bash "$plan_checks/reviewed-checkout.sh" "$reviewed"
 ```
-
-Expected: `base=` a 40-character hash equal to the slice note's, and an **empty** `status-before.txt`.
 
 **0b. Two helpers, the patches, the fault patches and the two lists**, written into `$TMPDIR` so that
 every later block — each its own shell — can use them.
 
-````sh
+```sh
 set -euo pipefail
-cat > "$TMPDIR/run-check.sh" <<'EOF'
-#!/usr/bin/env bash
-# Runs one check into $TMPDIR/evidence/<name>.log, appends its own exit status,
-# and prints the summary lines. Never fails itself: the status line is the result.
-set -uo pipefail
-name=$1
-shift
-log="$TMPDIR/evidence/$name.log"
-if "$@" > "$log" 2>&1; then status=0; else status=$?; fi
-echo "status=$status" >> "$log"
-test -f "$log"
-if summary=$(grep -E "Test Files|Tests  |Errors  |error TS|Found [0-9]+ error|^status=" "$log"); then
-  printf '%s | %s\n' "$name" "$(printf '%s' "$summary" | tr '\n' ' ')"
-else
-  rc=$?
-  test "$rc" -eq 1
-fi
-EOF
-cat > "$TMPDIR/expect-status.sh" <<'EOF'
-#!/usr/bin/env bash
-# Fails unless the named check's recorded status is exactly the expected one.
-set -euo pipefail
-log="$TMPDIR/evidence/$1.log"
-test -f "$log"
-last=$(tail -n 1 "$log")
-test "$last" = "status=$2"
-EOF
+cp docs/superpowers/plans/checks/{run-check,expect-status}.sh "$TMPDIR/"
+printf '%s\n' vitest-errors > "$TMPDIR/check-summary"
 packet=docs/superpowers/plans/2026-09-21-batch-6/050-7-k-log-out.md
 test -f "$packet"
 mkdir -p "$TMPDIR/patches" "$TMPDIR/mutations"
-# Section 7's fenced diffs, in document order, as 01.diff … 06.diff.
-awk -v out="$TMPDIR/patches" '
-  /^## 7\. The code$/ { inside=1; next }
-  /^## 8\. Proofs$/   { inside=0 }
-  inside && /^```diff$/ { n++; f=sprintf("%s/%02d.diff", out, n); capture=1; next }
-  capture && /^```$/ { capture=0; next }
-  capture { print >> f }
-' "$packet"
+bash "$(dirname -- "$packet")/read-frontend-plan-patches.sh" "$packet" "$TMPDIR" patches
 count=$(find "$TMPDIR/patches" -name '*.diff' | wc -l)
 echo "patches=$count"
 test "$count" -eq 6
-# Section 8's fault patches, each named by the heading "#### Proof <id>" above it.
-awk -v out="$TMPDIR/mutations" '
-  /^## 8\. Proofs$/ { inside=1; next }
-  /^## 9\. Verification$/ { inside=0 }
-  inside && /^#### Proof / { id=$3; next }
-  inside && /^```diff$/ { f=sprintf("%s/%s.diff", out, id); capture=1; next }
-  capture && /^```$/ { capture=0; next }
-  capture { print >> f }
-' "$packet"
+bash "$(dirname -- "$packet")/read-frontend-plan-patches.sh" "$packet" "$TMPDIR" mutations
 count=$(find "$TMPDIR/mutations" -name '*.diff' | wc -l)
 echo "mutations=$count"
 test "$count" -eq 13
@@ -412,7 +360,7 @@ printf '%s\n' src/runtime/session-exit.model.test.ts src/runtime/session-runtime
 printf '%s\n' src/app.test.tsx src/app-router.test.tsx \
   src/components/directory/directory-page.test.tsx > "$TMPDIR/session.txt"
 test "$(wc -l < "$TMPDIR/session.txt")" -eq 3
-````
+```
 
 Expected: `patches=6`, `mutations=13`, exit 0. **Applying section 7.N** below always means exactly
 this, never a hand edit:
@@ -451,13 +399,7 @@ And the OpenSpec baseline with the README's strict block (section 9.2):
 ```sh
 set -euo pipefail
 report=$(mktemp "$TMPDIR/evidence/openspec-base.XXXXXX.json")
-OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate --all --json | tee "$report"
-jq -s -e '
-  length == 1 and
-  (.[0] | type == "object") and
-  (.[0].summary.totals.failed | type == "number" and floor == . and . == 0) and
-  (.[0].summary.totals.passed | type == "number" and floor == . and . > 0)
-' "$report" >/dev/null
+bash docs/superpowers/plans/checks/validate-openspec.sh "$report"
 jq -c '.summary.totals' "$report"
 ```
 
@@ -748,42 +690,16 @@ stops; the Claude subagent runs the slice and the planner collects the attempt.
 
 ## 7. The code
 
-Six fenced diffs, in slice order. Step 0b extracts them as `01.diff` … `06.diff`, and section 9.1
+[Packet fixtures](050-7-k-log-out-patches.tar.gz) supply the numbered patch files.
+
+Six patches, in slice order. Step 0b extracts them as `01.diff` … `06.diff`, and section 9.1
 records the run that applies all of them, in this order, to a tree extracted from the authoring base
 and proves the result byte-identical to the rehearsal's final commit. No diff adds a `Proof:` comment,
 and none removes one.
 
 ### 7.1 `spec.md` — slice 1, two log-out scenarios
 
-```diff
-diff --git a/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md b/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md
-index f121c71c9..6bc7c6b41 100644
---- a/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md
-+++ b/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md
-@@ -326,6 +326,22 @@ state SHALL be shown instead.
- - **THEN** the signed-out state does not render, no retired service is
-   republished, and the fatal state is shown
-
-+#### Scenario: Log out whose project never lets go
-+
-+- **WHEN** Log out is activated and the selected project's disposal has not
-+  settled when the retirement's bounded wait expires
-+- **THEN** Log out settles within that wait, the signed-out state does not
-+  render, the fatal state is shown, and the disposal's later completion
-+  publishes nothing
-+
-+#### Scenario: Log out asked again, during a sign-in, or after one that failed
-+
-+- **WHEN** Log out is activated while a log out, a user switch or a sign-in is
-+  still retiring or building, or after a sign-in that could not be built
-+- **THEN** one retirement runs, every log out settles only once it has run, a
-+  sign-in asked for after the log out is not undone by it, and after a sign-in
-+  that could not be built the fatal state stays
-+
- ### Requirement: A restored page rebuilds only after retirement succeeds
-
- A persisted page-hide SHALL begin retirement of the project, session and
-```
+`patches/01.diff`
 
 ### 7.2 `session-exit.model.test.ts` (**new**) and three examples in `session-runtime.test.ts` — slice 1
 
@@ -793,1489 +709,23 @@ and never awaits an open, a leave or a log out: each is followed by a flag, so a
 teardown instead of hanging it. Failures found inside callbacks are collected and rethrown at the next
 observation.
 
-```diff
-diff --git a/apps/wbs/fe-01/src/runtime/session-exit.model.test.ts b/apps/wbs/fe-01/src/runtime/session-exit.model.test.ts
-new file mode 100644
-index 000000000..16f389f6e
---- /dev/null
-+++ b/apps/wbs/fe-01/src/runtime/session-exit.model.test.ts
-@@ -0,0 +1,779 @@
-+import { DiBag, DiBagCloseCancelledError } from 'di-bag';
-+import fc from 'fast-check';
-+import { describe, expect, it, vi } from 'vitest';
-+
-+import type { DirectoryApi, PersonView } from '@/lib/wbs-api';
-+import { fakeDirectoryApi } from '@/modules/directory/fake-directory-api';
-+import type { DeliveredPlan } from '@/modules/plan-feed/delivered-plan-store';
-+import { projectServicesOver } from '@/modules/project/composition';
-+import type { ProjectRuntime, ProjectServices, ProjectSource } from '@/modules/project/contract';
-+import { fakeProjectApi } from '@/testing/fake-project-api';
-+
-+import { PartialAcquisitionError } from './lifetime-slot';
-+import { installProjectRuntime } from './project-runtime';
-+import {
-+  createSessionOwner,
-+  installSessionRuntime,
-+  type SessionExit,
-+  type SessionOwner,
-+  type SessionRuntime,
-+} from './session-runtime';
-+
-+/** The retirement budget the model's owner is built with, on the fake clock. */
-+const BUDGET_MS = 1_000;
-+
-+/** How a project's close ends: it lets go, its socket refuses, or its socket never closes. */
-+type CloseMode = 'settles' | 'rejects' | 'hangs';
-+
-+/** One project runtime a session built, and how its retirement went. */
-+interface ProjectRecord {
-+  readonly name: string;
-+  readonly mode: CloseMode;
-+  runtime: ProjectRuntime | null;
-+  /** What its delivered plan held when it was built. */
-+  initial: DeliveredPlan | null;
-+  /** What it held at the instant its session was withdrawn, or `null` while it has not been. */
-+  frozen: DeliveredPlan | null;
-+  closes: number;
-+  /** Its close resolved: everything it held was given back. */
-+  given: boolean;
-+  /** Its close rejected, or its bounded wait expired. */
-+  failed: boolean;
-+  /** The session that asked for it. */
-+  readonly session: SessionRecord;
-+}
-+
-+/** One session runtime the owner built, and everything the world did to it. */
-+interface SessionRecord {
-+  readonly name: string;
-+  userId: string;
-+  runtime: SessionRuntime | null;
-+  /** Requests its directory's client received. */
-+  calls: number;
-+  closes: number;
-+  /** Its close resolved. */
-+  closed: boolean;
-+  /** Its close rejected or outran its wait. */
-+  failed: boolean;
-+  /** Whether a request the model made has withdrawn it: another user, a log out, a leave. */
-+  withdrawn: boolean;
-+  readonly projects: ProjectRecord[];
-+  readonly broken: boolean;
-+}
-+
-+/** One log out, from the moment it was asked until it settled. */
-+interface ExitRecord {
-+  readonly name: string;
-+  /** Every session published before it was asked: the ones it has to see retired. */
-+  readonly before: readonly SessionRecord[];
-+  settled: boolean;
-+  outcome: SessionExit | null;
-+  /**
-+   * Whether a sign-in was asked for while this log out's retirement was still
-+   * running, with no log out or leave after it yet: the log out cannot have
-+   * decided before that sign-in, so it must not settle signed-out.
-+   */
-+  overtaken: boolean;
-+  /** Whether any sign-in was asked for after this log out, whenever. */
-+  signInAfter: boolean;
-+}
-+
-+const ran: Record<string, number> = {};
-+function note(kind: string): void {
-+  ran[kind] = (ran[kind] ?? 0) + 1;
-+}
-+const COMMAND_KINDS: readonly string[] = [
-+  'signIn',
-+  'signInBroken',
-+  'logOut',
-+  'reenterLogOut',
-+  'leave',
-+  'openProject',
-+  'read',
-+  'answer',
-+  'drain',
-+  'elapse',
-+];
-+const reached = {
-+  loggedOutWithProjectOpen: 0,
-+  loggedOutWhileRetiring: 0,
-+  loggedOutDuringSignIn: 0,
-+  secondLogOut: 0,
-+  signInDuringLogOut: 0,
-+  lateProjectAnswer: 0,
-+  readAfterWithdrawal: 0,
-+  logOutFatal: 0,
-+  projectTimedOut: 0,
-+  projectRejected: 0,
-+  reenteredLogOut: 0,
-+  logOutOvertaken: 0,
-+  logOutSignedOut: 0,
-+  logOutAfterBroken: 0,
-+};
-+
-+/** The reference: who the app last asked for. Nothing is read back from the owner. */
-+interface ExitModel {
-+  wanted: string | null;
-+}
-+
-+interface ExitWorld {
-+  readonly owner: SessionOwner;
-+  readonly scheduler: fc.Scheduler;
-+  readonly sessions: SessionRecord[];
-+  readonly byClient: Map<DirectoryApi, SessionRecord>;
-+  readonly bySource: Map<ProjectServices, ProjectRecord>;
-+  readonly exits: ExitRecord[];
-+  /** Every open, leave and read still out, as flags: a hung one must not hang the teardown. */
-+  readonly tracked: { readonly what: string; settled: boolean }[];
-+  /** Every failure found inside a callback, reported by the teardown. */
-+  readonly faults: Error[];
-+  /** Every close that failed and every installation that was broken. */
-+  failures: number;
-+  next: number;
-+}
-+
-+/** The credential the model hands a sign-in whose installation it makes fail. */
-+const BROKEN = 'broken';
-+
-+/** Carries a failure found inside a callback to the teardown, which reports it. */
-+function fault(world: ExitWorld, what: unknown): void {
-+  world.faults.push(what instanceof Error ? what : new Error(String(what)));
-+}
-+
-+/** Follows a promise by a flag, never by awaiting it: a hung log out must not hang the model. */
-+function track(world: ExitWorld, what: string, running: Promise<unknown>): void {
-+  const entry = { what, settled: false };
-+  world.tracked.push(entry);
-+  running.then(
-+    () => {
-+      entry.settled = true;
-+    },
-+    (refusal: unknown) => {
-+      entry.settled = true;
-+      fault(world, refusal);
-+    },
-+  );
-+}
-+
-+/** A socket whose own disposal never settles, inside a graph with a bounded close. */
-+function socketThatNeverCloses() {
-+  const socket = DiBag.createBuilder()
-+    .register({
-+      socket: DiBag.withDisposal(
-+        DiBag.fromSyncFactory((): string => 'open'),
-+        () => new Promise<void>(() => undefined),
-+      ),
-+    })
-+    .build();
-+  socket.resolve('socket');
-+  return socket;
-+}
-+
-+/** A fresh client for one session: every read answered when the scheduler says. */
-+function clientFor(world: ExitWorld, credential: string): DirectoryApi {
-+  world.next += 1;
-+  const base = fakeDirectoryApi();
-+  const record: SessionRecord = {
-+    name: `s${String(world.next)}`,
-+    userId: '',
-+    runtime: null,
-+    calls: 0,
-+    closes: 0,
-+    closed: false,
-+    failed: false,
-+    withdrawn: false,
-+    projects: [],
-+    broken: credential === BROKEN,
-+  };
-+  const gate = <T>(route: string, answer: () => Promise<T>): Promise<T> => {
-+    record.calls += 1;
-+    return world.scheduler.schedule(answer(), `${record.name} ${route}`);
-+  };
-+  const own = (): PersonView[] => [
-+    { id: record.userId, name: record.userId, kind: 'person', teamIds: [] },
-+  ];
-+  const client: DirectoryApi = {
-+    ...base,
-+    listPeople: () => gate('people', () => Promise.resolve(own())),
-+    listTeams: () => gate('teams', () => base.listTeams()),
-+    listTags: () => gate('tags', () => base.listTags()),
-+    listServices: () => gate('services', () => base.listServices()),
-+    listWorkItemTypes: () => gate('types', () => base.listWorkItemTypes()),
-+  };
-+  world.sessions.push(record);
-+  world.byClient.set(client, record);
-+  return client;
-+}
-+
-+/** A project source over a fresh client whose plan read answers when the scheduler says. */
-+function projectSource(
-+  world: ExitWorld,
-+  session: SessionRecord,
-+  projectId: string,
-+  mode: CloseMode,
-+): ProjectSource {
-+  const base = fakeProjectApi();
-+  const record: ProjectRecord = {
-+    name: `${session.name}.${projectId}.${mode}`,
-+    mode,
-+    runtime: null,
-+    initial: null,
-+    frozen: null,
-+    closes: 0,
-+    given: false,
-+    failed: false,
-+    session,
-+  };
-+  const gate = <T>(route: string, answer: () => Promise<T>): Promise<T> =>
-+    world.scheduler.schedule(answer(), `${record.name} ${route}`).then((value) => {
-+      if (session.withdrawn) reached.lateProjectAnswer += 1;
-+      return value;
-+    });
-+  // Only the plan's own read waits for the scheduler: it is the answer that
-+  // delivers a plan, and one late answer is what a withdrawn project must drop.
-+  const client: typeof base = { ...base, tree: (id) => gate('tree', () => base.tree(id)) };
-+  const services = projectServicesOver(client);
-+  world.bySource.set(services, record);
-+  return { services, subscribe: undefined };
-+}
-+
-+/**
-+ * Marks every session built so far withdrawn, as the request about to be made
-+ * will, and records what each of their projects held at this instant.
-+ */
-+function withdrawAll(world: ExitWorld): void {
-+  for (const session of world.sessions) {
-+    if (session.runtime === null || session.withdrawn) continue;
-+    session.withdrawn = true;
-+    for (const project of session.projects) {
-+      if (project.runtime === null) continue;
-+      if (project.runtime.isCurrent()) reached.loggedOutWithProjectOpen += 1;
-+      project.frozen = project.runtime.plan.snapshot();
-+    }
-+  }
-+}
-+
-+/** Requests every session's directory client has received so far. */
-+function callsSoFar(world: ExitWorld): number {
-+  return world.sessions.reduce((sum, session) => sum + session.calls, 0);
-+}
-+
-+/** The invariants that hold at every observation point, whatever is still in flight. */
-+function assertExit(world: ExitWorld, what: string): void {
-+  for (const session of world.sessions) {
-+    if (!session.withdrawn) continue;
-+    for (const project of session.projects) {
-+      if (project.runtime === null) continue;
-+      expect(
-+        project.runtime.plan.snapshot() === (project.frozen ?? project.initial),
-+        `${what}: ${project.name}'s plan changed after its session ${session.name} was withdrawn`,
-+      ).toBe(true);
-+    }
-+  }
-+  if (world.faults.length > 0) throw world.faults[0];
-+}
-+
-+/** Judges one log out at the moment it settled. */
-+function judge(world: ExitWorld, exit: ExitRecord): void {
-+  const failedBefore = exit.before.some(
-+    (session) => session.failed || session.projects.some((project) => project.failed),
-+  );
-+  if (exit.outcome === 'signed-out') {
-+    reached.logOutSignedOut += 1;
-+    for (const session of exit.before) {
-+      expect(
-+        session.closed,
-+        `${exit.name} settled signed-out before ${session.name} was given back`,
-+      ).toBe(true);
-+      for (const project of session.projects) {
-+        if (project.runtime === null) continue;
-+        expect(
-+          project.given,
-+          `${exit.name} settled signed-out before ${project.name} was given back`,
-+        ).toBe(true);
-+      }
-+    }
-+    expect(
-+      exit.overtaken,
-+      `${exit.name} settled signed-out though a sign-in was asked for while it retired`,
-+    ).toBe(false);
-+  }
-+  if (failedBefore) {
-+    expect(exit.outcome, `${exit.name}: a session it retired failed, yet it settled`).toBe('fatal');
-+  }
-+  if (exit.outcome === 'fatal') {
-+    reached.logOutFatal += 1;
-+    expect(world.failures, `${exit.name} settled fatal though nothing failed`).toBeGreaterThan(0);
-+  }
-+  if (exit.outcome === 'overtaken') {
-+    reached.logOutOvertaken += 1;
-+    expect(exit.signInAfter, `${exit.name} settled overtaken though nobody signed in since`).toBe(
-+      true,
-+    );
-+  }
-+}
-+
-+/** Whether a log out's retirement is still running: a session it has to see go has not gone. */
-+function isRetiring(exit: ExitRecord): boolean {
-+  return !exit.settled && exit.before.some((session) => !session.closed && !session.failed);
-+}
-+
-+/** Asks for a log out, as the account menu does, and follows it to its settlement. */
-+function logOut(world: ExitWorld, model: ExitModel, name: string): void {
-+  if (world.owner.snapshot().status === 'retiring') reached.loggedOutWhileRetiring += 1;
-+  if (world.exits.some((exit) => !exit.settled)) reached.secondLogOut += 1;
-+  if (
-+    model.wanted !== null &&
-+    world.tracked.some((entry) => !entry.settled && entry.what.startsWith('open'))
-+  )
-+    reached.loggedOutDuringSignIn += 1;
-+  if (world.sessions.some((session) => session.broken)) reached.logOutAfterBroken += 1;
-+  for (const exit of world.exits) if (!exit.settled) exit.overtaken = false;
-+  const before = world.sessions.filter((session) => session.runtime !== null && !session.closed);
-+  withdrawAll(world);
-+  const calls = callsSoFar(world);
-+  const exit: ExitRecord = {
-+    name,
-+    before,
-+    settled: false,
-+    outcome: null,
-+    overtaken: false,
-+    signInAfter: false,
-+  };
-+  world.exits.push(exit);
-+  const exiting = world.owner.exit();
-+  expect(callsSoFar(world), `${name}: the log out itself sent a request`).toBe(calls);
-+  model.wanted = null;
-+  exiting.then(
-+    (outcome) => {
-+      exit.settled = true;
-+      exit.outcome = outcome;
-+      try {
-+        judge(world, exit);
-+      } catch (refusal: unknown) {
-+        fault(world, refusal);
-+      }
-+    },
-+    (refusal: unknown) => {
-+      exit.settled = true;
-+      fault(world, refusal);
-+    },
-+  );
-+}
-+
-+type ExitCommand = fc.AsyncCommand<ExitModel, ExitWorld>;
-+
-+class SignIn implements ExitCommand {
-+  constructor(
-+    readonly userId: string,
-+    readonly broken: boolean,
-+  ) {}
-+  check(): boolean {
-+    return true;
-+  }
-+  async run(model: ExitModel, world: ExitWorld): Promise<void> {
-+    note(this.broken ? 'signInBroken' : 'signIn');
-+    const another = model.wanted !== this.userId;
-+    if (another) {
-+      for (const exit of world.exits) {
-+        if (!exit.settled) {
-+          exit.signInAfter = true;
-+          reached.signInDuringLogOut += 1;
-+        }
-+        if (isRetiring(exit)) exit.overtaken = true;
-+      }
-+      withdrawAll(world);
-+    }
-+    track(
-+      world,
-+      `open(${this.userId})`,
-+      world.owner.open({ userId: this.userId, credential: this.broken ? BROKEN : '' }),
-+    );
-+    model.wanted = this.userId;
-+    assertExit(world, this.toString());
-+    await Promise.resolve();
-+  }
-+  toString(): string {
-+    return this.broken ? `signInBroken(${this.userId})` : `signIn(${this.userId})`;
-+  }
-+}
-+
-+class LogOut implements ExitCommand {
-+  check(): boolean {
-+    return true;
-+  }
-+  async run(model: ExitModel, world: ExitWorld): Promise<void> {
-+    note('logOut');
-+    logOut(world, model, `logOut#${String(world.exits.length + 1)}`);
-+    assertExit(world, 'logOut');
-+    await Promise.resolve();
-+  }
-+  toString(): string {
-+    return 'logOut';
-+  }
-+}
-+
-+/**
-+ * A log out asked from inside the owner's own notification, the next time it
-+ * says anything — as a component re-rendered by the owner's store would.
-+ */
-+class ReenterLogOut implements ExitCommand {
-+  check(): boolean {
-+    return true;
-+  }
-+  async run(model: ExitModel, world: ExitWorld): Promise<void> {
-+    note('reenterLogOut');
-+    let asked = false;
-+    const stop = world.owner.subscribe(() => {
-+      if (asked) return;
-+      asked = true;
-+      stop();
-+      reached.reenteredLogOut += 1;
-+      try {
-+        logOut(world, model, `reenterLogOut#${String(world.exits.length + 1)}`);
-+      } catch (refusal: unknown) {
-+        fault(world, refusal);
-+      }
-+    });
-+    await Promise.resolve();
-+  }
-+  toString(): string {
-+    return 'reenterLogOut';
-+  }
-+}
-+
-+/** The signed-in region going by itself: its unmount gives the session back. */
-+class Leave implements ExitCommand {
-+  check(): boolean {
-+    return true;
-+  }
-+  async run(model: ExitModel, world: ExitWorld): Promise<void> {
-+    note('leave');
-+    for (const exit of world.exits) if (!exit.settled) exit.overtaken = false;
-+    withdrawAll(world);
-+    track(world, 'leave', world.owner.leave());
-+    model.wanted = null;
-+    assertExit(world, 'leave');
-+    await Promise.resolve();
-+  }
-+  toString(): string {
-+    return 'leave';
-+  }
-+}
-+
-+/** Picks one built session whatever its state: a captured reader does not know it was left. */
-+function pick(world: ExitWorld, index: number): SessionRecord | null {
-+  const candidates = world.sessions.filter((session) => session.runtime !== null);
-+  if (candidates.length === 0) return null;
-+  return candidates[index % candidates.length] ?? null;
-+}
-+
-+/** A project page that kept a session's project owner, and opens a project through it now. */
-+class OpenProject implements ExitCommand {
-+  constructor(
-+    readonly index: number,
-+    readonly projectId: string,
-+    readonly mode: CloseMode,
-+  ) {}
-+  check(): boolean {
-+    return true;
-+  }
-+  async run(_model: ExitModel, world: ExitWorld): Promise<void> {
-+    note('openProject');
-+    const session = pick(world, this.index);
-+    const runtime = session?.runtime ?? null;
-+    if (session === null || runtime === null) return;
-+    track(
-+      world,
-+      `project(${session.name})`,
-+      runtime.projects.open(
-+        this.projectId,
-+        projectSource(world, session, this.projectId, this.mode),
-+      ),
-+    );
-+    assertExit(world, this.toString());
-+    await Promise.resolve();
-+  }
-+  toString(): string {
-+    return `openProject(${String(this.index)}, ${this.projectId}, ${this.mode})`;
-+  }
-+}
-+
-+/** A page that kept a session's directory, and reads it now — an arrival, a focus. */
-+class Read implements ExitCommand {
-+  constructor(readonly index: number) {}
-+  check(): boolean {
-+    return true;
-+  }
-+  async run(_model: ExitModel, world: ExitWorld): Promise<void> {
-+    note('read');
-+    const session = pick(world, this.index);
-+    const runtime = session?.runtime ?? null;
-+    if (session === null || runtime === null) return;
-+    const before = session.calls;
-+    track(
-+      world,
-+      `read(${session.name})`,
-+      runtime.directory.read().catch(runtime.directory.reportFailedRead),
-+    );
-+    if (session.withdrawn) {
-+      reached.readAfterWithdrawal += 1;
-+      expect(session.calls - before, `read: withdrawn ${session.name} sent a request`).toBe(0);
-+    }
-+    assertExit(world, `read(${session.name})`);
-+    await Promise.resolve();
-+  }
-+  toString(): string {
-+    return `read(${String(this.index)})`;
-+  }
-+}
-+
-+/** One scheduled answer or step, in the order fast-check chooses. */
-+class Answer implements ExitCommand {
-+  check(): boolean {
-+    return true;
-+  }
-+  async run(_model: ExitModel, world: ExitWorld): Promise<void> {
-+    note('answer');
-+    if (world.scheduler.count() > 0) await world.scheduler.waitNext(1);
-+    else await Promise.resolve();
-+    assertExit(world, 'answer');
-+  }
-+  toString(): string {
-+    return 'answer';
-+  }
-+}
-+
-+/** Every answer and step still out, in the order fast-check chooses: a reader who waits. */
-+class Drain implements ExitCommand {
-+  check(): boolean {
-+    return true;
-+  }
-+  async run(_model: ExitModel, world: ExitWorld): Promise<void> {
-+    note('drain');
-+    await world.scheduler.waitIdle();
-+    assertExit(world, 'drain');
-+  }
-+  toString(): string {
-+    return 'drain';
-+  }
-+}
-+
-+/**
-+ * Lets every step run and the clock pass the retirement budget, more than
-+ * once: a session's wait and its project's inside it. Nothing may still be
-+ * retiring for a log out after that.
-+ */
-+async function letBudgetsPass(world: ExitWorld): Promise<void> {
-+  for (let round = 0; round < 4; round += 1) {
-+    await world.scheduler.waitIdle();
-+    await vi.advanceTimersByTimeAsync(BUDGET_MS + 1);
-+  }
-+  await world.scheduler.waitIdle();
-+}
-+
-+/** The retirement budget, passed: every log out asked before it has settled. */
-+class Elapse implements ExitCommand {
-+  check(): boolean {
-+    return true;
-+  }
-+  async run(_model: ExitModel, world: ExitWorld): Promise<void> {
-+    note('elapse');
-+    const asked = [...world.exits];
-+    await letBudgetsPass(world);
-+    for (const exit of asked) {
-+      expect(exit.settled, `elapse: ${exit.name} had not settled after the budget passed`).toBe(
-+        true,
-+      );
-+    }
-+    assertExit(world, 'elapse');
-+  }
-+  toString(): string {
-+    return 'elapse';
-+  }
-+}
-+
-+const commandsArb = fc.commands<ExitModel, ExitWorld, false>(
-+  [
-+    fc.constantFrom('u1', 'u2').map((userId) => new SignIn(userId, false)),
-+    fc.constantFrom('u1', 'u2').map((userId) => new SignIn(userId, true)),
-+    fc.constant(new LogOut()),
-+    fc.constant(new LogOut()),
-+    fc.constant(new ReenterLogOut()),
-+    fc.constant(new Leave()),
-+    fc
-+      .tuple(
-+        fc.nat(4),
-+        fc.constantFrom('p1', 'p2'),
-+        fc.constantFrom<CloseMode>('settles', 'settles', 'rejects', 'hangs'),
-+      )
-+      .map(([index, projectId, mode]) => new OpenProject(index, projectId, mode)),
-+    fc.nat(4).map((index) => new Read(index)),
-+    fc.constant(new Answer()),
-+    fc.constant(new Answer()),
-+    fc.constant(new Drain()),
-+    fc.constant(new Elapse()),
-+  ],
-+  { maxCommands: 20, size: 'max' },
-+);
-+
-+/**
-+ * Log out, the session owner's local exit, run against a reference model.
-+ *
-+ * The record this executes is section 3 of
-+ * `docs/superpowers/plans/2026-09-21-batch-6/050-7-k-log-out.md`.
-+ */
-+describe('log out, against a reference model', () => {
-+  it('retires the project and then the session, sends nothing, and settles within the budget — signed out only when both let go', async () => {
-+    expect(fc.__version, 'the pinned counterexamples were recorded under 4.9.0').toBe('4.9.0');
-+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
-+    try {
-+      await fc.assert(
-+        fc.asyncProperty(fc.scheduler(), commandsArb, async (scheduler, commands) => {
-+          vi.clearAllTimers();
-+          const model: ExitModel = { wanted: null };
-+          const world: ExitWorld = {
-+            owner: createSessionOwner({
-+              budgetMs: BUDGET_MS,
-+              clientFor: (credential) => clientFor(world, credential),
-+              install: (dependencies) => {
-+                const record = world.byClient.get(dependencies.directoryApi);
-+                if (record === undefined) throw new Error('a session was installed from no client');
-+                record.userId = dependencies.userId;
-+                const installed = installSessionRuntime({
-+                  ...dependencies,
-+                  // The session's own wiring wraps this, so the project runtimes are
-+                  // the real ones, reached through the session's own guards.
-+                  installProject: (projectDependencies) => {
-+                    const project = world.bySource.get(projectDependencies.services);
-+                    if (project === undefined)
-+                      throw new Error('a project was installed from no source');
-+                    const built = installProjectRuntime(projectDependencies);
-+                    project.runtime = built.services;
-+                    project.initial = built.services.plan.snapshot();
-+                    record.projects.push(project);
-+                    return {
-+                      services: built.services,
-+                      close: async (options) => {
-+                        project.closes += 1;
-+                        await scheduler.schedule(Promise.resolve(), `${project.name} retires`);
-+                        try {
-+                          await built.close(options);
-+                          if (project.mode === 'rejects') {
-+                            reached.projectRejected += 1;
-+                            throw new Error(`${project.name}'s socket would not close`);
-+                          }
-+                          if (project.mode === 'hangs')
-+                            await socketThatNeverCloses().close(options);
-+                        } catch (refusal: unknown) {
-+                          if (refusal instanceof DiBagCloseCancelledError)
-+                            reached.projectTimedOut += 1;
-+                          project.failed = true;
-+                          world.failures += 1;
-+                          throw refusal;
-+                        }
-+                        project.given = true;
-+                      },
-+                    };
-+                  },
-+                });
-+                if (record.broken) {
-+                  world.failures += 1;
-+                  throw new PartialAcquisitionError(
-+                    new Error(`${record.name} could not be built`),
-+                    (options) => installed.close(options),
-+                  );
-+                }
-+                record.runtime = installed.services;
-+                return {
-+                  services: installed.services,
-+                  close: async (options) => {
-+                    record.closes += 1;
-+                    await scheduler.schedule(Promise.resolve(), `${record.name} retires`);
-+                    try {
-+                      await installed.close(options);
-+                    } catch (refusal: unknown) {
-+                      record.failed = true;
-+                      world.failures += 1;
-+                      throw refusal;
-+                    }
-+                    for (const project of record.projects) {
-+                      if (!project.given) {
-+                        fault(
-+                          world,
-+                          `${record.name} was given back before its project ${project.name}`,
-+                        );
-+                      }
-+                    }
-+                    record.closed = true;
-+                  },
-+                };
-+              },
-+            }),
-+            scheduler,
-+            sessions: [],
-+            byClient: new Map(),
-+            bySource: new Map(),
-+            exits: [],
-+            tracked: [],
-+            faults: [],
-+            failures: 0,
-+            next: 0,
-+          };
-+          let failure: Error | null = null;
-+          try {
-+            await fc.asyncModelRun<ExitModel, ExitWorld, false, ExitModel>(
-+              () => ({ model, real: world }),
-+              commands,
-+            );
-+          } catch (caught: unknown) {
-+            failure = caught instanceof Error ? caught : new Error(String(caught));
-+          }
-+          // Teardown: every step runs, the clock passes the budget, and nothing
-+          // may be left out; its failure is reported beside the property's own.
-+          const unreported: string[] = [];
-+          try {
-+            await letBudgetsPass(world);
-+            for (const exit of world.exits) {
-+              expect(exit.settled, `teardown: ${exit.name} never settled`).toBe(true);
-+            }
-+            for (const entry of world.tracked) {
-+              expect(entry.settled, `teardown: ${entry.what} never settled`).toBe(true);
-+            }
-+            assertExit(world, 'teardown');
-+            const state = world.owner.snapshot();
-+            for (const session of world.sessions) {
-+              if (session.runtime === null) continue;
-+              const isLive = state.status === 'live' && state.services === session.runtime;
-+              expect(
-+                session.closes,
-+                `teardown: ${session.name} was retired ${String(session.closes)} times, live=${String(isLive)}`,
-+              ).toBe(isLive ? 0 : 1);
-+            }
-+          } catch (caught: unknown) {
-+            unreported.push(String(caught));
-+          }
-+          if (unreported.length === 0) {
-+            if (failure !== null) throw failure;
-+            return;
-+          }
-+          if (failure === null) throw new Error(`teardown refused: ${unreported.join(' | ')}`);
-+          throw new Error(
-+            `the property failed and its teardown refused: ${unreported.join(' | ')}`,
-+            { cause: failure },
-+          );
-+        }),
-+        { seed: 20260924, numRuns: 300 },
-+      );
-+    } finally {
-+      vi.useRealTimers();
-+    }
-+
-+    for (const kind of COMMAND_KINDS) {
-+      expect(ran[kind] ?? 0, `the pinned run never executed ${kind}`).toBeGreaterThan(0);
-+    }
-+    for (const [what, count] of Object.entries(reached)) {
-+      expect(count, `the pinned run never reached ${what}`).toBeGreaterThan(0);
-+    }
-+  }, 120_000);
-+});
-diff --git a/apps/wbs/fe-01/src/runtime/session-runtime.test.ts b/apps/wbs/fe-01/src/runtime/session-runtime.test.ts
-index 07f24a358..7c4afb904 100644
---- a/apps/wbs/fe-01/src/runtime/session-runtime.test.ts
-+++ b/apps/wbs/fe-01/src/runtime/session-runtime.test.ts
-@@ -1,4 +1,5 @@
--import { describe, expect, it } from 'vitest';
-+import { DiBag } from 'di-bag';
-+import { describe, expect, it, vi } from 'vitest';
-
- import type { DirectoryApi } from '@/lib/wbs-api';
- import { fakeDirectoryApi } from '@/modules/directory/fake-directory-api';
-@@ -8,7 +9,12 @@ import { fakeProjectApi } from '@/testing/fake-project-api';
-
- import { PartialAcquisitionError, type RetirableRuntime } from './lifetime-slot';
- import { installProjectRuntime, type ProjectRuntimeDependencies } from './project-runtime';
--import { createSessionOwner, installSessionRuntime, sessionFor } from './session-runtime';
-+import {
-+  createSessionOwner,
-+  installSessionRuntime,
-+  type SessionExit,
-+  sessionFor,
-+} from './session-runtime';
-
- /** A project source over a fresh fake client, with no socket. */
- const projectSource = (): ProjectSource => ({
-@@ -212,3 +218,119 @@ describe('the session runtime', () => {
-     expect(sessionFor({ status: 'retiring' }, 'u1')).toBeNull();
-   });
- });
-+
-+describe('log out', () => {
-+  it('settles signed out once the project and then the session have let go, and sends nothing', async () => {
-+    const events: string[] = [];
-+    const client = fakeDirectoryApi();
-+    const owner = createSessionOwner({
-+      clientFor: () => client,
-+      install: (dependencies) => {
-+        const installed = installSessionRuntime(dependencies);
-+        return {
-+          services: installed.services,
-+          close: async (options) => {
-+            await installed.close(options);
-+            events.push('session given back');
-+          },
-+        };
-+      },
-+      installProject: (dependencies) => {
-+        const installed = installProjectRuntime(dependencies);
-+        return {
-+          services: installed.services,
-+          close: async (options) => {
-+            await installed.close(options);
-+            events.push(`project ${dependencies.projectId} given back`);
-+          },
-+        };
-+      },
-+      budgetMs: 1_000,
-+    });
-+    await owner.open({ userId: 'u1', credential: '' });
-+    const opened = owner.snapshot();
-+    if (opened.status !== 'live') throw new Error(`u1 was not published: ${opened.status}`);
-+    await opened.services.projects.open('p1', projectSource());
-+    const sent = client.log.length;
-+
-+    await expect(owner.exit()).resolves.toBe('signed-out');
-+
-+    expect(events).toEqual(['project p1 given back', 'session given back']);
-+    expect(client.log.length).toBe(sent);
-+    expect(owner.snapshot().status).toBe('empty');
-+  });
-+
-+  it('settles fatal at the budget when the project’s socket never closes, and stays fatal once it does', async () => {
-+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
-+    try {
-+      let letGo: () => void = () => undefined;
-+      const socket = DiBag.createBuilder()
-+        .register({
-+          socket: DiBag.withDisposal(
-+            DiBag.fromSyncFactory((): string => 'open'),
-+            () =>
-+              new Promise<void>((resolve) => {
-+                letGo = resolve;
-+              }),
-+          ),
-+        })
-+        .build();
-+      socket.resolve('socket');
-+      const owner = createSessionOwner({
-+        clientFor: () => fakeDirectoryApi(),
-+        installProject: (dependencies) => {
-+          const installed = installProjectRuntime(dependencies);
-+          return {
-+            services: installed.services,
-+            close: async (options) => {
-+              await installed.close(options);
-+              await socket.close(options);
-+            },
-+          };
-+        },
-+        budgetMs: 1_000,
-+      });
-+      await owner.open({ userId: 'u1', credential: '' });
-+      const opened = owner.snapshot();
-+      if (opened.status !== 'live') throw new Error(`u1 was not published: ${opened.status}`);
-+      await opened.services.projects.open('p1', projectSource());
-+
-+      let settled: SessionExit | null = null;
-+      void owner.exit().then((exit) => {
-+        settled = exit;
-+      });
-+      await vi.advanceTimersByTimeAsync(999);
-+      expect(settled).toBeNull();
-+      await vi.advanceTimersByTimeAsync(2);
-+
-+      expect(settled).toBe('fatal');
-+      const left = owner.snapshot();
-+      expect(left.status === 'fatal' && left.terminal).toBe(true);
-+      letGo();
-+      await vi.advanceTimersByTimeAsync(0);
-+      expect(owner.snapshot()).toBe(left);
-+      await expect(owner.exit()).resolves.toBe('fatal');
-+      await owner.open({ userId: 'u2', credential: '' });
-+      expect(owner.snapshot()).toBe(left);
-+    } finally {
-+      vi.useRealTimers();
-+    }
-+  });
-+
-+  it('settles fatal after a sign-in that could not be built, and keeps the fatal state', async () => {
-+    const owner = createSessionOwner({
-+      clientFor: () => fakeDirectoryApi(),
-+      install: () => {
-+        throw new Error('the directory could not be built');
-+      },
-+      budgetMs: 1_000,
-+    });
-+    await owner.open({ userId: 'u1', credential: '' });
-+    const refused = owner.snapshot();
-+    expect(refused.status === 'fatal' && !refused.terminal).toBe(true);
-+
-+    await expect(owner.exit()).resolves.toBe('fatal');
-+
-+    expect(owner.snapshot()).toBe(refused);
-+  });
-+});
-```
+`patches/02.diff`
 
 ### 7.3 `session-runtime.ts` and `vitest.node-suites.ts` — slice 1
 
-```diff
-diff --git a/apps/wbs/fe-01/src/runtime/session-runtime.ts b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-index c4f2c3eaa..91ec80a6a 100644
---- a/apps/wbs/fe-01/src/runtime/session-runtime.ts
-+++ b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-@@ -234,8 +234,34 @@ export interface SessionOwner extends Store<LifetimeState<SessionRuntime>> {
-    * behind the first and settles after it, with the same outcome.
-    */
-   readonly leave: () => Promise<void>;
-+  /**
-+   * Log out: a **local exit**, which sends no request and revokes nothing, so a
-+   * reload can still restore the identity from its cookie.
-+   *
-+   * It is {@link leave} and nothing more: the session and its project are
-+   * withdrawn in the same instant, the project is retired and then the
-+   * session, each under the retirement budget, and this settles only once that
-+   * retirement has run — however many log outs, or the region's own departure,
-+   * asked for it. What it settles with is what the region may do next; see
-+   * {@link SessionExit}.
-+   */
-+  readonly exit: () => Promise<SessionExit>;
- }
-
-+/**
-+ * How one log out ended, as the region that asked for it acts on it.
-+ *
-+ * - `signed-out` — the session and its project were withdrawn and retired, in
-+ *   that order, and nobody has been asked for since: the signed-out state may
-+ *   render.
-+ * - `fatal` — a retirement failed or outran its wait, or the owner was already
-+ *   fatal: it publishes the sanitized fatal state, which the region draws
-+ *   instead, and the withdrawn services are never published again.
-+ * - `overtaken` — a sign-in asked for after this log out is the owner's now;
-+ *   rendering the signed-out state would undo it.
-+ */
-+export type SessionExit = 'signed-out' | 'fatal' | 'overtaken';
-+
- /** What an owner is built from; production passes none of it. */
- export interface SessionOwnerDependencies {
-   /** How one runtime is installed. Defaults to {@link installSessionRuntime}. */
-@@ -329,7 +355,7 @@ export function createSessionOwner({
-       throw new Error('a session transition was refused by the slot itself', { cause: refusal });
-     }
-   };
--  return {
-+  const owner: SessionOwner = {
-     subscribe: slot.subscribe,
-     snapshot: slot.snapshot,
-     open: (identity) => {
-@@ -360,5 +386,11 @@ export function createSessionOwner({
-       latest = settle(slot.retire());
-       return latest;
-     },
-+    exit: async () => {
-+      await owner.leave();
-+      if (slot.snapshot().status === 'fatal') return 'fatal';
-+      return wanted === null ? 'signed-out' : 'overtaken';
-+    },
-   };
-+  return owner;
- }
-diff --git a/apps/wbs/fe-01/vitest.node-suites.ts b/apps/wbs/fe-01/vitest.node-suites.ts
-index a3d7046f9..3e9ffd782 100644
---- a/apps/wbs/fe-01/vitest.node-suites.ts
-+++ b/apps/wbs/fe-01/vitest.node-suites.ts
-@@ -88,6 +88,7 @@ export const NODE_SUITES: readonly string[] = [
-   'src/runtime/lifetime-slot.test.ts',
-   'src/runtime/project-runtime.model.test.ts',
-   'src/runtime/project-runtime.test.ts',
-+  'src/runtime/session-exit.model.test.ts',
-   'src/runtime/session-runtime.model.test.ts',
-   'src/runtime/session-runtime.test.ts',
-   'src/test-tiers.test.ts',
-```
+`patches/03.diff`
 
 ### 7.4 `spec.md` — slice 2, the region's project scenario
 
-```diff
-diff --git a/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md b/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md
-index 6bc7c6b41..a19b2244f 100644
---- a/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md
-+++ b/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md
-@@ -307,6 +307,13 @@ directory management and its project owner.
- - **THEN** its runtime is opened through that session runtime's own project
-   owner, and not through an owner of the page's own
-
-+#### Scenario: A project given back after its page has gone fails visibly
-+
-+- **WHEN** the session's project is left by its page going - a route change or
-+  Strict Mode's cleanup - and its disposal rejects or outruns its wait
-+- **THEN** the signed-in region is replaced by the fatal state, which carries
-+  only the sanitized report and its occurrence handle
-+
- ### Requirement: Log out stays a local exit
-
- The Log out action SHALL send no request to the server and SHALL retire the
-```
+`patches/04.diff`
 
 ### 7.5 `app.test.tsx` — slice 2, the named edit and five examples
 
-```diff
-diff --git a/apps/wbs/fe-01/src/app.test.tsx b/apps/wbs/fe-01/src/app.test.tsx
-index da60fd12b..cd4996f01 100644
---- a/apps/wbs/fe-01/src/app.test.tsx
-+++ b/apps/wbs/fe-01/src/app.test.tsx
-@@ -1,15 +1,23 @@
- import type * as Router from '@tanstack/react-router';
- import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-+import { DiBag } from 'di-bag';
- import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
- import type * as Api from '@/lib/api';
- import { ThemeProvider } from '@/lib/theme';
- import { fakeDirectoryApi } from '@/modules/directory/fake-directory-api';
- import { browserStorage } from '@/modules/preferences/browser-storage.repository';
-+import { projectServicesOver } from '@/modules/project/composition';
- import { type ApplicationServices, installApplicationRuntime } from '@/runtime/application-runtime';
- import { ApplicationServicesProvider } from '@/runtime/application-services-context';
- import { createLifetimeSlot, type LifetimeSlot } from '@/runtime/lifetime-slot';
--import { createSessionOwner, type SessionOwner } from '@/runtime/session-runtime';
-+import { installProjectRuntime } from '@/runtime/project-runtime';
-+import {
-+  createSessionOwner,
-+  installSessionRuntime,
-+  type SessionOwner,
-+} from '@/runtime/session-runtime';
-+import { fakeProjectApi } from '@/testing/fake-project-api';
-
- // fe-01 tests require jsdom; only Vitest provides it. Skip under plain `bun test`.
- const hasDom = typeof document !== 'undefined';
-@@ -314,7 +322,7 @@ describe('the signed-in user’s session', () => {
-   const signedInAs = (session: Api.Session, openOwner?: () => SessionOwner) => (
-     <ApplicationServicesProvider slot={servicesSlot}>
-       <ThemeProvider>
--        <SignedInApp session={session} onSignOut={() => undefined} openOwner={openOwner} />
-+        <SignedInApp session={session} onSignedOut={() => undefined} openOwner={openOwner} />
-       </ThemeProvider>
-     </ApplicationServicesProvider>
-   );
-@@ -444,3 +452,226 @@ describe('the signed-in user’s session', () => {
-     });
-   });
- });
-+
-+/**
-+ * Log out, through the account menu the reader clicks: a local exit that sends
-+ * nothing, retires the session's project and then the session, and hands the
-+ * signed-out state up only once both have let go — the fatal state otherwise.
-+ */
-+describe('log out', () => {
-+  const KAT = { id: 'u1', username: 'kat', scopes: ['read', 'write'] as ('read' | 'write')[] };
-+
-+  /** Every request the page sends, by path. */
-+  const requestsSent = () => {
-+    const paths: string[] = [];
-+    vi.stubGlobal(
-+      'fetch',
-+      vi.fn((path: string) => {
-+        paths.push(path);
-+        const collection = path.split('/').at(-1) ?? 'unknown';
-+        return Promise.resolve(new Response(JSON.stringify({ [collection]: [] }), { status: 200 }));
-+      }),
-+    );
-+    return paths;
-+  };
-+
-+  /**
-+   * An owner over fake clients that records, in order, what was given back; the
-+   * project's close ends however `closeSocket` says.
-+   */
-+  const recordingOwner = (
-+    events: string[],
-+    closeSocket: (options: { timeoutMs: number }) => Promise<void> = () => Promise.resolve(),
-+    budgetMs = 1_000,
-+  ): SessionOwner =>
-+    createSessionOwner({
-+      clientFor: () => fakeDirectoryApi(),
-+      install: (dependencies) => {
-+        const installed = installSessionRuntime(dependencies);
-+        return {
-+          services: installed.services,
-+          close: async (options) => {
-+            await installed.close(options);
-+            events.push('session given back');
-+          },
-+        };
-+      },
-+      installProject: (dependencies) => {
-+        const installed = installProjectRuntime(dependencies);
-+        return {
-+          services: installed.services,
-+          close: async (options) => {
-+            await installed.close(options);
-+            await closeSocket(options);
-+            events.push('project given back');
-+          },
-+        };
-+      },
-+      budgetMs,
-+    });
-+
-+  const regionOf = (owner: SessionOwner, onSignedOut: () => void) => (
-+    <ApplicationServicesProvider slot={servicesSlot}>
-+      <ThemeProvider>
-+        <SignedInApp
-+          session={{ token: '', user: KAT }}
-+          onSignedOut={onSignedOut}
-+          openOwner={() => owner}
-+        />
-+      </ThemeProvider>
-+    </ApplicationServicesProvider>
-+  );
-+
-+  /** Draws the region at the directory, and opens a project through its session. */
-+  const signedInWithProject = async (owner: SessionOwner, onSignedOut: () => void) => {
-+    window.history.replaceState({}, '', '/directory');
-+    render(regionOf(owner, onSignedOut));
-+    await waitFor(() => {
-+      expect(screen.getByRole('heading', { name: 'Directory' })).toBeDefined();
-+    });
-+    const opened = owner.snapshot();
-+    if (opened.status !== 'live') throw new Error(`u1 was not published: ${opened.status}`);
-+    await act(async () => {
-+      await opened.services.projects.open('p1', {
-+        services: projectServicesOver(fakeProjectApi()),
-+        subscribe: undefined,
-+      });
-+    });
-+    expect(opened.services.projects.snapshot().status).toBe('live');
-+    return opened.services;
-+  };
-+
-+  const logOut = () => {
-+    fireEvent.click(screen.getByRole('button', { name: 'kat' }));
-+    fireEvent.click(screen.getByRole('menuitem', { name: 'Log out' }));
-+  };
-+
-+  const fatalShown = () =>
-+    waitFor(() => {
-+      const shown = document.querySelector('[data-lifetime-fault]');
-+      if (shown === null) throw new Error('no fatal state yet');
-+      return shown;
-+    });
-+
-+  itDom(
-+    'signs out once the project and then the session have let go, and sends nothing',
-+    async () => {
-+      const paths = requestsSent();
-+      const events: string[] = [];
-+      await signedInWithProject(recordingOwner(events), () => events.push('signed out'));
-+      const sent = paths.length;
-+
-+      logOut();
-+
-+      await waitFor(() => {
-+        expect(events).toContain('signed out');
-+      });
-+      expect(events).toEqual(['project given back', 'session given back', 'signed out']);
-+      expect(paths.slice(sent)).toEqual([]);
-+    },
-+  );
-+
-+  itDom(
-+    'shows the fatal state instead of signing out when the project will not let go',
-+    async () => {
-+      requestsSent();
-+      const events: string[] = [];
-+      const owner = recordingOwner(events, () =>
-+        Promise.reject(new Error('alice@example.com: the socket would not close')),
-+      );
-+      await signedInWithProject(owner, () => events.push('signed out'));
-+
-+      logOut();
-+
-+      const fault = await fatalShown();
-+      // A second log out joins the first and settles after it, with its outcome.
-+      await act(async () => {
-+        await expect(owner.exit()).resolves.toBe('fatal');
-+      });
-+      expect(events).not.toContain('signed out');
-+      expect(fault.textContent).not.toContain('alice@example.com');
-+      expect(screen.queryByRole('heading', { name: 'Directory' })).toBeNull();
-+    },
-+  );
-+
-+  itDom('shows the fatal state at the budget when the project’s socket never closes', async () => {
-+    requestsSent();
-+    const events: string[] = [];
-+    const socket = DiBag.createBuilder()
-+      .register({
-+        socket: DiBag.withDisposal(
-+          DiBag.fromSyncFactory((): string => 'open'),
-+          () => new Promise<void>(() => undefined),
-+        ),
-+      })
-+      .build();
-+    socket.resolve('socket');
-+    const owner = recordingOwner(events, (options) => socket.close(options), 50);
-+    await signedInWithProject(owner, () => events.push('signed out'));
-+
-+    logOut();
-+
-+    await fatalShown();
-+    await act(async () => {
-+      await expect(owner.exit()).resolves.toBe('fatal');
-+    });
-+    expect(events).toEqual([]);
-+  });
-+
-+  itDom(
-+    'draws the fatal state in the region’s place when its project cannot be given back outside a log out',
-+    async () => {
-+      requestsSent();
-+      const events: string[] = [];
-+      const owner = recordingOwner(events, () =>
-+        Promise.reject(new Error('the socket would not close')),
-+      );
-+      const session = await signedInWithProject(owner, () => events.push('signed out'));
-+
-+      // What the project page's own cleanup does when its route goes.
-+      await act(async () => {
-+        await session.projects.leave();
-+      });
-+
-+      await fatalShown();
-+      expect(screen.queryByRole('heading', { name: 'Directory' })).toBeNull();
-+      expect(owner.snapshot().status).toBe('live');
-+      expect(events).toEqual([]);
-+    },
-+  );
-+
-+  itDom(
-+    'returns to the sign-in form through the app, and a reload restores the identity',
-+    async () => {
-+      window.history.replaceState({}, '', '/directory');
-+      me.mockResolvedValue({
-+        kind: 'success',
-+        representation: 'json',
-+        status: 200,
-+        body: { user: KAT },
-+        headers: new Headers(),
-+      });
-+      const paths = requestsSent();
-+      const first = renderApp();
-+      await waitFor(() => {
-+        expect(screen.getByRole('heading', { name: 'Directory' })).toBeDefined();
-+      });
-+      const sent = paths.length;
-+
-+      logOut();
-+
-+      await waitFor(() => {
-+        expect(screen.getByRole('link', { name: 'Continue with SSO' })).toBeDefined();
-+      });
-+      expect(paths.slice(sent)).toEqual([]);
-+      expect(window.location.pathname).toBe('/directory');
-+
-+      // A reload is a fresh document: the cookie the log out left alone restores the identity.
-+      first.unmount();
-+      renderApp();
-+      await waitFor(() => {
-+        expect(screen.getByRole('heading', { name: 'Directory' })).toBeDefined();
-+      });
-+    },
-+  );
-+});
-```
+`patches/05.diff`
 
 ### 7.6 `app.tsx`, `tasks.md` and the lifetime map — slice 2
 
-```diff
-diff --git a/apps/wbs/fe-01/src/app.tsx b/apps/wbs/fe-01/src/app.tsx
-index 41ddc6ab1..09a8e4d94 100644
---- a/apps/wbs/fe-01/src/app.tsx
-+++ b/apps/wbs/fe-01/src/app.tsx
-@@ -1,4 +1,4 @@
--import { useEffect, useState, useSyncExternalStore } from 'react';
-+import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
-
- import { AppRouter } from '@/app-router';
- import { AuthForm } from '@/components/auth/auth-form';
-@@ -10,6 +10,7 @@ import { HintLayer } from '@/components/wbs/hint';
- import { me as fetchMe, type Session } from '@/lib/api';
- import { failureMessage, unreachable } from '@/lib/http';
- import { ThemeProvider, useThemeChoice } from '@/lib/theme';
-+import type { ProjectOwner } from '@/runtime/project-runtime';
- import { createSessionOwner, sessionFor, type SessionOwner } from '@/runtime/session-runtime';
-
- /**
-@@ -136,7 +137,7 @@ function AppContent() {
-   return (
-     <SignedInApp
-       session={session}
--      onSignOut={() => {
-+      onSignedOut={() => {
-         setSession(null);
-       }}
-     />
-@@ -147,7 +148,12 @@ function AppContent() {
- export interface SignedInAppProps {
-   /** The identity the gate let in: from the startup check, or from a password login. */
-   session: Session;
--  onSignOut: () => void;
-+  /**
-+   * Called once a log out has retired the session's project and then the
-+   * session, and only then: the signed-out state it renders is the last thing a
-+   * log out does, never the first.
-+   */
-+  onSignedOut: () => void;
-   /** Injected in tests; the app lets it default to the real owner. */
-   openOwner?: () => SessionOwner;
- }
-@@ -168,10 +174,19 @@ export interface SignedInAppProps {
-  * The router is drawn only while the owner publishes **this** user's runtime —
-  * see {@link sessionFor} — and the sanitized fatal state when the runtime
-  * could not be built or given back.
-+ *
-+ * **Log out is the owner's local exit** ({@link SessionOwner.exit}): the account
-+ * menu's `Log out` withdraws the session and its project at once, so the region
-+ * stops drawing them before anything is closed, sends no request, and hands the
-+ * signed-out state up through `onSignedOut` only when the project and then the
-+ * session have both let go. When either could not — a socket that refused or
-+ * never closed within the retirement budget — the owner is `fatal` and this draws
-+ * that instead; nothing retired is drawn again, and the page's Reload is the way
-+ * on.
-  */
- export function SignedInApp({
-   session,
--  onSignOut,
-+  onSignedOut,
-   openOwner = createSessionOwner,
- }: SignedInAppProps): React.JSX.Element {
-   const [sessionOwner] = useState(openOwner);
-@@ -191,6 +206,11 @@ export function SignedInApp({
-     return (
-       <main className="bg-background text-muted-foreground min-h-full p-8 font-sans">Loading…</main>
-     );
-+  const signOut = (): void => {
-+    void sessionOwner.exit().then((exit) => {
-+      if (exit === 'signed-out') onSignedOut();
-+    });
-+  };
-
-   return (
-     /*
-@@ -224,20 +244,48 @@ export function SignedInApp({
-        * in continues to the page that was asked for: nothing rewrote it.
-        * ADR 0004 has the alternatives.
-        */}
--      <AppRouter
--        session={services}
--        token={session.token}
--        presence={
--          // The panel is presentational and the roster is the page's, because
--          // it arrives on the table's own socket — one connection per browser
--          // since 2026-09-02. What the session contributes is the username the
--          // panel marks as "you".
--          // Proof: renaming the shared login response username to displayName produced
--          // TS2339 here and at AccountMenu below in the actual FE app typecheck.
--          (roster) => <PresencePanel me={session.user.username} {...roster} />
--        }
--        account={<ThemedAccountMenu username={session.user.username} onSignOut={onSignOut} />}
--      />
-+      <ProjectRetirementGate projects={services.projects}>
-+        <AppRouter
-+          session={services}
-+          token={session.token}
-+          presence={
-+            // The panel is presentational and the roster is the page's, because
-+            // it arrives on the table's own socket — one connection per browser
-+            // since 2026-09-02. What the session contributes is the username the
-+            // panel marks as "you".
-+            // Proof: renaming the shared login response username to displayName produced
-+            // TS2339 here and at AccountMenu below in the actual FE app typecheck.
-+            (roster) => <PresencePanel me={session.user.username} {...roster} />
-+          }
-+          account={<ThemedAccountMenu username={session.user.username} onSignOut={signOut} />}
-+        />
-+      </ProjectRetirementGate>
-     </div>
-   );
- }
-+
-+/**
-+ * The router of one live session, until the session's project could not be
-+ * given back — and from then on the sanitized fatal state in its place.
-+ *
-+ * A project page draws its own project's fatal state while it is mounted. This
-+ * is for the retirements nobody is left to draw: the project page going — a
-+ * route change, Strict Mode's cleanup — gives the project back from its own
-+ * effect cleanup, after the page is gone, and a socket that refuses or outruns
-+ * the budget there would otherwise leave the owner terminally `fatal` with
-+ * nothing on screen saying so. Only a **terminal** fault is drawn here: a
-+ * project whose construction failed holds nothing, and the page that asked for
-+ * it is still there to say so.
-+ */
-+function ProjectRetirementGate({
-+  projects,
-+  children,
-+}: {
-+  projects: ProjectOwner;
-+  children: ReactNode;
-+}): ReactNode {
-+  const projectState = useSyncExternalStore(projects.subscribe, projects.snapshot);
-+  if (projectState.status === 'fatal' && projectState.terminal)
-+    return <LifetimeFault fault={projectState.fault} />;
-+  return children;
-+}
-diff --git a/docs/superpowers/plans/2026-09-21-batch-4/050-7-frontend-lifetime-map.md b/docs/superpowers/plans/2026-09-21-batch-4/050-7-frontend-lifetime-map.md
-index bc10a5260..87f9872b0 100644
---- a/docs/superpowers/plans/2026-09-21-batch-4/050-7-frontend-lifetime-map.md
-+++ b/docs/superpowers/plans/2026-09-21-batch-4/050-7-frontend-lifetime-map.md
-@@ -79,6 +79,8 @@ The existing `AccountMenu` “Log out” action is a **local exit** in 050.7. To
-
- Local exit calls the host coordinator before clearing local state: the coordinator invalidates project publication, joins/closes the project, invalidates session publication, joins/closes the session, and only after successful retirement commits the local signed-out UI state. A retirement failure or timeout refuses that local transition and publishes the sanitized fatal/public-report state described below. It never republishes the withdrawn old project/session services, even though the still-valid remote cookie may authenticate a later full reload. Project selection effects likewise call the coordinator, so route unmount, switch, local exit and page hide — which is also how a document replacement retires the page — converge on the same current handle and promise. This supplies the project-before-session control path that independent nested effect cleanup cannot guarantee. Authoritative logout is separate observable auth work and remains outside 050.7.
-
-+Update, observed <observed-date-k> (050.7k, OpenSpec task 7): the coordinator is the session owner itself. Log out is `SessionOwner.exit` in `apps/wbs/fe-01/src/runtime/session-runtime.ts` — the owner's one `leave()`, which withdraws the session and its project in the same instant, retires the project and then the session, and settles once, however many triggers asked — and `SignedInApp` in `apps/wbs/fe-01/src/app.tsx` renders the signed-out state only when it settles `signed-out`. No request is sent and nothing is revoked. A refusing or never-closing socket makes the session terminally fatal within one retirement budget (the project's wait runs inside the session's, and the session's expires first), and the sanitized fatal state is drawn in the region's place; so is a project that cannot be given back after its page has gone. The failure is drawn, not logged, so tests 12 and 13 below are amended for the project and the session: their reporter occurrence is not emitted and the sanitized report and occurrence handle are drawn instead; the non-React lifecycle-failure reporter stays unbuilt, and no open task owns it. Page hide's own session retirement is still observed by nobody.
-+
- Keep the router instance stable. `AppRouter` intentionally creates it once and refreshes its context because recreating it loses the current address. Router context may carry the narrow session delivery services required by lazy routes plus the existing presentational `account`, `presence`, and `nav`; it must no longer carry `token`, `ProjectApi`, `DirectoryApi`, or a bag once extraction is complete.
-
- Hazards:
-diff --git a/openspec/changes/adopt-frontend-lifetimes/tasks.md b/openspec/changes/adopt-frontend-lifetimes/tasks.md
-index 63755406e..9512b89c9 100644
---- a/openspec/changes/adopt-frontend-lifetimes/tasks.md
-+++ b/openspec/changes/adopt-frontend-lifetimes/tasks.md
-@@ -81,8 +81,20 @@
-       survive. The catalog and the header token still reach `ProjectPage`: the
-       catalog facade is the lifetime map's prerequisite, and refusing a token
-       in delivery is task 13's.
--- [ ] 7. Log out is a coordinated local exit: no request, project then session
-+- [x] 7. Log out is a coordinated local exit: no request, project then session
-       retirement, and the fatal state when either fails.
-+      Closed by 050-7-k, observed <observed-date-k>: the account menu's Log out is
-+      `SessionOwner.exit` (`apps/wbs/fe-01/src/runtime/session-runtime.ts`),
-+      which is the owner's one `leave()` — the session and its project withdrawn
-+      in one instant, the project retired and then the session, each under the
-+      retirement budget — and sends no request and revokes nothing, so a reload
-+      restores the identity. `SignedInApp` in `app.tsx` hands the signed-out
-+      state up only when both let go, and otherwise draws the sanitized fatal
-+      state: a socket that refuses, or never closes within the budget. A project
-+      that cannot be given back after its page has gone is drawn in the signed-in
-+      region's place too. The failure is drawn, not logged; page hide's own
-+      session retirement is still not observed by anybody, which no open task
-+      owns.
- - [x] 8. The project prerequisites: plan snapshot, connection, roster and busy
-       state move into project-owned stores, and the command register and refusal
-       publication move behind narrow ports.
-```
+`patches/06.diff`
 
 ## 8. Proofs
 
@@ -2299,46 +749,13 @@ above the attribute.
 zero-context patches, because packet i's executor has put a comment of unknown length directly above
 the one line each replaces; for the others, which carry context, the flag changes nothing.
 
-**Each slice's faults are records of four lines** — id, file (from the repository root), suite (from
-`apps/wbs/fe-01`) and the exact `-t` pattern — in the first `text` block of that slice's subsection.
-Vitest's `-t` is a regular expression; no title below holds a metacharacter, and the typographic
-apostrophes and dashes in some of them match themselves. Extract the records from this document
-rather than retyping them:
-
-````sh
-set -euo pipefail
-packet=docs/superpowers/plans/2026-09-21-batch-6/050-7-k-log-out.md
-section=8.1 # this slice's subsection: 8.1 for slice 1, 8.2 for slice 2
-test -f "$packet"
-awk -v want="### $section " '
-  index($0, want) == 1 { s=1; next }
-  s && /^```text$/ { c=1; next }
-  c && /^```$/ { exit }
-  c { print }
-' "$packet" > "$TMPDIR/proofs.txt"
-test -s "$TMPDIR/proofs.txt"
-test $(( $(wc -l < "$TMPDIR/proofs.txt") % 4 )) -eq 0
-wc -l < "$TMPDIR/proofs.txt"
-````
-
-Expected: 40 lines for slice 1 and 12 for slice 2.
-
-**First, prove every filter selects exactly one test**, before injecting anything:
+Select the slice and run its test filters before injecting faults. The check writes the verified records to `$TMPDIR/proofs.txt`.
 
 ```sh
-set -euo pipefail
-cd apps/wbs/fe-01
-while IFS= read -r id && IFS= read -r file && IFS= read -r suite && IFS= read -r title; do
-  out=$(TZ=UTC bunx vitest run "$suite" -t "$title" --reporter=verbose 2>&1 < /dev/null)
-  # grep -c prints 0 and exits 1 when nothing matched; any other status is an error.
-  if n=$(grep -cE '^ +✓ ' <<< "$out"); then :; else rc=$?; test "$rc" -eq 1; fi
-  printf '%s %s matched | %s\n' "$id" "$n" "$title"
-  test "$n" -eq 1
-done < "$TMPDIR/proofs.txt"
+packet=docs/superpowers/plans/2026-09-21-batch-6/050-7-k-log-out.md
+section=8.1 # this slice's subsection: 8.1 for slice 1, 8.2 for slice 2
+python3 docs/superpowers/plans/checks/select-proof-tests.py "$packet" "$section"
 ```
-
-Expected: one line per fault, each reading `<id> 1 matched`. A `0` is a stop, not a licence to guess
-another filter. (`$file` is read and unused here; the next block uses it.)
 
 **Then every fault, in order** — save the passing bytes, inject, write the patch, run the named test,
 restore, compare, and only then assert; then rerun it green:
@@ -2466,180 +883,43 @@ The examples, each exit 1:
 
 #### Proof x1 — a request sent during log out: the project left by its own await while the session stays current
 
-```diff
-diff --git a/apps/wbs/fe-01/src/runtime/session-runtime.ts b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-index 91ec80a6a..fc383fa66 100644
---- a/apps/wbs/fe-01/src/runtime/session-runtime.ts
-+++ b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-@@ -387,6 +387,8 @@ export function createSessionOwner({
-       return latest;
-     },
-     exit: async () => {
-+      const current = slot.snapshot();
-+      if (current.status === 'live') await current.services.projects.leave();
-       await owner.leave();
-       if (slot.snapshot().status === 'fatal') return 'fatal';
-       return wanted === null ? 'signed-out' : 'overtaken';
-```
+`mutations/x1.diff`
 
 #### Proof x2 — the session retired before its project: the disposer no longer awaits the project’s leave
 
-```diff
-diff --git a/apps/wbs/fe-01/src/runtime/session-runtime.ts b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-index 91ec80a6a..98693dda8 100644
---- a/apps/wbs/fe-01/src/runtime/session-runtime.ts
-+++ b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-@@ -194 +194 @@ export function installSessionRuntime({
--          await projects.leave();
-+          void projects.leave();
-```
+`mutations/x2.diff`
 
 #### Proof x3 — a late project answer after log out: the project’s currency no longer asks its session
 
-```diff
-diff --git a/apps/wbs/fe-01/src/runtime/session-runtime.ts b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-index 91ec80a6a..3893a3f42 100644
---- a/apps/wbs/fe-01/src/runtime/session-runtime.ts
-+++ b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-@@ -141 +141 @@ function sessionProjects({
--        isCurrent: () => isCurrent() && dependencies.isCurrent(),
-+        isCurrent: dependencies.isCurrent,
-```
+`mutations/x3.diff`
 
 #### Proof x4 — a log out that hangs on a never-closing socket: neither nested wait is bounded
 
-```diff
-diff --git a/apps/wbs/fe-01/src/runtime/session-runtime.ts b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-index 91ec80a6a..aabc5586b 100644
---- a/apps/wbs/fe-01/src/runtime/session-runtime.ts
-+++ b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-@@ -294,7 +294,7 @@ export function createSessionOwner({
-   installProject = installProjectRuntime,
-   budgetMs = RETIREMENT_BUDGET_MS,
- }: SessionOwnerDependencies = {}): SessionOwner {
--  const slot = createLifetimeSlot<SessionRuntime>(budgetMs);
-+  const slot = createLifetimeSlot<SessionRuntime>(2 ** 31 - 1);
-   /** The identity the newest request asked for, or `null` after a leave. */
-   let wanted: SessionIdentity | null = null;
-   /** The newest request's settlement, which a request for the same user joins. */
-@@ -373,7 +373,7 @@ export function createSessionOwner({
-             directoryApi: clientFor(identity.credential),
-             isCurrent,
-             installProject,
--            budgetMs,
-+            budgetMs: 2 ** 31 - 1,
-           });
-           built = runtime.services;
-           return runtime;
-```
+`mutations/x4.diff`
 
 #### Proof x5 — a log out mid-transition answers at once instead of joining the retirement
 
-```diff
-diff --git a/apps/wbs/fe-01/src/runtime/session-runtime.ts b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-index 91ec80a6a..a7803bf4b 100644
---- a/apps/wbs/fe-01/src/runtime/session-runtime.ts
-+++ b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-@@ -387,6 +387,7 @@ export function createSessionOwner({
-       return latest;
-     },
-     exit: async () => {
-+      if (slot.snapshot().status !== 'live') return 'signed-out';
-       await owner.leave();
-       if (slot.snapshot().status === 'fatal') return 'fatal';
-       return wanted === null ? 'signed-out' : 'overtaken';
-```
+`mutations/x5.diff`
 
 #### Proof x6 — a refused retirement reported signed out: the fatal check dropped
 
-```diff
-diff --git a/apps/wbs/fe-01/src/runtime/session-runtime.ts b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-index 91ec80a6a..c0cca0695 100644
---- a/apps/wbs/fe-01/src/runtime/session-runtime.ts
-+++ b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-@@ -388,7 +388,6 @@ export function createSessionOwner({
-     },
-     exit: async () => {
-       await owner.leave();
--      if (slot.snapshot().status === 'fatal') return 'fatal';
-       return wanted === null ? 'signed-out' : 'overtaken';
-     },
-   };
-```
+`mutations/x6.diff`
 
 #### Proof x7 — a log out that undoes a later sign-in: wanted ignored
 
-```diff
-diff --git a/apps/wbs/fe-01/src/runtime/session-runtime.ts b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-index 91ec80a6a..456ae9a3a 100644
---- a/apps/wbs/fe-01/src/runtime/session-runtime.ts
-+++ b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-@@ -389,7 +389,7 @@ export function createSessionOwner({
-     exit: async () => {
-       await owner.leave();
-       if (slot.snapshot().status === 'fatal') return 'fatal';
--      return wanted === null ? 'signed-out' : 'overtaken';
-+      return 'signed-out';
-     },
-   };
-   return owner;
-```
+`mutations/x7.diff`
 
 #### Proof e1 — x2’s patch, against the example
 
-```diff
-diff --git a/apps/wbs/fe-01/src/runtime/session-runtime.ts b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-index 91ec80a6a..98693dda8 100644
---- a/apps/wbs/fe-01/src/runtime/session-runtime.ts
-+++ b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-@@ -194 +194 @@ export function installSessionRuntime({
--          await projects.leave();
-+          void projects.leave();
-```
+`mutations/e1.diff`
 
 #### Proof e2 — x4’s patch, against the example
 
-```diff
-diff --git a/apps/wbs/fe-01/src/runtime/session-runtime.ts b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-index 91ec80a6a..aabc5586b 100644
---- a/apps/wbs/fe-01/src/runtime/session-runtime.ts
-+++ b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-@@ -294,7 +294,7 @@ export function createSessionOwner({
-   installProject = installProjectRuntime,
-   budgetMs = RETIREMENT_BUDGET_MS,
- }: SessionOwnerDependencies = {}): SessionOwner {
--  const slot = createLifetimeSlot<SessionRuntime>(budgetMs);
-+  const slot = createLifetimeSlot<SessionRuntime>(2 ** 31 - 1);
-   /** The identity the newest request asked for, or `null` after a leave. */
-   let wanted: SessionIdentity | null = null;
-   /** The newest request's settlement, which a request for the same user joins. */
-@@ -373,7 +373,7 @@ export function createSessionOwner({
-             directoryApi: clientFor(identity.credential),
-             isCurrent,
-             installProject,
--            budgetMs,
-+            budgetMs: 2 ** 31 - 1,
-           });
-           built = runtime.services;
-           return runtime;
-```
+`mutations/e2.diff`
 
 #### Proof e3 — x6’s patch, against the example
 
-```diff
-diff --git a/apps/wbs/fe-01/src/runtime/session-runtime.ts b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-index 91ec80a6a..c0cca0695 100644
---- a/apps/wbs/fe-01/src/runtime/session-runtime.ts
-+++ b/apps/wbs/fe-01/src/runtime/session-runtime.ts
-@@ -388,7 +388,6 @@ export function createSessionOwner({
-     },
-     exit: async () => {
-       await owner.leave();
--      if (slot.snapshot().status === 'fatal') return 'fatal';
-       return wanted === null ? 'signed-out' : 'overtaken';
-     },
-   };
-```
+`mutations/e3.diff`
 
 ### 8.2 Slice 2 — the region (`apps/wbs/fe-01/src/app.tsx`)
 
@@ -2669,64 +949,21 @@ recorder `onSignedOut` never retires anything), `a2` two (`… socket never clos
 
 #### Proof a1 — the old wiring: Log out signs out at once, before anything let go
 
-```diff
-diff --git a/apps/wbs/fe-01/src/app.tsx b/apps/wbs/fe-01/src/app.tsx
-index 09a8e4d94..036a6df76 100644
---- a/apps/wbs/fe-01/src/app.tsx
-+++ b/apps/wbs/fe-01/src/app.tsx
-@@ -257,7 +257,7 @@ export function SignedInApp({
-             // TS2339 here and at AccountMenu below in the actual FE app typecheck.
-             (roster) => <PresencePanel me={session.user.username} {...roster} />
-           }
--          account={<ThemedAccountMenu username={session.user.username} onSignOut={signOut} />}
-+          account={<ThemedAccountMenu username={session.user.username} onSignOut={onSignedOut} />}
-         />
-       </ProjectRetirementGate>
-     </div>
-```
+`mutations/a1.diff`
 
 #### Proof a2 — signed out whatever the exit settled
 
-```diff
-diff --git a/apps/wbs/fe-01/src/app.tsx b/apps/wbs/fe-01/src/app.tsx
-index 09a8e4d94..01f5ccb1e 100644
---- a/apps/wbs/fe-01/src/app.tsx
-+++ b/apps/wbs/fe-01/src/app.tsx
-@@ -208,7 +208,7 @@ export function SignedInApp({
-     );
-   const signOut = (): void => {
-     void sessionOwner.exit().then((exit) => {
--      if (exit === 'signed-out') onSignedOut();
-+      onSignedOut();
-     });
-   };
-
-```
+`mutations/a2.diff`
 
 #### Proof p1 — a terminal project fault not drawn by the region
 
-```diff
-diff --git a/apps/wbs/fe-01/src/app.tsx b/apps/wbs/fe-01/src/app.tsx
-index 09a8e4d94..b319a9085 100644
---- a/apps/wbs/fe-01/src/app.tsx
-+++ b/apps/wbs/fe-01/src/app.tsx
-@@ -285,7 +285,5 @@ function ProjectRetirementGate({
-   children: ReactNode;
- }): ReactNode {
-   const projectState = useSyncExternalStore(projects.subscribe, projects.snapshot);
--  if (projectState.status === 'fatal' && projectState.terminal)
--    return <LifetimeFault fault={projectState.fault} />;
-   return children;
- }
-```
+`mutations/p1.diff`
 
 ## 9. Verification
 
 ### 9.1 Every fenced diff applies, extracted from this document, in slice order
 
-The requirement is not "these diffs were once correct" but "these diffs, as this committed document
-spells them, apply in slice order, produce exactly the rehearsal's final tree, and every fault patch
-applies to the tree its slice leaves" — on the authoring base, on that base with packet i's executor
+The fixture patches must apply in slice order and produce exactly the rehearsal's final tree. Every fault patch must apply to the tree its slice leaves — on the authoring base, on that base with packet i's executor
 output simulated, **and on the real dispatch base**. The script has three modes:
 
 - `fill=0` — the authoring base; the result must be byte-identical to the rehearsal's final commit.
@@ -2749,7 +986,7 @@ output simulated, **and on the real dispatch base**. The script has three modes:
 
 No script, no Prettier and no `node_modules` are needed: every change is a diff.
 
-````sh
+```sh
 set -euo pipefail
 packet=docs/superpowers/plans/2026-09-21-batch-6/050-7-k-log-out.md
 base=2e237e20ec0715cdaf4423d7de2a9bdb60ffa11b
@@ -2791,24 +1028,11 @@ for fill in 0 1 real; do
   fi
   work=$(mktemp -d "${TMPDIR:?}/extract-XXXXXX")
   mkdir -p "$work/patches" "$work/mutations" "$work/tree"
-  awk -v out="$work/patches" '
-    /^## 7\. The code$/ { inside=1; next }
-    /^## 8\. Proofs$/   { inside=0 }
-    inside && /^```diff$/ { n++; f=sprintf("%s/%02d.diff", out, n); capture=1; next }
-    capture && /^```$/ { capture=0; next }
-    capture { print >> f }
-  ' "$packet"
+  bash "$(dirname -- "$packet")/read-frontend-plan-patches.sh" "$packet" "$work" patches
   count=$(find "$work/patches" -name '*.diff' | wc -l)
   echo "fill=$fill extracted=$count"
   test "$count" -eq 6
-  awk -v out="$work/mutations" '
-    /^## 8\. Proofs$/ { inside=1; next }
-    /^## 9\. Verification$/ { inside=0 }
-    inside && /^#### Proof / { id=$3; next }
-    inside && /^```diff$/ { f=sprintf("%s/%s.diff", out, id); capture=1; next }
-    capture && /^```$/ { capture=0; next }
-    capture { print >> f }
-  ' "$packet"
+  bash "$(dirname -- "$packet")/read-frontend-plan-patches.sh" "$packet" "$work" mutations
   count=$(find "$work/mutations" -name '*.diff' | wc -l)
   echo "fill=$fill fault-patches=$count"
   test "$count" -eq 13
@@ -2893,7 +1117,7 @@ for fill in 0 1 real; do
     echo "fill=real session-runtime.ts and app.tsx equal the rehearsal's but for comments"
   fi
 done
-````
+```
 
 Observed on 2026-09-24, after the final Prettier `--check` of this document, with
 `REAL_BASE=153e9d224` — packet i's landed lane head (`a295df56f`, `e46c8d3d9`, `153e9d224`, branch
@@ -2946,17 +1170,10 @@ commit plus that slice's contract and test side (section 6 gives each one's diag
 set -euo pipefail
 mkdir -p "$TMPDIR/evidence"
 report=$(mktemp "$TMPDIR/evidence/openspec-validation.XXXXXX.json")
-OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate --all --json | tee "$report"
-jq -s -e '
-  length == 1 and
-  (.[0] | type == "object") and
-  (.[0].summary.totals.failed | type == "number" and floor == . and . == 0) and
-  (.[0].summary.totals.passed | type == "number" and floor == . and . > 0)
-' "$report" >/dev/null
+bash docs/superpowers/plans/checks/validate-openspec.sh "$report"
 ```
 
-Expected: one JSON report, exit 0. `failed` that is `false` rather than `0` is refused by
-`type == "number"`. The report stays under `$TMPDIR/evidence`; the command guard rejects `rm -f`.
+The rehearsal command guard refused `rm -f`.
 Rehearsed on the base and after both slices' contract steps: `{"items":114,"passed":114,"failed":0}`.
 
 ### 9.3 Commands actually run, and what each reported

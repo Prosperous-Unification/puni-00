@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 A work item's name is drawn as plain text everywhere. Notes are markdown; the

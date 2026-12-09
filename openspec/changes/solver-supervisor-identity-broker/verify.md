@@ -62,19 +62,9 @@ Reproduce by appending `--mutant=environment`, `--mutant=config`, `--mutant=dote
 
 ## Structural and scoped checks
 
-`bun node_modules/@fission-ai/openspec/bin/openspec.js validate --all --json` exited 0. [Exact full JSON](evidence/openspec-all.json):
+`bun node_modules/@fission-ai/openspec/bin/openspec.js validate --all --json` exited 0. All 274 items were valid. [Itemized report](evidence/openspec-all.json)
 
-```json
-{
-  "totals": { "items": 274, "passed": 274, "failed": 0 },
-  "byType": {
-    "change": { "items": 256, "passed": 256, "failed": 0 },
-    "spec": { "items": 18, "passed": 18, "failed": 0 }
-  }
-}
-```
-
-Every item has valid=true. Existing warning-level findings remain; no invalid item is hidden. This packet adds requirements to the existing parent delta and keeps its separate intent/design/ordered tasks under that same change; no second OpenSpec change or main-spec sync is performed.
+Existing warning-level findings remain; no invalid item is hidden. This packet adds requirements to the existing parent delta and keeps its separate intent/design/ordered tasks under that same change; no second OpenSpec change or main-spec sync is performed.
 
 Explicit packet-file Prettier check exited 0 with `All matched files use Prettier code style!`; `git diff --check` exited 0 with no output. Scoped ESLint for the disposable `.mjs` fixture exited 0 with no output. The first commit attempt correctly failed lint because an evidence `.ts` outside any tsconfig was not found by the project service; the fixture was converted to plain `.mjs` with explicit builtin imports, without widening lint configuration. The spike and all four mutants were rerun successfully in that final form. Normal repository hooks remain enabled. A clean commit SHA is reported after commit; the packet's own verification text cannot include its own hash without changing it.
 
@@ -96,14 +86,7 @@ A disposable pinned-runtime probe uses the actual `readSupervisorPeerCredentials
 bun openspec/changes/solver-supervisor-identity-broker/evidence/namespace-spike.mjs
 ```
 
-Exit 0; [exact output](evidence/namespace.log):
-
-```text
-READY 2781123
-{"name":"host","exit":0,"clientPid":2781163,"serverPid":2781123,"serverUid":1000}
-{"name":"private-pid-namespace","exit":0,"stdout":"{\"clientPid\":1,\"serverPid\":0,\"serverUid\":1000}","stderr":""}
-PASS host SO_PEERCRED equals host listener PID; private PID namespace observes 0 and production credential helper refuses
-```
+The probe exited 0. Its [output](evidence/namespace.log) records both PID views.
 
 The initial sandbox run denied disposable Unix listen with EPERM; narrowly scoped execution approval permitted only this fixture outside that socket restriction. The probe owns a private mkdtemp directory, bounds its server to fifteen seconds and each client to five seconds, and terminates the listener/removes its directory in finally. No Docker daemon or production service was used. This establishes the PID-visibility mismatch using a private user/PID namespace; it is not the actual Docker runtime-directory mount or a completed request/authentication/refresh proof, so Task 1.3 stays unchecked. No production safety check is added or changed; there is no new production R5 claim. Scoped fixture ESLint passes. Fresh explicit packet-file formatting and git diff --check pass; fresh structural validation reports 274 items, 274 passed, 0 failed. Normal commit hooks remain enabled for the correction commit.
 

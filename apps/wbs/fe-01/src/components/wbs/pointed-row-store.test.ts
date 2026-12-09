@@ -96,6 +96,32 @@ describe('the pointed-row store', () => {
     expect(told).toEqual(['c']);
   });
 
+  it('holds the published table row through chart events until the last scroll settles', () => {
+    const pointed = showing('a', 'b', 'c');
+    pointed.pointTable('a');
+    const published: (string | null)[] = [];
+    pointed.subscribe(() => published.push(pointed.pointedAt()));
+    pointed.suspendTablePointing();
+    pointed.pointTable('b');
+    pointed.suspendTablePointing();
+    pointed.pointChart('c', 'focus');
+    expect(pointed.pointedAt()).toBe('a');
+    expect(published).toEqual([]);
+    pointed.resumeTablePointing();
+    pointed.leaveTable('b');
+    expect(published).toEqual(['b', 'c']);
+  });
+
+  it('publishes chart focus during a scroll that began without a table pointer', () => {
+    const pointed = showing('a', 'b');
+    pointed.suspendTablePointing();
+    pointed.pointTable('a');
+    pointed.pointChart('b', 'focus');
+    expect(pointed.pointedAt()).toBe('b');
+    pointed.resumeTablePointing();
+    expect(pointed.pointedAt()).toBe('a');
+  });
+
   it('does not leak a suspended row through the shown-row commit guard', () => {
     const pointed = showing('a', 'b');
     pointed.pointTable('a');

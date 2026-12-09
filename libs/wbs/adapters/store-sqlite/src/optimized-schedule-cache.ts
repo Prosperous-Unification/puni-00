@@ -203,6 +203,7 @@ export function readOptimizedPair(db: Reader, key: OptimizedCacheKey): Optimized
         // Proof: cache19-local-contract removes only this predicate; 'current19 local cache excludes equal-hash contract18 before payload decoding with a live generation' returned corrupt instead of miss, then restored GREEN.
         // Proof: removing this predicate failed current20's equal-hash contract19 local-cache
         // test with corrupt instead of miss; restored after the bounded actor settled (2026-11-20).
+        // Proof: omitting the contract version made blue read green's successful write at time 20 instead of 10.
         eq(optimizedScheduleCache.contractVersion, key.contractVersion),
         eq(optimizedScheduleCache.budgetMs, key.budgetMs),
         eq(optimizedScheduleCache.generation, current.generation),

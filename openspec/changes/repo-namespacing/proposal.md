@@ -4,7 +4,7 @@ The workspace still gives WBS projects unqualified top-level identities. Moving 
 
 ## What Changes
 
-Apply D18/D19 from the [ports plan](../../../docs/2026-09-05-ports-and-adapters-plan.md): WBS applications live under `apps/wbs`, libraries under `libs/wbs/{domain,application,adapters}`, and their Nx names gain `wbs-`. Existing `@wbs/*` aliases retain their identities. Every application/library has one product tag, every project retains one scope/ring/runtime tag, and checks reject a mismatched directory or forbidden cross-product dependency.
+Apply D18/D19 from the [ports plan](/docs/2026-09-05-ports-and-adapters-plan.md): WBS applications live under `apps/wbs`, libraries under `libs/wbs/{domain,application,adapters}`, and their Nx names gain `wbs-`. Existing `@wbs/*` aliases retain their identities. Every application/library has one product tag, every project retains one scope/ring/runtime tag, and checks reject a mismatched directory or forbidden cross-product dependency.
 
 All affected commands, caches, development restart rules, migration discovery and image inputs follow the new layout. Production deployment names and wire behavior stay stable.
 
@@ -32,7 +32,7 @@ None newly defined here; the existing Ring terminology applies.
 
 ## Decisions Recorded
 
-[ADR 0014](../../../docs/adr/0014-ports-live-in-a-framework-free-core-lib.md); D18/D19 in the linked ports plan.
+[ADR 0014](/docs/adr/0014-ports-live-in-a-framework-free-core-lib.md); D18/D19 in the linked ports plan.
 
 ## Impact
 

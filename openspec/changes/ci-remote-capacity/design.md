@@ -36,12 +36,10 @@ identities and policy use the same commit-pinned Node setup via exact equalities
 Rest alone owns static/Caddy; strict aggregation receives one whole-matrix result.
 Parsed workflow membership, execution-step and actual affected/full dispatch
 proofs establish the fifth member; reducer proofs establish only strict handling
-of its actual whole-matrix input. Each singleton's contiguous FINAL outer
-receipt must show exactly23/8 passes AND tests, one file and no failure/skip/todo/
-outer filter. Nested child filtering remains expected.
+of its actual whole-matrix input. The [leaf runner](/tools/tool-remote-scripts/test/ci-leaf.ts) enforces singleton completeness after nested children settle.
 
 Policy-only D465/M495/A505/P525, original custody reservation and H300 follow
-[cross-project timing](../cross-project-dependencies/design.md#fixed-policy-model-timing-and-case-ownership).
+[cross-project timing](/openspec/changes/cross-project-dependencies/design.md#fixed-policy-model-timing-and-case-ownership).
 Outer-only scratch preload remains unchanged; its once-per-file30s hook is in H,
 not charged to each case. Inherited23 retains original timing. Existing75m phase,
 90m job,30s TERM escalation and all production reserves remain unchanged. These
@@ -63,8 +61,7 @@ authoritative: fixed owners and remainder have complete, pairwise-disjoint union
 including future substring/same-name collisions outside the exact root path.
 
 The new target is noncached, preserves canonical inputs/environment and ^build.
-Its final outer receipt requires39 passes AND tests, one file, without failures,
-skips, todos or outer filters. Nested summaries do not qualify. Required regular
+Required regular
 readable owners and raw target contracts validate before child launch; missing,
 unreadable and alias faults remain distinct. The six-member matrix retains
 logical selection, immutable plan/head/base/mode checks, --skip-nx-cache dispatch,
@@ -103,10 +100,7 @@ owner-selection evidence, not capacity acceptance.
 
 Use the existing fixed singleton contract: noncached target, canonical inputs
 and test-default environment, ^build, required regular/readable/nonaliased owner
-and raw target admission before launch. Require fresh FINAL outer69passes AND
-69tests/onefile, no failures/skips/todos/outer filters, original child exit0 and
-joined outputs. Preserve all canonical positional tokens and exact collision
-union/disjointness. Existing source/complete39/Graph228 receipts remain exact.
+and raw target admission before launch. Preserve canonical discovery and collision coverage.
 
 Extend only closed runtime dispatch and matrix membership/execution. Keep
 fail-fast:false, immutable plan/head/base/mode, --skip-nx-cache/parallel2, distinct

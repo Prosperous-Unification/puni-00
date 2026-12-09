@@ -26,12 +26,7 @@ containing block's right edge, and that block is the cell, 4px away.
 
 ## Failure proofs
 
-| Check                                              | Injected fault                | Watched failure                                                            |
-| -------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------- |
-| `hover-card.test.tsx` — the aside side             | the side fixed at right       | `expected { left: 740, top: 200 } to deeply equal { left: 654, top: 200 }` |
-| `hints` — a cell's fact                            | `aside` fixed to `false`      | `the card is not beside its mark · Expected: >= 0 · Received: -18.078125`  |
-| `hover-cards` — the preview's own row              | `leavesItsRowClear` taken off | `the preview covers its own row · Expected: >= 174.1875`                   |
-| `hover-card.test.tsx` — the preview's declarations | the same prop dropped         | `expected '0px' to be '100%'`                                              |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/every-column-answers-aside/verify.md?plain=1#L29-L34)
 
 ## A precondition that failed first, and was rewritten
 

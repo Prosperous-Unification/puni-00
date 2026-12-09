@@ -202,3 +202,13 @@ Three committed-fixture cases passed individually: exact source selection, prior
 The final full Burokrat selector test command, `bun test apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.test.ts --timeout=60000`, exited 0 with 84 passed, 0 failed and 1211 assertions; output is `/tmp/puni-gantt-hover-lineage-selector.log`. Strict pinned OpenSpec 1.12.0 validation of `gantt-bar-hover`, `gantt-calendar-axis` and `test-axes` each exited 0 with one valid change and zero issues. This source correction does not claim new product verification. Calendar task 7.3 and hover task 6.2 stay unchecked. The enrichment-inside-`columns` remount negative admitted above remains unperformed and incomplete.
 
 A full-tree production `check committed` on scratch candidate `8013c9fa9ecdc44bfd52b77e2e4045cbcca6a2bd`, composed from this worktree's then-current tracked diff plus the new `design.md`, exited 1 with `allowed:false`, `certifies:false` and the next refusal: `overlay requirement has no predecessor: wbs-domain: A dragged Gantt panel stays inside the column it lives in`. The scratch commit is an evidence fixture, not this branch's final commit; the exact committed candidate will need its own check. The hover overlap is absent from that verdict, but this result does not certify the full tree.
+
+## Audit follow-up — chart enrichment and editor identity
+
+The [mounted chart seam](/apps/wbs/fe-01/src/components/wbs/plan-chart-seam.test.tsx)
+keeps a draft in the focused Name textarea while a peer refresh replaces another
+row's chart facts. A mouse event opens the refreshed bar's tooltip while the same
+textarea retains focus and its draft. Adding the full-tree enrichment input to
+the column memo's dependency list made this case fail because the textarea was
+replaced. Restoring the dependency list passed. The original historical review
+above describes the state before this regression existed.

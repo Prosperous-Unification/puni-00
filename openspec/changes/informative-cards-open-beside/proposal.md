@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 Dany, 2026-09-10, an hour after every cell card was made walkable: **"make sure that same
@@ -23,14 +19,7 @@ right ran 252px past it (measured in Chromium: the cell at x 1283–1381 in a fr
 
 ## What Changes
 
-- `HoverCard`'s `opensSideways` **measures** which side it opens on, and which of its edges it
-  hangs from: `sidewaysPlacement` answers `right` where the room is there or the right is the
-  roomier side, `left` otherwise; and `bottom` for a row too low in the frame to hold the card
-  hanging from its top.
-- Start, the four reference cells and the folded step card pass `opensSideways`.
-- Nothing else changes. The notes preview keeps its 24px pull — a 640px document beside a cell
-  covers half the plan, and its own lane is already clear — and the links and dependency cards
-  are what this generalises.
+Show the Start, four reference and folded-step cards beside their cell. Use the right side when it fits or has more room. Otherwise use the left. Align to the bottom edge for low rows. The notes preview keeps its 24px marker clearance at this revision. [Column placement tests](/apps/wbs/fe-01/e2e/card-lanes.spec.ts)
 
 ## Non-goals
 

@@ -4,7 +4,7 @@ A step node's readable reference ends in its immutable code, such as `010.plan` 
 
 ## What Changes
 
-Canonical step references include the step's one-based displayed ordinal before its code: `010.s1-plan`, `010.s2-impl`, `010.s3-review`. Ordinals are zero-padded to the decimal width of the project's step count, so a twelve-step project emits `s01` through `s12` and ordinary string sorting preserves step order within one work item. The work-item read, resolve response, open step-cell detail, copy-reference action and plan-document export use the same canonical spelling. Code-only references such as `010.impl` and unpadded ordinal aliases remain accepted on input at the current address revision.
+The work-item read, resolve response, open step-cell detail, copy action and plan-document export share the [canonical spelling and accepted aliases](specs/wbs-domain/spec.md).
 
 ## Non-Goals
 

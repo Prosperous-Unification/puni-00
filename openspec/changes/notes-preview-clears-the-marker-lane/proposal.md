@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 Dany, 2026-09-09, minutes after `links-card-takes-the-pointer` merged: **"pls do the same for
@@ -24,13 +20,7 @@ the card opens on.
 
 ## What Changes
 
-- `HoverCard` gains **`clearsMarkerLane`**: the card is drawn 24px left of its cell rather than
-  at its left edge, and its width ceiling becomes `100%` of the cell as well as the pixel cap.
-- `HoverPreview` — the Name cell's rendered-markdown card — passes it. Nothing else does: a
-  card whose cell has no marker lane has nothing to clear.
-- The width cap is half the fix, not decoration. An absolutely positioned box shrinks to fit
-  the room between its `left` and its containing block's right edge, so the pull without the cap
-  simply grows the 24px back. Both halves were watched failing on the same figure.
+This revision positions the Name cell’s rendered preview 24px left of its cell and caps its width at both the cell width and the pixel limit. Without the width cap, shrink-to-fit consumes the recovered 24px. Both faults were observed on the same figure. [Marker-lane scenarios at this revision](specs/wbs-domain/spec.md)
 
 ## Non-goals
 

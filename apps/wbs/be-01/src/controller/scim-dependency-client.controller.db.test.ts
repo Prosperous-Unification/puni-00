@@ -14,7 +14,9 @@ const capable = {
 
 test('SCIM resource requests require fresh dependency admission after provisioning authentication', async () => {
   let isCapable = true;
+  let authorityReads = 0;
   const world = await openScimWorld(false, (claim) => {
+    authorityReads++;
     return admitDependencyClient(
       connection.db,
       isCapable ? capable : { ...capable, semantics: [] },
@@ -24,6 +26,7 @@ test('SCIM resource requests require fresh dependency admission after provisioni
   const connection = openConnection(world.h.databasePath());
   try {
     const token = await issueToken(world.h, 'ada');
+    const limited = await issueToken(world.h, 'ada');
     const request = (
       method: string,
       path = '/scim/v2/Users',
@@ -89,6 +92,15 @@ test('SCIM resource requests require fresh dependency admission after provisioni
     expect(snapshot()).toEqual(before);
     expect((await request('GET', undefined, 'older-client')).status).toBe(409);
     expect((await request('GET', undefined, 'cross-project-dependencies-v1')).status).toBe(200);
+    const beforeRateWindow = authorityReads;
+    for (let attempt = 0; attempt < 300; attempt++) {
+      expect((await request('GET', undefined, undefined, limited.token)).status).toBe(409);
+    }
+    // Proof: moving dependency admission before the token quota makes the 301st request return 409.
+    const throttled = await request('GET', undefined, undefined, limited.token);
+    expect(throttled.status).toBe(429);
+    expect(await throttled.json()).toMatchObject({ status: '429', detail: 'too_many_requests' });
+    expect(authorityReads - beforeRateWindow).toBe(300);
     isCapable = false;
     expect((await request('GET', undefined, 'cross-project-dependencies-v1')).status).toBe(409);
     connection.db.run('PRAGMA ignore_check_constraints=ON');

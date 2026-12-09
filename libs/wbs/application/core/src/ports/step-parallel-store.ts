@@ -12,6 +12,7 @@ export type { StoredStepParallel } from '@wbs/domain';
 export interface StepParallelStore {
   listByWorkPackage(workPackageId: string): Promise<StoredStepParallel[]>;
   listByWorkItems(workPackageId: string, ids: readonly string[]): Promise<StoredStepParallel[]>;
+  /** Captures the supplied pair and maximum once and persists those validated values. */
   set(parallel: StoredStepParallel, stamp: WriteStamp): Promise<void>;
   remove(workItemId: string, stepId: string, stamp: WriteStamp): Promise<void>;
 }

@@ -1,0 +1,17 @@
+{
+  "ranks": {
+    "cl100k_base": {
+      "original": 19433,
+      "compact": 18250,
+      "shipped": 17772
+    },
+    "o200k_base": {
+      "original": 19258,
+      "compact": 18067,
+      "shipped": 17582
+    }
+  },
+  "selectedTables": 25,
+  "finalBytes": 119626,
+  "finalSha256": "692a8223e277b1124a538c54da5256bc9e7bba23710296b9f2a8aa0511263a53"
+}

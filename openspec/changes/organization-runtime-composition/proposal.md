@@ -1,4 +1,4 @@
-## Intent
+## Why
 
 Compose the independently reviewed organization DNS proof scheduler and
 verification-only SMTP branches without losing either boot contract. Their
@@ -6,6 +6,8 @@ shared configuration, process entrypoints and browser-process fixture overlap.
 The aggregate must preserve exact source ancestry, independent optional authority,
 DNS worker cancellation/storage ordering, surfaced background failures and SMTP
 final-acceptance/deadline/refusal semantics.
+
+## What Changes
 
 The outcome is a locally reviewable candidate with both focused boot suites and
 a combined configured boot test. Source heads are scheduler

@@ -5,6 +5,7 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import { type JUnitCase } from '@shared/test-evidence';
 import { classifyTestFile, type TestLevel as ClassifiedTestLevel } from '@shared/test-levels';
+import { fromMarkdown } from 'mdast-util-from-markdown';
 
 export { type CaseOutcome, type JUnitCase, readJUnitReport } from '@shared/test-evidence';
 
@@ -1227,53 +1228,55 @@ export function reportPathFrom(root: string, report: string): string {
   return `${'../'.repeat(root.split('/').length)}${report}`;
 }
 
-/* ─── slice C adds everything below this line ─────────────────────────────── */
-
 /** The capability whose scenarios this increment allocates identifiers for. */
 export const ADOPTED_CAPABILITY = 'project-assignment-reads';
 
 /** The shape of every scenario identifier: the capability's name, then an ordinal. */
 export const SCENARIO_IDENTIFIER = /^\[([A-Z][A-Z0-9-]*-\d{3,})\] \S/;
 
-/** @throws when `specMarkdown` holds no requirement or no scenario heading. */
-function assertSpecification(specMarkdown: string): void {
-  // Proof (C-4): deleting this guard failed "refuses a specification that holds no requirement"
-  // with `Received function did not throw` and `Received value: []` (2026-09-20).
-  if (!/^### Requirement: /m.test(specMarkdown)) {
+function scenarioTitles(markdown: string): string[] {
+  const titles: string[] = [];
+  let hasRequirement = false;
+  // Proof: scanning lines counted fenced examples and missed an indented scenario in the join.
+  for (const node of fromMarkdown(markdown).children) {
+    if (node.type !== 'heading' || (node.depth !== 3 && node.depth !== 4)) continue;
+    const first = node.position?.start.offset;
+    const last = node.position?.end.offset;
+    if (first === undefined || last === undefined) throw new Error('heading has no source offsets');
+    const raw = markdown.slice(first, last);
+    if (node.depth === 3 && raw.startsWith('### Requirement: ')) hasRequirement = true;
+    if (node.depth === 4 && raw.startsWith('#### Scenario: ')) {
+      titles.push(raw.slice('#### Scenario: '.length));
+    }
+  }
+  if (!hasRequirement)
     throw new Error('the capability specification holds no `### Requirement:` heading');
-  }
-  // Proof (C-1): deleting this guard failed "refuses a specification that holds no scenario"
-  // with `Received function did not throw` and `Received value: []` (2026-09-20).
-  if (!/^#### Scenario: /m.test(specMarkdown)) {
+  if (!titles.length)
     throw new Error('the capability specification holds no `#### Scenario:` heading');
-  }
+  return titles;
 }
 
-/** Scenario headings of one capability specification that carry no identifier. */
+/** Scenario titles missing a bracketed identifier, in document order. */
 export function scenariosWithoutIdentifier(specMarkdown: string): readonly string[] {
-  assertSpecification(specMarkdown);
-  return [...specMarkdown.matchAll(/^#### Scenario: (.*)$/gm)]
-    .filter(([, title]) => !SCENARIO_IDENTIFIER.test(title))
-    .map(([, title]) => title);
+  return scenarioTitles(specMarkdown).filter((title) => !SCENARIO_IDENTIFIER.test(title));
 }
 
-/**
- * Scenario identifiers of one capability specification, in document order.
- *
- * @throws when the text is not a capability specification, or when any scenario
- * heading carries no identifier. A ledger that silently skips the scenarios it
- * cannot name reports full coverage over a specification it never read.
- */
+/** Read the unique scenario IDs in document order. Every scenario must have one. */
 export function scenarioIdentifiers(specMarkdown: string): readonly string[] {
-  const unidentified = scenariosWithoutIdentifier(specMarkdown);
-  // Proof (C-2): deleting this guard failed "refuses a specification whose scenario carries no
-  // identifier" with `Received function did not throw` and `[ "DEMO-001" ]` (2026-09-20).
-  if (unidentified.length > 0) {
-    throw new Error(`these scenarios carry no identifier: ${unidentified.join('; ')}`);
+  const ids = new Set<string>();
+  const unidentified: string[] = [];
+  for (const title of scenarioTitles(specMarkdown)) {
+    const id = SCENARIO_IDENTIFIER.exec(title)?.[1];
+    if (!id) unidentified.push(title);
+    else {
+      // Proof: one passing citation formerly gave credit to two scenarios with the same ID.
+      if (ids.has(id)) throw new Error(`duplicate scenario identifier: ${id}`);
+      ids.add(id);
+    }
   }
-  return [...specMarkdown.matchAll(/^#### Scenario: \[([A-Z][A-Z0-9-]*-\d{3,})\]/gm)].map(
-    ([, id]) => id,
-  );
+  if (unidentified.length)
+    throw new Error(`these scenarios carry no identifier: ${unidentified.join('; ')}`);
+  return [...ids];
 }
 
 /**
@@ -1284,8 +1287,6 @@ export function scenarioIdentifiers(specMarkdown: string): readonly string[] {
 export async function readSpec(capability: string): Promise<string> {
   return readFile(new URL(`openspec/specs/${capability}/spec.md`, WORKSPACE), 'utf8');
 }
-
-/* ─── slice D adds everything below this line ─────────────────────────────── */
 
 /**
  * The scenario identifiers cited by a test that ran **and passed**.

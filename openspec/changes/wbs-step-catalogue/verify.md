@@ -379,7 +379,7 @@ Final consumer controls pass312targeted cases/3045assertions across46command,17r
 
 ## Combined PUNI manifest integration — 2026-11-19
 
-The complete-input proposal now composes the offline manifest consumer with the typed PUNI aliases and preserves the original version1 transport. Actual catalogue API integration passes37cases/1947assertions in that tree. [The integration record](../puni-cli/verification-entities-integration-20261119.json) owns commands, native outcomes, guard effects and remaining limits. SC22 parent2.3, the current writer cutover and the complete original entity scope remain open.
+The complete-input proposal now composes the offline manifest consumer with the typed PUNI aliases and preserves the original version1 transport. Actual catalogue API integration passes37cases/1947assertions in that tree. [The integration record](/openspec/changes/puni-cli/verification-entities-integration-20261119.json) owns commands, native outcomes, guard effects and remaining limits. SC22 parent2.3, the current writer cutover and the complete original entity scope remain open.
 
 ## Pre-activation Memory package birth — 2026-11-19
 
@@ -499,7 +499,7 @@ First regressions fail both adapters. The isolated lifetime red records11pass/7f
 
 [The claim record](verification-current-claims-20261119.json) retains twenty exact-restored controls: sixteen production ordering/dependency/lifetime boundaries and four physical prerequisites. Public Memory entry, plain/bound SQL post-suspension return and each actual ordinary/repair composition are observed separately. First-failing loop owners and grouped projection checks receive only their named credit, not independent credit for every later assertion or metadata predicate. The rejected effect script fails parsing before any mutation; other rejected fixture/type runs and the real creation-response defect remain explicit.
 
-The healthy full certificate measures151557.22ms with a temporary420000 allowance, then restores the exact original120000 bytes. Its intentional normal allowance is600000 under [the measured budget policy](../../../docs/test-budgets.md#sqlite-source-certificate-2026-11-19). The final normal-budget run takes169107.34ms; three times the slower observed run is507322.02ms, below600000. Hosted load and complete gate duration remain unmeasured.
+The healthy full certificate measures151557.22ms with a temporary420000 allowance, then restores the exact original120000 bytes. Its intentional normal allowance is600000 under [the measured budget policy](/docs/test-budgets.md#sqlite-source-certificate-2026-11-19). The final normal-budget run takes169107.34ms; three times the slower observed run is507322.02ms, below600000. Hosted load and complete gate duration remain unmeasured.
 
 Task1.6.1 stays open for full product/API verification and Astra review, still unavailable at the recorded account limit until Nov22,2026 10:09AM (timezone unspecified). Existing organization HTTP fixtures still insert legacy step storage. Creation service responses still generate legacy Dev/QA DTOs despite actual stored catalogue inheritance; using current Source setup in the claim fixture does not fix that service defect. All original entity/settings/UI/history/scheduler and PUNI/Bun/client-inventory work, exact committed host gates and release remain active. No integrated commit, public push, PR update, merge or deployment is claimed.
 
@@ -1233,7 +1233,7 @@ rewrite occurred. All original nine requirements remain active.
 
 # Candidate cycle continuation, 2026-11-20
 
-[Recorded commands, source pins and faults](verification-candidate-cycle-20261120.json)
+Recorded commands, source pins and faults (`verification-candidate-cycle-20261120.json`)
 cover the required candidate-order Source purpose and current graph consumers.
 Actual Memory/SQLite controls distinguish opposing leaf orders, future leaves,
 fresh rows and an atomic type-edit cycle refusal. Source-owned first-child
@@ -2572,7 +2572,7 @@ The current capacity and priority migration differentials still compare all capt
 
 The original resource databases and tests were executed unchanged at `8c9b223a226b12ef62c5f47ff35b3d47ab15e012` with the matching lockfile. All 54 cases passed. The genuine active snapshot refuses resource location 118 because three runtime uses have no claim continuity. The current test verifies the refusal retains all three active rows, keeps the location table absent and leaves the migration ledger at catalogue 117.
 
-The [outgoing cleanup capture](../wbs-work-packages/fixtures/legacy-resource-cleaned-capture.json) records three authorized operator requests, two provisional confirmations and three runtime acknowledgments on the original published runtime source `1816f5848e11c40786f7919388f98abeb330ebeb`. The [derived database](../wbs-work-packages/fixtures/legacy-resource-cleaned1.sqlite.gz) preserves the original 110 migration records and the immutable resource history. No active rows remain after cleanup. The current fixture applies the real rename, explicit catalogue owner and additive tail through 119. It compares the captured hashes of five history projections. It also replays the exact older confirmations with newer pending cleanup and exercises fresh current follow-ups for live and deleted packages. The three pinned-Bun current migration and runtime suites passed 64 cases and 381 assertions.
+The [outgoing cleanup capture](/openspec/changes/wbs-work-packages/fixtures/legacy-resource-cleaned-capture.json) records three authorized operator requests, two provisional confirmations and three runtime acknowledgments on the original published runtime source `1816f5848e11c40786f7919388f98abeb330ebeb`. The [derived database](/openspec/changes/wbs-work-packages/fixtures/legacy-resource-cleaned1.sqlite.gz) preserves the original 110 migration records and the immutable resource history. No active rows remain after cleanup. The current fixture applies the real rename, explicit catalogue owner and additive tail through 119. It compares the captured hashes of five history projections. It also replays the exact older confirmations with newer pending cleanup and exercises fresh current follow-ups for live and deleted packages. The three pinned-Bun current migration and runtime suites passed 64 cases and 381 assertions.
 
 The Devsync inventory in hosted run 45081960543 identified the optimizer database and project-step test helpers under the service tree. Both helpers now live under backend testing. Nx passed all 17 service inventory cases, all 141 tests importing the helpers, and both backend tier checks. The activated-organization integration suite directly opens the test SQLite database, so it now runs in the store tier. Its three real server and MCP tests passed on the pinned Bun.
 

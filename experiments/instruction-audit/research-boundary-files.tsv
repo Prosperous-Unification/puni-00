@@ -1,0 +1,37 @@
+file_id	path	blob	bytes	headings	structured_records	pending_U	qualified	partial	open	document_role
+3180	docs/twilight-structure/research/assistant-runtime-boundary.md	e797f8ad0700aa6645cb77c3693c629652e7b320	23164	13	0	191	33	0	158	Adapter recommendation, external capabilities and unrun integration probes
+3181	docs/twilight-structure/research/backlog-patterns.md	cbc8c8f0b098236816a9b7f2d66ae5d770ac2709	27491	8	0	182	51	0	131	Upstream backlog inspection, WBS compatibility and migration probes
+3182	docs/twilight-structure/research/initial-inspection.md	251051cb875acf9459e1160d58b8ce9c9338fd2a	9162	6	0	66	3	0	63	Dated initial comparison and prior inspection limits
+3183	docs/twilight-structure/research/knowledge-patterns.md	4ba1876080822d0a1143b22315ef01ae84dfdfc1	14518	10	0	107	4	0	103	Knowledge-source comparison and proposed ownership conventions
+3184	docs/twilight-structure/research/local-workflow-observations.md	504761146fe41470e947cfcfc0d8d81714a4fbe8	2075	1	0	17	16	0	1	Preserved pre-pilot local probe accounts and outstanding regressions
+3185	docs/twilight-structure/research/phase-dependencies.md	075602aaecbda0d8603823ec02f2cef9af413a98	28861	6	0	164	4	0	160	Candidate sequencing, source conflicts and unresolved audience choices
+3186	docs/twilight-structure/research/runtime-patterns.md	dbdcdd865fe60caf00e2ac8be921e43ad7fb7f58	27918	9	0	198	45	0	153	Runtime comparison, failure scenarios and deferred adoption decisions
+3187	docs/twilight-structure/research/unit-economics/README.md	209ab53d46baef590f33849ecb608072ca7c41f3	28365	12	0	192	13	3	176	Dated synthesis, recommended plan and decision questions
+3188	docs/twilight-structure/research/unit-economics/factory-unit-economics.html	85483508e3c919fb234b1374f2a969570e946d94	78730	0	0	0	0	0	0	Interactive published historical scenario model; outside original Markdown splitter
+3189	docs/twilight-structure/research/unit-economics/models/audit.md	f31a137d353d6c520af79d3d3326f6ad88c5237a	61712	6	0	355	4	0	351	Cross-model arithmetic reconciliation, disagreements and assumptions
+3190	docs/twilight-structure/research/unit-economics/models/bottom-up-cost.md	1bdcc67822405ebe6950955e20adb95991e46f9c	62070	22	0	427	108	0	319	Modeled per-activity cost, stage mix and scenario totals
+3191	docs/twilight-structure/research/unit-economics/models/harness-payback-timeline.md	fa0b488c38ce765ba0b863d495f246453f3cbac2	61481	17	0	327	85	25	217	Modeled build effort, value actually captured and payback scenarios
+3192	docs/twilight-structure/research/unit-economics/models/refute-p1-convergence.md	3dd1853b9c6f8028ba6c2800923e5a737408ce74	32058	7	0	234	1	0	233	Counterargument and signal for subscription convergence
+3193	docs/twilight-structure/research/unit-economics/models/refute-p2-harness-window.md	7aae58c63e96e312a1b458bb2d033c059d1ebeed	38836	7	0	223	2	0	221	Counterargument and signal for the harness investment window
+3194	docs/twilight-structure/research/unit-economics/models/refute-p3-open-weight.md	2a1e2f3f866f190f4bc07ca9bce8436af56d5452	34814	7	0	245	5	0	240	Counterargument and signal for cheaper open-model routing
+3195	docs/twilight-structure/research/unit-economics/models/top-down-business.md	97fff041ce5c027199838551f5b3be0f300491a4	58741	15	0	353	78	16	259	Modeled operator capacity, price, margin and throughput scenarios
+3196	docs/twilight-structure/research/unit-economics/sources/anthropic-subscriptions.md	6a0a1bfd95721b78190b9c4ec3ffa2edbb4259a0	30427	48	44	351	160	126	65	Attributed source sheet for anthropic-subscriptions
+3197	docs/twilight-structure/research/unit-economics/sources/client-pricing-market.md	aa322a157bf210b8ee942639f41ac6af11596d3b	36638	63	59	571	340	140	91	Attributed source sheet for client-pricing-market
+3198	docs/twilight-structure/research/unit-economics/sources/convergence-thesis.md	37d21ce9263709b9004e1eaa06004dea2c66067a	35451	48	44	413	163	134	116	Attributed source sheet for convergence-thesis
+3199	docs/twilight-structure/research/unit-economics/sources/infra-prices.md	e83920ad97b360b1c0986d24536b43b9c77b97c7	11220	7	0	81	6	0	75	Dated provider product and price tables with gaps
+3200	docs/twilight-structure/research/unit-economics/sources/open-weight-models.md	c7294ab8faf9101a9e78f6e8467108d018c248db	47590	67	63	724	432	194	98	Attributed source sheet for open-weight-models
+3201	docs/twilight-structure/research/unit-economics/sources/openai-pricing.md	47fad431365432573e50277e993a0d7d983e9e1b	32138	59	55	438	231	131	76	Attributed source sheet for openai-pricing
+3202	docs/twilight-structure/research/unit-economics/sources/plan-allowances-reports.md	016d6a822dc5524ce0dbc090c40f29896c49b7dd	70356	5	0	283	6	0	277	Attributed field reports, retrieved aggregates and third-party calculations
+3203	docs/twilight-structure/research/unit-economics/sources/plan-allowances.md	65be93bd064df057110dc699965f9b8d0c0eec81	106519	27	0	349	8	0	341	Allowance reports, conflicting measurements and explicit gaps
+3204	docs/twilight-structure/research/unit-economics/sources/self-hosting.md	ed0aa971b8375c11daabd8b37b9918e8277447aa	19895	43	39	273	108	99	66	Attributed source sheet for self-hosting
+3205	docs/twilight-structure/research/unit-economics/sources/tokens-per-unit-of-work.md	097f502aeade027c0e1215e501135e5d47ecd83e	37609	59	55	506	259	148	99	Attributed source sheet for tokens-per-unit-of-work
+3206	docs/twilight-structure/research/unit-economics/sources/twilight-cost-structure.md	6b005592bc7eab83fb5c52502ef7ea5caf8d3481	47645	74	70	565	109	343	113	Attributed source sheet for twilight-cost-structure
+3207	docs/twilight-structure/research/unit-economics/verification/anthropic-subscriptions.md	27c27dedba715aa834aa99c0ef127057c86b50d6	25034	41	37	308	171	60	77	Second-pass recorded verdicts and corrections for anthropic-subscriptions
+3208	docs/twilight-structure/research/unit-economics/verification/client-pricing-market.md	9fc716a4c89006145a1ad3ccc9d3b1f2effaf7ab	33410	60	56	533	246	85	202	Second-pass recorded verdicts and corrections for client-pricing-market
+3209	docs/twilight-structure/research/unit-economics/verification/convergence-thesis.md	7f6ba5b80dde07048b1ffd71bd0879496ff6d614	33387	47	43	474	230	117	127	Second-pass recorded verdicts and corrections for convergence-thesis
+3210	docs/twilight-structure/research/unit-economics/verification/open-weight-models.md	a7849465bd66eacfbd243145fe4bacc1b2ddaa93	39799	66	62	821	640	85	96	Second-pass recorded verdicts and corrections for open-weight-models
+3211	docs/twilight-structure/research/unit-economics/verification/openai-pricing.md	3c0e3249eb402278da0ef2fd307cf3ebfad4828c	23619	52	48	353	205	80	68	Second-pass recorded verdicts and corrections for openai-pricing
+3212	docs/twilight-structure/research/unit-economics/verification/plan-allowances.md	15c5ead419410aeebc1ff9002149c0e669eaf85e	34100	5	0	167	120	0	47	Attributed cap and calculator report verdicts with source URLs
+3213	docs/twilight-structure/research/unit-economics/verification/tokens-per-unit-of-work.md	5a45244199c5879ada11a45b07022f3ebc2d3be5	23063	45	41	316	180	66	70	Second-pass recorded verdicts and corrections for tokens-per-unit-of-work
+3214	docs/twilight-structure/research/unit-economics/verification/twilight-cost-structure.md	e55599aa4e8951586a1f5611e465a88f1fbeaf0e	40135	72	68	602	165	335	102	Second-pass recorded verdicts and corrections for twilight-cost-structure
+3215	docs/twilight-structure/research/worker-pools.md	63eeabae279cd67cf89e08d60e4a5508eeef9536	9792	8	0	79	9	0	70	Candidate worker schedulers and operator selection criteria

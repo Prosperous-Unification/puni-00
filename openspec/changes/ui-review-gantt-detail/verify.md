@@ -11,11 +11,6 @@ Branch `ui-review/gantt-detail` from `origin/main` @ `3e06eb5a4`. fe-01 only. No
 
 ## R5 proofs (each fault injected alone, then watched fail)
 
-| Check                                                                           | Injected fault                                            | Observed                                                          |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------- |
-| vitest `decides the never-said default again once the links are unknown again`  | code before the change (latch kept once set)              | `expected false to be true`                                       |
-| vitest panel `decides the never-said detail again for the next plan, both ways` | same                                                      | `expected 'false' to be 'true'`                                   |
-| vitest `keeps a remembered answer across links that become unknown again`       | unlatch also clears the reader's answer (`setSaid(null)`) | `expected true to be false`                                       |
-| e2e `decides the never-said default again for the project chosen next (F-088)`  | default latched for the page's life (module-level latch)  | `Detail on for the linked plan chosen next` · `Received: "false"` |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/ui-review-gantt-detail/verify.md?plain=1#L14-L19)
 
 The e2e case **passed on the code before the change**: the page withdraws one project's runtime before the next is live, so the table and the chart are mounted afresh on every header-picker switch, and the chart opens closed. It is a guard on the product path, not a proof of the hook's reset; the two Vitest cases are.

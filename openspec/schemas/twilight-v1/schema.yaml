@@ -11,10 +11,8 @@ artifacts:
     description: Request and discovery outcome with explicit assumption links
     template: proposal.md
     instruction: |
-      Read LLM_README.md, AGENTS.md, then CONTEXT-MAP.md when present and the
-      owning context's glossary. Where a repository rule says CONTEXT.md, read
-      the glossary of the context that owns this change; in a multi-context
-      repository that is not the file at the repository root.
+      Use LLM_README.md and, when available, CONTEXT-MAP.md to find the owning
+      context’s glossary.
       Run one combined discovery using brainstorming, grilling, and
       domain-modeling; use Wayfinder only when a decision map adds value.
       When the user authorizes assumptions, answer questions yourself, record
@@ -31,7 +29,7 @@ artifacts:
       Record resolved terms immediately in the owning CONTEXT.md, terms only,
       using .agents/skills/domain-modeling/CONTEXT-FORMAT.md. Qualifying ADRs
       use its ADR-FORMAT.md. Sources belong beside the relevant knowledge.
-      Write the intent here, within the word cap the intent rules state. Put
+      Write the intent here. Put
       supporting assumptions in a linked canonical record; do not create
       brainstorm.md or plan.md.
     requires: []
@@ -97,13 +95,7 @@ artifacts:
       competing independently editable plans.
       A focus brief and schedule are projections. Separate required safety
       gates from critic/judge advice. No task is done without evidence.
-    # Proof: with `design` removed from this list, cli.integration.test.ts's
-    # 'the pinned CLI blocks planning while design.md is absent' failed on
-    # `expect(received).toBe(expected) / Expected: "blocked" / Received: "ready"`
-    # — the pinned 1.12.0 CLI reported tasks ready with no design.md. The test
-    # runs under `nx run tool-workflows:integration` with OPENSPEC_CLI set, which
-    # CI now runs as its own step. Output:
-    # openspec/changes/twilight-review-hardening/evidence/design-traversal-red.txt
+    # Proof: removing design made the native missing-design test report tasks ready.
     requires: [intent, specs, design]
 
   - id: verify
@@ -118,8 +110,7 @@ artifacts:
       Use verification-before-completion and openspec-verify-change. Record
       scope, exact source/artifact identity, commands, stdout/stderr or durable
       links, exits, timestamps, reviewer identity/findings/dispositions, limits.
-      Include the failure-proof table the verify rules require, and write its
-      Proof comments only from output you watched. Empty files, checked tasks and
+      Write Proof comments from observed test output. Empty files, checked tasks and
       a CLI all_done are file progress, never runtime proof.
       For docs-only work record build/browser/deploy checks as unrun/inapplicable
       with reason; for application work run the actual gate and real browser
@@ -131,13 +122,8 @@ artifacts:
     requires: [tasks]
 
 apply:
-  # Proof: docs/twilight-structure/evidence/cli-probes.json, negative-absent-intent
-  # and negative-absent-specs each exited 1: "Expected absent ... to block apply;
-  # received ready" when that prerequisite was removed; restored checks passed.
-  # verify is deliberately absent from this list. Proof: adding it made
-  # cli.integration.test.ts's 'an applicability-only design.md unblocks planning,
-  # and apply needs no verify.md' fail on `Expected: "ready" / Received:
-  # "blocked"`. Output: evidence/apply-verify-red.txt in twilight-review-hardening.
+  # Proof: omitting intent or specs allowed apply in cli-probes.json. Adding verify
+  # blocked the applicability-only design case in cli.integration.test.ts.
   requires: [intent, specs, tasks]
   tracks: tasks.md
   instruction: |

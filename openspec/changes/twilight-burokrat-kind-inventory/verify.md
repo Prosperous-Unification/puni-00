@@ -5,14 +5,6 @@
 
 ## R5 proofs (2026-09-27, each fault injected alone and reverted)
 
-| Fault                                                                     | Observed failure                                              |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `check.ts` passes `[]` instead of the read inventory                      | K2 finding test received `findings: []`                       |
-| inventory read from the checkout with `readFileSync`                      | selected-revision test received `findings: []`                |
-| absent inventory returns `[]`                                             | absent test received `unevaluated: []` for F1                 |
-| JSON error rethrown unchanged                                             | malformed test reason became `JSON Parse error: Expected '}'` |
-| duplicate, stale and suffix checks each disabled                          | each test received `unevaluated: []` for F1                   |
-| composition-root conflict disabled                                        | unit test: function did not throw                             |
-| F1, K2 (graph rules), MOD-LAYOUT guard each return an empty observed list | malformed test received `unevaluated: []` for that rule       |
+[Recorded fault injections (7)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/twilight-burokrat-kind-inventory/verify.md?plain=1#L8-L16)
 
 The unreadable case deletes the committed blob's loose object, so `git cat-file` fails for the selected revision.

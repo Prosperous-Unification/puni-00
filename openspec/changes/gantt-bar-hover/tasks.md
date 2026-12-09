@@ -1,18 +1,3 @@
-<!--
-Ordered TDD slices. There is no separate plan.md in this schema — this file
-absorbed it.
-
-A slice is a coherent unit of behavior with a test that proves it, not a
-two-minute keystroke. "Add a failing test for X, then make it pass" is ONE
-slice.
-
-Any slice that adds a safety check must also name the negative test proving the
-check fails when the guarded thing is broken. See AGENTS.md, "Non-vacuous
-checks". A check with no negative test is not done.
-
-Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. Reconcile with what actually merged
 
 - [x] 1.1 Re-read the **merged** `HoverPreview` contract — `name-title-body`
@@ -65,9 +50,9 @@ Only `- [ ]` checkboxes are tracked by the apply phase.
       `wbs-table.test.tsx` with a predecessor hidden by a collapsed branch and
       again by a search, its number and name still on the dependent bar;
       negative: the resolution pointed at `shownRows`, watched failing on both
-      hidden-predecessor cases, and a second negative asserting no cell
-      remounts (the focus survives a hover) with the enrichment moved inside
-      the `columns` memo
+      hidden-predecessor cases. The [mounted chart seam](/apps/wbs/fe-01/src/components/wbs/plan-chart-seam.test.tsx)
+      also rejects a remount when the enrichment's full-tree input is added to
+      the column memo's dependency list.
 - [x] 2.3 Named states for every absence: no role, unassigned, no estimate for
       this role, no team, and a team id the directory read does not hold —
       test: `gantt-panel.test.tsx` asserting the words for each, including a

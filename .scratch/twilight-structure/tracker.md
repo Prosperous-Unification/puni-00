@@ -1,27 +1,13 @@
 # Twilight decision tracker
 
-This effort uses Wayfinder's local Markdown tracker. It records planning
-decisions; OpenSpec retains specifications and the authored implementation plan.
-
 ## Wayfinding operations
 
-- The map is `map.md`, labelled `wayfinder:map`. It indexes resolved decisions
-  and links to their owning tickets; it does not list open tickets.
-- Each child is `issues/NN-<slug>.md`. Its `Parent` links to the map; `Type` is
-  `research`, `prototype`, `grilling`, or `task`; its label is `wayfinder:<type>`.
-- `Status` is `open`, `claimed`, or `resolved`. Claim before work by setting
-  `Status: claimed` and naming Dany as assignee and the agent as researcher when
-  applicable. Open, unassigned tickets are unclaimed.
-- `Blocked by` lists ticket numbers, or `none`. All listed tickets must be
-  resolved before work begins. The frontier is open, unclaimed, unblocked
-  children in number order; phase labels do not create implicit dependencies.
-- Resolve by appending a dated resolution under `## Answer`, setting
-  `Status: resolved`, and adding a named link and one-line gist to the map's
-  Decisions so far. Append later conversation under `## Comments`.
-- Research reports are linked assets, not decisions on behalf of the user.
-  Record inspected revisions and distinguish facts, proposals and unrun proofs.
-- New tickets are created before their blocking links are wired. A ticket
-  removed from scope is closed with a reason and linked from Out of scope.
+Run the [local tracker reader](../../tools/tool-devsync/src/wayfinder.ts) from the repository root. It checks the map, ticket metadata, dependencies and closed-ticket links, then prints the available tickets in number order.
 
-Historical decisions stay in their existing source documents. This map does not
-recast them as newly resolved tickets or duplicate their detail.
+```sh
+bun tools/tool-devsync/src/wayfinder.ts .scratch/twilight-structure
+```
+
+Use [an existing child](issues/01-personal-delivery-acceptance.md) for the metadata and parent link. New tickets in `issues/NN-<slug>.md` start open and unassigned. Set `Status: claimed` and name the assignee before work. For research, also name the researcher. On resolution, date the answer under **Answer**, set `Status: resolved` and add a linked title with a gist to the map. Later discussion belongs in **Comments**. Close an out-of-scope ticket with its reason under **Out of scope**.
+
+Research reports supply evidence for a decision. Record the inspected revision and which checks ran. OpenSpec owns the implementation plan.

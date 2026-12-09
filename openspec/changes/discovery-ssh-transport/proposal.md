@@ -1,6 +1,6 @@
 # Intent
 
-## Problem
+## Why
 
 Production `tool-fleet:discover` reads machine identity from SSH nodes with `discover.yml`, but
 the command carried only the node address and display name, and the controller container received
@@ -8,7 +8,7 @@ only `HCLOUD_TOKEN`, `KUBECONFIG` and an ambient `SSH_AUTH_SOCK`. No remote user
 `known_hosts` and no jump host reached it, so discovery could not reach h4claw or h3mon and the
 enrollment runbook had to run the playbooks directly (Twilight Dash WBS 070.05).
 
-## Desired outcome
+## What Changes
 
 Discovery of a production fleet with SSH nodes takes one operator transport file: the remote
 user, the reviewed `known_hosts`, and optionally a jump host pinned by the same file. It is

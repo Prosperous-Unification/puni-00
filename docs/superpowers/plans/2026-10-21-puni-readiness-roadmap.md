@@ -1,6 +1,6 @@
 # PUNI client delivery readiness implementation roadmap
 
-> **For agentic workers:** use `subagent-driven-development` or `executing-plans` when an implementation packet is authorized. This roadmap organizes the work; each packet must first reconcile its existing OpenSpec contract or create the required change and ordered TDD slices. Checklist entries below are planned work, not completed implementation.
+Each authorized packet must reconcile its existing OpenSpec contract or create the required change and ordered TDD slices. The checklists record planned work.
 
 **Goal:** satisfy the agreed PUNI assessment criteria for launching applications,
 scaling existing applications, and delivering personal assistants, across shared,

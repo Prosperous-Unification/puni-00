@@ -1,7 +1,7 @@
 # design — `add-spaces`
 
 Why membership is a positioned pair that owns nothing lives in
-[ADR 0033](../../../docs/adr/0033-a-space-is-a-lens.md). This file is the shape.
+[ADR 0033](/docs/adr/0033-a-space-is-a-lens.md). This file is the shape.
 
 ## Allocated numbers (checked 2026-09-29)
 

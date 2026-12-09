@@ -2,7 +2,7 @@
 
 ### Requirement: Lockout before password verification
 
-`POST /operator/session` SHALL read `login_failure` for the caller's source and for the account before any Argon2id verification. Five failures from one source inside a 15-minute window SHALL lock that source for 15 minutes; twenty failures on the account inside a 60-minute window SHALL lock the account for 60 minutes and raise the `operator_locked` alert. A locked caller SHALL be answered 429 `login_locked` with `Retry-After` and without a password verification; the body SHALL NOT say which scope is locked. A failed verification SHALL record one failure in both scopes in one transaction; a successful verification SHALL delete the source's row and leave the account row to its window. Existing operator sessions SHALL be unaffected by a lock.
+Before Argon2id, POST /operator/session SHALL check source and account locks using the [failure limits and windows](/libs/website/adapters/store-sqlite/src/guardrail-store.ts). A lock returns 429 `login_locked` with Retry-After, reveals no scope and skips verification. Record failures in both scopes atomically and alert on an account lock. Success clears only the source row. Existing sessions survive.
 
 #### Scenario: Sixth guess from one source
 

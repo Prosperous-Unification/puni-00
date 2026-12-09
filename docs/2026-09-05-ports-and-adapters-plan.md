@@ -30,7 +30,7 @@ formerly open contracts-ring note; browser persistence remains outside this plan
 Vocabulary: **port / adapter / source / unit of work / write coordinator / gate / scope /
 endpoint / endpoint shape / request policy / conformance kit / ring** as defined in
 `CONTEXT.md` → Architecture; **module /
-interface / seam / depth** from `.claude/skills/improve-codebase-architecture/LANGUAGE.md`.
+interface / seam / depth** from [the architecture glossary](../.agents/skills/improve-codebase-architecture/LANGUAGE.md#terms).
 Decisions with alternatives are ADR 0014 (packages and rings) and ADR 0015 (unit of work),
 both `proposed` until their wave merges.
 

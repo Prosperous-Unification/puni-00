@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { appendFile, copyFile, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -140,6 +140,18 @@ test.each([
     '# Duplicate ADR\n',
     'ADR numbers are unique and contiguous from 0001',
   ],
+  [
+    'unnumbered ADR',
+    'docs/adr/decision-without-number.md',
+    '# Unnumbered decision\n',
+    'expected NNNN-slug.md decision file',
+  ],
+  [
+    'context ADR gap',
+    'libs/context/docs/adr/0002-no-first.md',
+    '# Missing first decision\n',
+    'expected ADR number 0001',
+  ],
   // Proof: removing only the retired-root test path made this negative and the target's
   // positive execution evidence fail; retired prose exited 0 (2026-10-22).
   [
@@ -153,12 +165,7 @@ test.each([
   async (_name, path, fault, diagnostic) => {
     const repository = await createRepository();
     await mkdir(dirname(join(repository, path)), { recursive: true });
-    if (path.endsWith('0001-ci-fault.md')) await writeFile(join(repository, path), fault);
-    else
-      await writeFile(
-        join(repository, path),
-        (await readFile(join(repository, path), 'utf8')) + fault,
-      );
+    await appendFile(join(repository, path), fault);
     runGit(repository, ['add', '--all']);
     const invocation = await invokeTarget(repository);
     expect(invocation.code, invocation.output).not.toBe(0);

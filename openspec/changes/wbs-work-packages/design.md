@@ -545,7 +545,7 @@ organization_id, position, …)`, back-filled by mapping each space's work packa
   another (remove it there first, so no move is silent), `DELETE …/:projectId` sets none,
   `POST …/:projectId/move` reorders within the space. Deleting a space returns its projects
   to none in the same transaction; a space owns no project lifecycle and grants no access,
-  and it holds its own local settings. [ADR 0063](../../../docs/adr/0063-a-space-is-an-organizational-unit.md)
+  and it holds its own local settings. [ADR 0063](/docs/adr/0063-a-space-is-an-organizational-unit.md)
   (written 2026-10-25) supersedes ADR 0033 ("A space is a lens", many spaces per
   project). `GET /api/spaces/:id/roll-ups` answers one row
   per project folded from its work packages' roll-ups (earliest start, latest finish, summed
@@ -843,7 +843,7 @@ by adopting the recommendation).
   Retained staging hard links do not copy DB blocks, but prevent reclamation after a final link
   is deleted; an operator must reconcile and clean them only under exclusive namespace control.
   The eight-field report/stdout and no-flag snapshot protocol remain unchanged. See
-  [window operations](../../../docs/runbook-work-package-windows.md).
+  [window operations](/docs/runbook-work-package-windows.md).
   No window is invoked after a nonzero backup command, even if an uncertain artifact remains.
 
   The new gate is import-safe Bun, with required state directory, stopped container, candidate
@@ -1284,9 +1284,9 @@ of 2.4 retains compatibility helpers only until their actual callers are convert
 
 ## Rename inventory (a)
 
-`git grep -c -i -E '\bprojects?\b'` on `main` at `1de277850`, summed per surface; "Nx-ish"
-is the share of those lines that mention Nx vocabulary (`nx run`, `project.json`,
-`projectType`, `affected`, project graph) and is excluded by the allow-list (E11).
+Run the [rename tool](/tools/tool-rename-work-package/README.md) for the current SQLite
+schema, generated routes and operation IDs, and tracked paths that would move. Its `check` mode
+lists individual path and line matches outside the allow-list.
 
 | Surface                                           | Files |  Lines | Treatment in slice 1                                                                    |
 | ------------------------------------------------- | ----: | -----: | --------------------------------------------------------------------------------------- |
@@ -1367,7 +1367,7 @@ otherwise); reads of a work package carry `projectId`; the project read lists en
 E18–E22, E32. Slice 2 moves only ownership; slice 3a brings the catalogue, `setting_value`,
 `resolveSetting` over organization → space → project → work package, provenance on every
 settings read, the budget factor lifted to the project, the marker scope and the work item
-type allow-list. The settled [`wbs-step-catalogue`](../wbs-step-catalogue/design.md) design
+type allow-list. The settled [`wbs-step-catalogue`](/openspec/changes/wbs-step-catalogue/design.md) design
 replaces slice 3b and owns its separate migration and window; the original E21 deferral
 is historical.
 

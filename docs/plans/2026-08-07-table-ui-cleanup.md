@@ -1,9 +1,5 @@
 # Table UI cleanup — implementation plan v2 (2026-08-07)
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development
-> (recommended) or superpowers:executing-plans to implement this plan task-by-task.
-> Steps use checkbox (`- [ ]`) syntax for tracking.
-
 v1 was reviewed by codex (`tmp/review-codex-ui-plan.txt`) and agy
 (`tmp/review-agy-ui-plan.txt`) on 2026-08-07. Every critical and real finding is
 folded in below; the per-finding disposition table is at the bottom.

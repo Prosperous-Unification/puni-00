@@ -576,6 +576,7 @@ function datesOf(
   timing: Scheduled,
   failed: boolean,
 ): { startsOn: IsoDate; endsOn: IsoDate } | null {
+  // Proof: ignoring failed exposed three dated rows in the mounted calendar overflow test.
   if (startDate === null || failed) return null;
   // Both readings are `@wbs/domain`'s, shared with fe-01's Gantt so the chart
   // and these dates cannot disagree on a drifted offset: `firstWorkdayOf` is

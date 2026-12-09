@@ -17,6 +17,7 @@ import {
   numberIndentFor,
   PINNED_COLUMN_IDS,
   resetHiddenColumns,
+  WIDEST_COLUMN,
   widthFor,
 } from '../src/components/wbs/table-frame';
 import { type FixtureStep, ORDINARY_STEPS } from './catalogue-fixture';
@@ -180,28 +181,29 @@ function columnGeometry(
 }
 
 /**
- * Drags one column's header edge `travel` px sideways, the way a pointer does.
- *
- * Several moves rather than one jump: a drag is a stream of `pointermove`s, and
- * a handler that only ever saw its last one would pass a single-step gesture
- * while doing nothing under a real hand. The button goes down on the handle and
- * comes up wherever the travel ended — which is off the handle, and off the
- * column, which is what the pointer capture is for.
- *
- * @throws When the column has no handle on screen. A drag against nothing would
- * leave every width where it was and read as a column that refused to move.
+ * Drag through intermediate positions and optionally inspect the live layout before release.
+ * @throws When the column has no visible handle.
  */
-async function dragColumnEdge(page: Page, columnId: string, travel: number): Promise<void> {
+async function dragColumnEdge(
+  page: Page,
+  columnId: string,
+  travel: number,
+  whileHeld?: () => Promise<void>,
+): Promise<void> {
   const handle = page.locator(`thead th[data-column="${columnId}"] [data-resize-handle]`);
   const box = await handle.boundingBox();
   if (box === null) throw new Error(`the ${columnId} column has no resize handle on screen`);
   const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  for (const step of [0.25, 0.5, 0.75, 1]) {
-    await page.mouse.move(from.x + travel * step, from.y);
+  try {
+    for (const step of [0.25, 0.5, 0.75, 1]) {
+      await page.mouse.move(from.x + travel * step, from.y);
+    }
+    await whileHeld?.();
+  } finally {
+    await page.mouse.up();
   }
-  await page.mouse.up();
 }
 
 /**
@@ -1278,31 +1280,8 @@ test.describe('the table, measured by a browser', () => {
     expect(wide.figureNumerals).toBe('tabular-nums');
   });
 
-  test('yields the trio to an ellipsis where a staffed cell’s result is fractional', async ({
-    page,
-  }) => {
-    // The one folded cell that cannot hold all three of its readings: the widest
-    // trio anybody has typed here (`20/24/30`), the widest result that trio can
-    // make (`24.3`, under `Keep the fraction`), and a named assignee, all inside
-    // the 104px `<td>` the step column is laid out at. Measured on 2026-09-20 the
-    // trio wants 16px more than the box it is given, and no size the trio can be
-    // set at closes that: the result and the 32px slot fix the box's share at
-    // 30.69px while the trio at 10px wants 46.69px.
-    //
-    // Dany's direction for this cell decides who loses those 16px: the result is
-    // the main reading, so the **trio** is what yields, never the result and
-    // never the assignee. What this test holds is that it yields *legibly* — an
-    // ellipsis rather than a character sliced down the middle — and that the two
-    // readings that do not yield keep their existing rendering, with their boxes
-    // inside the cell.
-    //
-    // Only a browser can see any of it: jsdom lays out no flex line, reports no
-    // `scrollWidth`, and paints no ellipsis — the shape
-    // `docs/findings/checks-that-cannot-fail.md` catalogues as `r5.catalogue.005`
-    // and `r5.catalogue.006`, a jsdom oracle for a browser's fault.
-    // `plan-estimates.test.tsx`'s `ends a resting trio in an ellipsis, and only
-    // while it is resting` owns the other half — which arm carries the
-    // declaration.
+  test('hides an overflowing trio in a staffed cell until it receives focus', async ({ page }) => {
+    // The fractional result and assignee leave too little space for the entire resting trio.
     for (const [label, name] of [
       ['Name of 010', 'Survey'],
       ['Name of 020', 'Draft'],
@@ -1382,7 +1361,6 @@ test.describe('the table, measured by a browser', () => {
         clipped: box.scrollWidth - box.clientWidth,
         boxType: getComputedStyle(box).fontSize,
         boxFocused: document.activeElement === box,
-        boxOverflow: getComputedStyle(box).textOverflow,
         estimated: rows[0].getBoundingClientRect().height,
         bare: rows[1].getBoundingClientRect().height,
       };
@@ -1432,25 +1410,13 @@ test.describe('the table, measured by a browser', () => {
       undefined,
     );
 
-    // **The case has to still be the tight case, or everything under it passes
-    // on a cell that never had to choose.** Measured 16 on 2026-09-20 with the
-    // box at 30.69px and the trio wanting 46.69px.
-    // Proof: `ASSIGNEE_SLOT_PX` replaced by `16` on the assignee span alone in
-    // `estimates.tsx` — the box gets those 16px back, the trio fits, and this
-    // failed on `the trio fits after all, so this case no longer exercises the
-    // ellipsis · Expected: > 0 · Received: 0`. Which is also the measurement's
-    // point: what the trio is short is exactly what the slot costs. Watched in
-    // Chromium, 2026-09-21.
-    expect(
-      staffed.clipped,
-      'the trio fits after all, so this case no longer exercises the ellipsis',
-    ).toBeGreaterThan(0);
-
-    // Proof: `textOverflow: 'ellipsis'` taken off the resting arm in
-    // `estimates.tsx` — this failed on `Expected: "ellipsis" · Received: "clip"`,
-    // which is the cell cutting `20/24` off mid-glyph. Watched in Chromium,
-    // 2026-09-21.
-    expect(staffed.boxOverflow).toBe('ellipsis');
+    expect(staffed.clipped, 'the full trio must overflow the resting box').toBeGreaterThan(0);
+    // Proof: showing clipped text at rest passed the former overflow-style assertion.
+    await expect(estimate).toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)');
+    await estimate.focus();
+    await expect(estimate).toBeFocused();
+    await expect(estimate).not.toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)');
+    await expect(estimate).toHaveValue('20/24/30');
   });
 
   test('a toolbar panel closes when the pointer goes down outside it', async ({ page }) => {
@@ -1862,20 +1828,7 @@ test.describe('the table, measured by a browser', () => {
   test('widens the Name column by dragging its header edge, with its <col> silent', async ({
     page,
   }) => {
-    /*
-     * The Name gesture, in the only thing that can perform one: jsdom carries
-     * out no default action for a pointer event, so `wbs-table.test.tsx` can
-     * see Name's handle arrive and can never see it do anything — the
-     * fourteenth/fifteenth/sixteenth failures' shape, and `T1
-     * column-widths-drag`'s row 16 one column along.
-     *
-     * Made at NARROW, below the table's minimum, because that is where a
-     * dragged Name is laid out at the dragged width itself: above the minimum
-     * the unsized column absorbs the viewport's slack and the drag moves only
-     * the minimum. Down here Name stands at exactly its 200px floor before
-     * the drag, which is also what the gesture's measured from-width has to
-     * find.
-     */
+    // Below the table minimum, no viewport slack contributes to the measured Name width.
     await page.setViewportSize(NARROW);
     await scrollFrameTo(page, SCROLLED);
     const before = await columnGeometry(page, 'name');
@@ -1914,25 +1867,29 @@ test.describe('the table, measured by a browser', () => {
     );
   });
 
+  // Proof: a preview of 650px at the 600px limit passed four post-release layout cases
+  // and failed the held-pointer measurement here.
+  test('holds the Name column at both drag limits until release', async ({ page }) => {
+    await page.setViewportSize(NARROW);
+    const nameWidth = async () => Math.round((await columnGeometry(page, 'name')).laidOut);
+    await expect.poll(nameWidth).toBe(FLEXIBLE_FLOOR);
+    const beyondLimit = WIDEST_COLUMN - FLEXIBLE_FLOOR + 30;
+    for (const [travel, limit] of [
+      [beyondLimit, WIDEST_COLUMN],
+      [-beyondLimit, FLEXIBLE_FLOOR],
+    ] as const) {
+      await dragColumnEdge(page, 'name', travel, async () => {
+        await expect.poll(nameWidth).toBe(limit);
+      });
+      await expect.poll(nameWidth).toBe(limit);
+    }
+  });
+
   test('keeps every other column on its envelope while Name holds a dragged width', async ({
     page,
   }) => {
-    /*
-     * The excess-width measurement, at the widest viewport the header matrix
-     * covers — and the measurement that decided task 5's branch. The design
-     * tried first expressed the override as `width` + `min-width` on the Name
-     * cells against a `width: 100%` table, and this test watched Chromium
-     * refuse it: with every column effectively sized, fixed layout
-     * distributed the viewport's slack across all of them — `Expected: 93 /
-     * Received: 103.484375` for the Number column (CI `pixels` run
-     * 31430669282, 2026-08-10). So the winner is the fallback the plan named:
-     * with a Name override in force the table declares its own width as the
-     * resolved sum, every column stands at exactly its resolved width, and
-     * the viewport — not the table — keeps the slack. The losing branch is
-     * deleted, not kept as dead config; the same failure is this test's
-     * negative, watched red with the gate in place before the winning line
-     * existed.
-     */
+    // At a wide viewport a 100%-width table used to spread its excess across fixed columns.
+    // Chromium measured 103.48px for a declared 93px Number column in that version.
     await page.setViewportSize({ width: 1512, height: 982 });
     await dragColumnEdge(page, 'name', -150);
 

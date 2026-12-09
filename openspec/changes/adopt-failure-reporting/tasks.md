@@ -20,4 +20,4 @@
 
 ## References
 
-Tasks 1 and 2 implement slices 2 and 3 of the [package adoption plan](../../../docs/superpowers/plans/2026-09-17-personal-package-adoption.md).
+Tasks 1 and 2 implement slices 2 and 3 of the [package adoption plan](/docs/superpowers/plans/2026-09-17-personal-package-adoption.md).

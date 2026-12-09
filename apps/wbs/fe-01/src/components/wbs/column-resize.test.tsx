@@ -50,6 +50,38 @@ function point(separator: HTMLElement, name: string, pointerId: number, clientX:
 }
 
 describe('the extracted column resize gesture', () => {
+  // Proof: silently ignoring a missing header passed the three gesture cases and failed this mounted case.
+  it('reports a missing header before starting a resize', () => {
+    const resize = { drag: vi.fn(), commit: vi.fn(), abandon: vi.fn() };
+    render(
+      <ColumnResizeHandle
+        columnId="name"
+        heading="Name"
+        width={undefined}
+        state={state}
+        resize={resize}
+      />,
+    );
+    const separator = screen.getByRole('separator', { name: 'Resize Name' });
+    separator.setPointerCapture = vi.fn();
+    const errors: unknown[] = [];
+    const record = (event: ErrorEvent) => {
+      errors.push(event.error);
+      event.preventDefault();
+    };
+    window.addEventListener('error', record);
+    try {
+      point(separator, 'pointerdown', 7, 10);
+      point(separator, 'pointermove', 7, 20);
+      point(separator, 'pointerup', 7, 20);
+      expect(errors).toEqual([new Error('no header cell above the resize handle')]);
+      expect(resize.drag).not.toHaveBeenCalled();
+      expect(resize.commit).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('error', record);
+    }
+  });
+
   it('uses the initial width across multiple moves and commits only on matching release', () => {
     const { resize, separator, capture } = mountResize(100);
     point(separator, 'pointermove', 7, 80);

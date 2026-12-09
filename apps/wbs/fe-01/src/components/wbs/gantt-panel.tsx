@@ -124,21 +124,7 @@ export { rowWords } from './work-item-words';
  */
 export const DAY_SCALES = AXIS_RUNGS.map((rung) => rung.pxPerWorkday);
 
-/**
- * How many marker chips one day cell may show before the rest collapse.
- *
- * **A ladder and not a threshold, for the same reason the zoom is one.** The
- * chip is `maxWidth: dayPx` at its own column's left edge, so what fits is a
- * function of the rung and nothing else: three chips are legible in 28px of
- * day, two survive 12px, and at 4px a cell has room for a single coloured tick.
- * A constant tuned at the widest rung draws three ticks in four pixels, which
- * is a smear rather than three marks — which is why task 8.4's negative
- * replaces this record with `3` and watches the 4px case, not the 28px one.
- *
- * Keyed by {@link DayPx} rather than looked up by arithmetic on `dayPx`, so a
- * rung added to {@link DAY_SCALES} fails typecheck here instead of silently
- * inheriting whichever branch a comparison chain happened to fall through.
- */
+/** Visible chips per day before the overflow button appears. */
 export const MARKER_BAND_MAX_PER_CELL: Record<DayPx, number> = {
   28: 3,
   12: 2,
@@ -1794,6 +1780,7 @@ export function workdayAxis(horizon: number): AxisDay[] {
     offset: workday,
     workday,
     date: null,
+    // Proof: blanking this value failed the mounted workday 5 text assertion after clearing the date.
     shown: String(workday),
     weekend: false,
     heavy: workday % WEEK_DAYS === 0,
@@ -2821,12 +2808,14 @@ function buildStandaloneGanttSvg(input: StandaloneGanttSvgInput): SVGSVGElement 
   // chart are all placed from `gutterPx` — so the extra width is background
   // beside the plot rather than a coordinate shift.
   const legend = layOutMarkerLegend(band, gutterPx + innerWidth);
+  // Proof: ignoring legend width clipped the measured marker text in the Chromium download test.
   const totalWidth = legend.widthPx;
   // **Grown here, before the five writes below.** The legend is a block under
   // the chart, and the document's height is written into the `viewBox`, the
   // `width`, the `height` and the background rect within the next ten lines —
   // a legend appended after them draws into air the file does not declare, and
   // every renderer clips it away.
+  // Proof: omitting legend height failed the lower edge check on the same Chromium SVG download.
   const totalHeight = ROW_PX + innerHeight + legend.heightPx;
 
   // No explicit `xmlns` attribute: `createElementNS` already puts the SVG
@@ -4380,6 +4369,7 @@ export function GanttRenderer({
    */
   const forecast = useMemo(
     () => (startDate === null ? placeOnWorkdays(chart) : placeOnCalendar(chart, startDate)),
+    // Proof: dropping startDate kept x=7 after clearing it in the mounted same-schedule test.
     [chart, startDate],
   );
   const projection = useMemo(
@@ -6633,46 +6623,11 @@ export function GanttRenderer({
                     }
                     operateDay(day.date);
                   }}
-                  // The control contract, and it ships **with** the click
-                  // rather than after it: `jsx-a11y/click-events-have-key-events`
-                  // and `no-static-element-interactions` both refuse a `<span>`
-                  // that grew an `onClick` and nothing else, so 6.1 cannot land
-                  // without this much of 6.4. Only this much — 6.4's seven
-                  // cases and 6.4a's undated ones are still owed, and both
-                  // slices stay unticked until they exist.
-                  //
-                  // Space is `preventDefault`ed because its default on a
-                  // focusable element is to scroll the page, which on an axis
-                  // inside a horizontal scroll box is the one thing a reader
-                  // operating it by keyboard would notice.
-                  //
-                  // `aria-expanded` is the **transition** and not the
-                  // attribute: it is `composerAt === day.date`, so the cell
-                  // that opened the composer says `true` and every other dated
-                  // cell on the axis says `false` at the same moment. A value
-                  // hard-coded either way would satisfy a single-state
-                  // assertion, and one derived from `composerAt !== null`
-                  // would announce the whole row as open.
                   role="button"
                   tabIndex={0}
                   {...(day.date === null
                     ? {
                         'aria-disabled': true,
-                        // **Not a generic name.** §6's argument for giving
-                        // these cells a tab stop at all is that a row of stops
-                        // announced "button" and nothing else is worse than no
-                        // stop, so a cell that cannot be marked has to say
-                        // which cell it is and why — the workday it stands at,
-                        // and the work package start date that is missing. That is
-                        // 6.4a's own contract and two Sol rounds found it
-                        // unasserted, not merely unimplemented.
-                        //
-                        // The `null` arm is the shared type's, not this axis's:
-                        // an undated cell is drawn only by `workdayAxis`, which
-                        // sets `workday` on every cell it makes. It is
-                        // `calendarAxis` that has workdayless cells, and those
-                        // are weekends — which always carry a date and so never
-                        // reach this branch.
                         'aria-label':
                           day.workday === null
                             ? 'No work package start date'
@@ -6680,16 +6635,13 @@ export function GanttRenderer({
                       }
                     : {
                         'aria-haspopup': 'dialog' as const,
-                        // Either surface counts as open, because a populated
-                        // cell opens the sheet and an empty one the composer —
-                        // an `aria-expanded` naming only the composer would say
-                        // `false` on exactly the cells that just opened
-                        // something.
+                        // Proof: watching only the composer passed the old sheet test and failed its new expanded-state assertion.
                         'aria-expanded': composerAt === day.date || sheetAt === day.date,
                         'aria-label': axisCellNames.get(day.offset),
                       })}
                   onKeyDown={(key) => {
                     if (key.key !== 'Enter' && key.key !== ' ') return;
+                    // Space would otherwise scroll the chart.
                     key.preventDefault();
                     if (day.date === null) {
                       setRefusal(UNDATED_REFUSAL);

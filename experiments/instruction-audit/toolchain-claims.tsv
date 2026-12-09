@@ -1,0 +1,26 @@
+file_id	start_byte	end_byte	first_line	last_line	scope	owner	observation	class	initial
+15924	3289	3341	46	46	qualified	tools/tool-devsync/src/toolchain-pins.test.ts	Workspace .bun-version is the maintained CI input.	R	U
+15924	3342	3475	46	48	partial	tools/tool-devsync/src/toolchain-pins.test.ts	Bun reads .bun-version through each setup step in ci.yml; the Dockerfile test checks literal oven/bun stages. The separate trusted-wiki and release workflows explicitly pin their runtimes.	M	U
+15924	3476	3545	48	49	qualified	tools/tool-dagger/src/main.ts	ENGINE_IMAGE uses the installed SDK version.	R	U
+15924	3546	3620	49	50	qualified	tools/tool-devsync/src/toolchain-pins.test.ts	ESLint resolves the installed React version through the WBS product configuration on both consumers.	M	U
+15924	3621	3735	50	51	partial	tools/tool-dagger/src/main.test.ts	The Dagger engine and runbook checks live in tool-dagger. The older observed faults remain in verify.md.	R	U
+15927	320	353	10	10	qualified	openspec/changes/toolchain-2026-09/verify.md	Completed September pin. The report retains the historical 1.4.2 objective, while the current workspace selects 1.4.4.	R	U
+15927	354	501	10	10	qualified	tools/tool-devsync/src/toolchain-pins.test.ts	All nine literal Bun image stages in six current Dockerfiles use the workspace pin. Old checks covered four files.	M	U
+15927	502	586	10	10	qualified	openspec/changes/toolchain-2026-09/verify.md	A wrong MCP tag fails and names the file and both versions. The older backend negative remains in the original verification table.	M	U
+15927	587	675	11	11	qualified	tools/tool-devsync/src/toolchain-pins.test.ts	The current ci.yml has eleven setup steps. The original two-job count was historical.	M	U
+15927	676	763	11	11	qualified	tools/tool-devsync/src/toolchain-pins.test.ts	Each setup step reads .bun-version and cannot set a literal bun-version input.	M	U
+15927	764	814	11	11	qualified	openspec/changes/toolchain-2026-09/verify.md	The original literal override is recorded. A missing setup and a version input on the checkout action each failed the new check.	M	U
+15926	72	262	5	5	partial	tools/tool-devsync/src/toolchain-pins.test.ts	Bun reads .bun-version through each setup step in ci.yml; the Dockerfile test checks literal oven/bun stages. The separate trusted-wiki and release workflows explicitly pin their runtimes.	M	M
+15926	310	381	9	9	qualified	tools/tool-devsync/src/toolchain-pins.test.ts	Wrong versions in the production and lab MCP recipes, a floating sibling stage and a malformed numeric tag fail with the path, expected version and actual image.	M	M
+15926	382	447	10	10	qualified	tools/tool-devsync/src/toolchain-pins.test.ts	Wrong versions in the production and lab MCP recipes, a floating sibling stage and a malformed numeric tag fail with the path, expected version and actual image.	M	M
+15926	483	521	14	14	qualified	tools/tool-devsync/src/toolchain-pins.test.ts	Each setup action in ci.yml is inspected as parsed YAML; moving its input to checkout fails in gate_mode.	M	M
+15926	522	599	15	15	qualified	tools/tool-devsync/src/toolchain-pins.test.ts	Each setup action in ci.yml is inspected as parsed YAML; moving its input to checkout fails in gate_mode.	M	M
+15926	657	813	19	19	qualified	tools/tool-dagger/src/main.test.ts	engineCreateArgs and assertEngineContract exercise the SDK-derived image. Both runbook pins are tested against the installed SDK.	M	M
+15926	868	969	23	23	qualified	tools/tool-dagger/src/main.test.ts	engineCreateArgs and assertEngineContract exercise the SDK-derived image. Both runbook pins are tested against the installed SDK.	M	M
+15926	970	1012	24	24	qualified	tools/tool-dagger/src/main.test.ts	engineCreateArgs and assertEngineContract exercise the SDK-derived image. Both runbook pins are tested against the installed SDK.	M	M
+15926	1089	1240	28	28	qualified	tools/tool-devsync/src/toolchain-pins.test.ts	The two TypeScripts tests read the installed API package major and invoke the workspace tsc --version.	M	M
+15926	1279	1384	32	32	qualified	tools/tool-devsync/src/toolchain-pins.test.ts	The two TypeScripts tests read the installed API package major and invoke the workspace tsc --version.	M	M
+15926	1385	1439	33	33	qualified	tools/tool-devsync/src/toolchain-pins.test.ts	The two TypeScripts tests read the installed API package major and invoke the workspace tsc --version.	M	M
+15926	1505	1621	37	37	qualified	tools/tool-devsync/src/toolchain-pins.test.ts	Real ESLint configurations for the app and realtime library follow the installed React version. A stale setting hidden behind a correct comment failed both tests.	M	M
+15926	1674	1743	41	41	qualified	tools/tool-devsync/src/toolchain-pins.test.ts	Real ESLint configurations for the app and realtime library follow the installed React version. A stale setting hidden behind a correct comment failed both tests.	M	M
+15926	1744	1786	42	42	qualified	tools/tool-devsync/src/toolchain-pins.test.ts	Real ESLint configurations for the app and realtime library follow the installed React version. A stale setting hidden behind a correct comment failed both tests.	M	M

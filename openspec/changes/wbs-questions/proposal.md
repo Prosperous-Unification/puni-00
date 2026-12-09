@@ -1,5 +1,3 @@
-<!-- INTENT. Hard cap: 400 words excluding these comments. -->
-
 ## Why
 
 Agents meet decisions the plan left open and blockers they cannot pass. Those land in notes

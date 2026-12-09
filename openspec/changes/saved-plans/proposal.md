@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 Dany, 2026-09-03: **Save the plan, so a plan from two weeks ago can be looked at
@@ -21,21 +17,7 @@ scheduler code restates history.
 
 ## What Changes
 
-- A **saved plan**: a named, project-scoped record written by value, joined to no
-  live row.
-- Two independently versioned, hashed bodies — the **canonical plan input**
-  (settings, tree, steps, estimates, actuals, measures, ownership, dependencies,
-  capacity, priority bands) and the **frozen schedule** (nullable; ISO dates
-  _and_ offsets, the whole `Scheduled`/`ScheduledSlice` field set, plus the
-  algorithm identity).
-- The capture runs inside **one SQLite read snapshot**: the live projection reads
-  in thirteen awaited calls (`work-item.service.ts:1285-1312`, `:1364-1385`),
-  the capture more, and no counter brackets them.
-- **Comparison in both directions.** One diff over two sides — input, schedule,
-  identity; each side is a saved-plan id or the literal `current`, projected
-  through the same function and never stored.
-- Save, list, read, rename, delete. The name is the only editable field, and
-  every read checks the stored bytes against their hash.
+Save a named, project-scoped copy by value within one SQLite read snapshot. Independently version and hash canonical input and the optional frozen schedule, including offsets, dates and algorithm identity. Check the hashes on every read. Support listing, reading, renaming and deleting. Compare two sides in either order through one projection. Each side may be a saved ID or current. [Stored-plan read tests](/apps/wbs/be-01/src/service/saved-plan-read.db.test.ts)
 
 ## Non-goals
 

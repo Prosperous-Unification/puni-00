@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The default is a rank read from the ladder
 
 - [x] 1.1 `createWorkItem` reads the project's ladder inside the write and stamps `bands[2].defaultValue` when the command names no priority — test: `plan-commands.test.ts` `a new work item is ordinary by default`, `a re-cut ladder moves the default`, `a renamed middle band still supplies the default`; negative: `bands[2].defaultValue` replaced by the constant `50`, watched failing on the re-cut-ladder case. The label-keyed variant is the second negative: the lookup changed to `bands.find(b => b.label === 'Medium')`, watched failing on the renamed-band case.

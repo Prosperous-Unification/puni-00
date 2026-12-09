@@ -83,6 +83,7 @@ describe('the CI corpus-version-lint boundary', () => {
     expect(script).toContain(
       'bun run tools/tool-git-hooks/src/hooks/corpus-version-lint.ts "$base" HEAD',
     );
+    expect(script).toContain('doc-caps.ts --changed-intents "$base"');
     expect(script?.indexOf('corpus-version-base.ts')).toBeLessThan(
       script?.indexOf('corpus-version-lint.ts') ?? -1,
     );

@@ -338,12 +338,13 @@ for (const dimension of ['compiler', 'source', 'steps'] as const)
     else expect(repeated - once).toBe(1);
   });
 
-for (const inherited of [false, true])
-  test(`retained effective baseUrl resolves ${inherited ? 'inherited' : 'direct'} bare provider with exact declaration and census`, () => {
-    const captured = setup(inherited ? undefined : 'src', {
-      fallback: true,
-      inherited: inherited ? '../src' : undefined,
-    });
+for (const [label, base, inherited] of [
+  ['direct', 'src', undefined],
+  ['inherited', undefined, '../src'],
+  ['overridden', 'src', '../../outside'],
+] as const)
+  test(`retained effective baseUrl resolves ${label} bare provider with exact declaration and census`, () => {
+    const captured = setup(base, { fallback: true, inherited });
     const extracted = extractRetainedTypeScriptRelationships(captured);
     expect(extracted.runtimeTrust).toBe('unverified');
     expect(extracted.relationships.imports).toMatchObject([

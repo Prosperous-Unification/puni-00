@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 Every slice below is a removal in the **paint**. `gantt-geometry.ts` keeps every
 number it computes: `placeGantt` goes on placing brackets and assumed spans, the
 horizon goes on containing them, and the panel simply stops drawing three of the

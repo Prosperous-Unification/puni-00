@@ -1,5 +1,3 @@
-<!-- INTENT. Hard cap: 400 words excluding these comments. -->
-
 ## Why
 
 `status-at-a-glance` put status on every surface; Dany read the result on his plan and asked

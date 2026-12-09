@@ -1,16 +1,7 @@
 import type { BrowserPackagesProof } from './browser-packages-probe';
 import { buildBrowserProbeBundle } from './browser-probe-bundle';
+import { openOfflineProbe } from './open-offline-probe';
 import { expect, test } from './ordinary-test';
-
-/**
- * An origin nothing serves, fulfilled by the route below.
- *
- * `https`, so the page is a secure context and `crypto.getRandomValues` exists — which
- * is what nanoid's browser variant, and therefore every occurrence identifier, needs.
- * `libs/wbs/application/core/testing/portable-composition.spec.ts` bootstraps its own
- * bundle the same way and for the same reasons.
- */
-const bootstrap = 'https://packages-probe.invalid/';
 
 test('the three libraries run in Chromium from this app’s Vite build', async ({ page }) => {
   // One budget for the whole case — the routed page, the Vite build of the probe and
@@ -18,23 +9,14 @@ test('the three libraries run in Chromium from this app’s Vite build', async (
   // the app is not a case that only clicks. All of it took about a second here.
   test.setTimeout(120_000);
   const pageErrors: string[] = [];
-  const unexpectedRequests: string[] = [];
   page.on('pageerror', (thrown) => {
     pageErrors.push(String(thrown));
   });
-  await page.route('**/*', async (route) => {
-    if (route.request().url() === bootstrap) {
-      await route.fulfill({
-        status: 200,
-        contentType: 'text/html',
-        body: '<!doctype html><meta charset="utf-8"><title>packages probe</title>',
-      });
-      return;
-    }
-    unexpectedRequests.push(route.request().url());
-    await route.abort('blockedbyclient');
-  });
-  await page.goto(bootstrap);
+  const unexpectedRequests = await openOfflineProbe(
+    page,
+    'https://packages-probe.invalid/',
+    'packages probe',
+  );
 
   const bundle = await buildBrowserProbeBundle('e2e/browser-packages-probe.ts');
   await page.addScriptTag({ content: bundle.code, type: 'module' });
@@ -54,16 +36,13 @@ test('the three libraries run in Chromium from this app’s Vite build', async (
   // failed only here, on a received `"TypeError: he.isPromise is not a function"`; with this
   // assertion weakened to an array check the same probe passed. Watched in Chromium.
   expect(pageErrors).toEqual([]);
-  // Proof: three faults in the probe, one at a time, each failing a different field here:
-  // `redact` dropped from the options bag gave `- "disclosesTheSecret": false,` against
-  // `+ "disclosesTheSecret": true,`; the disposer's body emptied gave `- "disposed": Array [
-  // "session", ]` against `+ "disposed": Array []`; the one `toReports` call replaced by
-  // `toDiagnosticReport` and `toPublicReport` over two separate exceptions gave `- "correlated":
-  // true,` against `+ "correlated": false,`. Watched in Chromium, 2026-09-20.
+  // Proof: removing redaction leaked the marker, and skipping disposal omitted the session.
+  // Two missing or empty identifiers passed the former equality check. Read both from the page.
   expect(proof).toEqual({
     acquiredAt: 1_726_800_000_000,
     disposed: ['session'],
-    correlated: true,
+    diagnosticId: expect.stringMatching(/\S/),
+    publicId: proof?.diagnosticId,
     publicCode: 'PROBE_FAILED',
     disclosesTheSecret: false,
     reportVersion: 'corj/v0.15',

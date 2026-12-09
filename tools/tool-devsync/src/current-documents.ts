@@ -1,12 +1,28 @@
-import { readFile } from 'node:fs/promises';
-import { join, posix, resolve } from 'node:path';
+import { lstat, readFile, readlink, realpath } from 'node:fs/promises';
+import { join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { parseOrThrow, type } from '@shared/validation';
+import type { ListItem, Nodes } from 'mdast';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { toString as readMarkdownText } from 'mdast-util-to-string';
+import { CONTINUE, EXIT, visit } from 'unist-util-visit';
 
 import { readProjects } from '../workspace-projects.mjs';
+import { inspectGlossary } from './glossary';
+
+const ACTIVE_PROPOSAL = /^openspec\/changes\/(?!archive\/)[^/]+\/proposal\.md$/;
+const ACTIVE_PACKET_GUIDE =
+  /^openspec\/changes\/(?!archive\/)[^/]+\/(?:brainstorm|design|plan|tasks|verify)\.md$/;
+
+function isAgentReference(path: string): boolean {
+  return (
+    /^\.(?:agents|claude)\/skills\/.+\.md$/.test(path) ||
+    // Proof: a Wayfinder ticket linked a deleted /tmp checkout and the documents CLI returned success.
+    /^\.scratch\/twilight-structure\/(?:map|tracker|issues\/[^/]+)\.md$/.test(path) ||
+    /^openspec\/specs\/(?:[^/]+\/)+spec\.md$/.test(path)
+  );
+}
 
 const LEGACY_ROOT =
   /(?:apps\/(?:be-01|fe-01|gw-01|mcp-01|\*+|\$\{[^}]+\})|libs\/(?:auth|config|conformance|contracts|core|domain|observability|realtime|runtime-portable|solver-py|store-memory|store-sqlite|validation|\*+|\$\{[^}]+\}))(?:\/|\b)/g;
@@ -17,8 +33,10 @@ const LEGACY_ROOT =
  */
 interface DocumentContext {
   readonly candidates: ReadonlySet<string>;
+  readonly directories: ReadonlySet<string>;
   readonly projectNames: ReadonlySet<string>;
   readonly products: ReadonlySet<string>;
+  readonly anchorsBySource: Map<string, Set<string>>;
 }
 
 /**
@@ -39,8 +57,18 @@ export function createDocumentChecks(repository: string) {
     candidates: ReadonlySet<string> = new Set(candidatePaths()),
   ): Promise<DocumentContext> {
     const projects = await readProjects(WORKSPACE);
+    const directories = new Set(['.']);
+    for (const path of candidates) {
+      let directory = posix.dirname(path);
+      while (!directories.has(directory)) {
+        directories.add(directory);
+        directory = posix.dirname(directory);
+      }
+    }
     return {
       candidates,
+      directories,
+      anchorsBySource: new Map(),
       projectNames: new Set(projects.map(({ name }) => name)),
       products: new Set(
         projects.flatMap(({ tags }) =>
@@ -228,13 +256,22 @@ export function createDocumentChecks(repository: string) {
     return [...new Set(routed)].sort();
   }
 
-  function localMarkdownDestinations(source: string): string[] {
+  function localMarkdownDestinations(source: string, parseExamples = false): string[] {
     const destinations: string[] = [];
-    for (const match of source.matchAll(/!?\[[^\]]*\]\((<[^>]+>|[^\s)]+)(?:\s+[^)]*)?\)/g)) {
-      destinations.push(match[1].replace(/^<|>$/g, ''));
-    }
-    for (const match of source.matchAll(/^\s*\[[^\]]+\]:\s*(<[^>]+>|\S+)/gm)) {
-      destinations.push(match[1].replace(/^<|>$/g, ''));
+    if (parseExamples) {
+      // Templates and specifications can show fictional links inside Markdown examples.
+      const nodes = fromMarkdown(source).children;
+      for (const node of nodes) {
+        if ('url' in node) destinations.push(node.url);
+        if ('children' in node) nodes.push(...node.children);
+      }
+    } else {
+      for (const match of source.matchAll(/!?\[[^\]]*\]\((<[^>]+>|[^\s)]+)(?:\s+[^)]*)?\)/g)) {
+        destinations.push(match[1].replace(/^<|>$/g, ''));
+      }
+      for (const match of source.matchAll(/^\s*\[[^\]]+\]:\s*(<[^>]+>|\S+)/gm)) {
+        destinations.push(match[1].replace(/^<|>$/g, ''));
+      }
     }
     return destinations.filter(
       (destination) => !/^[a-z][a-z0-9+.-]*:/i.test(destination) && !destination.startsWith('//'),
@@ -244,15 +281,19 @@ export function createDocumentChecks(repository: string) {
   function documentAnchors(source: string): Set<string> {
     const anchors = new Set<string>();
     const collisions = new Map<string, number>();
-    for (const match of source.matchAll(
-      /<(?:a|[a-z][a-z0-9-]*)\s+[^>]*(?:id|name)=["']([^"']+)["'][^>]*>/gi,
-    )) {
-      anchors.add(match[1]);
-    }
-    for (const match of source.matchAll(/^#{1,6}\s+(.+?)\s*#*$/gm)) {
-      // Proof: the inherited tag regex rejected quoted-attribute and inline-code heading
-      // links through the production CLI (2 regressions failed before parsing Markdown).
-      const visible = readMarkdownText(fromMarkdown(`## ${match[1]}`), { includeHtml: false })
+    function collect(node: Nodes): void {
+      if (node.type === 'html') {
+        for (const match of node.value
+          .replace(/<!--[\s\S]*?(?:-->|$)/g, '')
+          .matchAll(/<[a-z][a-z0-9-]*\s+[^>]*?\b(?:id|name)=["']([^"']+)["'][^>]*>/gi))
+          anchors.add(match[1]);
+      }
+      if (node.type !== 'heading') {
+        if ('children' in node) for (const child of node.children) collect(child);
+        return;
+      }
+      // Proof: scanning raw lines accepted both anchors inside a fenced sample and rejected a Setext heading.
+      const visible = readMarkdownText(node, { includeHtml: false })
         .replace(/[`*_~]/g, '')
         .toLocaleLowerCase('en-US');
       const base = visible
@@ -266,18 +307,25 @@ export function createDocumentChecks(repository: string) {
       const collision = collisions.get(base) ?? 0;
       collisions.set(base, collision + 1);
       anchors.add(collision === 0 ? base : `${base}-${String(collision)}`);
+      for (const child of node.children) collect(child);
     }
+    collect(fromMarkdown(source));
     return anchors;
   }
 
   async function localLinkFailures(
     sourcePath: string,
     context: DocumentContext,
+    mode: 'current' | 'relocation' = 'current',
   ): Promise<string[]> {
     const { candidates } = context;
     const failures: string[] = [];
     const source = await readFile(join(WORKSPACE, sourcePath), 'utf8');
-    for (const destination of localMarkdownDestinations(source)) {
+    const proposal = ACTIVE_PROPOSAL.test(sourcePath);
+    const movesWithPacket =
+      proposal || (mode === 'relocation' && ACTIVE_PACKET_GUIDE.test(sourcePath));
+    const parseExamples = mode === 'relocation' || proposal || isAgentReference(sourcePath);
+    for (const destination of localMarkdownDestinations(source, parseExamples)) {
       const hashAt = destination.indexOf('#');
       const encodedPath = hashAt === -1 ? destination : destination.slice(0, hashAt);
       const encodedAnchor = hashAt === -1 ? '' : destination.slice(hashAt + 1);
@@ -288,15 +336,41 @@ export function createDocumentChecks(repository: string) {
           : decodedPath.startsWith('/')
             ? posix.normalize(decodedPath.slice(1))
             : posix.normalize(posix.join(posix.dirname(sourcePath), decodedPath));
+      targetPath = targetPath.replace(/\/$/, '');
       if (!candidates.has(targetPath) && candidates.has(`${targetPath}/README.md`)) {
         targetPath = `${targetPath}/README.md`;
       }
-      if (!candidates.has(targetPath)) {
+      // Top-level guides move with their packet. A delta can also be copied into the main specs.
+      const packet = posix.dirname(sourcePath);
+      const sibling = movesWithPacket && targetPath.startsWith(packet + '/');
+      const rooted = decodedPath.startsWith('/');
+      const exitsPacket = posix.normalize(decodedPath).split('/')[0] === '..';
+      let portable: string | undefined;
+      if (sibling && (rooted || exitsPacket)) portable = posix.relative(packet, targetPath);
+      else if (
+        !rooted &&
+        !sibling &&
+        (movesWithPacket || (mode === 'relocation' && !targetPath.startsWith('openspec/changes/')))
+      )
+        portable = '/' + targetPath;
+      const present = candidates.has(targetPath) || context.directories.has(targetPath);
+      if (decodedPath && portable && present) {
+        const suffix = destination.slice(encodedPath.split('?', 1)[0].length);
+        failures.push(
+          `${sourcePath} -> ${destination} (after archive use ${portable.split('/').map(encodeURIComponent).join('/')}${suffix})`,
+        );
+      }
+      // Proof: the CLI verified four live packet documents with absent files and headings.
+      if (!present) {
         failures.push(`${sourcePath} -> ${destination} (absent ${targetPath})`);
         continue;
       }
       if (encodedAnchor.length === 0 || !targetPath.endsWith('.md')) continue;
-      const anchors = documentAnchors(await readFile(join(WORKSPACE, targetPath), 'utf8'));
+      let anchors = context.anchorsBySource.get(targetPath);
+      if (!anchors) {
+        anchors = documentAnchors(await readFile(join(WORKSPACE, targetPath), 'utf8'));
+        context.anchorsBySource.set(targetPath, anchors);
+      }
       const anchor = decodeURIComponent(encodedAnchor);
       if (!anchors.has(anchor))
         failures.push(`${sourcePath} -> ${destination} (absent #${anchor})`);
@@ -319,6 +393,27 @@ export function createDocumentChecks(repository: string) {
     return failures;
   }
 
+  async function checkSkillDirectory(
+    alias: string,
+    candidates: ReadonlySet<string>,
+  ): Promise<void> {
+    const directory = join(WORKSPACE, alias);
+    if (!(await lstat(directory)).isSymbolicLink()) return;
+    const target = await readlink(directory);
+    if (posix.isAbsolute(target))
+      throw Error(alias + ': skill directory needs a repository-relative link');
+    const entry = alias + '/SKILL.md';
+    const actual = await realpath(join(WORKSPACE, entry));
+    const installed = relative(await realpath(WORKSPACE), actual);
+    // Proof: the documents CLI accepted a published directory containing only a companion guide.
+    if (!candidates.has(installed) || !(await lstat(actual)).isFile())
+      throw Error(entry + ': skill entry point is not a repository file');
+    const owner = '.agents/skills/' + posix.basename(alias) + '/SKILL.md';
+    // Proof: redirecting a published alias to another valid skill failed the ownership comparison.
+    if (candidates.has(owner) && actual !== (await realpath(join(WORKSPACE, owner))))
+      throw Error(entry + ' -> ' + installed + ' (expected ' + owner + ')');
+  }
+
   async function currentDocumentLinkFailures(
     rootRouterSource?: string,
     candidates = new Set(candidatePaths()),
@@ -331,6 +426,99 @@ export function createDocumentChecks(repository: string) {
     }
     const context = await documentContext(candidates);
     failures.push(...(await currentDocumentFailures('links', context, rootRouterSource)));
+    // Proof: omitting skill paths made the CLI verify a broken architecture-to-domain-model link.
+    for (const path of candidates) {
+      if (/^\.claude\/skills\/[^/]+$/.test(path) && !path.endsWith('.md'))
+        await checkSkillDirectory(path, candidates);
+      // Proof: the CLI reported success for a live contract naming a missing implementation file.
+      // Proof: the CLI accepted a proposal with a broken sibling anchor and a test link broken by archive.
+      if (isAgentReference(path) || ACTIVE_PROPOSAL.test(path))
+        failures.push(...(await localLinkFailures(path, context)));
+      // Proof: the CLI accepted all fifteen links that changed target when the fixture moved.
+      else if (
+        ACTIVE_PACKET_GUIDE.test(path) ||
+        /^openspec\/changes\/(?!archive\/)[^/]+\/specs\/.+\/spec\.md$/.test(path)
+      )
+        failures.push(...(await localLinkFailures(path, context, 'relocation')));
+    }
+    return [...new Set(failures)];
+  }
+
+  /** The first local glossary link in a context's description can include Markdown emphasis. */
+  function contextGlossary(entry: ListItem, references: ReadonlyMap<string, string>) {
+    const paragraph = entry.children.at(0);
+    let glossary: { path: string; destination: string } | undefined;
+    if (paragraph?.type === 'paragraph') {
+      visit(paragraph, (node) => {
+        const destination =
+          node.type === 'linkReference'
+            ? references.get(node.identifier)
+            : node.type === 'link'
+              ? node.url
+              : undefined;
+        if (!destination || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(destination)) return CONTINUE;
+        const path = posix.normalize(
+          decodeURIComponent(destination.split(/[?#]/, 1)[0]).replace(/^\//, ''),
+        );
+        if (posix.basename(path) === 'CONTEXT.md') {
+          glossary = { path, destination };
+          return EXIT;
+        }
+        return CONTINUE;
+      });
+    }
+    // Proof: the documents CLI reported success for a context entry without a glossary link.
+    if (!glossary)
+      throw Error(
+        `CONTEXT-MAP.md:${String(entry.position?.start.line)}: context has no local CONTEXT.md link`,
+      );
+    return glossary;
+  }
+
+  /** The context map's named glossaries, or the root glossary for a single context. */
+  async function glossaryPaths(candidates: ReadonlySet<string>): Promise<Set<string>> {
+    const paths = new Set<string>();
+    if (candidates.has('CONTEXT-MAP.md')) {
+      const map = fromMarkdown(await readFile(join(WORKSPACE, 'CONTEXT-MAP.md'), 'utf8'));
+      const references = new Map<string, string>();
+      visit(map, 'definition', (node) => {
+        if (!references.has(node.identifier)) references.set(node.identifier, node.url);
+      });
+      let section = '';
+      let hasRelationships = false;
+      for (const node of map.children) {
+        if (node.type === 'heading' && node.depth <= 2) {
+          section = node.depth === 2 ? readMarkdownText(node) : '';
+        }
+        if (
+          section === 'Relationships' &&
+          node.type !== 'heading' &&
+          readMarkdownText(node, { includeHtml: false }).trim()
+        )
+          hasRelationships = true;
+        if (section !== 'Contexts' || node.type !== 'list') continue;
+        for (const entry of node.children) {
+          const { path, destination } = contextGlossary(entry, references);
+          // Proof: redirecting the same map entry to a missing glossary previously passed validation.
+          if (!candidates.has(path))
+            throw Error(`CONTEXT-MAP.md -> ${destination} (absent ${path})`);
+          paths.add(path);
+        }
+      }
+      if (paths.size === 0) throw Error('CONTEXT-MAP.md: no glossaries listed under Contexts');
+      // Proof: the documents CLI accepted two glossaries with the entire Relationships section removed.
+      if (paths.size > 1 && !hasRelationships)
+        throw Error('CONTEXT-MAP.md: describe how the contexts relate under ## Relationships');
+    } else if (candidates.has('CONTEXT.md')) paths.add('CONTEXT.md');
+    return paths;
+  }
+
+  async function glossaryFailures(candidates: ReadonlySet<string>): Promise<string[]> {
+    const failures: string[] = [];
+    for (const path of await glossaryPaths(candidates)) {
+      const source = await readFile(join(WORKSPACE, path), 'utf8');
+      failures.push(...inspectGlossary(path, source).issues);
+    }
     return failures;
   }
 
@@ -389,8 +577,10 @@ export function createDocumentChecks(repository: string) {
     currentDocumentLinkFailures,
     currentDocuments,
     documentContext,
+    documentAnchors,
     exemptedFrom,
     exemptionFailures,
+    glossaryFailures,
     readCheckExemptions,
     rootRoutedDocuments,
   };
@@ -413,6 +603,7 @@ export async function validateDocuments(repository: string): Promise<void> {
   // Proof: removing this call failed all three CLI negatives for an absent local path,
   // absent anchor and absent inline-code root route (2026-10-22).
   failures.push(...(await checks.currentDocumentLinkFailures()));
+  failures.push(...(await checks.glossaryFailures(context.candidates)));
   if (failures.length > 0)
     throw new Error(`current-document validation failed:\n${failures.join('\n')}`);
   // Proof: removing the index check let an absent.md membership pass; the production

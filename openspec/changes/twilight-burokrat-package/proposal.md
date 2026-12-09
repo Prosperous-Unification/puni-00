@@ -1,10 +1,10 @@
 # Intent
 
-## Problem
+## Why
 
 The reusable repository-admission toolkit is built inside `apps/wiki/cli` and distributed as a bespoke archive. Its executable and trusted assets cannot yet be installed, tested, or released as an independent package.
 
-## Desired outcome
+## What Changes
 
 Ship `twilight-burokrat@0.1.0` as a Bun-compatible npm package with a `twilight-burokrat` executable, bundled validation/runtime dependencies, immutable toolkit assets, and no lifecycle scripts. Prove the packed tarball in a clean repository outside this checkout, and make the release workflow publish the exact tested tarball.
 

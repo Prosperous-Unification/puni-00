@@ -30,7 +30,7 @@ None; existing store vocabulary is sufficient.
 
 ## Decisions Recorded
 
-[PostgreSQL direction](../../../docs/adr/0069-postgresql-is-the-second-workflow-store.md). Only engine selection and serialized writes are approved; this initial packet publishes design and evidence, with implementation tasks open.
+[PostgreSQL direction](/docs/adr/0069-postgresql-is-the-second-workflow-store.md). Only engine selection and serialized writes are approved; this initial packet publishes design and evidence, with implementation tasks open.
 
 ## Impact
 

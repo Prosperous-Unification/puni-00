@@ -70,21 +70,4 @@ remain in force; automated checks alone no longer suffice for merging to main.
 
 2026-09-08 — Dany accepted the recommended gate placement.
 
-The required personal delivery practices are exhaustive OpenSpec Given/When/Then
-scenarios; layered automated coverage led by stateless unit tests, followed by
-API tests against a real database and Playwright; and manual cloud-browser tests
-with scheduled sweeps of shared dev. Reports link the tested scenarios, source
-revision and environment, with missing or failing evidence visible.
-
-Commit frequently. Passing automated checks authorize merging checked increments
-to main and deploying them to shared dev within existing authority. Manual
-browser sweeps run against dev after publication and do not hold each main/dev
-increment. Production requires passing automated and manual acceptance evidence
-for the release candidate, followed by the existing explicit human release
-command. Passing a sweep on an older revision does not accept a newer candidate.
-
-Earlier model, review, concurrency and budget controls remain in scope within
-these obligations. This decision selects the quality requirements and their
-gate placement; it does not select a sweep interval or authorize a deployment.
-The [phase allocation work](05-product-phase-boundaries.md) must carry this order
-into the implementation plan and reconcile the older publication contract.
+The accepted testing and evidence obligations are recorded in [TS-32 through TS-35](../../../docs/twilight-structure/spec.md#ts-32). The initial ordering allowed automated checks to admit a main/dev increment and ran manual sweeps after publication. The [subsequent staging decision](07-staging-and-branch-devs.md#answer) moved final automated and manual acceptance before the main merge. Candidate-specific evidence and the [explicit production command](../../../docs/twilight-structure/spec.md#ts-12) apply to release. No sweep interval was selected here. [Phase allocation](05-product-phase-boundaries.md#answer)

@@ -136,43 +136,9 @@ export function ReferenceSetStrip({
    * describes, so a re-render moves the two together or unmounts both.
    */
   const [pointed, setPointed] = useState(false);
-  /**
-   * Wrapping is for the chips, and only while somebody is editing them.
-   *
-   * At rest the cell clips (see the strip's `overflow` below) and one line is
-   * the whole of it — a 120px column cannot afford a line per chip, and
-   * growing every row that states three tags was the 2026-08-29 report. While
-   * the cell is being edited the chips wrap into reach instead, because a chip
-   * clipped out of sight is a member nobody can take off. An **empty** cell
-   * never wraps: it has nothing to wrap, and the wrap is what made the
-   * Depends-on cell two lines tall the moment it was clicked into
-   * (`deps-single-line`, measured in Chromium).
-   *
-   * **`own` and not `own` plus the inherited chips**, and that is the rule
-   * rather than an oversight: the wrap exists to put a ✕ back in reach, and an
-   * inherited chip has none. A cell that carries three inherited tags and states
-   * nothing has nothing anybody could act on hiding behind the clip, so it stays
-   * on the line it rests on and the panel does not open a row taller than it
-   * needs to be.
-   *
-   * Proof, three faults, all watched 2026-08-29 in
-   * `reference-set-field.test.tsx`. Forced to `false`, `wraps both containers
-   * only while a crowded cell is edited` failed on `expected 'nowrap' to be
-   * 'wrap'`; widened to `editing` alone, `keeps an empty cell on one line
-   * while it is edited` failed on `expected 'wrap' to be 'nowrap'`; and with
-   * `'wrap'` written into either container's style at rest — one at a time,
-   * because one `nowrap` beside one `wrap` still wraps — `rests every flex
-   * container of a crowded cell on one line` failed on `expected 'wrap' to be
-   * 'nowrap'` at the strip's assertion and at the chip group's in turn.
-   *
-   * All four of those are **style** assertions: jsdom computes no layout, so
-   * none of them can see a row's height. The layout oracle is
-   * `e2e/reference-cells.spec.ts`'s `three tags stand the row taller than a
-   * row with none`, where the same two injections were watched in Chromium at
-   * `Received: 68.1875` (strip) and `Received: 56` (chip group) against a
-   * resting `27.1875`. Watched 2026-08-29, after the jsdom-only round shipped
-   * a fix that did not work in a browser.
-   */
+  // Editing wraps removable chips into reach. Empty cells and inherited-only cells stay on one line.
+  // Proof: the strip and chip group style checks each caught a resting wrap.
+  // Chromium's reference-cells spec checks row height, which jsdom cannot measure.
   const wrapping = sheet || (editing && own.length > 0);
   /** Whether the strip floats as a panel over the rows below — a cell's, being edited. */
   const floating = editing && !sheet;
@@ -440,61 +406,15 @@ export function ReferenceSetStrip({
           aria-label={addLabel ?? `Add a ${adapter.kind}`}
           data-reference-add=""
           className={sheet ? SHEET_ADD_CLASS : REFERENCE_SET_ADD_CLASS}
-          // Still `disabled` while a write travels, where the search box beside
-          // it is only `readOnly` — and the difference is not an inconsistency.
-          // The rule is that a control which can hold the focus must not be
-          // disabled under it (`creatable-picker.tsx` says why, at length); this
-          // one cannot hold the focus at all. `tabIndex={-1}` keeps the keyboard
-          // off it and the `preventDefault` below keeps the press off it, and
-          // its whole job is to hand the focus to the box.
           disabled={pending}
           onMouseDown={(event) => {
             event.preventDefault();
           }}
-          // Focus **and then** click. `focus()` alone was a dead press on a box
-          // that already holds the focus — which is every press of this `+`
-          // straight after adding a value, because a take leaves the focus where
-          // it was — and the box's own `onClick` is what opens the list in that
-          // state. `creatable-picker.tsx`'s input says the whole of
-          // `picker-reopens-on-click`.
           onClick={() => {
             const box = root.current?.querySelector<HTMLInputElement>('input');
-            /*
-              **A toggle, and the question it asks is about the list.**
-
-              Dany, 2026-09-01: _"can you make it so that clicking second time
-              on plus sign for tags/deps on/teams/services hides the add UI"_.
-              The `+` opened the picker and had no other state, so a second
-              press was a no-op a reader cannot tell from a dead control — and
-              the way out was Escape or a click somewhere else, neither of which
-              is where the hand already is.
-
-              **`data-searching` and not `aria-expanded`**, and not `editing`,
-              and not `document.activeElement`.
-
-              The last two are "the focus is in this cell", which is true in the
-              state `picker-reopens-on-click` was written for: the moment after
-              a value is taken, the box still holds the focus and the search is
-              closed, and the `+` has to open it again from exactly there. A
-              toggle reading the focus would close the cell in the one state
-              that change exists to fix.
-
-              `aria-expanded` was the first answer and it was too narrow by one
-              case. It is `typed !== null && options.length > 0`, so a cell
-              whose directory is **empty** — the Types column on any plan where
-              nobody has made a type yet — opens for searching with no lines
-              under it and reports `false`. The toggle read that as "closed" and
-              re-opened what was already open. Dany, 2026-09-03: _"clicking on +
-              on types column i cannot click it again to remove the adding type
-              UI"_. `data-searching` is `typed !== null` and nothing else, which
-              is exactly "the add UI is on screen".
-
-              `blur()` rather than closing the list on its own: the blur is what
-              the cell's own `focusout` reads to leave `editing`, so this is the
-              same close Escape and a click outside already make, and it
-              discards exactly what they discard.
-            */
+            // A search can have zero offers, and a take leaves a closed search focused.
             if (box?.hasAttribute('data-searching') === true) {
+              // Proof: removing blur left aria-expanded true on the second press of the three-press test.
               box.blur();
               return;
             }

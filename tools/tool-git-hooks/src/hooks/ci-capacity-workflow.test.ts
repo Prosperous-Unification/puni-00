@@ -215,7 +215,7 @@ test('non-Nx checks retain their own finite budget and each required original co
     'Dev entrypoint',
     'Secrets scan',
     'Private nesting',
-    'Doc caps',
+    'Root documents',
     'Compose files',
     'Migration lint',
     'Corpus version lint',

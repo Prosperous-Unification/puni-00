@@ -50,16 +50,16 @@ That design-only packet ran no production source, DNS packet exchange, implement
 | Modeled failure        | Return empty array on transport failure                                  | `distinguishes authoritative absence from outage`                                                                   | Earlier 90 receipts below                          |
 | Transaction rechecks   | Skip current membership/challenge/owner check separately                 | `retains membership and challenge checks after lookup`; `concurrent organizations cannot acquire one domain`        | Earlier 90 receipts below                          |
 
-These are dependency evidence, not implementation proof. The executable repro is preserved beside [the fault receipts](codec-review/fault-receipts.json). Address policy uses the dated IANA registries documented in [the resolver runbook](../../../docs/runbook-organization-dns.md).
+These are dependency evidence, not implementation proof. The executable repro is preserved beside [the fault receipts](codec-review/fault-receipts.json). Address policy uses the dated IANA registries documented in [the resolver runbook](/docs/runbook-organization-dns.md).
 
 ## Focused execution
 
 Observed 2026-10-16, serially with Bun 1.4.2:
 
+[Recorded command run (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/organization-authoritative-dns/verify.md?plain=1#L61-L62)
+
 | Command                                                                                                                                                                         | Observed result                                    |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `bun test apps/wbs/be-01/src/runtime/authoritative-dns apps/wbs/be-01/src/authoritative-dns.boot.db.test.ts apps/wbs/be-01/src/config.test.ts`                                  | 190 passed, 0 failed, 6 files; 10.42s              |
-| `bun test apps/wbs/be-01/src/controller/domain-organization.controller.db.test.ts apps/wbs/be-01/src/boot-browser-session.db.test.ts`                                           | 58 passed, 0 failed                                |
 | `bun test apps/wbs/be-01/src/boot.db.test.ts` with local socket permission                                                                                                      | 31 passed, 0 failed; 7.06s                         |
 | `GOMEMLIMIT=384MiB timeout 45s bun node_modules/@typescript/native/bin/tsc --noEmit --project apps/wbs/be-01/tsconfig.lib.json`                                                 | Exit 0                                             |
 | Same capped typecheck with `tsconfig.spec.json`                                                                                                                                 | Exit 0 after typed dependency spies were corrected |
@@ -144,7 +144,7 @@ Final pre-commit receipts: scoped ESLint exited 0 (maximum RSS 1,327,288 KiB); a
 
 ## Source and merge reconciliation — 2026-10-19
 
-[The parent reconciliation](../organization-ownership-and-access/verify.md#source-and-merge-reconciliation--2026-10-19)
+[The parent reconciliation](/openspec/changes/organization-ownership-and-access/verify.md#source-and-merge-reconciliation--2026-10-19)
 verifies that PR #562 head `0f6f8f279`, its classification repair `5bc9c2b55`
 and recursive-negative correction `e9fbd7675` are already in main through
 PR #565. Current `bootBe01` binds the configured authoritative resolver; the

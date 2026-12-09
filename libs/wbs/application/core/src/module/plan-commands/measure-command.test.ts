@@ -90,6 +90,26 @@ describe('the measure definition directory commands', () => {
     }
   });
 
+  it('rolls back an overflowing implicit order on the memory store', async () => {
+    const { source, run, keys } = await seeded();
+    try {
+      expect(
+        await run([
+          { ...GPU, order: 1_000_000 },
+          { ...GPU, key: 'gpu_hours' },
+        ]),
+      ).toMatchObject({
+        ok: false,
+        at: 1,
+        kind: 'createMeasure',
+        reason: 'order_must_be_a_whole_number_from_0_to_1000000',
+      });
+      expect(await keys()).toEqual(SEEDED_KEYS);
+    } finally {
+      await source.close();
+    }
+  });
+
   // Proof: with the memory state's measure copy removed from `replaceWith`,
   // this case read no `gpu_minutes` after its batch committed; watched
   // 2026-10-23.

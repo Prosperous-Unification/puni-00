@@ -45,21 +45,24 @@ export class StepParallelRepository implements StepParallelStore {
     );
   }
 
-  async set(parallelism: StoredStepParallel, stamp: WriteStamp): Promise<void> {
+  async set(
+    { workItemId, stepId, maxParallel }: StoredStepParallel,
+    stamp: WriteStamp,
+  ): Promise<void> {
     // Proof: write range call removed; source invalid-value message negative failed, 2026-10-15.
-    assertStepParallel(parallelism.maxParallel);
+    assertStepParallel(maxParallel);
     await this.gate.enter(async () => {
       await Promise.resolve();
       this.db.transaction((transaction) => {
         transaction
           .insert(stepParallel)
-          .values({ ...parallelism, ...auditOnCreate(stamp) })
+          .values({ workItemId, stepId, maxParallel, ...auditOnCreate(stamp) })
           .onConflictDoUpdate({
             target: [stepParallel.workItemId, stepParallel.stepId],
-            set: { maxParallel: parallelism.maxParallel, ...auditOnUpdate(stamp) },
+            set: { maxParallel, ...auditOnUpdate(stamp) },
           })
           .run();
-        bumpWorkItems(transaction, [parallelism.workItemId], stamp);
+        bumpWorkItems(transaction, [workItemId], stamp);
       });
     });
   }

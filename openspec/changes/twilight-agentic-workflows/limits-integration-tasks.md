@@ -1,6 +1,6 @@
 # Runtime organization-limits integration tasks
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development. Root dispatches one coherent integration task and independent review.
+Root dispatches one coherent integration task and independent review.
 
 **Goal:** Restore current-main limits consumption in the conditional runtime channel.
 

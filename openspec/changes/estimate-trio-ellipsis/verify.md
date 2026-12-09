@@ -1,3 +1,7 @@
+## Current staffed-cell behavior
+
+The October table review hides overflowing trio text at rest. In Chromium the historical test still passed after changing the resting text fill from transparent to `currentColor`. The updated fractional-cell case failed on visible text (`oklch(0.554 0.046 257.417)`), then passed with the stylesheet restored. It also focused the same input, checked that the text became visible and read back `20/24/30`. The measurements below record the September implementation. [Browser regression](/apps/wbs/fe-01/e2e/layout.spec.ts) · [October change](https://github.com/Prosperous-Unification/puni-00/commit/b5412f8cf0f8b1d4d49056e0ed175ae330d4c424)
+
 ## Commands and results
 
 | Command                                                                                                                          | Status | Decisive line                                                                                                                                                                                                        |

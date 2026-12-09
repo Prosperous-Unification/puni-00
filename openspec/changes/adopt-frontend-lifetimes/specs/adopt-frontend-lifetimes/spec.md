@@ -2,12 +2,7 @@
 
 ### Requirement: Three runtimes own the frontend's services
 
-fe-01 SHALL build one DI Bag runtime per accepted lifetime - application for the
-page, session for one signed-in user identity, project for one open project -
-outside the React tree, and SHALL publish to delivery only the narrow service
-contracts each lifetime exports. A bag, a browser store, a credential, a broad
-HTTP client, a repository port and a resource-service SHALL NOT be reachable
-from delivery.
+fe-01 SHALL compose application, session and project services outside React. The page owns the application. The session belongs to an account and organization context. Delivery receives only the exported service contracts. The [delivery boundary tests](/apps/wbs/fe-01/src/delivery-boundaries.test.ts) check access to infrastructure.
 
 #### Scenario: The page's own runtime is built once, above the components
 
@@ -23,10 +18,8 @@ from delivery.
 
 #### Scenario: The session runtime is keyed by identity
 
-- **WHEN** a signed-in identity arrives from either startup identity restoration
-  or a password login
-- **THEN** the session runtime is keyed by the user id and the credential is
-  only an adapter input
+- **WHEN** startup restoration or login supplies an identity
+- **THEN** the owner uses the account and organization context as the session key. Changing only the credential preserves that session.
 
 #### Scenario: The project runtime is keyed by the selected project
 
@@ -57,15 +50,7 @@ application's SHALL begin only after both have been started and joined.
 
 ### Requirement: A failed or expired retirement refuses the replacement
 
-When a required retirement rejects, or its bounded wait expires, the runtime
-owner SHALL refuse the transition: it SHALL NOT build or publish the
-replacement, SHALL NOT republish the withdrawn services, and SHALL publish a
-fatal state carrying only the sanitized public failure report and its occurrence
-handle. The owner SHALL keep observing the disposal that is still running, and
-its eventual completion SHALL NOT publish the refused replacement. This governs
-every transition inside one document, including any future gated in-document
-replacement of the bootstrap module; a document replacement cannot refuse and is
-governed by the requirement that names it.
+A failed or timed-out retirement SHALL withdraw the runtime permanently, refuse queued and later replacements, and expose only a sanitized report and occurrence handle. The owner observes late disposal without resuming the transition. This governs transitions within a document. Document replacement has its own requirement.
 
 #### Scenario: A disposer rejects during a replacement
 
@@ -93,15 +78,7 @@ governed by the requirement that names it.
 
 ### Requirement: A superseded or unbuildable transition acquires nothing
 
-Transitions of one lifetime SHALL run one at a time, in request order. A request
-for a replacement that a newer request has overtaken SHALL NOT build a runtime
-and SHALL be refused as superseded, while a retirement request SHALL join the
-transition that overtook it. A request's generation SHALL be rechecked after
-every asynchronous step of its transition, not only when it is accepted. When a
-replacement's construction fails after its retirement succeeded, the owner SHALL
-release everything that construction acquired, publish the sanitized fatal state,
-hold no runtime, and remain able to build again — unlike a failed retirement, or
-a release that itself fails or outruns its wait, either of which is terminal.
+The owner SHALL serialize transitions, recheck ownership after each asynchronous step and release partial acquisitions. Superseded replacements refuse without publishing. A retirement joins the transition. A construction failure allows another attempt only after successful release. The [state-machine tests](/apps/wbs/fe-01/src/runtime/lifetime-slot.test.ts) exercise these transitions.
 
 #### Scenario: Two replacements are requested in one tick
 
@@ -263,24 +240,7 @@ no access at all, as the requirement on degrading visibly already states.
 
 ### Requirement: One session runtime per signed-in user owns the directory and the project
 
-fe-01 SHALL build the services of one signed-in identity - the directory
-management, installed from the directory-management module over a client cut
-from the identity's credential, the project catalog, and the owner of its
-selected project, both over one project client cut from the same credential -
-as one DI Bag session runtime, outside React, through one session owner keyed by the
-user id. An identity for the user already asked for SHALL NOT replace the
-runtime, whatever its credential; an identity for another user, or leaving the
-session, SHALL withdraw the current runtime synchronously, before its disposal
-starts, and every project runtime it owns in the same instant. A withdrawn
-session runtime SHALL hand nothing on from a late directory answer, SHALL send
-nothing for a directory read or change or a catalog gesture asked of it, and
-SHALL open no project.
-Its retirement SHALL retire its project first, SHALL fail when that project
-cannot be given back, and a second trigger SHALL settle only once the retirement
-it joined has run. The runtime SHALL publish only its user id, its currency, its
-directory management, its project catalog and its project owner. A project is
-opened through the session by its id alone, over the session's own project
-client and stream; no page holds that client, that stream or the credential.
+The session SHALL bind the directory, catalog and selected project to its account and organization context. The first credential for that context supplies the clients. Changing context or leaving withdraws the session and project synchronously. A withdrawn session can neither send requests, publish late answers nor open projects. Its retirement joins the project first and propagates failure. Delivery sees the [session contract](/apps/wbs/fe-01/src/runtime/session-runtime.ts).
 
 #### Scenario: A late answer, a read, a change and a project after a user switch
 
@@ -296,14 +256,8 @@ client and stream; no page holds that client, that stream or the credential.
 
 #### Scenario: The same user keeps the session, the router and the address
 
-- **WHEN** a signed-in identity arrives from startup identity restoration or a
-  password login, and then an identity for the same user arrives with another
-  credential, or an identity for another user arrives
-- **THEN** the directory's client carries the credential the first identity
-  arrived with, the same user's arrival replaces nothing - the router instance,
-  the address and what a mounted route holds survive, and nothing is read
-  again - and another user's arrival draws the signed-in region again from that
-  user's own runtime, at the same address
+- **WHEN** a credential changes for the same account in the same organization context
+- **THEN** the session keeps its original client, router, address and mounted route state. A change of account or organization replaces the session. [Organization switch cases](/apps/wbs/fe-01/src/runtime/organization-context.model.test.ts)
 
 #### Scenario: The project page opens its project through the session
 
@@ -507,13 +461,10 @@ route's own promise. What a reader sees SHALL NOT change.
   answer announces nothing and lowers only its own runtime's busy state, which
   nobody draws once it is withdrawn
 
-#### Scenario: The page composes the table's services once per client
+#### Scenario: The selected project receives the session's services
 
-- **WHEN** the page renders the table again over the same client, or over a new
-  one
-- **THEN** the table keeps its services, its feed and its socket across the
-  same client, a new client replaces all three, and the table is never handed
-  the client itself
+- **WHEN** the page opens a project through the session or rerenders that selection
+- **THEN** the session supplies its project source and the table reads the selected runtime. Rerendering preserves the feed. Selecting another project replaces it. [Session wiring](/apps/wbs/fe-01/src/runtime/session-runtime.test.ts) · [Mounted project changes](/apps/wbs/fe-01/src/components/wbs/work-package-replacement.test.tsx)
 
 ### Requirement: Every trigger gives a project back whole, and a late answer changes nothing
 

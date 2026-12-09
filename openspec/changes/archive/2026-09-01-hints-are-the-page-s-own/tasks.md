@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. One card for all of them
 
 - [x] 1.1 `HintLayer` — one listener, one piece of state, mounted once in

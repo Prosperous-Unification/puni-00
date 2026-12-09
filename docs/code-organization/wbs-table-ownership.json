@@ -1,0 +1,46 @@
+[
+  {
+    "module": "authentication",
+    "tables": ["users"]
+  },
+  {
+    "module": "calendar-marker",
+    "tables": ["calendar_marker"]
+  },
+  {
+    "module": "capacity",
+    "tables": ["work_package_resource_capacity", "work_package_team_capacity"]
+  },
+  {
+    "module": "directory",
+    "tables": ["person", "person_team", "service_team"]
+  },
+  {
+    "module": "event-log",
+    "tables": ["event_log", "event_sequencer"]
+  },
+  {
+    "module": "plan-event",
+    "tables": ["plan_event"]
+  },
+  {
+    "module": "priority-band",
+    "tables": ["work_package_priority_band"]
+  },
+  {
+    "module": "saved-plans",
+    "tables": ["saved_plan", "saved_plan_body", "saved_plan_organization"]
+  },
+  {
+    "module": "step",
+    "tables": ["step_binding", "step_definition", "work_package_step"]
+  },
+  {
+    "module": "work-item",
+    "tables": ["work_item"]
+  },
+  {
+    "module": "work-package",
+    "tables": ["work_package", "work_package_abbreviation", "work_package_abbreviation_counter"]
+  }
+]

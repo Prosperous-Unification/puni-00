@@ -4,7 +4,7 @@
 
 ## Goals / Non-Goals
 
-**Goals:** Persist a direct blockage statement on one step node; expose a deterministic node reading and root causes; carry the fact through undo, structural edits, transfer, saved plans and rollback; show it accessibly in the step UI; prove schedule input and result are unchanged.
+**Goals:** Persist a direct blockage statement on one step node; expose a deterministic node reading and root causes; carry the fact through undo, structural edits, transfer, saved plans and rollback; show it accessibly in the step UI.
 
 **Non-Goals:** Change `StepState`, work-item status precedence, the leaf-level work-item proxy behavior, schedule eligibility, or add step readiness, step `on_hold`, cancellation, skipped work, or per-node capacity.
 
@@ -17,7 +17,6 @@
 - Treat the statement as belonging to the work represented by a leaf's steps: hand it down with progress when a first child is added; clear a parent's statement when unrelated work is moved under it; omit it on duplication; restore it exactly on undo; hand it up only when all former leaves agreed.
 - Add a nullable-by-absence SQLite table through an additive migration and a refusal guard in `down.sql`. Extend swap inventory and rollback save/remove/restore so an older image never starts after blockage facts are silently discarded.
 - Add the fact to plan-document and saved-plan payloads. Older versions upgrade with no facts. Validate ownership at the import boundary; refused imports leave no partial project.
-- Keep canonical schedule input, schedule hashes, schedules, and solver contracts byte-identical. The blocker is a planning reading, not a schedule filter.
 
 ## Risks / Trade-offs
 
@@ -68,21 +67,11 @@ Deploy the additive table with compatible readers and replay guards. Drain incom
 
 ## Persistent fact and recovery shape
 
-`step_blockage` holds `(work_item_id, step_id, blocked_at)` and the usual audit
-columns. Its pair key and foreign keys protect identity; a safe-integer timestamp
-constraint and insert/update triggers enforce valid time, common project and leaf
-ownership. Work-item deletion cascades for old-writer compatibility; step deletion
-remains restrictive until the structural command explicitly accounts for its facts.
-Repository reads validate left-joined references so corrupted state is never hidden
-by an inner join, including missing owner/step, crossed project and parent ownership.
+The [migration](/apps/wbs/be-01/drizzle/20261013140000_add_step_node_blockages/migration.sql) cascades work-item deletion for old writers. Step deletion stays restrictive until the structural command accounts for retained facts. The [reader](/libs/wbs/adapters/store-sqlite/src/step-blockage.ts) left-joins references so corruption remains detectable.
 
-Recovery file version 1 preserves all columns. Saving exclusively creates the
-destination; an existing path refuses without changing its bytes. The decoder rejects malformed
-columns, timestamps, versions and duplicate identities. `remove` compares the current
-capture with the file in one transaction, while `restore` requires an empty table
-and relies on schema reference/ownership checks in the same transaction as inserts.
-The CLI opens existing databases with the usual verified pragmas and explicit
-readwrite permission; absence never creates a new database. Swap compatibility uses
+The [recovery CLI](/apps/wbs/be-01/src/step-blockage-rollback-cli.ts) creates the backup exclusively. The [codec and transactions](/libs/wbs/adapters/store-sqlite/src/step-blockage-rollback.ts) preserve the captured state across removal and restore. [SQLite recovery cases](/libs/wbs/adapters/store-sqlite/src/step-blockage-rollback.db.test.ts) cover stale saves, nonempty restores and exact round trips.
+
+Swap compatibility uses
 an image vocabulary plus an independent database inventory at both existing guard
 phases. Missing source/database state refuses; only genuine older CLI/table absence
 has the modeled empty vocabulary/inventory. Command-history compatibility remains
@@ -181,12 +170,14 @@ Only the HTTP older-server boundary permits an absent count. The frontend preser
 
 Against exact parent `f069af34082983003b0714ca59fd8532a396d605`, saved input schema6 is current and schema7 is free. This slice allocates schema7 only. Plan document v8 and scheduler schema16 remain unchanged; no migration is needed.
 
-`PlanInputReads.stepBlockages` contains only direct `(workItemId, stepId, blockedAt)` facts read inside the existing SQLite snapshot or memory capture turn. The detached fold preserves them and the canonical body sorts them by owner and step identity. Derived readings and proxy causes are excluded. Retained facts on done nodes remain captured. Schema1–6 upgrade through the existing chain to an empty direct collection without rewriting stored bytes. Current schema7 capture and stored-body normalization for comparison refuse absent/malformed collections, duplicate pairs, unknown owners/steps, non-leaf owners and unsafe/fractional timestamps. Comparison keys the collection by owner and step and reports additions, removals and time changes under progress. Saved bytes/hash change with direct facts; scheduler input and full Fast output remain unchanged.
+`PlanInputReads.stepBlockages` captures direct facts in the SQLite snapshot or memory capture turn.
+The [saved-plan tests](/libs/wbs/domain/domain/src/saved-plan/step-blockages.test.ts) check ordering,
+validation, upgrades, and diffs. The saved-plan hash includes direct blockage.
 
 ## Plan-document direct transfer (task 4.2.2)
 
 Exact parent `b4537c83e8f0767f14b6e9304b6475c63e7cc239` writes plan document v8;
-this slice allocates v9. Saved input schema7 and scheduler schema16 remain current.
+this slice allocates v9. Saved input and scheduler versions were unchanged by that allocation.
 Version 9 requires root `stepBlockages` containing only direct owner/step/time facts.
 Exports detach and sort facts by owner and step, omit row `blockages` and derived
 `blockageCauses`, and throw on missing leaf maps or invalid trusted references/time.
@@ -199,15 +190,7 @@ after subtree insertion in the existing unit of work, before announcements.
 A refused store write throws; any later failure rolls the entire import back.
 Import is a blockage writer, so enabling it has the same incompatible-writer drain
 obligation as command writes during blue/green overlap.
-Navigator accepts external v7, v8 and v9. Historical v7/v8 strict wire shapes exclude
-the new root field and adapt to internal v9 with empty facts. External v9 requires
-strict direct facts with existing leaf owners and steps, unique pairs and safe integer
-times, including negative instants and retained facts on done progress. A narrow
-Navigator boundary validator checks these references without importing WBS domain logic.
-Version 7 retains task schema1 with workday estimates; versions 8/9 use task schema2
-with native estimate units. Raw export bytes and original version bind the reference;
-facts create no commands or eligibility calculation. Receipts bind the six-field PlanRef
-without asserting blockage freshness. Schedule calculations and progress are independent of these facts.
+Navigator validates archival references locally so the CLI can read plans without importing the WBS domain. The [wire adapters](/apps/twilight-structure/twilight-navigator/cli/src/plan-reference.ts) retain the original version and byte identity. A receipt binds the archived PlanRef and makes no claim about current eligibility or blockage. The [conversion tests](/apps/twilight-structure/twilight-navigator/cli/src/receipt-to-commands.test.ts) specify the commands issued.
 
 ## Compose stopped-writer transition (task 6.4)
 

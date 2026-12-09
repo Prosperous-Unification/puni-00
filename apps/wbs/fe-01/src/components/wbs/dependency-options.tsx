@@ -198,6 +198,7 @@ export function DependencyOptions({
           )}
         </li>
       ))}
+      {/* Proof: blanking either status failed `distinguishes loading, empty results and retryable failure`. */}
       {search.state === 'loading' && <li role="status">Loading dependency choices…</li>}
       {search.state === 'empty' && <li role="status">No matching dependency choices.</li>}
       {/* Proof: omitting this outcome hid current cancellation in the mounted actual field probe. */}

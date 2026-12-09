@@ -1,0 +1,257 @@
+{
+  "schemaVersion": 1,
+  "adoptionStatus": "unverified",
+  "specification": "specs/registry-storage-lifecycle/spec.md",
+  "evidenceGroups": [
+    {
+      "scenarios": ["scenario-storage-fills-without-consuming-the-host-root-filesystem"],
+      "evidenceStillRequired": "Actual bounded-volume exhaustion and host-root reserve measurements from the final rehearsal."
+    },
+    {
+      "scenarios": ["scenario-registry-mount-is-missing"],
+      "evidenceStillRequired": "Installed startup refusal with the mount missing or replaced; verify no registry content reaches root."
+    },
+    {
+      "scenarios": ["scenario-a-large-publication-would-cross-the-cutoff"],
+      "evidenceStillRequired": "Actual publication entrypoint refusal before its first upload, with the specified reservation and measured capacity."
+    },
+    {
+      "scenarios": ["scenario-two-publishers-compete-for-the-remaining-space"],
+      "evidenceStillRequired": "Concurrent installed publishers sharing the real authority; receipts show one admitted slot and no double-spent reservation."
+    },
+    {
+      "scenarios": ["scenario-permission-checking-overlaps-an-authority-update"],
+      "evidenceStillRequired": "Final-source actual authority update across sampling converges within three attempts; revoked/expired/stably mismatched/churning permission refuses. Removal witnesses and installed guard regression remain pending."
+    },
+    {
+      "scenarios": ["scenario-pressure-cannot-be-resolved-safely"],
+      "evidenceStillRequired": "Protected-content reads, persistent admission refusal and delivered capacity alert at the configured destination."
+    },
+    {
+      "scenarios": ["scenario-an-old-release-still-serves-an-environment"],
+      "evidenceStillRequired": "Complete installed desired-state census including a scaled-to-zero consumer, followed by retained-closure verification."
+    },
+    {
+      "scenarios": ["scenario-deployment-crashes-before-switching-traffic"],
+      "evidenceStillRequired": "Actual interrupted deployment and restart/reconciliation receipts preserving candidate and rollback ownership."
+    },
+    {
+      "scenarios": ["scenario-a-consumer-cannot-be-inspected"],
+      "evidenceStillRequired": "Destructive orchestration refusal for missing, unreadable and malformed registered evidence; observe no deletion."
+    },
+    {
+      "scenarios": ["scenario-partial-publication-never-became-a-release"],
+      "evidenceStillRequired": "Final-source partial three-tier publication, trusted abandonment/grace evidence, exact cleanup and preserved shared protections. Earlier Task8 native receipts are development evidence."
+    },
+    {
+      "scenarios": ["scenario-ten-release-bundles-share-tiers"],
+      "evidenceStillRequired": "Integrated repeated retirement preserves shared retained closures and can later reclaim newly unprotected residual content. Earlier policy/native receipts are scoped."
+    },
+    {
+      "scenarios": ["scenario-an-untagged-platform-image-belongs-to-a-protected-index"],
+      "evidenceStillRequired": "Final-source offline GC followed by complete retained index/platform/blob verification and an uncached pull."
+    },
+    {
+      "scenarios": ["scenario-protection-changes-after-planning"],
+      "evidenceStillRequired": "Actual authority revision change followed by stale-plan refusal before manifest deletion."
+    },
+    {
+      "scenarios": ["scenario-a-process-dies-during-garbage-collection"],
+      "evidenceStillRequired": "Real process termination after deletion, terminal descendant cleanup, durable restart fence and verified recovery. An injected callback exception does not prove process death."
+    },
+    {
+      "scenarios": [
+        "scenario-reclamation-timestamps-contradict-durable-chronology",
+        "scenario-canonical-receipt-clock-moves-backwards",
+        "scenario-canonical-receipt-clock-advances-across-year-formats",
+        "scenario-durable-evidence-crosses-accepted-iso-year-formats"
+      ],
+      "evidenceStillRequired": "Local chronology restoration independently reviewed with 217 current broader tests and nine predicate-removal proofs; installed/exact-revision integration remains unverified."
+    },
+    {
+      "scenarios": [
+        "scenario-an-unrelated-restricted-process-exposes-no-mount-rows",
+        "scenario-a-restricted-process-hides-access-to-registry-storage",
+        "scenario-backup-recovery-coverage-is-incomplete",
+        "scenario-backup-storage-paths-change",
+        "scenario-healthy-pressure-observation-leaves-canonical-history-unchanged",
+        "scenario-local-status-cannot-refresh-an-old-observation",
+        "scenario-maintenance-holds-the-canonical-command-lock",
+        "scenario-future-observations-use-chronological-ordering",
+        "scenario-reservation-totals-remain-separate-from-physical-usage",
+        "scenario-historical-backup-verification-retains-its-origin",
+        "scenario-sparse-or-metadata-heavy-source-exceeds-its-envelope",
+        "scenario-source-changes-after-snapshot-admission",
+        "scenario-worker-dies-after-consumption",
+        "scenario-repeated-preparation-cannot-mint-another-reservation",
+        "scenario-effect-state-would-spend-canonical-failure-headroom",
+        "scenario-effect-ledger-disappears-after-enrollment",
+        "scenario-canonical-recovery-rotates-the-token"
+      ],
+      "evidenceStillRequired": "Later scoped receipts describe local prerequisites; final integrated/installed and applicable real-destination evidence remain unverified."
+    },
+    {
+      "scenarios": ["scenario-backup-retention-cannot-satisfy-its-budget"],
+      "evidenceStillRequired": "Real budget admission, preserved last-verified snapshot and recovery pins, no destructive retirement, and visible capacity refusal."
+    },
+    {
+      "scenarios": ["scenario-monitoring-stops"],
+      "evidenceStillRequired": "Independent five-minute missed-check delivery plus installed publication refusal of stale measurements; metric/log emission alone is insufficient."
+    },
+    {
+      "scenarios": ["scenario-healthy-reports-follow-an-undelivered-cutoff"],
+      "evidenceStillRequired": "Local durable preservation/restart behavior reviewed; enrolled-host incident retention and actual destination receipts remain required."
+    },
+    {
+      "scenarios": ["scenario-pressure-moves-between-thresholds-without-normal-recovery"],
+      "evidenceStillRequired": "Local reporter/fence/reopen sequence and replacement mutations reviewed; installed same-episode and delivered-receipt evidence remain required."
+    },
+    {
+      "scenarios": ["scenario-sender-recovers-a-failure-missed-before-enqueue"],
+      "evidenceStillRequired": "A killed ordinary producer and separate sender reach an owned receiver; installed unattended recovery and complete effect-replay evidence remain required."
+    },
+    {
+      "scenarios": ["scenario-sender-stops-after-possible-submission"],
+      "evidenceStillRequired": "Local acceptance/kill/restart identity and allowance tests reviewed; real-destination lost-acknowledgement and bounded-retry evidence remain required."
+    },
+    {
+      "scenarios": ["scenario-notification-response-is-not-the-selected-protocol-acknowledgement"],
+      "evidenceStillRequired": "Conditional acknowledgement/rejection/redirect and stale-binding tests reviewed; actual selected-protocol and destination evidence remain required."
+    },
+    {
+      "scenarios": ["scenario-established-alert-state-disappears"],
+      "evidenceStillRequired": "Local missing/unreadable/schema/identity refusals reviewed; actual enrolled-storage and root-marker loss proofs remain required."
+    },
+    {
+      "scenarios": ["scenario-directory-access-recovers-after-uncertain-alert-finalization"],
+      "evidenceStillRequired": "Local compound sync/actual-EACCES fresh refusal reviewed under the bounded two-marker protocol; native durability and installed recovery evidence remain required."
+    },
+    {
+      "scenarios": ["scenario-alert-spool-is-full"],
+      "evidenceStillRequired": "Local critical reserve, bounded fault and exhaustion behavior reviewed; actual dedicated-storage exhaustion and source-failure delivery remain required."
+    },
+    {
+      "scenarios": ["scenario-retry-would-clear-a-maintenance-failure"],
+      "evidenceStillRequired": "Local common retry-boundary capture and stable-attempt proofs reviewed; installed backup/cleanup failure and complete-owner delivery remain required."
+    },
+    {
+      "scenarios": ["scenario-alert-storage-profile-is-not-established"],
+      "evidenceStillRequired": "Actual file IO with modeled profile/counter refusals reviewed; dedicated backing, quota, root enrollment and installed exclusion facts remain required."
+    },
+    {
+      "scenarios": ["scenario-logical-backups-fit-but-retained-object-versions-do-not"],
+      "evidenceStillRequired": "Complete enrolled-provider version and multipart accounting followed by physical-budget refusal."
+    },
+    {
+      "scenarios": ["scenario-usage-crosses-the-cleanup-threshold"],
+      "evidenceStillRequired": "Integrated pressure-triggered cleanup preserves the protected 75%, reports the unreachable target and does not weaken protection."
+    },
+    {
+      "scenarios": ["scenario-an-environment-has-not-deployed-the-newest-product-releases"],
+      "evidenceStillRequired": "Installed environment history/consumer evidence and retirement preserving its older rollback closure."
+    },
+    {
+      "scenarios": ["scenario-registry-storage-fills-during-an-upload"],
+      "evidenceStillRequired": "Actual upload ENOSPC with an independently writable bounded journal, failure receipt and persistent fence after restart."
+    },
+    {
+      "scenarios": ["scenario-an-adopted-target-loses-its-environment-selector"],
+      "evidenceStillRequired": "All installed mutating entrypoints with the selector unset still enforce the trusted catalog and managed receipt before effects."
+    },
+    {
+      "scenarios": ["scenario-promotion-succeeds-but-owner-persistence-is-lost"],
+      "evidenceStillRequired": "Authenticated installed resume returns the original promoted receipt, repairs source history and leaves deployment effects and authority unchanged."
+    },
+    {
+      "scenarios": ["scenario-one-of-two-environments-sharing-an-image-retires"],
+      "evidenceStillRequired": "Actual complete Docker census including stopped containers and exact environment ownership; retirement of A preserves B and its global roots."
+    },
+    {
+      "scenarios": ["scenario-managed-compose-smoke-fails-after-all-tiers-commit"],
+      "evidenceStillRequired": "Exact installed artifact, real whole-environment lock, failed smoke and full-candidate retry without repeated committed swaps or migrations."
+    }
+  ],
+  "sourceSpecification": {
+    "revision": "043f75f0e1e27bdd3e95c6a8d33e323e5e5135fc",
+    "requirements": 21,
+    "scenarios": 57
+  },
+  "requirements": [
+    {
+      "title": "Enforced registry storage boundary",
+      "evidenceStillRequired": "Physical fixtures and scoped review passed; production provisioning/startup pending."
+    },
+    {
+      "title": "Publication admission and pressure response",
+      "evidenceStillRequired": "Authority/supervisor and publication/copy proofs reviewed; corrected permission sampling tested locally and natively; live activation pending."
+    },
+    {
+      "title": "Protect images before referring to them",
+      "evidenceStillRequired": "Publication and deployment code reviewed; native and installed proofs pending."
+    },
+    {
+      "title": "Complete trusted consumer inventory",
+      "evidenceStillRequired": "Adapter code reviewed; installed readers and complete native registry census pending."
+    },
+    {
+      "title": "Release-aware retirement eligibility",
+      "evidenceStillRequired": "Policy and bound census/plans reviewed; serialized execution and live retirement pending."
+    },
+    {
+      "title": "Complete image dependency closure",
+      "evidenceStillRequired": "Complete census/closure code and native proof reviewed; live integration pending."
+    },
+    {
+      "title": "Serialized recoverable maintenance",
+      "evidenceStillRequired": "Durable authority reviewed; coordinated backup/delete/GC/recovery integration pending."
+    },
+    {
+      "title": "Bounded backup lifecycle",
+      "evidenceStillRequired": "Budget, retention and isolated post-prune restore pending."
+    },
+    {
+      "title": "Proven monitoring and adoption",
+      "evidenceStillRequired": "Real alert destination/delivery, missed-check proof and staged adoption pending."
+    },
+    {
+      "title": "Durable bounded alert delivery",
+      "evidenceStillRequired": "Local source capture/outbox/sender prerequisite accepted after scoped review; enrolled storage, actual destination, independent observer and live receipts remain pending."
+    },
+    {
+      "title": "Physical backup accounting",
+      "evidenceStillRequired": "Provider version/multipart census and budget admission pending."
+    },
+    {
+      "title": "Durable backup effect consumption",
+      "evidenceStillRequired": "Prior local durable-consumption implementation and fault proofs reviewed; physical funding, installed access and exact-revision integrated evidence remain pending."
+    },
+    {
+      "title": "Early pressure response",
+      "evidenceStillRequired": "Threshold policy reviewed; periodic service/retirement/notification integration pending."
+    },
+    {
+      "title": "Per-environment rollback coverage",
+      "evidenceStillRequired": "History/protection code reviewed; native fourteen-promotion/two-environment fixture passed; installed proof pending."
+    },
+    {
+      "title": "Independent journal capacity and durable fences",
+      "evidenceStillRequired": "Independent journal/HTTP fence proofs and parser review passed; live activation pending."
+    },
+    {
+      "title": "Mandatory installed selection and compatible artifacts",
+      "evidenceStillRequired": "Catalog and artifact boundaries reviewed in deployment slice; actual installed catalogs, all entrypoints and private Bun compatibility still require exact-revision proof."
+    },
+    {
+      "title": "Source-proved owning history and authenticated repair",
+      "evidenceStillRequired": "Owning-history and authenticated resume code reviewed; live initialization/transfer and lost-owner-persistence repair remain unverified."
+    },
+    {
+      "title": "Registry-wide Docker coverage and environment ownership",
+      "evidenceStillRequired": "Registry/global and Compose projection code reviewed; complete installed SSH/UID/catalog census, including stopped containers and shared-environment retirement, pending."
+    },
+    {
+      "title": "Consumer completion precedes promotion",
+      "evidenceStillRequired": "First-start/release/Compose/private completion code reviewed and smoke behavior exercised; exact installed smoke, locked retries and downstream private Flux/runtime completion proofs pending."
+    }
+  ]
+}

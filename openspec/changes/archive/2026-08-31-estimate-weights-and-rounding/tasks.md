@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The arithmetic, in `@wbs/domain`
 
 - [x] 1.1 `PertWeights` (an arktype triple of non-negative finite numbers that

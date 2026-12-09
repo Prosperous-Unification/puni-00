@@ -16,7 +16,7 @@ import type { CommittedWorkPackageEvent } from '@wbs/core/ports/committed-fanout
 import type { OptimizationCapture, OptimizationInput } from '@wbs/core/ports/optimization-input';
 import type { Permission } from '@wbs/domain';
 import type { ConnectedOptimizationStage } from '@wbs/domain';
-import type { Schedule, SolverObjectiveName } from '@wbs/domain';
+import { durationOf, type Schedule, type SolverObjectiveName } from '@wbs/domain';
 import type { ScheduleInput } from '@wbs/domain/canonical-schedule-input';
 
 import { connectedOutcomeOf, prepareConnectedQuestion } from './connected-question';
@@ -872,8 +872,8 @@ export class OptimizationCoordinator {
   }
 
   /**
-   * The reader wired into {@link WorkItemService}. It is an arrow so handing it
-   * to the service cannot lose the coordinator instance as `this`.
+   * Read local optimization state for {@link WorkItemService}. Disabled and
+   * zero-duration plans stay idle, including empty plans and unestimated slices.
    */
   readonly readPlan: OptimizedScheduleReader = async (ask) => {
     const inputHash = this.options.hashInput(ask.input);
@@ -883,11 +883,7 @@ export class OptimizationCoordinator {
       contractVersion: this.options.contractVersion,
       budgetMs: this.options.budgetMs,
     };
-    if (
-      !ask.enabled ||
-      ask.input.slices.length === 0 ||
-      ask.input.slices.every((slice) => slice.days === 0)
-    ) {
+    if (!ask.enabled || ask.input.slices.every((slice) => durationOf(slice) === 0)) {
       return {
         ...key,
         generation: null,

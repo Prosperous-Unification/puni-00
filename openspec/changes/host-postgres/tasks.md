@@ -1,7 +1,7 @@
 Agent slices (PG-S1 to PG-S6) change source and run tests; none touches a host. Attended steps
 (PG-A1 to PG-A5) each name who runs them, the command, the receipt, the stop condition and the
 rollback. Ids with the prefix PG are this change's and refer to [design.md](design.md); every
-other id is the core change's, [`separate-node-roles`](../separate-node-roles/tasks.md), and
+other id is the core change's, [`separate-node-roles`](/openspec/changes/separate-node-roles/tasks.md), and
 "core decision n" is a decision of its design. `fleet_ansible`, `$OPS` and "sync" mean what
 that change's tasks.md says. Every slice that adds a safety check lands it with a
 production-path negative, watched failing with the check removed, and an adjacent `Proof:`

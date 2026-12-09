@@ -48,12 +48,7 @@ The "no saved request" path redirects to the site Home composer by contract, so 
 
 Each fault was injected into production source, observed, and then reverted. `cmp` confirmed the reverted files matched their backups byte for byte.
 
-| Injected fault                              | Observed failure                                                                                                                     |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `offersAiExploration` returns `true`        | Two `app-flow.test.ts` cases failed; the `manual` browser check reported "manual brief links back to Build" at all 4 widths, exit 1  |
-| Manual AI card rendered unconditionally     | The `manual` browser check failed at all 4 widths, exit 1                                                                            |
-| Network branch of `describeFailure` removed | One `app-flow.test.ts` case failed; the `error` check showed "Failed to fetch" and "raw browser error shown" at all 4 widths, exit 1 |
-| Restored                                    | 16/16 FE tests passed; `manual` and `error` checks exited 0                                                                          |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/polish-build-app-screens/verify.md?plain=1#L51-L56)
 
 An earlier harness edit had replaced the wrong `const problems = [];`, so state checks silently did not run, and the first fault runs passed. The harness was fixed and every fault was rerun; the table records only the reruns.
 
@@ -83,17 +78,7 @@ An independent review of `9ad67d8b9` raised one R5 blocker and four smaller issu
 - **Tab order:** a 390px check that the header order is skip link, brand, Menu.
 - **Session down:** a `manual-session-down` state that aborts `/session` and requires a hidden card plus the contextual console report.
 
-| Injected fault                                       | Observed failure                                                                                |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `loadAiExploration` catches everything               | `rethrows failures it does not model` failed                                                    |
-| `ApiFailure`, parse or network branch removed (each) | `reports modelled session failures as unavailable` failed (3 separate runs)                     |
-| `operator_unconfigured` branch removed               | `gives operator sign-in its own copy` failed                                                    |
-| `outline: none` on focused fields                    | 0:1 tab focus on `#brief`, `#email`, `#build-message`; manual and workspace failed (8 captures) |
-| Old composer treatment (glow, no ink focus rule)     | 0:1 on `#build-message`; workspace failed (4 captures)                                          |
-| `--line-strong` back to `#c9c9c4`                    | `field border 1.66:1` on `#brief`, `#email`, `#operator-password`; 8 captures failed            |
-| Brand moved after the Menu toggle                    | `tab-order-390: skip-link,menu-toggle,brand FAIL`                                               |
-| `unavailable` console report removed                 | `manual-session-down` failed "unavailable not reported" at all 4 widths                         |
-| Restored (`cmp` identical)                           | 19/19 FE tests; affected checks exit 0                                                          |
+[Recorded fault injections (9)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/polish-build-app-screens/verify.md?plain=1#L86-L96)
 
 The first tab-order fault run reported `button,button,` because the harness clicked before Build finished loading, and the later h1 focus moved the focus start point. The harness now waits for the loaded card and network idle; the rerun reported the order above. The first console-report mutation missed text that Prettier had reformatted and passed vacuously. It was rerun against the formatted source, and only the rerun is recorded.
 

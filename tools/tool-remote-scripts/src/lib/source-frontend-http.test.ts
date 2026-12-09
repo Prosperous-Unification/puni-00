@@ -2034,6 +2034,78 @@ const FOURTH_PAIR = {
   },
 };
 
+const frontendEpochs = {
+  'before-ctt': HISTORICAL_PAIR,
+  'ctt-0.12.0': CTT_PAIR,
+  'fresh-main-20261104': PREVIOUS_MAIN_PAIR,
+  'fresh-main-20261105-ctt-0.13.0': FOURTH_PAIR,
+  'registry-s3-20261108': CAPTURED_INPUTS,
+};
+
+// Model the selector's decoded input. The current-producer case above exercises actual Vite bytes.
+function modeledFrontendManifest(inputs: typeof CAPTURED_INPUTS) {
+  const entries = new Map<string, SourceEntry>();
+  for (const [name, pin] of Object.entries(inputs)) {
+    const root = name.startsWith('node_modules/') ? 'dependencies' : 'source';
+    const path = root === 'dependencies' ? name.slice('node_modules/'.length) : name;
+    for (let parent = dirname(path); parent !== '.'; parent = dirname(parent))
+      entries.set(root + '/' + parent, { root, path: parent, kind: 'directory', mode: 0o755 });
+    entries.set(root + '/' + path, {
+      root,
+      path,
+      kind: 'file',
+      mode: 0o644,
+      size: pin.bytes,
+      sha256: pin.sha256,
+    });
+  }
+  const ordered = [...entries.values()].sort((a, b) =>
+    a.root === b.root
+      ? Buffer.compare(Buffer.from(a.path), Buffer.from(b.path))
+      : a.root === 'source'
+        ? -1
+        : 1,
+  );
+  const sourceSha = 'a'.repeat(40);
+  const digest = createHash('sha256').update('x').digest('hex');
+  const contents =
+    JSON.stringify({
+      format: 'wbs-source-startup',
+      version: 1,
+      profile: 'wbs-source-cold-v1',
+      sourceSha,
+      entries: ordered,
+      configuration: ['backend', 'gateway', 'mcp', 'frontend'].map((slot) => ({
+        slot,
+        size: 1,
+        sha256: digest,
+      })),
+    }) + '\n';
+  return decodeSourceStartupManifest(contents, {
+    version: 1,
+    sourceSha,
+    runtimeImageId: 'sha256:' + digest,
+    environmentSha256: digest,
+    manifestSha256: createHash('sha256').update(contents).digest('hex'),
+  });
+}
+
+for (const [packageEpoch, pkg] of Object.entries(frontendEpochs))
+  for (const [lockEpoch, lock] of Object.entries(frontendEpochs))
+    test(`frontend manifest pairs package ${packageEpoch} with lock ${lockEpoch}`, () => {
+      const manifest = modeledFrontendManifest({
+        ...CAPTURED_INPUTS,
+        'package.json': pkg['package.json'],
+        'bun.lock': lock['bun.lock'],
+      });
+      if (packageEpoch === lockEpoch)
+        expect(selectSourceFrontendProfile(manifest)).toBe('wbs-source-frontend-wire-v1');
+      else
+        expect(() => selectSourceFrontendProfile(manifest)).toThrow(
+          'source frontend input profile unsupported',
+        );
+    });
+
 const REGISTRY_REMOVALS = {
   'package.json': ['    "@aws-sdk/client-s3": "3.1161.0",\n'],
   'bun.lock': [

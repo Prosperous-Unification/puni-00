@@ -1,5 +1,4 @@
 <!--
-INTENT. Hard cap: 400 words excluding these comments.
 Interview: this session's scope decisions with Dany on 2026-09-06 — everything
 newest, oxc excluded, dagger bumped on the host too. Trial measurements are in
 design.md.
@@ -11,21 +10,7 @@ The toolchain lags on every axis at once: Bun 1.3.14 in CI against 1.4.0 locally
 
 ## What Changes
 
-**Every dependency at its newest stable, RC where that is the line the repo is on**
-
-- From: the versions in `package.json` at `a91f831b`.
-- To: Bun 1.4.2, Nx 23.2, TypeScript 7.0.2 for `tsc` with the TS 6 API for ESLint, Vite 8, Vitest 5, React 19, TanStack Table 9, drizzle 1.0.0-rc.4, jose 6, ESLint 10, Playwright 1.63, dagger 0.21.9, and every minor behind them.
-- Impact: nothing user-visible; gates, images and h2puni move together.
-
-**Version pins become checks**
-
-- From: Bun's version typed in six files, the dagger engine tag a literal, ESLint detecting React's version.
-- To: one `.bun-version`, the engine tag derived from the SDK, the ESLint React pin equal to installed React, each with a test that fails when one side moves.
-- Impact: drift that ships silently today fails the test tier.
-
-**Tests that went red in the trial stay the arbiter**
-
-- OpenAPI freshness, constraint translation and built chunks failed for real reasons. The code is made right; no test is loosened.
+Update the versions from a91f831b together. Target Bun 1.4.2, Nx 23.2, TypeScript 7.0.2 with the TS 6 API for ESLint, Vite 8, Vitest 5, React 19, TanStack Table 9, drizzle 1.0.0-rc.4, jose 6, ESLint 10, Playwright 1.63 and Dagger 0.21.9. Derive Bun and Dagger versions from their owners and check the ESLint React version against the installation. Correct the issues exposed by the OpenAPI freshness, constraint translation and built-chunk tests. Gates, images and h2puni move together. [Version pin tests](/tools/tool-devsync/src/toolchain-pins.test.ts)
 
 ## Non-Goals
 

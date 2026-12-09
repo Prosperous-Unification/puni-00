@@ -58,7 +58,7 @@ None. This adds an adoption prerequisite to the existing registry workflows.
 ## Domain Terms
 
 Release bundle; image protection, in the
-[factory glossary](../../../docs/twilight-structure/CONTEXT.md).
+[factory glossary](/docs/twilight-structure/CONTEXT.md).
 
 ## Decisions Recorded
 

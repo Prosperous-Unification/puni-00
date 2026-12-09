@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The primitive, and one hovered cell per table
 
 - [x] 1.1 Extract the Hover preview's placement into a `HoverCard` primitive

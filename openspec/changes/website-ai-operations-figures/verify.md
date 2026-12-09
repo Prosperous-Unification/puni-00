@@ -9,11 +9,4 @@ Local only; the h2puni gate is the orchestrator's. Bun runs used `env -u CLAUDEC
 
 ## R5 proofs
 
-| Check                 | Fault                                                     | Observed                                                                                                                                                      |
-| --------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| In-flight count       | drop `state = 'inflight'`                                 | `(fail) the overview reports today's in-flight calls ...`: count 3, reserved 15000                                                                            |
-| Restart keeps spend   | delete in-flight rows on restart instead of settling them | `(fail) a restart and a pause-resume keep today's recorded site spend`: Expected 7000, Received 1000 (settling at 0 is already refused by the schema's CHECK) |
-| Daily spend           | subtract the ceiling-settled amount                       | `(fail) counts drafts, ...`: `spendMicroUsd` 2700, expected 5700                                                                                              |
-| Spend cell            | delete the `<td>`                                         | `(fail) renders thirty UTC days and the chat share`                                                                                                           |
-| Strict funnel parse   | default a missing `spendMicroUsd` to 0                    | `(fail) a malformed funnel body throws instead of rendering defaults`                                                                                         |
-| Strict overview parse | default a missing `inflightToday`                         | `(fail) the in-flight line names the calls running now ...`                                                                                                   |
+[Recorded fault injections (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/website-ai-operations-figures/verify.md?plain=1#L12-L19)

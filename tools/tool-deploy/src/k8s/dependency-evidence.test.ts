@@ -322,6 +322,15 @@ test('preserves complete participant claim body while checking roster and obliga
     },
   ];
   payload.participants.unresolved = [];
+  for (const interrupted of [
+    { ...payload, activation: { state: 'durable-intent', receipt: receipt(payload) } },
+    { ...payload, exposure: { state: 'durable-intent', intentId: 'start', candidateImage: image } },
+  ]) {
+    const evidence = sealDependencyEvidence(interrupted, binding);
+    expect(classifyDependencyRecovery({ state: 'available', evidence }, binding)).toBe(
+      'requires-attended-recovery',
+    );
+  }
   expect(sealDependencyEvidence(payload, binding).payload.participants).toEqual(
     payload.participants,
   );

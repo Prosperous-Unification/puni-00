@@ -2,11 +2,9 @@
 
 ### Requirement: A claimed step shows its holder beside its assignee
 
-fe-01 SHALL draw a **claim chip** for each step claim whose work item and step the installed
-tree holds: in a folded step cell beside the assignee slot, with the holder's initials, and in
-an unfolded step's `by` column after the assignee picker. The chip SHALL differ from the
-assignee by shape as well as colour, SHALL have no action and SHALL NOT be focusable. A step
-column where no drawn row holds a claim SHALL reserve no space for it.
+For each visible step claim, fe-01 SHALL show the holder's chip beside the folded assignee slot
+or after the unfolded picker in the by column. Shape and colour distinguish it from the
+assignee. The chip has no action or tab stop. Only columns with a drawn claim reserve space.
 
 #### Scenario: A claimed step beside an assignee
 
@@ -21,9 +19,8 @@ column where no drawn row holds a claim SHALL reserve no space for it.
 
 ### Requirement: A claim's card and accessible name say it in full
 
-The step's hover card and the chip's accessible name SHALL name the holder, the claim instant,
-the run when any, the parent claim's holder and number for a delegated claim, and the lease
-state.
+The hover card and chip's accessible name SHALL identify the holder, claim instant, run if
+present, delegated parent holder and number, and lease state.
 
 #### Scenario: Holder and run in the card
 
@@ -38,8 +35,8 @@ state.
 
 ### Requirement: A subtree claim shows on its own row
 
-fe-01 SHALL draw a subtree claim's chip in its work item's Name cell, after the name. Leaves
-under it SHALL carry no chip for it. A collapsed row SHALL NOT draw the claims of rows it hides.
+A subtree claim SHALL appear after the name on its own row. Hidden claims and descendants'
+inherited scope add no chip.
 
 #### Scenario: A superagent's subtree
 
@@ -48,11 +45,9 @@ under it SHALL carry no chip for it. A collapsed row SHALL NOT draw the claims o
 
 ### Requirement: A lease's remaining time is counted on the server's clock
 
-For a claim with a lease in force, fe-01 SHALL compute the remaining time against the claims
-read's `readAt` advanced by the time elapsed since that read was installed, never against the
-browser's wall clock, and SHALL show it in whole minutes rounded down (`<1m` below one
-minute) in the unfolded chip, the Name-cell chip, the card and the Claims sheet. A claim
-without a lease SHALL show no time.
+Lease displays SHALL use server `readAt` plus elapsed monotonic time since installation.
+The unfolded chip, Name chip, card and Claims sheet show whole minutes rounded down, with a
+distinct under-one-minute state (`<1m` on chips). Unleased claims show no time.
 
 #### Scenario: Remaining minutes from the server's clock
 
@@ -72,9 +67,8 @@ without a lease SHALL show no time.
 
 ### Requirement: An ended lease reads releasing
 
-A claim whose lease has ended, by expiry or by `leaseRevokedAt`, SHALL read **releasing**
-until a claims read no longer lists it; its card SHALL say whether the lease expired or the
-credential was revoked.
+Expired and revoked claims SHALL read **releasing** until absent from the claims read.
+The card distinguishes expiry from credential revocation.
 
 #### Scenario: An expired lease reads releasing
 
@@ -88,9 +82,8 @@ credential was revoked.
 
 ### Requirement: Lease text advances without a timer per chip
 
-The lease text SHALL advance while the page is visible without a new read, driven by at most
-one timer for the whole plan, and no timer SHALL run while no leased claim is drawn or the
-page is hidden.
+While visible, the plan SHALL advance all drawn live leases on one timer. Stop it when
+hidden or when no live lease is drawn.
 
 #### Scenario: No leased claim, no timer
 
@@ -99,9 +92,8 @@ page is hidden.
 
 ### Requirement: Claims and tree may disagree for one read
 
-fe-01 SHALL draw a chip only where the installed tree holds the claim's work item and step. A
-claim naming a row or step the tree lacks SHALL NOT be drawn in the table, SHALL be listed in
-the Claims sheet by the claims read's own number and name, and SHALL NOT raise an error.
+The table SHALL omit claims whose work item or step is absent from its tree. The sheet lists
+them by the claims read's number and name.
 
 #### Scenario: A claim arrives before its row
 
@@ -110,11 +102,9 @@ the Claims sheet by the claims read's own number and name, and SHALL NOT raise a
 
 ### Requirement: A failed claims read is visible and harmless
 
-When the claims read fails, including a 404 from a be-01 that predates it, fe-01 SHALL keep the
-last installed claims, draw no chips when none were ever installed, and show a claims notice
-("Claims could not be read.") whose retry rereads claims alone. A claims failure SHALL NOT raise
-the plan's stale alert nor mark the optimization cue stale. The Claims sheet SHALL render the
-failure in place. Neither SHALL reach the Error Boundary.
+A failed claims read SHALL retain the last claims, or draw none on first failure. The table's
+“Claims could not be read.” notice retries claims alone. The sheet renders the failure locally.
+The plan remains editable, with its stale alert, optimization cue and Error Boundary unaffected.
 
 #### Scenario: An older be-01 mid-swap
 
@@ -136,12 +126,10 @@ failure in place. Neither SHALL reach the Error Boundary.
 
 ### Requirement: The Claims sheet lists who holds what
 
-fe-01 SHALL offer a Claims sheet from a toolbar button showing the number of claims held and
-from the phone `Plan actions` sheet. The button SHALL be drawn once a claims read has listed a
-claim since the project was opened, and while the sheet is open, so a never-claimed plan's
-toolbar is unchanged; it SHALL show no number at zero. The sheet SHALL list the held claims
-grouped by holder, then run, each with number, name, step name or `subtree`, lease text and
-claim instant. It SHALL offer no claim or release control.
+The toolbar SHALL offer the Claims sheet once a claim has appeared in this project or while
+the sheet is open. Show the count only above zero. Phone users open it from Plan actions.
+Group by holder, then run; show number, name, step or subtree, lease and claim instant.
+The sheet offers no claim or release action.
 
 #### Scenario: A swarm at a glance
 
@@ -168,14 +156,9 @@ claim instant. It SHALL offer no claim or release control.
 
 ### Requirement: The Claims sheet says why claims went
 
-Below the held claims, the Claims sheet SHALL list the claim history read's events newest
-first, each naming who, which items and the reason (`claimed`, `released`, `lease expired`,
-`credential revoked`). A release the sweep made SHALL be worded by its reason and SHALL name no
-holder as the owner of the lease or credential
-(`A lease expired: released 5 items of lead, w1 and w3`), since one sweep event also carries
-the claims delegated under an expired subtree claim, each with its own holder. It SHALL read
-the claim history when opened and again on each tree change while open, and not on
-`claims_changed`.
+The sheet SHALL read history on open and on tree changes while open. Heartbeats do not
+refresh it. Show newest first with holders, items and reason. For a sweep, attribute the
+release to lease expiry or credential revocation: the affected claims can have different holders.
 
 #### Scenario: A reaped claim says why
 
@@ -198,8 +181,8 @@ the claim history when opened and again on each tree change while open, and not 
 
 ### Requirement: Phone cards carry the same chips
 
-fe-01's cards layout SHALL draw the step chip beside a card's step assignee and a subtree
-claim's chip in the card's header, with the same text rules as the table.
+Phone cards SHALL show step chips beside their assignees and subtree chips in the header,
+with the table's text rules.
 
 #### Scenario: A claimed step on a phone
 
@@ -208,11 +191,9 @@ claim's chip in the card's header, with the same text rules as the table.
 
 ### Requirement: Every person the plan prints reads differently
 
-fe-01 SHALL print each person in a folded assignee slot and a claim chip by a mark of at most
-two characters that differs from every other person's whenever their names differ, among the
-people the plan prints, its rows' assignees and the claims read's holders, and per plan: a
-person the plan does not print SHALL NOT change them. Uncontested initials SHALL be kept; of
-names sharing initials the shortest SHALL keep them.
+Folded assignees and claim holders SHALL have distinct marks of at most two characters per
+distinct name on this plan. Preserve uncontested initials. The shortest colliding name keeps
+its initials. People outside the plan do not affect its marks.
 
 #### Scenario: Two agents of one swarm
 
@@ -233,11 +214,10 @@ names sharing initials the shortest SHALL keep them.
 
 ### Requirement: A signed-in person claims and releases from the row menu
 
-The row ⋯ menu, in the table and on a phone card, SHALL offer `Claim` after the status entries
-when the signed-in account is bound to exactly one human person, and `Release my claim` in its
-place where that person holds a step or subtree claim drawn on the row. Claim SHALL send
-`claimWorkItem` naming that person and no steps, run or resources; Release SHALL send
-`releaseWorkItem` naming that person. Both SHALL reread tree and claims.
+After the status entries, table and phone row menus SHALL offer Claim to an account bound to
+exactly one human, or Release my claim when that person holds a drawn step or subtree.
+Send `claimWorkItem` with person and item only, or `releaseWorkItem` for that person. Reread
+tree and claims on success.
 
 #### Scenario: A human claims an unclaimed row
 
@@ -263,11 +243,9 @@ place where that person holds a step or subtree claim drawn on the row. Claim SH
 
 ### Requirement: A refused claim names who holds what
 
-A claim or release refused by be-01 SHALL be shown as a toast that names, from the refusal
-body, the holders and runs of `already_claimed`, `inside_subtree_claim` and
-`overlaps_subtree_claim`, and each short resource of `resources_exhausted` with the units asked
-and free and its holders; every other claim refusal SHALL be worded rather than shown as its
-code.
+Refusal toasts SHALL name holders and runs for `already_claimed`, `inside_subtree_claim`
+and `overlaps_subtree_claim`. For exhausted resources, name each resource, units asked and free,
+and holders. Explain every other claim refusal in words.
 
 #### Scenario: Somebody else holds the row
 
@@ -282,10 +260,9 @@ code.
 
 ### Requirement: A Claim that cannot be taken says why
 
-When the signed-in account is bound to no human person, to more than one, or the people read
-does not say who is bound, or the row is done, the row menu SHALL draw `Claim` unavailable with
-its reason rather than leave it out; the reason SHALL point at the Directory binding an
-organization admin makes. A table drawn for no account SHALL offer no claim item.
+Claim SHALL stay visible but disabled on a done row or when human binding is absent, ambiguous
+or unknown. Explain the reason and direct binding issues to an organization admin in the Directory.
+A table without an account has no claim action.
 
 #### Scenario: An unbound account
 
@@ -296,11 +273,9 @@ organization admin binds it in the Directory before you can claim`, and choosing
 
 ### Requirement: An organization admin binds a person to an account in the Directory
 
-In an organization, each person row of the Directory SHALL say which account the person is
-bound to. An admin or super-admin SHALL be offered the organization's members and `Not bound`,
-and SHALL bind or unbind with `patchPerson { accountId }` (null unbinds); the control SHALL be
-enabled only for a change. A member or viewer SHALL see the binding read-only. A refused binding
-SHALL be worded.
+The Directory SHALL display each person's account binding. Admins and super-admins may choose
+a member or Not bound and submit a changed value via `patchPerson { accountId }` (null clears).
+Members and viewers read the binding. Explain refusals.
 
 #### Scenario: An admin binds a person
 

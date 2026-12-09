@@ -2,40 +2,10 @@
 
 ### Requirement: A calendar marker annotates an absolute date and is not work
 
-A project SHALL be able to carry named markers on absolute calendar dates. A
-marker SHALL consist of a project, an `IsoDate`, a name, and a colour.
-
-A marker SHALL NOT be a `work_item` row, SHALL NOT appear in the dependency
-graph, capacity, levelling, priority bands or the critical path, and SHALL NOT
-be reachable from `libs/domain/src/schedule.ts`. The engine's input type SHALL
-gain no field for it: the guarantee is structural, not a promise kept by
-discipline.
-
-Markers SHALL NOT be captured into a saved plan. A saved plan is the plan's
-own numbers copied by value; an annotation drawn over them is not one of them,
-and a restore that resurrected deleted markers would be inventing state.
-
-The proof SHALL compare a **canonical projection of the schedule-bearing
-fields**, not the whole response body. `GET /projects/:id/work-items` spreads
-`tree()`, which carries the project's event `seq`
-(`work-item.service.ts:1147-1159`), and every marker mutation advances that
-sequence by design — so whole-body equality is guaranteed to fail for a reason
-that has nothing to do with the schedule. A test that compared whole bodies
-would fail honestly and mean nothing.
-
-The projection SHALL be **the entire schedule response with `seq` deleted**, and
-SHALL NOT be an enumerated list of fields. Two rounds of review each named a set
-of schedule-bearing fields and each set was short — the round-4 answer listed
-every work item's whole `schedule` and every slice and still omitted
-`workItems[].dates`, which the payload carries separately from `schedule`, and
-the scheduling inputs the same read returns (`teamCapacities`, `priorityBands`,
-`estimateMethod`, `pertWeights`, `estimateRounding`, `depReach`, `startDate`,
-`projectRevision`) (round-5 Sol review). A list maintained by hand against a
-growing payload will be short again at the next field, so the contract is the
-complement: `seq` is the single exclusion, it is excluded because a marker
-broadcast advances it by design, and the comparison SHALL assert alongside the
-equality that `seq` did advance — which proves the deletion removed a moving
-field rather than masking a stale one.
+A project SHALL support named markers on absolute calendar dates with an optional colour.
+Markers SHALL stay outside work-item rows, dependency and capacity inputs, levelling, priority
+bands, critical-path calculations and saved-plan inputs. The scheduler SHALL receive no marker
+field or argument. [Schedule and SQL checks](/apps/wbs/be-01/src/controller/calendar-marker-identity.db.test.ts) · [Saved-plan capture](/libs/wbs/adapters/store-sqlite/src/saved-plan-capture.db.test.ts)
 
 #### Scenario: the schedule projection is identical with markers and without
 
@@ -50,13 +20,6 @@ field rather than masking a stale one.
 - **THEN** the project's work-item count and rows are unchanged, and the domain
   scheduler's call site gains no argument
 
-The scheduler's isolation SHALL additionally be verified as a **reach in the
-other direction**: a schedule read SHALL issue no SQL statement naming
-`calendar_marker`. The call-site and source assertions above cannot see this —
-the scheduler's six arguments are built in the service that calls it, not in the
-engine, so marker-derived data folded into an ordering or resource input leaves
-the call at six arguments and the engine's source marker-free.
-
 #### Scenario: a schedule read never reaches the marker table
 
 - **WHEN** the schedule is read for a project that has markers
@@ -70,25 +33,13 @@ the call at six arguments and the engine's source marker-free.
 
 ### Requirement: The header day cell is the marker's interaction surface
 
-Each dated axis cell SHALL accept a click that opens a **day sheet** for that
-cell's date. The cell SHALL be the existing axis `<span>` carrying
-`data-axis-day` and `data-axis-date`; no SVG hit-testing SHALL be introduced.
+Clicking a dated HTML axis cell SHALL use its published date. Hover opens the day card independently.
 
-The day sheet SHALL list every marker already on that date, each row offering
-rename, recolour and delete, and SHALL always offer one **add** action that
-opens an empty composer on the same date. A date is not a unique key, so
-clicking a populated cell SHALL NOT be an edit of "the" marker: with two
-markers on a date there is no such thing, and a sheet that picked one would be
-choosing arbitrarily.
+An empty date SHALL open a composer with its name field focused. A populated date SHALL open
+a sheet listing every marker on that day, with rename, recolour and delete on each row. Add
+SHALL open an empty composer for the same date.
 
-On a date with no markers the sheet SHALL open with the composer already open
-and its name field focused, so the common case stays one click and a name.
-
-The composer SHALL take the date from the cell's `data-axis-date` and never
-recompute it from a pixel offset.
-
-The click SHALL NOT displace the existing hover day-surface: hover opens the
-day card, click opens the day sheet.
+[Mounted day-sheet checks](/apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx)
 
 #### Scenario: clicking an empty dated cell goes straight to a name field
 
@@ -118,35 +69,15 @@ day card, click opens the day sheet.
 
 ### Requirement: The day cell is a control and carries a control's contract
 
-A dated axis cell SHALL be reachable and operable from the keyboard. It is a
-`<span>` today only because it was hover-only until now, and hover needs no role,
-no tab stop and no key handler while a click does. Shipping `onClick` on a bare
-`<span>` SHALL NOT satisfy this requirement.
+A dated cell SHALL be a focusable button with a visible focus indicator. Enter and Space
+SHALL activate it. Its accessible name SHALL identify the date and any marker count.
+It SHALL advertise a dialog and report whether that cell's composer or sheet is open.
 
-The dated cell SHALL carry `role="button"` and `tabIndex={0}`, SHALL open the
-day sheet on **Enter** and on **Space**, and SHALL show a visible focus
-indicator. It SHALL carry `aria-haspopup="dialog"` and an `aria-expanded` that
-tracks the sheet, because a sheet is what opens.
+An undated cell SHALL remain focusable with `aria-disabled="true"`. Its accessible name
+SHALL identify the workday and the missing start date. Click, Enter and Space SHALL
+announce the refusal through the live region. It has no dialog attributes.
 
-Its accessible name SHALL name the **date** and, when markers exist, their
-count. A row of tab stops all announced as "button" is less usable than no tab
-stop at all.
-
-An **undated** cell SHALL be a keyboard-operable control announcing an
-unavailable state. It SHALL carry `role="button"`, `tabIndex={0}`,
-`aria-disabled="true"`, the same Enter and Space handlers, and an accessible
-name naming its position and the missing project start date. Activating it —
-by pointer, Enter or Space — SHALL emit the refusal below into a live region.
-
-`aria-disabled` rather than the `disabled` attribute, and this is the whole
-point: a genuinely disabled control is removed from the tab order, and a user
-who cannot reach it is never told why it does nothing. An earlier draft gave
-the undated cell no role, no tab stop and no key handler and _also_ required
-the refusal to be announced in a live region — which cannot both be true,
-because the only element that fires the refusal was unreachable by the users
-the live region exists for (corrected after the round-4 Sol review).
-
-It SHALL NOT carry `aria-haspopup` or `aria-expanded`: no sheet opens.
+[Mounted keyboard and ARIA checks](/apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx) · [Browser focus check](/apps/wbs/fe-01/e2e/gantt.spec.ts)
 
 #### Scenario: the keyboard reaches the refusal
 
@@ -176,26 +107,11 @@ It SHALL NOT carry `aria-haspopup` or `aria-expanded`: no sheet opens.
 
 ### Requirement: An undated plan refuses the click and says why
 
-Clicking a cell that carries no date SHALL be refused with a visible message
-naming the missing project start date as the reason. A plan with no start date
-is drawn on `workdayAxis`, whose cells carry `date: null` and therefore emit
-**no** `data-axis-date`.
+Activating a workday cell SHALL visibly report the missing project start date. It SHALL
+open no composer and issue no create request.
 
-The cell SHALL NOT be hidden and SHALL NOT be silently inert. A refusal a user
-can read is the requirement; an unexplained dead click is a defect.
-
-No marker SHALL be creatable against a workday number. An absolute date has no
-position on an axis not made of dates, and synthesising one would put a false
-date into storage that the axis could never show back. The guard is the
-`IsoDate` validator on the write path: a workday number is not an `IsoDate`, so
-nothing further is needed and no check on the project's start date SHALL be
-introduced.
-
-A project with no start date SHALL still accept a marker on a valid `IsoDate`,
-and that marker SHALL be stored and returned by the API and simply not drawn —
-the same "stored, not drawn" rule a marker outside the horizon gets. The absent
-start date is a property of the _axis_, not of the date, and refusing the write
-would discard a fact the user is entitled to record before the plan is dated.
+The API SHALL accept an absolute date for an undated project and refuse a workday number.
+The stored marker SHALL appear in the list and become drawable once the axis includes its date.
 
 #### Scenario: an undated project still stores a real date
 
@@ -205,7 +121,7 @@ would discard a fact the user is entitled to record before the plan is dated.
 
 #### Scenario: a workday number is refused as a date
 
-- **WHEN** a create for that same project carries `7` as its date
+- **WHEN** a create for that same project carries the string `"7"` as its date
 - **THEN** it is refused by the `IsoDate` validator with no row written
 
 #### Scenario: the workday axis refuses
@@ -226,11 +142,10 @@ A date SHALL NOT be a unique key. Multiple markers on one date SHALL stack in
 one axis band and SHALL collapse to a count with a list on hover or tap once
 more markers exist than the band can show at the current zoom.
 
-That capacity SHALL be a named ladder rather than whatever fits:
-`MARKER_BAND_MAX_PER_CELL` is **3** at 28px per day, **2** at 12px and **1** at
-4px, and the cell SHALL render `+N` for the markers it did not show. A cell four
-pixels wide cannot hold three chips, so one constant across the ladder would be
-wrong at one end of it whichever value it took.
+The overflow button SHALL show `+N` for the hidden markers on that day. The
+[chart](/apps/wbs/fe-01/src/components/wbs/gantt-panel.tsx) defines the capacity for
+each zoom level. The [mounted cases](/apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx)
+check the visible chips and button count together.
 
 #### Scenario: a second marker on the same date is accepted
 
@@ -506,65 +421,15 @@ interval bounds.
 
 ### Requirement: The downloaded chart carries its markers
 
-The standalone SVG export SHALL draw every marker chip the live axis shows, in
-the same colours and at the same day positions.
+The standalone SVG SHALL preserve the live axis's drawn chips, their colours and day positions,
+and the rules shown at that rung. The [export builder](/apps/wbs/fe-01/src/components/wbs/gantt-panel.tsx)
+uses the live band's density and horizon limits. It SHALL draw a legend entry for each exported
+chip in `(date, created_at, id)` order, with a swatch and visible date and name. The SVG viewBox
+SHALL contain the whole legend. The exported overflow indicator remains an open decision.
 
-`buildStandaloneGanttSvg` nests the live chart SVG but **rebuilds the axis
-band from pixel arithmetic** (`gantt-panel.tsx`, `buildStandaloneGanttSvg`), so
-without this requirement the body rule would cross into the download — it lives
-inside the nested chart SVG — while the chip that names it would not. A coloured
-line with nothing saying what it marks is worse than no line: the reader sees a
-date they cannot identify and has no way to find out.
-
-`StandaloneGanttSvgInput` SHALL therefore carry the markers explicitly, the
-same way it already carries `dayPx` rather than assuming a rung, and for the
-same reason: the two halves of one downloaded file must not be able to
-disagree.
-
-**A chip is a position and a colour, not a name.** On screen the name lives in
-the chip's hover list, and at 4px the chip is a coloured tick; a downloaded
-file has no pointer and no 4px exemption. So the export SHALL also carry a
-**legend**: one row per chip **the file draws**, its swatch, its `date` and its
-`name`, in the band's `(date, created_at, id)` order, at every rung. Every name
-the legend names SHALL appear as text in the exported markup. A tooltip
-mechanism does not satisfy this — it is the hover answer again, and it is
-invisible in a printed page or a rasterised copy, which is what a downloaded
-chart is for.
-
-**Per chip drawn, not per marker** (2026-09-06, TASK-287). The clause above
-said "one row per marker" until this change, while `layOutMarkerLegend` has
-taken the drawn band since it was written; TASK-281's 12px case made the two
-contradict each other in writing by asserting a capped marker's _absence_ from
-the legend. The band is what loses ties here, and deliberately: a legend is a
-**key to the picture**. Its stated job two sentences up is to turn the file's
-coloured shapes back into names, so a row whose swatch names a colour that is
-nowhere in the file is a key that sends the reader hunting for a shape that
-does not exist — the same defect as an unnamed shape, pointing the other way.
-A marker off the drawn horizon and a marker past its cell's share of
-`MARKER_BAND_MAX_PER_CELL` are both undrawn, both by
-`markersDrawnInBand`, and neither has a swatch to be the key to.
-
-**What this does not settle.** "The file drops a marker the plan has" is a real
-concern and it is not the legend's to answer. On screen that cell carries a
-`+N` badge and a day card behind it; the export carries neither, so a capped
-marker leaves the download with nothing at all saying it was dropped. That is a
-gap in what the _picture_ records, not in what the _key_ names, and the fix for
-it is the export's own overflow affordance rather than nameless legend rows —
-an undrawn entry has no swatch to show and no chip to point at, so a legend
-built from the full marker list would have to invent both.
-
-The legend SHALL lie wholly inside the exported `viewBox`, which means the
-export SHALL grow its canvas to hold it. `buildStandaloneGanttSvg` fixes
-`totalHeight` and paints the background to it before anything else is appended
-(`gantt-panel.tsx`, the `totalHeight` binding in `buildStandaloneGanttSvg` and
-the `viewBox`/`height`/background-rect writes that read it), so a legend added
-without that growth is text that serializes into the file and appears on no
-page — which is the same failure as no legend, wearing a passing test.
-
-Cited by symbol rather than by line: these two citations have now drifted twice
-(they last pointed at `:1789` and `:1755`/`:1762-1764`/`:1771`, which today are
-`readGanttTheme` and the XML constants), and a spec that names a line number is
-a spec that goes quietly wrong every time the file above it grows.
+The [mounted export tests](/apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx) check chip
+membership, positions and rule suppression. The [Chromium download test](/apps/wbs/fe-01/e2e/gantt.spec.ts)
+measures the legend in its downloaded viewBox.
 
 #### Scenario: a downloaded chart shows chip and rule together
 
@@ -574,25 +439,12 @@ a spec that goes quietly wrong every time the file above it grows.
   rule per occupied date** carrying that date and that colour, and each rule has
   a chip at the same date in the same colour
 
-The same constraint as the two scenarios below it, and for the same reason: "a
-chip for each" is a claim about the **drawn** population, so two markers sharing
-one date fail it wherever `MARKER_BAND_MAX_PER_CELL` is 1, and a marker off the
-horizon has no day x to be drawn at. Unconstrained, this was false for a valid
-plan (round-1 Gemini review, TASK-288). It predates TASK-287 and is the last of
-the four scenarios that carried the fault.
-
 #### Scenario: a downloaded chart names the markers it draws at every rung
 
 - **WHEN** a plan with two markers **on distinct dates inside the drawn
   horizon** is exported at 28px per day and again at 4px
 - **THEN** both markers' names appear as text in the exported markup at both
   rungs
-
-The dates are distinct **and stated so**, because `MARKER_BAND_MAX_PER_CELL[4]`
-is 1: two markers sharing one date at the 4px rung are one drawn chip and one
-capped-out marker, so the unconstrained version of this scenario was false for a
-valid plan (round-1 Sol review, TASK-287). It asserts the rung ladder, which is
-what it is for, and not the cap — which the scenario below it owns.
 
 #### Scenario: the legend is readable rather than merely present
 
@@ -610,13 +462,6 @@ what it is for, and not the cap — which the scenario below it owns.
 - **THEN** the file draws two chips and the legend carries exactly those two
   rows, and the capped-out marker has **no legend row**
 
-Scoped to the legend and not to the whole markup, deliberately (round-2 Sol
-review, TASK-287): "its name appears nowhere in the file" would be a stronger
-claim than the membership rule makes, and it would pre-empt the overflow
-affordance the paragraph above leaves open — a future `+N` list could name a
-capped marker without giving it a legend row, and this scenario must not forbid
-that in advance.
-
 #### Scenario: the export drops nothing the screen shows
 
 - **WHEN** a plan with markers is exported at 4px per day with rules suppressed
@@ -626,99 +471,11 @@ that in advance.
 
 ### Requirement: Automatic colour is deterministic from the marker's identity
 
-A new marker SHALL receive a colour derived deterministically from its own id
-over a fixed accessible palette, never from insertion order or from the count
-of existing markers. Deleting a marker SHALL NOT change the colour of any
-other.
+An automatic marker colour SHALL depend only on its id, using the id hash modulo the fixed eight-entry palette. Pinned ids SHALL produce more than one colour. The colour SHALL survive deletions and renames. Every API response SHALL carry the resolved colour, including when storage represents automatic colour as absent. A valid user choice overrides automatic colour.
 
-The palette SHALL hold **eight** entries and the derivation SHALL be
-`palette[hash(id) mod 8]`, so distinct ids SHALL yield more than one colour.
-"The same id gives the same colour" and "a deletion changes nothing" are both
-satisfied by a function that returns one constant, so the requirement SHALL be
-proved against **pinned id-to-colour vectors**: named ids whose expected entries
-are written down, at least two of them different.
+Both the chip fill and the 1px body rule SHALL be opaque and clear 3:1 against every area behind them. The rule crosses weekend, zebra, pointed-row and today fills in paint order. The pointed row replaces earlier fills. This yields ten rule surfaces per theme. A chip sits over the base or weekend surface. The gridline and today's leading edge are covered strokes. A refusal SHALL name a failing backdrop. Both the composer before sending and the server before writing SHALL validate a custom fill.
 
-The hash SHALL be taken over the marker's **id and nothing else**. Hashing the
-name would recolour a marker when it is renamed; hashing the date would give
-every marker on one date the same colour, which is exactly the identity a
-stacked band needs to tell apart.
-
-Storage MAY hold no colour, meaning "automatic", but the API SHALL NOT return
-one: every marker in every response SHALL carry a resolved colour, the stored
-one where there is one and the automatic one where there is not. A client is
-never asked to know the palette, and the two rules above are observable through
-the API only because of this.
-
-A user-chosen colour SHALL override the automatic one and SHALL be rejected if
-it fails the contrast bar against **any** backdrop it is drawn on. The bar is
-two numbers, because a marker is two things:
-
-- **3:1** for the chip fill and the body rule against what is behind them —
-  WCAG 1.4.11, the non-text bar, which is what these are.
-- **4.5:1** for the chip's label text against the chip fill — WCAG 1.4.3.
-
-**The body rule SHALL be opaque**, and that settles the rule's own colour: a
-rule at some reduced opacity is a _different_ colour once composited, and the
-opacity was never given a number (round-4 Sol review). Opaque costs nothing the
-design wanted — the rule is 1px and already sits behind every bar, so its width
-and its paint slot supply the de-emphasis the opacity was for. The chip fill was
-always opaque.
-
-**Opacity was only half of it, and the backdrop is the other half.** An opaque
-rule still crosses four area fills — the weekend column, the zebra band, the
-pointed row's light and today's tint — and a hex clearing 3:1 against the base
-background does not thereby clear it over any of those (round-5 Sol review).
-Three of the four are translucent tints; **the pointed row's light is opaque**,
-a `color-mix(in oklab, var(--ring) 20%, var(--background))` over two opaque
-inputs, so it replaces what is beneath it rather than compositing over it. Paint
-order is weekend, zebra, pointed, today, so the rule's backdrop set SHALL be the
-**8** composites of the three tints over `--background` plus the **2** in which
-the pointed light stands as its own surface under the optional today tint —
-**10 per theme, 20 in all** — and every palette entry and every accepted custom
-colour SHALL clear 3:1 against all of them. Gridlines and today's leading edge are excluded
-by name: both are 1px strokes at a single `x` which the 1px rule covers exactly,
-so what a reader compares the rule against is the area fill beside it. The
-chip's backdrop set is base and base-over-weekend — **2 per theme, 4 in all**:
-the chip sits in the HTML axis band, which paints `bg-muted-foreground/10` on a
-weekend cell and gives today an ink change with no background, so none of the
-body SVG's four fills is ever behind a chip.
-
-A refusal SHALL name the **backdrop** it failed and not merely the theme, since
-a colour can clear the bare dark background and fail dark-over-weekend, and a
-message naming only "dark" sends the user hunting a fill it never named.
-
-**The validator SHALL measure against every entry of that set, and that is a
-separate claim from the set being complete** (round-11 Sol review, Important). A
-validator holding the whole table and measuring only the surfaces its test cases
-name accepts a colour that fails over any of the other 18, so the guarantee SHALL
-be proved by a refusal over a backdrop no other case exercises — the two the
-pointed light contributes as its own opaque surface are the entries a validator
-that composites tints over `--background` and stops there never builds at all.
-
-**The label ink SHALL be black or white, whichever contrasts more with the chip
-fill**, and that choice SHALL be a **total function with no refusal arm**.
-Without a named ink algorithm the server could not check a text bar from a fill
-colour at all — it does not know what the text will be painted in — but once the
-algorithm is named, the 4.5:1 bar is satisfied by every opaque fill and cannot
-be failed.
-
-The proof is one line of WCAG arithmetic. Contrast is
-`(L1 + 0.05) / (L2 + 0.05)`; black has relative luminance 0 and white 1, so a
-fill of luminance `L` scores `(L + 0.05) / 0.05` against black and
-`1.05 / (L + 0.05)` against white. **Their product is exactly 21 for every `L`**,
-so the larger is never below `sqrt(21) ≈ 4.583` — above 4.5, at the worst case
-`L ≈ 0.179` where the two are equal. An earlier draft required a refusal "when
-neither black nor white reaches 4.5:1"; no such fill exists, so that arm could
-never run and its negative could never fail (round-5 Sol review, Important 7).
-The contract is therefore: pick the better ink, record it, and assert in test
-that the chosen ink clears 4.5:1 — the 3:1 fill bar remains the only one a
-custom colour can fail.
-
-The check SHALL run at submit, in be-01, not only in the composer. A colour
-refused only by the UI is refused only for clients that ask nicely. The
-composer SHALL run it too, before it sends anything: the server refusal is the
-guarantee, and the composer's is the one that tells the user which backdrop
-failed while the colour is still in front of them.
+The chip label SHALL use the higher-contrast of black and white with a minimum contrast of 4.5:1. Choosing ink is total for opaque fills. The palette, hash vectors, composited surfaces and executable contrast checks are owned by the [colour module](/libs/wbs/domain/domain/src/marker-color.ts) and [its tests](/libs/wbs/domain/domain/src/marker-color.test.ts).
 
 #### Scenario: the API refuses what the composer would have refused
 
@@ -734,9 +491,8 @@ failed while the colour is still in front of them.
 
 #### Scenario: the label ink is chosen, not fixed
 
-- **WHEN** the ink is taken for the palette's lightest fill and for its darkest
-- **THEN** the two answers differ, each is the one of black and white with the
-  higher contrast against that fill, and each clears 4.5:1
+- **WHEN** label ink is chosen for an opaque black fill and an opaque white fill
+- **THEN** the black fill gets white ink and the white fill gets black ink, each clearing 4.5:1
 
 #### Scenario: the chip paints the ink that was chosen
 
@@ -923,54 +679,9 @@ A create or update that is refused SHALL answer with the project's refusal
 envelope, naming which field failed and why, and SHALL NOT partially apply:
 after a refused rename the marker SHALL still carry its old name.
 
-**"The project's existing refusal shape" is not one shape**, so each failure
-SHALL name its own code, status, field and reason. `statusForRefusal(reason,
-otherwise)` (`refusal-status.ts:22-47`) shares four arms across every route and
-takes each route's **own default** as its second argument — a malformed step
-body is 422, an unparseable batch 400, an undo of an empty stack 409, a patch of
-an absent project 404 — so a marker route that said only "the existing shape"
-would have specified nothing (round-4 Sol review). The marker routes' default
-SHALL be **422**, the malformed-body answer:
+The HTTP status and complete error body SHALL match the [mounted API cases](/apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts). A marker miss names `markerId`. An absent project or a denied write has no field to correct. The [route binding](/libs/wbs/application/core/src/http/calendar-marker.routes.ts) uses the service’s refusal subject to distinguish those cases. A request naming another project’s marker receives the same response as an absent marker.
 
-| failure                                    | reason      | status | field      |
-| ------------------------------------------ | ----------- | ------ | ---------- |
-| `date` is not an `IsoDate`                 | `malformed` | 422    | `date`     |
-| `markerId` is not a UUID v4                | `malformed` | 422    | `markerId` |
-| `color` is not a hex triple                | `malformed` | 422    | `color`    |
-| `name` is empty or over `MARKER_NAME_MAX`  | `malformed` | 422    | `name`     |
-| `color` fails the 3:1 contrast bar         | `contrast`  | 422    | `color`    |
-| `markerId` already exists                  | `taken`     | 409    | `markerId` |
-| the marker is absent, or another project's | `not_found` | 404    | `markerId` |
-| the **project** is absent                  | `not_found` | 404    | —          |
-| the caller may not write the project       | `forbidden` | 403    | —          |
-
-`MARKER_NAME_MAX` SHALL be **120** characters, counted in Unicode code points
-rather than UTF-16 units so an emoji costs one. 120 rather than 255 because the
-name is drawn in a chip in an axis cell and read in a hover list, never in a
-paragraph — it is a label, and a cap that admits a sentence invites one. Empty
-is refused by the same row: the minimum is 1.
-
-Every row SHALL answer with **exactly** the code, status and field its row
-gives. `forbidden` is not the only row whose `field` is absent: an **absent
-project** answers the same `not_found` as an absent marker and SHALL blame
-nothing, on every route including the two addressed at a marker. The marker id
-on `PATCH /…/:markerId` and `DELETE /…/:markerId` is real and well-formed when
-the project is the thing that is missing, and a body naming it would send a
-client to correct the one value that was already right. In both cases the
-absence is part of the contract rather than an omission: the refusal is about
-the caller or the project, not about a field of the request.
-
-A route SHALL NOT read the `field` off the reason, because `not_found` is
-deliberately one reason for two states (below). It SHALL read it off what the
-service says the refusal was **about** — the project, or the marker — and the
-service is the only layer that knows, since the project check and the marker
-check happen in different places.
-
-`taken` reaches 409 through the shared `CONFLICTS` set, `not_found` through the
-shared 404 arm and `forbidden` through the shared 403 arm; only `malformed` and
-`contrast` fall through to the route default, which is why the default has to be
-stated. A marker of another project answers `not_found` rather than `forbidden`
-— the caller may not learn it exists.
+Names SHALL follow the [shared code-point limit](/libs/wbs/domain/domain/src/marker-name.ts). The API cases exercise the longest accepted label and the first rejected label with supplementary Unicode characters.
 
 #### Scenario: deleting the project takes its markers
 

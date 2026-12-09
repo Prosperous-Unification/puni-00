@@ -32,7 +32,7 @@ None.
 
 ## Decisions Recorded
 
-None. This change implements [ADR 0029](../../../docs/adr/0029-services-have-a-kind-and-one-direction.md).
+None. This change implements [ADR 0029](/docs/adr/0029-services-have-a-kind-and-one-direction.md).
 
 ## Impact
 

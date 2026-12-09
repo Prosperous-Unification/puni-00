@@ -1,0 +1,52 @@
+path	table_line	original_cl100k	compact_cl100k	original_o200k	compact_o200k	projection
+openspec/changes/dash-activation-relocation/verify.md	446	443	408	440	403	use
+openspec/changes/wbs-mcp-agent-surface/verify.md	2661	277	306	272	302	keep original
+openspec/changes/wbs-mcp-agent-surface/verify.md	2956	214	220	210	217	keep original
+openspec/changes/wbs-mcp-agent-surface/verify.md	3203	226	230	220	226	keep original
+openspec/changes/share-people-across-projects/verify.md	424	250	267	245	263	keep original
+openspec/changes/wbs-organization-limits/verify.md	64	530	476	522	468	use
+openspec/changes/wbs-organization-limits/verify.md	319	248	228	244	225	use
+openspec/changes/wbs-organization-limits/verify.md	378	495	495	487	488	keep original
+openspec/changes/track-work-delivery/verify.md	25	285	308	278	302	keep original
+openspec/changes/track-work-delivery/verify.md	424	619	474	606	468	use
+openspec/changes/notes-done-by-the-marker/verify.md	5	151	179	151	179	keep original
+openspec/changes/wbs-create-agent-and-exhaustion-detail/verify.md	10	429	341	421	338	use
+openspec/changes/k3s-wbs-delivery/verify.md	13	369	339	355	327	use
+openspec/changes/status-at-a-glance/verify.md	28	405	401	401	397	use
+openspec/changes/wbs-permissions/verify.md	60	79	69	79	68	use
+openspec/changes/wbs-permissions/verify.md	119	429	432	422	426	keep original
+openspec/changes/wbs-team-claims/verify.md	79	448	283	445	280	use
+openspec/changes/adopt-di-composition/verify.md	2379	276	278	271	274	keep original
+openspec/changes/wbs-measure-budgets/verify.md	11	811	776	799	763	use
+openspec/changes/wbs-measure-budgets/verify.md	107	458	439	449	432	use
+openspec/changes/wbs-measure-budgets/verify.md	181	599	512	589	503	use
+openspec/changes/wbs-measure-budgets/verify.md	277	590	511	581	504	use
+openspec/changes/wbs-measure-budgets/verify.md	397	408	429	400	422	keep original
+openspec/changes/wbs-measure-budgets/verify.md	444	518	446	508	438	use
+openspec/changes/twilight-burokrat-kind-rules/verify.md	165	471	477	474	479	keep original
+openspec/changes/organization-authoritative-dns/verify.md	59	303	263	305	265	use
+openspec/changes/source-conformance-completion/verify.md	2351	484	316	496	317	use
+openspec/changes/source-conformance-completion/verify.md	2394	629	609	637	612	use
+openspec/changes/wbs-assign-subtree-claimed-steps/verify.md	10	472	491	465	483	keep original
+openspec/changes/mcp-oidc-store/verify.md	37	431	478	426	469	keep original
+openspec/changes/mcp-oidc-store/verify.md	137	368	396	367	393	keep original
+openspec/changes/wbs-machine-credentials/verify.md	76	434	429	426	421	use
+openspec/changes/wbs-machine-credentials/verify.md	520	440	450	433	442	keep original
+openspec/changes/hint-press-cancels/verify.md	9	154	156	151	155	keep original
+openspec/changes/card-takeover-delay/verify.md	5	183	210	182	208	keep original
+openspec/changes/dash-host-jobs/verify.md	1671	473	466	468	463	use
+openspec/changes/dash-host-jobs/verify.md	2744	347	384	341	379	keep original
+openspec/changes/dash-host-jobs/verify.md	3021	367	403	360	397	keep original
+openspec/changes/dash-host-jobs/verify.md	3271	306	340	299	334	keep original
+openspec/changes/twilight-agentic-workflows/verify.md	128	367	304	375	305	use
+openspec/changes/twilight-agentic-workflows/verify.md	362	215	143	219	141	use
+openspec/changes/twilight-agentic-workflows/verify.md	500	198	126	202	124	use
+openspec/changes/status-polish/verify.md	18	165	198	161	196	keep original
+openspec/changes/wbs-oidc-issuer-boot-check/verify.md	10	314	316	314	317	keep original
+openspec/changes/prod-deploy-readiness/verify.md	8	294	307	298	312	keep original
+openspec/changes/organization-ownership-and-access/verify.md	1955	267	119	264	116	use
+openspec/changes/organization-ownership-and-access/verify.md	2013	253	73	252	72	use
+openspec/changes/organization-ownership-and-access/verify.md	2082	368	368	372	372	keep original
+openspec/changes/wbs-work-packages/verify.md	11	331	288	331	288	use
+openspec/changes/audit-columns/verify.md	132	224	243	218	236	keep original
+openspec/changes/cards-open-diagonally/verify.md	5	133	165	133	164	keep original

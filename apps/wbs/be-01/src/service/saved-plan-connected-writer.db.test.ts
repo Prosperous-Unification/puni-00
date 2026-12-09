@@ -39,9 +39,9 @@ test.each([
         scheduler: fastScheduler,
         now: () => 12,
         newId: () => 'saved-connected',
-        captureSharedPlan: async () => {
+        captureSharedPlan: async (_projectId, _access, snapshotOpened) => {
           captures += 1;
-          const held = await read();
+          const held = await read(snapshotOpened);
           if (captures === 1) firstCapture = held;
           if (replaceAfterCapture) {
             const publisher = openDatabase(path);

@@ -6,7 +6,7 @@
 - The exact locked fleet-controller image, with networking disabled and only a task-owned `/tmp` copy mounted, accepted `ansible-playbook --syntax-check` for `platform.yml`. Its pinned kubectl rendered all four cluster overlays plus networking, local/production storage, policy and registry kustomizations. The only diagnostic was the expected syntax-check warning that the synthetic inventory has no `k3s_bootstrap_servers` host.
 - Official Docker Hub evidence for Distribution 2.8.3 records linux/amd64 manifest `sha256:46faa9a1ae6813194b53921a370f2f4f8c5e1aae228a89bceafef5847a6a3278`; the toolchain and Deployment bind that exact identity. The existing external registry remains authoritative until TLS/auth, offline garbage collection and restart-pull tests pass.
 - `docker run --rm --network none --user 1000:1000 --tmpfs /var/lib/registry:uid=1000,gid=1000 ... registry --version` printed Distribution 2.8.3, and the same process wrote the storage path. The pod security context binds UID/GID/fsGroup 1000 and a read-only root filesystem.
-- Superseded on 2026-09-18: the full cluster graph, SOPS decryption, missing-key and wrong-cluster refusals, registry TLS/auth/offline GC/restart pull and migration copy, and the F7 observability and backup drills ran live on k3d. Commands, SHAs and measurements are in [fleet verification](../k3s-fleet/verify.md#f6-completion-and-f7-observability-and-backup-drills); open production items are listed there and in `tasks.md`.
+- Superseded on 2026-09-18: the full cluster graph, SOPS decryption, missing-key and wrong-cluster refusals, registry TLS/auth/offline GC/restart pull and migration copy, and the F7 observability and backup drills ran live on k3d. Commands, SHAs and measurements are in [fleet verification](/openspec/changes/k3s-fleet/verify.md#f6-completion-and-f7-observability-and-backup-drills); open production items are listed there and in `tasks.md`.
 
 ## Failure proofs
 
@@ -305,7 +305,7 @@ The VMs and lab state were deleted; the other agent's `puni-f3-*` VMs were left 
 
 ## F12 operator handoff (2026-09-18, worktree `change/tbf-f12` from `afc4ceb7`)
 
-[`docs/infra/README.md`](../../../docs/infra/README.md) holds the command table. Every target
+[`docs/infra/README.md`](/docs/infra/README.md) holds the command table. Every target
 it names resolved through Nx on this host. Rows actually run, each through `bunx nx run`
 unless noted:
 
@@ -358,7 +358,7 @@ changes/removal are rejected. The namespace grammar matches `dev-environment.ts`
 The disposable `puni-forge-admission` cluster used the locked k3s image
 `docker.io/rancher/k3s:v1.36.4-k3s1@sha256:edad48e12bf81c3a09ac1c05c0c0ffaaa22145980b989d6fae84543a76b83657`.
 It had one server, no agents or load balancer, and a dedicated `/tmp` kubeconfig; it never
-changed the user's current context. [The local runbook](../../../docs/infra/local.md#forge-namespace-admission-prerequisite)
+changed the user's current context. [The local runbook](/docs/infra/local.md#forge-namespace-admission-prerequisite)
 contains the repeatable setup and check commands.
 
 Commands and results:

@@ -7,20 +7,10 @@ planners' notes, mapped to figures by hand.
 
 ## What Changes
 
-- **Points estimate** joins the metric set: a non-negative integer per step node, written and
-  cleared through `setMeasure`/`clearMeasure`, summed on roll-up, read by no engine. Stored
-  in its own additive `step_points` table because `step_measure.metric`'s `CHECK` cannot widen.
-- A token figure means **total tokens processed** — input including cached, plus output
-  including reasoning. The batch-1 `token_actual` rows are re-recorded from the session
-  files as a data task.
-- A project holds **size templates** (`S`, `M`, `L`, `XL` seeded on project create, editable)
-  giving, per step, a trio in the step's unit and an optional token estimate.
-  `applySizeTemplate` writes them to one node as ordinary estimate and measure writes in one
-  journal entry; the size itself is not stored, rolled up or a metric. A row whose unit
-  disagrees with the step's is refused.
-- A parent's hover card lists each metric its leaves recorded with a **measure coverage**
-  count (`tokens 3 of 5 leaves`); the table column shows days only.
-- No measure drives the schedule.
+- Store non-negative integer points per step node in additive `step_points`. The existing metric CHECK cannot widen. Use the existing set/clear commands and sum points on roll-up.
+- Count all processed tokens, including cached input and reasoning output. Recover batch-1 actuals from session files.
+- Seed editable project templates S, M, L and XL. Each step gets a trio in its unit and an optional token estimate. Apply to one node through ordinary estimate and measure writes in one journal entry. Reject mismatched units. The size itself stays unstored.
+- Show per-metric leaf coverage in the parent hover card. The column shows days. Measures do not drive scheduling.
 
 ## Non-Goals
 
@@ -56,7 +46,7 @@ Measure coverage — applied to `CONTEXT.md` by task 0.2 from the glossary delta
 
 ## Decisions Recorded
 
-[ADR 0044](../../../docs/adr/0044-measures-do-not-drive-the-schedule-yet.md); the
+[ADR 0044](/docs/adr/0044-measures-do-not-drive-the-schedule-yet.md); the
 `step_points` shape is in `design.md` (ADR 0032 holds the CHECK-widening posture).
 
 ## Impact

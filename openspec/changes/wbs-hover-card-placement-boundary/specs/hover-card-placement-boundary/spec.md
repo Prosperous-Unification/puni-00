@@ -2,11 +2,7 @@
 
 ### Requirement: Framework-free placement boundary
 
-The frontend SHALL own `diagonalPlacement`, `surfacePlacement`, `besidePlacement`,
-`sidewaysPlacement`, their geometry types, `ANCHOR_GAP_PX`, `VIEWPORT_SHARE` and
-`SCROLLING_MIN_HEIGHT` in framework-free `hover-card-placement.ts`. Existing
-public geometry names SHALL remain available through `hover-card.tsx`, and both
-production files SHALL remain below the unchanged 800-line frontend ceiling.
+The framework-free placement module SHALL own geometry, constants and types. Existing imports through `hover-card.tsx` stay compatible. WBS lint limits both files.
 
 #### Scenario: Direct geometry and compatible component imports
 
@@ -15,28 +11,21 @@ production files SHALL remain below the unchanged 800-line frontend ceiling.
 
 ### Requirement: Preserve measured rendering behavior
 
-The component SHALL retain its React measurements and effects, width constants,
-whole-row height correction, pointer behavior and #536 portalled z-index.
-The pure functions SHALL retain exact flip, clamp, refusal, tie, gap, height floor
-and viewport-share arithmetic.
+The component SHALL own React measurement, width, whole-row height, pointer behavior and the portalled z-index. [Geometry cases](/apps/wbs/fe-01/src/components/wbs/hover-card-placement.test.ts) pin placement arithmetic.
 
 #### Scenario: Fixed placement measurements
 
-- **WHEN** fixed inputs exercise normal placement, flips, nonzero frame clamps, oversized cards, exact fits, ties, scrolling floor and small-frame cap
-- **THEN** the geometry suite SHALL produce the recorded exact placements, including surface top 234 for mark bottom 228 and a 6-pixel gap
+- **WHEN** fixed geometry exercises flips, ties, clamps, viewport caps and scrolling floors
+- **THEN** placements SHALL match the recorded coordinates
 
 #### Scenario: Surface arithmetic fault
 
 - **WHEN** the production below-mark gap addition is changed to subtraction
-- **THEN** the fixed-output geometry suite SHALL fail on top 222 instead of 234
+- **THEN** the geometry case SHALL reject top 222 instead of 234
 
 ### Requirement: Committed survey evidence preserves other outcomes
 
-The installed trusted evaluator and unchanged policy SHALL compare the exact
-committed candidate with its wave 9 base. The selected F7 comparison SHALL remove
-exactly the hover-card finding, and the full survey SHALL preserve unrelated
-findings and unevaluated outcomes for all rules. This extraction SHALL NOT claim
-WBS100 certification or closure.
+The installed evaluator SHALL compare the committed extraction with its wave 9 base under the same policy. Unrelated results and unevaluated rules must match. WBS100 certification and closure remain separate.
 
 #### Scenario: Extracted candidate and restored oversized fault
 

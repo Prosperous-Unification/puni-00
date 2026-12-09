@@ -65,23 +65,11 @@ else.
 
 ### Requirement: A day is printed as somebody reads one
 
-A calendar day the table shows SHALL be printed as the day and the abbreviated
-month — `1 Jun` — and SHALL carry the year when that year is not the current
-one: `1 Jun 2027`. The full `YYYY-MM-DD` SHALL stay available in the cell's
-`title`, so nothing that was readable becomes unreadable.
-
-Two formatters SHALL do this, and they SHALL NOT be one: a project's dates are
-calendar days with no time and no zone, and an instant is an epoch millisecond.
-The calendar-day formatter SHALL read the year, month and day out of the
-`YYYY-MM-DD` string itself and MUST NOT parse it into a moment, because parsing
-shifts the day for a reader west of UTC. The instant formatter SHALL print in
-the browser's own zone — the product has no display-timezone concept, and that
-is the stated cost.
-
-The plan's existing fallbacks SHALL be untouched: a project with no start date
-still prints workday offsets rather than dates, a schedule that could not be
-computed still prints an em-dash, and the marker on an unestimated finish still
-follows the figure.
+Calendar labels SHALL preserve the input day in every timezone. Instant labels SHALL
+use the reader’s local day. Both abbreviate an off-year to its last two digits.
+Cells expose the full ISO day on inspection, workday offsets for undated plans, an em-dash for
+unavailable figures and the marker for an unestimated finish.
+[Formatter tests](/apps/wbs/fe-01/src/components/wbs/short-date.test.ts)
 
 #### Scenario: a day in the current year
 
@@ -93,13 +81,13 @@ follows the figure.
 
 - **GIVEN** today is in 2026
 - **WHEN** `2027-06-01` is printed
-- **THEN** it reads `1 Jun 2027`
+- **THEN** it reads `1 Jun '27`
 
 #### Scenario: 31 December and 1 January
 
 - **GIVEN** today is in 2026
 - **WHEN** `2026-12-31` and `2027-01-01` are printed
-- **THEN** they read `31 Dec` and `1 Jan 2027`
+- **THEN** they read `31 Dec` and `1 Jan '27`
 
 #### Scenario: a reader west of UTC
 
@@ -110,7 +98,7 @@ follows the figure.
 #### Scenario: the full date is still there
 
 - **WHEN** a date cell is inspected
-- **THEN** its `title` carries the full `YYYY-MM-DD`
+- **THEN** its detail shows the full `YYYY-MM-DD`
 
 #### Scenario: an instant
 

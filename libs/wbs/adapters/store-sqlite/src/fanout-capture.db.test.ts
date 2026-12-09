@@ -856,7 +856,7 @@ it('refuses a dependency member omitted from authoritative rank order', async ()
         "INSERT INTO external_dependency (id, organization_id, predecessor_work_package_id, successor_work_package_id, predecessor_work_item_id, predecessor_scope, successor_work_item_id, successor_scope, type) VALUES ('edge', 'org-a', 'a1', 'a2', 'a1', 'whole', 'a2', 'whole', 'FS')",
       ),
     );
-    expect(
+    await rejects(
       readFanoutObservationIn(
         connection.db,
         'org-a',
@@ -867,7 +867,8 @@ it('refuses a dependency member omitted from authoritative rank order', async ()
         },
         createReadSnapshotLifetime(),
       ),
-    ).rejects.toThrow('dependency fan-out member absent from rank order');
+      /dependency fan-out member absent from rank order/,
+    );
   } finally {
     order.mockRestore();
     connection.close();
@@ -902,7 +903,7 @@ it('refuses expired rank evidence before reading a dependency member', async () 
         "INSERT INTO external_dependency (id, organization_id, predecessor_work_package_id, successor_work_package_id, predecessor_work_item_id, predecessor_scope, successor_work_item_id, successor_scope, type) VALUES ('edge', 'org-a', 'a1', 'a2', 'a1-row', 'whole', 'a2-row', 'whole', 'FS')",
       ),
     );
-    expect(
+    await rejects(
       readFanoutObservationIn(
         connection.db,
         'org-a',
@@ -913,7 +914,8 @@ it('refuses expired rank evidence before reading a dependency member', async () 
         },
         lifetime,
       ),
-    ).rejects.toThrow('snapshot');
+      /snapshot/,
+    );
     expect(read).not.toHaveBeenCalled();
   } finally {
     order.mockRestore();
@@ -955,7 +957,7 @@ it('refuses an attempt read that completes after its borrowed snapshot expires',
         "INSERT INTO external_dependency (id, organization_id, predecessor_work_package_id, successor_work_package_id, predecessor_work_item_id, predecessor_scope, successor_work_item_id, successor_scope, type) VALUES ('edge', 'org-a', 'a1', 'a2', 'a1-row', 'whole', 'a2-row', 'whole', 'FS')",
       ),
     );
-    expect(
+    await rejects(
       readFanoutObservationIn(
         connection.db,
         'org-a',
@@ -966,7 +968,8 @@ it('refuses an attempt read that completes after its borrowed snapshot expires',
         },
         lifetime,
       ),
-    ).rejects.toThrow('read snapshot is closed');
+      /read snapshot is closed/,
+    );
   } finally {
     read.mockRestore();
     connection.close();

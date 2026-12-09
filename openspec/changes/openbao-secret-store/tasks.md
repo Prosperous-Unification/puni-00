@@ -1,7 +1,7 @@
 ## Delivery boundary
 
 Ordered TDD slices. Read [the design](design.md), [requirements](specs/secret-store/spec.md) and
-the plan's decisions 3, 5, 9, 12 and 13 in [`separate-node-roles`](../separate-node-roles/design.md)
+the plan's decisions 3, 5, 9, 12 and 13 in [`separate-node-roles`](/openspec/changes/separate-node-roles/design.md)
 first, and the existing callers and tests of `tool-fleet` before changing a check. The secret
 rules join the plan's `delivery` family (its slice 2.4) and run inside `gate`; they need that
 slice's Application graph and land after it. No slice installs anything on a live cluster;

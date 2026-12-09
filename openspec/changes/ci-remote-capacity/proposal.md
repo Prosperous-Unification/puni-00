@@ -1,6 +1,6 @@
 # Remote CI cleanup and capacity
 
-## Problem
+## Why
 
 Remote growth exhausted the unchanged hosted phase budget. Earlier cleanup,
 model, source, policy and complete-activation follow-ups remain in design and
@@ -8,7 +8,7 @@ verification. Run41937874976 ended at4500seconds/124 without a final census.
 Its completed ordinary storage file had69 cases (41pass/28fail) and2163.981
 printed callback-seconds. Fixture correctness and capacity remain separate.
 
-## Outcome
+## What Changes
 
 Preserve one logical remote owner and canonical discovery through eight complete,
 disjoint fixed leaves: core43, continuation24, the existing seven-source owner,

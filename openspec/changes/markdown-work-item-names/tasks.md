@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The one renderer
 
 - [x] 1.1 `inline-markdown.tsx`: `react-markdown` with a components map passing `em`, `strong`, `code`, `del`, `a` and text; every block element rendered as **its own source text**, not its children; `p` as a fragment — test: `inline-markdown.test.tsx` `emphasis renders`, `a heading marker is shown, not eaten` (asserting the `#` present **and** no heading element), `a list marker is shown`, `raw HTML stays text`; negative: the block map deleted so children render, watched failing on the `#` disappearing. Rendering children would strip the marker silently — that is the fault this map exists for.

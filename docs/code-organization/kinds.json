@@ -62,10 +62,10 @@
       "rationale": "The sealed Authentication feature uses AccountResource, while direct callers still construct AuthService with UserStore and optional OidcIdentityStore."
     },
     {
-      "path": "libs/wbs/application/core/src/service/committed-fanout.ts",
-      "kind": "feature",
-      "capability": "Shared people fan-out",
-      "rationale": "Committed write owners call recordCommittedFanout to compare captured scheduling observations and record each recipient/cause event in their borrowed event log before settlement"
+      "path": "libs/wbs/application/core/src/service/authorize.ts",
+      "kind": "support",
+      "disposition": "shared permission-decision support for admitted application writes; keep with its access-decision port callers",
+      "rationale": "authorize and package-specific adapters evaluate the admitted principal through AccessDecisions, preserve invisible-object refusals and distinguish restricted-flag recovery from ordinary package settings authority"
     },
     {
       "path": "libs/wbs/application/core/src/service/command-fields.ts",
@@ -80,6 +80,12 @@
       "rationale": "work-item.routes.ts normalizes request command values through the core's capacity and priority-ladder body parsers, and prepare-import.ts shares its limits; it is request-boundary code over the command definitions, not domain code"
     },
     {
+      "path": "libs/wbs/application/core/src/service/committed-fanout.ts",
+      "kind": "feature",
+      "capability": "Shared people fan-out",
+      "rationale": "Committed write owners call recordCommittedFanout to compare captured scheduling observations and record each recipient/cause event in their borrowed event log before settlement"
+    },
+    {
       "path": "libs/wbs/application/core/src/service/compensating-command.ts",
       "kind": "support",
       "disposition": "private journal command model of compensating.ts; move with that owner into module/work-item",
@@ -92,10 +98,82 @@
       "rationale": "work-item.resource.ts decodes journal entries into the inverse store writes undo applies (WorkItemPatch, Reparented, FrozenNumber and the stored-value keys); its vocabulary is the stores', so it is not domain code"
     },
     {
+      "path": "libs/wbs/application/core/src/service/connected-dependency-graph.ts",
+      "kind": "support",
+      "disposition": "shared transaction dependency graph support for work-item, work-package and step resources",
+      "rationale": "ConnectedDependencyGraphReader captures incident components through scoped read authority and resolves complete proposed owner facts; it owns no command, store or scheduler"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/connected-endpoints.ts",
+      "kind": "support",
+      "disposition": "shared detached endpoint projection support for connected trees and saved-plan history",
+      "rationale": "connected-tree.ts and module/saved-plans/connected-history.ts validate captured member metadata and project qualified endpoint labels without opening stores or scheduling"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/connected-optimization-view.ts",
+      "kind": "support",
+      "disposition": "private connected optimization presentation support of connected-tree.ts",
+      "rationale": "connected-tree.ts derives retained stage comparisons and foreign holder labels through deriveConnectedOptimizationView; ports/plan-tree.ts shares its detached scope type without owning a store or solver"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/connected-optimization.ts",
+      "kind": "support",
+      "disposition": "shared connected optimization preparation and publication support for live and saved-plan schedules",
+      "rationale": "Builds and validates detached connected optimization stages, restores work-package-local schedules and selects captured publication decisions without owning a store or solver process"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/connected-plan-calendar.ts",
+      "kind": "support",
+      "disposition": "shared calendar preparation support beside connected-plan",
+      "rationale": "Connected plan preparation resolves and translates each captured work package calendar before scheduling and owner projection"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/connected-plan-projection.ts",
+      "kind": "support",
+      "disposition": "shared owner projection support beside connected-plan",
+      "rationale": "Connected schedule restoration and owner projection map qualified identities back into one work package without exposing remote work items as local rows"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/connected-plan-values.ts",
+      "kind": "support",
+      "disposition": "shared captured-input vocabulary beside connected-plan",
+      "rationale": "ConnectedPlanCapture names detached organization calendar, work package input and relationship evidence consumed by connected preparation"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/connected-plan.ts",
+      "kind": "support",
+      "disposition": "shared connected schedule preparation support for captured live and saved-plan consumers",
+      "rationale": "deriveConnectedPlan assembles qualified graph, calendar and projection inputs from an already captured connected observation without owning admission or a scheduler process"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/connected-readiness.ts",
+      "kind": "support",
+      "disposition": "shared connected execution evidence support for work-item reads and attempt admission",
+      "rationale": "Derives statuses, node readings, eligibility and predecessor evidence from captured connected members without reading stores"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/connected-tree.ts",
+      "kind": "support",
+      "disposition": "shared connected owner tree projection support for work-item reads",
+      "rationale": "Projects captured connected placement, readiness, dependency endpoint evidence and foreign holder labels into one owner tree without exposing remote rows"
+    },
+    {
       "path": "libs/wbs/application/core/src/service/delivery-gate.ts",
       "kind": "support",
       "disposition": "application support; constructed in the be-01 composition root (apps/wbs/be-01/src/app.ts), limits overridden by apps/wbs/be-01/src/testing/organization-harness.ts, and injected into libs/wbs/application/core/src/http/delivery.routes.ts",
       "rationale": "Shares the anonymous delivery provider quota: per-URL reading cache, per-organization token bucket and process-wide in-flight cap over the injected clock and timers; process-local state, no store"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/dependency-context.ts",
+      "kind": "support",
+      "disposition": "shared per-operation capability composition support for admitted commands and explicit local services",
+      "rationale": "createDependencyContext binds raw transaction reads to the checked owner, actor and observation lifetime; createLocalDependencyContext opens explicit short local observations that refuse external incidents"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/dependency-endpoint-evidence.ts",
+      "kind": "support",
+      "disposition": "shared detached endpoint evidence support owned by dependency-context",
+      "rationale": "createEndpointEvidence authorizes scoped work packages before reading exact row, step, label and revision facts, checks continuation lifetime and never exports remote writers or trees"
     },
     {
       "path": "libs/wbs/application/core/src/service/dependency-graph.ts",
@@ -116,10 +194,28 @@
       "rationale": "be-01's dormant domain-proof worker calls checkDomainProofs to run one bounded TXT lookup per due retained claim through the DomainProofChecks port; it holds no store or timer of its own"
     },
     {
+      "path": "libs/wbs/application/core/src/service/historical-first-child-pair.ts",
+      "kind": "support",
+      "disposition": "application support shared by the Work Item resource and replay-step-identity.ts",
+      "rationale": "Identifies matching forward and inverse first-child journal commands from captured Step facts and point-claim moves without reading stores."
+    },
+    {
       "path": "libs/wbs/application/core/src/service/incident-node-transition.ts",
       "kind": "support",
       "disposition": "transaction-bound incident transition support owned by dependency-context.ts",
       "rationale": "dependency-context.ts binds createIncidentNodeTransition to admitted owner, actor and lifetime; compensating.ts shares canonical incident identity and node mapping for replay receipts"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/list-query.ts",
+      "kind": "support",
+      "disposition": "application support shared by the work package and work-item list routes; stays in the core's service/ while two modules read it",
+      "rationale": "parses the closed list query grammar (limit, cursor, q, updatedSince, repeated keys) and encodes and decodes the opaque base64url cursor for both paged reads, with no store or clock access"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/local-typed-dependency.ts",
+      "kind": "support",
+      "disposition": "shared local endpoint conversion support beside connected preparation",
+      "rationale": "captureLocalTypedDependency refuses an external row before removing its work package qualifiers for local domain resolution"
     },
     {
       "path": "libs/wbs/application/core/src/service/machine-grant.ts",
@@ -164,12 +260,6 @@
       "rationale": "plan-commands.ts consumes the normalized command type and the batch limit command-normalizers.ts produces, so it follows that file"
     },
     {
-      "path": "libs/wbs/application/core/src/service/work-item-statuses.ts",
-      "kind": "support",
-      "disposition": "pure domain code; move to the domain library",
-      "rationale": "WorkItemService folds each row's status from its progress reading, hold, readiness and the dependency graph with the @wbs/domain folds, with no store or clock access"
-    },
-    {
       "path": "libs/wbs/application/core/src/service/project-settings.ts",
       "kind": "feature",
       "capability": "Project settings admission",
@@ -182,28 +272,22 @@
       "rationale": "Mints a provisioning token's 256-bit secret and its SHA-256 digest; no store, no clock"
     },
     {
+      "path": "libs/wbs/application/core/src/service/replay-authorization.ts",
+      "kind": "support",
+      "disposition": "journal permission provenance codec shared by original recordings and replay admission; keep with the work-item journal owner",
+      "rationale": "createReplayAuthorization records detached stable obligations and readReplayAuthorization validates present trusted policy metadata before replay resolves current package and budget ownership"
+    },
+    {
       "path": "libs/wbs/application/core/src/service/replay-capabilities.ts",
       "kind": "support",
       "disposition": "dependency-free replay protocol declarations shared by compensating.ts and backend image probes",
       "rationale": "compensating.ts uses the step-blockage command kinds and be-01/step-blockage-replay-kinds-cli.ts exposes the supported persisted replay semantics without loading application dependencies"
     },
     {
-      "path": "libs/wbs/application/core/src/service/historical-first-child-pair.ts",
-      "kind": "support",
-      "disposition": "application support shared by the Work Item resource and replay-step-identity.ts",
-      "rationale": "Identifies matching forward and inverse first-child journal commands from captured Step facts and point-claim moves without reading stores."
-    },
-    {
       "path": "libs/wbs/application/core/src/service/replay-step-identity.ts",
       "kind": "support",
       "disposition": "private member of the Work Item resource's journal replay",
       "rationale": "Projects historical Step identities for replay and encodes updated preconditions using each entry's recorded Step spelling. It owns no store or transaction."
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/structural-replay-step-operands.ts",
-      "kind": "support",
-      "disposition": "application support private to replay-step-identity.ts",
-      "rationale": "Projects recorded restore and delete Step operands through historical identity resolution and checks the Step Node mappings. It does not mutate journal commands or access stores."
     },
     {
       "path": "libs/wbs/application/core/src/service/resolved-settings.ts",
@@ -224,6 +308,18 @@
       "rationale": "The sealed Saved plans feature uses SavedPlanResource, while direct callers still construct SavedPlanService with capture and plans stores."
     },
     {
+      "path": "libs/wbs/application/core/src/service/schedule-parts.ts",
+      "kind": "support",
+      "disposition": "shared schedule preparation support for live and captured plan consumers",
+      "rationale": "prepareScheduleParts and prepareCapturedScheduleParts assemble canonical local slicing, estimates, calendars and domain graph inputs without owning writes or admission"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/schedule-slices.ts",
+      "kind": "support",
+      "disposition": "shared schedule slicing leaf used by graph guards and schedule preparation",
+      "rationale": "slicesOf converts stored row and estimate facts into canonical domain slices; this leaf prevents the work-item resource and connected preparation from importing each other"
+    },
+    {
       "path": "libs/wbs/application/core/src/service/scim-admission.ts",
       "kind": "support",
       "disposition": "private member of libs/wbs/application/core/src/service/scim.feature.ts",
@@ -240,6 +336,12 @@
       "kind": "resource",
       "term": "Influencer closure",
       "rationale": "SharedPeopleReader reads the authorized influencer closure through ChainSnapshotStore, selecting displayed schedules and projecting bookings within one coherent read snapshot."
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/space-settings.ts",
+      "kind": "feature",
+      "capability": "Space settings admission",
+      "rationale": "SpaceSettingsPurpose evaluates current caller and placement evidence in the admitting writer before reading provenance or applying permitted Space edits"
     },
     {
       "path": "libs/wbs/application/core/src/service/standalone-capacity-mode.ts",
@@ -260,28 +362,10 @@
       "rationale": "StepCataloguePurpose authorizes current organization and project catalogue reads and binding writes in the owning Source unit, preserving hidden-object refusals and publishing package changes only after commit"
     },
     {
-      "path": "libs/wbs/application/core/src/service/list-query.ts",
+      "path": "libs/wbs/application/core/src/service/structural-replay-step-operands.ts",
       "kind": "support",
-      "disposition": "application support shared by the work package and work-item list routes; stays in the core's service/ while two modules read it",
-      "rationale": "parses the closed list query grammar (limit, cursor, q, updatedSince, repeated keys) and encodes and decodes the opaque base64url cursor for both paged reads, with no store or clock access"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/space-settings.ts",
-      "kind": "feature",
-      "capability": "Space settings admission",
-      "rationale": "SpaceSettingsPurpose evaluates current caller and placement evidence in the admitting writer before reading provenance or applying permitted Space edits"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/work-package-page.ts",
-      "kind": "support",
-      "disposition": "application support; move into module/work-package",
-      "rationale": "orders, filters and cuts the already access-filtered work package list into one page newest update first, keyed by [updatedAt, id], with no store access"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/work-package-settings.ts",
-      "kind": "feature",
-      "capability": "Work Package settings admission",
-      "rationale": "WorkPackageSettingsPurpose admits the current Work Package owner, authorizes reads and edits against that scope, and announces changes only after their commit"
+      "disposition": "application support private to replay-step-identity.ts",
+      "rationale": "Projects recorded restore and delete Step operands through historical identity resolution and checks the Step Node mappings. It does not mutate journal commands or access stores."
     },
     {
       "path": "libs/wbs/application/core/src/service/work-item-page.ts",
@@ -290,52 +374,10 @@
       "rationale": "cuts the whole-tree read into one tree-order page with filters and field groups after the work-item resource has applied access, with no store access"
     },
     {
-      "path": "libs/wbs/application/core/src/service/connected-dependency-graph.ts",
+      "path": "libs/wbs/application/core/src/service/work-item-statuses.ts",
       "kind": "support",
-      "disposition": "shared transaction dependency graph support for work-item, work-package and step resources",
-      "rationale": "ConnectedDependencyGraphReader captures incident components through scoped read authority and resolves complete proposed owner facts; it owns no command, store or scheduler"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/connected-plan-calendar.ts",
-      "kind": "support",
-      "disposition": "shared calendar preparation support beside connected-plan",
-      "rationale": "Connected plan preparation resolves and translates each captured work package calendar before scheduling and owner projection"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/connected-plan-projection.ts",
-      "kind": "support",
-      "disposition": "shared owner projection support beside connected-plan",
-      "rationale": "Connected schedule restoration and owner projection map qualified identities back into one work package without exposing remote work items as local rows"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/connected-plan-values.ts",
-      "kind": "support",
-      "disposition": "shared captured-input vocabulary beside connected-plan",
-      "rationale": "ConnectedPlanCapture names detached organization calendar, work package input and relationship evidence consumed by connected preparation"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/connected-plan.ts",
-      "kind": "support",
-      "disposition": "shared connected schedule preparation support for captured live and saved-plan consumers",
-      "rationale": "deriveConnectedPlan assembles qualified graph, calendar and projection inputs from an already captured connected observation without owning admission or a scheduler process"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/dependency-context.ts",
-      "kind": "support",
-      "disposition": "shared per-operation capability composition support for admitted commands and explicit local services",
-      "rationale": "createDependencyContext binds raw transaction reads to the checked owner, actor and observation lifetime; createLocalDependencyContext opens explicit short local observations that refuse external incidents"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/dependency-endpoint-evidence.ts",
-      "kind": "support",
-      "disposition": "shared detached endpoint evidence support owned by dependency-context",
-      "rationale": "createEndpointEvidence authorizes scoped work packages before reading exact row, step, label and revision facts, checks continuation lifetime and never exports remote writers or trees"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/local-typed-dependency.ts",
-      "kind": "support",
-      "disposition": "shared local endpoint conversion support beside connected preparation",
-      "rationale": "captureLocalTypedDependency refuses an external row before removing its work package qualifiers for local domain resolution"
+      "disposition": "pure domain code; move to the domain library",
+      "rationale": "WorkItemService folds each row's status from its progress reading, hold, readiness and the dependency graph with the @wbs/domain folds, with no store or clock access"
     },
     {
       "path": "libs/wbs/application/core/src/service/work-package-address-revision.ts",
@@ -350,64 +392,22 @@
       "rationale": "WorkPackageAddressSearch reads current organization address candidates and query revisions; command transactions independently reauthorize selected stable IDs"
     },
     {
+      "path": "libs/wbs/application/core/src/service/work-package-page.ts",
+      "kind": "support",
+      "disposition": "application support; move into module/work-package",
+      "rationale": "orders, filters and cuts the already access-filtered work package list into one page newest update first, keyed by [updatedAt, id], with no store access"
+    },
+    {
+      "path": "libs/wbs/application/core/src/service/work-package-settings.ts",
+      "kind": "feature",
+      "capability": "Work Package settings admission",
+      "rationale": "WorkPackageSettingsPurpose admits the current Work Package owner, authorizes reads and edits against that scope, and announces changes only after their commit"
+    },
+    {
       "path": "libs/wbs/application/core/src/service/write-scoped-settings.ts",
       "kind": "support",
       "disposition": "shared transaction-bound write support for scoped settings purposes",
       "rationale": "writeScopedSettings applies edits through the admitting writer and records work-package refresh events in that same transaction"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/schedule-parts.ts",
-      "kind": "support",
-      "disposition": "shared schedule preparation support for live and captured plan consumers",
-      "rationale": "prepareScheduleParts and prepareCapturedScheduleParts assemble canonical local slicing, estimates, calendars and domain graph inputs without owning writes or admission"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/schedule-slices.ts",
-      "kind": "support",
-      "disposition": "shared schedule slicing leaf used by graph guards and schedule preparation",
-      "rationale": "slicesOf converts stored row and estimate facts into canonical domain slices; this leaf prevents the work-item resource and connected preparation from importing each other"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/connected-endpoints.ts",
-      "kind": "support",
-      "disposition": "shared detached endpoint projection support for connected trees and saved-plan history",
-      "rationale": "connected-tree.ts and module/saved-plans/connected-history.ts validate captured member metadata and project qualified endpoint labels without opening stores or scheduling"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/connected-optimization-view.ts",
-      "kind": "support",
-      "disposition": "private connected optimization presentation support of connected-tree.ts",
-      "rationale": "connected-tree.ts derives retained stage comparisons and foreign holder labels through deriveConnectedOptimizationView; ports/plan-tree.ts shares its detached scope type without owning a store or solver"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/connected-optimization.ts",
-      "kind": "support",
-      "disposition": "shared connected optimization preparation and publication support for live and saved-plan schedules",
-      "rationale": "Builds and validates detached connected optimization stages, restores work-package-local schedules and selects captured publication decisions without owning a store or solver process"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/connected-readiness.ts",
-      "kind": "support",
-      "disposition": "shared connected execution evidence support for work-item reads and attempt admission",
-      "rationale": "Derives statuses, node readings, eligibility and predecessor evidence from captured connected members without reading stores"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/connected-tree.ts",
-      "kind": "support",
-      "disposition": "shared connected owner tree projection support for work-item reads",
-      "rationale": "Projects captured connected placement, readiness, dependency endpoint evidence and foreign holder labels into one owner tree without exposing remote rows"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/authorize.ts",
-      "kind": "support",
-      "disposition": "shared permission-decision support for admitted application writes; keep with its access-decision port callers",
-      "rationale": "authorize and package-specific adapters evaluate the admitted principal through AccessDecisions, preserve invisible-object refusals and distinguish restricted-flag recovery from ordinary package settings authority"
-    },
-    {
-      "path": "libs/wbs/application/core/src/service/replay-authorization.ts",
-      "kind": "support",
-      "disposition": "journal permission provenance codec shared by original recordings and replay admission; keep with the work-item journal owner",
-      "rationale": "createReplayAuthorization records detached stable obligations and readReplayAuthorization validates present trusted policy metadata before replay resolves current package and budget ownership"
     }
   ]
 }

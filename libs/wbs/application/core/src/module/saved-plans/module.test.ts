@@ -259,6 +259,28 @@ describe('the Saved plans module', () => {
     expect(await savedPlans.read(saved.record.id)).toHaveProperty('outcome', 'read');
   });
 
+  it('refuses an isolated save when only the mode observation reports a snapshot', async () => {
+    const { workPackageId, requirements } = await seeded();
+    const { savedPlans } = installSavedPlans({
+      ...requirements,
+      capture: { readPlanInput: (id) => requirements.capture.readPlanInput(id) },
+      captureSharedPlan: (_workPackageId, _access, snapshotOpened) => {
+        snapshotOpened?.();
+        return Promise.resolve({ kind: 'isolated' });
+      },
+    });
+
+    await expect(
+      savedPlans.save({
+        workPackageId,
+        access: LEGACY_ACCESS,
+        createdBy: owner.username,
+        createdById: owner.id,
+      }),
+    ).rejects.toThrow('saved-plan capture did not report its snapshot');
+    expect(await requirements.plans.listOf(workPackageId)).toEqual([]);
+  });
+
   it('refuses installed shared save and current before capture without admitted access', async () => {
     const { workPackageId, requirements } = await seeded();
     let sharedReads = 0;

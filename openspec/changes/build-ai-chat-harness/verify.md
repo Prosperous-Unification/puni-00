@@ -9,7 +9,7 @@ to the operator.
 ### Local stacks
 
 The two loopback stacks were run as in
-[polish-build-app-screens](../polish-build-app-screens/verify.md): `DEMO_AUTH=1` (API 3118, app
+[polish-build-app-screens](/openspec/changes/polish-build-app-screens/verify.md): `DEMO_AUTH=1` (API 3118, app
 4218, site origin 4318) and `DEMO_AUTH=0` without OIDC (API 3119, app 4219, site origin 4319),
 with `OPERATOR_PASSWORD` set and fresh SQLite files under the session scratchpad. Nothing serves
 the site origins locally. `screens.mjs` routes `<site>/media/**` to `https://dev.puni.dev`

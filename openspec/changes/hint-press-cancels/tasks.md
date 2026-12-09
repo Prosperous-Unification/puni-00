@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. A press ends the wait
 
 - [x] 1.1 `HintLayer` gains a document `pointerdown` listener: a press landing

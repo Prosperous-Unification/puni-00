@@ -1,0 +1,68 @@
+original_design_line	case_id	local_registration_owner	registration_line	sqlite	memory	memory_exclusion_assertion
+110	projects.create:steps	libs/wbs/application/conformance/src/stores/projects.ts	10	passed	passed	-
+110	projects.update:scope	libs/wbs/application/conformance/src/stores/projects.ts	58	passed	passed	-
+110	projects.recordOpen:reader-order	libs/wbs/application/conformance/src/stores/projects.ts	88	passed	passed	-
+111	users.create:unique-name	libs/wbs/application/conformance/src/stores/users.ts	16	passed	passed	-
+111	users.find:identity	libs/wbs/application/conformance/src/stores/users.ts	40	passed	passed	-
+111	users.resolveOidcIdentity:issuer-subject	libs/wbs/application/conformance/src/stores/users.ts	61	passed	passed	-
+111	users.resolveOidcIdentity:verified-conflict	libs/wbs/application/conformance/src/stores/users.ts	147	passed	passed	-
+112	steps.add	libs/wbs/application/conformance/src/stores/steps.ts	10	passed	passed	-
+112	steps.rename	libs/wbs/application/conformance/src/stores/steps.ts	29	passed	passed	-
+112	steps.rename:unknown	libs/wbs/application/conformance/src/stores/steps.ts	41	passed	passed	-
+113	directory.addTag	libs/wbs/application/conformance/src/stores/directory.ts	80	passed	passed	-
+113	directory.assign:unknown_person	libs/wbs/application/conformance/src/stores/directory.ts	84	passed	passed	-
+113	directory.assign:scope-replace-clear	libs/wbs/application/conformance/src/stores/directory.ts	95	passed	passed	-
+113	directory.patchTeam:atomic-refusal	libs/wbs/application/conformance/src/stores/directory.ts	183	passed	passed	-
+114	capacity.set:project-team-key	libs/wbs/application/conformance/src/stores/capacity.ts	11	passed	passed	-
+114	capacity.set:clear	libs/wbs/application/conformance/src/stores/capacity.ts	61	passed	passed	-
+114	capacity.set:missing-reference	libs/wbs/application/conformance/src/stores/capacity.ts	100	passed	excluded	capacity set refuses missing project and team references
+115	priorityBands.listFor:defaults	libs/wbs/application/conformance/src/stores/priority-bands.ts	38	passed	passed	-
+115	priorityBands.replace:whole-project	libs/wbs/application/conformance/src/stores/priority-bands.ts	70	passed	passed	-
+115	priorityBands.replace:missing-project	libs/wbs/application/conformance/src/stores/priority-bands.ts	125	passed	excluded	priority-band replacement refuses a missing project
+116	calendarMarkers.listFor:total-order	libs/wbs/application/conformance/src/stores/calendar-markers.ts	33	passed	passed	-
+116	calendarMarkers.write:project-scope	libs/wbs/application/conformance/src/stores/calendar-markers.ts	80	passed	passed	-
+117	eventLog.recordEvent	libs/wbs/application/conformance/src/stores/event-log.ts	9	passed	passed	-
+117	eventLog.rangeSince	libs/wbs/application/conformance/src/stores/event-log.ts	17	passed	passed	-
+117	eventLog.pruneBeyond	libs/wbs/application/conformance/src/stores/event-log.ts	26	passed	passed	-
+117	eventLog.pruneBeyond:empty-sequence	libs/wbs/application/conformance/src/stores/event-log.ts	37	passed	passed	-
+118	planEvents.listFor:filters-order	libs/wbs/application/conformance/src/stores/plan-events.ts	392	passed	passed	-
+118	planEvents.pruneOlderThan:strict-cutoff	libs/wbs/application/conformance/src/stores/plan-events.ts	478	passed	passed	-
+119	workItems.insert:respace	libs/wbs/application/conformance/src/stores/work-items.ts	185	passed	passed	-
+119	workItems.patch:refusal-atomic	libs/wbs/application/conformance/src/stores/work-items.ts	257	passed	passed	-
+119	workItems.move:parent-position	libs/wbs/application/conformance/src/stores/work-items.ts	286	passed	passed	-
+119	workItems.remove:promotion	libs/wbs/application/conformance/src/stores/work-items.ts	340	passed	passed	-
+119	workItems.setFrozenNumbers:clear	libs/wbs/application/conformance/src/stores/work-items.ts	417	passed	passed	-
+120	estimates.set	libs/wbs/application/conformance/src/stores/estimates.ts	91	passed	passed	-
+120	estimates.set:replace	libs/wbs/application/conformance/src/stores/estimates.ts	101	passed	passed	-
+120	estimates.set:unknown_step	libs/wbs/application/conformance/src/stores/estimates.ts	113	passed	excluded	estimate set returns unknown_step for an absent step
+120	estimates.remove	libs/wbs/application/conformance/src/stores/estimates.ts	121	passed	passed	-
+120	estimates.moveAll:ownership	libs/wbs/application/conformance/src/stores/estimates.ts	134	passed	passed	-
+121	actuals.set:replace	libs/wbs/application/conformance/src/stores/actuals.ts	83	passed	passed	-
+121	actuals.remove:pair	libs/wbs/application/conformance/src/stores/actuals.ts	141	passed	passed	-
+121	actuals.moveAll:ownership	libs/wbs/application/conformance/src/stores/actuals.ts	210	passed	passed	-
+121	actuals.set:unknown_step	libs/wbs/application/conformance/src/stores/actuals.ts	259	passed	excluded	actual set refuses an absent step without changing either project
+122	measures.set:metric-key	libs/wbs/application/conformance/src/stores/measures.ts	119	passed	passed	-
+122	measures.remove:metric-key	libs/wbs/application/conformance/src/stores/measures.ts	210	passed	passed	-
+122	measures.moveAll:all-metrics	libs/wbs/application/conformance/src/stores/measures.ts	307	passed	passed	-
+122	measures.set:unknown_step	libs/wbs/application/conformance/src/stores/measures.ts	404	passed	excluded	measure set refuses an absent step without changing either project
+123	progress.set:replace	libs/wbs/application/conformance/src/stores/progress.ts	94	passed	passed	-
+123	progress.remove:absence	libs/wbs/application/conformance/src/stores/progress.ts	152	passed	passed	-
+123	progress.moveAll:ownership	libs/wbs/application/conformance/src/stores/progress.ts	221	passed	passed	-
+123	progress.set:unknown_step	libs/wbs/application/conformance/src/stores/progress.ts	291	passed	excluded	progress set refuses an absent step without changing either project
+124	dependencies.add:idempotent-pair	libs/wbs/application/conformance/src/stores/dependencies.ts	77	passed	passed	-
+124	dependencies.remove:pair	libs/wbs/application/conformance/src/stores/dependencies.ts	138	passed	passed	-
+124	dependencies.removeAllFor:touching-set	libs/wbs/application/conformance/src/stores/dependencies.ts	201	passed	passed	-
+125	subtrees.insertSubtree:complete-copy	libs/wbs/application/conformance/src/stores/subtrees.ts	530	passed	passed	-
+125	subtrees.insertSubtree:late-failure	libs/wbs/application/conformance/src/stores/subtrees.ts	545	passed	passed	-
+126	journal.append:history-atomic	libs/wbs/application/conformance/src/stores/journal.ts	217	passed	passed	-
+126	journal.append:account-redo-depth	libs/wbs/application/conformance/src/stores/journal.ts	339	passed	passed	-
+126	journal.flip:preconditions	libs/wbs/application/conformance/src/stores/journal.ts	657	passed	passed	-
+127	savedPlans.write:bytes-and-bodies	libs/wbs/application/conformance/src/stores/saved-plans.ts	665	passed	passed	-
+127	savedPlans.write:quota-refusal	libs/wbs/application/conformance/src/stores/saved-plans.ts	666	passed	passed	-
+127	savedPlans.write:quota-window	libs/wbs/application/conformance/src/stores/saved-plans.ts	667	passed	passed	-
+127	savedPlans.touch:principals-scope	libs/wbs/application/conformance/src/stores/saved-plans.ts	668	passed	passed	-
+127	savedPlans.write:late-body-failure	libs/wbs/application/conformance/src/stores/saved-plans.ts	669	passed	passed	-
+128	savedPlanCapture.readPlanInput:complete	libs/wbs/application/conformance/src/stores/saved-plan-capture.ts	804	passed	passed	-
+128	savedPlanCapture.readPlanInput:coherent-interleave	libs/wbs/application/conformance/src/stores/saved-plan-capture.ts	816	passed	passed	-
+128	savedPlanCapture.readPlanInput:missing-project	libs/wbs/application/conformance/src/stores/saved-plan-capture.ts	882	passed	passed	-
+128	savedPlanCapture.readPlanInput:detached	libs/wbs/application/conformance/src/stores/saved-plan-capture.ts	899	passed	passed	-

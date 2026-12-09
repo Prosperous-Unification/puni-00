@@ -516,6 +516,12 @@ test('the evaluation sends the configured reasoning effort and reply cap', async
     OPENROUTER_REASONING_EFFORT: 'low',
     OPENROUTER_MAX_COMPLETION_TOKENS: '700',
   };
+  expect(() =>
+    readEvaluationProvider({ ...environment, OPENROUTER_REASONING_EFFORT: 'high' }),
+  ).toThrow('OPENROUTER_REASONING_EFFORT');
+  expect(() =>
+    readEvaluationProvider({ ...environment, OPENROUTER_MAX_COMPLETION_TOKENS: '99' }),
+  ).toThrow('OPENROUTER_MAX_COMPLETION_TOKENS');
   // Proof: leaving the two settings out of readEvaluationProvider evaluated a different reply than production.
   expect(readEvaluationProvider(environment)).toMatchObject({
     openRouterReasoningEffort: 'low',

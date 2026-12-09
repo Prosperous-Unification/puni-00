@@ -1,5 +1,7 @@
 # Verification Report
 
+Read a linked command block offline with `bun tools/tool-devsync/src/read-journal-command.ts test-axes FIRST:LAST`, using the line numbers in the link.
+
 ## Task 1.1 — contract and delta validation
 
 | Check                                                                               | Fresh observation                      |
@@ -43,9 +45,7 @@ The proposal is below the 400-word limit:
 
 ## 5. Failure Proofs
 
-| Check (file)              | Fault injected                                                                      | Test that observed the failure                                                | Result                                                                                                                                                                                                                                                                                                                                              |
-| ------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `specs/test-axes/spec.md` | Removed the sole `#### Scenario:` heading from `TEST-AXES-023`, leaving its bullets | `OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate --all --json` | Exit 1; `ADDED "Manual dispositions expire for review" must include at least one scenario`; totals 97 passed, 1 failed. Patch: `/tmp/puni-batch1/010-3-record-the-decision.whole.20260919T221212Z/evidence/proof-2-fault.patch`. Failing report: `/tmp/puni-batch1/010-3-record-the-decision.whole.20260919T221212Z/evidence/proof-2-failing.json`. |
+[Recorded fault injections (1)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L46-L48)
 
 Proof: on 2026-09-20, restoring the saved bytes passed `cmp`, and validation returned 98 passed, 0 failed.
 
@@ -99,9 +99,7 @@ The strict OpenSpec totals did not move:
 
 The proposal remains below the intent limit: `wc -w openspec/changes/test-axes/proposal.md` printed `285`.
 
-| Check (file)              | Fault injected                                                                                                 | Test that observed the failure                                                | Result                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `specs/test-axes/spec.md` | Removed only the `#### Scenario: [TEST-AXES-023] A manual disposition is overdue` heading, leaving its bullets | `OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate --all --json` | Exit 1; 103 items, 102 passed, 1 failed; `ADDED "Manual dispositions expire for review" must include at least one scenario`. Patch: `s4-manual-disposition-scenario-heading.patch` in the attempt's evidence directory. Failing report: `s4-manual-disposition-scenario-heading.failing` in the attempt's evidence directory. Standard error: `s4-manual-disposition-scenario-heading.stderr` in the attempt's evidence directory. |
+[Recorded fault injections (1)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L102-L104)
 
 Proof: on 2026-09-20, the fault above produced the named structured error and exit 1. Restoring the saved bytes passed `cmp`, and strict validation then returned 103 passed, 0 failed.
 
@@ -117,11 +115,7 @@ Slice A added the typed declarations for the first three level targets and the i
 | `cd tools/tool-devsync && bun test --preload ../test/scratch/preload.ts src/test-levels.test.ts` before the module existed |    1 | `Cannot find module './test-levels'`; 0 pass, 1 fail, 1 error. |
 | The same focused test after the module was added                                                                           |    0 | 5 pass, 0 fail; `Ran 5 tests across 1 file.`                   |
 
-| Check                  | Fault injected                                                     | Test that observed the failure                                                       | Result                                                                                                                                                                                                       |
-| ---------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Level-table precedence | Deleted the `conformanceFiles.includes(...)` branch from `levelOf` | `resolves the plain and the database conformance suffixes through target membership` | Exit 1; received `api` and `unit` in place of the two expected `conformance` values. Patch: `A-1.patch`; output: `A-1.failing`. Restoring the saved bytes passed `cmp`; the focused file then passed 5 of 5. |
-| Unknown-level refusal  | Replaced `levelOf`'s final throw with `return 'unit'`              | `refuses a file that matches no row`                                                 | Exit 1; `Received function did not throw` and `Received value: "unit"`. Patch: `A-2.patch`; output: `A-2.failing`. Restoring the saved bytes passed `cmp`; the focused file then passed 5 of 5.              |
-| Outside-root inventory | Deleted the one `KNOWN_OUTSIDE_TEST_ROOTS` entry                   | `keeps every test file outside a declared test root on the known list`               | Exit 1; named `libs/wbs/application/core/testing/portable-composition.spec.ts`. Patch: `A-3.patch`; output: `A-3.failing`. Restoring the saved bytes passed `cmp`; the focused file then passed 5 of 5.      |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L120-L124)
 
 Proof: on 2026-09-20, each fault above failed its named test with the recorded diagnostic. Each restoration passed `cmp`, and the complete focused file passed before the next fault was injected.
 
@@ -144,17 +138,7 @@ Executor attempts `110-1-test-axes.B.*` and `110-1-test-axes.B-finish.*`, then t
 - B4, tests first: 7 pass, 2 fail, as prescribed. B9, implemented: the focused file passes 9 of 9. B8: both selectors ran 535 tests across 52 files. B10: `wbs-store-sqlite:test:api`, `wbs-store-sqlite:test:unit` and `wbs-core:test:unit` passed and wrote their JUnit reports under `tmp/junit/`, which is ignored.
 - B12: `selects each terminal source file exactly and keeps normal test inclusion`: 1 pass, 0 fail, 18 filtered out.
 
-| Row | Fault                                                                  | Named failing test                                                                     | Observed                                                                                                                                | Evidence (basenames, first attempt's evidence directory unless said) |
-| --- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| B-1 | `test:api`'s exclusion of `source-conformance.db.test.ts` removed      | `collects exactly the files of its own level`                                          | `wbs-store-sqlite:test:api is declared api and collects src/testing/source-conformance.db.test.ts, which is conformance`                | `B-1.patch`, `B-1.failing`                                           |
-| B-2 | `--reporter=junit` removed from `wbs-core:test:unit`                   | `writes a JUnit report where the declaration says`                                     | `wbs-core:test:unit does not pass --reporter=junit`                                                                                     | `B-2.patch`, `B-2.failing`                                           |
-| B-3 | `--test-name-pattern=NO_MATCH` added to `test:api`                     | both cases                                                                             | `command shape: a declared level target may not pass --test-name-pattern=NO_MATCH; only coverage and JUnit reporting flags are allowed` | `B-3.patch`, `B-3.failing`                                           |
-| B-4 | selector replaced by `find src --bogus-flag`                           | `collects exactly the files of its own level`                                          | throws `the file selector failed` before the array assertion                                                                            | `B-4.patch`, `B-4.failing`                                           |
-| B-5 | `AGGREGATE_TARGETS` emptied                                            | `accounts for every test-running target as a level, an aggregate or a known exception` | `wbs-core:test` and `wbs-store-sqlite:test` named as unaccounted                                                                        | `B-5.patch`, `B-5.failing`                                           |
-| B-6 | `! -name 'assignment-scope.db.test.ts'` added to `test:api`'s selector | `collects exactly the files of its own level`                                          | `wbs-store-sqlite:test:api is declared api and does not collect src/assignment-scope.db.test.ts, which is api`                          | `B-6.patch`, `B-6.failing`                                           |
-| B-7 | only the reporter outfile's basename changed to `wrong.xml`            | `writes a JUnit report where the declaration says`                                     | `wbs-core:test:unit does not write ../../../../tmp/junit/wbs-core.unit.xml`                                                             | `B-7.patch`, `B-7.failing`                                           |
-| B-8 | only the `mkdir` directory changed to `../../../../tmp/wrong`          | `writes a JUnit report where the declaration says`                                     | `wbs-core:test:unit does not create ../../../../tmp/junit`                                                                              | `B-8.patch`, `B-8.failing`                                           |
-| B-9 | only `wbs-core:test:unit`'s `cwd` changed to `libs/wbs/application`    | `collects exactly the files of its own level`                                          | `wbs-core:test:unit runs in libs/wbs/application, not libs/wbs/application/core`; 8 pass, 1 fail; restored with `cmp`, then 9 pass      | planner's run; not kept with the executor's evidence                 |
+[Recorded fault injections (9)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L147-L157)
 
 Planner's whole-suite run after slice B, 2026-09-20: `tool-devsync:test` first FAILED on a pin the packet did not name: `workspace-inventory.test.ts` expected 163 parent-relative rows and received 166, one for each of the three level targets' JUnit paths. Re-pinned with the observed failure beside it; the namespacing digest then moved because of those comment lines and was re-pinned too. After both: `tool-devsync` test, typecheck and lint succeed; `committed-target-facts.test.ts` 2 pass (the new `test:api` target default does not disturb any pinned fact); `wbs-store-sqlite:test:api`, `wbs-store-sqlite:test:unit` and `wbs-core:test:unit` succeed; format check clean.
 
@@ -174,12 +158,7 @@ Executor attempt `110-1-test-axes.C.20260920T163528Z` allocated identifiers to t
 | Focused devsync after allocation                          |    0 | 14 pass, 0 fail; `Ran 14 tests across 1 file.` (`C7-test-levels.log`)                           |
 | Strict OpenSpec validation after allocation               |    0 | Totals unchanged: 103 items, 103 passed, 0 failed (`openspec-validation.C8.0VgaTu.json`)        |
 
-| Row | Fault                                                              | Named failing test                                             | Observed                                                                                                                | Evidence                   |
-| --- | ------------------------------------------------------------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| C-1 | Deleted the no-scenario guard from `assertSpecification`           | `refuses a specification that holds no scenario`               | Exit 1; `Received function did not throw`; `Received value: []`                                                         | `C-1.patch`, `C-1.failing` |
-| C-2 | Deleted the unidentified-scenario guard from `scenarioIdentifiers` | `refuses a specification whose scenario carries no identifier` | Exit 1; `Received function did not throw`; `Received value: [ "DEMO-001" ]`                                             | `C-2.patch`, `C-2.failing` |
-| C-3 | Removed `[PROJECT-ASSIGNMENT-READS-002]` from the specification    | `leaves no scenario without an identifier`                     | Exit 1; received `Assignment write among unrelated projects`; `allocates the identifiers once and in order` also failed | `C-3.patch`, `C-3.failing` |
-| C-4 | Deleted the no-requirement guard from `assertSpecification`        | `refuses a specification that holds no requirement`            | Exit 1; `Received function did not throw`; `Received value: []`                                                         | `C-4.patch`, `C-4.failing` |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L177-L182)
 
 Proof: on 2026-09-20, every fault above failed its named test with the recorded diagnostic. Each passing version was restored by copying the retained bytes, each restoration passed `cmp`, and the complete focused file then passed 14 of 14 before the next fault.
 
@@ -208,25 +187,7 @@ Executor attempt `110-1-test-axes.D.20260920T173907Z` added a JUnit reader backe
 | Focused devsync after adding the forty-one cases but before their exports |    1 | Import-resolution failure: `Export named 'passedCitations' not found`; 0 pass, 1 fail, 1 error (`D2-red.failing`) |
 | Focused devsync after implementing the reader and join                    |    0 | 55 pass, 0 fail; `Ran 55 tests across 1 file.` (`D4-green.log`)                                                   |
 
-| Row  | Fault                                                    | Named failing test                                                                                        | Observed                                                                                                                          | Evidence                     |
-| ---- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| D-1  | Deleted the passing-outcome guard from `passedCitations` | `does not count a skipped or a failing test as coverage`                                                  | The uncovered list lost `DEMO-001` and `DEMO-002`; `does not read a citation out of a comment or out of failure text` also failed | `D-1.patch`, `D-1.failing`   |
-| D-2  | Deleted the outcome assignment in `readJUnitReport`      | `reads the report Bun really writes, nesting, escapes and outcomes included`                              | Skipped and failed cases were received as `passed`; both coverage-outcome cases also failed                                       | `D-2.patch`, `D-2.failing`   |
-| D-3  | Deleted the retained parser-error rethrow                | `refuses a document with a second root element`                                                           | The named case returned a passing citation instead of throwing; nineteen other malformed-document cases also failed               | `D-3.patch`, `D-3.failing`   |
-| D-4  | Replaced the doctype handler with a no-op                | `refuses a document type declaration`                                                                     | `Received function did not throw`                                                                                                 | `D-4.patch`, `D-4.failing`   |
-| D-5  | Replaced the CDATA handler with a no-op                  | `refuses a CDATA section`                                                                                 | `Received function did not throw`; the outside-root CDATA case also failed                                                        | `D-5.patch`, `D-5.failing`   |
-| D-6  | Replaced the processing-instruction handler with a no-op | `refuses a processing instruction after the declaration`                                                  | `Received function did not throw`                                                                                                 | `D-6.patch`, `D-6.failing`   |
-| D-7  | Deleted the qualified-element guard                      | `refuses a namespaced element name`                                                                       | Received the later unsupported-element error instead of the qualified-name error                                                  | `D-7.patch`, `D-7.failing`   |
-| D-8  | Deleted the `xmlns` attribute guard                      | `refuses an xmlns attribute`                                                                              | `Received function did not throw`                                                                                                 | `D-8.patch`, `D-8.failing`   |
-| D-9  | Deleted the qualified-attribute guard                    | `refuses a namespaced attribute name`                                                                     | `Received function did not throw`                                                                                                 | `D-9.patch`, `D-9.failing`   |
-| D-10 | Deleted the `testsuites` root guard                      | `refuses a report whose root is not testsuites`                                                           | Received the later testcase-parent error instead of the root error                                                                | `D-10.patch`, `D-10.failing` |
-| D-11 | Deleted the testcase-parent guard                        | `refuses a testcase whose parent is not a testsuite`                                                      | `Received function did not throw`; the nested-testcase case also failed                                                           | `D-11.patch`, `D-11.failing` |
-| D-12 | Deleted the outcome-parent guard                         | `refuses an outcome element outside a testcase`                                                           | Received the later `holds no testcase` error instead of the parent error                                                          | `D-12.patch`, `D-12.failing` |
-| D-13 | Deleted the unsupported-element-inside-testcase guard    | `refuses an unsupported element inside a testcase`; `refuses a testcase hidden inside an outcome element` | Both named tests returned a passing case instead of throwing                                                                      | `D-13.patch`, `D-13.failing` |
-| D-14 | Deleted the missing-name guard                           | `refuses a testcase that names no test`                                                                   | Returned a case whose `name` was `undefined`                                                                                      | `D-14.patch`, `D-14.failing` |
-| D-15 | Deleted the missing-file guard                           | `refuses a testcase that names no file`                                                                   | Returned a case whose `file` was `undefined`                                                                                      | `D-15.patch`, `D-15.failing` |
-| D-16 | Deleted the empty-report guard                           | `refuses a report that holds no testcase`                                                                 | `Received value: []`                                                                                                              | `D-16.patch`, `D-16.failing` |
-| D-17 | Replaced the close-tag stack pop with a no-op            | `reads an identifier out of a passing test title`                                                         | Threw that a later testcase was inside the still-open testcase; four other cases also failed                                      | `D-17.patch`, `D-17.failing` |
+[Recorded fault injections (17)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L211-L229)
 
 Proof: on 2026-09-20, every fault above failed at the named assertion about its guard. Each passing version was restored by copying retained bytes, every restoration passed `cmp`, and the complete focused file then passed 55 of 55 before the next fault.
 
@@ -268,19 +229,7 @@ Executor attempt `110-1-test-axes.E.20260920T180131Z` bound each report to a dec
 | PROJECT-ASSIGNMENT-READS-003 | yes |
 ```
 
-| Row           | Fault                                                                                                     | Command or assertion that observed it | Observed                                                                                      | Evidence                                                                 |
-| ------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| E-1           | Removed `[PROJECT-ASSIGNMENT-READS-001]` from the passing API test title and regenerated the API report   | Coverage command                      | Exit 0; scenario 001 was `**no**`, while 002 and 003 stayed `yes`                             | `E-1.patch`, `E-1.failing`                                               |
-| E-2           | Changed that API test to `it.skip`, then regenerated the API report                                       | Coverage command                      | Exit 0; scenario 001 was `**no**`, while 002 and 003 stayed `yes`                             | `E-2.patch`, `E-2.failing`                                               |
-| E-3           | Replaced the API report with the SQLite Unit report                                                       | Coverage command                      | Exit nonzero; named all seven foreign Unit files and said the API report was from another run | `E-3.patch`, `E-3.failing`                                               |
-| E-4           | Replaced the API report with a well-formed report holding no testcase                                     | Coverage command                      | Exit nonzero; `the JUnit report:1:0: holds no testcase`                                       | `E-4.patch`, `E-4.failing`                                               |
-| E-5           | Appended a trailing newline to `assignment-scope.db.test.ts` after its report was written                 | Coverage command                      | Exit nonzero; named the stale file and said to rerun `wbs-store-sqlite:test:api`              | `E-5.patch`, `E-5.failing`                                               |
-| E-6-absent    | Moved the core Unit report aside                                                                          | Coverage command                      | Exit nonzero; no readable report, with `ENOENT` as the cause                                  | `E-6-absent.patch`, `E-6-absent.fault.sh`, `E-6-absent.failing`          |
-| E-6-directory | Replaced the core Unit report path with a directory                                                       | Coverage command                      | Exit nonzero; no readable report, with `EISDIR` as the cause                                  | `E-6-directory.patch`, `E-6-directory.fault.sh`, `E-6-directory.failing` |
-| E-7           | Invoked the coverage command with no arguments                                                            | Coverage command                      | Exit nonzero; printed `usage: scenario-coverage-cli.ts <capability> <project:target>…`        | `E-7.patch`, `E-7.failing`                                               |
-| E-8           | Invoked the coverage command with only the capability                                                     | Coverage command                      | Exit nonzero; printed the same usage message                                                  | `E-8.patch`, `E-8.failing`                                               |
-| E-9           | Named aggregate target `wbs-core:test`                                                                    | Coverage command                      | Exit nonzero; `wbs-core:test is not a declared level target`                                  | `E-9.patch`, `E-9.failing`                                               |
-| E-10          | Structurally deleted `targets["test:unit"].options.command` from `libs/wbs/application/core/project.json` | Coverage command                      | Exit nonzero; `wbs-core:test:unit is not declared in its project manifest`                    | `E-10.patch`, `E-10.failing`                                             |
+[Recorded fault injections (11)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L271-L283)
 
 Proof: on 2026-09-20, every fault above produced the recorded outcome. Every mutated file was restored from retained passing bytes and passed `cmp` before its assertions; after each proof, all three declared targets regenerated their reports and the coverage command printed the same three-row all-`yes` table.
 
@@ -345,19 +294,7 @@ The source-path proof was corrected: a production CLI negative rejects `openspec
 
 Two further defects emerged from production CLI negatives. `EXAMPLE-DETAIL-001` was accepted as an `example` ID because `startsWith('EXAMPLE-')` admitted another namespace after the hyphen. The derived index now checks a numeric suffix. A scenario named `constructor` inherited a function from `Object.prototype` during predecessor lookup; allocation now reads only own predecessor keys. The allocator and the report join accept ordinal 1000 and later. The journal decoder's schema does not cap the ID width; the old three-digit regular expressions in the allocator, CLI predecessor selector and report join were widened consistently.
 
-| Fault injected                                                                         | Named negative observed with the fault                                                                               |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Skip journal index derivation after valid JSON/schema decode                           | Failed: expected `malformed scenario journal`, received raw `scenario identifier was already reserved: EXAMPLE-001`. |
-| Remove the numeric suffix test for an `example` event with `EXAMPLE-DETAIL-001`        | Failed: expected namespace mismatch, received `scenario identifier lacks current allocator provenance: EXAMPLE-001`. |
-| Disable import collision check for the same ID with another title                      | Failed: expected exit 1, received 0.                                                                                 |
-| Disable predecessor check for `EXAMPLE-999`                                            | Failed: expected exit 1, received 0.                                                                                 |
-| Return from the usage branch for unsupported action and predecessor argument on import | Each failed: expected exit 1, received 0.                                                                            |
-| Disable empty-allocation refusal                                                       | Failed: expected exit 1, received 0.                                                                                 |
-| Return an empty string after missing or unreadable journal read                        | Both failed: expected `ENOENT` or `EISDIR`, received malformed JSON instead.                                         |
-| Read an inherited predecessor for the ordinary title `constructor`                     | Failed: expected exit 0, received 1 and `unknown or inactive scenario predecessor: function Object()`.               |
-| Skip CLI source-path validation                                                        | Failed: received `cannot read scenario specification ... ENOENT` after the invalid path passed the input boundary.   |
-| Restore three-digit allocator identifier parsing                                       | Direct allocator test failed with `scenario identifier does not match ... EXAMPLE-1000`.                             |
-| Restore three-digit report-join identifier parsing                                     | Direct report-join test failed: expected `['EXAMPLE-1000']`, received an unidentified scenario.                      |
+[Recorded fault injections (11)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L348-L360)
 
 The production negatives with intact guards also distinguish absent journal `ENOENT` from unreadable journal-path `EISDIR`; reject unsupported action, extra argument and predecessor on import; reject an allocation with no unidentified headings; and reject an imported ID assigned another title. The source-path and duplicate-heading faults are recorded above. Every injected fault was restored before the final focused checks. These are exact path proofs for the listed checks. Candidate/base continuity is deferred until it has a production caller.
 
@@ -371,19 +308,7 @@ The production negatives with intact guards also distinguish absent journal `ENO
 
 The next review pass added production CLI negatives for the remaining active B3 checks. The unused `assertScenarioJournalExtends` helper and its unit-only test were removed; trusted candidate/base continuity returns with its production integration in the next B3 slice.
 
-| Additional injected fault                                           | Named negative observed with the fault                                                                          |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Disable no-heading refusal                                          | `scenario import` expected exit 1, received 0.                                                                  |
-| Disable event title-shape check for newline-bearing title           | Expected `malformed scenario journal`, received later `scenario identifier lacks current allocator provenance`. |
-| Disable inactive or foreign predecessor predicate individually      | Each `scenario allocate --predecessor` negative expected exit 1, received 0.                                    |
-| Let `example-detail` IDs into `example` ordinal selection           | Foreign-predecessor negative expected its predecessor diagnostic, received `EXAMPLE-NaN` identifier mismatch.   |
-| Disable second-retirement refusal                                   | Expected `unknown or inactive scenario`, received later provenance error.                                       |
-| Disable rename prior-title check                                    | Expected rename diagnostic, received later provenance error.                                                    |
-| Bypass journal schema decoder for version 2 or numeric event title  | Both expected `malformed scenario journal`, received later provenance error.                                    |
-| Decode invalid UTF-8 with replacement                               | Expected `cannot read scenario journal`, received malformed JSON with replacement character.                    |
-| Disable direct importer capability-shape guard                      | Expected `scenario source has no capability`, received later identifier mismatch.                               |
-| Rethrow raw JSON syntax or schema errors from journal reader        | Each production CLI negative lost its named `malformed scenario journal` boundary diagnostic.                   |
-| Disable import reservation refusal or validation provenance refusal | Two import negatives and three validation negatives respectively expected exit 1, received 0.                   |
+[Recorded fault injections (11)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L374-L386)
 
 Each fault was applied one at a time to the active source and restored before the next probe. The exact outputs are retained under `/tmp/puni-b3-guard-probes/` in this workspace. Final restored-tree checks: Burokrat `scenarios.test.ts` exit 0, 43 pass and 94 assertions; devsync `test-levels.test.ts` exit 0, 58 pass and 63 assertions; Burokrat TypeScript build exit 0; scoped ESLint on five source/test files exit 0. The final formatting and diff checks follow this record. A production candidate/base comparison, whole-tree spec selection, citation-removal proof, clean API target and h2puni gate remain open with task 2.2.
 
@@ -780,18 +705,7 @@ Each mutation below changed only the named production guard, ran `bun test
 tools/tool-devsync/src/performance-level.test.ts --test-name-pattern '<name>'
 --timeout=60000`, observed exit 1, then restored source:
 
-| Disabled guard                 | Named test fragment                              | Observed fault under mutant                                                                                                    |
-| ------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| discovery exit status          | `nonzero discovery`                              | expected `discovery failed`; target unexpectedly succeeded                                                                     |
-| empty discovery reporter       | `nonzero discovery`                              | expected `discovery emitted no JSON`; received `malformed Playwright discovery JSON`                                           |
-| candidate HEAD after discovery | `candidate HEAD changed by Playwright discovery` | expected `candidate revision changed after discovery`; received later `candidate revision changed during Playwright execution` |
-| list/run version comparison    | `runner version differs from discovery`          | expected selection-change refusal; target unexpectedly succeeded                                                               |
-| empty Burokrat verdict output  | `malformed or foreign Burokrat PERF verdicts`    | expected `preflight unavailable`; received malformed JSON refusal                                                              |
-| Burokrat verdict record shape  | `malformed or foreign Burokrat PERF verdicts`    | expected `run verdict is malformed`; received later `run verdict shape is malformed`                                           |
-| checkout index flags           | `dirty, committed or content-masked checkout`    | expected index-flags refusal; received later Burokrat `Performance runner exited 1` refusal                                    |
-| one-to-one finding consumption | `reconciles only the measured case findings`     | expected two-case [A,B] versus [A,A] refusal; returned findings were accepted                                                  |
-| run result cardinality         | `execution report without a case result`         | expected one-result refusal; received `invalid Playwright JSON case result`                                                    |
-| observation cardinality        | `missing measured attachments`                   | expected one-observation refusal; received `invalid Playwright JSON observation attachment`                                    |
+[Recorded fault injections (10)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L783-L794)
 
 The two-case finding test first failed against the old membership-only implementation:
 `Expected substring: "findings differ"; Received function did not throw`. The
@@ -916,12 +830,7 @@ selection still checks the pinned base against the checkout HEAD when it
 validates ancestry, but this slice does not claim to detect a subsequent HEAD
 change during evaluation. Task 2.2 remains open.
 
-| Disabled guard                                                      | Production test                                | Observed fault                                                                                                           |
-| ------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| RulePolicy full-SHA parser widened to `string`                      | `malformed full base SHA`                      | Exit 1; expected `baseRevision` in stderr, received empty stderr because the local guard emitted an unevaluated verdict. |
-| Pinned Git object-type check replaced with `false`                  | `annotated tag object pinned to the candidate` | Exit 1; expected refusal exit 1, received 0.                                                                             |
-| Bootstrap candidate-journal digest comparison replaced with `false` | `requires a reviewed bootstrap`                | Exit 1; expected wrong-digest refusal exit 1, received 0.                                                                |
-| Fence length comparison replaced with `true`                        | Both `shorter ... fence` cases                 | Exit 1; each expected exit 0 and received 1 for an unallocated heading still inside the containing fence.                |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L919-L924)
 
 Each mutant was restored from saved bytes before the next mutation. The
 restored focused specifications file exited 0 with 30 passes, 0 failures and
@@ -937,22 +846,7 @@ assertions. `git diff --check` exited 0.
 Each named source guard below was temporarily disabled, the indicated focused
 production test exited 1 with the observed fault, and the source was restored:
 
-| Disabled guard                                    | Production test                              | Observed fault                                                |
-| ------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------- |
-| Required external `policy.scenarios` input        | `requires external specifications authority` | Expected `policy.scenarios` in stderr; received empty stderr. |
-| Strict committed base predecessor                 | `pinned as its own base`                     | Expected exit 1; received 0.                                  |
-| Staged base ancestry to checkout HEAD             | `staged selection requires`                  | Expected exit 1; received 0.                                  |
-| Staged policy pin equals selected base            | `policy pin different`                       | Expected exit 1; received 0.                                  |
-| Exact base-event prefix                           | `resurrection after deleting`                | Expected exit 1; received 0.                                  |
-| Reviewed bootstrap base binding                   | `requires a reviewed bootstrap`              | Expected exit 1 for wrong base; received 0.                   |
-| Bootstrap prohibited over existing journal        | `bootstrap when the base already`            | Expected exit 1; received 0.                                  |
-| Journal regular-blob mode                         | `journal stored as a Git symlink`            | Expected `regular blob`; received malformed-journal reason.   |
-| Git replacement isolation for candidate selection | `trusted base`                               | Expected exit 0; received 1.                                  |
-| Git replacement isolation for blob reads          | `selected journal blob`                      | Expected exit 0; received 1.                                  |
-| Code-fence exclusion                              | `ignores fenced scenario headings`           | Expected exit 0; received 1.                                  |
-| Active-copy conflict refusal                      | `archive copies but refuses conflicting`     | Expected exit 1; received 0.                                  |
-| Reverse active-journal inventory check            | `removed identified heading`                 | Expected exit 1; received 0.                                  |
-| Base and policy terms in evidence digest          | `evidence identity changes`                  | Expected unequal digests; received identical digest.          |
+[Recorded fault injections (14)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L940-L955)
 
 The final scoped run with `TOOL_WIKI_TRUSTED_NODE_MODULES` over the new
 specifications tests, existing rules tests, repository policy tests and
@@ -1230,12 +1124,7 @@ The Manual external boundary now requires canonical absolute paths before symlin
 
 Watched production-path probes restored original bytes byte-for-byte after each run:
 
-| Isolated fault                                                            | Named CLI assertion observed                                                                                                                                               |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Disable only the canonical-path refusal                                   | Traversal test exited 1 because the named canonical-path assertion failed; direct pin equality then refused with `Manual report differs from external policy pin`          |
-| Remove canonical validation of policy pin paths                           | CLI exited 0 with `state:"unevaluated"` because the extra noncanonical alias pin was accepted without validation, while the original canonical pin satisfied report lookup |
-| Replace the component `lstat` contextual throw with a return              | Missing-component test exited 1 because it lost `cannot inspect ... ENOENT`; unreadable-parent test separately lost `cannot inspect ... EACCES`                            |
-| Remove the stable external reader's `cannot open <subject>` error wrapper | Chmod-000 regular-file test exited 1 because raw `EACCES` lost the named `cannot open manual report` context                                                               |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L1233-L1238)
 
 After restoration, `bun test apps/twilight-structure/twilight-burokrat/cli/src/evidence/manual.test.ts --timeout=60000` exited 0 with 20 passes, zero failures and 58 assertions. `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run twilight-burokrat:typecheck --skip-nx-cache`, scoped ESLint, scoped Prettier check, `OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate test-axes --strict`, and `git diff --check` each exited 0. No full h2puni gate or broader Burokrat suite was run for this corrective slice. Manual output remains explicitly unevaluated and non-certifying.
 
@@ -1422,38 +1311,7 @@ After the lifecycle verifier correction, two sequential runs on clean committed 
 
 The lifecycle verifier used for those runs has this exact body (argument 1 is the attempt name; run it from a clean committed candidate root with Docker and Chromium available):
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-
-run_name="$1"
-capture_containers() {
-  if containers=$(docker ps --filter publish=4341 --format '{{.ID}} {{.Names}} {{.Ports}}'); then
-    return
-  fi
-  printf 'Docker container inventory unavailable during %s\n' "$1" >&2
-  exit 1
-}
-probe_port() {
-  python3 -c 'import socket,sys; connection=socket.socket(); status=connection.connect_ex(("127.0.0.1",4341)); connection.close(); print("port4341_connect_ex="+str(status)); sys.exit(0 if status != 0 else 1)'
-}
-probe_port
-capture_containers "preflight for $run_name"
-if [[ -n "$containers" ]]; then
-  printf 'Caddy port 4341 was occupied before %s\n' "$run_name" >&2
-  printf '%s\n' "$containers" >&2
-  exit 1
-fi
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false NX_SOCKET_DIR="/tmp/puni-test-axes-nx-21d-${run_name}" timeout 2700s bunx nx run wbs-fe-01:test:browser:packaged:level --skip-nx-cache > "/tmp/fe-browser-packaged-21d-${run_name}.log" 2>&1
-capture_containers "postrun for $run_name"
-if [[ -n "$containers" ]]; then
-  printf 'Caddy container remained on 4341 after %s\n' "$run_name" >&2
-  printf '%s\n' "$containers" >&2
-  exit 1
-fi
-probe_port
-printf 'packaged lifecycle %s passed\n' "$run_name"
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L1425-L1456)
 
 ## Task 2.1e — ordinary Browser execution, parser correction (pre-publication)
 
@@ -1493,38 +1351,18 @@ The pilot targets were run uncached from this isolated worktree with the declare
 
 ### Task 2.2a active operation inventory
 
-The following raw fragment inventory was taken from the active spec files at commit `21c2cf8a0`. Digest is SHA-256 of the requirement heading and body fragment through the next level-two/three heading. The 12 rows labelled missing are MODIFIED records without a same-title canonical or active ADDED declaration; the Gantt destination row is already resolved by its explicit rename pair. The eight overlap groups contain 16 records; six overlap groups are ADDED plus MODIFIED, and two are MODIFIED plus MODIFIED. A MODIFIED member in an ADDED plus MODIFIED group is also a missing canonical-predecessor record, producing 18 reviewed predecessor records from 12 plus six; the explicit Gantt rename resolves one, leaving 17 unresolved after the solver-binding correction. This inventory is a triage aid; the production selector's committed verdict remains authority. No unresolved row was reclassified or selected by file order.
+The [historical inventory](/experiments/instruction-audit/historical-test-axes-overlays.mjs)
+rebuilds the table from commit `21c2cf8a0` with the production specification parser.
 
-| Finding             | Capability             | Exact requirement title                                               | Operation | Active path                                                                                     | Fragment SHA-256                                                   | Review state                            |
-| ------------------- | ---------------------- | --------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------- |
-| missing predecessor | wbs-domain             | One pointed row, and each face lights the other's answer              | MODIFIED  | `openspec/changes/pointed-row-one-ink/specs/wbs-domain/spec.md`                                 | `11d1ed837ee2235c71ff70f1e83e5cf19130b842dba9d807acf680612e714e83` | requires source lineage review          |
-| missing predecessor | wbs-domain             | The notes preview is one card, on hover and while editing             | MODIFIED  | `openspec/changes/notes-preview-unify/specs/wbs-domain/spec.md`                                 | `ec2f0af5da1bc9b041547a9a160348933834170eda45e57ebfdc8f49ef1d28ba` | requires source lineage review          |
-| missing predecessor | wbs-domain             | A work item's name renders inline markdown                            | MODIFIED  | `openspec/changes/markdown-work-item-names/specs/wbs-domain/spec.md`                            | `14a2a174dd80133d58e8af410aabed6b3b1b2954ff492ce415e82a62d5cc0f25` | requires source lineage review          |
-| missing predecessor | wbs-domain             | The hover preview's heading is structure the app writes               | MODIFIED  | `openspec/changes/markdown-work-item-names/specs/wbs-domain/spec.md`                            | `1ddbd2c091df1956b3a90df318e7893377432e7debc2f1d738032c7b4cfc236d` | requires source lineage review          |
-| missing predecessor | wbs-domain             | The export and the search read the name's source                      | MODIFIED  | `openspec/changes/markdown-work-item-names/specs/wbs-domain/spec.md`                            | `9c1a40e08202878d66a85234a5ed56187f02df59b3701a49998ef150a625635b` | requires source lineage review          |
-| missing predecessor | wbs-domain             | Every hint is drawn by the page                                       | MODIFIED  | `openspec/changes/hint-press-cancels/specs/wbs-domain/spec.md`                                  | `72b3e14c4a1820b23ac80cad0545cc7fafe01b4dc8e476ffca519030b3c5313f` | requires source lineage review          |
-| missing predecessor | wbs-domain             | A waiting tool hint shows a wait ring                                 | MODIFIED  | `openspec/changes/hint-press-cancels/specs/wbs-domain/spec.md`                                  | `92195eb32ec8495f169539b2470e6683c1129b6a3ae5640aed4fed181cba9e64` | requires source lineage review          |
-| missing predecessor | wbs-domain             | One pointed row, and each face lights the other's answer              | MODIFIED  | `openspec/changes/pointed-row-render-cost/specs/wbs-domain/spec.md`                             | `79c621d9a9a12d4db1a9092a0480c50c1692529f494d28567e9d7de5845277b5` | requires source lineage review          |
-| missing predecessor | wbs-domain             | The calendar day is the SVG unit                                      | MODIFIED  | `openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md`                                 | `c611e7d3563a60936a4391cf758a938899b6033273ba82ea2a60195481c03503` | resolved by explicit Gantt rename pair  |
-| missing predecessor | wbs-domain             | A dragged Gantt panel stays inside the column it lives in             | MODIFIED  | `openspec/changes/gantt-height-column-clamp/specs/wbs-domain/spec.md`                           | `0373fa2548b53fb0d17288631e696c7e4a6c103e41e24145b05e12126ae92b0a` | requires source lineage review          |
-| missing predecessor | wbs-domain             | The panel's top edge follows the pointer                              | MODIFIED  | `openspec/changes/gantt-height-column-clamp/specs/wbs-domain/spec.md`                           | `782967ab0b077945d4b24df966e722e31bd694b74b3e6b5b60ebb4bf9e1a1a8c` | requires source lineage review          |
-| missing predecessor | wbs-domain             | A remembered height is a claim about a window that may have changed   | MODIFIED  | `openspec/changes/gantt-height-column-clamp/specs/wbs-domain/spec.md`                           | `c384ecffb65e41287a1120c0e0729751e48aac4cb1a0ad9f49f0a991f0758f78` | requires source lineage review          |
-| overlap 1           | wbs-domain             | A bar explains itself and finds its row                               | MODIFIED  | `openspec/changes/gantt-bar-hover/specs/wbs-domain/spec.md`                                     | `57ed30eae56b5daab73542e9c6a94ef63fc029307397dfc7c63fb41bf2f32668` | active dependency; no path-order winner |
-| overlap 1           | wbs-domain             | A bar explains itself and finds its row                               | MODIFIED  | `openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md`                                 | `cc2a1e916fb207c02c512864c50a952b77bb9289eca1979c086f5fe8ccb8e102` | active dependency; no path-order winner |
-| overlap 2           | wbs-domain             | One pointed row, and each face lights the other's answer              | MODIFIED  | `openspec/changes/pointed-row-one-ink/specs/wbs-domain/spec.md`                                 | `11d1ed837ee2235c71ff70f1e83e5cf19130b842dba9d807acf680612e714e83` | active dependency; no path-order winner |
-| overlap 2           | wbs-domain             | One pointed row, and each face lights the other's answer              | MODIFIED  | `openspec/changes/pointed-row-render-cost/specs/wbs-domain/spec.md`                             | `79c621d9a9a12d4db1a9092a0480c50c1692529f494d28567e9d7de5845277b5` | active dependency; no path-order winner |
-| overlap 3           | scheduler-optimization | Every duration crossing the solver boundary is computed by the caller | MODIFIED  | `openspec/changes/unestimated-steps-take-no-schedule-time/specs/scheduler-optimization/spec.md` | `992cb9f629f483e991ded8733d272f6df8986d5e6e75f86cb6e3145cb8d0a642` | active dependency; no path-order winner |
-| overlap 3           | scheduler-optimization | Every duration crossing the solver boundary is computed by the caller | ADDED     | `openspec/changes/dual-optimized-scheduler/specs/scheduler-optimization/spec.md`                | `bb70df76b22fa6d2a0893d9bf7712ca5a194e5fbae2874777eaf1693fb9054b5` | active dependency; no path-order winner |
-| overlap 4           | wbs-domain             | A column with a declared width can be dragged to another width        | MODIFIED  | `openspec/changes/name-column-drag/specs/wbs-domain/spec.md`                                    | `a5c33929d2bd60447711769c176606087115bec9099a7c65b0f593f287b78c27` | active dependency; no path-order winner |
-| overlap 4           | wbs-domain             | A column with a declared width can be dragged to another width        | ADDED     | `openspec/changes/column-widths-drag/specs/wbs-domain/spec.md`                                  | `3d10305d27221b2730616437f36df82ae37fd0bd6d0eec132fc1cb2a85f9877c` | active dependency; no path-order winner |
-| overlap 5           | di-composition         | A module's label names its private bindings in failures               | ADDED     | `openspec/changes/adopt-di-composition/specs/di-composition/spec.md`                            | `ad631114966a56d85f6d9ad3fe5d47ee64052241991908a257f344813c44895e` | active dependency; no path-order winner |
-| overlap 5           | di-composition         | A module's label names its private bindings in failures               | MODIFIED  | `openspec/changes/di-bag-label-surface/specs/di-composition/spec.md`                            | `5226bb8736fc3359e513a53796a5950232dec822b8a3cf57f6951834755a8375` | active dependency; no path-order winner |
-| overlap 6           | wbs-estimate-cell      | The result is the folded step cell's main reading                     | MODIFIED  | `openspec/changes/keep-single-estimate-visible/specs/wbs-estimate-cell/spec.md`                 | `7b291b57d9c7b95c5077e1dfa908a66b8683bebb3d25e76ae97b90fdb994e360` | active dependency; no path-order winner |
-| overlap 6           | wbs-estimate-cell      | The result is the folded step cell's main reading                     | ADDED     | `openspec/changes/estimate-cell-at-rest/specs/wbs-estimate-cell/spec.md`                        | `6f4f06f3ff242c4419d7043b63207487c1bb6a80b488eb1937275d7085b3877d` | active dependency; no path-order winner |
-| overlap 7           | wbs-estimate-cell      | A flat trio is not said twice                                         | MODIFIED  | `openspec/changes/keep-single-estimate-visible/specs/wbs-estimate-cell/spec.md`                 | `f1102040c794e14fab385c12b50dcef4e19bbe9b5842ccb0348aebf6bff142f9` | active dependency; no path-order winner |
-| overlap 7           | wbs-estimate-cell      | A flat trio is not said twice                                         | ADDED     | `openspec/changes/estimate-cell-at-rest/specs/wbs-estimate-cell/spec.md`                        | `a336f80824d43704832c240cf656b1398d13948198bf0bb9eb044b9bd0f7eb83` | active dependency; no path-order winner |
-| overlap 8           | wbs-domain             | The notes editor closes on Escape and on Done, and both save          | ADDED     | `openspec/changes/notes-editor-done/specs/wbs-domain/spec.md`                                   | `7906d3f9cc0a7b83f9338fe5f9da05b6793cad2ef2cb5e391f8ec73e6f18d784` | active dependency; no path-order winner |
-| overlap 8           | wbs-domain             | The notes editor closes on Escape and on Done, and both save          | MODIFIED  | `openspec/changes/notes-done-by-the-marker/specs/wbs-domain/spec.md`                            | `92d3eb02498aa83a9a53f83513675fd1f336421b75dda8abf720b36faf133172` | active dependency; no path-order winner |
+```sh
+bun experiments/instruction-audit/historical-test-axes-overlays.mjs
+```
+
+The snapshot has 12 MODIFIED rows without a same-title canonical or active ADDED requirement.
+One is the calendar-axis row with its explicit Gantt rename. Eight overlap groups include six
+ADDED/MODIFIED pairs and two MODIFIED/MODIFIED pairs. The inventory records both sides of each
+overlap. The production selector owns acceptance. The subsequent reconciliation below records
+which findings were addressed.
 
 ### Task 2.2a bounded source reconciliation — 2026-10-09
 
@@ -1606,13 +1444,9 @@ The committed 100-row, two-step folded Performance case exceeded its 1200 mounte
 
 The diagnostic-only `f7485f5e20ff1b313f1749ca37bcf42537bd2089` candidate adds a separate `puni.performance.samples.v1` attachment while preserving the original scalar `puni.performance.observation.v1` maximum. It records geometry after the original two animation frames and again after two further frames at each unchanged position. Those extra frames add a fixed interval between sample positions, so this run is **not** an exact replay of the earlier candidate and cannot count toward 2.1h. The fixture SHA-256 is `13958a81ce15d773e40ceef7fc2d2642b66a8eaedf5d60b59f4fa87fa16d91f1`. The exact elevated command was `NX_DAEMON=false NX_ISOLATE_PLUGINS=false NX_SOCKET_DIR=/tmp/puni-performance-diagnostic-nx-21h E2E_PORT_SHIFT=6200 PUNI_PERFORMANCE_RULE_POLICY=/tmp/puni-test-axes-controller-21h/external-policy.json bunx nx run wbs-fe-01:test:performance:level --skip-nx-cache`. It exited **1** in **58.4 s**, again at **1260 > 1200**.
 
-| Revision and row constants                                          | Retained invocation bundle                                                                                    | Candidate digest                                                   | Observation and result                               |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------- |
-| `7b7fd5793541caaf0caaa14710ff5af1b8179222`, 768/640                 | [baseline](evidence/performance-viewport-baseline/manifest.json) (`0208cdc4-6b7a-4e3d-b13a-8509d59c914e`)     | `08523f78e4de68e0f8fa164400e9ffbd1dbd333bdcbacc589c96cf8c8fe9d2d0` | 1230; Nx 1; threshold failure; cleanup failures `[]` |
-| `d1809b0b705efc18e2af62b944260e58848eefd7`, 704/576                 | [paired](evidence/performance-viewport-paired/manifest.json) (`caee58c2-b50a-4729-aded-91fd914c1790`)         | `2c1d5ef32cb2ef9c31c459cda46fdf10c90dcd69814c28a37f799bb900643fe3` | 1260; Nx 1; threshold failure; cleanup failures `[]` |
-| `f7485f5e20ff1b313f1749ca37bcf42537bd2089`, 704/576 plus diagnostic | [diagnostic](evidence/performance-viewport-diagnostic/manifest.json) (`509c41f6-da0c-4c2d-8283-38bdb7ccf7a2`) | `42d7e7f2e40a80e820c87e10da6a5073ea7b052346ee9b0aba5ceabb433680e8` | 1260; Nx 1; threshold failure; cleanup failures `[]` |
+The [baseline](evidence/performance-viewport-baseline/manifest.json), [paired experiment](evidence/performance-viewport-paired/manifest.json) and [geometry diagnostic](evidence/performance-viewport-diagnostic/manifest.json) retain the exact invocations and their failure reports.
 
-All three manifests bind config SHA-256 `56cd892eba44a0b1e33199a81df18fb33c36953e2b6fe8e8bf4e5017ede5dae7`, controller-selected external policy SHA-256 `79d24f20bc78b417246605f04d8bef209a0aef299aef6c6cf6d3d3bf2160cb77`, Playwright `1.63.0`, and exact selection `{CI:'1',E2E_PORT_SHIFT:'6200'}`. The declaration case digest remains `c307d8b165a0ab4d11cb9e98ce8310fb804729a88fa12fea9a939be869016e53`; the diagnostic fixture changed candidate identity, not the declaration record. The controller policy bytes are retained in [the prior policy artifact](evidence/performance-fullmount-fault/policy.json), and the checked-in policy has no reviewed case. Each saved JUnit has one threshold failure and SHA-256 `fee7a546032e78f613440630ebe00e65cb3c39b3fc150750908ff1ffb2f4abd4`. The diagnostic failure file records `cleanupFailures:[]`; the current-success pointer and three legacy output files were absent. A fresh elevated bind probe printed `9300:free`, `9400:free`, `10400:free`; `git worktree list --porcelain` showed no runner-created detached checkout. The preceding sandbox-only bind probe returned `EPERM` for all three ports and did not establish occupancy.
+The runs used the same declaration and [controller policy](evidence/performance-fullmount-fault/policy.json). The checked-in policy has no reviewed case. The diagnostic failure file records `cleanupFailures:[]`; the current-success pointer and three legacy output files were absent. A fresh elevated bind probe printed `9300:free`, `9400:free`, `10400:free`; `git worktree list --porcelain` showed no runner-created detached checkout. The preceding sandbox-only bind probe returned `EPERM` for all three ports and did not establish occupancy.
 
 The [diagnostic run JSON](evidence/performance-viewport-diagnostic/run.json) has original scalar-time samples below. Every later two-frame follow-up matched its original count, scroll position, frame and row range. Frame bounds were top 87/bottom 892, client height 805, scroll height 2851; every mounted row was 26.1875 px high with 15 cells. The bottom requested scrollTop 2851 was browser-clamped to 2046.
 
@@ -1623,14 +1457,6 @@ The [diagnostic run JSON](evidence/performance-viewport-diagnostic/run.json) has
 |           99 |                  2851 / 2046 | 1728; [1024, 2851]         | pinned 0, 39–99     |             62 / 930 |                  23 / 345 |
 
 At all six readings, `mountedRows` equaled the row-detail array length and `mountedCells` equaled the sum of its row cell counts. The middle sample's 84 rows explain its scalar maximum. The calculated bucket/window uses exported constants and observed scrollTop; it does **not** observe the React hook's internal published state. `renderingGeometry` and row-detail DOM reads are separate evaluations that could straddle an update. No disagreement or later change appeared here, but this is not an atomic DOM snapshot. The original candidate's inferred middle interval of pinned row 0 plus rows 19–99 would yield 82 × 15 = 1230; its bundle contains only a scalar maximum, so that baseline row range remains an inference. The observations support a bucket-boundary explanation for the failed paired experiment, without justifying another numeric value alone.
-
-Saved bundle SHA-256 values in `discovery.json`, `run.json`, `evidence.json`, `manifest.json`, `report.xml`, `failure.json` order:
-
-| Bundle                                                               | SHA-256 values                                                                                                                                                                                                                                                                                                                                                                                                         |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [baseline](evidence/performance-viewport-baseline/manifest.json)     | `b970286282fba5bc3d5b53d949101d63917c074c9195163c45a915468ea4cbc5`, `0ce26f973cf0fe7dfd1ec200fdadd464b9e78e5aec08c2e7070f2a26cb1cae7d`, `0ac5e7beabf00e1e1874945197e08a070b4d0d3759e4b9cbc471c946bf962ebb`, `2325c9e2d5c776264f47834872296d139fd0c5a1865c8eeaf8424b3ae05b1fae`, `fee7a546032e78f613440630ebe00e65cb3c39b3fc150750908ff1ffb2f4abd4`, `4a81789c0c5b64971ac404e77bb003a87cbdeadcd4e21a5c358b58b2e8b2e008` |
-| [paired](evidence/performance-viewport-paired/manifest.json)         | `1af3de90ddd9a952f0303a6b2d8a941bf088b80a742d567acb15685c6f185595`, `8c04216dd17c849f9a6f34f093d5dbed08f9e25ed39cb358479bfd193461bbcf`, `f2b1369dcd996e950c8d034ca9c562307e5d30870a54df5774f12e2f2ba1f90f`, `11aa45f3dd4127bb532d0366c2708ed6ad11cef452b55f44525a3a2274396671`, `fee7a546032e78f613440630ebe00e65cb3c39b3fc150750908ff1ffb2f4abd4`, `d4ae4c72ad4d49bd5b5d580f6b3da30454e01c509cb351e16d5ff0bb8ab388e4` |
-| [diagnostic](evidence/performance-viewport-diagnostic/manifest.json) | `b666812af54b551a4f95b67c2773f8aea7284b2e2ac662a353261273c62e60eb`, `ff976a8bd0319bd3f7fbc94ec3064808ce71f6f151d467dd2620b4e228f7772a`, `bca30049505ba4abf65676fc35234c7601710f5e156d26ef606dadde18cf2d68`, `7ed7424d392e196cc19c5d8b5cb2e9c604a883a5db2c49e5879c700ef75de8e4`, `fee7a546032e78f613440630ebe00e65cb3c39b3fc150750908ff1ffb2f4abd4`, `1651b36ee29001fc40debc355b74be90d4029637f6724dcbaa20001d730b81c3` |
 
 The paired-source focused command `bunx vitest run src/components/wbs/plan-viewport.test.ts src/components/wbs/use-plan-viewport.test.ts --config vitest.config.ts` from `apps/wbs/fe-01` exited **0**, 9/9 passed. The selected ordinary real Browser baseline `CI=1 E2E_PORT_SHIFT=6700 bunx playwright test rendering-baseline.spec.ts --config=apps/wbs/fe-01/playwright.config.ts --project=chromium --grep='broad Find|editor that left|measured row above|row drag at the frame edge|windowed table and the complete Gantt'` exited **0**, 5/5 passed in 39.0 s on the paired source. It covered editor draft/selection, initially unmounted keyboard destination, evicted commit/Escape/refusal, anchored height correction, row drag, and table/Gantt pairing with resize. For the diagnostic source, `bun test tools/tool-devsync/src/performance-playwright.test.ts` exited **0**, 7 pass/0 fail/43 assertions; forced FE/tool TypeScript builds, scoped ESLint, changed-file Prettier and `git diff --check` exited 0. Same-environment scroll commit cost was **not measured**. The existing 50 ms frame-gate debt remains open; these runs do not establish the historical eight-step, 1000-row or 300 px matrix. Tasks 2.1g and 2.1h remain unchecked; no host-wide h2puni gate was run on these diagnostic commits.
 
@@ -1650,19 +1476,9 @@ The Performance fixture was restored byte-for-byte to its original scalar-only t
 
 The source candidate `682935f2ec3ae83cd17325ba6e4ac541a4057b13` had a clean worktree and the restored original scalar-only Performance fixture (SHA-256 `24c8bd13ce6f0f4345157ac22f8bfd53d2f9c4bb7db199a9d6c3d6bf5693b9d5`). The controller-selected external policy remained `/tmp/puni-test-axes-controller-21h/external-policy.json`, SHA-256 `79d24f20bc78b417246605f04d8bef209a0aef299aef6c6cf6d3d3bf2160cb77`. The exact elevated command, run **twice sequentially with no intervening source edit**, was `NX_DAEMON=false NX_ISOLATE_PLUGINS=false NX_SOCKET_DIR=/tmp/puni-performance-asymmetric-nx-21h E2E_PORT_SHIFT=6200 PUNI_PERFORMANCE_RULE_POLICY=/tmp/puni-test-axes-controller-21h/external-policy.json bunx nx run wbs-fe-01:test:performance:level --skip-nx-cache`. Both commands exited **0**; Nx printed `Successfully ran target test:performance:level for project wbs-fe-01`, `Cache: Skipped (--skip-nx-cache)`, and durations **58.7 s** and **59.1 s** respectively. No task input, fixture, threshold or service descriptor changed between runs.
 
-| Run | Saved immutable bundle                                                                                                           | Bound candidate digest                                             |              Actual scalar result | JUnit                                    |
-| --- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------: | ---------------------------------------- |
-| 1   | [asymmetric first](evidence/performance-viewport-asymmetric-1/manifest.json), invocation `1a0b2808-9236-4b1b-a6d7-d53be3790cdf`  | `4b4a8bac2d0cb5b331b8b1e0af7eff54f93c0540f7a4f4d609d77960ab73d12d` | **915 cells**, `lte 1200`, passed | tests 1, failures 0, errors 0, skipped 0 |
-| 2   | [asymmetric second](evidence/performance-viewport-asymmetric-2/manifest.json), invocation `ed701f5d-7557-4e2d-a433-39b75306025b` | `4b4a8bac2d0cb5b331b8b1e0af7eff54f93c0540f7a4f4d609d77960ab73d12d` | **915 cells**, `lte 1200`, passed | tests 1, failures 0, errors 0, skipped 0 |
+The [first](evidence/performance-viewport-asymmetric-1/manifest.json) and [second](evidence/performance-viewport-asymmetric-2/manifest.json) runs each passed with 915 mounted cells against the 1200-cell budget.
 
-Each [discovery JSON](evidence/performance-viewport-asymmetric-1/discovery.json) contained exactly the `[TEST-AXES-038]` declared title and no errors; each [run JSON](evidence/performance-viewport-asymmetric-1/run.json) had no errors and the normalized [evidence JSON](evidence/performance-viewport-asymmetric-1/evidence.json) bound that case as passed with one `folded-mounted-cells` observation of 915 `count`. Both manifests bind revision `682935f2ec3ae83cd17325ba6e4ac541a4057b13`, policy digest above, config digest `56cd892eba44a0b1e33199a81df18fb33c36953e2b6fe8e8bf4e5017ede5dae7`, Playwright `1.63.0`, exact selector `{CI:'1',E2E_PORT_SHIFT:'6200'}`, and `certifies:false`. The second success pointer named only invocation `ed701f5d-7557-4e2d-a433-39b75306025b`; the two invocation IDs and raw discovery/run hashes differ, proving fresh collection rather than report reuse. The three legacy output paths were absent. `git worktree list --porcelain` showed no runner-created checkout after the second run, and a fresh elevated bind probe printed `9300:free`, `9400:free`, `10400:free`. This is operational threshold evidence under the disposable external policy, not an authenticated collector receipt or human review of the checked-in empty policy.
-
-Saved SHA-256 values in `discovery.json`, `run.json`, `evidence.json`, `manifest.json`, `report.xml` order:
-
-| Run                                                                | SHA-256 values                                                                                                                                                                                                                                                                                                                                     |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [first](evidence/performance-viewport-asymmetric-1/manifest.json)  | `ffc7e76801b4f2a5c2bd3d63a993118a4aef2357778b37e5d9b0ef7130ed29d4`, `0d66d210a42eddf443db4699334a21e09420be5a6ae14d4d12ce17839dc29968`, `16903c553f6995e885c7c0b6f46418db54fb427189a6260f92ebdf6b1711ab18`, `99357aa260c324651ad6d8aa4247e18190c0acc593b4934b28672ea971304459`, `455f0862bae525fb78b4ed2f5110e534f41a98f663ea91e5a38b3b5087f135cb` |
-| [second](evidence/performance-viewport-asymmetric-2/manifest.json) | `a53e68219baf3e2a3c2c2b68db8bd755b6b586692348c998fc40af8c7d49769c`, `b941e76c963352975dcf8cc3cf4d794f2e36eed54e56fdc274c009e27b6dd14c`, `16903c553f6995e885c7c0b6f46418db54fb427189a6260f92ebdf6b1711ab18`, `c5dabdc00549a31579e46bbeb2ca614f5aa5d8e43bf51972e06a92b7c5b80644`, `455f0862bae525fb78b4ed2f5110e534f41a98f663ea91e5a38b3b5087f135cb` |
+The second success pointer named only invocation `ed701f5d-7557-4e2d-a433-39b75306025b`. The two invocations have distinct discovery and execution captures. The three legacy output paths were absent. `git worktree list --porcelain` showed no runner-created checkout after the second run, and a fresh elevated bind probe printed `9300:free`, `9400:free`, `10400:free`. This is operational threshold evidence under the disposable external policy, not an authenticated collector receipt or human review of the checked-in empty policy.
 
 The h2puni host-wide gate and an authenticated Performance collector receipt remain unverified in this record. The two successful runs demonstrate the 2.1h operational target criterion for the exact source commit above; they do not complete Task 2.1's trusted admission obligation or establish the historical eight-step/1000-row scroll-cost matrix. Same-environment scroll commit cost remains unmeasured and the 50 ms frame-gate debt is unchanged.
 
@@ -1886,11 +1702,7 @@ The accepted final geometry is in `/tmp/puni-pointed-row-2.2a1-accepted-green.lo
 
 Watched negatives on this same accepted layout, each restored before the final green:
 
-| Fault                                                          | Named browser failure                                                                                                                                                                | External evidence                                                                                                      |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| Substitute paired visible row 070 for selected row 210         | Offscreen geometry refusal fired before pointer movement: row top 147.125 was below the required `>= 501`; exit 1, 0/1 passed.                                                       | `/tmp/puni-pointed-row-2.2a1-final-visible-fault.log` and `/tmp/puni-pointed-row-2.2a1-final-visible-fault-results/`   |
-| Substitute the first clipped bar for the exact visible hit     | Hit-point refusal fired before pointer movement: expected `barVisible && exactHit` true, received false; exit 1, 0/1 passed.                                                         | `/tmp/puni-pointed-row-2.2a1-final-clipped-fault2.log` and `/tmp/puni-pointed-row-2.2a1-final-clipped-fault-results/`  |
-| Temporarily route bar `onPointerOver` through real `onPickRow` | Actual focus oracle fired: Gantt button changed to Name of 390 after row navigation; exit 1, 0/1 passed. The production file was restored with `cmp` equality to its saved original. | `/tmp/puni-pointed-row-2.2a1-final-behavior-fault.log` and `/tmp/puni-pointed-row-2.2a1-final-behavior-fault-results/` |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L1889-L1893)
 
 Earlier exploratory layouts were rejected for this acceptance: at 1280×900, a 180px drag put the table exactly on its 320px floor; at 1280×1000, a 110px drag left only 18px of floor margin, and the explicit `>360px` floor guard failed. Their geometry remains in `/tmp/puni-pointed-row-2.2a1-premise.log` and `/tmp/puni-pointed-row-2.2a1-midrange.log`. The accepted case uses only its default layout and one 70px drag. One early fixture assertion expected 40 bars but observed 80 because each row also has an assumed QA bar; the case now counts the 40 estimated Dev bars explicitly. The first sandbox run could not bind the three local servers (`EPERM`); the elevated focused runs used shifted ports 5400/5500/6500. These setup failures were not product failures.
 
@@ -2063,22 +1875,7 @@ runtime, and `eval` are not seen. The test's JSDoc says both.
 
 Faults injected by hand, each restored and rerun green:
 
-| Fault                                                              | Observed                                                                                                    |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `const { now: sampleNow } = Date` appended to `evidence/manual.ts` | scan failed listing `evidence/manual.ts` `Date`                                                             |
-| `globalThis.Date.now()` appended to `contracts/records.ts`         | scan failed listing `globalThis`                                                                            |
-| `process['uptime']()` appended to `rules/check.ts`                 | scan failed listing `process['uptime']` and `process`                                                       |
-| an eleventh `Date.now()` in `review/invoker.ts`                    | scan failed listing the invoker's eleven reads                                                              |
-| the activation entry renamed to a missing path                     | stale-entry check failed listing the missing path                                                           |
-| the glob changed to `**/*.tsx`                                     | anchor failed: `Expected to contain: "cli.ts"`                                                              |
-| Date rule off                                                      | detector test lost 15 lines (`Date.now()` … `extends Date`)                                                 |
-| clock-globals rule off                                             | detector test lost `globalThis`, `performance`, `Temporal` lines                                            |
-| clock-holders rule off                                             | detector test lost `process[key]`, `const P = process`                                                      |
-| clock-member rule off                                              | detector test lost `os.uptime()`, `Bun.randomUUIDv7()`, `Intl.DateTimeFormat`, `import { hrtime as clock }` |
-| module-load rule off                                               | detector test lost the four `perf_hooks` and computed-specifier lines                                       |
-| `undefined` argument test off                                      | detector test lost `new Date(undefined)`                                                                    |
-| every `new Date(x)` treated as a read                              | detector flagged pure lines 2 and 3; scan flagged six pure uses                                             |
-| type-position skip off                                             | detector flagged `let typed: Date`; scan flagged four type uses                                             |
+[Recorded fault injections (14)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L2066-L2081)
 
 ## WBS 352d2d65 (batch 10, under 080) — Burokrat test suite cost — 2026-10-12
 
@@ -2175,130 +1972,11 @@ Not re-run: `manual.ts` Proof 61 (`checkIndexes` on malformed intermediate metad
 fault; Proof 90 (bypassing B3) and Proof 95 (bypassing the committed-object read) have no
 one-line fault that leaves the rest of the function valid.
 
-| Fault                                 | Failing tests | First failing test                                                                              |
-| ------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------- |
-| `c1-arity-refusal`                    | 1             | inspect-manual refuses unknown Manual policy fields and wrong command arity                     |
-| `c2-ambient-clock`                    | 3             | inspect-manual evaluated at the last instant of the deadline date (2026-10-09T23:59:59.999Z)    |
-| `c3-exit-mapping`                     | 29            | inspect-manual maps a stale passing report to a failing CLI verdict                             |
-| `c4-fail-exit`                        | 88            | inspect-manual refuses to run without an evaluation instant                                     |
-| `m01-version`                         | 2             | inspect-manual refuses unsupported version in an intervening procedure                          |
-| `m02a-scope-module-keys`              | 1             | inspect-manual refuses unknown fields in reviewed scope and report step records                 |
-| `m02b-scope-keys`                     | 1             | inspect-manual refuses unknown fields in reviewed scope and report step records                 |
-| `m03-disposition-keys`                | 1             | inspect-manual refuses unknown fields in committed disposition and procedure                    |
-| `m04-procedure-keys`                  | 1             | inspect-manual refuses unknown fields in committed disposition and procedure                    |
-| `m05-procedure-step-keys`             | 1             | inspect-manual refuses unknown fields on Manual pins and nested step records                    |
-| `m06-report-keys`                     | 1             | inspect-manual refuses unknown schema version and fields                                        |
-| `m07-report-step-keys`                | 1             | inspect-manual refuses unknown fields in reviewed scope and report step records                 |
-| `m08-environment-keys`                | 1             | inspect-manual refuses malformed and unknown fields in every external record                    |
-| `m09-review-keys`                     | 1             | inspect-manual refuses malformed and unknown fields in every external record                    |
-| `m10-acceptance-keys`                 | 1             | inspect-manual refuses malformed and unknown fields in every external record                    |
-| `m11-now-calendar`                    | 2             | inspect-manual refuses a malformed evaluation instant                                           |
-| `m12-utc-instant`                     | 4             | inspect-manual refuses malformed timestamp with approved bytes                                  |
-| `m13-utc-date`                        | 1             | inspect-manual refuses malformed deadline with approved bytes                                   |
-| `m14-report-identity`                 | 1             | inspect-manual refuses report scenario with approved bytes                                      |
-| `m15-run-id-blank`                    | 1             | inspect-manual refuses blank run ID with approved bytes                                         |
-| `m16-report-disposition-digest`       | 1             | inspect-manual refuses report disposition digest with approved bytes                            |
-| `m17-report-procedure-digest`         | 1             | inspect-manual refuses report procedure digest with approved bytes                              |
-| `m18-review-scenario`                 | 1             | inspect-manual refuses review scenario with approved bytes                                      |
-| `m19-review-disposition`              | 1             | inspect-manual refuses review disposition digest with approved bytes                            |
-| `m20-review-procedure`                | 1             | inspect-manual refuses review procedure digest with approved bytes                              |
-| `m21-review-scope`                    | 1             | inspect-manual refuses review scope with approved bytes                                         |
-| `m22-review-identity`                 | 1             | inspect-manual refuses review identity with approved bytes                                      |
-| `m23-operator-blank`                  | 1             | inspect-manual refuses blank operator with approved bytes                                       |
-| `m24-environment-digest`              | 1             | inspect-manual refuses environment digest with approved bytes                                   |
-| `m25-environment-attributes`          | 1             | inspect-manual refuses environment attributes with approved bytes                               |
-| `m26-acceptance-report`               | 1             | inspect-manual refuses acceptance report digest with approved bytes                             |
-| `m27-acceptance-environment`          | 1             | inspect-manual refuses acceptance environment digest with approved bytes                        |
-| `m28-acceptance-run`                  | 1             | inspect-manual refuses acceptance run with approved bytes                                       |
-| `m29-acceptance-operator`             | 1             | inspect-manual refuses acceptance operator with approved bytes                                  |
-| `m30-acceptance-times`                | 1             | inspect-manual refuses acceptance times with approved bytes                                     |
-| `m31-acceptance-identity`             | 1             | inspect-manual refuses acceptance identity with approved bytes                                  |
-| `m32-run-chronology`                  | 1             | inspect-manual refuses run order with approved bytes                                            |
-| `m33-acceptance-chronology`           | 1             | inspect-manual refuses acceptance order with approved bytes                                     |
-| `m34-deadline-before-review`          | 1             | inspect-manual refuses deadline before review with approved bytes                               |
-| `m35-step-comparison`                 | 3             | inspect-manual refuses missing step with approved bytes                                         |
-| `m36-blank-observation`               | 1             | inspect-manual refuses blank observation with approved bytes                                    |
-| `m37a-failed-precedence`              | 6             | inspect-manual maps an internally consistent failed run to failed verdict                       |
-| `m37b-skipped-precedence`             | 2             | inspect-manual maps an internally consistent skipped run to failed verdict                      |
-| `m37c-aggregate-join`                 | 4             | inspect-manual refuses inconsistent report outcome without a JSON verdict                       |
-| `m38a-overdue-comparison`             | 3             | inspect-manual maps an overdue approved report to a named refusal verdict                       |
-| `m38b-overdue-inclusive`              | 1             | inspect-manual evaluated at the last instant of the deadline date (2026-10-09T23:59:59.999Z)    |
-| `m39-canonical-path`                  | 2             | inspect-manual refuses aliases of one external report pin                                       |
-| `m40-suppress-lstat-error`            | 3             | inspect-manual refuses absent and unreadable external report separately                         |
-| `m41-symlink`                         | 1             | inspect-manual refuses external symlinks and candidate path escape                              |
-| `m42-nonfatal-utf8`                   | 2             | inspect-manual refuses malformed external UTF-8 and JSON                                        |
-| `m43-directory-report`                | 1             | inspect-manual refuses absent and unreadable external report separately                         |
-| `m44-open-wrapper`                    | 1             | inspect-manual refuses an unreadable regular report with EACCES                                 |
-| `m45-regular-blob`                    | 2             | inspect-manual refuses absent committed disposition and procedure blobs                         |
-| `m46-bom-stripping`                   | 1             | inspect-manual detects a pretested side edit under a BOM-prefixed module path                   |
-| `m47-path-terminator`                 | 1             | inspect-manual refuses truncated Git path output on a side branch                               |
-| `m48-shallow`                         | 1             | inspect-manual refuses incomplete shallow Git history                                           |
-| `m49-grafts`                          | 1             | inspect-manual refuses a grafted history                                                        |
-| `m50-nonancestor`                     | 1             | inspect-manual refuses a tested commit outside selected ancestry                                |
-| `m51-first-parent-history`            | 6             | inspect-manual handles a pretested side branch with touched module change then revert           |
-| `m52-object-preflight`                | 1             | inspect-manual refuses a missing blob from a reverted side branch                               |
-| `m53-endpoints-only`                  | 21            | inspect-manual detects a module change followed by a byte-for-byte revert                       |
-| `m54-parent-list`                     | 1             | inspect-manual refuses malformed Git parent output on a side branch                             |
-| `m55-first-parent-merge`              | 2             | inspect-manual sees a relevant second-parent edge of a pretested side merge                     |
-| `m56-parent-closure`                  | 1             | inspect-manual refuses a missing older blob on an excluded side-merge parent                    |
-| `m57-retired-scenario`                | 1             | inspect-manual refuses a retired scenario in an intervening journal                             |
-| `m58-historical-regular-spec`         | 1             | inspect-manual refuses a nonregular historical canonical spec                                   |
-| `m59-historical-ambiguous`            | 1             | inspect-manual refuses duplicate containing historical scenarios                                |
-| `m60-historical-title-join`           | 1             | inspect-manual refuses a historical journal title conflicting with its spec                     |
-| `m62-missing-index-branch`            | 1             | inspect-manual refuses a touched module ID absent from tested indexes                           |
-| `m63-index-own-tuple`                 | 86            | inspect-manual accepts an exact external approval chain as a noncertifying passing observation  |
-| `m64-forced-mode`                     | 1             | inspect-manual marks an executable-mode change to a module member stale                         |
-| `m65-module-set-equality`             | 3             | inspect-manual refuses omitted reviewed module scope                                            |
-| `m66-intermediate-parse`              | 1             | inspect-manual refuses unsupported version in an intervening procedure                          |
-| `m67a-intermediate-nonempty`          | 1             | inspect-manual refuses empty steps in an intervening procedure                                  |
-| `m67b-intermediate-duplicate`         | 1             | inspect-manual refuses duplicate steps in an intervening procedure                              |
-| `m67c-intermediate-blank-instruction` | 1             | inspect-manual refuses blank instruction in an intervening procedure                            |
-| `m68-intermediate-title`              | 1             | inspect-manual refuses wrong title in an intervening procedure                                  |
-| `m69-historical-title`                | 1             | inspect-manual refuses a historical scenario title outside the reviewed report                  |
-| `m70a-tested-requirement-scope`       | 1             | inspect-manual refuses a reviewed requirement digest outside tested Git source                  |
-| `m70b-tested-module-scope`            | 2             | inspect-manual refuses a reviewed module digest outside tested Git source                       |
-| `m71a-descendant-requirement`         | 4             | inspect-manual marks changed requirement stale from the production command                      |
-| `m71b-descendant-procedure`           | 3             | inspect-manual marks changed procedure stale from the production command                        |
-| `m71c-descendant-modules`             | 13            | inspect-manual maps a stale passing report to a failing CLI verdict                             |
-| `m72-touched-directory`               | 2             | inspect-manual handles a pretested side branch with touched module change then revert           |
-| `m73-overdue-branch`                  | 3             | inspect-manual maps an overdue approved report to a named refusal verdict                       |
-| `m74-failed-branch`                   | 4             | inspect-manual maps an internally consistent failed run to failed verdict                       |
-| `m75-stale-branch`                    | 22            | inspect-manual maps a stale passing report to a failing CLI verdict                             |
-| `m76-current-state`                   | 9             | inspect-manual accepts an exact external approval chain as a noncertifying passing observation  |
-| `m77-policy-manual`                   | 1             | inspect-manual requires policy authority and exact report and disposition pins                  |
-| `m78-canonical-pins`                  | 1             | inspect-manual refuses aliases of one external report pin                                       |
-| `m79-duplicate-pin`                   | 1             | inspect-manual refuses duplicate policy pins and duplicate procedure steps                      |
-| `m80-report-pin`                      | 1             | inspect-manual requires policy authority and exact report and disposition pins                  |
-| `m81-disposition-reason-missing`      | 1             | inspect-manual names a missing or blank disposition reason                                      |
-| `m82-disposition-reason-blank`        | 1             | inspect-manual names a missing or blank disposition reason                                      |
-| `m83-disposition-pin`                 | 1             | inspect-manual requires policy authority and exact report and disposition pins                  |
-| `m84-touched-modules`                 | 1             | inspect-manual refuses an empty or repeated touched-module set                                  |
-| `m85-procedure-steps`                 | 1             | inspect-manual names a procedure with no ordered steps                                          |
-| `m86-procedure-scenario`              | 2             | inspect-manual names a mismatched procedure scenario                                            |
-| `m87-procedure-step-blank`            | 1             | inspect-manual refuses blank instructions and expected observations                             |
-| `m88-duplicate-step`                  | 1             | inspect-manual refuses duplicate policy pins and duplicate procedure steps                      |
-| `m89-policy-scenarios`                | 1             | inspect-manual requires external B3 scenarios authority                                         |
-| `m91-scenario-active`                 | 2             | inspect-manual refuses an unknown scenario ID                                                   |
-| `m92-scenario-title`                  | 1             | inspect-manual refuses a disposition title that differs from B3                                 |
-| `m93-external-pin`                    | 1             | inspect-manual requires exact environment and approval pins                                     |
-| `m94-environment-revision`            | 2             | inspect-manual refuses environment revision with approved bytes                                 |
-| `m96-exact-commit`                    | 1             | inspect-manual refuses an annotated tag object SHA as the tested revision                       |
-| `m97-tested-nonempty`                 | 1             | inspect-manual refuses an empty tested procedure even after the candidate repairs it            |
-| `m98-tested-procedure-title`          | 1             | inspect-manual refuses a tested procedure title repaired only in the candidate                  |
-| `m99-candidate-procedure`             | 1             | inspect-manual validates report steps against the tested procedure after candidate steps change |
-| `m100-certifies`                      | 8             | inspect-manual accepts an exact external approval chain as a noncertifying passing observation  |
-| `m101-tested-digest`                  | 1             | inspect-manual validates report steps against the tested procedure after candidate steps change |
+[Recorded fault injections (111)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L2178-L2290)
 
 New and changed checks, each watched failing with the fault in place and restored:
 
-| Fault                                                                 | Observed                                                                                                                                                                                        |
-| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `invokeCli` overlap guard removed                                     | `invokeCli refuses an overlapping call` failed: the promise resolved                                                                                                                            |
-| `invokeCli` restores `process.exitCode` to Bun's initial `undefined`  | `Expected: 0`, `Received: 1`; with that bug every in-process refusal left the whole `bun test` run at exit 1 though all tests passed (`specifications.test.ts` at `6d1e9e803`: 84 pass, exit 1) |
-| `invokeCli` restores a bound copy of `write`                          | identity assertion `Received: false`                                                                                                                                                            |
-| `O_NONBLOCK` removed from the service's protected open                | both FIFO cases `Received: "timeout"` at 20 s                                                                                                                                                   |
-| the bootstrap read through `readFileSync` instead of the bounded open | bootstrap FIFO case `Received: "timeout"` at 20 s                                                                                                                                               |
-| the CLI fixture held before `runObservationCli`                       | SIGINT case `tick test watchdog expired` at 20,063 ms                                                                                                                                           |
+[Recorded fault injections (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L2294-L2301)
 
 Checks: `bunx nx run-many -t typecheck lint:fast -p twilight-burokrat --skip-nx-cache` passed;
 `bunx prettier --check` on every changed file passed; `tools/tool-devsync/src/workspace-targets.test.ts`
@@ -2377,22 +2055,7 @@ one batch over all of them takes 0.33 s. The CI `gate tool wiki` step runs the s
 
 Each fault was applied alone and restored. Reader faults ran against `read-blob.test.ts`.
 
-| Fault                                                               | Failing tests                                                                                                                                                                                                                |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| header newline check disabled                                       | `refuses a batch that ends inside a header or before the announced size`                                                                                                                                                     |
-| answered-identity check disabled                                    | `refuses a batch answer that names another object`                                                                                                                                                                           |
-| object-type check disabled                                          | `refuses a batch header that names another object type`                                                                                                                                                                      |
-| announced-size check disabled                                       | `refuses a batch that ends inside a header or before the announced size`                                                                                                                                                     |
-| digest binding disabled                                             | `refuses batch bytes whose digest differs from the selected object identity`; artifacts CLI `refuses batch bytes whose digest differs from the selected index` (received the allowlisted-schema refusal instead)             |
-| trailing-bytes check disabled                                       | `refuses output the batch did not ask for`                                                                                                                                                                                   |
-| exit-status check disabled                                          | `refuses a reader that exits early and does not start a second one`                                                                                                                                                          |
-| selection not memoized                                              | `reads every selected blob … in a single cat-file batch`; the early-exit case (two readers started)                                                                                                                          |
-| refused selection not rethrown                                      | six refusal cases in `read-blob.test.ts`                                                                                                                                                                                     |
-| not-in-selection check disabled                                     | `refuses a blob that is not part of the selected candidate`                                                                                                                                                                  |
-| missing-object check disabled                                       | `refuses a missing object for its own path and still serves the others`                                                                                                                                                      |
-| the shared view returned instead of a copy                          | `hands each caller its own copy of the selected bytes`                                                                                                                                                                       |
-| `GIT_NO_REPLACE_OBJECTS` removed                                    | `production check ignores local Git replacement objects for a selected journal blob`; `inspect-manual ignores Git replacement objects for module indexes` (`batch read digest differs from the index … at source/README.md`) |
-| `cannot read selected index` context removed from `read-indexes.ts` | `[TEST-AXES-051] … retain distinct refusals`; both reader-fault cases in `indexes.test.ts`                                                                                                                                   |
+[Recorded fault injections (14)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L2380-L2395)
 
 Checks: `nx run twilight-burokrat:typecheck` and `lint:fast` (`--skip-nx-cache`) passed; the target
 passed `2341 pass, 0 fail` twice, once with `TMPDIR=/var/tmp`. Not run: the whole-repository
@@ -2444,22 +2107,7 @@ Each production mutation below was applied alone, watched fail and restored. Adj
 comments identify the injected fault and observed test; logs are
 `/tmp/spec-inventory-fault-<fault>.log`.
 
-| Fault                                                        | Observed failing scenario assertion                          |
-| ------------------------------------------------------------ | ------------------------------------------------------------ |
-| `full-sha` guard removed                                     | `TEST-AXES-056` symbolic revision lost named refusal         |
-| `committed-kind` guard removed                               | `TEST-AXES-056` staged-reader fault lost named refusal       |
-| `empty-inventory` guard removed                              | `TEST-AXES-056` absent inventory exited zero                 |
-| `input-order` source sort removed                            | `TEST-AXES-055` reversed reader changed complete observation |
-| `payload-digest` hashed revision alone                       | `TEST-AXES-055` independent full-payload digest differed     |
-| `certifies` promoted to true                                 | `TEST-AXES-055` exact noncertifying marker differed          |
-| `revision` and `candidate` independently replaced with zeros | `TEST-AXES-055` exact identities differed                    |
-| `committed-bytes` reader replaced with staged selection      | `TEST-AXES-055` committed observation refused                |
-| `regular-blob` guard removed                                 | `TEST-AXES-056` committed symlink source lost refusal        |
-| `utf8` decoding made nonfatal                                | `TEST-AXES-056` invalid bytes lost named UTF-8 refusal       |
-| `archive-exclusion` regex broadened to archive paths         | `TEST-AXES-055` malformed archived source was parsed         |
-| `selected-reader` substituted valid fixed bytes              | Both `TEST-AXES-056` missing/unreadable faults were bypassed |
-| `raw-rename-fragment` hashed semantic endpoints              | `TEST-AXES-055` CRLF/indentation raw digest differed         |
-| `arity` guard removed                                        | `TEST-AXES-056` extra argument exited zero                   |
+[Recorded fault injections (14)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L2447-L2462)
 
 Whole-tree diagnostic on committed `54328f32a40ba86ba39c9a30e0f593e4c6fdd0f3` exited zero and
 reported 274 active source inputs, 96 canonical requirements and 994 overlay operations,
@@ -2614,35 +2262,7 @@ Production fixtures cover committed-versus-staged config identity; exact manifes
 
 Each row records a production guard condition disabled in the real source, its focused test run with a named failing assertion and exit 1, followed by byte restoration. The suite was run GREEN again after restoration. No production bypass is shipped.
 
-| Guard                                                                                           | Injected fault                | Observed production test                                                                           | Observation                    |
-| ----------------------------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `throw new Error(`Performance ${label} is malformed`);`                                         | Disable responsible condition | `[TEST-AXES-058] refuses nonrecord pointer`                                                        | Exit 1; named assertion failed |
-| `throw new Error(`Performance evidence contains a symlink: ${path}`);`                          | Disable responsible condition | `[TEST-AXES-058] refuses symlink manifest.json`                                                    | Exit 1; named assertion failed |
-| `throw new Error(`Performance evidence is not a regular file: ${path}`);`                       | Disable responsible condition | `[TEST-AXES-058] refuses nonregular manifest.json`                                                 | Exit 1; named assertion failed |
-| `throw new Error(`Performance candidate source is not a regular blob: ${path}`);`               | Disable responsible condition | `[TEST-AXES-058] refuses absent committed config even with working replacement`                    | Exit 1; named assertion failed |
-| `throw new Error('Performance JUnit structure contains unexpected text');`                      | Disable responsible condition | `[TEST-AXES-059] refuses JUnit unexpected text`                                                    | Exit 1; named assertion failed |
-| `throw new Error('Performance JUnit structure has foreign suite');`                             | Disable responsible condition | `[TEST-AXES-059] refuses JUnit foreign root`                                                       | Exit 1; named assertion failed |
-| `throw new Error('Performance JUnit counts are malformed');`                                    | Disable responsible condition | `[TEST-AXES-059] refuses JUnit malformed counts`                                                   | Exit 1; named assertion failed |
-| `throw new Error('Performance JUnit cases are malformed');`                                     | Disable responsible condition | `[TEST-AXES-059] refuses JUnit foreign classname`                                                  | Exit 1; named assertion failed |
-| `throw new Error('Performance JUnit cases differ from execution');`                             | Disable responsible condition | `[TEST-AXES-059] refuses JUnit case identity despite updated digest`                               | Exit 1; named assertion failed |
-| `throw new Error('Performance JUnit counts differ from execution');`                            | Disable responsible condition | `[TEST-AXES-059] refuses JUnit counts despite updated digest`                                      | Exit 1; named assertion failed |
-| `throw new Error('Performance inspection requires a full committed SHA');`                      | Disable responsible condition | `[TEST-AXES-058] requires a full committed SHA`                                                    | Exit 1; named assertion failed |
-| `throw new Error('Performance inspection needs policy.performance');`                           | Disable responsible condition | `[TEST-AXES-058] refuses absent external Performance authority`                                    | Exit 1; named assertion failed |
-| `throw new Error('Performance pointer identity differs');`                                      | Disable responsible condition | `[TEST-AXES-058] refuses pointer path escape and symlinked bundle`                                 | Exit 1; named assertion failed |
-| `throw new Error('Performance manifest identity differs from committed selection and policy');` | Disable responsible condition | `[TEST-AXES-058] refuses foreign manifest revision`                                                | Exit 1; named assertion failed |
-| `throw new Error(`Performance ${field} digest or path differs`);`                               | Disable responsible condition | `[TEST-AXES-058] recomputes discovery artifact digest`                                             | Exit 1; named assertion failed |
-| `throw new Error('Performance evidence identity differs');`                                     | Disable responsible condition | `[TEST-AXES-059] refuses evidence candidate conflict`                                              | Exit 1; named assertion failed |
-| `throw new Error('Performance manifest selection differs from evidence');`                      | Disable responsible condition | `[TEST-AXES-059] refuses conflicting selection`                                                    | Exit 1; named assertion failed |
-| `throw new Error('Performance raw config differs from declaration');`                           | Disable responsible condition | `[TEST-AXES-058] refuses foreign discovery config`                                                 | Exit 1; named assertion failed |
-| `throw new Error('Performance raw checkout is malformed');`                                     | Disable responsible condition | `[TEST-AXES-058] refuses malformed historical checkout relative`                                   | Exit 1; named assertion failed |
-| `throw new Error('Performance raw config changed');`                                            | Disable responsible condition | `[TEST-AXES-059] refuses raw foreign config despite updated digest`                                | Exit 1; named assertion failed |
-| `throw new Error('Performance discovery and execution selection differ');`                      | Disable responsible condition | `[TEST-AXES-059] refuses raw foreign runner version despite updated digest`                        | Exit 1; named assertion failed |
-| `throw new Error('Performance manifest collected cases are malformed');`                        | Disable responsible condition | `[TEST-AXES-059] refuses nonarray collected cases`                                                 | Exit 1; named assertion failed |
-| `throw new Error('Performance manifest collected cases differ from raw discovery');`            | Disable responsible condition | `[TEST-AXES-059] refuses collected case mismatch`                                                  | Exit 1; named assertion failed |
-| `throw new Error('Performance raw execution evidence differs');`                                | Disable responsible condition | `[TEST-AXES-059] refuses raw failed status despite updated digest`                                 | Exit 1; named assertion failed |
-| `throw new Error('Performance committed selection differs from evidence');`                     | Disable responsible condition | `[TEST-AXES-059] refuses selection jointly forged in policy and evidence against committed config` | Exit 1; named assertion failed |
-| `throw new Error('Performance current-success publication contains unsuccessful cases');`       | Disable responsible condition | `[TEST-AXES-059] success pointer refuses coherent failed execution`                                | Exit 1; named assertion failed |
-| `throw new Error('Performance current pointer changed during inspection');`                     | Disable responsible condition | `[TEST-AXES-060] refuses current pointer race`                                                     | Exit 1; named assertion failed |
+[Recorded fault injections (27)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L2617-L2645)
 
 Additional probes: nonfatal UTF-8 decoding failed the malformed discovery/run/evidence/pointer/manifest/report UTF-8 assertions; raw SyntaxError rethrow failed the malformed pointer/manifest JSON assertions; removed doctype rejection failed the JUnit doctype assertion; omitted complete observation payload failed the independent payload-digest assertion; changed authentication or certifies markers failed stable-publication assertions; removed CLI arity refusal failed the extra-operand CLI assertion; removed retained-failure check failed its current-success negative; accepted EACCES as diagnostic absence failed the real unreadable-bundle CLI assertion; removed canonical base64 equality accepted an updated-digest noncanonical attachment and failed its assertion; removed historical fixture containment changed the distant-root refusal to undeclared-case and failed its boundary assertion. Each exited 1 and was restored before final validation.
 
@@ -2924,23 +2544,7 @@ The adapter binds exactly `<projectRoot>/src/architecture-fixtures.json`, its di
 
 Watched faults were restored after each independent production test run; every listed mutation exited 1 with failed assertions:
 
-| Injected fault                                                                             | Observed production test failure                                                                     |
-| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Remove fixed policy-path comparison or digest comparison                                   | TEST-AXES-085 loses the named pin refusal or emits success for changed digest                        |
-| Disable fatal UTF-8 decoding                                                               | TEST-AXES-085 loses the named UTF-8 refusal                                                          |
-| Replace closed policy parse with trust cast; remove nonempty guard                         | TEST-AXES-085 loses schema refusal or the named no-cases refusal                                     |
-| Remove architecture suffix, exact relation, registry or duplicate checks separately        | TEST-AXES-085 loses the specific mapping refusal or accepts duplicate mapping                        |
-| Read mapped sources only inside Performance intersection                                   | TEST-AXES-085 accepts incomplete disjoint source selection; TEST-AXES-084 loses complete tuples      |
-| Discover whole remaining Git paths instead of immediate child names; remove unmapped guard | TEST-AXES-086 accepts an unmapped suffix directory or fixture                                        |
-| Remove policy-presence or target-presence contradiction checks separately                  | TEST-AXES-086 accepts the corresponding reviewed-empty contradiction                                 |
-| Remove Architecture intersection, sort or source deduplication separately                  | TEST-AXES-084 changes disjoint membership, reverses overlap order or duplicates shared source tuples |
-| Change authentication marker or certification marker                                       | TEST-AXES-084 source/package assertions reject the promoted observation                              |
-| Execute candidate config bytes with Function                                               | TEST-AXES-084 source/package commands refuse instead of producing facts                              |
-| Replace JSON decoding with an empty record                                                 | TEST-AXES-084..086 lose expected facts or named refusals                                             |
-| Remove runner stale-report clearing                                                        | TEST-AXES-086 retains stale report after refusal                                                     |
-| Validate all mappings before their IO                                                      | TEST-AXES-086 reports later unknown rule instead of earlier missing fixture                          |
-| Discover architecture directory before policy decoding                                     | TEST-AXES-086 reports directory error instead of malformed policy                                    |
-| Read policy before report directory creation                                               | TEST-AXES-086 reports missing policy instead of report-path EEXIST                                   |
+[Recorded fault injections (15)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L2927-L2943)
 
 Commands on restored code:
 
@@ -2971,27 +2575,7 @@ Conformance and Architecture overlaps remain valid facts. The resulting first-ma
 
 R5 audit: initial independent removal of the local third-snapshot kind or revision comparison did not fail a test, because the complete candidate hash already binds the entire selection. Those duplicate subconditions were removed, with coordinator agreement. The retained full-snapshot identity comparison alone rejects staged, changed-revision and changed-untracked snapshots; it was watched failing when removed. Upstream inspectors retain their exact requested-SHA refusals. After this simplification, all 37 retained primary mutations failed their intended production assertions. Seven additional boundary mutations failed separately, including both selected-entry branches and both case-sort operations. Every mutation was restored before final validation.
 
-| Injected fault                                                                                                    | Observed production assertion failure                                                                                               |
-| ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Remove revision or candidate joins                                                                                | TEST-AXES-088 accepts a changed real inspector observation                                                                          |
-| Remove declaration/config path or project joins                                                                   | TEST-AXES-088 emits JSON for the corresponding foreign selection                                                                    |
-| Remove either publication config digest comparison independently                                                  | TEST-AXES-088 accepts the changed public or selection digest                                                                        |
-| Remove complete third-snapshot identity comparison                                                                | TEST-AXES-088 accepts a staged, changed-revision or changed-untracked reader snapshot                                               |
-| Remove declaration entry absence or nonregular mode subconditions separately                                      | TEST-AXES-088 loses its named refusal to TypeError, or accepts the injected nonregular entry                                        |
-| Remove raw declaration pin comparison                                                                             | TEST-AXES-088 accepts a changed raw byte digest                                                                                     |
-| Remove selected declaration config or project comparisons                                                         | TEST-AXES-088 accepts coherent substitutions in both real inspector dependencies                                                    |
-| Remove semantic declaration digest comparison                                                                     | TEST-AXES-088 accepts a changed normalized declaration identity                                                                     |
-| Disable fatal UTF-8, bypass JSON parsing while retaining fatal decoding, or bypass the shared declaration decoder | TEST-AXES-088's third-reader fault with matching raw pin loses each respective encoding/JSON/schema refusal                         |
-| Remove exact recorded-case, Performance membership or authority fixture-scope comparisons separately              | TEST-AXES-088 accepts missing, extra, duplicate or substituted collection/scope or loses the named collection refusal               |
-| Remove source tuple comparison                                                                                    | TEST-AXES-088 accepts missing/duplicate tuples, changed modes or changed content identities                                         |
-| Remove either case sort, recorded source sort, fixture sort or fixture deduplication                              | TEST-AXES-087 refuses equivalent enumerations, changes canonical bindings or duplicates a shared fixture                            |
-| Remove Conformance or Architecture rows; put Architecture before Conformance                                      | TEST-AXES-089 changes classified levels or falsely exits zero for higher-row collection                                             |
-| Remove Performance row or its recorded Playwright membership check                                                | TEST-AXES-087 loses complete classification; TEST-AXES-088 accepts the broken classifier dependency's missing Playwright membership |
-| Remove undefined-classification refusal                                                                           | TEST-AXES-088 emits JSON with an unresolved fixture                                                                                 |
-| Force isolated status or remove CLI wrong-level exit mapping                                                      | TEST-AXES-089 exits zero for typed wrong-level collection                                                                           |
-| Remove CLI arity check or installed registration                                                                  | TEST-AXES-090 accepts extra operands or rejects valid packaged dispatch                                                             |
-| Replace either upstream digest, hash an empty own payload, promote authentication or certification                | TEST-AXES-087 fails its real upstream identity, independent complete-payload digest or nonpromotion assertions                      |
-| Execute selected candidate config bytes with Function                                                             | TEST-AXES-087 refuses instead of emitting facts because the candidate sentinel throws                                               |
+[Recorded fault injections (19)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L2974-L2994)
 
 Mutation evidence: `/tmp/performance-levels-final-mutations.log` (37 failed variants), `/tmp/performance-levels-boundary-mutations.log` (7 failed variants), and individual `/tmp/performance-levels-mutation-<fault>.log` files. The discarded duplicate-check audit is retained in `/tmp/performance-levels-mutations.log` and is not claimed as successful proof.
 
@@ -3061,55 +2645,35 @@ records the existing owners' intent and eligibility for later source reconciliat
 classification is **active dependency with approved semantic supersession; source eligibility
 pending human acceptance**. Tasks 2.2a and 2.2 remain open.
 
-Fresh production command on that exact commit:
-
-```sh
-bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts inspect-spec-sources . 6043639bc832fa7e68ad8fddbcf724c033d30cc8 > /tmp/test-axes-name-spec-sources.json
-```
-
-Exit 0: 277 active source inputs, 96 canonical requirements and 1,018 operations;
-`certifies:false`. Candidate identity:
-`ff923deb521d4086a1eeb8400f5fb7bbb9640269b61876ee0f4988a2ce6abe08`.
-Complete observation digest:
-`b533a9a276fc9cca9b6e2fe05f0ce81a813d18cfc732895df92d674f53177555`.
-These identities describe the pinned evidence base, not the later documentation commit.
-The diagnostic reads committed Git blobs and inventories operations; its exit zero does not
-establish selector eligibility, accepted lineage or coverage.
-
 ### Exact active sources and ownership
 
-Both files belong to capability `wbs-domain`. File digests below bind the complete selected
-source bytes; fragment digests bind the production parser's raw requirement fragments. Each
-listed operation contains six scenarios.
+The [checkpoint replay](/experiments/instruction-audit/historical-test-axes-overlays.mjs)
+returns the committed candidate and diagnostic digests, both source pins and their operation
+fragments. The three fragments used in the decision below each have six scenarios. The two owners are
+[column-widths-drag](/openspec/changes/column-widths-drag/specs/wbs-domain/spec.md)
+and [name-column-drag](/openspec/changes/name-column-drag/specs/wbs-domain/spec.md).
 
-| Owner/source                                                              | Complete source SHA-256                                            |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [column-widths-drag spec](../column-widths-drag/specs/wbs-domain/spec.md) | `7b4a90c5e4230eda225a9fee879d1bc6ebdabf70b68350e3899a7595172cf779` |
-| [name-column-drag spec](../name-column-drag/specs/wbs-domain/spec.md)     | `7370ec14fb34363206522bc1408ba88869fc7d55b94ce4290d9457669b0c85bf` |
-
-| Exact source path                                              | Operation | Exact requirement title                                                 | Fragment SHA-256                                                   |
-| -------------------------------------------------------------- | --------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `openspec/changes/column-widths-drag/specs/wbs-domain/spec.md` | ADDED     | A column with a declared width can be dragged to another width          | `3d10305d27221b2730616437f36df82ae37fd0bd6d0eec132fc1cb2a85f9877c` |
-| `openspec/changes/name-column-drag/specs/wbs-domain/spec.md`   | MODIFIED  | A column with a declared width can be dragged to another width          | `a5c33929d2bd60447711769c176606087115bec9099a7c65b0f593f287b78c27` |
-| `openspec/changes/name-column-drag/specs/wbs-domain/spec.md`   | ADDED     | The Name column takes a dragged width, and the viewport keeps the slack | `246f9d1349f2f1c381542ad871c2fc8e364ba88534ef5450752aab2a853750bb` |
+```sh
+bun experiments/instruction-audit/historical-test-axes-overlays.mjs --name-review
+```
 
 The predecessor owns declared-width dragging and its shared layout, persistence and reset
-rules. The successor's [proposal](../name-column-drag/proposal.md) and
-[delta specification](../name-column-drag/specs/wbs-domain/spec.md) explicitly supersede
+rules. The successor's [proposal](/openspec/changes/name-column-drag/proposal.md) and
+[delta specification](/openspec/changes/name-column-drag/specs/wbs-domain/spec.md) explicitly supersede
 its no-Name-handle clause. The same-title MODIFIED block states full-text replacement of the
 still-active predecessor and names its acceptance hold. It is an intentional dependency,
 with no evidence here for changing either operation label.
 
 ### Recorded semantic decision and scenario mapping
 
-The [roadmap U1](../../../docs/plans/2026-08-10-ux-batch-and-roadmap.md#u1-name-column-drag-15d)
-and [Dany's 2026-08-10 Answers](../../../docs/plans/2026-08-10-ux-batch-and-roadmap.md#answers--dany-2026-08-10-whatsapp)
+The [roadmap U1](/docs/plans/2026-08-10-ux-batch-and-roadmap.md#u1-name-column-drag-15d)
+and [Dany's 2026-08-10 Answers](/docs/plans/2026-08-10-ux-batch-and-roadmap.md#answers--dany-2026-08-10-whatsapp)
 already approve the direction: Name owns its dragged width; Number retains its envelope.
 Name gains a handle, uses its measured header width at gesture start, clamps to 200–600px,
 and shares the existing persistence, sanitizer and reset. With an override the table uses its
 resolved sum and the viewport keeps the slack. Without an override Name retains flexible
 remainder behavior and `widthFor` still refuses a declared width. The owner
-[verification record](../name-column-drag/verify.md#the-task-5-branch-decision) records the
+[verification record](/openspec/changes/name-column-drag/verify.md#the-task-5-branch-decision) records the
 browser-selected sum-width design. Those historical test observations are owner evidence;
 this documentation slice does not rerun or certify them.
 
@@ -3136,17 +2700,17 @@ The successor's separate ADDED requirement owns these six additional scenarios:
 | one reset returns the whole layout, Name included     | Forget shared storage; restore flexible Name and resolved Number default                    |
 
 The retired negative `refuses the flexible column a width and a floor alike, override or not`
-is named in [column-widths-drag verify row 4](../column-widths-drag/verify.md) and explicitly
+is named in [column-widths-drag verify row 4](/openspec/changes/column-widths-drag/verify.md) and explicitly
 superseded in the successor spec/proposal: its injected flexible-floor arm becomes intended
 behavior. This semantic retirement does not authorize dropping the five surviving predecessor
 scenarios, changing identifier history or weakening selector predecessor checks.
 
 ### Acceptance holds and proposed later lifecycle
 
-[Column-widths task 7.2](../column-widths-drag/tasks.md#7-gate) and
-[Name task 6.2](../name-column-drag/tasks.md#6-gate) remain unchecked: both require deployment
+[Column-widths task 7.2](/openspec/changes/column-widths-drag/tasks.md#7-gate) and
+[Name task 6.2](/openspec/changes/name-column-drag/tasks.md#6-gate) remain unchecked: both require deployment
 to dev and Dany's judgment of the table's feel. The
-[roadmap Lane B](../../../docs/plans/2026-08-10-ux-batch-and-roadmap.md#lane-b--bookkeeping-first-05d)
+[roadmap Lane B](/docs/plans/2026-08-10-ux-batch-and-roadmap.md#lane-b--bookkeeping-first-05d)
 requires driving predecessor acceptance to a decision before the archive sweep. Semantic
 approval from August does not establish that either attended acceptance occurred.
 
@@ -3191,34 +2755,16 @@ certification and admission are unperformed by this slice. No push was performed
 
 ## WBS 080.39 — current-main source inventory checkpoint (2026-10-15)
 
-Fresh isolated checkout and tool revision: `b773e5f64d9b8eeb1bffcd9ceda099425f14297a` (remote main fetched on 2026-10-15). Production command:
+The [checkpoint replay](/experiments/instruction-audit/historical-test-axes-overlays.mjs)
+uses the committed source at `b773e5f64d9b8eeb1bffcd9ceda099425f14297a`.
+The production diagnostic reproduces 289 inputs, 96 canonical requirements and 1,089 operations.
+It returns the candidate and observation digests and all 18 operation rows for the nine
+competing source groups. Seven groups were already recorded at the Name review checkpoint.
+The other two are Gantt overlaps.
 
-`bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts inspect-spec-sources . b773e5f64d9b8eeb1bffcd9ceda099425f14297a`
-
-Exit 0; 289 active source inputs, 96 canonical requirements and 1089 operations; `certifies:false`. Exact candidate: `2db40542285713e41c42296c8a20afbd033ca42b3e1ab5298268bbb6f4e63267`. Complete observation digest: `43f35f8fe5136ac1913f16d9c0169e8f44692810fd095bb24bf66f78c6a5a7e7`. The tool and candidate use the same exact SHA. These identities describe the evidence base, not this later documentation commit.
-
-The current inventory contains **nine** competing groups with distinct active source paths. The seven groups recorded at historical `6043639b` remain; two later Gantt overlaps are now present. Same-source rename/MODIFIED operations are excluded from this competing-owner count. Each row below binds capability, exact title, operation, complete source digest and raw fragment digest from the production diagnostic.
-
-| Capability             | Exact requirement title                                                          | Operation | Source                                                                                          | Source SHA-256                                                     | Raw fragment SHA-256                                               |
-| ---------------------- | -------------------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| wbs-domain             | A leaf's status folds its progress, hold, readiness and predecessors             | ADDED     | `openspec/changes/add-work-item-statuses/specs/wbs-domain/spec.md`                              | `eff67505bfa7c2ac3067d0ba22e4c43a8d110ebff517f8b13eccc96760cb798b` | `f3260fdd996a29fdc86c427dbedcf74fe360d701a26f0bb272f4d6ca2e40b154` |
-| wbs-domain             | A leaf's status folds its progress, hold, readiness and predecessors             | MODIFIED  | `openspec/changes/fold-over-included-nodes/specs/wbs-domain/spec.md`                            | `e80eb7e6fe1c9df7089506ee14f09a07b43f394136ffb087e73e98be9164e115` | `c793a755afc5dc02796916d7df51cfe9f62be280f43747f81ee701c495336b91` |
-| wbs-domain             | A column with a declared width can be dragged to another width                   | ADDED     | `openspec/changes/column-widths-drag/specs/wbs-domain/spec.md`                                  | `7b4a90c5e4230eda225a9fee879d1bc6ebdabf70b68350e3899a7595172cf779` | `3d10305d27221b2730616437f36df82ae37fd0bd6d0eec132fc1cb2a85f9877c` |
-| wbs-domain             | A column with a declared width can be dragged to another width                   | MODIFIED  | `openspec/changes/name-column-drag/specs/wbs-domain/spec.md`                                    | `7370ec14fb34363206522bc1408ba88869fc7d55b94ce4290d9457669b0c85bf` | `a5c33929d2bd60447711769c176606087115bec9099a7c65b0f593f287b78c27` |
-| scheduler-optimization | Every duration crossing the solver boundary is computed by the caller            | ADDED     | `openspec/changes/dual-optimized-scheduler/specs/scheduler-optimization/spec.md`                | `a164a50e724d3dc6ff46d493192ccc01f5f3713ecb9993907b3ffd8f132ca64d` | `bb70df76b22fa6d2a0893d9bf7712ca5a194e5fbae2874777eaf1693fb9054b5` |
-| scheduler-optimization | Every duration crossing the solver boundary is computed by the caller            | MODIFIED  | `openspec/changes/unestimated-steps-take-no-schedule-time/specs/scheduler-optimization/spec.md` | `96dc5500f2beb04fb70149c4c4e4da95b4793d2bf7da0d543dd501abebf698c2` | `992cb9f629f483e991ded8733d272f6df8986d5e6e75f86cb6e3145cb8d0a642` |
-| wbs-estimate-cell      | A flat trio is not said twice                                                    | ADDED     | `openspec/changes/estimate-cell-at-rest/specs/wbs-estimate-cell/spec.md`                        | `18fdf594c3f7db462032d1fb1e761a111dc1dc6d33dea9ce9a78e3cb7ec351be` | `a336f80824d43704832c240cf656b1398d13948198bf0bb9eb044b9bd0f7eb83` |
-| wbs-estimate-cell      | A flat trio is not said twice                                                    | MODIFIED  | `openspec/changes/keep-single-estimate-visible/specs/wbs-estimate-cell/spec.md`                 | `312608bd511a143d7cf800d33a281d7520b83d96dd13e0f8c7fca7cad9d42a15` | `f1102040c794e14fab385c12b50dcef4e19bbe9b5842ccb0348aebf6bff142f9` |
-| wbs-estimate-cell      | The result is the folded step cell's main reading                                | ADDED     | `openspec/changes/estimate-cell-at-rest/specs/wbs-estimate-cell/spec.md`                        | `18fdf594c3f7db462032d1fb1e761a111dc1dc6d33dea9ce9a78e3cb7ec351be` | `6f4f06f3ff242c4419d7043b63207487c1bb6a80b488eb1937275d7085b3877d` |
-| wbs-estimate-cell      | The result is the folded step cell's main reading                                | MODIFIED  | `openspec/changes/keep-single-estimate-visible/specs/wbs-estimate-cell/spec.md`                 | `312608bd511a143d7cf800d33a281d7520b83d96dd13e0f8c7fca7cad9d42a15` | `7b291b57d9c7b95c5077e1dfa908a66b8683bebb3d25e76ae97b90fdb994e360` |
-| wbs-domain             | Leaves draw bars for the work somebody costed, and the rest is behind the switch | MODIFIED  | `openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md`                                 | `bcd125a2b27be5ec8c1c3fa6627e59618df9d4534af767a2ca29af642fa4d76b` | `3c9a15268ff2d68b5e0d59cb4bd25d0948f4be5d1e27d66a9c4c5a775918f87a` |
-| wbs-domain             | Leaves draw bars for the work somebody costed, and the rest is behind the switch | MODIFIED  | `openspec/changes/gantt-legibility/specs/wbs-domain/spec.md`                                    | `043d1da4473eb696a04e08402435c7d541164fb85e9d596643855d523fe3a52f` | `45ffed412635830d898651d0cf299f3005bbb6975d36a1c428150651229c18ab` |
-| wbs-domain             | An assumed duration is not an estimate                                           | MODIFIED  | `openspec/changes/gantt-legibility/specs/wbs-domain/spec.md`                                    | `043d1da4473eb696a04e08402435c7d541164fb85e9d596643855d523fe3a52f` | `f73387975eb8ad844306332b24ad311d7e5f1c079d6c78604b2a9467d6c8ce01` |
-| wbs-domain             | An assumed duration is not an estimate                                           | MODIFIED  | `openspec/changes/unestimated-steps-take-no-schedule-time/specs/wbs-domain/spec.md`             | `d6b6ea5052add9d5344eb420fc61b6ba28d9e69c67ca0b51f27ea826f991bfea` | `5d9ddbf557eb7324090d21e724ce9a39951f9f7c6f2ef16d6dcac8ffcb5e207e` |
-| wbs-domain             | The notes editor closes on Escape and on Done, and both save                     | MODIFIED  | `openspec/changes/notes-done-by-the-marker/specs/wbs-domain/spec.md`                            | `e094b842d1d005dabe9a912130e4bee6ac0cfc2d33dadc2019ccf86e13d615a1` | `92d3eb02498aa83a9a53f83513675fd1f336421b75dda8abf720b36faf133172` |
-| wbs-domain             | The notes editor closes on Escape and on Done, and both save                     | ADDED     | `openspec/changes/notes-editor-done/specs/wbs-domain/spec.md`                                   | `3da087c89f24f5029348fce84b7b8e0b0f1f936cbf6213c1d630844fff13645e` | `7906d3f9cc0a7b83f9338fe5f9da05b6793cad2ef2cb5e391f8ec73e6f18d784` |
-| wbs-domain             | Marking done fills an empty fact end with the day of the act                     | MODIFIED  | `openspec/changes/status-at-a-glance/specs/wbs-domain/spec.md`                                  | `9e68eefe58c3421c9e619a587562c4af1189f3aec35df8aacceb5fef360a6867` | `bfe271b70ce4181b248c25b2e1a461068dd72efa1570d2f1af3f8f5559a3c960` |
-| wbs-domain             | Marking done fills an empty fact end with the day of the act                     | MODIFIED  | `openspec/changes/step-node-attempts/specs/wbs-domain/spec.md`                                  | `667bc41e7cb9cc8712dff02340e4244938c7dc9138671f74ff6986f5d0c6213a` | `fe345529f993cc3fc2b2b44729da0920f772200d0f019a0f53db82c0bbc42f9a` |
+```sh
+bun experiments/instruction-audit/historical-test-axes-overlays.mjs --main-checkpoint
+```
 
 No independently decidable source correction is justified by this inventory. The leaf successor still records its participation/readings dependency as blocked. The declared-width pair retains both Dany feel acceptance holds from task 2.2a.4. Caller solver durations depend on an active predecessor whose final verification remains open. Both estimate presentation groups retain an unfinished predecessor and explicit semantic supersession; they require reviewed canonical lineage rather than an operation relabel. Notes retains its attended acceptance hold. Marking done depends on active step-node-attempts work whose final verification remains open. The two additional Gantt overlaps retain the calendar/legibility/unestimated owners; no new ownership decision or acceptance is inferred.
 
@@ -3234,16 +2780,7 @@ Production TDD RED: `bun test apps/twilight-structure/twilight-burokrat/cli/src/
 
 Watched production faults (each restored from retained passing bytes before the next fault):
 
-| Injected fault                                                                                      | Observed production assertion                                                                                                                                                                                                                                  |
-| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Disable fatal UTF-8; replace JSON decoding with an empty record; bypass the closed authority schema | Each independently failed TEST-AXES-094's responsible refusal. Schema negatives include version, unknown keys/level/state and fields on review rows. Missing and directory authority separately report ENOENT and EISDIR through the existing external reader. |
-| Remove revision, candidate, mode or report digest equality, one comparison at a time                | Each independently made TEST-AXES-094 accept a changed pin and fail its refusal assertion.                                                                                                                                                                     |
-| Remove complete unique row validation                                                               | TEST-AXES-094 accepted an omitted or duplicated row and failed. Unknown membership levels remain schema refusals; the supported `unknown` review state remains distinct.                                                                                       |
-| Remove row sorting or collection deduplication                                                      | Each independently failed TEST-AXES-093's canonical rows or exact one-source collection assertion.                                                                                                                                                             |
-| Zero authority digest; discard nested report; convert unknown review states to reviewed-empty       | Each independently failed TEST-AXES-093's exact authority, real report or review-state assertion.                                                                                                                                                              |
-| Promote authentication; promote certification; hash an empty payload                                | Each independently failed TEST-AXES-093's absent authentication, false certification or independently recomputed full-envelope digest assertion.                                                                                                               |
-| Remove CLI arity or mode validation                                                                 | Each independently failed TEST-AXES-095's named usage refusal.                                                                                                                                                                                                 |
-| Remove installed command registration                                                               | TEST-AXES-095's built executable positive failed with unknown command.                                                                                                                                                                                         |
+[Recorded fault injections (8)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L3237-L3246)
 
 Proof: all 19 independent faults exited 1 at their named production tests. Final passing bytes were restored, and adjacent production `Proof:` comments record the observed faults. Logs for this run are `/tmp/puni-08039-red.log`, `/tmp/puni-08039-green.log`, `/tmp/puni-08039-mutations.log` and `/tmp/puni-08039-faults/`; these local diagnostic files are not durable authority artifacts.
 
@@ -3274,23 +2811,7 @@ RED: the first six production CLI tests failed on unknown `inspect-performance-s
 
 Watched production mutations (each exited 1 because its named assertion failed, restored immediately):
 
-| Injected fault                                 | Observed assertion                                            |
-| ---------------------------------------------- | ------------------------------------------------------------- |
-| Remove isolated-Performance guard              | Architecture fixture emitted success instead of refusal (099) |
-| Remove external-policy/publication digest join | Foreign policy digest emitted JSON (099)                      |
-| Remove external scenarios-authority guard      | Named policy.scenarios refusal was lost (099)                 |
-| Remove absent-capability guard                 | Empty success replaced refusal (098)                          |
-| Remove requested unidentified-ID guard         | Unidentified row emitted instead of refusal (098)             |
-| Filter unrelated selected entries before B3    | Competing unrelated overlays were accepted (098)              |
-| Accept one-digit citation ordinals             | Malformed citation became inactive (097)                      |
-| Read the first title instead of terminal title | Nested suite citation replaced terminal citation (097)        |
-| Change missing citation finding to inactive    | Missing finding differed (097)                                |
-| Remove active-ID guard                         | Unknown/retired citations exited zero (097)                   |
-| Remove empty-terminal context guard            | Named terminal refusal was lost (099)                         |
-| Hash an empty envelope                         | Independent full-payload digest differed (096)                |
-| Remove CLI arity guard                         | Extra operand accepted (099)                                  |
-| Remove citation failure exit mapping           | Invalid citation diagnostic exited zero (097)                 |
-| Remove installed command registration          | Real built executable rejected the command (099)              |
+[Recorded fault injections (15)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L3277-L3293)
 
 Mutation logs are `/tmp/scenarios-mutant-*.log`; full-tree fault was a changed `evaluateSpecifications` operand, not a mocked selector response. Existing levels regression remains unchanged in output and preserved all 34 previous tests; initial combined run was 40 passing tests with zero failures (`/tmp/performance-scenarios-green.log`).
 
@@ -3362,26 +2883,7 @@ The final acceptance run and counts are recorded below.
 Watched production faults (each named mutation log contains a failing production-path assertion;
 all source restored immediately, and `Proof:` comments added only after observation):
 
-| Injected fault                                                                                                                                | Observed assertion                                                                                                                                    |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Remove full-SHA, committed-kind or exact requested-revision guard                                                                             | Symbolic, broken-reader staged and annotated tag-object selections lose the adapter's named refusal (101/103)                                         |
-| Independently remove report revision, candidate or requested-mode join                                                                        | Coherently changed report plus authority is accepted instead of refusing the independently captured identity (101)                                    |
-| Independently remove authority revision, candidate, mode, report digest or manifest/root join                                                 | A substituted pin loses its named refusal or emits JSON (101)                                                                                         |
-| Disable fatal UTF-8, replace JSON parsing with an empty record or bypass authority schema                                                     | Invalid bytes, malformed JSON or unsupported version/keys lose the responsible refusal (101)                                                          |
-| Remove nonempty collection or project-root containment                                                                                        | Broken report dependency's empty collection or coherent foreign-root authority is accepted (101)                                                      |
-| Remove selected-regular check or complete Conformance-source loop                                                                             | Missing/nonregular/disjoint selected sources, including working repairs, lose their named refusal (102)                                               |
-| Break selected-blob reads for manifest and disjoint selected test                                                                             | Explicit unreadable-object dependency faults refuse on the production path (102); these are dependency faults, not filesystem-permission observations |
-| Independently omit source mode or digest equality                                                                                             | A broken report inspector's source tuples are accepted (101)                                                                                          |
-| Remove same-path tuple agreement                                                                                                              | A later selected-byte read substitutes different content for a shared path (103)                                                                      |
-| Remove manifest digest or targets-array check                                                                                                 | Substituted byte pin or malformed selected manifest loses its named refusal (101/102)                                                                 |
-| Disable target schema, exact cwd, SQLite-only input root, command grammar, duplicate guard, literal-prefix normalization or selector ordering | Unsupported envelopes/commands are accepted or lose their named refusal; canonical complete selection differs (100/102)                               |
-| Remove the command's true end constraint                                                                                                      | Trailing newline/suffix command is accepted (102)                                                                                                     |
-| Reverse, duplicate or truncate collection                                                                                                     | Multi-file collection order/completeness or duplicate-source case deduplication differs (103)                                                         |
-| Reverse, duplicate or omit manifest from source union; omit complete selectedFiles or nested report                                           | Exact complete output assertions fail (100/103)                                                                                                       |
-| Return all selected files as the intersection                                                                                                 | Disjoint membership is falsely populated (100)                                                                                                        |
-| Change any unknown membership to reviewed-empty                                                                                               | Exact earlier-row facts differ (100)                                                                                                                  |
-| Independently promote authentication/certification; zero raw-authority digest; hash an empty envelope                                         | Explicit noncertifying invariants, independent byte digest or full-envelope digest differ (100)                                                       |
-| Remove CLI arity/mode check or installed registration                                                                                         | Named source usage refusal or real built executable success fails (103)                                                                               |
+[Recorded fault injections (18)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L3365-L3384)
 
 Logs: `/tmp/browser-conformance-mutations.log` has 39 caught faults;
 `/tmp/browser-conformance-mutations-envelope.log` has seven additional caught output faults before
@@ -3500,54 +3002,7 @@ was restored in `finally` before the next fault. All 46 faults were observed. Re
 inspector first, then inject one changed field and repin the outer observation digest, so a
 nested identity check cannot pass merely because the outer digest was not recomputed.
 
-| Injected production fault   | Failing CLI test selection                                          |
-| --------------------------- | ------------------------------------------------------------------- |
-| `canonical`                 | `noncanonical ledger`                                               |
-| `symlink`                   | `refuses symlink ledger`                                            |
-| `regular`                   | `refuses directory ledger`                                          |
-| `utf8`                      | `refuses invalid UTF8 ledger`                                       |
-| `version`                   | `authority schemaVersion`                                           |
-| `closed`                    | `authority extra / nested unknown`                                  |
-| `pins`                      | `authority (revision / candidate / capability) substitution`        |
-| `performance-pin`           | `authority performanceObservationDigest`                            |
-| `foreign`                   | `refuses foreign / retired obligation`                              |
-| `duplicate`                 | `refuses duplicate`                                                 |
-| `blank`                     | `refuses blank reason`                                              |
-| `unassigned`                | `enumerates adopted`                                                |
-| `level`                     | `mismatched lowest`                                                 |
-| `manual-debt`               | `joins real Manual`                                                 |
-| `citation-debt`             | `lost citation`                                                     |
-| `unidentified-debt`         | `lost citation`                                                     |
-| `digest-guard`              | `substituted (Manual / Performance) digest`                         |
-| `authentication`            | `complete report diagnostic`                                        |
-| `certifies`                 | `complete report diagnostic`                                        |
-| `payload-digest`            | `complete report diagnostic`                                        |
-| `manual-revision`           | `substituted Manual revision`                                       |
-| `manual-nested-revision`    | `substituted Manual nested revision`                                |
-| `manual-candidate`          | `substituted Manual candidate`                                      |
-| `manual-instant`            | `substituted Manual evaluation`                                     |
-| `manual-policy`             | `substituted Manual policy`                                         |
-| `manual-scenario`           | `substituted Manual scenario`                                       |
-| `manual-nested-scenario`    | `substituted Manual nested scenario`                                |
-| `manual-title`              | `substituted Manual title`                                          |
-| `manual-pin`                | `foreign observation pin`                                           |
-| `manual-auth`               | `substituted Manual authentication`                                 |
-| `manual-certifies`          | `substituted Manual certifies`                                      |
-| `manual-nested-certifies`   | `substituted Manual nested certifies`                               |
-| `performance-revision`      | `substituted Performance revision`                                  |
-| `performance-capability`    | `substituted Performance capability`                                |
-| `performance-auth`          | `substituted Performance authentication`                            |
-| `performance-certifies`     | `substituted Performance certifies`                                 |
-| `arity`                     | `unsupported operands`                                              |
-| `debt-exit`                 | `enumerates adopted`                                                |
-| `diagnostic-authentication` | `substituted (Manual / Performance) authentication`                 |
-| `diagnostic-certifies`      | `substituted (Manual / Performance) (nested certifies / certifies)` |
-| `scenario-shape`            | `malformed scenario ID refuses`                                     |
-| `disposition-kind`          | `unknown disposition refuses at`                                    |
-| `upstream-preservation`     | `complete report diagnostic`                                        |
-| `b3-preservation`           | `complete report diagnostic`                                        |
-| `obligation-order`          | `complete report diagnostic`                                        |
-| `installed-route`           | `installed dispatch retains`                                        |
+[Recorded fault injections (46)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L3503-L3550)
 
 The installed-route proof is recorded separately in `/tmp/scenario-ledger-installed-proof.json`
 and `/tmp/scenario-ledger-mutation-installed-route.log`.
@@ -3734,28 +3189,7 @@ entry has nonzero test status and a real failed production-path assertion, with 
 output in `/tmp/browser-architecture-fault-<name>.log`. Sources were restored after each mutation;
 adjacent `Proof:` comments were added only after observing the failures.
 
-| Injected guard, output or dependency fault                                                       | Observed production assertion                                                                                                     |
-| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| Remove full-SHA, committed-kind or exact requested revision guard                                | TEST-AXES-109/111 loses the local symbolic, staged-reader or annotated-tag refusal                                                |
-| Independently remove report revision, candidate or mode joins                                    | TEST-AXES-109 accepts coherent changed report/authority identity                                                                  |
-| Independently remove authority revision, candidate, mode or report digest joins                  | TEST-AXES-109 accepts changed authority pin                                                                                       |
-| Drop manifest/root agreement or collection containment                                           | TEST-AXES-109 loses the exact foreign-scope refusal                                                                               |
-| Disable fatal decoding, substitute empty JSON record, bypass closed authority schema             | TEST-AXES-109 loses invalid-UTF-8, malformed-JSON or unsupported-version/key refusal                                              |
-| Remove nonempty collection guard                                                                 | TEST-AXES-109 accepts empty report dependency                                                                                     |
-| Remove selected-regular guard or complete mapped-source reads                                    | TEST-AXES-110 loses missing/nonregular disjoint-source refusal despite working repairs                                            |
-| Inject unreadable selected manifest, policy or disjoint mapped blob reader                       | TEST-AXES-110 emits named cannot-read-selected-blob refusal; these are reader dependency faults, not filesystem permission claims |
-| Independently omit report source mode or digest equality                                         | TEST-AXES-109 accepts substituted upstream source tuple                                                                           |
-| Remove same-path digest or mode agreement                                                        | TEST-AXES-111 accepts later selected-byte or mode substitution on a shared path                                                   |
-| Remove manifest digest pin or complete structure/targets-array validation                        | TEST-AXES-109/110 accepts wrong byte pin or loses named malformed-manifest refusal                                                |
-| Independently drop reviewed-empty policy, descendant or target detection                         | TEST-AXES-110 accepts the corresponding contradictory committed state                                                             |
-| Remove fixed policy path or digest pin                                                           | TEST-AXES-110 accepts foreign policy path or changed policy digest                                                                |
-| Bypass shared policy decoding or omit shared mapping validation                                  | TEST-AXES-110 accepts unsupported policy schema or loses exact mapping diagnosis                                                  |
-| Omit shared discovery, remove immediate-child projection or widen suffix discovery               | TEST-AXES-110 accepts unmapped suffix file/directory child or rejects ordinary nested source                                      |
-| Remove selected-file ordering/completeness or intersection                                       | TEST-AXES-108 emits incomplete/unsorted selection or populated disjoint intersection                                              |
-| Reverse, duplicate or truncate collection; reverse, duplicate or omit manifest from source union | TEST-AXES-108/111 fails exact complete canonical collection/source assertions                                                     |
-| Replace complete report/authority, zero authority digest, promote any unknown membership         | TEST-AXES-108 fails exact complete envelope assertions                                                                            |
-| Promote authentication or certification, hash empty payload                                      | TEST-AXES-108 fails explicit noncertifying invariant or independently computed full-payload digest                                |
-| Independently remove CLI arity/mode guard or installed registration                              | TEST-AXES-111 loses named usage refusal or real built executable dispatch                                                         |
+[Recorded fault injections (20)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L3737-L3758)
 
 No global classification, scenario join, coverage/admission, source reconciliation, StepBlockage,
 receipt, push, integration, deployment, host gate or full repository acceptance is claimed. Parent
@@ -3835,20 +3269,7 @@ nonzero test status and a real failed production assertion. Full outputs are
 `/tmp/browser-performance-mutations.log` and `/tmp/browser-performance-mutations-extra.log`.
 Sources were restored after every fault; adjacent `Proof:` comments were added afterward.
 
-| Injected fault                                                                                                                                            | Observed production assertion                                                                                                                                       |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Remove each of the 25 SHA, selection, report/authority, scope, pin, selected-source, agreement, manifest, config/project and nonempty guards individually | TEST-AXES-113/114/115 loses its named refusal, including coherent upstream identity substitution, annotated tags and disjoint fixtures despite working-tree repairs |
-| Nonfatal UTF-8, empty JSON substitution or bypassed closed authority decoder                                                                              | TEST-AXES-113 loses the exact malformed authority refusal                                                                                                           |
-| Bypass shared declaration decoder                                                                                                                         | TEST-AXES-114 loses malformed declaration refusal                                                                                                                   |
-| Omit all declared fixture reads                                                                                                                           | TEST-AXES-114 accepts a missing disjoint committed fixture despite working repair                                                                                   |
-| Inject unreadable selected manifest, declaration, config or fixture dependency                                                                            | TEST-AXES-114 observes named cannot-read-selected-blob refusals separately from absence; these are reader faults, not filesystem permission claims                  |
-| Delete authority or replace it with directory                                                                                                             | TEST-AXES-113 observes distinct ENOENT and EISDIR refusals                                                                                                          |
-| Omit same-path mode/digest agreement or upstream source mode/digest equality independently                                                                | TEST-AXES-113/115 accepts the substituted tuple or later shared-path bytes/mode                                                                                     |
-| Replace semantic digest, reverse or duplicate fixture selection, omit complete declaration, return all fixtures as intersection                           | TEST-AXES-112 fails exact complete membership or disjoint-intersection assertions                                                                                   |
-| Reverse/truncate Browser collection, duplicate source tuples or reverse source union                                                                      | TEST-AXES-112/115 fails complete sorted unique collection/source assertions                                                                                         |
-| Replace complete report/authority or raw authority digest                                                                                                 | TEST-AXES-112 fails exact upstream and authority identity assertions                                                                                                |
-| Promote any unknown membership, authentication or certification; digest an empty payload                                                                  | TEST-AXES-112 fails explicit noncertifying or independently recomputed full-envelope assertions                                                                     |
-| Omit CLI arity/mode guards independently or remove installed registration                                                                                 | TEST-AXES-115 loses named usage refusal or built executable dispatch                                                                                                |
+[Recorded fault injections (12)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L3838-L3851)
 
 Parent Tasks 2.1/2.2a/2.2/4.1 remain open. Independent Astra review of the exact candidate
 and coordinator restack onto #496 lineage, release/CI and host acceptance remain unperformed.
@@ -4021,18 +3442,7 @@ the next fault. `/tmp/browser-empty-mutations.log` and individual
 `/tmp/browser-empty-fault-<name>.log` contain fresh observations. Adjacent Proof
 comments name these tests.
 
-| Fault                                              | Observed production assertion failure                                       |
-| -------------------------------------------------- | --------------------------------------------------------------------------- |
-| Treat every v2 disposition as reviewed-empty       | TEST-AXES-118 lost committed disjoint success                               |
-| Remove own Conformance property contradiction      | TEST-AXES-117 accepted a committed null target and emitted success JSON     |
-| Widen authority version 2 to 2 or 3                | TEST-AXES-117 lost the named closed-authority schema refusal                |
-| Widen disposition to permit unknown                | TEST-AXES-117 lost the named closed-authority schema refusal                |
-| Remove authority candidate equality                | TEST-AXES-119 accepted a substituted candidate pin and emitted success JSON |
-| Remove targets array rejection                     | TEST-AXES-117 accepted array-valued targets under reviewed-empty authority  |
-| Remove version dispatch before reading disposition | TEST-AXES-118 lost legacy version-1 byte-preservation success               |
-| Remove v2 disposition closed-key validation        | TEST-AXES-117 accepted extra disposition fields                             |
-| Remove v2 authority closed-key validation          | TEST-AXES-117 accepted extra authority fields                               |
-| Make v2 disposition optional                       | TEST-AXES-117 lost the named missing-disposition schema refusal             |
+[Recorded fault injections (10)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L4024-L4035)
 
 The final four faults ran after the full regression suite with source restoration
 in `finally` (`/tmp/browser-empty-closure-faults.log`).
@@ -4142,27 +3552,7 @@ First pass: all 19 baseline tests exited zero and all 19 guard removals failed
 their named WATCH assertion with exit one (`/tmp/browser-levels-mutations.log`;
 individual `/tmp/browser-levels-watch-<name>{,-baseline}.log`).
 
-| Removed guard                             | Injected production dependency fault / observed failure                                                       |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Full observation digest                   | Conformance reader returned an invalid envelope digest; WATCH_observation-digest accepted it                  |
-| Complete membership canonical uniqueness  | Duplicate committed selectors with canonical intersection; WATCH_complete-membership accepted them            |
-| Complete intersection                     | Conformance files omitted a selected Browser overlap; WATCH_intersection accepted it                          |
-| Nonempty collection                       | Review reader returned empty real-report projection; WATCH_empty lost its named refusal                       |
-| Requested report revision                 | Coherent changed report revision and recomputed digests; WATCH_revision lost named requested-revision refusal |
-| Requested candidate                       | Coherent changed report candidate and digests; WATCH_candidate lost selected-snapshot refusal                 |
-| Requested Browser mode                    | Coherent changed report mode and digests; WATCH_mode lost requested-mode refusal                              |
-| Common full report identity               | Changed invocation identity with valid digests; WATCH_report-join accepted mixed report observations          |
-| Complete collection equality              | Duplicate collection paths; WATCH_collection accepted them                                                    |
-| Explicit complete generic review          | Manual became unknown; WATCH_review accepted classification without reviewed Manual absence                   |
-| Unrelated adapter unknown rows            | Conformance reader promoted Manual to reviewed-empty; WATCH_unknown accepted it                               |
-| Overlapping source agreement              | Substituted source digest; WATCH_source accepted disagreement                                                 |
-| Common project root                       | Foreign Conformance project root; WATCH_root accepted it                                                      |
-| Common project manifest pins              | Changed manifest digest; WATCH_manifest-pin lost its named common-pin refusal                                 |
-| Unique adapter source paths               | Duplicate source tuple; WATCH_duplicate accepted it                                                           |
-| Every Browser source in every adapter     | Omitted reported file tuple; WATCH_missing-browser accepted omission                                          |
-| Every pinned manifest source              | Omitted manifest tuple; WATCH_missing-manifest lost its named missing-manifest refusal                        |
-| Manifest tuple equals its pin             | Changed manifest source bytes; WATCH_manifest-source lost its named source/pin refusal                        |
-| Final publication identity and collection | Fifth real report read changed invocation identity; WATCH_drift accepted the changed publication              |
+[Recorded fault injections (19)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L4145-L4165)
 
 Second pass: 23 further original baseline assertions passed and all 23 injected
 faults failed (`/tmp/browser-levels-more-mutations.log`), for 42 watched fault variants.
@@ -4279,22 +3669,7 @@ TDD: the initial attempted test run could not resolve `@noble/hashes/sha2.js` th
 
 Each fault was applied separately, its real source CLI assertion was observed failing, and source restored in a finally block. `/tmp/browser-performance-empty-mutations.json`, `/tmp/browser-performance-empty-extra-mutations.json` and `/tmp/browser-performance-empty-required-mutations.json` record 13 caught faults; the final committed-only distinct-pin fault below brings the total to 14. Per-fault logs use `/tmp/browser-performance-empty-{fault,extra-fault,required-fault}-<name>.log`.
 
-| Injected fault                                   | Observed production assertion failure                                                                       |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| Remove `test:performance` own-target check       | TEST-AXES-126 accepted the selected contradictory target despite working manifest repair                    |
-| Remove `test:performance:level` own-target check | TEST-AXES-126 accepted the level target despite working manifest repair                                     |
-| Remove exact declaration-path comparison         | TEST-AXES-126 accepted malformed or symlink selected declaration despite working deletion                   |
-| Remove declaration descendant comparison         | TEST-AXES-126 accepted a tracked directory at the fixed declaration path                                    |
-| Widen v2 version to 3                            | TEST-AXES-126 lost the named authority-schema refusal                                                       |
-| Widen empty kind to unknown                      | TEST-AXES-126 lost the named authority-schema refusal                                                       |
-| Remove empty-object closure                      | TEST-AXES-126 accepted extra empty fields                                                                   |
-| Remove v2 outer closure                          | TEST-AXES-126 accepted extra authority fields                                                               |
-| Remove committed-object closure                  | TEST-AXES-127 accepted extra committed fields                                                               |
-| Make disposition optional                        | TEST-AXES-126 lost the named boundary refusal for absent disposition                                        |
-| Make empty kind optional                         | TEST-AXES-126 lost the named boundary refusal for absent kind                                               |
-| Treat every v2 authority as empty                | TEST-AXES-127 lost committed parity                                                                         |
-| Return unknown for empty membership              | TEST-AXES-125 lost the exact membership assertion                                                           |
-| Disable committed-only distinct-pin guard        | TEST-AXES-113 lost the exact duplicate pinned-path refusal (`/tmp/browser-performance-empty-pin-fault.log`) |
+[Recorded fault injections (14)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L4282-L4297)
 
 Selected target values include null, empty object and malformed strings. Selected declaration shapes include malformed JSON, symlink and a tracked directory child. They are contradictions before declaration decoding, never absence. Existing source, pin and report checks still run before the empty branch. Adjacent production Proof comments name the observed faults.
 
@@ -4327,35 +3702,7 @@ The first actual `invokeCli` owning test failed with `unknown command: inspect-b
 
 Each row below changed only production source temporarily, ran its named production CLI test, observed the test runner exit 1 with a failed assertion, and restored the exact source before continuing. Coherent dependency faults wrap the real Browser levels reader and reseal changed return values; selected-reader faults and selected Git tag objects exercise their named boundaries. This table claims bounded guard detection, not authenticated observations or whole-repository acceptance.
 
-| Injected production fault | Observed failing test                               | Evidence                                                                   |
-| ------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------- |
-| `sha`                     | `symbolic and annotated`                            | `/tmp/browser-scenarios-watch-sha.log`; test runner exit 1                 |
-| `committed`               | `WATCH_committed`                                   | `/tmp/browser-scenarios-watch-committed.log`; test runner exit 1           |
-| `selected-revision`       | `symbolic and annotated`                            | `/tmp/browser-scenarios-watch-selected-revision.log`; test runner exit 1   |
-| `revision`                | `WATCH_.*revision`                                  | `/tmp/browser-scenarios-watch-revision.log`; test runner exit 1            |
-| `candidate`               | `WATCH_.*candidate`                                 | `/tmp/browser-scenarios-watch-candidate.log`; test runner exit 1           |
-| `mode`                    | `WATCH_.*mode`                                      | `/tmp/browser-scenarios-watch-mode.log`; test runner exit 1                |
-| `digest`                  | `WATCH_.*digest`                                    | `/tmp/browser-scenarios-watch-digest.log`; test runner exit 1              |
-| `isolation`               | `real wrong level`                                  | `/tmp/browser-scenarios-watch-isolation.log`; test runner exit 1           |
-| `policy`                  | `WATCH_policy`                                      | `/tmp/browser-scenarios-watch-policy.log`; test runner exit 1              |
-| `scenarios-authority`     | `real wrong level`                                  | `/tmp/browser-scenarios-watch-scenarios-authority.log`; test runner exit 1 |
-| `capability`              | `source usage`                                      | `/tmp/browser-scenarios-watch-capability.log`; test runner exit 1          |
-| `terminal`                | `WATCH_terminal`                                    | `/tmp/browser-scenarios-watch-terminal.log`; test runner exit 1            |
-| `citation-grammar`        | `terminal malformed citation`                       | `/tmp/browser-scenarios-watch-citation-grammar.log`; test runner exit 1    |
-| `inactive`                | `terminal inactive citation` and `retired citation` | `/tmp/browser-scenarios-watch-inactive.log`; test runner exit 1            |
-| `unidentified`            | `refuses unidentified`                              | `/tmp/browser-scenarios-watch-unidentified.log`; test runner exit 1        |
-| `whole-tree`              | `unrelated competing`                               | `/tmp/browser-scenarios-watch-whole-tree.log`; test runner exit 1          |
-| `nested`                  | `real nested suite`                                 | `/tmp/browser-scenarios-watch-nested.log`; test runner exit 1              |
-| `digest-payload`          | `real isolated Browser`                             | `/tmp/browser-scenarios-watch-digest-payload.log`; test runner exit 1      |
-| `certification`           | `real isolated Browser`                             | `/tmp/browser-scenarios-watch-certification.log`; test runner exit 1       |
-| `authentication`          | `real isolated Browser`                             | `/tmp/browser-scenarios-watch-authentication.log`; test runner exit 1      |
-| `exit`                    | `terminal missing citation`                         | `/tmp/browser-scenarios-watch-exit.log`; test runner exit 1                |
-| `arity`                   | `source usage`                                      | `/tmp/browser-scenarios-watch-arity.log`; test runner exit 1               |
-| `cli-mode`                | `source usage`                                      | `/tmp/browser-scenarios-watch-cli-mode.log`; test runner exit 1            |
-| `missing-kind`            | `terminal missing citation`                         | `/tmp/browser-scenarios-watch-missing-kind.log`; test runner exit 1        |
-| `case-order`              | `canonical cases`                                   | `/tmp/browser-scenarios-watch-case-order.log`; test runner exit 1          |
-| `other-capability`        | `keeps passed failed skipped`                       | `/tmp/browser-scenarios-watch-other-capability.log`; test runner exit 1    |
-| `scenario-inventory`      | `real isolated Browser`                             | `/tmp/browser-scenarios-watch-scenario-inventory.log`; test runner exit 1  |
+[Recorded fault injections (27)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L4330-L4358)
 
 Installed-registration removal also failed TEST-AXES-131 through the real built executable (`/tmp/browser-scenarios-watch-installed-registration.log`, test runner exit 1); the original Browser levels registration Proof remains adjacent to its original entry.
 
@@ -4629,9 +3976,7 @@ used. Final adjacent regression and metadata evidence follow below.
 
 Final adjacent regression ran from the isolated checkout root:
 
-```sh
-TOOL_WIKI_TRUSTED_NODE_MODULES=$PWD/node_modules bun test --preload ./tools/test/scratch/preload.ts ./apps/twilight-structure/twilight-burokrat/cli/src/evidence/{scenario-ledger,scenario-ledger-browser,browser-scenarios,browser-levels,performance-scenarios,performance-levels,manual,test-reports}.test.ts ./apps/twilight-structure/twilight-burokrat/cli/src/rules/specifications.test.ts ./apps/twilight-structure/twilight-burokrat/cli/src/no-ambient-clock.test.ts ./apps/twilight-structure/twilight-dash/cli/src/no-ambient-clock.test.ts ./tools/test/clock-reads/detector.test.ts --timeout=120000
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L4632-L4634)
 
 It returned exit zero: **504 pass, 0 fail, 3067 assertions across 12 actual
 collected files**, 555.09 seconds (`/tmp/browser-only-ledger-adjacent-final.log`).
@@ -4743,18 +4088,7 @@ fixture and production CLI fault wrapper; each mutation restored the exact produ
 `finally` block. The temporary test was removed. Full logs and summary are under
 `/tmp/browser-source-watch/`; the serial driver is `/tmp/browser-source-mutations.py`.
 
-| WATCH faults                                                                                                                                 | Observed assertion                                                                                                                                                                                  |
-| -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sha`, `committed-kind`, `selected-revision`                                                                                                 | Named symbolic/staged/exact annotated-tag-object selection refusal lost when its guard was removed.                                                                                                 |
-| `digest`, `snapshot-revision`, `snapshot-candidate`, `authentication`, `certification`                                                       | Resealed source envelope identity/marker substitutions or an invalid upstream digest accepted without their comparison.                                                                             |
-| `certification-coercion`                                                                                                                     | Replacing literal false with boolean coercion accepted a resealed null certification marker.                                                                                                        |
-| `mode-levels`, `mode-report`, `report-pin`                                                                                                   | Changed upstream mode or source report digest no longer refused by the expected boundary.                                                                                                           |
-| `report-duplicate`, `report-empty`, `collection`                                                                                             | Duplicate/empty reported case identities or missing recorded file collection lost their complete-scope refusal.                                                                                     |
-| `classification-duplicate`, `classification-size`, `isolation`                                                                               | Duplicate/missing level bindings or substituted classification with unchanged isolation were accepted or lost the named boundary.                                                                   |
-| `case-duplicate`, `case-substitution`, `case-file`, `case-outcome`, `case-source`, `case-classification`, `case-completeness`                | Repeated/foreign/omitted cases, changed file/status/source digest or absent file classification lost their exact case join refusal. Permanent tests also change source mode and inject extra cases. |
-| `publication-drift`, `final-real-read`                                                                                                       | Resealed seventh-read invocation drift or physical report corruption after the level inspector was accepted without the final equality or actual reader.                                            |
-| `output-authentication`, `output-certification`, `output-digest`, `output-upstreams`, `output-classification`, `output-debt`, `output-order` | Exact full-envelope/marker/digest/precedence/debt/case-order assertions failed after promoting, omitting or substituting the corresponding output.                                                  |
-| `cli-arity`, `cli-mode`, `cli-exit`                                                                                                          | Extra operands or unsupported mode lost the usage boundary; valid wrong-level JSON exited zero without status mapping.                                                                              |
+[Recorded fault injections (10)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L4746-L4757)
 
 Separate real trusted-state cases exercise malformed committed index metadata, an absent only
 index, and an unreadable selected Git index blob despite its readable working copy. The production
@@ -5098,48 +4432,19 @@ NX_DAEMON=false NX_ISOLATE_PLUGINS=false RUNTIME_CLOSURE_RSS_MIB=1400 \
   python3 /tmp/runtime-rss-guard.py bunx --no-install nx run wbs-store-sqlite:test:api --skip-nx-cache
 ```
 
-This fresh run **failed**: 1427 pass, 4 fail, 5841 assertions, 1431 tests across 104 files,
-167.57 seconds, sampled peak 1,309,556,736 bytes. It published the 368,651-byte
-`tmp/junit/wbs-store-sqlite.api.xml`. All four JUnit failure messages are
-`EPERM: operation not permitted, write`, at child-process stdin writes. The failed cases are:
-
-- `browser-auth-lifecycle.db.test.ts`: `two Bun processes capturing one generation publish exactly one successor`.
-- `saved-plan-concurrency.db.test.ts`: `refuses at once while the other process is still writing, and only that process commits`.
-- `saved-plan-concurrency.db.test.ts`: `writes normally once the other process has committed, on a fresh attempt`.
-- `saved-plan-busy.db.test.ts`: `refuses at once and lets a live edit issued in the same window complete`.
-
-These files and `src/testing/write-lock-holder.ts` are unchanged by this slice; none is a
-changed implementation path. No baseline failure fix or test skip was added. The first
+The target failed on four child-process stdin writes with `EPERM`. The failing tests and
+`src/testing/write-lock-holder.ts` were outside this slice's implementation changes. The first
 900 MiB target attempt was killed without a report. Its stale Nx task-invocation row then
 refused the next invocation; after confirming the previous invocation had ended, normal
 clone-local `nx reset --onlyWorkspaceData` cleared that metadata. The bounded 1400 MiB
 retry above completed. This target is not green and does not establish API isolation.
 
-The fresh report was copied to canonical external
-`/tmp/puni-bun-report-real-sqlite-oct17/report.xml` and pinned by external schema-1
-`authority.json`, against exact selected revision `f83139f2cf065c9ea119f3a91395a092076ebd19`,
-candidate `53149f516650193cd2589310efd1a304dca2616fe8cc0189c2a3e12a0c09d9f0`, and selected
-manifest digest `7009d190125477c48039122c815861338bd4070c09d3c35639d9826b30ca54ee`.
-
-```sh
-RUNTIME_CLOSURE_RSS_MIB=900 python3 /tmp/runtime-rss-guard.py \
-  bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts inspect-bun-test-reports \
-  /tmp/puni-bun-report-inspector-sol-oct17 f83139f2cf065c9ea119f3a91395a092076ebd19 \
-  /tmp/puni-bun-report-real-sqlite-oct17/authority.json
-```
-
-The qualified **serial** inspector rerun exited 0, sampled peak 627,871,744 bytes. It
-preserved all 1431 cases (1427 passed, 4 failed), all 104 exact selected source tuples,
-complete nested titles, unresolved axes, absent authentication and false certification.
-Raw report digest is `14ea1b1985c04a6779e817a92098670faeede2de13c4da01ce1cedacc108182b`;
-observation digest is `ce1759a9c4c3edcb196bc0d367c78ab951945a8eed63267137c00f09c3c03e92`.
-An independent Python XML/Git/SHA-256 check compared every outcome/title/source tuple,
-all source bytes and the complete canonical payload (including its terminal newline), exit 0,
-32,223,232 sampled bytes. Raw authority, report, full observation and parity receipt are archived.
-Its first harness attempt omitted the canonical terminal newline and was corrected; the
-production digest was already correct. Authority preparation and the first inspector call
-accidentally overlapped; that inspector receipt is explicitly disqualified lane evidence.
-Only `bun-report-real-sqlite-inspect-final-oct17.log` is the qualified serial receipt.
+[SQLite API report evidence](evidence/bun-reports-2026-10-17/proof-manifest.json) links the
+failed target, original XML, authority, serial inspection and independent parity receipts.
+The inspection preserves failed cases and unresolved axes. Authentication remains absent and
+certification false. The first comparison omitted the canonical terminal newline and was
+corrected. The initial inspector run overlapped authority preparation. Only
+`bun-report-real-sqlite-inspect-final-oct17.log` qualifies as the serial receipt.
 
 ### Independent review and normal hook proof
 
@@ -5242,23 +4547,9 @@ Lint, format, secrets, private nesting and tool-wiki ran; migration/doc-cap hook
 files. Tool-wiki reported inactive and certified false because external activation is absent.
 Before the final evidence-only hooks, `/proc/meminfo` reported MemAvailable 13877420 KiB.
 
-The exact committed revision's target ran uncached again: **20 pass, 0 fail, 57 assertions**,
-exit 0, sampled peak 262352 KiB. Its fresh external report SHA-256 is
-`8938e13480430117dfcff37acfc13ee42ed7180ffc2cd0230db9df193f4e84ba`; selected manifest SHA-256 is
-`7df8eb0f7e07fd405a1a921e8323e19242a062313ff59841d17d345a44dec09d`. The authority binds candidate
-`0aa4824c805e2ad0314c7d79910a2f39e308c11f58a75c880226cfcb810f19ae` and the exact target name.
-
-Production `inspect-bun-test-reports` exited 0 at **698004 KiB**, preserving all twenty
-passed outcomes, exact selected Git source tuples and complete case identities. Every case
-retains unresolved level/isolation; authentication is absent and certification false.
-Complete observation digest: `91fdd924db042f439e8aa1bfccb0c4775f18b8bdfd75ed8200dcaaa8ec5400ba`.
-
-Independent Python XML/Git/SHA-256 verification compared all twenty raw report cases, every
-selected source's mode/blob/content digest, the selected manifest bytes, outcome-independent
-case IDs and the complete canonical payload with terminal newline. Corrected verifier exited 0
-at 21672 KiB. The first parity harness incorrectly hashed a keyed object for case identity;
-the production contract hashes an array. That harness-only error is retained as a failed receipt;
-the corrected independent verifier agrees with the production output.
+The uncached target and independent report comparison have [Committed Unit report evidence](evidence/shared-failures-unit-2026-10-17/).
+The first comparison's keyed-object hash was rejected. Its corrected case identity hashes an array
+and agrees with the inspector. The observations remain noncertifying.
 
 Task **2.1l** is complete. Task 2.1 and WBS080.39 remain open. Reports are operational and
 noncertifying; no trusted execution receipt, scenario citation coverage, remaining-project
@@ -5326,23 +4617,9 @@ process-tree peak of **896700 KiB** under the 1280 MiB cap. Migration and doc-ca
 hooks had no matching files. Tool-wiki reported inactive and certified false
 because external activation is absent. No hook was bypassed.
 
-The exact committed target ran uncached with seeded stale XML and produced
-**5 pass, 0 fail, 25 assertions**, exit 0, peak **172956 KiB**.
-Report SHA-256: `13941642ed132942af89c55da1945e60fbe089b9ad47467640b662697369a7fc`.
-Selected manifest SHA-256: `46acb8d29987db82a33476bb69f7c989b926764b1505b33b04608667a0c33447`.
-Candidate digest: `1724428c30c2ab52872f5ee2195a041dd4e8feb58c4eaf042441f6affa78f4d3`.
-
-Production `inspect-bun-test-reports` exited 0, peak **625028 KiB**, retaining
-all five passing cases and exact selected source tuples. All case levels and
-isolation remain unresolved; authentication is absent and certification false.
-Complete observation digest: `0a8decd8c42302cb7fada052ab6f1f9adbaa40cb140f54052a6a1353be77aa62`.
-
-Independent Python XML/Git/SHA-256 reconciliation exited 0 at **21000 KiB**.
-It compared all five cases including nested describe ancestry, selected source
-mode/blob/content hashes, selected manifest bytes, outcome-independent case
-identities and the full canonical observation payload with terminal newline.
-The external report and authority are copied byte-for-byte into the evidence
-directory; raw operational output and the parity script are included.
+The uncached committed run replaced seeded stale XML. Its [Committed Unit report evidence](evidence/shared-test-levels-unit-2026-10-17/)
+includes the original report, authority, inspector output and independent comparison. The
+observations remain noncertifying.
 
 Task **2.1m** is complete. Task 2.1 and WBS080.39 remain open. Independent
 review, exact-head CI, canonical h2puni gate, publication and integration remain
@@ -5585,18 +4862,9 @@ and private-nesting. Tool Wiki reported `inactive`, `certified:false`, because
 its external activation root is not provisioned. Migration and doc-cap hooks
 visibly skipped their unmatched file classes.
 
-At that clean committed candidate, the uncached Unit Nx target ran alone and
-passed all twelve cases. The exact external report and authority are preserved
-byte-for-byte as `report.xml` and `authority.json`. Production
-`inspect-bun-test-reports` passed with sampled peak 633500 KiB. Independent
-Python XML/Git/SHA-256 reconciliation checked all twelve outcomes, nested suite
-titles, source mode/blob/content pins, outcome-independent case IDs, selected
-manifest bytes and the complete observation digest. It passed at 16948 KiB.
-The observation digest is
-`1372dc64a4f9963da2b2677706dca165d5b1480653779296c11bf0c23400a6be`.
-The retained observation leaves every case's level/isolation unresolved,
-authentication absent and certification false. Later evidence-only commits do
-not claim the source report was executed at their own SHA.
+The uncached Unit target ran alone at that commit. Its [Committed Unit report evidence](evidence/shared-test-evidence-unit-2026-10-19/)
+includes the original report, authority, inspector output and independent comparison.
+Later evidence commits make no execution claim about their own SHA.
 
 ### Remaining acceptance
 

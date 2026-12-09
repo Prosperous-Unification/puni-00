@@ -65,9 +65,9 @@ Full packet verification must preserve these limits and add its own fresh result
 
 Current integration remains uncommitted on HEAD
 `d65bec3378ea0af94b35c0dbd1f11b35419379ea`, merging main
-`c894bc45e9299348fa6688141282840136995814`. The user authorized normal
-commit/push/merge; normal hooks, current CI and the exact-SHA canonical gate
-remain required. Import-policy approval and execution are recorded below. No operator
+`c894bc45e9299348fa6688141282840136995814`. For this integration the user authorized commit, push and merge.
+Normal hooks, independent review, applicable CI and the exact-SHA canonical gate
+were required. Import-policy approval and execution are recorded below. No operator
 migration, production activation or PostgreSQL adapter acceptance is recorded.
 
 Task3's independent review and scoped fix review closed its ignored

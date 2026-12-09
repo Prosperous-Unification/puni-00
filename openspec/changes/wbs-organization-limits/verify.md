@@ -61,22 +61,24 @@ twin with its conformance suite (slice 3); see task 1.4.
 
 Fresh local results, all with `env -u CLAUDECODE`, on the laptop:
 
-| Command                                                                                                                             | Result                               |
-| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `bunx nx run wbs-be-01:test --skip-nx-cache`                                                                                        | 3085 pass, 3 skip, 0 fail, 212 files |
-| `bunx nx run wbs-store-sqlite:test --skip-nx-cache`                                                                                 | 1812 pass, 0 fail                    |
-| `bunx nx run-many -t test -p wbs-domain,wbs-contracts,wbs-core,wbs-store-memory --skip-nx-cache`                                    | all four succeeded                   |
-| `bun test` in `apps/wbs/mcp-01`                                                                                                     | 460 pass, 0 fail                     |
-| `bun test` on `docker.test.ts`, `swap.test.ts`, `swap-writer-barrier.test.ts`, `safety.test.ts` (tool-remote-scripts)               | 414 pass, 0 fail                     |
-| `bunx nx run tool-bootstrap:test`                                                                                                   | 61 pass, 0 fail                      |
-| `bunx vitest run --config vitest.node.config.ts playwright-config.test.ts` (fe-01)                                                  | 18 pass                              |
-| `bunx nx run-many -t typecheck,typecheck:module -p wbs-core,wbs-store-sqlite,wbs-contracts,wbs-store-memory,wbs-domain`             | succeeded                            |
-| `bunx nx run-many -t typecheck,lint -p wbs-be-01,wbs-mcp-01,wbs-domain,wbs-contracts,wbs-core,wbs-store-sqlite,tool-remote-scripts` | succeeded                            |
-| `bunx nx run-many -t typecheck,lint -p wbs-fe-01,tool-deploy,tool-bootstrap,tool-secrets`                                           | succeeded                            |
-| devsync `service-kinds`, `eslint-boundaries`, `workspace-targets`, `retired-roots`, `toolchain-pins` tests                          | 95 pass, 0 fail                      |
-| `bun tools/tool-git-hooks/src/hooks/migration-lint.ts` on the new `migration.sql` and `down.sql`                                    | exit 0                               |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD`                                         | exit 0                               |
-| `bunx openspec validate --all --json`                                                                                               | 267 items, 267 passed                |
+| Command                                                                                                               | Result                               |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `bunx nx run wbs-be-01:test --skip-nx-cache`                                                                          | 3085 pass, 3 skip, 0 fail, 212 files |
+| `bunx nx run wbs-store-sqlite:test --skip-nx-cache`                                                                   | 1812 pass, 0 fail                    |
+| `bunx nx run-many -t test -p wbs-domain,wbs-contracts,wbs-core,wbs-store-memory --skip-nx-cache`                      | all four succeeded                   |
+| `bun test` in `apps/wbs/mcp-01`                                                                                       | 460 pass, 0 fail                     |
+| `bun test` on `docker.test.ts`, `swap.test.ts`, `swap-writer-barrier.test.ts`, `safety.test.ts` (tool-remote-scripts) | 414 pass, 0 fail                     |
+| `bunx nx run tool-bootstrap:test`                                                                                     | 61 pass, 0 fail                      |
+| `bunx vitest run --config vitest.node.config.ts playwright-config.test.ts` (fe-01)                                    | 18 pass                              |
+
+[Recorded command run (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-organization-limits/verify.md?plain=1#L73-L75)
+
+| Command                                                                                                    | Result                |
+| ---------------------------------------------------------------------------------------------------------- | --------------------- |
+| devsync `service-kinds`, `eslint-boundaries`, `workspace-targets`, `retired-roots`, `toolchain-pins` tests | 95 pass, 0 fail       |
+| `bun tools/tool-git-hooks/src/hooks/migration-lint.ts` on the new `migration.sql` and `down.sql`           | exit 0                |
+| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD`                | exit 0                |
+| `bunx openspec validate --all --json`                                                                      | 267 items, 267 passed |
 
 Review fixes (2026-10-22, after the Fable review of PR #638): `assertBeEnv` in
 `tools/tool-devsync/src/sync.ts` refuses a dev deploy before reset when the be-01 `.env` lacks a
@@ -316,14 +318,16 @@ eye on dev) stays open.
 Fresh local results, all with `env -u CLAUDECODE`, on the laptop, after merging
 `plan/wbs-organization-limits` at `75144fc8c`:
 
-| Command                                                                                                                                                                                                | Result                     |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
-| `bunx vitest run` on the organization components, the three limit word suites, `plan-import-words`, the directory page, `modules/directory`, `modules/directory-management`, `wbs-api.test.ts` (fe-01) | 22 files, 422 pass         |
-| `bunx vitest run src/test-tiers.test.ts src/node-tier.test.ts vitest-budget.test.ts vitest.view-level.test.ts` (fe-01)                                                                                 | 12 pass                    |
-| `bunx nx run-many -t typecheck,lint -p wbs-fe-01 --skip-nx-cache`                                                                                                                                      | succeeded                  |
-| `bunx nx run tool-devsync:test --skip-nx-cache`                                                                                                                                                        | 897 pass, 0 fail, 47 files |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD`                                                                                                            | exit 0                     |
-| `bunx openspec validate --all --json`                                                                                                                                                                  | 267 items, 267 passed      |
+| Command                                                                                                                                                                                                | Result             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| `bunx vitest run` on the organization components, the three limit word suites, `plan-import-words`, the directory page, `modules/directory`, `modules/directory-management`, `wbs-api.test.ts` (fe-01) | 22 files, 422 pass |
+| `bunx vitest run src/test-tiers.test.ts src/node-tier.test.ts vitest-budget.test.ts vitest.view-level.test.ts` (fe-01)                                                                                 | 12 pass            |
+
+[Recorded command run (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-organization-limits/verify.md?plain=1#L323-L325)
+
+| Command                               | Result                |
+| ------------------------------------- | --------------------- |
+| `bunx openspec validate --all --json` | 267 items, 267 passed |
 
 ## Slice 5 record (2026-10-22, branch `feat/wbs-organization-limits-5`)
 

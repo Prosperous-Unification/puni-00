@@ -6,8 +6,7 @@ The `setEstimate` plan command SHALL keep its shape and SHALL read the target st
 unit inside the write transaction. On a `minutes` step a point that is not a non-negative
 integer SHALL be refused `422 minutes_not_integer` and a point above `MAX_ESTIMATE_MINUTES`
 SHALL be refused `422 minutes_above_max`, each at its command index, rolling back the batch.
-On a `workdays` step the command SHALL behave exactly as before. The registry SHALL keep its
-current count of command kinds, and MCP SHALL inherit the refusals through the derived tool.
+On a `workdays` step the command SHALL behave exactly as before. MCP SHALL inherit the refusals through the derived tool.
 
 #### Scenario: a minute trio is refused mid-batch
 
@@ -18,9 +17,8 @@ current count of command kinds, and MCP SHALL inherit the refusals through the d
 
 #### Scenario: the kind count does not move
 
-- **GIVEN** the plan command registry after this change
-- **WHEN** its kinds are counted
-- **THEN** the count equals the count before it
+- **WHEN** the registered kinds before and after this change are compared
+- **THEN** both registries expose the same command kinds
 
 ### Requirement: Step creation and patch take an estimate unit
 

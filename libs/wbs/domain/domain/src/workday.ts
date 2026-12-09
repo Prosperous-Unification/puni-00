@@ -1,10 +1,4 @@
-/**
- * A calendar day, as `YYYY-MM-DD`. No time, no zone.
- *
- * A plan says "this starts on the 12th", never "at 09:00 UTC". Carrying a time
- * would mean carrying a timezone, and a work package read in Kyiv and in London
- * would then disagree about which day a work item starts on.
- */
+/** A calendar day without a time or zone. Work-package inputs use four-digit years. */
 export type IsoDate = string;
 
 const DAY_MS = 86_400_000;
@@ -29,22 +23,28 @@ export class CalendarRangeError extends RangeError {
   }
 }
 
-/** Whether `value` is a date this module can work with, and a real day. */
+function asIso(at: Date): IsoDate {
+  const instant = at.toISOString();
+  // Proof: taking ten characters returned "+117018-02" in the mounted plan response.
+  return instant.slice(0, instant.indexOf('T'));
+}
+
+/** Parses a canonical ECMAScript calendar day, including signed six-digit projected years. */
+export function parseProjectedDay(date: IsoDate): Date | null {
+  const at = new Date(`${date}T00:00:00Z`);
+  return Number.isFinite(at.getTime()) && asIso(at) === date ? at : null;
+}
+
+/** Whether a project date input names a real day in the four-digit calendar. */
 export function isIsoDate(value: unknown): value is IsoDate {
-  if (typeof value !== 'string' || !ISO_DATE.test(value)) return false;
-  // `2026-02-31` matches the shape and is not a day. `Date.parse` accepts it
-  // and rolls it into March, so the round-trip is the check.
-  const parsed = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  return typeof value === 'string' && ISO_DATE.test(value) && parseProjectedDay(value) !== null;
 }
 
-/** Parsed to midnight UTC, so every arithmetic below is whole days apart. */
 function toUtc(date: IsoDate): Date {
-  if (!isIsoDate(date)) throw new Error(`not a calendar date: ${JSON.stringify(date)}`);
-  return new Date(`${date}T00:00:00Z`);
+  const at = ISO_DATE.test(date) ? parseProjectedDay(date) : null;
+  if (at === null) throw new Error(`not a calendar date: ${JSON.stringify(date)}`);
+  return at;
 }
-
-const asIso = (at: Date): IsoDate => at.toISOString().slice(0, 10);
 
 /**
  * Whether a date falls on a Saturday or Sunday.
@@ -70,48 +70,27 @@ export function isMonday(date: IsoDate): boolean {
   return toUtc(date).getUTCDay() === 1;
 }
 
-/**
- * How many calendar days `to` is after `from` — weekends counted, and negative
- * when `to` is the earlier of the two.
- *
- * The calendar counterpart of {@link workdaysBetween}, and what the Gantt's
- * calendar scale is built out of: a chart whose x unit is one calendar day has
- * to know that Friday to Monday is three days and not one. Negative is a real
- * answer here where it is not there — this counts days, while
- * {@link workdaysBetween} expresses a constraint that may only ever push later.
- *
- * The answer is a whole number for every pair this can be asked for, and that is
- * {@link toUtc}'s doing rather than a rounding: both ends are midnight UTC, so
- * their difference is a multiple of a day whatever either date's local zone did
- * that night.
- *
- * Proof: the two ends parsed as **local** midnight instead — `new Date(y, m-1,
- * d)` — which is the obvious way to write this and is wrong across a
- * daylight-saving boundary. `crosses a daylight-saving boundary as whole days`
- * alone failed, on `expected 1.9583333333333333 to be 2` for `2026-03-07` →
- * `2026-03-09` with `TZ=America/New_York`: 47 hours over the US spring-forward
- * Sunday. Watched 2026-08-09. Rounding that fault away is **not** the negative
- * — `Math.round` gives 2 either way, and a month-boundary case cannot see it
- * at all, which is the shape R5 exists to stop.
- *
- * @throws Whatever {@link toUtc} throws when either end is not a calendar date.
- */
+/** Signed calendar-day distance between inputs or projections, including weekends.
+ * Proof: local midnight gave 47 hours across the New York spring-forward weekend. */
 export function calendarDaysBetween(from: IsoDate, to: IsoDate): number {
-  return (toUtc(to).getTime() - toUtc(from).getTime()) / DAY_MS;
+  const start = parseProjectedDay(from);
+  if (start === null) throw new Error(`not a calendar date: ${JSON.stringify(from)}`);
+  const end = parseProjectedDay(to);
+  if (end === null) throw new Error(`not a calendar date: ${JSON.stringify(to)}`);
+  return (end.getTime() - start.getTime()) / DAY_MS;
 }
 
 /**
- * The date `days` calendar days after `from` — over a weekend rather than
- * round it, which is the whole of the difference from {@link addWorkdays}.
- *
- * The inverse of {@link calendarDaysBetween}, and what names the date on each
- * cell of a calendar axis — weekend cells included, which is the one thing
- * `addWorkdays` can never answer.
- *
- * @throws Whatever {@link toUtc} throws when `from` is not a calendar date.
+ * Adds calendar days, including weekends. Inverts {@link calendarDaysBetween}.
+ * @throws {RangeError} When the result is outside the four-digit ISO calendar.
+ * @throws When `from` is not a calendar date.
  */
 export function addCalendarDays(from: IsoDate, days: number): IsoDate {
-  return asIso(new Date(toUtc(from).getTime() + days * DAY_MS));
+  const at = new Date(toUtc(from).getTime() + days * DAY_MS);
+  const year = at.getUTCFullYear();
+  // Proof: without this check the public regression received "-000001-12".
+  if (year < 0 || year > 9999) throw new RangeError('calendar date outside four-digit years');
+  return asIso(at);
 }
 
 /**
@@ -290,92 +269,42 @@ export function nextWorkday(date: IsoDate): IsoDate {
   return asIso(at);
 }
 
-/**
- * The first workday on or **before** `date` — `date` itself unless it is a
- * weekend.
- *
- * {@link nextWorkday} mirrored, and the direction is the whole point rather
- * than a symmetry for its own sake. A start date rolls forward because a plan
- * that begins on a Saturday begins on the Monday; a **deadline** must roll
- * backward, because "finish by Saturday the 15th" is a promise that the work is
- * done when that Saturday arrives, and rolling it to Monday the 17th hands out
- * two calendar days nobody agreed to. The two rules are opposite for the same
- * reason: each rolls towards the working day that keeps the constraint as
- * strong as the person who typed it meant it.
- */
-export function previousWorkday(date: IsoDate): IsoDate {
+function previousWorkdayUtc(date: IsoDate): Date {
   let at = toUtc(date);
   while (at.getUTCDay() === 0 || at.getUTCDay() === 6) at = new Date(at.getTime() - DAY_MS);
-  return asIso(at);
+  return at;
 }
 
 /**
- * The date `workdays` working days after `from`, counting `from` as day zero.
- *
- * `addWorkdays(friday, 1)` is the following Monday, and `addWorkdays(x, 0)` is
- * the first workday on or after `x` — so a plan whose start date lands on a
- * Saturday begins on the Monday rather than reporting a day nobody works.
- *
- * Fractional offsets are floored: a task finishing 3.4 workdays in finishes on
- * the fourth working day, and half a day is not half a date. The fraction is
- * kept in the schedule, which is where it means something. The offset is put
- * through {@link snapWorkdays} first: an accumulated 8.999999999999998 is the
- * ninth day arriving with a drifted bit, and flooring it to 8 started a row a
- * whole day early on screen.
- *
- * Proof: the snap removed from this floor and `holds the calendar steady when
- * a chained finish drifts below the whole day` (`work-item.service.test.ts`)
- * failed — the successor started `"2026-08-20"`, its predecessor's own last
- * day, where `"2026-08-21"` was owed — with `reads a whole day arriving with
- * a drifted bit as that whole day` (`workday.test.ts`) failing beside it;
- * watched 2026-08-10.
- *
- * Negative offsets are refused rather than counted backwards. Nothing in this
- * plan happens before its own start, and silently walking into last week is
- * the kind of answer that reads as deliberate.
+ * The most recent weekday on or before `date`.
+ * @throws {RangeError} When its Friday lies before year zero.
  */
-/**
- * Which workday a **weekday** is, counted from an arbitrary fixed origin.
- *
- * The whole of what makes {@link addWorkdays} and {@link workdaysBetween}
- * closed-form rather than loops: a weekday's position in the sequence
- * Mon, Tue, … Fri, Mon, … is `5 · weeks + weekday`, so two of these subtract to
- * a workday count and one of them inverts back to a date.
- *
- * `+ 3` because 1970-01-01 was a **Thursday**, and the arithmetic wants a week
- * that begins on Monday. Only ever called on a date {@link nextWorkday} has
- * already moved off a weekend, and that precondition is load-bearing: a
- * Saturday would answer an index of `…5` that {@link dateOfWorkdayIndex} cannot
- * invert. It is also why a `Math.min(…, 4)` clamp here is indistinguishable —
- * `workday.property.test.ts` records that, because a reader who adds one should
- * know the tests cannot tell them apart.
- */
+export function previousWorkday(date: IsoDate): IsoDate {
+  const at = previousWorkdayUtc(date);
+  // Proof: the first-weekend regression received the truncated string "-000001-12" without this check.
+  if (at.getUTCFullYear() < 0) throw new RangeError('preceding workday outside four-digit years');
+  return asIso(at);
+}
+
+/** Weekday inputs only. Shifting the Thursday Unix epoch by three days anchors weeks on Monday. */
 function workdayIndexOf(at: Date): number {
   const days = Math.floor(at.getTime() / DAY_MS) + 3;
-  return Math.floor(days / 7) * 5 + (days % 7);
+  // Proof: signed remainder assigned a Tuesday before 1970 a smaller index than the preceding Monday.
+  const weeks = Math.floor(days / 7);
+  return weeks * 5 + (days - weeks * 7);
 }
 
 /** {@link workdayIndexOf} inverted: the weekday that many workdays along. */
 function dateOfWorkdayIndex(index: number): Date {
-  const days = Math.floor(index / 5) * 7 + (index % 5) - 3;
+  // Proof: signed remainder projected 1969-12-01 plus one workday onto the previous Thursday.
+  const weeks = Math.floor(index / 5);
+  const days = weeks * 7 + (index - weeks * 5) - 3;
   return new Date(days * DAY_MS);
 }
 
-/**
- * A date's place on one axis of workdays shared by every work package: Mondays sit
- * on multiples of five, and a weekend reads as the Monday after it, exactly as
- * {@link addWorkdays} moves a start date off one.
- *
- * What lets the bookings of two work packages with different start dates be
- * compared: each work package's offsets are relative to its own day zero, and this
- * is that day zero's ordinal. The same arithmetic as {@link workdayIndexOf},
- * with a floored week so dates before 1970 are exact too; a person's load
- * cannot be allowed to disagree with itself across the epoch.
- */
+/** Shared axis for bookings across work packages. A weekend start takes the following Monday's ordinal. */
 export function workdayOrdinalOf(date: IsoDate): number {
-  const days = Math.floor(toUtc(nextWorkday(date)).getTime() / DAY_MS) + 3;
-  const weeks = Math.floor(days / 7);
-  return weeks * 5 + (days - weeks * 7);
+  return workdayIndexOf(toUtc(nextWorkday(date)));
 }
 
 /**
@@ -389,23 +318,21 @@ export function dateOfWorkdayOrdinal(ordinal: number): IsoDate {
   if (!Number.isSafeInteger(ordinal)) {
     throw new Error(`a date needs a whole workday ordinal, got ${String(ordinal)}`);
   }
-  const weeks = Math.floor(ordinal / 5);
-  return asIso(new Date((weeks * 7 + (ordinal - weeks * 5) - 3) * DAY_MS));
+  return asIso(dateOfWorkdayIndex(ordinal));
 }
 
+/**
+ * Project day zero is the first weekday on or after `from`. Fractions stay in the
+ * schedule and are floored after {@link snapWorkdays} when projecting a date.
+ * @throws For negative or non-finite offsets.
+ * @throws {CalendarRangeError} When the projected instant exceeds the Date range.
+ */
 export function addWorkdays(from: IsoDate, workdays: number): IsoDate {
   if (!Number.isFinite(workdays) || workdays < 0) {
     throw new Error(`workdays must be zero or more, got ${String(workdays)}`);
   }
-  // Closed form since 2026-09-02, where this walked a day at a time and built a
-  // `Date` for each one — including the weekend days it then skipped. The
-  // scheduler calls it per slice per read and the chart calls it per bar, so a
-  // 250-workday plan was a quarter of a million allocations a read.
-  //
-  // Proof that it is the same function: `workday.property.test.ts` equates it
-  // with the loop it replaced for every offset 0..500 from every weekday and
-  // both weekend days, plus a thousand fast-check cases.
   const start = toUtc(nextWorkday(from));
+  // Proof: removing the snap started the successor on 2026-08-20, its predecessor's last day.
   const answer = dateOfWorkdayIndex(workdayIndexOf(start) + Math.floor(snapWorkdays(workdays)));
   // Proof: removing this guard makes `reports an offset beyond Date's range as
   // a calendar-range error` fail with an untyped RangeError from toISOString.
@@ -413,69 +340,29 @@ export function addWorkdays(from: IsoDate, workdays: number): IsoDate {
   return asIso(answer);
 }
 
-/**
- * How many working days `to` is after `from`, counting `from` as zero.
- *
- * The inverse of {@link addWorkdays} for whole offsets, which is what makes a
- * manual "start no earlier than this date" expressible to a scheduler that
- * counts in offsets. A date before `from` gives 0: the plan cannot start
- * before its own start, and a negative offset would drag the whole tree
- * backwards through a constraint meant only ever to push it later.
- */
+/** Start constraints roll weekends forward and clamp dates before project day zero to zero. */
 export function workdaysBetween(from: IsoDate, to: IsoDate): number {
   const start = toUtc(nextWorkday(from));
   const end = toUtc(nextWorkday(to));
-  // Closed form, for {@link addWorkdays}' reason and behind the same property
-  // test. The clamp stays exactly where it was: a date before `from` is 0
-  // rather than a negative, because a negative offset would drag the whole tree
-  // backwards through a constraint meant only ever to push it later.
   if (end.getTime() <= start.getTime()) return 0;
   return workdayIndexOf(end) - workdayIndexOf(start);
 }
 
-/**
- * Where a stored deadline lands on the scheduler's workday axis, or the fact
- * that it lands before the axis begins.
- *
- * The variant exists because there is no number that can say
- * "before the work package starts". Offset `0` is the plan's **first** working day,
- * so returning it for a deadline the user typed in the past would silently
- * replace their input with the strictest constraint the model can express —
- * and every downstream reader would take it for a date somebody chose. A caller
- * has to name the case to read past it.
- */
+/** Offset zero is a valid first-day deadline. An earlier ceiling needs its own outcome. */
 export type DeadlineOffset =
   | { readonly kind: 'offset'; readonly offset: number }
   | { readonly kind: 'before-work-package-start' };
 
 /**
- * Which workday offset a `deadline` falls on, counted from `workPackageStart` the
- * way {@link addWorkdays} counts — so `deadlineOffsetOf(s, addWorkdays(s, k))`
- * is offset `k` for every workday `s` and every `k`, which is the property
- * `workday.property.test.ts` asserts.
- *
- * Two rules, and neither is {@link workdaysBetween}'s:
- *
- * - **The deadline rolls backward** through {@link previousWorkday}. A Saturday
- *   deadline is Friday's offset, not the following Monday's. `workdaysBetween`
- *   rolls both ends forward, so substituting it here quietly grants two extra
- *   calendar days on every weekend deadline.
- * - **Day zero is `nextWorkday(workPackageStart)`**, not `workPackageStart` itself,
- *   because that is the day `addWorkdays(workPackageStart, 0)` names and the whole
- *   axis is built on it. A rolled deadline strictly before that day is
- *   `before-work-package-start` and not offset `0`; `workdaysBetween` clamps it to
- *   `0` instead, which is the second half of the same substitution fault.
- *
- * Both halves of that fault are watched together in `workday.test.ts` (W3): a
- * test that catches only the weekend one passes with the impossible case turned
- * into the strictest possible deadline, which is a check that cannot fail for
- * the reason it was written.
- *
- * @throws Whatever {@link toUtc} throws when either date is not a calendar date.
+ * Inclusive workday ceiling counted from the first working day on or after work-package start.
+ * A weekend deadline rolls back to Friday. A ceiling before day zero returns
+ * `before-work-package-start`, including when that Friday precedes the four-digit calendar.
+ * @throws When either input fails {@link isIsoDate}.
  */
 export function deadlineOffsetOf(workPackageStart: IsoDate, deadline: IsoDate): DeadlineOffset {
   const dayZero = toUtc(nextWorkday(workPackageStart));
-  const at = toUtc(previousWorkday(deadline));
+  // Proof: formatting the rolled Friday before comparing it made the command return 500 for 0000-01-02.
+  const at = previousWorkdayUtc(deadline);
   if (at.getTime() < dayZero.getTime()) return { kind: 'before-work-package-start' };
   return { kind: 'offset', offset: workdayIndexOf(at) - workdayIndexOf(dayZero) };
 }

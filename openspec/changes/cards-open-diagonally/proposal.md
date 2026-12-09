@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 Dany, 2026-09-10, three asks in one message:
@@ -26,25 +22,7 @@ in the user agent's `Times / 16px` beside every in-cell card's `sans-serif / 13p
 
 ## What Changes
 
-- **Every in-cell card is placed diagonally.** `opensSideways` and `leavesItsRowClear` are gone:
-  a card with no anchor and no list is beside its cell and below its row, full stop. The side and
-  the edge are measured (`sidewaysPlacement`), the row offset is measured, and `width:
-max-content` against the measured room beside the cell is what lets a card be as wide as its
-  words rather than its 260px minimum.
-- **`roomForCard` is deleted with the placement it served.** Nothing opens under a cell any more.
-- **A reach**: the two cards a reader puts the pointer _on_ — the preview, which scrolls, and the
-  links card, whose lines are links — are held for 300ms after the pointer leaves their cell.
-  Diagonal means every path from cell to card leaves the cell's subtree, and the `mouseleave`
-  that closes the card fires before the hand lands. The dependency card's bridge takes the same
-  hold.
-- **The open Name editor renders its notes beside itself**, in the row's right half, through the
-  same `RenderedNotes` the hover preview uses.
-- **The hint layer's card is diagonal too**, which is every remaining column: `diagonalPlacement`
-  replaces `asidePlacement` and is given the cross to clear — the mark's `<td>` horizontally, its
-  `<tr>` vertically — plus the frame it is clamped inside. This supersedes
-  `every-column-answers-aside`'s _"A cell's hint stands beside its mark"_, one day old.
-- **One type for every card**, in `styles.css`: a portalled card is a child of `<body>`, outside
-  the `font-sans` on `<main>` and outside `[data-grid]` both.
+All cell cards, including portalled hints, clear the cell horizontally and the row vertically, fit the frame and share the table typography. Keep links, preview and dependency cards reachable for 300 ms. Render notes beside the open Name editor with the hover renderer. This supersedes the previous beside-the-mark placement. [Column placement tests](/apps/wbs/fe-01/e2e/card-lanes.spec.ts)
 
 ## Non-goals
 

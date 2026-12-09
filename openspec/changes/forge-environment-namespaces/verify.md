@@ -58,10 +58,7 @@ Review of `bcbe80b27608082175cbbb97a8d524bda5e14f47` reproduced production down 
 
 `dev-environment-lifecycle.test.ts` invokes actual `runDevEnvironment` in subprocesses with a controlled external kubectl boundary. Twelve no-Pod cases cover each of PVC, Service, Ingress and NetworkPolicy on each of up/status/down; they assert refusal, preserved resources/admission/Leases and absence of writes. Two empty-list controls prove status and partial-create teardown still work; a malformed-list negative proves trusted-state failure closes before ownership release. Initially, all thirteen negative cases failed against the previous implementation.
 
-| Guard                    | Injected fault                              | Observed production-path failure                                                                                                                    |
-| ------------------------ | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Legacy resource presence | Removed members.length refusal              | All twelve no-Pod command negatives failed ([output](evidence/legacy-resources.txt)); down otherwise returned success and released admission/Leases |
-| Legacy list shape        | Removed array check with items as an object | Malformed-list down negative failed ([output](evidence/legacy-list-shape.txt)); ownership release proceeded                                         |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/forge-environment-namespaces/verify.md?plain=1#L61-L64)
 
 Both guards were restored before the final tests. The existing disposable namespace, RBAC, NetworkPolicy and teardown proof was not repeated for this command-entry repair; this repair adds production-command coverage of the missed legacy state. Scoped checks and normal commit evidence follow.
 

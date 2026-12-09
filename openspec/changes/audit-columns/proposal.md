@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 Dany, 2026-08-31: **every record needs `createdAt`, `updatedAt` and
@@ -19,17 +15,7 @@ log, an actor cannot.
 
 ## What Changes
 
-- The **26** tables holding a domain record gain what they lack — 24 gain
-  `created_at`, all 26 gain `updated_at` and `created_by`: **76 columns**.
-- Every write carries a **write stamp** — the acting user and the instant —
-  threaded from the service layer, which holds both, into the repository, which
-  holds neither.
-- An insert stamps all three; an update stamps `updated_at` alone, so a later
-  act cannot reassign authorship.
-- The columns are **nullable**, which is the truth rather than a shortcut: rows
-  older than this change have no author and nobody can invent one.
-- Reads name their columns, so the new ones stay off the wire — a bare
-  `select()` reads every column drizzle knows.
+Add 76 nullable audit columns across 26 domain tables. The service supplies the acting user and instant on every write. An insert stamps creation, update and author. Later writes change only the update time. Existing rows retain unknown authorship, and explicit read projections keep these columns off the wire. [Audit tests](/libs/wbs/adapters/store-sqlite/src/audit.test.ts)
 
 ## Non-goals
 

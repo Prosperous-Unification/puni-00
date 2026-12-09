@@ -1,0 +1,10 @@
+file_id	start_byte	end_byte	first_line	last_line	coverage	owner	reading	class	initial_class
+3138	6319	6378	95	95	partial	libs/wbs/adapters/store-sqlite/src/table-ownership.db.test.ts	WBS enables a catalog check and records unresolved legacy owners. New unowned tables and duplicate current claims fail.	M	U
+3138	6379	6445	95	95	qualified	libs/wbs/adapters/store-sqlite/src/table-ownership.db.test.ts	The check queries the actual WBS schema produced by runMigrations. The proposed wiki mechanism is retired here.	R	U
+14248	7547	7666	158	158	partial	libs/wbs/adapters/store-sqlite/src/table-ownership.db.test.ts	The real migrated schema is checked against explicit resource owners. Current legacy gaps are exempt and still need ownership decisions.	M	M
+14248	7735	7774	162	162	qualified	libs/wbs/adapters/store-sqlite/src/table-ownership.db.test.ts	The shared fixture opens the SQLite schema produced by production migrations.	M	M
+14248	7775	7815	163	163	qualified	libs/wbs/adapters/store-sqlite/src/table-ownership.db.test.ts	It adds a second real resource module for saved_plan.	M	M
+14248	7816	7875	164	164	qualified	libs/wbs/adapters/store-sqlite/src/table-ownership.db.test.ts	The duplicate diagnostic names saved_plan and both owners.	M	M
+14248	7941	7980	168	168	qualified	libs/wbs/adapters/store-sqlite/src/table-ownership.db.test.ts	The production migrator reads an added migration from an isolated fixture.	M	M
+14248	7981	8020	169	169	qualified	libs/wbs/adapters/store-sqlite/src/table-ownership.db.test.ts	The new table remains outside both the declared owners and the closed legacy set.	M	M
+14248	8021	8077	170	170	qualified	libs/wbs/adapters/store-sqlite/src/table-ownership.db.test.ts	The fixture expects the owner check to name ownership_probe and refuse.	M	M

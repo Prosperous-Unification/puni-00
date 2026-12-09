@@ -11,7 +11,7 @@ review-depth and parallelism levers with quality tracking). Every finding was
 implemented on the same branch; the addendum at the end records what changed and
 the fresh evidence. The Claude Fable 5.1 receipts and `content-manifest.json`
 describe the earlier snapshot and are superseded for identification by
-[post-review-checks.json](../../../docs/twilight-structure/evidence/post-review-checks.json).
+[post-review-checks.json](/docs/twilight-structure/evidence/post-review-checks.json).
 
 Scope: documentation, workflow configuration, research and product planning on
 2026-09-06. The scoped documentation/schema work and local review are complete;
@@ -25,7 +25,7 @@ development deployment or production release was performed by this trial.
 Repository: `puni-00`, base commit `1e87500c6a2e9f5bc1f9962f4ed56161ecec83b4`.
 The checkout already contained workflow-upgrade edits and untracked Twilight docs.
 At that time the changes were uncommitted and the base commit alone did not identify
-their content, so a [content manifest](../../../docs/twilight-structure/evidence/content-manifest.json)
+their content, so a [content manifest](/docs/twilight-structure/evidence/content-manifest.json)
 identified the handoff inputs; verification/receipt files are excluded to avoid
 self-reference. Since the commits above, Git identifies the content. No application behavior,
 existing WBS plan, user-level skill installation, or default schema was changed.
@@ -34,15 +34,15 @@ HTTP caller; this was a documentation correction only.
 
 The user authorized self-answered discovery and a plan, later required per-client
 Nx repos, Backlog-backed WBS after refactors, identical puni self-growth, and a
-Claude Fable 5.1 review. [Assumptions](../../../docs/twilight-structure/assumptions.md)
+Claude Fable 5.1 review. [Assumptions](/docs/twilight-structure/assumptions.md)
 record the chosen defaults and reopen conditions. These are not future run approvals.
 
 ## Observed commands
 
 Native CLI: `bunx @fission-ai/openspec@1.12.0`, observed version `1.12.0`.
-Bun: `1.4.0`. Final scoped command results: [scoped-checks.json](../../../docs/twilight-structure/evidence/scoped-checks.json).
+Bun: `1.4.0`. Final scoped command results: [scoped-checks.json](/docs/twilight-structure/evidence/scoped-checks.json).
 Full disposable command records, mutations, assertion output and
-exit codes: [cli-probes.json](../../../docs/twilight-structure/evidence/cli-probes.json).
+exit codes: [cli-probes.json](/docs/twilight-structure/evidence/cli-probes.json).
 The fixture repository was under `/tmp`; only its change was archived.
 
 | Check                                                | Observed outcome                                                                                                                                      |
@@ -119,21 +119,21 @@ An independent-context local reviewer identified and prompted revisions to:
 
 These are design findings, not observed runtime defects. Review dispositions and
 the requested Claude review status are maintained in the
-[review record](../../../docs/twilight-structure/evidence/plan-review.md).
+[review record](/docs/twilight-structure/evidence/plan-review.md).
 
 The amended plan passed the local follow-up review with no remaining blocking
 logical contradiction. The final manual-only discovery type correction is recorded
 in that review. This is a planning judgment, not runtime proof.
 
-The subsequently authorized [Claude review](../../../docs/twilight-structure/evidence/claude-review.md)
+The subsequently authorized [Claude review](/docs/twilight-structure/evidence/claude-review.md)
 identified three P1 corrections to later slices and no blocker to Task 1–2.
-Its [dispositions](../../../docs/twilight-structure/evidence/plan-review.md) record
+Its [dispositions](/docs/twilight-structure/evidence/plan-review.md) record
 identity, concurrency, refactor-entry and smaller acceptance-test corrections.
 The exact reviewer was `claude-fable-5-1`; the CLI additionally reports auxiliary
 Haiku usage. The model's statement that no network/export occurred is incorrect:
 local read tools supplied repository material to authorized Anthropic inference.
 
-A [static focus brief](../../../docs/twilight-structure/evidence/focus-brief.md)
+A [static focus brief](/docs/twilight-structure/evidence/focus-brief.md)
 was produced for this handoff. Manual comparison found one next action, a resume
 cue, parked work, explicit budget/approval boundaries and access to the full
 plan/assumptions/evidence. It preserves unavailable Nx/runtime checks instead of
@@ -160,24 +160,24 @@ to shared compiler/BE/CI operations with explicit negative tests.
 
 ## Handoff status
 
-The [initial final-check receipt](../../../docs/twilight-structure/evidence/final-checks.json)
+The [initial final-check receipt](/docs/twilight-structure/evidence/final-checks.json)
 records the pre-Claude snapshot: cached formatting, 135 resolved local links,
 41 substantive hashes and 14 unchecked product deliverables. Those counts are
 historical; Claude corrections split the same 14 task groups into 20 deliverables.
-The [review closure receipt](../../../docs/twilight-structure/evidence/review-closure-checks.json)
-records the amended snapshot and scoped checks. The [doc-cap proof](../../../docs/twilight-structure/evidence/review-doc-cap.json)
+The [review closure receipt](/docs/twilight-structure/evidence/review-closure-checks.json)
+records the amended snapshot and scoped checks. The [doc-cap proof](/docs/twilight-structure/evidence/review-doc-cap.json)
 records the named command and its 151-line fault/restoration.
 
-The product [tasks](../twilight-control-plane/tasks.md) remain unimplemented.
+The product [tasks](/openspec/changes/twilight-control-plane/tasks.md) remain unimplemented.
 The schema is opt-in during the trial; Task 8 owns the tested default migration
-for puni-00 and clients. The [requirement coverage](../twilight-control-plane/tasks.md#requirement-coverage)
+for puni-00 and clients. The [requirement coverage](/openspec/changes/twilight-control-plane/tasks.md#requirement-coverage)
 assigns every TS-01–26 requirement to a trial artifact or implementation slice;
 coverage is not runtime completion. Claude correction follow-up is complete and its final minor repairs were checked
 against the source. All seven pilot tasks are complete. No product implementation, integration or release
 is authorized merely by closing this documentation trial.
 
-The [Claude follow-up](../../../docs/twilight-structure/evidence/claude-followup.md)
-and [model/input receipt](../../../docs/twilight-structure/evidence/claude-followup-receipt.json)
+The [Claude follow-up](/docs/twilight-structure/evidence/claude-followup.md)
+and [model/input receipt](/docs/twilight-structure/evidence/claude-followup-receipt.json)
 close TS-26. Its final transport correction and wrong-consumer test were applied
 after the review and checked locally. The raw responses remain unedited; their
 known factual errors are corrected in the disposition record.
@@ -258,7 +258,7 @@ of it a runtime claim:
   untracked outputs, marks generated copies with their source, fails on a
   duplicated command-template heading, and its chmod fault tests refuse to run
   as root; the pinned-CLI graph test joins CI. Details, probes and observed
-  failures are in the [hardening record](../twilight-review-hardening/verify.md).
+  failures are in the [hardening record](/openspec/changes/twilight-review-hardening/verify.md).
 
 Fresh checks at this revision, on pop-os where the raw gate is permitted:
 `bunx nx format:check --all` exit 0; `bunx nx run-many -t test lint typecheck

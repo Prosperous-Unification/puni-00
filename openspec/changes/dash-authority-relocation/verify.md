@@ -25,15 +25,7 @@ Each fault was restored and the test passed again.
 
 ## S1: the runtime half moves to Dash
 
-| Command                                                                                                                                       | Result                                                                   |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `bun test --preload … src --timeout=30000` in `twilight-dash/cli`                                                                             | 187 pass, 0 fail, 9 files; the 131 moved test names equal their S0 names |
-| `bun test … src/admission-judge src/cli.test.ts src/judge-facade.test.ts src/packaging/bundle.test.ts src/packaging/build.test.ts` (Burokrat) | 26 pass, 0 fail                                                          |
-| `bun test tools/tool-devsync/src/eslint-boundaries.test.ts`                                                                                   | 21 pass, 0 fail                                                          |
-| `bun test tools/tool-devsync/src/workspace-projects.test.ts tools/tool-devsync/src/namespace-layout.test.ts`                                  | 40 pass, 0 fail                                                          |
-| `bun test tools/tool-devsync/src/repo-namespacing-handoff.test.ts tools/tool-devsync/src/sync.test.ts`                                        | 67 pass, 0 fail                                                          |
-| `NX_DAEMON=false bunx nx run twilight-dash:lint --skip-nx-cache`                                                                              | exit 0                                                                   |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                                                      | 171 passed, 0 failed                                                     |
+[Recorded command outcomes (7)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/dash-authority-relocation/verify.md?plain=1#L28-L36)
 
 | Injected fault                                                    | Observed failure                                                                                                                                  |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -50,12 +42,7 @@ Each fault was restored and the test passed again.
 | ----------------------------------------------------------------- | -------------------------- |
 | `bun test --preload … src --timeout=30000` in `twilight-dash/cli` | 190 pass, 0 fail, 11 files |
 
-| Injected fault                                                     | Observed failure                                                                      |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| `options.clock ?? { read: () => Date.now() }` in `requiredOptions` | `refuses construction without a clock`: SQLite half `Received function did not throw` |
-| `Date.now()` appended to `claims.ts`                               | `only clock.ts reads the wall clock`: `+ "authority/claims.ts"`                       |
-| `deps.clock ?? wallClock()` in `runDash`                           | same test: `+ "cli.ts"` among `wallClock()` composers                                 |
-| dependency check in `runDash` turned into `continue`               | `runDash refuses missing dependencies`: `deps.planEnrollment is not a function`       |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/dash-authority-relocation/verify.md?plain=1#L53-L58)
 
 ## S3: absence refuses, bootstrap is explicit, identity is pinned
 
@@ -126,13 +113,7 @@ Mandatory proof "lost-response reconciliation" (submission half): `submit.test.t
 stdout and database) and `a different candidate after a lost response is refused`; publication
 half in S5.
 
-| Injected fault                                            | Observed failure                                                                                                          |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| exact-repeat branch dropped in `submitGenerationMatching` | `an exact repeated submission is a no-op`: `generation already submitted: session-a`; the CLI case: outputs differ        |
-| `transact` rewrites rows when the operation wrote nothing | same test: database sha256 changed                                                                                        |
-| authority comparison dropped from the exact-repeat branch | `an equal submission under a different authority binding is still refused`: returned the token                            |
-| store opened before the packet is decoded                 | `submit-admission refuses before opening the store on a malformed packet`: `authority absent` instead of the packet field |
-| five lifecycle sabotages                                  | `authority lifecycle matches its model across concurrent processes`; counterexamples in its `Proof:`                      |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/dash-authority-relocation/verify.md?plain=1#L129-L135)
 
 ## S5: `recover-publication` and the mandatory proofs
 
@@ -144,12 +125,7 @@ Each recovery test has process A's work done in the test process (store closed a
 in-memory state survives). Process B is the real entrypoint, `recover-publication`, run as a
 fresh Bun process.
 
-| Injected fault                                                       | Observed failure                                                                                                              |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `updateRefs` bypassed when the marker is absent                      | `a fresh process publishes a reserved integration whose refs never moved`: `waiting` report, refs unchanged                   |
-| marker-proven finalization deleted from `publishReservedIntegration` | `a fresh process finalizes a marker-proven publication without a second CAS`: `terminal` `starvation` (queued 10 min earlier) |
-| `published` branch removed from `recoverPublication`                 | `repeated recovery reports the same publication and moves no ref`: `needs a certifier … is published`                         |
-| `recover-publication` grammar loosened to `argv.length < 3`          | CLI canary: `authority absent` instead of usage                                                                               |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/dash-authority-relocation/verify.md?plain=1#L147-L152)
 
 A Git `reference-transaction` hook cannot observe a stale second CAS: Git refuses the old value at
 `prepare`, before the hook runs. The deleted branch shows up only through the deadline ordering.
@@ -188,12 +164,7 @@ continues at Dash's `nextGeneration` and refuses an overlapping path. Old `heart
 accepts Dash's live token and refuses the released one (`generation is terminal: released`). No
 repository history is read, so a squash, rebase or gc of `e57278139` cannot break the proof.
 
-| Injected fault                                                                                     | Observed                                                                                                                   |
-| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| none (built-in live half): one persisted status flipped to `publishedx` with check constraints off | old open refused `authority database corrupt or incompatible`                                                              |
-| the flip removed                                                                                   | the same old open returned a store; the assertion failed                                                                   |
-| digest comparison removed                                                                          | `the vendored pre-relocation archive is refused when missing or altered`: an altered archive loaded (`the archive loaded`) |
-| read guard removed                                                                                 | same case: bare `ENOENT` instead of `pre-relocation authority archive is unreadable`                                       |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/dash-authority-relocation/verify.md?plain=1#L191-L196)
 
 Documents: ADR 0050 (0048 and 0049 were taken), the pointer line in ADR 0021, `names.md` row and
 bullet, `LLM_README.md` line (139 lines), and three `CONTEXT.md` terms (Generation, Publication
@@ -289,13 +260,7 @@ full claim lists against the reference model.
 Claim-race fixtures bootstrap before spawning workers. The spec and JSDoc qualify convergence
 by the configured budget.
 
-| Command                                                                                                                                                                                                                                                   | Observed result                          |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT bun test --preload ./tools/test/scratch/preload.ts apps/twilight-structure/twilight-dash/cli/src/authority/{authority-store.db.test.ts,authority-lifecycle.model.test.ts,claims.db.test.ts} --timeout=60000` | 28 pass, 0 fail, 246 assertions, 33.81 s |
-| `bun test …/claims.db.test.ts -t 'exclusive conflict-group'` after the final fixture setup adjustment                                                                                                                                                     | 1 pass, 0 fail                           |
-| `NX_DAEMON=false bunx nx run twilight-dash:lint --skip-nx-cache`                                                                                                                                                                                          | exit 0                                   |
-| `NX_DAEMON=false bunx nx run twilight-dash:typecheck --skip-nx-cache`                                                                                                                                                                                     | exit 0                                   |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                                                                                                                                                                  | 187 passed, 0 failed                     |
+[Recorded command outcomes (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/dash-authority-relocation/verify.md?plain=1#L292-L298)
 
 The new deterministic faults use a real `authority.sqlite.initializing` directory with
 `maxBusyAttempts: 1` and `busyDelayMilliseconds: 0`, in-process and through the real child

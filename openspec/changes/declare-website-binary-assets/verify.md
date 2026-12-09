@@ -46,12 +46,7 @@ The concurrent original full attempt produced empty stdout and `Twilight Burokra
 
 All mutations use the production CLI and a freshly built, packed and installed package; each named mutation caused both entrypoint tests to fail, then was restored.
 
-| Injected fault                                                                           | Observed failure                                                                   |
-| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Remove exactly the five repository declarations                                          | Positive CLI checks expected exit 0, received exit 1 for undeclared binary content |
-| Widen the binary lookup to accept the neighboring PNG through the apple icon declaration | Neighbor refusal checks expected exit 1, received exit 0                           |
-| Accept a declaration without checking binary bytes                                       | Text contradiction checks expected exit 1, received exit 0                         |
-| Route committed selection through the staged reader                                      | Requested-commit checks expected exit 0, received exit 1 for staged text decoys    |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/declare-website-binary-assets/verify.md?plain=1#L49-L54)
 
 ## Architecture runner review correction
 

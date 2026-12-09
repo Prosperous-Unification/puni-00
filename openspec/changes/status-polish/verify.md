@@ -25,11 +25,7 @@ Implementation landed 2026-09-13 on `change/status-polish`, stacked on PR #429. 
 
 ## Failure proofs
 
-| Check                        | Fault injected                                  | Test that observed it                                                        | Observed                                                                |
-| ---------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| the done bar's green outline | the `bar.done ? DONE_BAR_STROKE :` arm dropped  | gantt-panel › `is painted as done and never as assumed…`                     | `expected '#475569' to be '#16a34a'`                                    |
-| a done predecessor's strip   | `statusStripStyle` transparent for every status | depends-card › `marks a finished predecessor with the status strip…`         | `expected '3px solid transparent' to be '3px solid var(--status-done)'` |
-| the fact's lead drawn bold   | `factWords` returning the plain words           | hint › `bolds the lead where it occurs in the words, and colours a done one` | `expected null not to be null`                                          |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/status-polish/verify.md?plain=1#L28-L32)
 
 The rule between Status and Links and the 7% tint are CSS with no unit oracle; judged on the
 rendered plan in Chromium after the dev server picked the change up.

@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. One function for the join
 
 - [x] 1.1 `rowWords` and its two halves move out of `gantt-panel.tsx` into

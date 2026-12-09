@@ -2,23 +2,11 @@
 
 ## Commands
 
-| Command                                                      | Result              |
-| ------------------------------------------------------------ | ------------------- |
-| `openspec validate --all --json`                             | 66 items, 66 passed |
-| `nx run fe-01:typecheck`                                     | green               |
-| `nx run fe-01:lint`                                          | exit 0              |
-| `nx format:check --all`                                      | clean               |
-| `nx run fe-01:test`                                          | 2598 + 3 passed     |
-| `playwright test -g "leaves the marker lane clear"`          | 1 passed            |
-| `playwright test` (whole browser gate, `E2E_PORT_SHIFT=500`) | 321 passed, exit 0  |
+[Recorded command outcomes (7)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/notes-preview-clears-the-marker-lane/verify.md?plain=1#L5-L13)
 
 ## Failure proofs
 
-| Check                                                | Injected fault                              | Watched failure                                                               |
-| ---------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------- |
-| `leaves the marker lane clear` — the geometry        | `clearsMarkerLane` off `HoverPreview`       | `the preview covers the marker lane · Expected: <= 486.40625 · Received: 502` |
-| the same, again                                      | `100%` removed from the scrolling max-width | the same assertion, the same two figures — the card regrows the 24px          |
-| `sizes the one card that scrolls…` — its declaration | `clearsMarkerLane` off `HoverPreview`       | `expected 'min(640px, 100vw)' to be 'min(640px, 100%, 100vw)'`, in jsdom      |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/notes-preview-clears-the-marker-lane/verify.md?plain=1#L17-L21)
 
 ## The check that could not fail, and how it was found
 

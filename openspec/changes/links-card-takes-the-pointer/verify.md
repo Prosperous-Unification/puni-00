@@ -14,10 +14,7 @@
 
 ## Failure proofs
 
-| Check                                           | Injected fault          | Watched failure                          |
-| ----------------------------------------------- | ----------------------- | ---------------------------------------- |
-| `walks onto the card` — the placement assertion | `opensSideways` removed | `the card does not open beside the cell` |
-| `walks onto the card` — the crossing            | `takesPointer` removed  | `the card closed on the way over to it`  |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/links-card-takes-the-pointer/verify.md?plain=1#L17-L20)
 
 ## The guard that was written, proved, and then deleted
 

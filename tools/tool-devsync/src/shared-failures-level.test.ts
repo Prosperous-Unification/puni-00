@@ -261,7 +261,7 @@ describe('shared-failures isolated Unit level', () => {
     });
   });
 
-  it('writes all twenty-one real Unit outcomes to a fresh report', async () => {
+  it('writes all required Unit outcomes to a fresh report', async () => {
     const target = levelTargetNamed(QUALIFIED);
     const command = await declaredCommand();
     const report = new URL(target.report, WORKSPACE).pathname;
@@ -280,6 +280,7 @@ describe('shared-failures isolated Unit level', () => {
         'an empty secret list leaves the key rules in force',
         'correlates a primitive failure without publishing its contents',
         'a library throw is reported as reporting loss, not as a throw',
+        'a throwing policy accessor is reported as a loss without disclosing its error',
         'two losses in one process do not share a handle',
         'the injected reporting fault ends with the work it wrapped',
         'redacts a secret the disclosure policy selected into the public report',

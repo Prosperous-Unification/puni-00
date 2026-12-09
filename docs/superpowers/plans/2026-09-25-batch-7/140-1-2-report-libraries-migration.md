@@ -300,35 +300,10 @@ Expected: `base=` equal to the slice note's hash, and an **empty** `status-befor
 **0b. Three helpers, the patches and the fault patches**, written into `$TMPDIR` with `>` so a
 rerun in the same `$TMPDIR` rewrites rather than doubles them.
 
-````sh
+```sh
 set -euo pipefail
-cat > "$TMPDIR/run-check.sh" <<'EOF'
-#!/usr/bin/env bash
-# Runs one check into $TMPDIR/evidence/<name>.log, appends its own exit status,
-# and prints the summary lines. Never fails itself: the status line is the result.
-set -uo pipefail
-name=$1
-shift
-log="$TMPDIR/evidence/$name.log"
-if "$@" > "$log" 2>&1; then status=0; else status=$?; fi
-echo "status=$status" >> "$log"
-test -f "$log"
-if summary=$(grep -E "^ *[0-9]+ (pass|fail)$|Test Files|Tests  |Successfully ran|Failed tasks|^status=" "$log"); then
-  printf '%s | %s\n' "$name" "$(printf '%s' "$summary" | tr '\n' ' ')"
-else
-  rc=$?
-  test "$rc" -eq 1
-fi
-EOF
-cat > "$TMPDIR/expect-status.sh" <<'EOF'
-#!/usr/bin/env bash
-# Fails unless the named check's recorded status is exactly the expected one.
-set -euo pipefail
-log="$TMPDIR/evidence/$1.log"
-test -f "$log"
-last=$(tail -n 1 "$log")
-test "$last" = "status=$2"
-EOF
+cp docs/superpowers/plans/checks/{run-check,expect-status}.sh "$TMPDIR/"
+printf '%s\n' bun-nx > "$TMPDIR/check-summary"
 cat > "$TMPDIR/suites.sh" <<'EOF'
 #!/usr/bin/env bash
 # Runs the seven focused suites this packet reads, each into its own evidence log named
@@ -355,31 +330,15 @@ EOF
 packet=docs/superpowers/plans/2026-09-25-batch-7/140-1-2-report-libraries-migration.md
 test -f "$packet"
 mkdir -p "$TMPDIR/patches" "$TMPDIR/mutations"
-# Section 7's fenced diffs, in document order, as 01.diff … 05.diff. awk's `>` empties each file
-# the first time this run writes it and appends after that.
-awk -v out="$TMPDIR/patches" '
-  /^## 7\. The code$/ { inside=1; next }
-  /^## 8\. Proofs$/   { inside=0 }
-  inside && /^```diff$/ { n++; f=sprintf("%s/%02d.diff", out, n); capture=1; next }
-  capture && /^```$/ { capture=0; next }
-  capture { print > f }
-' "$packet"
+bash "$(dirname -- "$packet")/../2026-09-21-batch-6/read-frontend-plan-patches.sh" "$packet" "$TMPDIR" patches
 count=$(find "$TMPDIR/patches" -name '*.diff' | wc -l)
 echo "patches=$count"
 test "$count" -eq 5
-# Section 8's fault patches, each named by the heading "#### Proof <id>" above it.
-awk -v out="$TMPDIR/mutations" '
-  /^## 8\. Proofs$/ { inside=1; next }
-  /^## 9\. Verification$/ { inside=0 }
-  inside && /^#### Proof / { id=$3; next }
-  inside && /^```diff$/ { f=sprintf("%s/%s.diff", out, id); capture=1; next }
-  capture && /^```$/ { capture=0; next }
-  capture { print > f }
-' "$packet"
+bash "$(dirname -- "$packet")/../2026-09-21-batch-6/read-frontend-plan-patches.sh" "$packet" "$TMPDIR" mutations
 count=$(find "$TMPDIR/mutations" -name '*.diff' | wc -l)
 echo "mutations=$count"
 test "$count" -eq 13
-````
+```
 
 Expected: `patches=5`, `mutations=13`, exit 0, on a first run and on any rerun in the same
 `$TMPDIR`. **Applying section 7.N** always means exactly this, never a hand edit:
@@ -400,12 +359,7 @@ the totals line:
 set -euo pipefail
 report=$(mktemp "$TMPDIR/evidence/openspec-base.XXXXXX.json")
 env -u CLAUDECODE -u AGENT OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate --all --json > "$report"
-jq -s -e '
-  length == 1 and
-  (.[0] | type == "object") and
-  (.[0].summary.totals.failed | type == "number" and floor == . and . == 0) and
-  (.[0].summary.totals.passed | type == "number" and floor == . and . > 0)
-' "$report" >/dev/null
+jq -s -e -f bin/openspec-validation.jq "$report" >/dev/null
 jq -c '.summary.totals' "$report" | tee "$TMPDIR/evidence/openspec-base-totals.txt"
 ```
 
@@ -911,7 +865,9 @@ reads the reviewed SHA from it. Slice 2's install changes the clone's `node_modu
 
 ## 7. The code
 
-Five fenced diffs, in slice order. Step 0b extracts them as `01.diff` … `05.diff`, and section 9.1
+[Packet fixtures](140-1-2-report-libraries-migration-patches.tar.gz) supply the numbered patch files.
+
+Five patches, in slice order. Step 0b extracts them as `01.diff` … `05.diff`, and section 9.1
 applies all of them, in order, to a tree extracted from the stand-in base and proves the result
 equal to the rehearsal's final commit. No diff adds a `Proof:` comment; the executor writes those
 after observing its own faults. `bun.lock`'s hunk is Bun's own output of `bun add --exact
@@ -921,853 +877,23 @@ for this move, not observed dates: the executor keeps them as written.
 
 ### 7.1 The OpenSpec change — slice 1
 
-```diff
-diff --git a/openspec/changes/migrate-report-libraries/proposal.md b/openspec/changes/migrate-report-libraries/proposal.md
-new file mode 100644
-index 000000000..a24ec5457
---- /dev/null
-+++ b/openspec/changes/migrate-report-libraries/proposal.md
-@@ -0,0 +1,62 @@
-+## Why
-+
-+The repository pins `caught-object-report-json` 11.0.1 and `application-exception` 0.5.0; the
-+registry carries 13.0.0 and 0.7.0, each release breaking. The two cannot move one at a time:
-+application-exception 0.5.0 depends on the report library at `^11.0.1`, 0.6.0 at `^12.0.0` and
-+0.7.0 at `^13.0.0`. Moving the report library alone installs a second, nested copy at 11.0.1,
-+and application-exception keeps writing the operator's reports in the old format through it.
-+
-+## What Changes
-+
-+**Report libraries**
-+
-+- From: report library 11.0.1 and application-exception 0.5.0, one installed copy, held only by
-+  lockfile keys.
-+- To: 13.0.0 and 0.7.0 moved together in one step, and a test that proves the installed tree
-+  resolves one copy — the one application-exception loads — at the pinned version.
-+- Impact: internal. Every boundary keeps reporting through `@shared/failures`.
-+
-+**Operator failure records**
-+
-+- From: diagnostic reports carry `v: "corj/v0.14"`; a reporting-error row names `key` and `prop`.
-+- To: `v: "corj/v0.15"`; a row names `reportKey` and `sourceProperty`. The fingerprint of a
-+  failure is unchanged, and the log schema still accepts records written before the move.
-+- Impact: contractual for anything reading WBS log lines. HTTP, WebSocket and MCP responses and
-+  the public report (`appex/public/v4`) are unchanged.
-+
-+## Non-Goals
-+
-+No new boundary, exception kind, limit or public byte budget; no `di-bag` move; no telemetry
-+endpoint. A revoked `Proxy` as a cause still makes the report library throw (its issue 217 is
-+open on 13.0.0), so the never-throw wrapper stays exactly as it is.
-+
-+## Constraints
-+
-+Exact pins through Bun, one lockfile edit. Every changed safety check carries a watched
-+production-path negative under R5, and the proofs the byte budget moved away from are observed
-+again on the new versions.
-+
-+## Capabilities
-+
-+### New Capabilities
-+
-+- `report-libraries`: One installed report library serves every report, and operator records
-+  written before and after a report-format change stay readable.
-+
-+### Modified Capabilities
-+
-+None.
-+
-+## Domain Terms
-+
-+None.
-+
-+## Decisions Recorded
-+
-+None.
-+
-+## Impact
-+
-+`package.json`, `bun.lock`, `libs/shared/domain/failures`, the pins suite in `tools/tool-devsync`,
-+the version literals in the observability, backend, gateway and MCP boundary tests, and the
-+frontend's browser package probe.
-diff --git a/openspec/changes/migrate-report-libraries/specs/report-libraries/spec.md b/openspec/changes/migrate-report-libraries/specs/report-libraries/spec.md
-new file mode 100644
-index 000000000..6079a0941
---- /dev/null
-+++ b/openspec/changes/migrate-report-libraries/specs/report-libraries/spec.md
-@@ -0,0 +1,34 @@
-+## ADDED Requirements
-+
-+### Requirement: One report library copy serves every report
-+
-+The installed dependency tree SHALL resolve `caught-object-report-json` from the repository root
-+and from `application-exception` to the same installed copy, and that copy SHALL be the version
-+the root manifest pins.
-+
-+#### Scenario: The pins agree
-+
-+- **WHEN** the pins suite resolves the report library from the root and from application-exception
-+- **THEN** both resolutions name the same file
-+- **AND** that copy's version is the pinned one
-+
-+#### Scenario: A second copy is installed beside application-exception
-+
-+- **WHEN** a copy of the report library is nested under application-exception
-+- **THEN** the pins suite fails on the two resolutions
-+
-+### Requirement: Operator records stay readable across a report-format change
-+
-+The log schema SHALL accept a diagnostic record of any `corj/` report version, so that records
-+written before a report-format change validate after it, and every boundary's diagnostic record
-+SHALL carry the version the installed report library writes.
-+
-+#### Scenario: A record written before the move is read
-+
-+- **WHEN** a failure record carrying `v: "corj/v0.14"` is validated against the log schema
-+- **THEN** it is accepted
-+
-+#### Scenario: A boundary logs a failure after the move
-+
-+- **WHEN** the backend, gateway or MCP boundary logs an unexpected failure
-+- **THEN** its record carries `v: "corj/v0.15"` and validates against the log schema
-diff --git a/openspec/changes/migrate-report-libraries/tasks.md b/openspec/changes/migrate-report-libraries/tasks.md
-new file mode 100644
-index 000000000..01d9bbde2
---- /dev/null
-+++ b/openspec/changes/migrate-report-libraries/tasks.md
-@@ -0,0 +1,21 @@
-+## 1. Intent
-+
-+- [x] 1.1 Record the intent and the delta spec — test: strict `openspec validate --all --json`
-+
-+## 2. Move the two report libraries together
-+
-+- [ ] 2.1 Move the report library to 13.0.0 and application-exception to 0.7.0 in one lockfile
-+      edit, adapt `@shared/failures` and every caller of a renamed API, and move the version
-+      literals the boundary tests assert — test: the pins suite, `shared-failures`,
-+      `wbs-observability`, the backend, gateway and MCP boundary tests, the frontend fault
-+      suites and browser package build, and the registry probe on Bun, TypeScript 7 and
-+      TypeScript 6
-+
-+## 3. Negatives
-+
-+- [ ] 3.1 Prove the one-copy check, the moved byte budget and the log schema's acceptance of an
-+      older record — test: the named tests; negative: a copy nested under application-exception,
-+      the installed copy's version edited, the byte budget dropped from the diagnostic bag, and
-+      the schema narrowed to the current version, each also run with its clause disabled
-+- [ ] 3.2 Observe again, on the new versions, every fault the `@shared/failures` proofs name —
-+      test: the named `report-failure.test.ts` cases; negative: each proof's own fault
-diff --git a/openspec/changes/migrate-report-libraries/verify.md b/openspec/changes/migrate-report-libraries/verify.md
-new file mode 100644
-index 000000000..c51e21f0c
---- /dev/null
-+++ b/openspec/changes/migrate-report-libraries/verify.md
-@@ -0,0 +1,7 @@
-+# Verification Report
-+
-+**Change**: `migrate-report-libraries`
-+
-+Each slice of packet 140.1–140.2 appends its own entry below: the attempt, its starting hash, its
-+baselines, every command's status, the red and green counts, every fault observed, and what stayed
-+pending planner verification.
-```
+`patches/01.diff`
 
 ### 7.2 The test side — slice 2
 
-```diff
-diff --git a/apps/wbs/be-01/src/http/elysia/unexpected-failure.test.ts b/apps/wbs/be-01/src/http/elysia/unexpected-failure.test.ts
-index 9b6e6d8df..313e14722 100644
---- a/apps/wbs/be-01/src/http/elysia/unexpected-failure.test.ts
-+++ b/apps/wbs/be-01/src/http/elysia/unexpected-failure.test.ts
-@@ -61,7 +61,7 @@ test('logs one registered, redacted report under its original occurrence', () =>
-   expect(captured.reports.public.code).toBe('INTERNAL_ERROR');
-   expect(JSON.stringify(captured.reports.public)).not.toContain(secret);
-   expect(emitted.err).toMatchObject({
--    v: 'corj/v0.14',
-+    v: 'corj/v0.15',
-     occurrence_id: captured.reports.diagnostic.occurrence_id,
-     fingerprint: captured.reports.diagnostic.fingerprint,
-   });
-diff --git a/apps/wbs/fe-01/browser-packages.test.ts b/apps/wbs/fe-01/browser-packages.test.ts
-index 629f91e15..b315e09e8 100644
---- a/apps/wbs/fe-01/browser-packages.test.ts
-+++ b/apps/wbs/fe-01/browser-packages.test.ts
-@@ -17,7 +17,7 @@ import { type BrowserProbeBundle, buildBrowserProbeBundle } from './e2e/browser-
-  * What it is really for is vacuity: without it, a bundle that contained nothing at all
-  * would satisfy every other case in this file.
-  */
--const LIBRARY_MARKERS = ['DI_BAG_CLASSIFIER_REQUIRED', 'appex/public/v4', 'corj/v0.14'];
-+const LIBRARY_MARKERS = ['DI_BAG_CLASSIFIER_REQUIRED', 'appex/public/v4', 'corj/v0.15'];
-
- /** nanoid's own top-level files, as `modules` names them: not `url-alphabet/index.js`. */
- const NANOID_ENTRY = /\/nanoid\/[^/]+$/;
-diff --git a/apps/wbs/fe-01/e2e/browser-packages.spec.ts b/apps/wbs/fe-01/e2e/browser-packages.spec.ts
-index c14a30dc6..c9e83ac18 100644
---- a/apps/wbs/fe-01/e2e/browser-packages.spec.ts
-+++ b/apps/wbs/fe-01/e2e/browser-packages.spec.ts
-@@ -63,7 +63,7 @@ test('the three libraries run in Chromium from this app’s Vite build', async (
-     correlated: true,
-     publicCode: 'PROBE_FAILED',
-     disclosesTheSecret: false,
--    reportVersion: 'corj/v0.14',
-+    reportVersion: 'corj/v0.15',
-   });
-
-   // The bounded settle before the request assertion, and the reason it is not
-diff --git a/apps/wbs/gw-01/src/controller/unexpected-backend-failure.test.ts b/apps/wbs/gw-01/src/controller/unexpected-backend-failure.test.ts
-index 281df9398..36c29f2c7 100644
---- a/apps/wbs/gw-01/src/controller/unexpected-backend-failure.test.ts
-+++ b/apps/wbs/gw-01/src/controller/unexpected-backend-failure.test.ts
-@@ -87,7 +87,7 @@ test('logs one registered forward failure with owned secrets redacted', () => {
-   expect(reporting.reports.diagnostic.context).toEqual({ operation: 'forward' });
-   expect(reporting.reports.public.occurrence_id).toBe(reporting.reports.diagnostic.occurrence_id);
-   expect(emitted.err).toMatchObject({
--    v: 'corj/v0.14',
-+    v: 'corj/v0.15',
-     occurrence_id: reporting.reports.diagnostic.occurrence_id,
-   });
- });
-diff --git a/apps/wbs/mcp-01/src/unexpected-tool-failure.test.ts b/apps/wbs/mcp-01/src/unexpected-tool-failure.test.ts
-index fd98acddf..a71cfc31d 100644
---- a/apps/wbs/mcp-01/src/unexpected-tool-failure.test.ts
-+++ b/apps/wbs/mcp-01/src/unexpected-tool-failure.test.ts
-@@ -75,7 +75,7 @@ test('returns one public disclosure and logs its registered diagnostic occurrenc
-   });
-   const emitted = parseOrThrow(LogRecord, JSON.parse(lines[0]) as Record<string, unknown>);
-   expect(emitted.err).toMatchObject({
--    v: 'corj/v0.14',
-+    v: 'corj/v0.15',
-     occurrence_id: reporting.reports.diagnostic.occurrence_id,
-     fingerprint: reporting.reports.diagnostic.fingerprint,
-   });
-diff --git a/libs/shared/domain/failures/src/report-failure.test.ts b/libs/shared/domain/failures/src/report-failure.test.ts
-index fc4938c9b..73870ff56 100644
---- a/libs/shared/domain/failures/src/report-failure.test.ts
-+++ b/libs/shared/domain/failures/src/report-failure.test.ts
-@@ -1,23 +1,24 @@
- import Ajv2020 from 'ajv/dist/2020';
--import { createRedactionPolicy, defineException, toReports } from 'application-exception';
--import diagnosticSchema from 'application-exception/schemas/diagnostic-report-v5.json';
-+import { defineException, makeRedactionPolicy, makeReportPair } from 'application-exception';
-+import diagnosticSchema from 'application-exception/schemas/diagnostic-report-v6.json';
- import publicSchema from 'application-exception/schemas/public-report-v4.json';
- import { expect, test } from 'bun:test';
-
- import {
-   createFailureRedaction,
-   FAILURE_REPORT_LIMITS,
-+  FAILURE_REPORT_MAX_BYTES,
-   reportFailure,
-   SENSITIVE_KEYS,
- } from './report-failure';
-
- test('bounds the whole report and refuses to run the caught value', () => {
-   expect(FAILURE_REPORT_LIMITS).toEqual({
--    maxReportSize: 32_768,
-     maxDepth: 4,
-     maxChildren: 16,
-     inspection: 'no-invoke',
-   });
-+  expect(FAILURE_REPORT_MAX_BYTES).toBe(32_768);
- });
-
- test('names every property both reports skip', () => {
-@@ -39,8 +40,8 @@ test('skips a sensitive property whatever its capitalisation', () => {
-   const failure = new Error('header rejected');
-   Object.assign(failure, { Authorization: 'Bearer live-token', password: 'p' });
-   const redact = createFailureRedaction([]);
--  const { diagnostic } = toReports(failure, {
--    diagnostic: { redact, corj: FAILURE_REPORT_LIMITS },
-+  const { diagnostic } = makeReportPair(failure, {
-+    diagnostic: { redact, corj: FAILURE_REPORT_LIMITS, maxReportBytes: FAILURE_REPORT_MAX_BYTES },
-     public: { redact, corj: FAILURE_REPORT_LIMITS },
-   });
-
-@@ -49,8 +50,13 @@ test('skips a sensitive property whatever its capitalisation', () => {
-
- test('scrubs a caller-owned secret from message and stack, not only from its property', () => {
-   const redact = createFailureRedaction(['hunter2']);
--  const { diagnostic } = toReports(new Error('token was hunter2'), {
--    diagnostic: { redact, context: { note: 'hunter2' }, corj: FAILURE_REPORT_LIMITS },
-+  const { diagnostic } = makeReportPair(new Error('token was hunter2'), {
-+    diagnostic: {
-+      redact,
-+      context: { note: 'hunter2' },
-+      corj: FAILURE_REPORT_LIMITS,
-+      maxReportBytes: FAILURE_REPORT_MAX_BYTES,
-+    },
-     public: { redact, corj: FAILURE_REPORT_LIMITS },
-   });
-
-@@ -61,8 +67,8 @@ test('scrubs a caller-owned secret from message and stack, not only from its pro
- test('treats a secret as literal text, not as a pattern', () => {
-   const secret = 'a.b*c+(d)[e]';
-   const redact = createFailureRedaction([secret]);
--  const { diagnostic } = toReports(new Error(`leaked ${secret} here`), {
--    diagnostic: { redact, corj: FAILURE_REPORT_LIMITS },
-+  const { diagnostic } = makeReportPair(new Error(`leaked ${secret} here`), {
-+    diagnostic: { redact, corj: FAILURE_REPORT_LIMITS, maxReportBytes: FAILURE_REPORT_MAX_BYTES },
-     public: { redact, corj: FAILURE_REPORT_LIMITS },
-   });
-
-@@ -73,8 +79,8 @@ test('an empty secret list leaves the key rules in force', () => {
-   const failure = new Error('x');
-   Object.assign(failure, { cookie: 'a=b' });
-   const redact = createFailureRedaction([]);
--  const { diagnostic } = toReports(failure, {
--    diagnostic: { redact, corj: FAILURE_REPORT_LIMITS },
-+  const { diagnostic } = makeReportPair(failure, {
-+    diagnostic: { redact, corj: FAILURE_REPORT_LIMITS, maxReportBytes: FAILURE_REPORT_MAX_BYTES },
-     public: { redact, corj: FAILURE_REPORT_LIMITS },
-   });
-
-@@ -87,7 +93,7 @@ const SignInFailed = defineException({
-   public: {
-     code: 'SIGN_IN_FAILED',
-     message: 'Sign-in failed.',
--    details: ({ user }) => ({ user }),
-+    detailsSelector: ({ user }) => ({ user }),
-   },
- });
-
-@@ -257,9 +263,9 @@ test('drops the context whole when the report is over budget', () => {
- test('drops the reporting errors after the context when both cannot fit', () => {
-   // A policy that throws is the only way to make reporting errors under `no-invoke`; it is a
-   // test fixture, never a production policy.
--  const throwing = createRedactionPolicy({
-+  const throwing = makeRedactionPolicy({
-     transform: (value, context) => {
--      if (context.key === 'as_json') throw new Error('nope');
-+      if (context.reportKey === 'as_json') throw new Error('nope');
-       return value;
-     },
-   });
-diff --git a/libs/wbs/adapters/observability/src/logger.test.ts b/libs/wbs/adapters/observability/src/logger.test.ts
-index ea43f5b71..a5d7a4a6a 100644
---- a/libs/wbs/adapters/observability/src/logger.test.ts
-+++ b/libs/wbs/adapters/observability/src/logger.test.ts
-@@ -117,7 +117,7 @@ describe('createLogger', () => {
-
-     const parsed = parseOrThrow(LogRecord, JSON.parse(stream.at(-1)!) as Record<string, unknown>);
-     const failure = parsed.err as { occurrence_id: string; fingerprint?: string; v: string };
--    expect(failure.v).toBe('corj/v0.14');
-+    expect(failure.v).toBe('corj/v0.15');
-     expect(failure.occurrence_id).toMatch(/^AE_/);
-     expect(failure.fingerprint).toMatch(/^fp1_/);
-     expect(parsed.request_id).toBe('req-9');
-@@ -193,6 +193,22 @@ describe('createLogger', () => {
-     expect(() => parseOrThrow(LogRecord, publicReport)).toThrow(/\^corj\//);
-   });
-
-+  it('accepts a failure record written before the report format moved', () => {
-+    const olderRecord = {
-+      level: 'error',
-+      time: 1,
-+      msg: 'operation failed',
-+      service: 'be-01',
-+      err: {
-+        v: 'corj/v0.14',
-+        occurrence_id: 'AE_1',
-+        fingerprint: 'fp1_00000000000000000000000000000000',
-+        stack: ['Error: stored before the move'],
-+      },
-+    };
-+    expect(parseOrThrow(LogRecord, olderRecord).err).toMatchObject({ v: 'corj/v0.14' });
-+  });
-+
-   it('refuses a reporting loss that names no reason', () => {
-     const halfLoss = {
-       level: 'error',
-diff --git a/libs/wbs/adapters/observability/src/serializers.test.ts b/libs/wbs/adapters/observability/src/serializers.test.ts
-index e557a93c0..bc33d06a4 100644
---- a/libs/wbs/adapters/observability/src/serializers.test.ts
-+++ b/libs/wbs/adapters/observability/src/serializers.test.ts
-@@ -17,7 +17,7 @@ describe('createFailureSerializer', () => {
-     const record = serialize(new Error('db unavailable')) as Record<string, unknown>;
-     expect(record['occurrence_id']).toMatch(/^AE_/);
-     expect(record['fingerprint']).toMatch(/^fp1_/);
--    expect(record['v']).toBe('corj/v0.14');
-+    expect(record['v']).toBe('corj/v0.15');
-     expect(JSON.stringify(record)).toContain('db unavailable');
-   });
-
-@@ -34,7 +34,7 @@ describe('createFailureSerializer', () => {
-
-   it('never writes the public report in place of the diagnostic one', () => {
-     const record = serialize(new Error('db unavailable')) as Record<string, unknown>;
--    expect(record['v']).toBe('corj/v0.14');
-+    expect(record['v']).toBe('corj/v0.15');
-     expect(record['code']).toBeUndefined();
-     expect(JSON.stringify(record)).not.toContain('Something went wrong');
-   });
-@@ -79,7 +79,7 @@ describe('createFailureSerializer', () => {
-     });
-     const record = serialize(hostile) as Record<string, unknown>;
-     expect(accessorRuns).toBe(0);
--    expect(record['v']).toBe('corj/v0.14');
-+    expect(record['v']).toBe('corj/v0.15');
-   });
-
-   it('keeps a genuine reporting loss from the shared module', () => {
-diff --git a/tools/tool-devsync/src/toolchain-pins.test.ts b/tools/tool-devsync/src/toolchain-pins.test.ts
-index 1891df299..7b1c52e00 100644
---- a/tools/tool-devsync/src/toolchain-pins.test.ts
-+++ b/tools/tool-devsync/src/toolchain-pins.test.ts
-@@ -504,8 +504,8 @@ describe('the CI gate scope', () => {
-  */
- const OWNER_PACKAGES = {
-   'di-bag': '0.4.0',
--  'application-exception': '0.5.0',
--  'caught-object-report-json': '11.0.1',
-+  'application-exception': '0.7.0',
-+  'caught-object-report-json': '13.0.0',
- } as const;
-
- // Proof: `"di-bag": "^0.4.0"` failed `are pinned to exact versions in the root manifest` on the
-@@ -540,6 +540,30 @@ describe('the owner-maintained libraries', () => {
-         );
-       return entry === null ? [] : [`${entry[1]}@${entry[2]}`];
-     });
--    expect(copies).toEqual(['caught-object-report-json@11.0.1']);
-+    expect(copies).toEqual(['caught-object-report-json@13.0.0']);
-+  });
-+
-+  /**
-+   * What the runtime loads, which the lock keys above cannot say.
-+   *
-+   * application-exception builds its reports with the copy of the report library it resolves
-+   * itself. A second copy beside it — nested under `node_modules/application-exception`, left
-+   * behind by an install over an older tree, or installed because the two pins stopped agreeing
-+   * — writes the operator's reports in that copy's format while this repository's own imports
-+   * load the other. So both resolutions must land on the same file, and that file's package must
-+   * be the pinned version.
-+   *
-+   * Nx keys this suite's cache on `bun.lock`, not on `node_modules`, which it cannot hash: an
-+   * installed tree that drifts without a lockfile change is seen by an uncached run and by every
-+   * fresh install, not by a cached answer.
-+   */
-+  it('installs one copy of the report library, the one application-exception loads', () => {
-+    const fromRoot = createRequire(new URL('package.json', WORKSPACE));
-+    const rootCopy = fromRoot.resolve('caught-object-report-json/package.json');
-+    const fromApplicationException = createRequire(fromRoot.resolve('application-exception'));
-+    const loadedCopy = fromApplicationException.resolve('caught-object-report-json/package.json');
-+    expect(loadedCopy).toBe(rootCopy);
-+    const { version } = fromRoot(rootCopy) as { version: string };
-+    expect(version).toBe(OWNER_PACKAGES['caught-object-report-json']);
-   });
- });
-```
+`patches/02.diff`
 
 ### 7.3 The production side — slice 2
 
-```diff
-diff --git a/apps/wbs/fe-01/e2e/browser-packages-probe.ts b/apps/wbs/fe-01/e2e/browser-packages-probe.ts
-index 6ae18d1d2..b5a3018ac 100644
---- a/apps/wbs/fe-01/e2e/browser-packages-probe.ts
-+++ b/apps/wbs/fe-01/e2e/browser-packages-probe.ts
-@@ -1,5 +1,5 @@
--import { createRedactionPolicy, defineException, toReports } from 'application-exception';
--import { makeCorj } from 'caught-object-report-json';
-+import { defineException, makeRedactionPolicy, makeReportPair } from 'application-exception';
-+import { Corj } from 'caught-object-report-json';
- import { DiBag } from 'di-bag';
-
- /**
-@@ -18,11 +18,11 @@ export interface BrowserPackagesProof {
-   readonly reportVersion: string | undefined;
- }
-
--/** One options bag, built once, as the adoption plan's reporting contract requires. */
--const REPORT_LIMITS = { maxReportSize: 32_768, maxDepth: 4, maxChildren: 16 } as const;
-+/** The inspection limits both reports take; the byte budget is the diagnostic report's alone. */
-+const REPORT_LIMITS = { maxDepth: 4, maxChildren: 16 } as const;
-
- /** The one secret this probe owns, scrubbed wherever its text appears in either report. */
--const redact = createRedactionPolicy({ patterns: [/probe-secret/g] });
-+const redact = makeRedactionPolicy({ patterns: [/probe-secret/g] });
-
- const ProbeFailed = defineException({
-   tag: 'probe/ProbeFailed',
-@@ -37,7 +37,7 @@ const ProbeFailed = defineException({
-  * Every call here is one the adoption plan says browser code must be able to make:
-  * `fromSyncFactory` and `fromAsyncFactory` fix the acquisition mode by name, so the
-  * graph needs no `process.getBuiltinModule` classifier — a browser has none — and one
-- * `toReports` call correlates the operator's report with the disclosed one under a
-+ * `makeReportPair` call correlates the operator's report with the disclosed one under a
-  * single occurrence identifier.
-  *
-  * @returns What the run observed, for an assertion made outside the page.
-@@ -61,8 +61,8 @@ async function proveTheThreeLibraries(): Promise<BrowserPackagesProof> {
-   await services.close();
-
-   const options = { corj: REPORT_LIMITS, redact } as const;
--  const reports = toReports(new ProbeFailed({ details: { step: 'probe-secret' } }), {
--    diagnostic: options,
-+  const reports = makeReportPair(new ProbeFailed({ details: { step: 'probe-secret' } }), {
-+    diagnostic: { ...options, maxReportBytes: 32_768 },
-     public: options,
-   });
-
-@@ -72,7 +72,7 @@ async function proveTheThreeLibraries(): Promise<BrowserPackagesProof> {
-     correlated: reports.diagnostic.occurrence_id === reports.public.occurrence_id,
-     publicCode: reports.public.code,
-     disclosesTheSecret: JSON.stringify(reports).includes('probe-secret'),
--    reportVersion: makeCorj('a plain string', { maxReportSize: 1024 }).v,
-+    reportVersion: Corj.makeReport('a plain string', { maxReportSize: 1024 }).v,
-   };
- }
-
-diff --git a/apps/wbs/fe-01/src/components/chrome/fault-disclosure.ts b/apps/wbs/fe-01/src/components/chrome/fault-disclosure.ts
-index d0f6bb736..00be69dba 100644
---- a/apps/wbs/fe-01/src/components/chrome/fault-disclosure.ts
-+++ b/apps/wbs/fe-01/src/components/chrome/fault-disclosure.ts
-@@ -8,8 +8,8 @@ import { createFailureRedaction, reportFailure } from '@shared/failures';
-  * pattern rule. The key rules of `@shared/failures` are still in force — an `authorization`
-  * property on a caught fetch failure is skipped whatever this list says.
-  *
-- * A module constant because the library caches one report maker per policy; building one per
-- * caught fault would throw that cache away on the one path that is already in trouble.
-+ * A module constant because building a policy is work a caught fault should not repeat on the
-+ * one path that is already in trouble.
-  */
- const FAULT_REDACTION = createFailureRedaction([]);
-
-diff --git a/bun.lock b/bun.lock
-index 60be3e0dd..b20f8f60d 100644
---- a/bun.lock
-+++ b/bun.lock
-@@ -19,9 +19,9 @@
-         "@sinclair/typebox": "^0.34.52",
-         "@tanstack/react-router": "^1.170.24",
-         "ajv": "8.20.0",
--        "application-exception": "0.5.0",
-+        "application-exception": "0.7.0",
-         "arktype": "^2.2.3",
--        "caught-object-report-json": "11.0.1",
-+        "caught-object-report-json": "13.0.0",
-         "di-bag": "0.4.0",
-         "drizzle-orm": "1.0.0-rc.4",
-         "elysia": "^1.4.30",
-@@ -1086,7 +1086,7 @@
-
-     "ansi-styles": ["ansi-styles@4.3.0", "", { "dependencies": { "color-convert": "^2.0.1" } }, "sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg=="],
-
--    "application-exception": ["application-exception@0.5.0", "", { "dependencies": { "caught-object-report-json": "^11.0.1", "nanoid": "^3.3.19" } }, "sha512-pjmlVJQd2rNCkrnPJs6deMi8K0ad9qo9SR2/X2fJYudE6yadIBOHZcwPFUFXaRV+0PyiZgvVuiDFsWYWh8iYdQ=="],
-+    "application-exception": ["application-exception@0.7.0", "", { "dependencies": { "caught-object-report-json": "^13.0.0", "nanoid": "^3.3.19" } }, "sha512-kxx0XcOZ2wDcW1/G/s9izPg5ESzuD2SzqAdbZ8wCVMibsGd9IRTvFBZYIi1Z3QGMnJJo41IGQ9/3dqJQ9j9RWA=="],
-
-     "are-docs-informative": ["are-docs-informative@0.1.1", "", {}, "sha512-sqRsNQBwbKLRX0jV5Cu5uzmtflf892n4Vukz7T659ebL4pz3mpOqCMU7lxMoBTFwnp10E3YB5ZcyHM41W5bcDA=="],
-
-@@ -1190,7 +1190,7 @@
-
-     "caniuse-lite": ["caniuse-lite@1.0.30001810", "", {}, "sha512-TITQPUkaz+aVk5GL6NhOdwk1aEaNTSDPsGFWrTuhKGtjTF70jL/Oht2W4c6rXUe5fu7Ie19VIahAXHIIiWWNeg=="],
-
--    "caught-object-report-json": ["caught-object-report-json@11.0.1", "", {}, "sha512-95Q1AatJ9MbyboeN3fSXcfc2RAwg22r3LLHODDjiviAI7Myh612Kf0vDGqnMFwNNUWSgzBC+Yz3yvnHtY8qtng=="],
-+    "caught-object-report-json": ["caught-object-report-json@13.0.0", "", {}, "sha512-iH0UiWMMlAcNWcCQUFH/fEexacjojkd2eXvVG/czarM7MsFLOKeTcmbZPa6X8aWtJh/EhmvstlKeEjfF5L+hAQ=="],
-
-     "ccount": ["ccount@2.0.1", "", {}, "sha512-eyrF0jiFpY+3drT6383f1qhkbGsLSifNAjA61IUjZjmLCWjItY6LB9ft9YhoDgwfmclB2zhu51Lc7+95b8NRAg=="],
-
-diff --git a/libs/shared/domain/failures/README.md b/libs/shared/domain/failures/README.md
-index e95151536..7a24302ec 100644
---- a/libs/shared/domain/failures/README.md
-+++ b/libs/shared/domain/failures/README.md
-@@ -29,11 +29,14 @@ operation.
-
- ## Landmines
-
--- The options bag and each caller's policy are long-lived values. Rebuilding
--  either per report discards the reporting library's cached report maker.
-+- The limits and each caller's policy are long-lived values, built once.
-+  application-exception 0.7.0 snapshots its option bags on every call and
-+  caches no report maker, so building them once is about doing the work once,
-+  not about a cache.
- - Key matching is case-insensitive because HTTP header names arrive with
-   varying capitalisation.
--- The report-size limit includes context and reporting errors. Truncation and
-+- The report-size limit, `FAILURE_REPORT_MAX_BYTES`, bounds the diagnostic
-+  report only, context and reporting errors included. Truncation and
-   omission markers are part of the report rather than a second JSON slicing
-   pass.
- - Unit and type checks here do not prove browser execution. This library makes
-diff --git a/libs/shared/domain/failures/src/index.ts b/libs/shared/domain/failures/src/index.ts
-index ef7b77f60..f0615794f 100644
---- a/libs/shared/domain/failures/src/index.ts
-+++ b/libs/shared/domain/failures/src/index.ts
-@@ -1,6 +1,7 @@
- export {
-   createFailureRedaction,
-   FAILURE_REPORT_LIMITS,
-+  FAILURE_REPORT_MAX_BYTES,
-   type FailureReporting,
-   reportFailure,
-   SENSITIVE_KEYS,
-diff --git a/libs/shared/domain/failures/src/report-failure.ts b/libs/shared/domain/failures/src/report-failure.ts
-index 5069d6eeb..f4820d598 100644
---- a/libs/shared/domain/failures/src/report-failure.ts
-+++ b/libs/shared/domain/failures/src/report-failure.ts
-@@ -1,31 +1,24 @@
- import {
--  type AppexCorjOptions,
--  type CapturedReports,
--  createRedactionPolicy,
-+  makeRedactionPolicy,
-+  makeReportPair,
-+  type PublicReportCorjOptions,
-   type RedactionPolicy,
--  toReports,
-+  type ReportPair,
- } from 'application-exception';
-
- /**
-- * The one options bag every reporting call in this repository shares. It is a module constant
-- * because the library caches one report maker per options object; building it per call throws
-- * that cache away.
-+ * The inspection limits every reporting call in this repository shares, for both reports.
-  *
-- * `maxReportSize` bounds the whole compact diagnostic report in UTF-8 bytes — `occurrence_id`,
-- * `fingerprint`, `context` and `reporting_errors` included. Over budget the library drops
-- * `context` whole and records `context_omitted: 'max_size'`, then drops `reporting_errors` and
-- * records `reporting_errors_omitted`, and only then trims error content; `occurrence_id`,
-- * `fingerprint` and `v` are never trimmed. A context that is merely large is truncated instead,
-- * by the library's own 16 KiB context cap, and leaves `context_omitted` absent. `maxDepth` stops
-- * the cause walk and marks the deepest child `children_omitted: 'max_depth'`; `maxChildren`
-- * marks the root `children_omitted: 'max_children'`. `inspection: 'no-invoke'` is what keeps a
-- * throwing getter from running while a failure is being reported: such a property is reported as
-- * `'[not-inspected]'`.
-+ * The type is the public bag's, the narrower of the two: application-exception refuses a public
-+ * `corj` bag that carries anything but `inspection`, `maxDepth`, `maxChildren`, `childrenSources`,
-+ * `fingerprintParts` and `onReportingError`, and every one of those is also a diagnostic option.
-+ * `maxDepth` stops the cause walk and marks the deepest child `children_omitted: 'max_depth'`;
-+ * `maxChildren` marks the root `children_omitted: 'max_children'`. `inspection: 'no-invoke'` is
-+ * what keeps a throwing getter from running while a failure is being reported: such a property is
-+ * reported as `'[not-inspected]'`. The library snapshots the bag on every call and caches nothing,
-+ * so a module constant is a single source of the limits, not a cache key.
-  */
--export const FAILURE_REPORT_LIMITS: AppexCorjOptions = {
--  // Proof: removing the byte budget left `truncated` undefined in the
--  // long-Unicode-message test (2026-09-20).
--  maxReportSize: 32_768,
-+export const FAILURE_REPORT_LIMITS: PublicReportCorjOptions = {
-   // Proof: removing the depth limit left `children_omitted` undefined instead of
-   // `max_depth` on the deepest child (2026-09-20).
-   maxDepth: 4,
-@@ -37,6 +30,19 @@ export const FAILURE_REPORT_LIMITS: AppexCorjOptions = {
-   inspection: 'no-invoke',
- };
-
-+/**
-+ * The whole compact diagnostic report's budget in UTF-8 bytes — `occurrence_id`, `fingerprint`,
-+ * `context` and `reporting_errors` included.
-+ *
-+ * Over budget the library drops `context` whole and records `context_omitted: 'max_size'`, then
-+ * drops `reporting_errors` and records `reporting_errors_omitted`, and only then trims error
-+ * content; `occurrence_id`, `fingerprint` and `v` are never trimmed. A context that is merely
-+ * large is truncated instead, by the library's own 16 KiB context cap, and leaves
-+ * `context_omitted` absent. The public report takes no byte budget: application-exception bounds
-+ * its message and selected details by its own fixed caps.
-+ */
-+export const FAILURE_REPORT_MAX_BYTES = 32_768;
-+
- /**
-  * Property names skipped in both reports, at any depth, whatever their capitalisation.
-  *
-@@ -79,19 +85,19 @@ const SENSITIVE_KEY_PATTERNS = SENSITIVE_KEYS.map(
- /**
-  * A redaction policy over the secrets the calling boundary owns, for both reports of a failure.
-  *
-- * Build it once at startup and share it: the library caches one report maker per policy. Pass
-- * only the secrets the caller actually holds — never a whole configuration, request or
-- * environment object, because a secret nobody named cannot be detected. An empty list is correct
-- * where the caller owns no secret, and leaves the key rules in force. The policy applies to the
-- * public report as well, and it sees only what a kind's disclosure selector returned, so a
-- * mistaken selector cannot get past it.
-+ * Build it once at startup and share it: compiling the caller's secrets into patterns is work a
-+ * report should not repeat. Pass only the secrets the caller actually holds — never a whole
-+ * configuration, request or environment object, because a secret nobody named cannot be detected.
-+ * An empty list is correct where the caller owns no secret, and leaves the key rules in force. The
-+ * policy applies to the public report as well, and it sees only what a kind's disclosure selector
-+ * returned, so a mistaken selector cannot get past it.
-  *
-  * @param secrets Secret values to scrub from messages, stacks, `as_string`, `as_json`, `context`
-  *   and `reporting_errors` wherever they appear. Empty strings are ignored.
-  * @returns A reusable policy accepted as `redact` by both reports.
-  */
- export function createFailureRedaction(secrets: readonly string[]): RedactionPolicy {
--  return createRedactionPolicy({
-+  return makeRedactionPolicy({
-     // Proof: replacing the key patterns with [] exposed `Bearer live-token` in the
-     // capitalisation test (2026-09-20).
-     keys: SENSITIVE_KEY_PATTERNS,
-@@ -110,7 +116,7 @@ export function createFailureRedaction(secrets: readonly string[]): RedactionPol
-  * original failure is unchanged and still the caller's to handle.
-  */
- export type FailureReporting =
--  | { readonly reported: true; readonly reports: CapturedReports }
-+  | { readonly reported: true; readonly reports: ReportPair }
-   | { readonly reported: false; readonly occurrenceId: string; readonly reason: string };
-
- /** Losses in this process, so two of them never share a correlation handle. */
-@@ -120,13 +126,14 @@ let unreportedFailures = 0;
-  * Report one caught value to both audiences under this repository's limits and the caller's
-  * policy, without ever throwing.
-  *
-- * One `toReports` call resolves the occurrence id once and shares it, so the operator's record
-- * and the answer given to a user or an agent correlate even for a thrown primitive. The same
-- * policy and the same limits go to both bags, so the public report is redacted too. Reporting can
-- * still fail — a revoked `Proxy` as a cause makes the library throw — and a boundary that is
-- * already handling a failure must not be handed a second one, so that outcome comes back as
-- * `reported: false` with a local handle and a fixed reason. The reporter is not called again, and
-- * nothing is read off the caught value afterwards: reading it is what threw.
-+ * One `makeReportPair` call resolves the occurrence id once and shares it, so the operator's record
-+ * and the answer given to a user or an agent correlate even for a thrown primitive. The same policy
-+ * and the same inspection limits go to both bags, so the public report is redacted too; the byte
-+ * budget is the diagnostic report's alone. Reporting can still fail — a revoked `Proxy` as a cause
-+ * makes the library throw (caught-object-report-json issue 217, still open on 13.0.0) — and a
-+ * boundary that is already handling a failure must not be handed a second one, so that outcome
-+ * comes back as `reported: false` with a local handle and a fixed reason. The reporter is not
-+ * called again, and nothing is read off the caught value afterwards: reading it is what threw.
-  *
-  * @param caught The value that was thrown. Any value, including primitives, `null` and hostile
-  *   objects.
-@@ -148,8 +155,12 @@ export function reportFailure(
-       // in the public-details test (2026-09-20).
-       // Proof: splitting this shared call produced two different `AE_…` ids in the
-       // primitive-correlation test (2026-09-20).
--      reports: toReports(caught, {
--        diagnostic: { ...bag, context: options.context },
-+      reports: makeReportPair(caught, {
-+        diagnostic: {
-+          ...bag,
-+          maxReportBytes: FAILURE_REPORT_MAX_BYTES,
-+          context: options.context,
-+        },
-         public: bag,
-       }),
-     };
-diff --git a/libs/wbs/adapters/observability/src/logger.ts b/libs/wbs/adapters/observability/src/logger.ts
-index 94dcc44c0..cd7916389 100644
---- a/libs/wbs/adapters/observability/src/logger.ts
-+++ b/libs/wbs/adapters/observability/src/logger.ts
-@@ -23,8 +23,8 @@ export interface CreateLoggerOptions {
-
- export function createLogger(opts: CreateLoggerOptions): Logger {
-   const level = opts.level ?? process.env['LOG_LEVEL'] ?? 'info';
--  // One policy per logger, built once: `@shared/failures` caches one report maker per policy,
--  // and a policy rebuilt per record would throw that cache away on every failure.
-+  // One policy per logger, built once: compiling the caller's secrets into patterns is work no
-+  // failure record should repeat.
-   const redact = createFailureRedaction(opts.secrets ?? []);
-   const base: Record<string, unknown> = { service: opts.service };
-   if (opts.version) base['version'] = opts.version;
-diff --git a/openspec/changes/migrate-report-libraries/tasks.md b/openspec/changes/migrate-report-libraries/tasks.md
-index 01d9bbde2..111f7fe57 100644
---- a/openspec/changes/migrate-report-libraries/tasks.md
-+++ b/openspec/changes/migrate-report-libraries/tasks.md
-@@ -4,7 +4,7 @@
-
- ## 2. Move the two report libraries together
-
--- [ ] 2.1 Move the report library to 13.0.0 and application-exception to 0.7.0 in one lockfile
-+- [x] 2.1 Move the report library to 13.0.0 and application-exception to 0.7.0 in one lockfile
-       edit, adapt `@shared/failures` and every caller of a renamed API, and move the version
-       literals the boundary tests assert — test: the pins suite, `shared-failures`,
-       `wbs-observability`, the backend, gateway and MCP boundary tests, the frontend fault
-diff --git a/package.json b/package.json
-index e23aa9625..150f2683d 100644
---- a/package.json
-+++ b/package.json
-@@ -43,9 +43,9 @@
-     "@sinclair/typebox": "^0.34.52",
-     "@tanstack/react-router": "^1.170.24",
-     "ajv": "8.20.0",
--    "application-exception": "0.5.0",
-+    "application-exception": "0.7.0",
-     "arktype": "^2.2.3",
--    "caught-object-report-json": "11.0.1",
-+    "caught-object-report-json": "13.0.0",
-     "di-bag": "0.4.0",
-     "drizzle-orm": "1.0.0-rc.4",
-     "elysia": "^1.4.30",
-```
+`patches/03.diff`
 
 ### 7.4 Task 3.1 — slice 3
 
-```diff
-diff --git a/openspec/changes/migrate-report-libraries/tasks.md b/openspec/changes/migrate-report-libraries/tasks.md
-index 111f7fe57..cc7e3e0eb 100644
---- a/openspec/changes/migrate-report-libraries/tasks.md
-+++ b/openspec/changes/migrate-report-libraries/tasks.md
-@@ -13,7 +13,7 @@
-
- ## 3. Negatives
-
--- [ ] 3.1 Prove the one-copy check, the moved byte budget and the log schema's acceptance of an
-+- [x] 3.1 Prove the one-copy check, the moved byte budget and the log schema's acceptance of an
-       older record — test: the named tests; negative: a copy nested under application-exception,
-       the installed copy's version edited, the byte budget dropped from the diagnostic bag, and
-       the schema narrowed to the current version, each also run with its clause disabled
-```
+`patches/04.diff`
 
 ### 7.5 The records and task 3.2 — slice 4
 
-```diff
-diff --git a/docs/superpowers/plans/2026-09-17-personal-package-adoption.md b/docs/superpowers/plans/2026-09-17-personal-package-adoption.md
-index e39368b88..16955f813 100644
---- a/docs/superpowers/plans/2026-09-17-personal-package-adoption.md
-+++ b/docs/superpowers/plans/2026-09-17-personal-package-adoption.md
-@@ -12,6 +12,28 @@
-
- **Status:** Proposed plan, requested on 2026-09-17; implementation has not started. “All projects” means complete coverage by role, including explicit dispositions where a package does not apply. User scope amendment: do not adopt DI Bag in the React frontend for now; retain frontend reporting work. Other proposed designs remain subject to review.
-
-+## Amendment, 2026-09-25: the report libraries moved together
-+
-+Work item 140.1–140.2 (OpenSpec change `migrate-report-libraries`) moved
-+`caught-object-report-json` from 11.0.1 to 13.0.0 and `application-exception` from 0.5.0 to
-+0.7.0 in one step. Where this and the 2026-09-19 amendment below disagree, this one holds.
-+
-+- **The two move together or not at all.** application-exception 0.5.0 depends on the report
-+  library at `^11.0.1`, 0.6.0 at `^12.0.0`, 0.7.0 at `^13.0.0`. Moving the report library alone
-+  installed a nested 11.0.1 copy under application-exception. The pins suite now proves that the
-+  root and application-exception resolve one installed copy.
-+- **Renamed API.** `toReports` is `makeReportPair`, `createRedactionPolicy` is
-+  `makeRedactionPolicy`, `CapturedReports` is `ReportPair`, a public policy's `details` is
-+  `detailsSelector`, and a redaction context's `key` is `reportKey`. The byte budget left the
-+  `corj` bag: it is the diagnostic bag's top-level `maxReportBytes`
-+  (`FAILURE_REPORT_MAX_BYTES`), and the public bag takes none.
-+- **No maker cache.** application-exception 0.7.0 snapshots its option bags on every call.
-+  "Build options once" still holds, but no longer because of a cache.
-+- **Report format `corj/v0.15`.** Reporting-error rows name `reportKey` and `sourceProperty`.
-+  Fingerprints are unchanged, and the log schema accepts records of any `corj/` version.
-+- **The wrapper is still required.** A revoked Proxy as a cause still makes reporting throw on
-+  13.0.0; the report library's issue 217 is open.
-+
- ## Amendment, 2026-09-19: read before executing
-
- This plan was written against older package versions and an older scope. It is kept as the
-diff --git a/openspec/changes/adopt-failure-reporting/design.md b/openspec/changes/adopt-failure-reporting/design.md
-index 32443d957..4378e5277 100644
---- a/openspec/changes/adopt-failure-reporting/design.md
-+++ b/openspec/changes/adopt-failure-reporting/design.md
-@@ -12,6 +12,8 @@ The three installed reporting libraries already produce diagnostic and public re
-
- The report options and each caller's redaction policy are constants. The library caches one report maker per options object and policy, so rebuilding either for every call discards that cache.
-
-+Amended 2026-09-25 by `migrate-report-libraries`: application-exception 0.7.0 caches no report maker and snapshots its option bags on every call. The options and the policy stay constants, as the single source of the limits and a policy compiled once.
-+
- `SENSITIVE_KEYS` remains a readable string list, but the builder compiles every name into an anchored case-insensitive pattern. Measured string-key matching is case-sensitive while HTTP header names arrive capitalised; anchoring prevents a sensitive name from matching an unrelated substring.
-
- The loss branch creates a local `UNREPORTED_<n>` correlation handle instead of reading an occurrence identifier from the caught value. Reading the hostile value is what can make reporting throw, and separate losses must remain distinguishable.
-diff --git a/openspec/changes/migrate-report-libraries/tasks.md b/openspec/changes/migrate-report-libraries/tasks.md
-index cc7e3e0eb..acdf4e097 100644
---- a/openspec/changes/migrate-report-libraries/tasks.md
-+++ b/openspec/changes/migrate-report-libraries/tasks.md
-@@ -17,5 +17,5 @@
-       older record — test: the named tests; negative: a copy nested under application-exception,
-       the installed copy's version edited, the byte budget dropped from the diagnostic bag, and
-       the schema narrowed to the current version, each also run with its clause disabled
--- [ ] 3.2 Observe again, on the new versions, every fault the `@shared/failures` proofs name —
-+- [x] 3.2 Observe again, on the new versions, every fault the `@shared/failures` proofs name —
-       test: the named `report-failure.test.ts` cases; negative: each proof's own fault
-```
+`patches/05.diff`
 
 ## 8. Proofs
 
@@ -1782,43 +908,13 @@ every fault patch still applies.
 names, and `git apply` finds them at an offset when a comment of unknown length sits above them
 (section 9.1's `fill=1` proves that for slice 4's patches).
 
-**Each slice's git faults are records of four lines** — id, file (from the root), the directory
-the test runs in, and the exact `-t` title — in the first `text` block of that slice's subsection.
-Bun's `-t` matches describe names and title joined; the titles below are the bare test titles,
-unanchored, and each matches exactly one test (the first block proves it). Extract them:
-
-````sh
-set -euo pipefail
-packet=docs/superpowers/plans/2026-09-25-batch-7/140-1-2-report-libraries-migration.md
-section=8.1 # 8.1 for slice 3, 8.2 for slice 4
-test -f "$packet"
-awk -v want="### $section " '
-  index($0, want) == 1 { s=1; next }
-  s && /^```text$/ { c=1; next }
-  c && /^```$/ { exit }
-  c { print }
-' "$packet" > "$TMPDIR/proofs.txt"
-test -s "$TMPDIR/proofs.txt"
-test $(( $(wc -l < "$TMPDIR/proofs.txt") % 4 )) -eq 0
-wc -l < "$TMPDIR/proofs.txt"
-````
-
-Expected: 8 lines for slice 3 (`b1`, `s1`) and 36 for slice 4.
-
-**First, prove every filter selects exactly one test:**
+Select the slice and run its test filters before injecting faults. The check writes the verified records to `$TMPDIR/proofs.txt`.
 
 ```sh
-set -euo pipefail
-while IFS= read -r id && IFS= read -r file && IFS= read -r dir && IFS= read -r title; do
-  out=$(cd "$dir" && env -u CLAUDECODE -u AGENT bun test ./src -t "$title" 2>&1 < /dev/null)
-  if n=$(grep -cE '^\(pass\) ' <<< "$out"); then :; else rc=$?; test "$rc" -eq 1; fi
-  printf '%s %s matched | %s\n' "$id" "$n" "$title"
-  test "$n" -eq 1
-done < "$TMPDIR/proofs.txt"
+packet=docs/superpowers/plans/2026-09-25-batch-7/140-1-2-report-libraries-migration.md
+section=8.1 # 8.1 for slice 3, 8.2 for slice 4
+python3 docs/superpowers/plans/checks/select-proof-tests.py "$packet" "$section"
 ```
-
-Expected: one `<id> 1 matched` line per record. Slice 4's r1 and r2 share a test: both lines say
-`1 matched`. A `0` is a stop.
 
 **Then every git fault, in order** — save the passing bytes, inject, save the patch, run the named
 test, restore, compare, and only then assert; then rerun it green:
@@ -1989,46 +1085,19 @@ directly above `v: '/^corj\\//',`, inside the object.
 
 #### Proof b1 — the diagnostic budget dropped
 
-```diff
-diff --git a/libs/shared/domain/failures/src/report-failure.ts b/libs/shared/domain/failures/src/report-failure.ts
---- a/libs/shared/domain/failures/src/report-failure.ts
-+++ b/libs/shared/domain/failures/src/report-failure.ts
-@@ -161,1 +160,0 @@
--          maxReportBytes: FAILURE_REPORT_MAX_BYTES,
-```
+`mutations/b1.diff`
 
 #### Proof s1 — the log schema narrowed to the current version
 
-```diff
-diff --git a/libs/wbs/adapters/observability/src/log-schema.ts b/libs/wbs/adapters/observability/src/log-schema.ts
---- a/libs/wbs/adapters/observability/src/log-schema.ts
-+++ b/libs/wbs/adapters/observability/src/log-schema.ts
-@@ -38,1 +38,1 @@
--      v: '/^corj\\//',
-+      v: '/^corj\\/v0\\.15$/',
-```
+`mutations/s1.diff`
 
 #### Proof p1c — the same-file clause weakened (used with the nested copy)
 
-```diff
-diff --git a/tools/tool-devsync/src/toolchain-pins.test.ts b/tools/tool-devsync/src/toolchain-pins.test.ts
---- a/tools/tool-devsync/src/toolchain-pins.test.ts
-+++ b/tools/tool-devsync/src/toolchain-pins.test.ts
-@@ -565,1 +565,1 @@
--    expect(loadedCopy).toBe(rootCopy);
-+    expect(loadedCopy).toBeTypeOf('string');
-```
+`mutations/p1c.diff`
 
 #### Proof p2c — the version clause weakened (used with the edited version)
 
-```diff
-diff --git a/tools/tool-devsync/src/toolchain-pins.test.ts b/tools/tool-devsync/src/toolchain-pins.test.ts
---- a/tools/tool-devsync/src/toolchain-pins.test.ts
-+++ b/tools/tool-devsync/src/toolchain-pins.test.ts
-@@ -567,1 +567,1 @@
--    expect(version).toBe(OWNER_PACKAGES['caught-object-report-json']);
-+    expect(version).toBeTypeOf('string');
-```
+`mutations/p2c.diff`
 
 ### 8.2 Slice 4 — the existing `@shared/failures` proofs, on the new libraries
 
@@ -2090,112 +1159,45 @@ Each exit 1, rehearsed on `rehearse/140-1-2-r1` slice 3's commit:
 
 #### Proof r1 — key rules from plain strings
 
-```diff
-diff --git a/libs/shared/domain/failures/src/report-failure.ts b/libs/shared/domain/failures/src/report-failure.ts
---- a/libs/shared/domain/failures/src/report-failure.ts
-+++ b/libs/shared/domain/failures/src/report-failure.ts
-@@ -82,1 +82,1 @@
--  (key) => new RegExp(`^${quoteForPattern(key)}$`, 'i'),
-+  (key) => key,
-```
+`mutations/r1.diff`
 
 #### Proof r2 — no key rules
 
-```diff
-diff --git a/libs/shared/domain/failures/src/report-failure.ts b/libs/shared/domain/failures/src/report-failure.ts
---- a/libs/shared/domain/failures/src/report-failure.ts
-+++ b/libs/shared/domain/failures/src/report-failure.ts
-@@ -103,1 +103,1 @@
--    keys: SENSITIVE_KEY_PATTERNS,
-+    keys: [],
-```
+`mutations/r2.diff`
 
 #### Proof r3 — no caller-owned patterns
 
-```diff
-diff --git a/libs/shared/domain/failures/src/report-failure.ts b/libs/shared/domain/failures/src/report-failure.ts
---- a/libs/shared/domain/failures/src/report-failure.ts
-+++ b/libs/shared/domain/failures/src/report-failure.ts
-@@ -106,3 +106,1 @@
--    patterns: secrets
--      .filter((secret) => secret.length > 0)
--      .map((secret) => new RegExp(quoteForPattern(secret), 'g')),
-+    patterns: [],
-```
+`mutations/r3.diff`
 
 #### Proof r4 — no depth limit
 
-```diff
-diff --git a/libs/shared/domain/failures/src/report-failure.ts b/libs/shared/domain/failures/src/report-failure.ts
---- a/libs/shared/domain/failures/src/report-failure.ts
-+++ b/libs/shared/domain/failures/src/report-failure.ts
-@@ -24,1 +23,0 @@
--  maxDepth: 4,
-```
+`mutations/r4.diff`
 
 #### Proof r5 — no child limit
 
-```diff
-diff --git a/libs/shared/domain/failures/src/report-failure.ts b/libs/shared/domain/failures/src/report-failure.ts
---- a/libs/shared/domain/failures/src/report-failure.ts
-+++ b/libs/shared/domain/failures/src/report-failure.ts
-@@ -27,1 +26,0 @@
--  maxChildren: 16,
-```
+`mutations/r5.diff`
 
 #### Proof r6 — accessors invoked
 
-```diff
-diff --git a/libs/shared/domain/failures/src/report-failure.ts b/libs/shared/domain/failures/src/report-failure.ts
---- a/libs/shared/domain/failures/src/report-failure.ts
-+++ b/libs/shared/domain/failures/src/report-failure.ts
-@@ -30,1 +29,0 @@
--  inspection: 'no-invoke',
-```
+`mutations/r6.diff`
 
 #### Proof r7 — the wrapper rethrows
 
-```diff
-diff --git a/libs/shared/domain/failures/src/report-failure.ts b/libs/shared/domain/failures/src/report-failure.ts
---- a/libs/shared/domain/failures/src/report-failure.ts
-+++ b/libs/shared/domain/failures/src/report-failure.ts
-@@ -172,2 +172,2 @@
--  } catch {
--    unreportedFailures += 1;
-+  } catch (thrown) {
-+    throw thrown;
-```
+`mutations/r7.diff`
 
 #### Proof r8 — the public report unredacted
 
-```diff
-diff --git a/libs/shared/domain/failures/src/report-failure.ts b/libs/shared/domain/failures/src/report-failure.ts
---- a/libs/shared/domain/failures/src/report-failure.ts
-+++ b/libs/shared/domain/failures/src/report-failure.ts
-@@ -167,1 +167,1 @@
--        public: bag,
-+        public: { corj: FAILURE_REPORT_LIMITS },
-```
+`mutations/r8.diff`
 
 #### Proof r9 — the shared call split
 
-```diff
-diff --git a/libs/shared/domain/failures/src/report-failure.ts b/libs/shared/domain/failures/src/report-failure.ts
---- a/libs/shared/domain/failures/src/report-failure.ts
-+++ b/libs/shared/domain/failures/src/report-failure.ts
-@@ -158,1 +158,1 @@
--      reports: makeReportPair(caught, {
-+      reports: ((pair) => ({ ...pair, public: makeReportPair(caught, { public: bag }).public }))(makeReportPair(caught, {
-@@ -168,1 +168,1 @@
--      }),
-+      })),
-```
+`mutations/r9.diff`
 
 ## 9. Verification
 
 ### 9.1 Every fenced diff applies, extracted from this document, in slice order
 
-The requirement: these diffs, as this committed document spells them, apply in slice order,
+These patches must apply in slice order,
 produce the rehearsal's final tree, and every fault patch applies to the tree its slice leaves — on
 the stand-in base, on that base with the executors' own output varied, **and on the real dispatch
 base**. Three modes:
@@ -2219,7 +1221,7 @@ base**. Three modes:
 
 No `node_modules` are needed: every change is a diff.
 
-````sh
+```sh
 set -euo pipefail
 packet=docs/superpowers/plans/2026-09-25-batch-7/140-1-2-report-libraries-migration.md
 base=ad0451da9918ce894faea7bcd70eed0fada0b1d3
@@ -2271,22 +1273,9 @@ for fill in 0 1 real; do
   fi
   work=$(mktemp -d "${TMPDIR:?}/extract-XXXXXX")
   mkdir -p "$work/patches" "$work/mutations" "$work/tree" "$work/final"
-  awk -v out="$work/patches" '
-    /^## 7\. The code$/ { inside=1; next }
-    /^## 8\. Proofs$/   { inside=0 }
-    inside && /^```diff$/ { n++; f=sprintf("%s/%02d.diff", out, n); capture=1; next }
-    capture && /^```$/ { capture=0; next }
-    capture { print > f }
-  ' "$packet"
+  bash "$(dirname -- "$packet")/../2026-09-21-batch-6/read-frontend-plan-patches.sh" "$packet" "$work" patches
   test "$(find "$work/patches" -name '*.diff' | wc -l)" -eq 5
-  awk -v out="$work/mutations" '
-    /^## 8\. Proofs$/ { inside=1; next }
-    /^## 9\. Verification$/ { inside=0 }
-    inside && /^#### Proof / { id=$3; next }
-    inside && /^```diff$/ { f=sprintf("%s/%s.diff", out, id); capture=1; next }
-    capture && /^```$/ { capture=0; next }
-    capture { print > f }
-  ' "$packet"
+  bash "$(dirname -- "$packet")/../2026-09-21-batch-6/read-frontend-plan-patches.sh" "$packet" "$work" mutations
   test "$(find "$work/mutations" -name '*.diff' | wc -l)" -eq 13
   echo "fill=$fill extracted 5 patches, 13 fault patches"
   git archive "$from" | tar -x -C "$work/tree"
@@ -2361,7 +1350,7 @@ for fill in 0 1 real; do
     echo "fill=real every owned path equals the rehearsal's: code modulo comments, records by delta"
   fi
 done
-````
+```
 
 Observed on 2026-09-25, after the final Prettier `--check` of this document, with the packet read
 from this working tree and `REAL_BASE=ad0451da9`, the same stand-in as `base` — so `fill=real` here
@@ -2418,12 +1407,7 @@ set -euo pipefail
 mkdir -p "$TMPDIR/evidence"
 report=$(mktemp "$TMPDIR/evidence/openspec-validation.XXXXXX.json")
 env -u CLAUDECODE -u AGENT OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate --all --json | tee "$report"
-jq -s -e '
-  length == 1 and
-  (.[0] | type == "object") and
-  (.[0].summary.totals.failed | type == "number" and floor == . and . == 0) and
-  (.[0].summary.totals.passed | type == "number" and floor == . and . > 0)
-' "$report" >/dev/null
+jq -s -e -f bin/openspec-validation.jq "$report" >/dev/null
 ```
 
 Rehearsed: `{"items":114,"passed":114,"failed":0}` on the stand-in, `{"items":115,"passed":115,"failed":0}`

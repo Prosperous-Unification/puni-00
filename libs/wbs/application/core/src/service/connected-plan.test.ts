@@ -231,22 +231,47 @@ describe('connected detached Fast placement', () => {
     expect(selectConnectedWorkPackage(projection, 'B').kind).toBe('scheduled');
     expect(() => selectConnectedWorkPackage(projection, 'C')).toThrow('C');
   });
-  it('allows a lower ranked remote prerequisite before a high priority successor', () => {
-    const held = capture();
-    const first = held.relationships[0];
-    const projection = scheduled({
-      ...held,
-      relationships: [
-        {
-          ...first,
-          workPackageId: 'A',
-          predecessor: first.successor,
-          successor: first.predecessor,
-        },
+  it.each(['isolated', 'shared'] as const)(
+    'allows a lower ranked remote prerequisite before a higher ranked successor in %s mode',
+    (mode) => {
+      const held = capture();
+      const first = held.relationships[0];
+      const placement = scheduled({
+        ...held,
+        mode,
+        relationships: [
+          {
+            ...first,
+            workPackageId: 'A',
+            predecessor: first.successor,
+            successor: first.predecessor,
+          },
+        ],
+      });
+      expect(start(placement.combined, 'b')).toBe(0);
+      expect(start(placement.combined, 'a')).toBe(1);
+    },
+  );
+  it('releases the successor at its anchor when its sole five-day external prerequisite is held', () => {
+    const a = reads('A');
+    const predecessor = {
+      ...a,
+      estimates: [
+        { workItemId: 'a', stepId: 'build', optimistic: 5, realistic: 5, pessimistic: 5 },
       ],
+    };
+    const active = capture(predecessor);
+    expect(start(scheduled(active).combined, 'b')).toBe(5);
+    const held = capture({
+      ...predecessor,
+      workItems: [{ ...work('A', 'a'), hold: 'on_hold' }],
     });
-    expect(start(projection.combined, 'b')).toBe(0);
-    expect(start(projection.combined, 'a')).toBe(1);
+    const reduced = derive(held);
+    if (reduced.placement.kind !== 'scheduled') throw new Error(reduced.placement.kind);
+    expect(start(reduced.placement.combined, 'b')).toBe(0);
+    expect(reduced.placement.combined.workItems.has('a')).toBe(false);
+    expect([...reduced.authored.relationships.values()]).toEqual([...active.relationships]);
+    expect(reduced.capture.workPackages[0].reads.workItems[0].hold).toBe('on_hold');
   });
   it('shares people only in shared mode and restores actual person identity and own waiting counts', () => {
     const assigned = (id: string) => ({

@@ -1,0 +1,215 @@
+file_id	start-end (comma-separated)	class	owner / conversion or reason
+2	3,27	M	ADR writer can allocate the next sequential docs/adr filename atomically. Exercise an existing maximum and two writers.
+2	12	J	The template asks for the why of a particular decision. A sentence-count check cannot supply that reason.
+2	15,19,21-23	J	The ADR author chooses whether short prose suffices and which rejected alternatives or consequences a future reader would miss.
+2	31,37,43,45,47	J	ADR admission depends on real alternatives, reversibility and the likely surprise to a maintainer. Memory cost and switching cost vary by project.
+2	41,42,44	X	Illustrative architectural choices and context ownership examples accompany the admission criteria on lines 31–37.
+3	8,12-22,43-51	X	Placeholders and invented order, invoice, customer or fulfillment examples inside the glossary/map template. They describe no repository entities.
+3	27-30	J	The domain expert distinguishes a context-specific concept, picks a canonical term and groups terms according to shared meaning. Sentence length is measurable separately.
+3	34,36,54-58	M	The glossary resolver can choose the root map, lone glossary or initial root creation from file existence, and validate each mapped path.
+3	60	J	More than one context can use a word. Resolving the intended meaning requires a caller decision when the discussion provides insufficient evidence.
+4	3,12	X	The skill's catalogue description and introduction to a sample layout are discovery and example text.
+4	8,46,50,54,58	J	Reconciling a user's vocabulary and examples with actual domain behavior requires deciding whether terms overlap and whether a counterexample is material.
+4	24,40	M	A context resolver can load the map and its indicated paths and create only the file required by a newly resolved term or decision.
+4	62	M	A glossary writer can append on the resolution event using CONTEXT-FORMAT, with an assertion that the first term exists before the next interview event.
+4	64,68,74	J	Distinguishing a domain definition from implementation detail and weighing ADR cost, surprise and alternatives need knowledge of this project.
+5	3	X	Human-facing menu description in the skill's OpenAI UI metadata.
+6	6,10	J	The interviewer chooses a decision order and investigates which repository facts settle a question.
+6	8	M	A question queue can admit one outstanding interview question and reject another until answered.
+7	3	X	Skill catalog description advertises the explicitly invoked document-writing interview.
+9	6,10	J	Determining which question depends on an earlier decision and whether an answer is an observable fact requires context.
+9	8	M	The interview controller can permit one unanswered question at a time. The rationale about reader confusion does not introduce a second check.
+10	3	X	Short UI label for the interview skill.
+11	3,9,13,17,21,23	X	Reference introduction, dependency-category labels and the example recommendation illustrate the advice at lines 7–25.
+11	7,11,15,19,25	J	The architect must assess whether a test substitute faithfully represents its dependency, who owns the transport and where logic belongs. Labels alone cannot select a safe seam.
+11	29,30	J	Deciding whether variation earns an interface and whether a test needs public access depends on actual callers and change costs.
+11	34-37	J	Retiring lower-level tests requires outcome coverage through the chosen interface; tests that fail after an implementation change can expose real regressions.
+12	3,11,17,19,32,34-38	M	The design protocol can require the user brief before parallel work and require interface, usage, hidden details, dependency strategy and trade-offs in each proposal. Quality still needs review.
+12	5,9,40	X	Reference and stage labels for the parallel design exercise.
+12	13-15,23,25-28,30	J	The reviewer selects constraints and examples representative of real callers and assigns meaningfully different design pressures to each designer.
+12	21	M	Require at least three distinct parallel design submissions. The separate requirement that alternatives differ substantially is a judgment call.
+12	42,44	J	Comparing depth, locality and seam placement, recommending a hybrid, and explaining the choice need architectural reasoning.
+13	3,7-32,43-47	X	Vocabulary definitions and relationships constitute the architecture glossary. They belong to this skill's chosen vocabulary and supply no source-code fact to delete.
+13	36-39,51,53	J	Deciding whether an interface hides useful behavior, deserves a seam, or improves locality requires caller evidence; a line-count ratio would give the wrong incentive.
+14	3,23,33,52	X	Catalogue description, section label or link to the architecture vocabulary.
+14	8,12,61	J	Choosing a deeper boundary and communicating in the repository's own domain terms requires interpreting the concrete module and glossary.
+14	14-21	X	Short glossary definitions summarize LANGUAGE.md lines 7–32. They are paraphrases, not byte-identical evidence of a generated copy.
+14	25-27	J	Apply the deletion and interface tests against real callers; the number of adapters alone cannot establish the right architecture. See LANGUAGE.md lines 36–39.
+14	29	J	Assess an ADR's relevance before reopening it. The separate file links in this passage have a filesystem check and were corrected in the working tree.
+14	35,37,40	M	A documentation resolver can load the root glossary or its map and distinguish an absent optional glossary from an unreadable present one.
+14	38,42,44-50	J	Choose relevant ADRs and trace actual code and tests to decide where coupling, lost locality or indirection causes friction.
+14	54,56-59	M	The suggestion output can require numbered entries with paths, problem, proposed change and benefits. Evaluating the stated benefits remains a review task.
+14	63,69,71,73,75	J	Reopening a decision, choosing a term or preserving a rejection depends on the human rationale. The template-path facts have separate link checks.
+14	65	M	A selection step can withhold interface proposals until the user chooses a candidate.
+14	76	M	Route an explicit request for alternatives to INTERFACE-DESIGN.md and check that the local target resolves.
+35	3,7,34,38,42,44,48,52,62,105,109	X	Introductions, illustrative map/ticket skeleton fields and invocation labels. The following operative paragraphs specify the tracker actions.
+35	9,13	J	Destination and handoff criteria depend on the actual effort and whether execution was explicitly included in the map's notes.
+35	17	M	Render issue references using the stored title and link target; a fabricated title or bare ID can be detected in structured output.
+35	21,23,25,29	M	A tracker adapter can represent one labeled map, parent-linked tickets and title links. Test missing adapter configuration and the read-once/query-open-tickets protocol.
+35	57,67,69,71,75	M	Use tracker identities, assignees, native blockers or declared fallback, separate resolution records, and human confirmation. Test two claimants and an unclosed blocker. Ticket sizing is a separate estimate.
+35	77-80	J	Choose research, prototype, interview or prerequisite work according to the unresolved decision and need for human input. Their explicit dispatch hooks are testable independently.
+35	84,86,88,90,91,93,97,99,101	J	Deciding when a question is sufficiently specified or falls outside the destination needs the agreed scope. Once categorized, closing and recording the ticket is a tracker operation.
+35	111,112	J	The human and interviewer determine the destination and whether remaining uncertainty is substantial enough to justify a map.
+35	113-116,120,122,123,125	M	Tracker transitions can create then wire child issues, dispatch typed research, stop charting before resolution, claim ordered frontier tickets and record a single closure.
+35	124,126	J	Choosing which related tickets to read, splitting newly decidable work and revising scope depend on the particular answer.
+35	128	X	Concurrency is part of the tracker operating environment and motivates the claim operation at line 67.
+36	3	X	Human-facing discovery text in the wayfinder UI.
+15	21-26,30-59,75-80,85-96,99-100,106-115	M	The apply adapter can bind the selected ID, parse status/instructions, enumerate concrete context paths, dispatch on CLI state and render tasks/progress. Test a blocked response and alternate schema path.
+15	61-73,97-98,103-105	J	A user or reviewer must decide whether advisory context applies, an implementation is appropriately scoped, or an ambiguity warrants changing the agreed design.
+16	25-31,35-57,70-96,128-134,138-156	M	A typed archive sequence can select the change, distinguish supported/unsupported/error status, enumerate incomplete work, await sync, compare requirement sets and move a confirmed change exactly once.
+16	97-108	M	Use the paths from the selected status payload and compare named delta operations against the correct root. Missing output paths must skip the prompt.
+17	27-35,77-107,124-132,157-163	M	The batch planner can enumerate selected changes, group by full capability path, retain one decision record per pair and require confirmation before writes. Test same basename across distinct directories.
+17	109-123	J	Determining whether the code actually implements the competing requirements needs implementation evidence. A timestamp tie-break works only after that judgment.
+18	38-54,56,58-67,91-96	M	A continuation transition can return the first ready artifact or complete status and refresh progress after its write. Cover multiple ready artifacts and skipped ones.
+19	23-81,105-109,138-155,163-185,308-319	J	The facilitator selects the next thread, investigation, comparison or time to record a decision from the user's intent and current evidence.
+19	102-103	M	The diagram validator can permit only ASCII characters within a produced text diagram and reject a Unicode box drawing glyph.
+20	31-45,50-68,79-87,93-95	M	The change builder can resolve the selected root and dependency graph. Invalid paths, missing transitive inputs and explicitly skipped artifacts are observable negative cases.
+20	89-91	J	Recognizing when the missing information changes the intended artifact requires interpreting the task before asking for clarification.
+21	31-68	M	A start command can apply the requested schema, create the named change, fetch the first ready artifact and terminate before any artifact writer executes.
+22	19-37	M	Pinned CLI preflight probes can distinguish available versus missing tool and a valid project versus absent configuration.
+22	62-77,118-138	J	TODOs and code smells nominate possible learning tasks. The teacher must decide relevance, achievable scope and how to offer a smaller first slice.
+23	36-61,101-112,114-126,153-158	M	The sync planner can use CLI-provided root/capability paths, apply named delta operations and validate the resulting spec. A nested namespace and incomplete retirement authorization distinguish incorrect implementations.
+24	34-74	M	The verification collector can parse status and concrete artifact paths, count checkboxes and emit one finding per incomplete task; distinguish a fenced sample checkbox from a real one.
+24	76-79,82-109,112-117	J	Retrieval can find candidates, but implementation correctness, scenario coverage and meaningful departures from design require review of real behavior.
+17146	3-6,37-42,63-68	X	Dated compatibility and provenance commentary about the schema migration and CLI probes; retain historical attribution when updating the current authoring tool.
+17146	9-16,45-47,49-53,58-61,76-86	M	Authoring checks can bind artifact structure, local capability/template paths, declared test identifiers, required failure-proof fields and recorded command results. A plausible table alone cannot establish a true negative.
+17146	18-21,48,54-57,69-75	J	Knowledge placement, whether an ADR is deserved, design depth, and coherent testable slices depend on meaning; field presence cannot settle these.
+17148	25-37,39-42,70-90,117-123,129-137,144-158	M	The OpenSpec artifact planner/validator can enforce template destinations, dependency edges, delta headings, scenario presence, checkbox syntax and verify timing. Test an omitted prerequisite and a malformed scenario.
+17148	44-54,92,101-110,124-128	J	Appropriate glossary terms, ADR material, actionable scenarios, need for a design, and task granularity depend on the change itself.
+17164	1-8	X	The header identifies this profile as proposed at the baseline. It links to the controlling design and glossary; it supplies no evidence of a deployed reader.
+17164	9-14,18-24	M	A future profile compiler can reject unknown IDs/cycles and enforce grant ceilings and explicit release authorization. These are design requirements, not attested runtime checks.
+17150	2,14-15,52-53,62,69-70,75-76	M	A template checker can measure normalized prose and compare capability/glossary/ADR paths. Actual CLI enforcement of stated length bounds needs version-specific tests.
+17150	4-5	M	Test the discovery claim against the pinned CLI with and without a proposal file; the companion runbook calls the hardcoded-filename explanation stale.
+17150	7-8,17-18,24,37-38,44-46	J	Defining scope, non-goals, consequences and the constraints binding this change requires engineering and product judgment.
+17150	26-31,58,64,83	X	Illustrative before/after fields and capability/impact placeholders.
+17152	2-3,9-13	M	The parsed task file is the sole plan artifact. A checkbox parser and named negative-test field can exercise missing evidence.
+17152	5-7	J	A coherent behavioral slice depends on the feature and what its test actually proves.
+17152	16-24	X	Sample task entries show the required shape; the placeholders name no actual deliverable.
+17153	3-4,14,28,46-47,52,58-63,69-73,82-86	M	The verification collector can link a real failing test to its guard, count unchecked tasks, attach exact gate receipts and compare the checkout identity. Evidence quality also requires the right test contract.
+17153	6-8,16-22,30-40,48-50,54-56,75-76,96-98	X	Report placeholders, table cells or historical incident illustrations. The live evidence must come from the change under examination.
+17153	92-94	J	Sign-off with a remaining warning depends on whether it affects the acceptance conditions.
+15	13,19,102,117,131,148,168,186,188	X	Stage labels and introductions characterize the apply workflow; samples below them illustrate its reports.
+15	17,60,173-174,177-178,181-182,191	J	Determine the intended change and applicable constraints, surface conflicts, and judge whether the requested outcome is actually complete.
+15	28,82,170-171,175,179-180,183-184,190	M	An apply adapter can display selected identity, preserve CLI state and read declared paths, update the task marker and reject reproducing context in a written artifact.
+16	13,21,23,109,165,170-176,178	X	Workflow, phase and sample output labels. The sample substitutions demonstrate the report fields.
+16	17,33,58-60,66,111-125,136,158-163	M	Preserve capability identity, validate and branch on archive-input/confirmation outcomes and block moves before verified synchronous sync. Report path and per-change outcome.
+16	19,62-65	J	Applying only pertinent advisory guidance and resolving intended change identity need user and project context.
+16	67	X	Boundary note describes a limitation of the prompt-based workflow. It supplies no evidence of an executable guard.
+17	13,15,17,25,234-252,256-294,296-337,338	X	Workflow identification and illustrative completion summaries, example failure reports, and fixture names/counts. The procedural reporting requirements are in the execution/guardrail sections.
+17	21,23,36-42,44-67,133-156,164-228,232,254,340-341,343-360,363-364	M	Batch orchestration can select a store once, obtain a confirmed set, snapshot rules per included delta before mutation, await and verify any selected sync, and distinguish skipped from failed moves. Test cancellation, excluded deltas and collisions.
+17	68-74,342,361-362	J	Deciding whether a code change fulfills a requirement or whether an advisory input is relevant requires examining implementation and current user intent.
+18	13,19,21,55,57,106,112	X	Names for the workflow, step or output section.
+18	17,24	J	Interpret a change reference in the user's existing conversation before making an ambiguous selection.
+18	23,25-36,68-83,87-89,98-104,108-110,115-121	M	The continuation runner can sort options and let CLI status select the artifact, resolve exactly the returned paths, reread dependencies and assert one write. Its output includes artifact identity and updated readiness.
+19	13,17,115,158-162	J	Exploration has no single prescribed outcome. Select the topic and which existing artifact is relevant to the user's question.
+19	15,119-136,156	M	A read-only exploration capability with an explicit consent token for named artifact writes can prevent out-of-scope mutations. Load context from the root selected by the CLI.
+19	83,85-100,200-307,320-331	X	Sample discovery conversations, diagrams and suggested summary text illustrate alternative entry points. They are illustrations of the discovery stance.
+20	13,19,98,118	X	Workflow and section titles describing the fast-forward procedure.
+20	17,21-29,72-76,120	J	Selecting an adequate change description and interpreting conditional instructions require user or artifact context; validate the resolved output path separately.
+20	69-71,77,100-116,121-123	M	Concrete dependency paths, generation events, progress fields, artifact output and duplicate name outcomes can be tested in a controlled CLI fixture.
+21	13,19,70,80	X	New-change / section labels describe the operation.
+21	17,21-29	J	Elicit a sufficient description, interpret it and choose a meaningful, valid name. Kebab-case validation alone cannot express the user's intended change.
+21	72-78,82-86	M	A start operation can render CLI-returned name, location and status, stop before writing tasks and reject invalid or duplicate names.
+22	13,40,116,173,189,197,212,281,295,328,374,413,448,464	X	The pedagogy, example directory layout, quoted dialogue, shell annotation and EXPLAIN/SHOW labels are instructional examples.
+22	86,114,141-151,222,226,298,338,384,424-425,429,527,539,543,569,576,579-581	J	Choosing good first slices, useful diagrams, how much detail to teach, and when to let a learner stop depend on their situation.
+22	167,183,224-225,261-269,291,322,368,405-407,421-423,427,431,458,575,577-578	M	The teaching runner can require checkpoints at named stages, use CLI-returned output paths and progress and block any unconfirmed write.
+23	13,23,25,68,76,165-232,243-261,263	X	Sync headings and illustrative before/after specifications, retirement examples and sample output. Real operations are specified outside the examples.
+23	15,21,28	J	Interpreting a conversational change identifier or deciding how overlapping requirements should read needs context.
+23	19,27,29-34,62-64,69-74,78-100,127-152,265-274	M	Resolve only the requested full paths, retain non-targeted scenarios and delete a retired spec only when every declared precondition holds; verify idempotence and stop on invalid rule fetch.
+24	13,19,21,119,121,123-133,171	X	Workflow identification and sample verification-report labels.
+24	17,24	J	Resolve referenced change identity from conversation; prompt when project context leaves more than one interpretation.
+24	23,25-32,75,80,110,135-139	M	A verification collector can select active changes, count tasks, skip absent optional design and emit a structured report with named finding and action for incomplete tasks.
+17149	3,7-13	X	Template headings and comment prompts for goals, non-goals and current state contain no change-specific fact.
+17151	1-5,17,63-65,80-81	X	Sample delta-layout guidance and requirement/rename placeholders illustrate the fields; typed delta operations are specified elsewhere in this template.
+17151	9-12,32-38,55-56,71-77	M	A parser can model normalized requirement names, matching exact headings, removal reason/migration, scenario depth, and rename operation order. Probe missing blocks and same-name renames.
+17148	1-17,19,20-24,66-69,96-100,114-116,139-143	X	Schema background and canonical artifact-definition metadata own names/templates/descriptions. Historical CLI-version and integration claims remain version-bound.
+17148	55-57,159-167,196-199	M	Validate the intent word count, record exact scoped commands and enforce verification/finish ordering. Whether rerunning a gate was appropriate requires knowing release scope.
+16	180-187,190	M	The archive controller can require a named selection, preserve metadata, request confirmation and complete sync before moving. A deliberately blocked sync should leave the change present.
+16	188-189	J	Assess how advisory guidance applies and explain a conflict in the selected project context.
+17	230	X	Summary phase heading.
+19	191-196,333,341-342,345-347	J	The conversation determines whether any particular sequence, conclusion, brevity or visualization helps. The uncertainty is intrinsic to the user's open-ended question.
+19	339,343-344	M	A read-only exploration scope and explicit consent tied to concrete change paths can prevent unwanted source, schema or artifact writes.
+20	46-48	M	Use the CLI-returned apply prerequisite IDs and store-aware root/path fields when constructing the graph.
+23	160-163,239-240	M	A sync reporter can enumerate changed capabilities by operation and flag an unresolved Purpose placeholder. The merger preserves other requirement order.
+23	235,237,241	J	Decide how the changed requirement reads as a coherent whole without discarding unmentioned requirements.
+24	141-149,156,164	X	Verification severity/category headings, labels and examples of typical findings.
+24	151-154,158,166-169,173-177	M	Derive report disposition from severity, requested dimensions from present artifacts and path/line references from finding locations. Test the tasks-only and critical-finding cases.
+24	160,178-179	J	Deciding whether a deviation matters and prescribing an actionable next step requires reviewing the implementation.
+26	82,93,129,163	M	Require explicit confirmation for unfinished work, await the sync command and expose its observed status.
+26	174-225	X	Concrete success, no-delta, warning and existing-archive failure messages are sample output templates. Their placeholder values do not claim the current archive completed.
+27	351	M	The per-change sync must return before the corresponding archive move.
+31	16,20	J	Interpret the supplied name or description and identify missing intent before creating a change.
+31	18	X	New command step-list label.
+31	57-59,83-84	M	Choose the first ready artifact from status and carry schema and duplicate name outcomes into the command response.
+32	31	M	If the CLI is unavailable, stop onboarding and surface its installation dependency.
+25	55	M	When CLI state is blocked, display the blocker and route to continuation. The provider-specific command spelling is taken from the wrapper.
+26	235	M	Run the selected provider sync synchronously and verify its outputs before moving the archive root.
+28	56,103	X	Example prompts show the manual commands available after completion or creation of one artifact.
+29	20,22-26	X	Free-form exploration input and sample topics illustrate different ways to invoke the explicit command.
+29	145	M	When the user names a change, use that change's returned artifact paths for the context read.
+29	218	J	Decide when a recap would help the user and what remains uncertain.
+30	14,20,106	X	The command purpose, step-list label and suggested post-completion invocation.
+30	18,22	J	Elicit intended work if the user supplied neither an unambiguous name nor a description.
+30	124	M	The create command can present continue/create-new options when the identifier already exists.
+54	@58	M	Route the blocked apply status to the available continuation command and show the blocker.
+59	@107	X	Example prompt offering the manual apply command after artifact creation.
+61	@34	M	The onboarding entry point can stop on missing CLI and report the installation dependency before writing.
+17146	@1,43	X	These YAML keys configure the selected schema or identify an artifact rule block.
+17146	@8,34-35,61	M	The authoring loader can require the root context before authoring, enforce scenario depth, and route a host gate through the lock-owning command.
+17146	@28	J	Choosing whether an additional term is necessary and settling its meaning require the design participants.
+17146	@36	X	Historical note correcting the earlier CI assertion.
+17148	@94,112,169,171	X	Canonical artifact descriptions, dependency-list entries and apply bindings are part of the OpenSpec schema itself.
+17148	@57,92,110,128	J	Choosing a useful change boundary, executable scenario, architectural detail or coherent task demands understanding the intended change.
+17148	@157,167,175,178,181,184-187,190-191,193	M	A workflow runner could check test-fault links, replacement of verify output, ordered isolated execution, conditional skill availability and per-slice review receipts. The prose alone cannot attest execution.
+17150	@1,23,31	X	Template labels and an example impact value provide the fill-in structure for an intent.
+17150	@8,18,36,38,43-44	J	The author chooses the problem framing, exclusions and binding constraints, including whether a migration matters.
+17150	@51,53,68,70	M	Validate that capability identifiers follow the stated syntax and that a glossary update or declared empty set agrees with the referenced terms.
+17151	@5,12,38,56,77	M	The OpenSpec delta reader can check operation names, scenario heading depth, whole replacement contents, removal fields and ordering. Probe malformed and reordered fixtures on the pinned CLI.
+17152	@1	X	Opening template label for the ordered TDD plan.
+17152	@13	M	The apply reader can distinguish tracked Markdown checkboxes from lookalike list entries.
+17153	@12,26,44,51,67,81	X	Verification-section names and the bare blockquote marker carry no observed outcome.
+17154	@3-12,21,23,33,39,84,92,121,132,140,148,174,224,226,243,245,249,253,257,274-280,287,293,298,309-314	X	Navigation, historical motivation, illustrated project snapshot and reference links in the version-one integration guide. Placeholders carry no current project findings.
+17154	@14-17,26-31,35,86-88,109,138,145-146,163,165,171,247,251,255,259,263	R	The sibling sdd-plus-superpowers/schema.yaml declares these skill call sites, fallback, output destinations, artifact dependencies and absence of an apply artifact. These describe that version's declared instructions.
+17154	@96,98,100-107,144,178,181-182,196,269,289,291,295-296,300-303	J	Determining meaningful behavior change, useful design depth, review quality, justified change scope or expected benefit requires engineering judgment. These are policy examples and rationale, not command outputs.
+17154	@142-143,168,173,175-177,179-180,183-195,197-205,215-220,228-238,283	M	The specific CLI calls, worktree independence, ordered test/review receipts, artifact checks and archive transitions can be exercised against the selected CLI/schema. A guide's command table does not prove runtime availability or successful execution.
+17155	@3,7,9-11,15,37,39,51	X	Introduction, historical integration problems and table framing document why this workflow exists.
+17155	@17,20,23-24,112,128,131-132	M	The CLI configuration reader and fallback paths admit capability and invalid-config probes. Interactive brainstorming requires a user response before progression.
+17155	@18	J	Whether a workflow change should alter shared skills depends on the blast radius and supported users.
+17155	@25,42-44,54-59,63-68,119-124	R	The sibling schema.yaml defines the plan endpoint, apply prerequisites/tracks, delegated skills and change-local outputs. This describes its declarations and their stated intent.
+17156	@11,28,43,75,99,105,114,126,137,150,160,170,193-195,211,225,233,264	X	Schema structure, phase/section labels and sample status labels. The adjacent instruction text and configured artifacts carry the substantive requirements.
+17156	@19-22,30,32,47,54-55,79,96-97,100-103,106-110,123-124,127,146-147,151,153-154,156-157,171,184-185,189,199,201-202	M	A schema runner or artifact validator can bind writes to returned paths, check confirmation and prerequisite receipts, compare named capability files, validate delta and checkbox fields, and collect observed sync/commit status. Choosing the right content needs separate review.
+17156	@29,44-46,48-49,51,57,69,76-78,80-84,129-130,132,152,197	J	Identifying affected requirements and stakeholders, weighing alternatives, selecting task sizes and dependencies, or judging design coherence requires understanding the change.
+17156	@219,223,229,234-236,242-243,245,247,254,258,261,266,268,271,274,276,281	M	The delegated executor can bind the worktree, choose a fallback using real capabilities, track per-task red/review evidence, and gate completion on verification. The claimed provider capabilities require a version-specific runtime probe.
+17157	@3,12-27,36,40	X	Brainstorm template fields show where to record option descriptions, strengths, weaknesses, decisions and open questions; empty examples are not conclusions.
+17159	@3-4	M	The plan executor can route a task to the named skill and record each step before advancing.
+17159	@6,8,10,16-17	X	Goal, architecture, technology and numbered micro-step placeholders define the output form.
+17160	@3-4,15-16,27,47,49,57	J	The author identifies the problem, who is affected, whether behavior changes, and whether additions and removals need a comparison.
+17160	@8,18,36,40,50	M	Check Why length against the pinned CLI, parse the conditional From/To block and resolve declared capability names and paths. Format alone does not prove the impact statement.
+17160	@21-25,35,38,43,53	X	Example comparison and kebab-case capability placeholders illustrate the proposal format.
+17162	@3-4,8-9	X	Example numbered task checkboxes; the selected schema owns progress tracking.
+17163	@3-5,16,24,34,46,72-73,81-82	M	Bind verification to the applied change, parse validation and task states, compare delta files and record Git status. Proceed only on the disposition appropriate to observed blocking issues.
+17163	@18,32,36,44,55,60,64,66,70,75,85,87	X	Report section, sample table and handoff placeholders; the actual verification record supplies outcomes.
+17163	@57	J	A sampled comparison of requirements and design decisions requires interpretation of both artifacts.
+17164	@43-44,203-204,242-244,273,275-276,278,281,283,285,287-288,429,438,440-441,488,492,503-504,544-545,555,564,610,612-613,617	M	The proposed Twilight compiler/scheduler owns these verifiable rules on event grammar, total profiles, hook failure, capability grants, floor selection, budget accounts, pinned evidence, and release authorization. Use invalid profiles or denied requests when a consumer exists.
+17164	@524,535	X	Commentary identifies presentation and retention values as repository defaults or pending organization policy. Current acceptance must come from the active revision.
+17165	@5,8,103,105,133,136-137,140,145-146	X	Schema description, artifact declarations, test provenance or explicit pilot limitations. Historical red output points to a specific archived proof and does not prove current runtime enforcement.
+17165	@6,15-16,22,24-25,27-29,31-32,34,44-47,51-53,61-62,70,78-82,84-85,87-88,90,92,95-96,98-99,118,124-127,129,147-154,156-159	M	A planner/validator can bind authority and glossary paths, constrain profile activation, require capability/spec coverage and dependency edges, reject stale writes and distinguish execution receipts from approvals. Trial-only policy rules need behavior probes on their actual consumer.
+17165	@19,33,49-50,63,67,86,128,155	J	The human or reviewer selects a useful decision map, applicable risks and oracles, appropriate technical design, relevant scaling acceptance, and which knowledge belongs together.
+17166	@5,11,15,19,23,27	J	The designer assesses applicability, affected interfaces, failure modes, consumers and qualifying ADRs. The placeholders do not establish any project's answer.
+17167	@3,7,11,15,37	J	Specify the actual problem, exclusions, scope, authority and impact based on the change and its owners.
+17167	@21,25,29,33	M	Check declared capability IDs, explicit empty sets, and glossary or ADR links against their owners.
+17168	@5,12	J	Choosing a precise normative scope and the meaningful refusal/cancellation cases depends on behavior and authority.
+17169	@3-4,9	M	A task reader can require a single canonical plan, linked applicability decision, tracked checkbox and attached evidence.
+17169	@11	J	Determine the real predecessor and interface acceptance conditions for the slice, with owner and write boundaries.
+17170	@5-6,22-24,29-30	M	A verification collector can bind source/content identities, collect only observed gate receipts and distinguish release authority from signoff. A checked table cannot itself prove an oracle.
+17170	@10,15	X	Table headers for command observations and injected faults; they carry no actual evidence.
+17170	@18	J	Decide whether a recorded observation establishes runtime behavior, structure, or merely a reviewer judgment.
+17148	@20,66,139	M	The artifact authoring workflow can bind the joint interview and verify skill to one invocation each, and require one specification file per named capability.
+17148	@114	J	Decomposing implementation into ordered testable behavioral slices requires understanding dependencies and observable outcomes.
+17151	21,44	M	An OpenSpec validator can reject normative requirement text without SHALL or MUST; these template comments explicitly require those markers.
+17154	@267	M	A project-document template can require an explicitly versioned snapshot section. Refresh its values against the selected project.
+17156	@7,238	R	The apply.instruction block below names the worktree, executor, fallback and advertised transitive dependencies. Runtime enforcement inside a delegated skill needs separate evidence.
+17156	@36,139,162,176,205,213,227,251	M	The workflow executor can require brainstorming output before proposal, bind plan/verification calls and isolated apply to the selected schema, and gate fallback on actual subagent availability. Rerunning verification replaces its prior artifact.
+17156	@61,88,116	J	Creating a meaningful technical design, behavioral specification or decomposition of implementation work still requires interpreting this change. The artifact filename and dependency fields are separately encoded in the same span.
+17165	@1	R	The Twilight artifacts and dependency list in the same schema declare intent, specs, mandatory design and tasks with verification following work.
+17165	@9,39,56,73,109	M	The planner can require the mapped owning glossary and artifact inputs, materialized design before tasks, redirection to tasks.md and post-work verification. Test missing design and prematurely generated verification independently.

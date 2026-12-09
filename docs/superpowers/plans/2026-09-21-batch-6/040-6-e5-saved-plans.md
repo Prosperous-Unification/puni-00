@@ -249,8 +249,7 @@ proved with `cmp`. Every step 0 opens with `base=$(git rev-parse HEAD)` and an e
 every count compared (`K`, `C`, `F`, `E`, `EF`, `M`, `B`, `T`, `TF`, `P`, `N`) is assigned in the
 slice that compares it.
 
-A fenced diff from section 10 is applied by copying it verbatim into a file and running, on two
-separate lines under `set -e`, `git apply --check <file>` and then `git apply <file>`.
+Apply the numbered patch from section 10 under `set -e`, running `git apply --check <file>` and then `git apply <file>`.
 
 ### Slice 1 — Resolve task 1.7 and seal Saved plans as a DI Bag module
 
@@ -512,1143 +511,120 @@ that file once.
 
 ## 10. Exact content
 
+The [packet input archive](composition-plan-inputs.zip) contains the numbered listings and patches. Read one with `unzip -p composition-plan-inputs.zip 040-6-e5-saved-plans/01.listing`, or extract this packet with the [reader](read-composition-inputs.py).
+
 ### 10.1 `module/saved-plans/module.test.ts` (slice 1 step 1)
 
-```ts
-import { openMemorySource } from '@wbs/store-memory';
-import { describe, expect, it } from 'bun:test';
-import { DiBag } from 'di-bag';
-
-import { servicesOver } from '../../compose';
-import { clockOf } from '../../ports/clock';
-import type { Digest } from '../../ports/runtime';
-import { recordingBroadcaster } from '../../testing/broadcast-fixture';
-import { fastScheduler } from '../../testing/scheduler-fixture';
-import { installSavedPlans } from './check';
-import { SAVED_PLANS_LABEL } from './contract';
-import { savedPlansModule } from './module';
-import { savePlan } from './save-plan';
-
-const STAMP_AT = 1_757_851_200_000;
-
-/** Deterministic and non-cryptographic: these tests are about the graph, not SHA-256. */
-const lengthDigest: Digest = {
-  sha256: (bytes) => Promise.resolve(`length:${String(bytes.length)}`),
-};
-
-const owner = { id: 'owner', username: 'owner', scopes: ['read', 'write'] as const };
-
-/** One memory source, a project in it, and the requirements that save it. */
-async function seeded() {
-  const source = openMemorySource();
-  let next = 0;
-  const clock = clockOf({ now: () => STAMP_AT, newId: () => `id-${String(++next)}` });
-  const { projects } = servicesOver(source.stores, {
-    clock,
-    broadcast: recordingBroadcaster(),
-    scheduler: fastScheduler,
-  });
-  const created = await projects.create('Plan', owner.id);
-  return {
-    projects,
-    projectId: created.project.id,
-    requirements: {
-      digest: lengthDigest,
-      capture: source.history.savedPlanCapture,
-      plans: source.history.savedPlans,
-      scheduler: fastScheduler,
-      newId: () => clock.newId(),
-      now: () => Math.floor(clock.now() / 1_000),
-    },
-  };
-}
-
-const hostRequirements = () => {
-  const source = openMemorySource();
-  return {
-    digest: DiBag.fromSyncFactory(() => lengthDigest),
-    capture: DiBag.fromSyncFactory(() => source.history.savedPlanCapture),
-    plans: DiBag.fromSyncFactory(() => source.history.savedPlans),
-    scheduler: DiBag.fromSyncFactory(() => fastScheduler),
-    newId: DiBag.fromSyncFactory(() => () => 'id'),
-    now: DiBag.fromSyncFactory(() => () => STAMP_AT / 1_000),
-  };
-};
-
-/**
- * A complete host graph.
- *
- * Written out rather than shared with the incomplete graph below: a helper
- * returning either registration object gives DI Bag's builder a union it
- * refuses at the type level, the same TS2345 every prior 040.6 module's own
- * `module.test.ts` records for its two graphs.
- */
-const completeHost = () =>
-  DiBag.createBuilder()
-    .installModule(savedPlansModule)
-    .register({ ...hostRequirements(), quota: DiBag.fromSyncFactory(() => undefined) })
-    .build();
-
-describe('the Saved plans module', () => {
-  it('saves and reads back a plan over the graph installSavedPlans wires', async () => {
-    const { projectId, requirements } = await seeded();
-    const { savedPlans } = installSavedPlans(requirements);
-
-    const saved = await savedPlans.save({
-      projectId,
-      name: 'Baseline',
-      createdBy: owner.username,
-      createdById: owner.id,
-    });
-    if (saved.outcome !== 'saved') throw new Error(`save answered ${saved.outcome}`);
-
-    expect(await savedPlans.read(saved.record.id)).toHaveProperty('outcome', 'read');
-  });
-
-  it('passes a supplied quota through to the installed feature', async () => {
-    const { projectId, requirements } = await seeded();
-    const { savedPlans } = installSavedPlans({
-      ...requirements,
-      quota: {
-        mostBytesPerBody: 1024 * 1024,
-        mostPlansPerProject: 1,
-        mostBytesPerProject: 1024 * 1024,
-      },
-    });
-    const request = { projectId, createdBy: owner.username, createdById: owner.id };
-
-    expect(await savedPlans.save(request)).toHaveProperty('outcome', 'saved');
-    expect(await savedPlans.save(request)).toHaveProperty('outcome', 'refused');
-  });
-
-  it('saves and announces through savePlan over the installed feature', async () => {
-    const { projects, projectId, requirements } = await seeded();
-    const { savedPlans } = installSavedPlans(requirements);
-    const announcements = recordingBroadcaster();
-
-    const outcome = await savePlan(
-      { projects, plans: savedPlans, announcements },
-      { projectId, actor: owner, name: 'Announced' },
-    );
-
-    expect(outcome).toHaveProperty('outcome', 'saved');
-    expect(announcements.published).toEqual([
-      { projectId, event: { type: 'saved_plans_changed' } },
-    ]);
-  });
-
-  /**
-   * The production installer hands out the contract's exports and nothing
-   * else. Same reasoning as every prior 040.6 module's own installer test: an
-   * object with an extra property still satisfies `SavedPlansExports`, so only
-   * enumerating the returned surface catches a leak the type checker would
-   * not.
-   */
-  it('exposes only the contract exports from its installer', async () => {
-    const { requirements } = await seeded();
-    const exposed: object = installSavedPlans(requirements);
-
-    expect(Object.keys(exposed)).toEqual(['savedPlans']);
-    expect(
-      Object.values(exposed).every((value) => !(value instanceof Object && 'resolve' in value)),
-    ).toBe(true);
-  });
-
-  /** A host that installs the module cannot name what the module did not export. */
-  it('keeps its private bindings out of a host graph', () => {
-    const host = completeHost();
-
-    expect(() =>
-      (host as unknown as { resolve: (key: string) => unknown }).resolve('savedPlanOptions'),
-    ).toThrow('DI_BAG_MISSING_REGISTRATION: Service "savedPlanOptions" is not registered.');
-  });
-
-  /** The label is what makes a private binding identifiable in any graph report. */
-  it('labels its private bindings with the module name', () => {
-    const host = completeHost();
-
-    expect(host.inspectGraph().bindings.map((binding) => binding.label)).toContain(
-      `${SAVED_PLANS_LABEL}/savedPlanOptions`,
-    );
-  });
-
-  /**
-   * The label reaches a real DI failure message.
-   *
-   * A host that forgets a requirement is refused by the type checker, so the
-   * cast reaches the runtime path an untyped or generated host reaches.
-   */
-  it('names itself when a host omits a requirement', () => {
-    const partial = DiBag.createBuilder()
-      .installModule(savedPlansModule)
-      .register(hostRequirements()) as unknown as {
-      build: () => { resolve: (key: string) => unknown };
-    };
-    const host = partial.build();
-
-    expect(() => host.resolve('savedPlans')).toThrow(
-      `Cannot resolve "${SAVED_PLANS_LABEL}/savedPlanOptions": dependency "quota" is not registered. Resolution path: savedPlans -> ${SAVED_PLANS_LABEL}/savedPlanOptions -> quota.`,
-    );
-  });
-});
-```
+Fixture `01.listing`.
 
 ### 10.2 Import lines of the five moved files (slice 1 step 3 — applied after the `cp`/`mv`)
 
-```diff
-diff --git a/libs/wbs/application/core/src/module/saved-plans/saved-plans.feature.ts b/libs/wbs/application/core/src/module/saved-plans/saved-plans.feature.ts
---- a/libs/wbs/application/core/src/module/saved-plans/saved-plans.feature.ts
-+++ b/libs/wbs/application/core/src/module/saved-plans/saved-plans.feature.ts
-@@ -13,8 +13,8 @@
-   serialiseCanonicalPlanInput,
- } from '@wbs/domain';
-
--import type { Digest } from '../ports/runtime';
--import type { PlanInputReads, SavedPlanCaptureStore } from '../ports/saved-plan-capture-store';
-+import type { Digest } from '../../ports/runtime';
-+import type { PlanInputReads, SavedPlanCaptureStore } from '../../ports/saved-plan-capture-store';
- import type {
-   SavedPlanBodyWrite,
-   SavedPlanPrincipals,
-@@ -23,10 +23,17 @@
-   SavedPlanTouchOutcome,
-   SavedPlanWrite,
-   StoredSavedPlan,
--} from '../ports/saved-plan-store';
--import type { Scheduler } from '../ports/scheduler';
--import { defaultSavedPlanName } from './saved-plan-default-name';
--import { planInputRowsOf } from './saved-plan-input';
-+} from '../../ports/saved-plan-store';
-+import type { Scheduler } from '../../ports/scheduler';
-+import { defaultSavedPlanName } from '../../service/saved-plan-default-name';
-+import { planInputRowsOf } from '../../service/saved-plan-input';
-+import type { SavedPlanQuota, SavedPlanQuotaRefusal } from '../../service/saved-plan-quota';
-+import {
-+  bodyBytesRefusal,
-+  DEFAULT_SAVED_PLAN_QUOTA,
-+  holdingRefusal,
-+} from '../../service/saved-plan-quota';
-+import { buildScheduleBody, serialiseScheduleBody } from '../../service/saved-plan-schedule-body';
- import type { SavedPlanIntegrityRefusal } from './saved-plan-integrity';
- import {
-   assertKnownBodyVersion,
-@@ -36,10 +43,7 @@
-   verifyBody,
-   verifyScheduleLink,
- } from './saved-plan-integrity';
--import type { SavedPlanQuota, SavedPlanQuotaRefusal } from './saved-plan-quota';
--import { bodyBytesRefusal, DEFAULT_SAVED_PLAN_QUOTA, holdingRefusal } from './saved-plan-quota';
- import { scheduleInputOfCaptured } from './saved-plan-schedule';
--import { buildScheduleBody, serialiseScheduleBody } from './saved-plan-schedule-body';
-
- const representableScheduleBody = (
-   planned: Schedule,
-diff --git a/libs/wbs/application/core/src/module/saved-plans/save-plan.ts b/libs/wbs/application/core/src/module/saved-plans/save-plan.ts
---- a/libs/wbs/application/core/src/module/saved-plans/save-plan.ts
-+++ b/libs/wbs/application/core/src/module/saved-plans/save-plan.ts
-@@ -1,13 +1,13 @@
- import type { AuthenticatedUser } from '@wbs/contracts';
- import { canEditProject } from '@wbs/domain';
-
--import type { Broadcaster } from '../ports/project-event';
--import type { ProjectService } from '../service/project.service';
-+import type { Broadcaster } from '../../ports/project-event';
-+import type { ProjectService } from '../../service/project.service';
- import type {
-   SavedPlanSaveOutcome,
-   SavedPlanSaveRequest,
-   SavedPlanService,
--} from '../service/saved-plan.service';
-+} from './saved-plans.feature';
-
- export interface SavePlanGraph {
-   readonly projects: Pick<ProjectService, 'read'>;
-diff --git a/libs/wbs/application/core/src/module/saved-plans/saved-plan-integrity.ts b/libs/wbs/application/core/src/module/saved-plans/saved-plan-integrity.ts
---- a/libs/wbs/application/core/src/module/saved-plans/saved-plan-integrity.ts
-+++ b/libs/wbs/application/core/src/module/saved-plans/saved-plan-integrity.ts
-@@ -1,6 +1,6 @@
- import type { PlanInputNormaliseFailure } from '@wbs/domain';
-
--import type { Digest } from '../ports/runtime';
-+import type { Digest } from '../../ports/runtime';
-
- /** Which of a saved plan's two sides a refusal is about. */
- export type SavedPlanBodyKind = 'input' | 'schedule';
-diff --git a/libs/wbs/application/core/src/module/saved-plans/saved-plan-integrity.test.ts b/libs/wbs/application/core/src/module/saved-plans/saved-plan-integrity.test.ts
---- a/libs/wbs/application/core/src/module/saved-plans/saved-plan-integrity.test.ts
-+++ b/libs/wbs/application/core/src/module/saved-plans/saved-plan-integrity.test.ts
-@@ -3,7 +3,8 @@
- import { CANONICAL_PLAN_INPUT_SCHEMA_VERSION } from '@wbs/domain';
- import { describe, expect, it } from 'bun:test';
-
--import type { Digest } from '../ports/runtime';
-+import type { Digest } from '../../ports/runtime';
-+import { SCHEDULE_BODY_SCHEMA_VERSION } from '../../service/saved-plan-schedule-body';
- import {
-   assertKnownBodyVersion,
-   bodySha256,
-@@ -12,7 +13,6 @@
-   UnknownSavedPlanBodyVersionError,
-   verifyBody,
- } from './saved-plan-integrity';
--import { SCHEDULE_BODY_SCHEMA_VERSION } from './saved-plan-schedule-body';
-
- const nodeDigest: Digest = {
-   sha256: (bytes) => Promise.resolve(createHash('sha256').update(bytes, 'utf8').digest('hex')),
-diff --git a/libs/wbs/application/core/src/module/saved-plans/saved-plan-schedule.ts b/libs/wbs/application/core/src/module/saved-plans/saved-plan-schedule.ts
---- a/libs/wbs/application/core/src/module/saved-plans/saved-plan-schedule.ts
-+++ b/libs/wbs/application/core/src/module/saved-plans/saved-plan-schedule.ts
-@@ -10,8 +10,8 @@
- } from '@wbs/domain';
- import type { ScheduleInput } from '@wbs/domain/canonical-schedule-input';
-
--import type { PlanInputReads, SavedPlanCaptureStore } from '../ports/saved-plan-capture-store';
--import { NO_DEADLINES, slicesOf } from './work-item.service';
-+import type { PlanInputReads, SavedPlanCaptureStore } from '../../ports/saved-plan-capture-store';
-+import { NO_DEADLINES, slicesOf } from '../../service/work-item.service';
-
- /**
-  * The dates a captured plan has, computed from the captured values alone.
-```
+Fixture `01.patch`.
 
 ### 10.3 The four compatibility shims (slice 1 step 3 — full replacement content)
 
 `libs/wbs/application/core/src/service/saved-plan.service.ts`:
 
-```ts
-/**
- * Compatibility re-export: Saved plans moved into its own sealed module.
- *
- * Kept because `http/saved-plan.routes.ts` and `service/service-boundaries.test.ts`
- * name this path and `@wbs/core`'s barrel still deep-imports it. It goes when
- * every importer names the module.
- */
-export * from '../module/saved-plans/saved-plans.feature';
-```
+Fixture `02.listing`.
 
 `libs/wbs/application/core/src/service/saved-plan-integrity.ts`:
 
-```ts
-/**
- * Compatibility re-export: saved-plan integrity moved into the Saved plans module.
- *
- * Kept because `http/saved-plan.routes.ts` imports this relative path directly
- * and `@wbs/core`'s barrel still deep-imports it. It goes when every importer
- * names the module.
- */
-export * from '../module/saved-plans/saved-plan-integrity';
-```
+Fixture `03.listing`.
 
 `libs/wbs/application/core/src/service/saved-plan-schedule.ts`:
 
-```ts
-/**
- * Compatibility re-export: saved-plan scheduling moved into the Saved plans module.
- *
- * Kept because `service/service-boundaries.test.ts` names this path and
- * `@wbs/core`'s barrel still deep-imports it. It goes when every importer names
- * the module.
- */
-export * from '../module/saved-plans/saved-plan-schedule';
-```
+Fixture `04.listing`.
 
 `libs/wbs/application/core/src/use-cases/save-plan.ts`:
 
-```ts
-/**
- * Compatibility re-export: the save-plan use case moved into the Saved plans module.
- *
- * Kept because `http/saved-plan.routes.ts`, `use-cases/admission.test.ts`,
- * `compose.test.ts` and `libs/wbs/application/core/testing/portable-composition.ts`
- * import this relative path directly and `@wbs/core`'s barrel still
- * deep-imports it. It goes when every importer names the module.
- */
-export * from '../module/saved-plans/save-plan';
-```
+Fixture `05.listing`.
 
 ### 10.4 `contract.ts`, `module.ts`, `check.ts`, slice-1 `README.md` (slice 1 step 4 — no `Proof:` comments)
 
 `contract.ts`:
 
-```ts
-import type { SavedPlanService, SavedPlanServiceOptions } from './saved-plans.feature';
-
-/**
- * What a host must supply to install {@link savedPlansModule}.
- *
- * Exactly {@link SavedPlanServiceOptions}, unchanged by the move: the digest,
- * scheduler, id and clock callbacks, the optional quota and the two stores.
- *
- * **Preserved K3 debt.** `plans` (`SavedPlanStore`, `ports/saved-plan-store.ts`)
- * and `capture` (`SavedPlanCaptureStore`, `ports/saved-plan-capture-store.ts`)
- * are repository ports, not resource-service contracts: `SavedPlanService`
- * reads and writes saved-plan rows and captures the live plan through them
- * directly. This extraction moves the file; it does not close that debt.
- * Tracked under task 7.4 of `openspec/changes/adopt-di-composition/tasks.md`,
- * the same disposition Plan import's and Authentication's own requirements
- * record for their preserved direct-store calls.
- */
-export type SavedPlansRequirements = SavedPlanServiceOptions;
-
-/**
- * What installing {@link savedPlansModule} adds to a host graph.
- *
- * One export, `savedPlans`. The composition root's `plans` name stays an alias
- * of this same instance rather than a second export: the requirement key
- * `plans` already names the saved-plan store, and a second binding would be a
- * second place a duplicate `SavedPlanService` could be constructed.
- */
-export interface SavedPlansExports {
-  readonly savedPlans: SavedPlanService;
-}
-
-/**
- * The DI Bag label this module's private bindings are named under.
- *
- * `application` is the ring, matching the five earlier core modules; the wiki
- * module identifier is `module.application.saved-plans` and the label drops
- * the `module.` prefix.
- */
-export const SAVED_PLANS_LABEL = 'application.saved-plans';
-```
+Fixture `06.listing`.
 
 `module.ts`:
 
-```ts
-import { DiBag } from 'di-bag';
-
-import type { Digest } from '../../ports/runtime';
-import type { SavedPlanCaptureStore } from '../../ports/saved-plan-capture-store';
-import type { SavedPlanStore } from '../../ports/saved-plan-store';
-import type { Scheduler } from '../../ports/scheduler';
-import type { SavedPlanQuota } from '../../service/saved-plan-quota';
-import { SAVED_PLANS_LABEL } from './contract';
-import { SavedPlanService, type SavedPlanServiceOptions } from './saved-plans.feature';
-
-/**
- * Saved plans as a sealed DI Bag module.
- *
- * Only `savedPlans` is exported. `savedPlanOptions` stays private to each
- * installation, so a host cannot name it — resolving it answers
- * `DI_BAG_MISSING_REGISTRATION` — and a requirement the host forgot is
- * reported against `application.saved-plans/savedPlanOptions` rather than
- * against an anonymous binding. `quota` is registered even when absent, as
- * `undefined`, the way Realtime registers its optional `maxEvents`: the
- * feature applies its own default limits when none is supplied.
- *
- * The module registers no disposer: `SavedPlanService` holds borrowed ports
- * and callbacks and no timer, socket or handle of its own.
- */
-export const savedPlansModule = DiBag.createBuilder()
-  .register({
-    savedPlanOptions: DiBag.fromSyncFactory(
-      ({
-        digest,
-        capture,
-        plans,
-        scheduler,
-        newId,
-        now,
-        quota,
-      }: {
-        digest: Digest;
-        capture: SavedPlanCaptureStore;
-        plans: SavedPlanStore;
-        scheduler: Scheduler;
-        newId: () => string;
-        now: () => number;
-        quota: SavedPlanQuota | undefined;
-      }): SavedPlanServiceOptions => ({
-        digest,
-        capture,
-        plans,
-        scheduler,
-        newId,
-        now,
-        ...(quota === undefined ? {} : { quota }),
-      }),
-    ),
-  })
-  .register({
-    savedPlans: DiBag.fromSyncFactory(
-      ({ savedPlanOptions }: { savedPlanOptions: SavedPlanServiceOptions }): SavedPlanService =>
-        new SavedPlanService(savedPlanOptions),
-    ),
-  })
-  .buildModule(['savedPlans'], { label: SAVED_PLANS_LABEL });
-```
+Fixture `07.listing`.
 
 `check.ts`:
 
-```ts
-import { DiBag } from 'di-bag';
-
-import type { SavedPlansExports, SavedPlansRequirements } from './contract';
-import { savedPlansModule } from './module';
-
-/**
- * Installs {@link savedPlansModule} over supplied requirements and returns
- * only what the module exports.
- *
- * The graph is built here and nowhere else, so no caller of Saved plans can
- * reach a private binding or a host key through it. The type checker does not
- * enforce that on its own: an object with an extra property returned through a
- * variable still satisfies {@link SavedPlansExports}, so the module's tests
- * enumerate what this function returns.
- */
-export function installSavedPlans(requirements: SavedPlansRequirements): SavedPlansExports {
-  const bag = DiBag.createBuilder()
-    .installModule(savedPlansModule)
-    .register({
-      digest: DiBag.fromSyncFactory(() => requirements.digest),
-      capture: DiBag.fromSyncFactory(() => requirements.capture),
-      plans: DiBag.fromSyncFactory(() => requirements.plans),
-      scheduler: DiBag.fromSyncFactory(() => requirements.scheduler),
-      newId: DiBag.fromSyncFactory(() => requirements.newId),
-      now: DiBag.fromSyncFactory(() => requirements.now),
-      quota: DiBag.fromSyncFactory(() => requirements.quota),
-    })
-    .build();
-  return { savedPlans: bag.resolve('savedPlans') };
-}
-```
+Fixture `08.listing`.
 
 `README.md`:
 
-```md
-# Saved plans
-
-The sixth sealed DI Bag module in the core, following Plan history's, Bounded replay sweep's,
-Realtime's, Plan import's and Authentication's pattern: `module.ts` seals the graph, `check.ts` is
-the only place that builds a bag, and `contract.ts` states the digest, scheduler, id and clock
-callbacks, optional quota and two saved-plan stores a host must supply.
-
-`saved-plans.feature.ts` (the moved `service/saved-plan.service.ts`) saves, lists, reads, compares,
-renames and deletes saved plans. `save-plan.ts` (the moved `use-cases/save-plan.ts`) admits one
-save for an authenticated actor and announces it after it is written. `saved-plan-integrity.ts`
-and `saved-plan-schedule.ts` are the feature's private support: stored-body verification, and the
-detached scheduling of a captured plan. Private bindings are named under the
-`application.saved-plans` label, so a DI failure says which module asked.
-
-## Checks
-
-The applicable check is the `wbs-core:test` target declared in
-`libs/wbs/application/core/project.json`.
-
-## Consumers
-
-`libs/wbs/application/core/src/compose.ts` will install the module (slice 2);
-`libs/wbs/application/core/src/index.ts`,
-`libs/wbs/application/core/src/service/saved-plan.service.ts`,
-`libs/wbs/application/core/src/service/saved-plan-integrity.ts`,
-`libs/wbs/application/core/src/service/saved-plan-schedule.ts` and
-`libs/wbs/application/core/src/use-cases/save-plan.ts` keep the former `@wbs/core` deep-import
-names.
-```
+Fixture `09.listing`.
 
 ### 10.5 Task 1.7's reference removals (slice 1 step 2)
 
-```diff
-diff --git a/docs/code-organization/kinds.json b/docs/code-organization/kinds.json
-index 72631b8c..c4adf62a 100644
---- a/docs/code-organization/kinds.json
-+++ b/docs/code-organization/kinds.json
-@@ -159,11 +159,6 @@
-       "kind": "support",
-       "disposition": "re-export shim; delete when importers use @wbs/core directly"
-     },
--    {
--      "path": "apps/wbs/be-01/src/service/saved-plan-retry.ts",
--      "kind": "support",
--      "disposition": "re-export shim; delete when importers use @wbs/core directly"
--    },
-     {
-       "path": "apps/wbs/be-01/src/service/saved-plan-schedule-body.ts",
-       "kind": "support",
-@@ -420,12 +415,6 @@
-       "disposition": "pure domain code; move to the domain library",
-       "rationale": "SavedPlanService calls its pure body-size, plan-count and project-byte limit decisions over supplied saved-plan holdings with no store or clock access"
-     },
--    {
--      "path": "libs/wbs/application/core/src/service/saved-plan-retry.ts",
--      "kind": "support",
--      "disposition": "unadopted caller retry; wire it into the save route or delete it with saved-plans task 4.5",
--      "rationale": "saved-plans design (Fail-fast, not queue) and its task 4.5 provide this bounded retry as something the caller of a refused save may make; commit 4ee1ab89 added it with its unit and database tests and no route ever called it, so only those tests, the core barrel and service-boundaries.test.ts name it. It is designed behaviour without a caller, not dead code"
--    },
-     {
-       "path": "libs/wbs/application/core/src/service/saved-plan-schedule-body.ts",
-       "kind": "support",
-diff --git a/libs/wbs/application/core/src/index.ts b/libs/wbs/application/core/src/index.ts
-index f7f6ee46..6068527b 100644
---- a/libs/wbs/application/core/src/index.ts
-+++ b/libs/wbs/application/core/src/index.ts
-@@ -107,7 +107,6 @@ export * from './service/saved-plan-default-name';
- export * from './service/saved-plan-input';
- export * from './service/saved-plan-integrity';
- export * from './service/saved-plan-quota';
--export * from './service/saved-plan-retry';
- export * from './service/saved-plan-schedule';
- export * from './service/saved-plan-schedule-body';
- export * from './service/step.service';
-diff --git a/libs/wbs/application/core/src/service/service-boundaries.test.ts b/libs/wbs/application/core/src/service/service-boundaries.test.ts
-index ddae4e93..06b8a814 100644
---- a/libs/wbs/application/core/src/service/service-boundaries.test.ts
-+++ b/libs/wbs/application/core/src/service/service-boundaries.test.ts
-@@ -35,7 +35,6 @@ const services = [
-   'saved-plan-default-name',
-   'saved-plan-input',
-   'saved-plan-quota',
--  'saved-plan-retry',
-   'saved-plan-schedule-body',
-   'saved-plan-schedule',
-   'saved-plan.service',
-```
+Fixture `02.patch`.
 
 ### 10.6 Sideways rows (slice 1 step 7)
 
-```diff
-diff --git a/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts b/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
---- a/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-+++ b/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-@@ -116,6 +116,16 @@
-  * module-specifier and an identifier violation — `"module/authentication/authentication.feature.ts:
-  * '../../http/endpoint' reaches http/endpoint.ts"` and `"…: Identity reaches http/endpoint.ts"`
-  * (0 pass, 1 fail).
-+ *
-+ * The fifteenth through seventeenth rows are the same three rules re-scoped
-+ * to the Saved plans module's own directory once `save-plan.ts` moved out of
-+ * `use-cases/` and stopped being covered by the first two rows'
-+ * `path.startsWith('use-cases/')`: the module's own use case takes its
-+ * principal type from `@wbs/contracts`, never from Authentication or the HTTP
-+ * endpoint, and `saved-plans.feature.ts`, `saved-plan-integrity.ts` and
-+ * `saved-plan-schedule.ts` never did either. The Authentication row is spelt
-+ * twice, once for the compatibility shim and once for the module's real path,
-+ * because the module-specifier route does not follow a shim's re-export.
-  */
- const routes = [
-   { reaches: 'service/auth.service.ts', from: (path: string) => path.startsWith('use-cases/') },
-@@ -168,6 +178,18 @@
-     reaches: 'http/endpoint.ts',
-     from: (path: string) => path.startsWith('module/authentication/'),
-   },
-+  {
-+    reaches: 'service/auth.service.ts',
-+    from: (path: string) => path.startsWith('module/saved-plans/'),
-+  },
-+  {
-+    reaches: 'module/authentication/authentication.feature.ts',
-+    from: (path: string) => path.startsWith('module/saved-plans/'),
-+  },
-+  {
-+    reaches: 'http/endpoint.ts',
-+    from: (path: string) => path.startsWith('module/saved-plans/'),
-+  },
- ] as const;
-
- function underSrc(fileName: string): string {
-```
+Fixture `03.patch`.
 
 ### 10.7 Slice 1's Proof comments (slice 1 step 9 — only after rows 3-7 and 9-11 were observed)
 
-```diff
-diff --git a/libs/wbs/application/core/src/module/saved-plans/module.ts b/libs/wbs/application/core/src/module/saved-plans/module.ts
---- a/libs/wbs/application/core/src/module/saved-plans/module.ts
-+++ b/libs/wbs/application/core/src/module/saved-plans/module.ts
-@@ -48,6 +48,9 @@
-         scheduler,
-         newId,
-         now,
-+        // Proof (2026-09-23): deleting this spread left `passes a supplied quota through to the
-+        // installed feature` failing (6 pass, 1 fail): the second save answered "saved" instead of
-+        // "refused", because the feature fell back to its default limits.
-         ...(quota === undefined ? {} : { quota }),
-       }),
-     ),
-@@ -58,4 +61,12 @@
-         new SavedPlanService(savedPlanOptions),
-     ),
-   })
-+  // Proof (2026-09-23): widening the key tuple to `['savedPlans', 'savedPlanOptions']` left the
-+  // private-binding, graph-label and missing-requirement assertions failing (4 pass, 3 fail):
-+  // `resolve('savedPlanOptions')` did not throw, `inspectGraph()` reported bare
-+  // `savedPlanOptions`, and the DI failure named that bare key instead of the module label.
-+  // Proof (2026-09-23): dropping `{ label: SAVED_PLANS_LABEL }` left only the two label
-+  // assertions failing (5 pass, 2 fail): `inspectGraph()` reported `savedPlanOptions` unlabelled,
-+  // and the missing-requirement message named `savedPlanOptions` instead of
-+  // `application.saved-plans/savedPlanOptions`.
-   .buildModule(['savedPlans'], { label: SAVED_PLANS_LABEL });
-diff --git a/libs/wbs/application/core/src/module/saved-plans/check.ts b/libs/wbs/application/core/src/module/saved-plans/check.ts
---- a/libs/wbs/application/core/src/module/saved-plans/check.ts
-+++ b/libs/wbs/application/core/src/module/saved-plans/check.ts
-@@ -26,5 +26,11 @@
-       quota: DiBag.fromSyncFactory(() => requirements.quota),
-     })
-     .build();
-+  // Proof (2026-09-23): returning a structurally assignable `exposed` object with `bag` left
-+  // the installer-surface assertion failing: the received keys included `bag` (6 pass, 1 fail),
-+  // with `wbs-core:typecheck` at exit 0.
-+  // Proof (2026-09-23): attaching `resolve` to the returned `SavedPlanService` kept the key list
-+  // correct but made the no-resolver assertion receive false (6 pass, 1 fail), with
-+  // `wbs-core:typecheck` at exit 0.
-   return { savedPlans: bag.resolve('savedPlans') };
- }
-diff --git a/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts b/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
---- a/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-+++ b/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-@@ -126,6 +126,19 @@
-  * `saved-plan-schedule.ts` never did either. The Authentication row is spelt
-  * twice, once for the compatibility shim and once for the module's real path,
-  * because the module-specifier route does not follow a shim's re-export.
-+ *
-+ * Proof (2026-09-23): prepending the bare import `import '../../service/auth.service';`
-+ * to `module/saved-plans/save-plan.ts` failed this suite with exactly one violation,
-+ * `"module/saved-plans/save-plan.ts: '../../service/auth.service' reaches
-+ * service/auth.service.ts"` (0 pass, 1 fail).
-+ * Proof (2026-09-23): independently prepending
-+ * `import '../authentication/authentication.feature';` to the same file failed this suite
-+ * with exactly one violation, `"module/saved-plans/save-plan.ts:
-+ * '../authentication/authentication.feature' reaches
-+ * module/authentication/authentication.feature.ts"` (0 pass, 1 fail).
-+ * Proof (2026-09-23): independently prepending `import '../../http/endpoint';` to the same
-+ * file failed this suite with exactly one violation, `"module/saved-plans/save-plan.ts:
-+ * '../../http/endpoint' reaches http/endpoint.ts"` (0 pass, 1 fail).
-  */
- const routes = [
-   { reaches: 'service/auth.service.ts', from: (path: string) => path.startsWith('use-cases/') },
-```
+Fixture `04.patch`.
 
 ### 10.8 The alias test (slice 2 step 1)
 
-```diff
-diff --git a/libs/wbs/application/core/src/compose.test.ts b/libs/wbs/application/core/src/compose.test.ts
---- a/libs/wbs/application/core/src/compose.test.ts
-+++ b/libs/wbs/application/core/src/compose.test.ts
-@@ -229,6 +229,16 @@
-     expect((await graph.directory.listTeams()).map((team) => team.name)).toEqual(['Platform']);
-   });
-
-+  /**
-+   * `plans` and `savedPlans` are two names for one Saved plans feature identity, never two
-+   * instances: the backend module map's "Alias exports must not instantiate duplicates".
-+   */
-+  test('composes one Saved plans instance behind both the plans and savedPlans names', () => {
-+    const { graph } = fixture();
-+
-+    expect(graph.plans).toBe(graph.savedPlans);
-+  });
-+
-   test('denies a foreign save and persists an owner save through independent history', async () => {
-     const { graph } = fixture();
-     const project = await graph.projects.create('Private', 'owner');
-```
+Fixture `05.patch`.
 
 ### 10.9 `compose.ts` and `index.ts` (slice 2 step 2)
 
-```diff
-diff --git a/libs/wbs/application/core/src/compose.ts b/libs/wbs/application/core/src/compose.ts
-index 449ae165..2415e192 100644
---- a/libs/wbs/application/core/src/compose.ts
-+++ b/libs/wbs/application/core/src/compose.ts
-@@ -13,6 +13,8 @@ import { installRealtime } from './module/realtime/check';
- import type { GatewayBroadcaster } from './module/realtime/gateway-broadcaster';
- import type { ReplayBuffer } from './module/realtime/replay-buffer';
- import type { ReplayOrchestrator } from './module/realtime/replay-orchestrator';
-+import { installSavedPlans } from './module/saved-plans/check';
-+import type { SavedPlanService } from './module/saved-plans/saved-plans.feature';
- import type { Clock } from './ports/clock';
- import type { OidcVerifier } from './ports/oidc-verifier';
- import type { Broadcaster } from './ports/project-event';
-@@ -29,7 +31,6 @@ import { DirectoryService } from './service/directory.service';
- import { OptimizerTriggerBroadcaster } from './service/optimizer-trigger-broadcaster';
- import { PriorityBandService } from './service/priority-band.service';
- import { ProjectService } from './service/project.service';
--import { SavedPlanService } from './service/saved-plan.service';
- import { StepService } from './service/step.service';
- import { WorkItemService } from './service/work-item.service';
-
-@@ -213,7 +214,7 @@ export function composeServices(
-       broadcast,
-       scheduler: runtime.scheduler,
-     });
--  const savedPlans = new SavedPlanService({
-+  const { savedPlans } = installSavedPlans({
-     digest: runtime.digest,
-     capture: source.history.savedPlanCapture,
-     plans: source.history.savedPlans,
-diff --git a/libs/wbs/application/core/src/index.ts b/libs/wbs/application/core/src/index.ts
-index 6068527b..09b3fb37 100644
---- a/libs/wbs/application/core/src/index.ts
-+++ b/libs/wbs/application/core/src/index.ts
-@@ -26,6 +26,8 @@ export * from './module/plan-import/contract';
- export * from './module/plan-import/module';
- export * from './module/realtime/contract';
- export * from './module/realtime/module';
-+export * from './module/saved-plans/contract';
-+export * from './module/saved-plans/module';
- export * from './ports/actual-store';
- // The owner-neutral marker read: `CalendarMarkerReader` and the list outcome it answers with.
- export * from './ports/calendar-marker-read';
-```
+Fixture `06.patch`.
 
 ### 10.10 `kinds.json` shim rows (slice 2 step 3)
 
-```diff
-diff --git a/docs/code-organization/kinds.json b/docs/code-organization/kinds.json
-index c4adf62a..5439f7fd 100644
---- a/docs/code-organization/kinds.json
-+++ b/docs/code-organization/kinds.json
-@@ -406,8 +406,7 @@
-     {
-       "path": "libs/wbs/application/core/src/service/saved-plan-integrity.ts",
-       "kind": "support",
--      "disposition": "saved-plan integrity policy; move to the saved plan module",
--      "rationale": "SavedPlanService verifies stored bodies through its Digest port, saved-plan routes map its version failure, and the SQLite adapter shares its byte measurement for the saved plan aggregate"
-+      "disposition": "re-export shim; delete when importers use @wbs/core or the saved-plans module directly"
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/saved-plan-quota.ts",
-@@ -424,14 +423,12 @@
-     {
-       "path": "libs/wbs/application/core/src/service/saved-plan-schedule.ts",
-       "kind": "support",
--      "disposition": "private member of saved-plan.service.ts",
--      "rationale": "saved-plan.service.ts is its only production importer and uses its detached scheduling derivation; the file's capture helper asks SavedPlanCaptureStore, so it is not pure domain code"
-+      "disposition": "re-export shim; delete when importers use @wbs/core or the saved-plans module directly"
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/saved-plan.service.ts",
--      "kind": "feature",
--      "capability": "wbs-domain",
--      "rationale": "saved-plan routes and the save-plan use case call it to coordinate SavedPlanCaptureStore, SavedPlanStore, Scheduler and Digest for the user-visible save, read, compare, rename and delete behaviour specified by the archived 2026-09-10-scheduler-runtime-port requirement group"
-+      "kind": "support",
-+      "disposition": "re-export shim; delete when importers use @wbs/core or the saved-plans module directly"
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/smoke.service.ts",
-@@ -505,9 +502,8 @@
-     },
-     {
-       "path": "libs/wbs/application/core/src/use-cases/save-plan.ts",
--      "kind": "feature",
--      "capability": "wbs-domain",
--      "rationale": "savedPlanRoutes and the portable composition call it to coordinate ProjectService access, SavedPlanService persistence and Broadcaster publication for one save of the archived 2026-09-10-scheduler-runtime-port saved-plan requirement group"
-+      "kind": "support",
-+      "disposition": "re-export shim; delete when importers use @wbs/core or the saved-plans module directly"
-     }
-   ]
- }
-```
+Fixture `07.patch`.
 
 ### 10.11 Row 14's mutation, and the alias test's Proof comment (slice 2 step 4)
 
 Row 14 replaces the single line `    plans: savedPlans,` inside `const common: CommonServices = {` with:
 
-```ts
-    plans: installSavedPlans({
-      digest: runtime.digest,
-      capture: source.history.savedPlanCapture,
-      plans: source.history.savedPlans,
-      scheduler: runtime.scheduler,
-      newId: () => runtime.clock.newId(),
-      now: () => Math.floor(runtime.clock.now() / 1_000),
-    }).savedPlans,
-```
+Fixture `10.listing`.
 
 After observing it and restoring, apply:
 
-```diff
-diff --git a/libs/wbs/application/core/src/compose.test.ts b/libs/wbs/application/core/src/compose.test.ts
---- a/libs/wbs/application/core/src/compose.test.ts
-+++ b/libs/wbs/application/core/src/compose.test.ts
-@@ -236,6 +236,9 @@
-   test('composes one Saved plans instance behind both the plans and savedPlans names', () => {
-     const { graph } = fixture();
-
-+    // Proof (2026-09-23): giving `plans` its own `installSavedPlans({...}).savedPlans` in
-+    // `composeServices` left this assertion failing with two distinct `SavedPlanService`
-+    // instances (0 pass, 1 fail), with `wbs-core:typecheck` at exit 0.
-     expect(graph.plans).toBe(graph.savedPlans);
-   });
-
-```
+Fixture `08.patch`.
 
 ### 10.12 Registration (slice 3 steps 1-3)
 
 10.12a, `modules.json`:
 
-```diff
-diff --git a/docs/wiki-policy/modules.json b/docs/wiki-policy/modules.json
---- a/docs/wiki-policy/modules.json
-+++ b/docs/wiki-policy/modules.json
-@@ -138,6 +138,36 @@
-       }
-     },
-     {
-+      "moduleId": "module.application.saved-plans",
-+      "name": "Saved plans sealed DI Bag module",
-+      "memberships": [
-+        {
-+          "kind": "directory-prefix",
-+          "prefix": "libs/wbs/application/core/src/module/saved-plans",
-+          "exclusions": []
-+        }
-+      ],
-+      "predecessorModuleIds": [],
-+      "indexPath": "libs/wbs/application/core/src/module/saved-plans/README.md",
-+      "externalConsumers": {
-+        "kind": "declared",
-+        "memberships": [
-+          { "kind": "path", "path": "libs/wbs/application/core/src/compose.ts" },
-+          { "kind": "path", "path": "libs/wbs/application/core/src/index.ts" },
-+          {
-+            "kind": "path",
-+            "path": "libs/wbs/application/core/src/service/saved-plan-integrity.ts"
-+          },
-+          {
-+            "kind": "path",
-+            "path": "libs/wbs/application/core/src/service/saved-plan-schedule.ts"
-+          },
-+          { "kind": "path", "path": "libs/wbs/application/core/src/service/saved-plan.service.ts" },
-+          { "kind": "path", "path": "libs/wbs/application/core/src/use-cases/save-plan.ts" }
-+        ]
-+      }
-+    },
-+    {
-       "moduleId": "module.application.use-cases",
-       "name": "Core application use cases pilot boundary",
-       "memberships": [
-```
+Fixture `09.patch`.
 
 10.12b, `policy.json`:
 
-```diff
-diff --git a/docs/wiki-policy/policy.json b/docs/wiki-policy/policy.json
---- a/docs/wiki-policy/policy.json
-+++ b/docs/wiki-policy/policy.json
-@@ -954,6 +954,25 @@
-         }
-       ],
-       "obligationIds": []
-+    },
-+    {
-+      "boundaryId": "boundary.application.saved-plans",
-+      "selector": {
-+        "kind": "prefix",
-+        "value": "libs/wbs/application/core/src/module/saved-plans"
-+      },
-+      "sourceSelector": {
-+        "kind": "prefix",
-+        "value": "libs/core/src/service/saved-plan.service.ts"
-+      },
-+      "baselineEntries": [
-+        {
-+          "mode": "100644",
-+          "blob": "f3a12fbc600b51ff3794e3593c4a6634960198d9",
-+          "path": "libs/core/src/service/saved-plan.service.ts"
-+        }
-+      ],
-+      "obligationIds": []
-     }
-   ],
-   "obligations": [],
-```
+Fixture `10.patch`.
 
 10.12c, `pilotPaths`:
 
-```diff
-diff --git a/apps/wiki/cli/src/policy/pilot-policy.test.ts b/apps/wiki/cli/src/policy/pilot-policy.test.ts
---- a/apps/wiki/cli/src/policy/pilot-policy.test.ts
-+++ b/apps/wiki/cli/src/policy/pilot-policy.test.ts
-@@ -39,6 +39,7 @@
-   'libs/wbs/application/core/src/module/bounded-replay-sweep/README.md',
-   'libs/wbs/application/core/src/module/plan-history/README.md',
-   'libs/wbs/application/core/src/module/realtime/README.md',
-+  'libs/wbs/application/core/src/module/saved-plans/README.md',
-   'libs/wbs/application/core/src/use-cases/README.md',
-   'libs/wbs/domain/domain/src/saved-plan/README.md',
-   'libs/wbs/adapters/store-memory/src/README.md',
-```
+Fixture `11.patch`.
 
 ### 10.13 The final README (slice 3 step 3 — full content)
 
 It names its predecessor by filename only: `tool-devsync`'s `LEGACY_ROOT` scan refuses a current
 README that spells a pre-namespacing path (E4 section 6 row 18).
 
-```md
-# Saved plans
-
-<!-- module-index {"schemaVersion":1,"moduleId":"module.application.saved-plans","memberships":[{"kind":"path","path":"check.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"module.test.ts"},{"kind":"path","path":"module.ts"},{"kind":"path","path":"save-plan.ts"},{"kind":"path","path":"saved-plan-integrity.test.ts"},{"kind":"path","path":"saved-plan-integrity.ts"},{"kind":"path","path":"saved-plan-schedule.ts"},{"kind":"path","path":"saved-plans.feature.ts"}],"relationshipSelectors":[],"applicableChecks":["check.core.test"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; Consumers below names every reader this packet verified by reading compose.ts, index.ts and the four compatibility shims."},{"section":"invariants","reason":"The write-order, fail-fast and verify-on-read invariants are documented on SavedPlanService and the integrity functions; none spans more than one file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"libs/wbs/application/core/src/compose.ts"},{"kind":"path","path":"libs/wbs/application/core/src/index.ts"},{"kind":"path","path":"libs/wbs/application/core/src/service/saved-plan-integrity.ts"},{"kind":"path","path":"libs/wbs/application/core/src/service/saved-plan-schedule.ts"},{"kind":"path","path":"libs/wbs/application/core/src/service/saved-plan.service.ts"},{"kind":"path","path":"libs/wbs/application/core/src/use-cases/save-plan.ts"}],"knowledgeLimit":"Only the composition root, the core barrel and the four compatibility shims are declared; the saved-plan routes, the portable composition, the admission and composition tests and the be-01 shims and database tests reach this module through those shims or the barrel and are not tracked here."}} -->
-
-The sixth sealed DI Bag module in the core, following Plan history's, Bounded replay sweep's,
-Realtime's, Plan import's and Authentication's pattern: `module.ts` seals the graph, `check.ts` is
-the only place that builds a bag, and `contract.ts` states the digest, scheduler, id and clock
-callbacks, optional quota and two saved-plan stores a host must supply.
-
-`saved-plans.feature.ts` (the moved `service/saved-plan.service.ts`) saves, lists, reads, compares,
-renames and deletes saved plans. `save-plan.ts` (the moved `use-cases/save-plan.ts`) admits one
-save for an authenticated actor and announces it after it is written. `saved-plan-integrity.ts`
-and `saved-plan-schedule.ts` are the feature's private support: stored-body verification, and the
-detached scheduling of a captured plan. Private bindings are named under the
-`application.saved-plans` label, so a DI failure says which module asked.
-
-## Checks
-
-The applicable check is the `wbs-core:test` target declared in
-`libs/wbs/application/core/project.json`, recorded above as `check.core.test`.
-
-## Consumers
-
-`libs/wbs/application/core/src/compose.ts` installs the module;
-`libs/wbs/application/core/src/index.ts`,
-`libs/wbs/application/core/src/service/saved-plan.service.ts`,
-`libs/wbs/application/core/src/service/saved-plan-integrity.ts`,
-`libs/wbs/application/core/src/service/saved-plan-schedule.ts` and
-`libs/wbs/application/core/src/use-cases/save-plan.ts` keep the former `@wbs/core` deep-import
-names.
-
-## Wiki registration
-
-A full member of `docs/wiki-policy/modules.json`'s content-review pilot, as
-`module.application.saved-plans` (`docs/wiki-policy/policy.json`'s
-`boundary.application.saved-plans`). The boundary's `sourceSelector` binds this directory to
-`saved-plans.feature.ts`'s own single pre-namespacing predecessor, `saved-plan.service.ts`, the
-file `docs/code-organization/kinds.json` classified as the Saved plans feature before the move,
-which existed at the pilot's frozen `sourceRevision` — the same mechanism
-`boundary.application.authentication` uses for its `auth.service.ts` predecessor. The other files
-here have no separate baseline entry: the registration's guarantee is one predecessor per module
-directory, not one per file it holds.
-```
+Fixture `11.listing`.
 
 ### 10.14 Legacy re-pin (slice 3 step 4 — the numbers only after the red, the Proof after the green)
 
-```diff
-diff --git a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
---- a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-+++ b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-@@ -621,7 +621,7 @@
-       'current recursive selector': 31,
-       'frozen migration evidence': 19,
-       'historical bootstrap policy or mapping': 44,
--      'historical policy selector or baseline': 47,
-+      'historical policy selector or baseline': 49,
-       'production proof or revision transition': 18,
-       'test fixture or proof': 106,
-     },
-@@ -817,8 +817,8 @@
-     // naming the pre-move `libs/core/src/service/auth.service.ts` this module was extracted from;
-     // raised `historical policy selector or baseline` from 45 to 47 and occurrences from 263 to 265,
-     // no unclassified entries (2026-09-23).
--    digest: '3eca3cf1a2f8d1703b42edfd40be279a5a144034c000a812d7b70eb8b2cfef62',
--    occurrences: 265,
-+    digest: '86721c9c2457e04146bd4db56db16869936be5a012fddc671bf2e39989c23d0f',
-+    occurrences: 267,
-     unclassified: [],
-   });
- });
-```
+Fixture `12.patch`.
 
 Then:
 
-```diff
-diff --git a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
---- a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-+++ b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-@@ -817,6 +817,11 @@
-     // naming the pre-move `libs/core/src/service/auth.service.ts` this module was extracted from;
-     // raised `historical policy selector or baseline` from 45 to 47 and occurrences from 263 to 265,
-     // no unclassified entries (2026-09-23).
-+    // Proof: registering `module.application.saved-plans` added its
-+    // `boundary.application.saved-plans`'s `sourceSelector` and one `baselineEntries` path, both
-+    // naming the pre-move `libs/core/src/service/saved-plan.service.ts` this module was extracted
-+    // from; raised `historical policy selector or baseline` from 47 to 49 and occurrences from 265
-+    // to 267, no unclassified entries (2026-09-23).
-     digest: '86721c9c2457e04146bd4db56db16869936be5a012fddc671bf2e39989c23d0f',
-     occurrences: 267,
-     unclassified: [],
-```
+Fixture `13.patch`.
 
 ### 10.15 Task records (slice 3 step 5)
 
-```diff
-diff --git a/openspec/changes/adopt-di-composition/tasks.md b/openspec/changes/adopt-di-composition/tasks.md
---- a/openspec/changes/adopt-di-composition/tasks.md
-+++ b/openspec/changes/adopt-di-composition/tasks.md
-@@ -34,7 +34,14 @@
-       rather than through `service/broadcast.ts`. No rule prevents the repository-schema path returning:
-       be-01 has no type-identity boundary check, and the Optimization module of 3.6 owns that rule. The
-       cache-key port is still owed.
--- [ ] 1.7 Wire or delete `saved-plan-retry.ts` under the accepted saved-plans obligation.
-+- [x] 1.7 Wire or delete `saved-plan-retry.ts` under the accepted saved-plans obligation. Deleted
-+      2026-09-23, with its unit test, be-01's re-export shim and its database test, its barrel
-+      export, its `service/service-boundaries.test.ts` entry and both `kinds.json` rows (95 to 93
-+      entries). `saveWithBoundedRetry` never had a production caller, and no archived
-+      specification requires a caller retry: the saved-plans delta only lets a later save succeed
-+      as a fresh save, which `SavedPlanService.save` already does on every call. Wiring it into
-+      the save route would change how long a contended save waits, an observable change no
-+      accepted task asks for. Recorded against saved-plans task 4.5.
- - [x] 1.8 Correct the four `kinds.json` capability values to `wbs-domain` and `plan-import`. Done
-       2026-09-22 over **five** entries, not four: Plan history's row became a shim under 2.1, and Plan
-       commands and Saved plans each carry two rows (the service and its use case). `wbs-domain` is a
-@@ -74,7 +81,18 @@
-       unchanged) rather than added or removed, because
-       `tools/tool-devsync/src/service-kinds.ts`'s `SERVICE_ROOTS` does not scan `src/module`.
- - [ ] 3.3 Saved plans, absorbing project and admission checks and the publication after save,
--      rename and delete.
-+      rename and delete. Sealed 2026-09-23 as `libs/wbs/application/core/src/module/saved-plans/`,
-+      with `service/saved-plan.service.ts`, `service/saved-plan-integrity.ts`,
-+      `service/saved-plan-schedule.ts` and `use-cases/save-plan.ts` kept as compatibility
-+      re-export shims and their four `kinds.json` rows rewritten in place (93 entries,
-+      unchanged). The save path's project, admission and publication checks now live in the
-+      module's own `save-plan.ts`. **Not yet done, so not ticked:** rename and delete still read
-+      the project and publish `saved_plans_changed` inline in `http/saved-plan.routes.ts`. The
-+      contract's `plans` and `capture` stores are preserved K3 debt, tracked under 7.4. Proof: the
-+      module's own tests; negatives for the installer leaking its bag, its resolver leaking
-+      through the returned `SavedPlanService`, the private `savedPlanOptions` binding exported,
-+      the label dropped, the optional quota dropped, and the two composition names given two
-+      instances. Wiki registration (task 7.5) IS landed for this module; see 7.5's own note below.
- - [x] 3.4 Plan import, with its per-scope factory. Landed 2026-09-23 as
-       `libs/wbs/application/core/src/module/plan-import/`, with `service/import.service.ts` and
-       `service/prepare-import.ts` kept as compatibility re-export shims, and
-@@ -187,6 +205,14 @@
-       module cannot register (040-6 packet E4, first revision): Realtime's own precedent above
-       already refutes it, and the second rehearsed experiment's own failure was a missing
-       `pilotPaths` overlay entry — packet D's own lesson — not a mechanism limit.
-+      Landed again 2026-09-23 for Saved plans as
-+      `libs/wbs/application/core/src/module/saved-plans/README.md`,
-+      `docs/wiki-policy/modules.json`'s `module.application.saved-plans` row and
-+      `docs/wiki-policy/policy.json`'s `boundary.application.saved-plans`, using a
-+      `sourceSelector` bound to the pre-namespacing `libs/core/src/service/saved-plan.service.ts`
-+      alone — the file `kinds.json` classified as the Saved plans feature before the move.
-+      `save-plan.ts`, `saved-plan-integrity.ts` and `saved-plan-schedule.ts` have no separate
-+      baseline entry, for the same reason.
-       **Not landed for Plan import (task 3.4).** Every existing pilot boundary under the
-       namespaced tree is registered through a `sourceSelector` bound to a pre-namespacing
-       predecessor file that existed at the pilot's frozen `sourceRevision`. Both of Plan import's
-```
+Fixture `14.patch`.
 
-```diff
-diff --git a/openspec/changes/saved-plans/tasks.md b/openspec/changes/saved-plans/tasks.md
---- a/openspec/changes/saved-plans/tasks.md
-+++ b/openspec/changes/saved-plans/tasks.md
-@@ -266,6 +266,17 @@
-       `inputBytes).toContain('wi-3')`, whose received value listed `wi-1` and
-       `wi-2` alone. So the two weaker assertions cannot stand in for it, which
-       is exactly the claim.
-+      **Withdrawn 2026-09-23** by `adopt-di-composition` task 1.7: no route
-+      ever called `saveWithBoundedRetry`, so it, its unit test, its database
-+      test and be-01's re-export shim were deleted. The `busy_timeout` 0
-+      refusal above is unchanged, and a caller that retries sends a new save,
-+      which captures a fresh read snapshot by construction. The retry negative
-+      described above was deleted with its test. The delta spec's scenario
-+      `a retry after the rival committed` (`specs/wbs-domain/spec.md:190-194`)
-+      is now backed by no test: a caller's retry is a fresh `save`, so it holds
-+      by construction and stays in the spec as the caller's permission. The
-+      first lines of this task and `design.md:130-133` still describe the
-+      bounded retry loop.
- - [x] 4.6 Quota. Each of the three limits refuses **before** any row is written,
-       naming which limit was hit; the count and total are read in the same
-       transaction that would write. Two negatives, both watched: move the check
-```
+Fixture `15.patch`.
 
 ## 11. Global stop conditions
 
@@ -1701,28 +677,17 @@ packet's `legacy-root` entry, committed with the packet itself; no slice touches
 
 ## 15. `git apply --check` verification
 
-Every fenced `diff` block above was extracted from this document by the script below and applied in
+The original rehearsal extracted these patches from the packet and applied them in
 slice order to a disposable worktree of `474be8df`, with the filesystem steps each slice prescribes
 in between, and the resulting tree compared with the rehearsed slice commits.
 
-````sh
+```sh
 #!/usr/bin/env bash
 # Usage: extract.sh <repository> <packet.md> <slice1-sha> <slice2-sha> <slice3-sha>
 set -euo pipefail
 repo=$1; packet=$2; s1=$3; s2=$4; s3=$5
 work=$(mktemp -d "${TMPDIR:?}/e5-extract-XXXXXX")
-python3 - "$packet" "$work" <<'PY'
-import re, sys
-text = open(sys.argv[1]).read()
-body = text[text.index('## 10. Exact content'):text.index('## 11. Global stop conditions')]
-diffs = re.findall(r'^```diff\n(.*?)^```$', text, re.S | re.M)
-for number, patch in enumerate(diffs, 1):
-    open(f'{sys.argv[2]}/{number:02d}.patch', 'w').write(patch)
-listings = re.findall(r'^```(?:ts|md)\n(.*?)^```$', body, re.S | re.M)
-for number, listing in enumerate(listings, 1):
-    open(f'{sys.argv[2]}/{number:02d}.listing', 'w').write(listing)
-print(f'diffs={len(diffs)} listings={len(listings)}')
-PY
+python3 "$(dirname "$packet")/read-composition-inputs.py" "$packet" "$work"
 test "$(ls "$work"/*.patch | wc -l)" -eq 15
 test "$(ls "$work"/*.listing | wc -l)" -eq 11
 wt="$work/tree"
@@ -1782,7 +747,7 @@ same_as "$s3"
 cd "$repo"
 git worktree remove --force "$wt"
 echo "all 15 diffs applied in slice order; every slice tree equals its rehearsal commit"
-````
+```
 
 Output:
 
@@ -1813,8 +778,7 @@ The rehearsal commits were throwaway: slice 1 `54bb3b45`, slice 2 `da2dceb3`, sl
 
 ## 16. Deferred: label agreement
 
-Whether the README's `moduleId` names the label `savedPlansModule` seals its bag under is not checked,
-matching packet D's deferral.
+[Packet I](040-6-i-label-agreement.md) later implemented the check.
 
 ## 17. Batch-6 addendum, point by point
 

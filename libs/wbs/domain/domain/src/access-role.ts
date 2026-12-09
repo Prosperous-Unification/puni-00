@@ -10,9 +10,8 @@ export type AccessObjectKind = (typeof ACCESS_OBJECT_KINDS)[number];
 export type PermissionKind = AccessObjectKind | 'any';
 
 /**
- * The permission vocabulary with its kind metadata: `wbs-permissions`
- * "Permission vocabulary" and the rows of `permission-matrix.md`. Role
- * validation reads `kind`, never the id's prefix (CP16), so `organization.navigate`
+ * The permission vocabulary and its evaluation kinds. The built-in seed follows
+ * `permission-matrix.md`. Role validation reads the explicit kind (CP16), so `organization.navigate`
  * is `any` despite its name. Tests compare these ids with the matrix's, never
  * a count (CP4); a new permission is a new entry plus its built-in seed rows.
  */

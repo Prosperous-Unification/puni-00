@@ -11,23 +11,7 @@ Branch `ui-review/table-chips`, with `origin/main` @ `abb051cb5` merged in. fe-0
 
 ## R5 proofs (each fault injected alone, then watched fail)
 
-| Check                                                     | Injected fault                                    | Observed                                                                   |
-| --------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------- |
-| e2e `draws a dependency number whole…`                    | code before the change                            | `010.… is drawn cut`                                                       |
-| same                                                      | Depends on fixed at 84                            | `toBeGreaterThan · Received: 0`                                            |
-| same                                                      | count render removed                              | `Expected: "+2" · Received: null`                                          |
-| e2e `keeps its ✕ at 4.5:1 or more`                        | 0c6e2e098 source (fade on the line)               | light `Received: 2.395…`, dark `Received: 3.173…`                          |
-| same                                                      | fade dropped, chip ink still `--muted-foreground` | light `Received: 4.3486…`                                                  |
-| same                                                      | fade on the chips' line                           | `something on the resting strip wears a fade · Received: 1`                |
-| e2e `holds a lone chip too wide for its cell steady`      | `chipLineStyle` `alignItems: 'flex-start'`        | `the strip re-styled itself frame after frame · Expected: 0 · Received: 6` |
-| e2e `ends a resting reference line on a whole chip`       | fade back on the reference line                   | `the line wears a fade · Expected: "none"`                                 |
-| e2e reference-cells `rests every reference row…`          | same                                              | `the rest line fades · Expected: "none"`                                   |
-| vitest reference-set-field `clips the rest line, counts…` | same                                              | `expected 'linear-gradient(to left, transparent,…' to be ''`               |
-| vitest plan-dependencies `wears no truncation fade`       | fade on every resting Depends line with chips     | `expected 'linear-gradient(to left, transparent,…' to be ''`               |
-| vitest table-frame widths                                 | `depends` fixed at 84                             | `expected 84 to be 95`                                                     |
-| vitest table-frame typed chips                            | typed loop emptied in `dependencyChipsOf`         | `expected { widestDependencyChip: null, …(1) } to deeply equal …`          |
-| e2e `keeps a typed dependency chip inside its cell`       | hiding style removed                              | `010.s1-dev SS runs past its cell · Received: 27.734375`                   |
-| e2e `says search…` and vitest plan-cards sheets           | code before the change                            | `search or add`                                                            |
+[Recorded fault injections (15)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/ui-review-table-chips/verify.md?plain=1#L14-L30)
 
 ## Not run
 

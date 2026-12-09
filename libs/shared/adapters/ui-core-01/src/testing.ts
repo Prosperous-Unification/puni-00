@@ -1,8 +1,4 @@
-/**
- * Readers for the stylesheets a kit and core ship, for tests that pin what a
- * file says rather than what a browser computed. Pure string functions, so a
- * browser lib may carry them; the test does the file reading.
- */
+import postcss from 'postcss';
 
 /** The stylesheet with every block comment removed. */
 export function stripCssComments(css: string): string {
@@ -10,32 +6,27 @@ export function stripCssComments(css: string): string {
 }
 
 /**
- * The custom-property declarations under every block that opens with exactly
- * `selector` (`:root`, `.dark`, `@theme inline`), merged in source order so a
- * later block wins the way the cascade would. A declaration that is not a
- * custom property is skipped; nested blocks are not read.
+ * Returns the last declaration of each custom property directly inside matching
+ * top-level blocks, such as `:root`, `.dark` or `@theme inline`.
  *
  * @throws When no block opens with `selector`, because a test asserting on an
  * empty map would pass against a file that lost the block.
  */
 export function readCustomProperties(css: string, selector: string): ReadonlyMap<string, string> {
-  const source = stripCssComments(css);
   const properties = new Map<string, string>();
   let found = false;
-  const opener = new RegExp(`(^|[\\s}])${escapeRegExp(selector)}\\s*\\{`, 'g');
-  for (let match = opener.exec(source); match !== null; match = opener.exec(source)) {
+  // Proof: the kit’s six theme tests passed when the entire theme was restricted to print.
+  for (const block of postcss.parse(css).nodes) {
+    if (block.type !== 'rule' && block.type !== 'atrule') continue;
+    const header =
+      block.type === 'rule' ? block.selector : `@${block.name} ${block.params}`.trimEnd();
+    if (header !== selector || !block.nodes) continue;
     found = true;
-    const start = match.index + match[0].length;
-    const end = source.indexOf('}', start);
-    if (end === -1) throw new Error(`block ${selector} is never closed`);
-    for (const declaration of source.slice(start, end).split(';')) {
-      const colon = declaration.indexOf(':');
-      if (colon === -1) continue;
-      const name = declaration.slice(0, colon).trim();
-      if (!name.startsWith('--')) continue;
-      properties.set(name, declaration.slice(colon + 1).trim());
+    for (const declaration of block.nodes) {
+      if (declaration.type !== 'decl' || !declaration.prop.startsWith('--')) continue;
+      const priority = declaration.important ? ' !important' : '';
+      properties.set(declaration.prop, declaration.value + priority);
     }
-    opener.lastIndex = end;
   }
   if (!found) throw new Error(`no block opens with ${selector}`);
   return properties;
@@ -54,8 +45,4 @@ export function vocabularyTokens(vocabularyCss: string): readonly string[] {
     }
   }
   return names;
-}
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

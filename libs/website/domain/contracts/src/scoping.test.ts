@@ -59,6 +59,25 @@ for (const version of [
     });
   });
 
+test('an unregistered prompt identity retains the acknowledgement even if it resembles a reviewed version', () => {
+  const question = {
+    ...reply,
+    message: 'Where does it start?',
+    nextQuestionId: 'automate-task',
+  } as const;
+  for (const identity of [
+    'puni-scoping-v11-preview',
+    'puni-scoping-v110',
+    'puni-scoping-v011',
+    'puni-scoping-v11 ',
+  ]) {
+    expect(presentScopingReply(question, identity)).toEqual({
+      kind: 'acknowledgement_present',
+      text: `${question.message}\n\n${getScopingQuestion('automate-task').label}`,
+    });
+  }
+});
+
 test('v6 keeps declarative context, no-question concerns and candidate handoffs verbatim', () => {
   expect(
     presentScopingReply(

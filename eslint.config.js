@@ -145,6 +145,40 @@ export default [
       },
     },
     plugins: {
+      evidence: {
+        rules: {
+          'observed-proof': {
+            meta: {
+              type: 'problem',
+              schema: [],
+              messages: {
+                unobserved: 'Record the observed regression or remove the provisional proof label.',
+              },
+            },
+            create(context) {
+              return {
+                Program() {
+                  for (const comment of context.sourceCode.getAllComments()) {
+                    // Proof: without this rule the production lint probe reported zero diagnostics for the three unobserved labels from the trial.
+                    if (
+                      /^\s*\**\s*proof\s*\([^)]*\bnot (?:yet )?(?:watched|observed|run)\b[^)]*\)\s*:/im.test(
+                        comment.value,
+                      ) ||
+                      // Proof: the old rule accepted the WBS plan's literal "watched 2026-11-DD" as an observation.
+                      (/^\s*\**\s*proof\s*:/im.test(comment.value) &&
+                        /\b(?:watched|observed)\s+(?:on\s+)?(?:\d{4}|YYYY)-(?:\d{2}|MM)-DD\b/i.test(
+                          comment.value,
+                        ))
+                    ) {
+                      context.report({ loc: comment.loc, messageId: 'unobserved' });
+                    }
+                  }
+                },
+              };
+            },
+          },
+        },
+      },
       '@nx': nxPlugin,
       'unused-imports': unusedImports,
       'simple-import-sort': simpleImportSort,
@@ -152,6 +186,7 @@ export default [
     },
     rules: {
       ...nxRules,
+      'evidence/observed-proof': 'error',
       '@typescript-eslint/no-floating-promises': 'error',
       // A binding kept for its name — a helper parameter that documents what
       // its caller hands over, a rest-destructure's discarded key — is spelled

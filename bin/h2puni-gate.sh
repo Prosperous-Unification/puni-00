@@ -22,9 +22,7 @@ export NX_DAEMON=false
 # can move the head out from under the steps. Checking out separately and then
 # calling the gate re-opens exactly the hole this closes.
 #
-# Defaulting to `HEAD` keeps the no-argument callers in AGENTS.md and the
-# runbooks working, and they lose nothing: the head is resolved here, once, and
-# that resolved sha is what gets checked out under the lock.
+# Resolve the selected revision once before the lock is taken.
 is_calibration=false
 if [[ ${1:-} == --calibrate ]]; then
   # Proof: the extra-argument and empty-target fixture faults independently reached a

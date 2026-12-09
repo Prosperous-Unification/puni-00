@@ -21,29 +21,7 @@ in source context, a test title or another diagnostic.
 
 ## Bun throw assertions can accept a returned Error
 
-Observed on2026-10-27 with Bun1.4.4 (38afee6c8):
-`expect(() => new Error('returned')).toThrow()` passed even though its callback
-returned an Error without throwing. The test exited0 with1pass. The equivalent
-`throws(() => new Error('returned'))` from `node:assert/strict`, run by Bun,
-exited1 with `AssertionError: Missing expected exception`. A control callback
-that actually threw satisfied that strict assertion and exited0.
-
-This masked a real new constructor-validation negative: removing TurnDispatchError's
-top intent codec left the malformed version/claim cases green under the Bun matcher.
-Changing the oracle to strict `throws` made those same removed-guard cases fail;
-the separate inherited request snapshot still rejected malformed requests. No inherited
-guard was removed to strengthen the new proof. A successful constructor returning an
-Error must not satisfy a test requiring construction to throw.
-
-The finite three-file probe ran `bun test <probe.test.ts> --timeout=3000` once per
-variant, retaining source/output hashes and actual exits0/1/0 in
-`/tmp/puni-bun-returned-error-matcher-20261027/receipt.json`. The intentionally failing
-strict-return probe is evidence of the oracle distinction, not a product failure.
-Original surviving production trials remain separate from the final proof batch.
-The [dispatch verification record](../../openspec/changes/twilight-agentic-workflows/verify.md)
-records final scoped acceptance. This observation establishes that installed Bun version's
-behavior for these callbacks; it does not certify other versions or assert a matcher
-contract on their behalf.
+On 2026-10-27 Bun 1.4.4 accepted a returned Error in a `toThrow()` constructor test. Removing the dispatch intent codec left its version and claim negatives green. Both adapter suites now use Node’s strict `throws`. Replaying the missing codec failed four of six cases with “Missing expected exception.” Swapping in the old matcher made all six pass with the same fault. The inherited request check still rejected malformed requests. [Production conformance cases](../../apps/twilight-structure/twilight-dash/cli/src/runs/testing/turn-dispatch-contract.ts) · [Original dispatch verification](../../openspec/changes/twilight-agentic-workflows/verify.md)
 
 ## Bun SQLite whole-script errors can be masked
 
@@ -71,8 +49,7 @@ are in the [verification record](../../openspec/changes/twilight-agentic-workflo
 
 ## Preserved historical catalogue
 
-Every payload below is preserved byte-for-byte from `AGENTS.md` at `7ab67cb0b6d843eca87f587124c0f3c0fbd35e67`.
-The stable anchors and source markers sit outside those historical payloads.
+The [original AGENTS.md catalogue](#r5-catalogue-heading) follows the later incidents. [Source map](root-migration.v1.json)
 
 +## Stable incident IDs
 
@@ -1217,11 +1194,6 @@ the watch starts. With the `No such container` branch removed it printed the exa
 reason above; restored, it passed.
 
 ## Checks kept without a reachable negative
-
-This section is outside the mapped payload region below: it is new prose, not a block preserved
-from `AGENTS.md`, so it carries no `root-source` marker and
-`docs/findings/root-migration.v1.json` does not own it. Everything from the next heading onward is
-mapped, and nothing may be inserted there.
 
 **R5-28 — a contract guard whose fault cannot be injected, kept deliberately and labelled.**
 `apps/twilight-structure/twilight-burokrat/cli/src/policy/release-cli.ts` runs `assertStandaloneValidator` over each bundle the

@@ -1,7 +1,5 @@
 # Fresh turn and receiver boot implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task by task.
-
 **Goal:** Connect one newly retained turn to its original opaque executor session after exact local, receiver and claim-lease observations, then prove the composition over a real receiver boot.
 
 **Architecture:** Semantic stores remain the only local transition owners. Separate authenticated runtime and project-claim observations precede fresh staging; historical retries return the original stage acknowledgement. A be-01 parent and Dash child prove HTTP and persistence without a cross-app production dependency.

@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 Every slice below is a **gate** over paint `gantt-declutter` either hid or
 deleted. `gantt-geometry.ts` is untouched: `placeGantt` goes on placing brackets
 and assumed spans, `placed.horizon` goes on containing them, and the canvas, the

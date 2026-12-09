@@ -1,6 +1,6 @@
 # Main merge-check enforcement verification
 
-Completed live qualification on 2026-10-23 UTC. [Main merge checks, rule 25730010](https://github.com/Prosperous-Unification/puni-00/rules/25730010) is active. [PR #688](https://github.com/Prosperous-Unification/puni-00/pull/688) merged without reviews or bypass after three actual refused requests. This records the bounded W04 enforcement slice; the [operator procedure](../../../docs/findings/merge-check-enforcement-2026-10-23.md) owns recovery.
+Completed live qualification on 2026-10-23 UTC. [Main merge checks, rule 25730010](https://github.com/Prosperous-Unification/puni-00/rules/25730010) is active. [PR #688](https://github.com/Prosperous-Unification/puni-00/pull/688) merged without reviews or bypass after three actual refused requests. This records the bounded W04 enforcement slice; the [operator procedure](/docs/findings/merge-check-enforcement-2026-10-23.md) owns recovery.
 
 ## Policy and source boundary
 

@@ -6,12 +6,7 @@ without changing the event handlers or navigation.
 
 ## What Changes
 
-Move `usePlanKeyboardState`, `usePlanKeyboardEffects`, the default
-`planIsActive` predicate and `ARM_WINDOW_MS`, with their exact JSDoc and proof
-comments, into `use-plan-keyboard-state.ts`. Preserve both hooks and the public
-timer constant through identity reexports from the original module.
-
-The parent architect approved this bounded extraction before dispatch.
+Move standing state and effects, including the default active-Plan predicate, to the [state module](specs/plan-keyboard-boundary/spec.md). Preserve JSDoc, proof comments and identity through the original exports. The parent architect approved the boundary.
 
 ## Non-Goals
 
@@ -33,18 +28,6 @@ Publication waits for independent Astra review by the parent PM.
 ### New Capabilities
 
 - `plan-keyboard-boundary`: bounded state/effect ownership with stable public exports.
-
-### Modified Capabilities
-
-None.
-
-## Domain Terms
-
-None; existing names and meanings are preserved.
-
-## Decisions Recorded
-
-None; the reversible extraction applies the accepted file ceiling.
 
 ## Impact
 

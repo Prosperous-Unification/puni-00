@@ -1,8 +1,5 @@
 # Test time budgets
 
-Bun ends a test at 5 seconds unless told otherwise. On a loaded gate host that default fails
-healthy tests at random (WBS 080.15), so every Bun test a target runs states its budget.
-
 ## Policy
 
 - Every `bun test` in an Nx target passes `--timeout=<ms>`. The guard is
@@ -56,123 +53,20 @@ Tests with their own budget still timed out at that budget.
   Load average was 55 to 60 across the run, harsher than the h2puni gate where the incidents
   happened (8 cores, four Nx tasks).
 
-Slowest test without its own budget, in seconds:
-
-| Project                        | Idle | Loaded | `--timeout` (s) |
-| ------------------------------ | ---- | ------ | --------------- |
-| harness-example                | 1.0  | 1.8    | 10              |
-| shared-failures                | 0.0  | 0.1    | 10              |
-| shared-validation              | 0.0  | 0.0    | 10              |
-| tool-bootstrap                 | 0.0  | 0.2    | 10              |
-| tool-compose                   | 0.0  | 0.0    | 10              |
-| tool-dagger                    | 0.3  | 2.0    | 10              |
-| tool-deploy                    | 0.2  | 0.5    | 10              |
-| tool-dev-setup                 | 0.0  | 0.1    | 10              |
-| tool-devsync                   | 1.1  | 10.3   | 30              |
-| tool-fleet                     | 1.4  | 9.9    | 30              |
-| tool-git-hooks                 | 0.3  | 0.8    | 10              |
-| tool-observability-stack       | 0.0  | 0.1    | 10              |
-| tool-remote-scripts            | 0.4  | 3.8    | 10              |
-| tool-secrets                   | 0.0  | 0.0    | 10              |
-| tool-smoke                     | 0.5  | 0.5    | 10              |
-| tool-test-scratch              | 5.3  | 5.3    | 30              |
-| tool-workflows                 | 12.7 | 30.2   | 60              |
-| twilight-burokrat              | 8.3  | 24.2   | 60              |
-| wbs-auth                       | 0.1  | 0.0    | 10              |
-| wbs-be-01                      | 2.9  | 4.1    | 10              |
-| wbs-config                     | 0.0  | 0.0    | 10              |
-| wbs-conformance                | 0.0  | 0.0    | 10              |
-| wbs-contracts                  | 0.1  | 0.3    | 10              |
-| wbs-core                       | 0.5  | 0.8    | 10              |
-| wbs-domain                     | 0.2  | 1.6    | 10              |
-| wbs-gw-01                      | 0.4  | 0.5    | 10              |
-| wbs-mcp-01                     | 0.5  | 2.0    | 10              |
-| wbs-observability              | 0.0  | 0.0    | 10              |
-| wbs-realtime                   | 0.1  | 0.0    | 10              |
-| wbs-runtime-portable           | 0.1  | 0.1    | 10              |
-| wbs-solver-supervisor-protocol | 0.0  | 0.0    | 10              |
-| wbs-store-memory               | 0.3  | 1.8    | 10              |
-| wbs-store-sqlite               | 5.1  | 17.3   | 30              |
-| wbs-validation                 | 0.0  | 0.0    | 10              |
+The [September measurements](../tools/tool-devsync/fixtures/test-budgets-2026-09-27.tsv) give idle and loaded seconds and the assigned allowance for each project. The [budget tests](../tools/tool-devsync/src/test-budget.test.ts) check the assignments against the calculator.
 
 Where one project has several Bun targets (`test:unit`, `test:api`, `test:conformance`,
 `test:store`, `test:package`, `integration`), they all use that project's budget.
 
 ## Tests given a new budget of their own
 
-On the loaded run these timed out at their own budget. They were raised by the rule above:
+Case-specific limits live beside the tests. For examples, see the [saved-plan lock holder](../libs/wbs/adapters/store-sqlite/src/testing/write-lock-holder.ts), [package cleanup hook](../apps/twilight-structure/twilight-burokrat/cli/src/packaging/install.test.ts), and [pilot policy tests](../apps/twilight-structure/twilight-burokrat/cli/src/policy/pilot-policy.test.ts). Give a child process enough time to report its own result before the owning case expires. Synchronous teardown can report an overrun only after it returns.
 
-- `tools/tool-devsync/src/repo-namespacing-handoff.test.ts`, the production index checker:
-  30 to 60 s (10.1 s idle).
-- `tools/tool-fleet/src/discover.test.ts`, the production discover command: 10 to 30 s
-  (5.7 s idle).
-- `libs/wbs/adapters/store-sqlite`: terminal certification, 30 to 120 s (17.2 s idle; its
-  loaded run took 58.1 s). The fresh-attempt case after a held lock: 9 to 30 s (4.0 s idle).
-  On 2026-09-29 (WBS 080.12) every case that starts a saved-plan lock holder went to 60 s
-  (`HOLDER_CASE_BUDGET_MS`): at load average 98 to 137 the holder's cold start alone took 19
-  to 34 s and overran 30 s.
-- `apps/twilight-structure/twilight-burokrat/cli`: 57 budgets in 13 files. Most went from 15 to 30 s
-  or 20 to 45 s. The seven radical-modularity pilot cases went from 120 to 240 s. The slowest
-  pilot case went from 180 to 420 s (132 s idle).
-- `apps/twilight-structure/twilight-burokrat/cli/src/indexes/indexes.test.ts`: its two
-  README-cycle cases bounded the CLI subprocess at 3 s. Under load they were killed at about
-  3.2 s, so that bound is now 20 s.
-- `tools/tool-workflows`: its file-level `setDefaultTimeout(30_000)` was replaced by the
-  target's 60 s. One case timed out at 30.2 s on the loaded run.
-- `apps/wbs/be-01`, invitation `consumes once across independent SQLite processes` and
-  email-verification `serializes competing address confirmations across processes`: 10 to 20 s
-  (WBS 080.12). Two cold children that import the store overran 10 s at load 115 to 164.
-- `apps/wbs/be-01`, browser lifecycle current and expired-historical restart proofs: 10 to
-  30 s (2026-10-01, WBS 010.5.2 B2.5). Each case starts and reaps three real Bun children
-  with independent SQLite connections. PR CI at `ea7025ace` timed out the current-token case
-  at the target's 10 s bound; the per-case 30 s bound preserves each worker operation's
-  separate 10 s failure deadline and all restart/refusal assertions.
-- `apps/wbs/be-01`, two browser lifecycle refresh-wins race variants: 10 to 20 s
-  (2026-10-01, WBS 010.5.2 B2.5). Both start a fresh third reader after the shared CAS;
-  the same/rotated cases took 4.56/4.56 s locally, and PR CI at `511b29eff` timed out the
-  rotated case at 10.075 s. The policy minimum is 20 s (three times idle is below twice
-  the overrun bound). Logout-wins keeps 10 s, and worker operations retain their 10 s
-  failure deadlines.
+The original per-case measurements, hosted run IDs and rollout decisions in the baseline are preserved in the repository history:
 
-- `apps/wbs/be-01`, cross-process browser logout proof: 10 to 30 s (2026-10-14).
-  Hosted PR #405 run `38501869639` exhausted the target budget at 10.137 s while
-  starting its third real application process. The idle run took 5.37 s. Injecting
-  3.5 s before each worker's ready frame reproduced the 10 s timeout; the same
-  replay passed at 15.79 s with the scoped 30 s budget. Worker operations retain
-  their separate 10 s deadlines.
-
-- `apps/twilight-structure/twilight-burokrat/cli/src/packaging/{install,consumer-bootstrap}.test.ts`,
-  package fixture cleanup hooks: inherited 60 to explicit 180 s (2026-10-16).
-  Hosted PR #556 run `38902638885` passed all 48 named package tests but reported
-  these two unnamed teardown failures at 60.002 and 84.828 s. Each hook removes
-  multiple installed dependency trees. A focused replay of each extracted hook
-  callback, with small filesystem roots and a 65 s synchronous delay in injected
-  fixture disposal, reproduced the inherited timeout; the explicit 180 s replay
-  passed and removed both real scratch roots. Without the delay, both focused
-  replays finished in 0.012 s; these are harness times, not full package teardown
-  measurements. Package tests retain the
-  target's 60 s default and their existing individual budgets.
-  Bun reports synchronous hook timeouts after the callback returns; this budget
-  cannot interrupt a blocked filesystem call. In the old-budget install replay,
-  Bun killed the cleanup subprocess and left its scratch tree. A separate `rm`
-  shim exiting 73 proved that the install hook must assert the removal exit code:
-  the old hook passed with leftovers, while the asserted hook failed visibly.
-
-- Shared scratch preload global cleanup: inherited target allowance to explicit 30 s
-  (2026-10-24). Exact-head hosted run `40090762480` at `b2d87d487` passed 3334
-  remote tests before its start/return markers attributed the sole failure to
-  synchronous cleanup at 10400 ms under the inherited 10000 ms hook budget.
-  Thirty seconds follows the standard family, exceeds twice the failed allowance
-  and gives margin over the loaded observation; 15 s is below 1.5 times 10.4 s.
-  `tools/test/scratch/cleanup-budget.test.ts` copies the actual preload/remover,
-  injects 100 ms at its real removal boundary, proves physical cleanup across two
-  files under a 20 ms ordinary budget, and reproduces the hook failure with only
-  the allowance removed. Ordinary test deadlines and later-file hangs remain
-  enforced. A scaled explicit hook overrun still fails. These tiny controls are
-  not representative whole-tree idle measurements. Bun reports synchronous
-  hook overruns after return; the allowance cannot interrupt an OS syscall.
-  Removal's existing best-effort error policy and the 75/90-minute CI phase/job
-  limits remain unchanged. Evidence: `openspec/changes/ci-remote-capacity/verify.md`.
+```sh
+git show 646f8bdd175eeb6d70ae7931bf122c8c55404ec1:docs/test-budgets.md
+```
 
 ## Vitest (fe-01), WBS 080.16
 
@@ -180,45 +74,15 @@ Vitest also ends a test at 5 seconds, and a hook at 10. The gate reached that on
 test that takes 1.8 s on a workstation took 5.7 s in CI (pull request 87), and another fe-01 test
 timed out at 5 s (pull request 89).
 
-- Every `vitest` in an Nx target passes `--testTimeout=<ms>` and `--hookTimeout=<ms>`. The guard is
-  `every Vitest command states its own time budgets` in
-  `tools/tool-devsync/src/workspace-targets.test.ts`.
-- The configs set no budget, as with Bun: the command line is the one place it lives, and a flag
-  beats the config. `apps/wbs/fe-01/vitest-budget.test.ts` runs the real config and setup file over
-  a hung test and a hung hook and proves both end at the budget the command line states.
-- The target budget follows the Bun rule above. Hooks get the same budget as tests: Vitest's JSON
-  report gives no hook times, and fe-01's hooks render and mount under the same load as its tests.
-- fe-01 keeps its serial flags, `--no-file-parallelism --maxWorkers=1`.
+The [Vitest regression](../apps/wbs/fe-01/vitest-budget.test.ts) runs a hung test and a hung hook with the real frontend configuration. Hooks share the test budget because the report has no hook timings and both run under the same load.
 
 Measured 2026-09-27 on the same workstation, with Vitest 5.0.0 and a 600-second budget. Idle ran
 the three commands one at a time beside other agent lanes (load average 10 to 18). Loaded ran them
-beside 24 busy-loop Bun processes (load average 40 to 50). Slowest test without its own budget, in
-seconds:
+beside 24 busy-loop Bun processes (load average 40 to 50). The three rows for `wbs-fe-01` are in the September measurements above.
 
-| Command                 | Idle | Loaded | Budget (s) |
-| ----------------------- | ---- | ------ | ---------- |
-| `test`, UTC half        | 3.5  | 13.7   | 30         |
-| `test`, zoned half      | 0.2  | 0.8    | 30         |
-| `test:unit` (node tier) | 2.6  | 4.5    | 30         |
+The UTC half took 11 minutes idle and 37 minutes loaded. Its slowest case, `plan-dependencies.test.tsx`, set the shared budget for the three measured commands.
 
-The UTC half took 11 minutes idle and 37 minutes loaded. Its slowest case,
-`plan-dependencies.test.tsx`, needs 30 s: 3 times idle is 10.4 s and 1.5 times loaded is 20.6 s.
-All three commands share one budget so the target reads as one.
-
-`playwright-config.test.ts`'s login probe timed out at its own 10 s bound on both the idle and
-the loaded `test:unit` run (2.3 s in the idle UTC half). By the rule above it is now 20 s, and its
-case budget 30 s so the probe still reports first.
-
-On 2026-10-24, the hosted frontend CI run at `c3be` exhausted that probe's 20 s child deadline
-(`spawnSync bun ETIMEDOUT`, null status, SIGTERM, empty output) while 1036 other tests passed.
-The unchanged focused probe passed locally in about 4.8 s; that observation does not identify
-which import or request step consumed the hosted time. The policy minimum is
-max(3 × 4.8 s, 2 × 20 s) = 40 s, rounded to the listed 45 s step. This probe alone now has
-a 45 s child deadline and 60 s owning case; the child reports first. Its same execution wrapper
-uses SIGKILL on timeout, and a short owned-child test proves timeout, termination, join, and no
-accepted late 401. A focused 2026-10-24 local replay measured 4502 ms inside the child call
-and 4762 ms for the case, below the earlier 4.8 s value used above. The configured node-tier
-worker count remains four.
+The [frontend login probe](../apps/wbs/fe-01/playwright-config.test.ts) keeps the child deadline below its owning case and tests timeout, termination and late responses. Its October 24 measurements are in the historical record above.
 
 ## Found under load, outside this budget
 
@@ -233,10 +97,4 @@ These tests failed on the loaded run, but not at a time budget. They need their 
 - twilight-burokrat: `a competing recovery cannot clear publication while Git holds prepared ref
 locks` and two `review invocation provenance` cases. All three failed at about 3 s.
 
-- `tools/tool-remote-scripts/src/lib/backend-exclusion.test.ts`, solver-restoration
-  composition cases: inherited 10 to explicit 20 s (2026-10-24). Exact terminal and
-  created-attempt cases perform the full owner/exclusion/finalizer, durable
-  private-record, cleanup and readiness sequence. Idle runs took about 3.4–4.3 s;
-  a loaded focused replay passed terminal at 6.54 s but timed out created at
-  10.005 s. The scoped 20 s budget meets both three times idle and twice the
-  overrun budget; production operation deadlines and all refusal assertions remain.
+The [backend exclusion cases](../tools/tool-remote-scripts/src/lib/backend-exclusion.test.ts) have separate case and operation deadlines. Their October 24 measurements are in the historical record above.

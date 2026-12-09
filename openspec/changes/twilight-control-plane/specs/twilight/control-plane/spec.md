@@ -1,6 +1,8 @@
-## ADDED Requirements
+## Purpose
 
-Twilight Dash owns the control-plane boundary described here.
+Twilight Dash governs how requests become approved plans and workflow runs.
+
+## ADDED Requirements
 
 ### Requirement: Bounded request-to-plan authoring
 
@@ -69,12 +71,9 @@ change an existing run.
 A declared activity or hook outside the selected floor MAY name a later unavailable
 registered implementation; it MUST remain inactive. Selecting a floor that requires
 it MUST fail until that implementation is registered and compatible.
-Stage scope MUST be explicit or default to run. The shipped graph MUST order
-request, discovery, specification and planning at run scope, then implementation,
-knowledge reconciliation, review and verification per deliverable. Integration,
-staging, acceptance, acceptance-report, coverage and publication MUST join the members of an integration
-candidate; handoff MUST join all required accepted
-outcomes. An independent deliverable MUST NOT wait for another's implementation
+The [shipped profile](/openspec/schemas/twilight-v1/execution.yaml) defines stage order and scope.
+Omitted scope MUST mean run. Candidate stages MUST join the members of their
+integration candidate. Handoff MUST join all required accepted outcomes. An independent deliverable MUST NOT wait for another's implementation
 to enter review or verification. Published custom graphs MUST preserve required
 artifact and authority obligations. Release MUST depend
 on handoff and remain a separate human command that stage completion never starts.
@@ -93,11 +92,10 @@ default, and build/browser activities MUST reserve their corresponding scarce po
 Scheduled trigger workflows MUST declare and validate their own acyclic activity
 DAG, registered tools, agent classes and resource vectors. They MUST NOT enter the
 candidate stage DAG or invent a candidate merely to observe a development environment.
-A trigger workflow MUST declare the floor revision that enables it. Each occurrence
-MUST pin that floor, its declared profile and trigger-workflow revision, obtain its
-separately human-published execution envelope and charge one per-occurrence budget
-account from that envelope's allowance; unavailable authority,
-budget or implementations MUST block the occurrence explicitly.
+Each occurrence MUST pin the enabling floor, profile and workflow revision from the
+shipped trigger configuration. It MUST charge a fresh account against the separately
+human-published allowance and block explicitly when authority, budget or an implementation
+is unavailable.
 
 #### Scenario: A running workflow is unaffected by a draft edit
 

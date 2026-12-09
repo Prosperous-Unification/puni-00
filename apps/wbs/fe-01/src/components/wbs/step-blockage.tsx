@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react';
+import { type KeyboardEvent, useId } from 'react';
 
 import type { NodeReadingView, PlanRead, StepView } from '@/lib/wbs-api';
 
@@ -68,32 +68,36 @@ export function StepBlockageSection({
   tapSized?: boolean;
   onActionKeyDown?: (event: KeyboardEvent<HTMLButtonElement>) => void;
 }) {
+  const descriptionId = useId();
   if (blockage === null)
     return <div>Step blockage unknown — this server omits blockage details.</div>;
   return (
     // Proof: replacing both distinction words with “Step blockage” failed the preview browser direct/proxy assertion (2026-10-14).
     <section aria-label={`Step blockage on ${label}`}>
-      <div>
-        {blockage.isBlocked
-          ? 'Direct step blockage'
-          : blockage.reading === 'blocked_by_proxy'
-            ? 'Blocked by dependency'
-            : blockage.reading === 'blocked' || blockage.reading === 'on_hold'
-              ? 'Blocked by work-item hold'
-              : 'No direct step blockage'}
+      <div id={descriptionId}>
+        <div>
+          {blockage.isBlocked
+            ? 'Direct step blockage'
+            : blockage.reading === 'blocked_by_proxy'
+              ? 'Blocked by dependency'
+              : blockage.reading === 'blocked' || blockage.reading === 'on_hold'
+                ? 'Blocked by work-item hold'
+                : 'No direct step blockage'}
+        </div>
+        <div>Progress: {blockage.progress}</div>
+        {blockage.isBlocked && blockage.isDone && (
+          <div>Done takes precedence; the direct blockage is retained.</div>
+        )}
+        {/* Proof: omitting Cause text failed the preview browser exact named root assertion (2026-10-14). */}
+        {blockage.causes.map((cause) => (
+          <div key={cause}>Cause: {cause}</div>
+        ))}
       </div>
-      <div>Progress: {blockage.progress}</div>
-      {blockage.isBlocked && blockage.isDone && (
-        <div>Done takes precedence; the direct blockage is retained.</div>
-      )}
-      {/* Proof: omitting Cause text failed the preview browser exact named root assertion (2026-10-14). */}
-      {blockage.causes.map((cause) => (
-        <div key={cause}>Cause: {cause}</div>
-      ))}
       {setBlocked !== undefined && (
         <button
           type="button"
           data-card-action
+          aria-describedby={descriptionId}
           className={tapSized ? 'min-h-11 min-w-11' : undefined}
           onKeyDown={onActionKeyDown}
           // Proof: disabling omitted, `allows clearing a retained done fact and refuses a new done fact` found an enabled new-block button (2026-10-14).

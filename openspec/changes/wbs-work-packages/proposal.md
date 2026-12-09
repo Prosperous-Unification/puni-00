@@ -17,7 +17,7 @@ above it, and migrate dev content through maintenance windows.
 - **Settings and spaces:** resolve organization → space → project → work package with
   provenance; each project belongs to one space or none. Budget factor belongs to the
   project. Documents advance to 17/18 and saved-plan input 13.
-- **Step catalogue:** implement the settled [wbs-step-catalogue](../wbs-step-catalogue/proposal.md)
+- **Step catalogue:** implement the settled [wbs-step-catalogue](/openspec/changes/wbs-step-catalogue/proposal.md)
   scope, preserving historical identities after integrity validation and using its
   guarded rollback and snapshot window.
 - **Dev cleanup and regrouping:** use runbook selection and count guards

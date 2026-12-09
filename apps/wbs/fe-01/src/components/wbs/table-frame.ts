@@ -696,11 +696,7 @@ export const INITIAL_HIDDEN_COLUMNS: readonly string[] = [
   // minority of rows carry. `work-item-deadline` 9.1 asks for the cell, not for
   // a column every work package pays width for.
   'deadline',
-  // Status and the two facts, hidden for deadline's reason: the folded table at
-  // 1280 has no room for three more columns, and the rows they matter on are
-  // the ones somebody has finished. A row still says its status with them
-  // hidden — the status strip at its left edge, the done tint, the strike on
-  // a done name and the mark on its bar (`status-at-a-glance`).
+  // A finished row remains identifiable by its strip and struck-through number.
   'status',
   'fact-start',
   'fact-end',
@@ -1293,116 +1289,25 @@ export function foldedTableMinWidth(
   ).minWidth;
 }
 
-/**
- * How many levels the Number column indents a row before it stops.
- *
- * **4 → 2 in `table-mechanics`, and the reason is the sentence
- * {@link NUMBER_ENVELOPE} already carried**: "a row at `DEEPEST_INDENT` spends
- * 48px of a 93px column on its indent and another 32 on its expander and lock,
- * so what is left is a few pixels of number and a `title`." The UI audit of
- * 2026-08-12 followed that to where it stops being a bargain and starts being
- * a bug: `050.1.1.1` and `050.1.1.1.1` both drew as `050.1`, so two different
- * rows were the same row to read, and the indent that was supposed to say
- * which was which is *capped* — both drew at the same 48px.
- *
- * Nothing is lost by stopping earlier, because the steps are not thrown away:
- * the Name cell carries `hierarchyIndentFor(depth) − numberIndentFor(depth)`,
- * so the outline a reader's eye adds up across the two cells is exactly what
- * it was at every depth. What changes is which cell draws it — and the column
- * whose whole job is a number gets 24px of its width back.
- *
- * Not zero. The first two levels are where the Number column is the leading
- * edge of the outline, and a flush column of numbers under a flush column of
- * names reads as a list rather than as a tree.
- */
+/** Keep the first levels visible in Number while reserving space for its printed value. Name carries the remaining indent. */
 export const DEEPEST_INDENT = 2;
 
 const INDENT_STEP = 12;
 
-/**
- * How much of the Number cell the disclosure caret owns, in px — reserved on
- * every row, including the ones that have no caret to put in it.
- *
- * Held open rather than collapsed, because the caret used to sit inline: a row
- * with children printed its number a caret's width right of a childless sibling
- * at the same depth, and a column of figures that does not line up is the one
- * thing a column of figures is for. `e2e/layout.spec.ts`'s `lines up the number
- * of a parent and a childless sibling` is the browser that says so.
- *
- * It costs the column nothing. The measured 92.5625px `{@link COLUMN_WIDTHS}`
- * started from (105px since `number-column-widen`) was measured with an
- * expander present — "12px of indent, a 12.5px expander, a 20px lock, five
- * characters of number and the cell's 8px of padding" — so this reserves what
- * the envelope was already sized around.
- */
+/** Reserve the disclosure caret’s space on leaf rows too, so sibling numbers align. */
 export const CARET_GUTTER_PX = 12;
 
-/**
- * The Number cell's indent for a row `depth` levels down, in px — capped, and
- * only the Number cell's.
- *
- * The cap is what keeps the pinned columns from overlapping. Number is held to a
- * declared width, and an indent that kept growing would push the number itself
- * past that width — where Name, pinned at the sum of the widths in front of it,
- * would paint straight over it once the table is scrolled sideways. Past
- * {@link DEEPEST_INDENT} levels a row stops moving right; the number printed in
- * the cell still says how deep it is.
- *
- * The step is 12px rather than 16, and since `column-rebalance` that matters
- * more rather than less: the column is sized to {@link NUMBER_ENVELOPE}'s two
- * levels, so at the envelope's own depth the number keeps the larger half of
- * the column and every level after that is spent on white space. A step of 16
- * would take 64px of a 105px column at the deepest indent and leave little of
- * the number at all. {@link DEEPEST_INDENT} is where that same argument was
- * finally taken to its conclusion — two levels of white space, not four.
- *
- * A row deeper than the cap is not stuck at it on every surface: the Name cell
- * carries `hierarchyIndentFor(depth) − numberIndentFor(depth)` on top of this,
- * so the outline keeps stepping right where the Number column has stopped.
- * {@link hierarchyIndentFor} is the uncapped half of that pair.
- */
+/** Number’s share of the outline in pixels. Its cap keeps a deep number inside its pinned column. */
 export const numberIndentFor = (depth: number): number =>
   Math.min(depth, DEEPEST_INDENT) * INDENT_STEP;
 
-/**
- * The full indent a row `depth` levels down stands at, in px — uncapped.
- *
- * The other half of the split this module's cap forced: {@link numberIndentFor}
- * guards the Number column's declared width and draws every level past
- * {@link DEEPEST_INDENT} identically, which left a depth-5 row invisible under
- * its depth-4 parent. Surfaces with no 93px column to protect take this one
- * whole — the Gantt panel's label rail — and the Name cell carries the
- * **difference** between the two (zero until the cap, one step per level past
- * it; Name is the flexible column, with no envelope to blow). The quantity a
- * reader's eye adds up across Number and Name is therefore this function, at
- * every depth. The mobile cards take neither raw: a 390px card caps at its own
- * {@link CARD_DEEPEST_INDENT}, through {@link cardIndentFor}.
- *
- * Proof: `numberIndentFor`'s `Math.min(depth, DEEPEST_INDENT)` cap put on this
- * function — `keeps the hierarchy indent growing past the Number cap, one step
- * per level to depth 6` failed on `expected +0 to be 12` (the depth-5 step),
- * with `hands the Name cell exactly the share the Number cell's cap withheld`
- * on the same figure and the card-cap case on `expected 60 to be 48`. Watched,
- * 2026-08-10.
- */
+/** Full outline depth in pixels. The Gantt rail uses it directly. Name takes the share left after {@link numberIndentFor}. */
 export const hierarchyIndentFor = (depth: number): number => depth * INDENT_STEP;
 
-/**
- * Where the mobile cards stop indenting: two levels past the Number column's
- * {@link DEEPEST_INDENT}, because a 390px card cannot spend 72px-and-growing of
- * its width on margin. Stated here rather than discovered at a viewport.
- */
+/** Phone cards reserve room for their labels even in a deeply nested plan. */
 export const CARD_DEEPEST_INDENT = 6;
 
-/**
- * The mobile card's indent for a row `depth` levels down, in px.
- *
- * The cards' own cap over {@link hierarchyIndentFor}'s step: deeper than the
- * Number column's, because a card has no pinned neighbour to overlap — but not
- * uncapped, because the margin comes out of a phone's 390px. Past
- * {@link CARD_DEEPEST_INDENT} a card stops moving right; its number still says
- * how deep it is.
- */
+/** Card margin in pixels. It follows the outline up to the phone layout’s own cap. */
 export const cardIndentFor = (depth: number): number =>
   Math.min(depth, CARD_DEEPEST_INDENT) * INDENT_STEP;
 

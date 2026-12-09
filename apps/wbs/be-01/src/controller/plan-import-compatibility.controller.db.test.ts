@@ -55,13 +55,79 @@ async function exportDocument(workPackageId: string) {
   return exported.body as Record<string, unknown>;
 }
 
+test('twelve-step exports keep sortable spelling and imports derive fresh node identities', async () => {
+  const parentId = await openHarness();
+  const seed = planDocumentFixture();
+  const qa = seed.steps.at(1);
+  const row = seed.workItems.at(0);
+  if (!qa || !row) throw new Error('portable fixture needs a row and two steps');
+  row.frozenNumber = '010';
+  for (let ordinal = 3; ordinal <= 12; ordinal++) {
+    seed.steps.push({
+      ...qa,
+      id: 'step-' + String(ordinal),
+      code: 'extra-' + String(ordinal),
+      name: 'Extra ' + String(ordinal),
+      position: ordinal * 10,
+    });
+  }
+
+  async function importAndRead(body: unknown) {
+    const response = await harness.call('ada', 'POST', '/api/work-packages/import', {
+      projectId: parentId,
+      defineMissing: true,
+      document: body,
+    });
+    expect(response.status, JSON.stringify(response.body)).toBe(201);
+    const { workPackageId } = response.body as { workPackageId: string };
+    const identity = harness.sqlite
+      .query<{ workItemId: string; stepId: string }, [string]>(
+        "SELECT w.id AS workItemId, s.id AS stepId FROM work_item w JOIN step_definition s ON s.code='impl' WHERE w.work_package_id=? AND s.organization_id='org-a'",
+      )
+      .get(workPackageId);
+    if (!identity) throw new Error('imported step missing');
+    const exported = await exportDocument(workPackageId);
+    const id = 'sn1.' + identity.workItemId + '.' + identity.stepId;
+    expect(exported['stepNodes']).toHaveLength(12);
+    const node = { ...identity, id, reference: '010.s01-impl' };
+    expect(exported['stepNodes']).toContainEqual(node);
+    const tree = await harness.call('ada', 'GET', `/api/work-packages/${workPackageId}/work-items`);
+    expect(tree.status).toBe(200);
+    expect(exported['stepNodes']).toEqual((tree.body as { stepNodes: unknown[] }).stepNodes);
+    return { exported, identity };
+  }
+  const original = await importAndRead(seed);
+  const copied = await importAndRead({
+    ...original.exported,
+    stepNodes: [{ ...original.identity, id: 'obsolete', reference: 'stale spelling' }],
+  });
+  expect(copied.identity.workItemId).not.toBe(original.identity.workItemId);
+  expect(copied.identity.stepId).toBe(original.identity.stepId);
+});
+
 /** Proof: ignoring occupied abbreviations made this mounted import refuse with 409. */
-test('outgoing-only downloaded v16 imports with a distinct destination abbreviation', async () => {
+// Proof: grouping exported links by type and work-item pair passed with the original fixture and reduced this export from three links to two.
+test('outgoing-only downloaded v16 preserves parallel step links and allocates a new abbreviation', async () => {
   harness = OrganizationHarness.openComposedWith({});
   const { projectId, source, downstream } = await connectedTransferFixture(harness);
   harness.sqlite
     .query('DELETE FROM external_dependency WHERE successor_work_package_id=?')
     .run(source.workPackageId);
+  const [firstStep, secondStep] = source.stepIds;
+  for (const predecessorStep of [firstStep, secondStep]) {
+    harness.sqlite
+      .query(
+        "INSERT INTO typed_dependency(id,work_package_id,predecessor_work_item_id,successor_work_item_id,predecessor_scope,successor_scope,predecessor_step_id,successor_step_id,type) VALUES (?,?,?,?,'node','node',?,?,'FS')",
+      )
+      .run(
+        'local-finish-' + predecessorStep,
+        source.workPackageId,
+        source.leafId,
+        source.tailId,
+        predecessorStep,
+        firstStep,
+      );
+  }
   const original = readAddress(source.workPackageId);
   const downloaded = await exportDocument(source.workPackageId);
   const outgoing: unknown = expect.arrayContaining([
@@ -74,7 +140,7 @@ test('outgoing-only downloaded v16 imports with a distinct destination abbreviat
       relationships: outgoing,
     },
   });
-  expect(downloaded['typedDependencies']).toHaveLength(1);
+  expect(downloaded['typedDependencies']).toHaveLength(3);
   const external = harness.sqlite.query('SELECT * FROM external_dependency ORDER BY id').all();
   const imported = await harness.call('ada', 'POST', '/api/work-packages/import', {
     projectId,
@@ -92,7 +158,31 @@ test('outgoing-only downloaded v16 imports with a distinct destination abbreviat
   );
   const reexported = await exportDocument(summary.workPackageId);
   expect(reexported).toMatchObject({ settings: { name: 'Source' } });
-  expect(reexported['typedDependencies']).toHaveLength(1);
+  expect(reexported['typedDependencies']).toHaveLength(3);
+  const copiedLinks = harness.sqlite.query(
+    `SELECT p.code AS predecessor_step, s.code AS successor_step,
+              a.name AS predecessor_item, b.name AS successor_item,
+              d.predecessor_scope, d.successor_scope, d.type
+       FROM typed_dependency d
+       JOIN work_item a ON a.id=d.predecessor_work_item_id AND a.work_package_id=d.work_package_id
+       JOIN work_item b ON b.id=d.successor_work_item_id AND b.work_package_id=d.work_package_id
+       JOIN step_definition p ON p.id=d.predecessor_step_id
+       JOIN step_definition s ON s.id=d.successor_step_id
+       WHERE d.work_package_id=? AND d.type='FS' ORDER BY p.code`,
+  );
+  const originalLinks = copiedLinks.all(source.workPackageId);
+  expect(originalLinks).toHaveLength(2);
+  expect(copiedLinks.all(summary.workPackageId)).toEqual(originalLinks);
+  expect(
+    harness.sqlite
+      .query(
+        `SELECT a.name AS predecessor_item, b.name AS successor_item FROM dependency d
+         JOIN work_item a ON a.id=d.predecessor_id AND a.work_package_id=d.work_package_id
+         JOIN work_item b ON b.id=d.successor_id AND b.work_package_id=d.work_package_id
+         WHERE d.work_package_id=?`,
+      )
+      .all(summary.workPackageId),
+  ).toEqual([{ predecessor_item: 'Source leaf', successor_item: 'Source tail' }]);
 });
 
 /** Proof: bypassing the version fence admitted the unsupported next version and misclassified its malformed variant. */

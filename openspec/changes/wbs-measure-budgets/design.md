@@ -25,14 +25,7 @@ caps in tokens, money and additive agent time; nothing in WBS can hold them. The
 
 Assumptions a careful colleague would take today, recorded so Dany can overturn them by id:
 
-- **D1 Measure definition is a directory entity**, organization-scoped like a work item type:
-  `key` (slug, immutable), `name`, `unit` (label), `kind` (`duration | count | money`),
-  `scale` (`integer | real`), `threePoint`, `showByDefault`, `schedulesWork`, `order`, and for
-  money a `currency`. Seeded per organization: `time` (duration, schedulesWork, showByDefault),
-  `tokens` (count, integer), `hours` (duration, real, threePoint false), `cost` (money, integer
-  micro-units), `agent_minutes` (duration, integer, derived, threePoint false). Deleting a
-  definition that estimates, facts or budgets reference refuses `409 measure_in_use`; there is
-  no cascade (D21).
+- **D1 Organization measure definitions.** The domain owns the fields and seeded values. D21 governs removal. [Definitions and five seeds](/libs/wbs/domain/domain/src/measure-definition.ts)
 - **D2 Exactly one scheduling measure.** `schedulesWork` is unique per organization and is
   `time`. The solver, allowances, rounding and the Gantt read the existing `estimate` and
   `actual` tables unchanged. A property test over random plans proves that adding, changing
@@ -73,10 +66,7 @@ Assumptions added while implementing slice 1 (tasks 1.1, 1.2), each the reading 
   with a legacy bridge would make the second organization's `time` collide. Legacy access reads
   and writes the legacy organization's definitions; with none marked legacy, reads and writes
   answer `409 organization_required`, the spaces' answer.
-- **D10 Seeding is SQL.** The migration seeds existing organizations, and the trigger
-  `organization_seed_measures` seeds every later one inside the inserting statement, whichever
-  release inserts it mid-swap; the memory source seeds in `addOrganization`. Definitions
-  cascade with their organization.
+- **D10 Seed ownership.** Creating an organization and its measures in one statement lets either release create an organization during a swap. [Migration and trigger](/apps/wbs/be-01/drizzle/20261023140000_add_measure/migration.sql) · [Existing and new organizations](/libs/wbs/adapters/store-sqlite/src/measure-schema.db.test.ts) · [Store contract](/libs/wbs/application/conformance/src/stores/measure-definitions.ts)
 - **D11 No undo.** The brief's "undoable, exactly like `createResource`" contradicts the code:
   directory batches journal nothing (`runDirectory`), so measure commands are all-or-none and
   not undoable, exactly like `createResource`.
@@ -85,15 +75,9 @@ Assumptions added while implementing slice 1 (tasks 1.1, 1.2), each the reading 
   `second_scheduling_measure`.
 - **D13 Shape is fixed.** `kind` and `scale` never change (`409 measure_shape_immutable`), as
   `key` never does (`measure_key_immutable`); no command sets `derived`.
-- **D14 Seeded means the five keys.** A seeded definition is never removed (`measure_in_use`)
-  but may be renamed; `down.sql` refuses only for other keys and drops renamed seeds.
-  `usageOfMeasure` counts facts, trios and budgets; `deleteMeasure` has no `cascade` (D21).
-- **D15 Seed values and bounds.** Units `days`, `tokens`, `hours`, `micro-USD`, `minutes`;
-  orders 1–5; a new definition's order defaults to one past the highest; lists sort by order
-  then key. Keys match `^[a-z][a-z0-9_]{0,39}$`, units are at most 40 characters, orders 0 to
-  1,000,000, currencies three capital letters.
-- **D16 Directory write rule.** _Superseded by D70._ Any role but viewer under scoped access, as
-  for every directory command; the open question on admins only stays open.
+- **D14 Preserve edits on rollback.** Dropping an edited seed would recreate the original defaults on the next upgrade. D21 covers deletion through the directory. [Rollback guard](/apps/wbs/be-01/drizzle/20261023140000_add_measure/down.sql) · [Edited seed regressions](/libs/wbs/adapters/store-sqlite/src/measure-schema.db.test.ts)
+- **D15 Seed values and bounds.** [Keys, currency and default ordering](/libs/wbs/domain/domain/src/measure-definition.ts) · [Command bounds](/libs/wbs/application/core/src/module/plan-commands/measure-command.test.ts) · [Final order slot and batch atomicity](/apps/wbs/be-01/src/controller/measure-organization.controller.db.test.ts)
+- **D16 Directory write rule.** D70 records the approved roles and the legacy exception.
 - **D17 One read.** `GET /api/measures` (MCP `getApiMeasures`); writes go through
   `POST /api/directory/commands`.
 
@@ -296,10 +280,7 @@ scale_mismatch`; a negative or non-finite figure is refused at the command bound
   nor bases (D22, slice 7); `findCrossReferences` does not follow `work_item_budget` (D34).
   Slice 5 closed the route, the read's basis and the cross references (D48–D50); slice 7 closed
   the export (D63); the panel remains.
-- **D46 Strict and advisory headroom apart (review S2-1).** Per key the headroom read answers
-  `{strict?, advisory?, mixedRateCards?, mixedAt?}` (the two mixed fields superseded by D52): the tightest strict budget of the chain,
-  the one a start is refused on (in its write since D69), and apart the tightest advisory or
-  derived one, which only reports. An advisory budget with less remaining never hides an exhausted strict one.
+- **D46 Report strict and advisory bounds separately.** A tighter advisory cap must leave an exhausted strict cap visible. D52 records the treatment of mixed rate cards. [Headroom type and selection](/libs/wbs/application/core/src/module/work-item/budget-headroom.ts)
 - **D47 Refusal schemas compile once per status, not once per code.** mcp-01 compiles every HTTP
   shape at boot inside a 512 Mi pod; `commandParserRefusal`'s 132 arms and the batch's 78 plain
   arms each carried the whole command-kind enumeration, and slice 4's two kinds and codes pushed
@@ -427,25 +408,7 @@ Assumptions added while fixing the review of PR #680 (slice 6):
 
 Assumptions added while implementing slice 7 (tasks 4.4, 4.5), each the reading closest to D1–D8:
 
-- **D63 Version 11, written only when it carries something** (dual-version rule superseded by
-  D71: every export is version 11). The plan document gains version
-  11: `settings.budgetFactor`, `measureDefinitions` (every field but the id, for the keys its
-  figures name, in list order), `measureFacts` (facts in defined measures with their `basis`),
-  `measureEstimates` (every trio but the single-point tokens trios, with `basis`) and `budgets`
-  (stated only: `cap`, `policy`, `holdPerAttempt`). Legacy facts and the legacy token estimate
-  stay in the row's `measures` under their legacy names (D18, D28), so the single-point flag
-  travels as the legacy figure itself; `agent_minutes` comes back from the attempts. Entries
-  follow the tree's row order, then step order, then key, so a re-import's fresh ids keep the
-  order. The export writes version 11 only when a plan holds a fact in a defined measure, a
-  trio that is not single-point, a stated budget or a factor other than 1; any other plan
-  exports version 10 byte for byte as before (`LEGACY_PLAN_DOCUMENT_VERSION`), so the outgoing
-  release, Twilight Navigator (which reads 7–10) and saved files keep reading it and the v9/v10
-  golden hashes stand. Known lag: Navigator, Burokrat's `planDocumentVersion` and Dash refuse a
-  version-11 file loudly until they admit it; nothing silently drops measures any more (D22
-  closed). Admitting version 11 there is a tracked follow-up (task 4.6), deliberately outside
-  slice 7: Navigator's `NAVIGATOR_PLAN_DOCUMENT_VERSIONS` (`plan-reference.ts`, `[7, 8, 9, 10]`),
-  Burokrat's `planDocumentVersion` (`navigator-records.ts`, `6 | 7 | 8 | 9 | 10`) and Dash's
-  plan reads each gain 11 with their own tests.
+- **D63 Measure export.** D71 records the single-version decision. D18 and D28 preserve the legacy metric names and single-point token estimates. [Wire schema](/libs/wbs/domain/contracts/src/http/plan-document-shapes.ts) · [Mounted round trips and older imports](/apps/wbs/be-01/src/controller/measure-export.controller.db.test.ts)
 - **D64 Row readings never enter the document.** The row read's `measureEstimates`, `budgets`,
   `mixedRateCards` and `moneyBases` are readings (summed, expected, remaining) and are stripped
   from every exported row, as spans are; slices 3–5 had let them ride along on the plan branch

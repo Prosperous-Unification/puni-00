@@ -9,12 +9,7 @@ fe-01 only. No migration, no dependency, no be-01 or gw-01 change.
 
 Run from the worktree root, 2026-08-09.
 
-| Command                                                      | Result                                                           |
-| ------------------------------------------------------------ | ---------------------------------------------------------------- |
-| `bunx nx format:check --all`                                 | green, exit 0                                                    |
-| `bunx nx run-many -t test lint typecheck build --parallel=2` | green — 21 projects, **888 tests** in 42 files (fe-01: 42 files) |
-| `bunx openspec validate --all --json`                        | green — 50 items, 50 passed, 0 failed                            |
-| `bun run e2e` (see the note below)                           | green — **78 tests**, chromium                                   |
+[Recorded command outcomes (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/compact-columns/verify.md?plain=1#L12-L17)
 
 `nx` reported `gw-01:test` as a flaky task on the run above; it passed. Nothing
 in this change touches gw-01.
@@ -80,19 +75,11 @@ was watched. All watched on 2026-08-09.
 
 ### `table-frame.ts` — the resolved layout
 
-| Check                                                 | Injected fault                                                              | Observed                                                                                                                                              |
-| ----------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `refuses an id nothing sizes…`                        | `widthFor`'s `throw new UnknownColumnError` → `return Number.NaN`           | `expected [Function] to throw an error` ×3; and `frameLayout(['drag','number','serviec'])` handed back `{id:'serviec',width:NaN}` and `minWidth: NaN` |
-| `refuses a column pinned behind a flexible one`       | the `flexibleBefore !== null` branch deleted                                | `expected [Function] to throw an error` — `depends` resolved to `{ left: 193, width: 110 }`                                                           |
-| `holds every pinned column at the sum of the widths…` | `pinnedGeometryFor` adding `ROLE_FINAL_WIDTH` instead of the resolved width | `expected { left: 96, width: 100 } to deeply equal { left: 24, width: 100 }`, ×3 tests                                                                |
-| `is 84px while any row in the project sets a day…`    | `PLAN_WIDTHS`'s `not-before` entry replaced by a constant 84                | `expected 84 to be 56`, plus `expected +0 to be 28` and `expected 1082 to be 1054`                                                                    |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/compact-columns/verify.md?plain=1#L83-L88)
 
 ### `phases-dialog.tsx`
 
-| Check                                                     | Injected fault                                                    | Observed                                                                      |
-| --------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `quotes the table's own arithmetic, not a sum of its own` | `minWidth` cut back to the hand-written `952 + roles.length * 96` | `expected '…' to contain '2 phases need ≥1054px…'` and `to contain '≥1054px'` |
-| `resolves the project's own role ids, not stand-ins…`     | `roles.map(role => role.id)` → `phase0`, `phase1`                 | `expected [ 'phase0', 'phase1' ] to deeply equal [ 'role-dev', 'role-qa' ]`   |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/compact-columns/verify.md?plain=1#L92-L95)
 
 ### `wbs-table.tsx`
 
@@ -109,11 +96,7 @@ was watched. All watched on 2026-08-09.
 
 ### `short-date.ts`
 
-| Check                                                        | Injected fault                                                | Observed                                                                                        |
-| ------------------------------------------------------------ | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `prints the day the string says, for a reader west of UTC`   | `shortIsoDate` reimplemented as `new Date(iso)` + `getDate()` | `expected '31\|31 May' to be '31\|1 Jun'`, in America/Los_Angeles                               |
-| `refuses anything that is not a calendar day…` (shape)       | the `parts === null` throw → `return iso`                     | `expected [Function] to throw an error`                                                         |
-| `refuses anything that is not a calendar day…` (month range) | `monthNamed`'s range check removed                            | `expected function to throw an error, but it didn't` — `2026-13-01` printing `1 undefined 2026` |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/compact-columns/verify.md?plain=1#L112-L116)
 
 The zone case runs in a **subprocess** (`bun -e` with `TZ` set), because vitest
 hands each worker a `process.env` proxy and assigning `TZ` on it never reaches
@@ -124,18 +107,11 @@ cannot let the check pass for the wrong reason.
 
 ### `plan-cards.tsx`
 
-| Check                                                       | Injected fault                                                  | Observed                                                   |
-| ----------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------- |
-| `prints a span in the very words the table's columns print` | the card's span rendered as `span.start.iso ?? span.start.text` | `expected '2026-06-01 → 2026-06-03' to be '1 Jun → 3 Jun'` |
+[Recorded fault injections (1)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/compact-columns/verify.md?plain=1#L127-L129)
 
 ### Chromium — `e2e/layout.spec.ts`
 
-| Check                                                        | Injected fault                                        | Observed                                                                                            |
-| ------------------------------------------------------------ | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `the Number column fits its envelope`                        | `['number', 169]` → 56                                | `Expected: >= 168.59375 / Received: 56`                                                             |
-| `clips a number past the envelope…`                          | `whiteSpace: 'nowrap'` removed                        | `expected true to be false` — a wrapped number overflows downwards, so there is no clip left to see |
-| `opens an editor no narrower than this browser's own…`       | `DATE_EDITOR_WIDTH` → 60                              | `Expected: >= 137 / Received: 60`, and `fits every laptop width with the roles folded` with it      |
-| `is as narrow as the plan lets the earliest-start column be` | `PLAN_WIDTHS`'s `not-before` entry made a constant 84 | `Expected: 56 / Received: 84`, in Chromium — the declared width and the laid-out cell both          |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/compact-columns/verify.md?plain=1#L133-L138)
 
 ### Chromium — `e2e/keyboard.spec.ts`, the things jsdom cannot perform
 

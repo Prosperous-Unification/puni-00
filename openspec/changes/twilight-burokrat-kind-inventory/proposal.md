@@ -30,7 +30,7 @@ None.
 
 ## Decisions Recorded
 
-None. This implements [ADR 0029](../../../docs/adr/0029-services-have-a-kind-and-one-direction.md) for unsuffixed files.
+None. This implements [ADR 0029](/docs/adr/0029-services-have-a-kind-and-one-direction.md) for unsuffixed files.
 
 ## Impact
 

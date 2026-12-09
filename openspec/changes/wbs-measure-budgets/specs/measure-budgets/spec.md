@@ -13,7 +13,7 @@ or a super-admin may send, refused `403 forbidden` to every other role; a plan i
 create a definition SHALL be refused the same way. A second `schedulesWork` definition SHALL be
 refused `409 second_scheduling_measure`; deleting a definition SHALL be refused
 `409 measure_in_use` while any estimate, fact or budget references it, and there SHALL be no
-cascade. The key SHALL never change.
+cascade. The key SHALL never change. An omitted order SHALL follow the highest order in the organization. If that would exceed 1,000,000, the batch SHALL return the same 400 as an out-of-range explicit order and roll back earlier commands.
 
 #### Scenario: A new measure is a command
 

@@ -1,8 +1,5 @@
 ## ADDED Requirements
 
-Written as ADDED because the `compute-provider` main spec has not been synced from
-`compute-providers` yet; it amends that change's capacity-report and reporter requirements.
-
 ### Requirement: A capacity report may carry reserved units apart from measured usage
 
 The capacity report body SHALL accept an optional `reservedUnits` (whole number, 0 to

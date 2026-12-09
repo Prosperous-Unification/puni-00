@@ -341,6 +341,32 @@ const validateViaCli = (kind: RecordKind, record: object, name: string) => {
 };
 
 describe('strict contract decoders', () => {
+  const workingSelection = {
+    kind: 'working',
+    base: SHA1_A,
+    trackedSnapshot: SHA256_A,
+    untrackedSnapshot: SHA256_B,
+  };
+  const stagedSelection = { kind: 'staged', base: SHA1_A, indexTree: SHA1_B };
+
+  test.each([
+    [candidateInventory.selection, [], 0, 'valid candidate-inventory'],
+    [stagedSelection, [], 0, 'valid candidate-inventory'],
+    [workingSelection, ['new.ts'], 0, 'valid candidate-inventory'],
+    [candidateInventory.selection, ['new.ts'], 1, 'only for working selections'],
+    [stagedSelection, ['new.ts'], 1, 'only for working selections'],
+    [workingSelection, ['new.ts', 'new.ts'], 1, 'unique untracked paths'],
+    [workingSelection, [candidateEntry.path], 1, 'outside the tracked entries'],
+  ] as const)(
+    'checks untracked inventory membership for %j and %j',
+    (selection, untracked, exit, message) => {
+      const record = { ...candidateInventory, selection, untracked };
+      const invocation = validateViaCli('candidate-inventory', record, 'untracked-membership');
+      expect(invocation.exitCode, invocation.output).toBe(exit);
+      expect(invocation.output).toContain(message);
+    },
+  );
+
   test('keeps shipped schema fixtures valid', () => {
     const fixtureCases: readonly (readonly [RecordKind, string])[] = [
       ['benchmark-corpus', 'benchmark-corpus.v1.json'],

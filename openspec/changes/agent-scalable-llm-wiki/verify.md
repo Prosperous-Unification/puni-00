@@ -2,10 +2,7 @@
 
 ## Slice 1.1 — baseline and contracts
 
-Baseline `7851161bf96312750d07b933ca5d42b75ce575c7` / tree
-`b661e693e9c6656986fd431f4654df6db8dc3afc` contains 2,805 tracked entries. A Bun comparison
-of every stored path/mode/blob tuple against `git ls-tree -r -z` reported
-`exact tuple match: 2805 entries; referenced schema hashes match`.
+The [baseline inventory](/docs/experiment-evidence/baseline-inventory.v1.json) records the selected commit. The [repository check](/tools/tool-devsync/src/wiki-baseline.test.ts) compares every path, mode and blob with that Git tree and rehashes the historical protocol and policy sources.
 
 The initial focused RED was `bun test src/contracts/contracts.test.ts` in
 `tools/tool-wiki`: 0 pass, 9 fail after the wished-for API existed as an explicit
@@ -680,13 +677,7 @@ expected exit 1 and received 0 after 29 assertions; `CREATE TABLE real unsupport
 and received 0 after 19 assertions. SQLite's embedded-NUL truncation was also observed as exit 0
 where the production oracle expected exit 1 after 49 assertions.
 
-| Deliberate one-at-a-time fault                    | Observed production-CLI failure                                            |
-| ------------------------------------------------- | -------------------------------------------------------------------------- |
-| bypass validation of every SQLite statement       | invalid trailing SELECT exited 0; the oracle expected exit 1               |
-| bypass SQLite validation only for CREATE TABLE    | invalid CREATE tail exited 0; the oracle expected exit 1                   |
-| return the qualifier from a qualified table name  | expected table `real`; received `main`                                     |
-| permit a binding reference outside its own spread | direct mutation retained the old path; expected exit 1, received 0         |
-| omit the migration NUL preflight                  | SQLite parsed the prefix and certified `real`; expected exit 1, received 0 |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/agent-scalable-llm-wiki/verify.md?plain=1#L683-L689)
 
 Every fault ran alone through `extract-relationships` in a temporary real Git repository and was
 restored before the next. Adjacent `Proof:` comments record the actual failures. The final
@@ -725,10 +716,7 @@ the nested shorthand escape expected exit 1 and received 0, and
 `CREATE TABLE real(id text); ALTER TABLE missing ADD COLUMN c TEXT NOT NULL GARBAGE;` expected exit 1
 and received 0. After GREEN, each prior fault was restored alone:
 
-| Deliberate one-at-a-time fault                     | Observed production-CLI failure                                        |
-| -------------------------------------------------- | ---------------------------------------------------------------------- |
-| use the shorthand property symbol instead of value | nested mutation expected exit 1 and received 0 after 49 assertions     |
-| return immediately on ALTER `no such table`        | invalid trailing grammar exited 0; expected exit 1 after 59 assertions |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/agent-scalable-llm-wiki/verify.md?plain=1#L728-L731)
 
 Each fault was restored and its actual output recorded in an adjacent `Proof:` comment. The focused
 restored HTTP/SQL/valid-ALTER/multi-table set passed four tests and 163 assertions in 32.54 seconds.
@@ -871,12 +859,7 @@ then found that parsing mdast HTML leaves separately admitted an anchor inside `
 complete-fragment parse closed that gap. The restored post-format index suite passed 35 tests, zero
 failures and 285 assertions.
 
-| Deliberate one-at-a-time fault                    | Observed production-CLI failure                                                                   |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| restore raw `<a>` matching over HTML source       | comment, script and template anchor spellings each exited 0; expected exit 1                      |
-| accept element IDs only on `<a>`                  | real `<section id="details">` failed as absent; expected exit 0, received 1                       |
-| traverse parsed template `content.childNodes`     | inert `<a id="details">` satisfied navigation; expected exit 1, received 0                        |
-| return POSIX normalization without canonicalizing | `docs/` and `./` failed absent, `Docs/` lost its case diagnostic, `missing/` remained uncanonical |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/agent-scalable-llm-wiki/verify.md?plain=1#L874-L879)
 
 Each fault ran alone through `check-indexes` in temporary real Git repositories and was restored
 before the next. Adjacent `Proof:` comments contain the observed failure text. Direct project ESLint
@@ -1541,11 +1524,7 @@ evidence, missing stale/expanded review evidence, and missing, foreign or unknow
 classifications already had direct production cases and adjacent proofs, so they were not
 redesigned.
 
-| Deliberate one-at-a-time fault                            | Observed focused production-path failure                                                                                                           |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| replace the missing behavior-rule refusal with `continue` | added, changed and removed cases each received `refusals: []` instead of `behavior-policy:content.child`                                           |
-| treat a skipped required check as accepted                | the skipped-check case received `refusals: []` instead of `check:check.consumer`                                                                   |
-| treat a failed review as accepted                         | the stale-review case received `refusals: []`; the expanded case lost its expanded-review refusal and retained only its independent impact refusal |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/agent-scalable-llm-wiki/verify.md?plain=1#L1544-L1548)
 
 Each fault ran alone through `evaluateObligations`, was restored before the next, and has an
 adjacent `Proof:` comment written from the observed failure. Verification on the restored source:
@@ -2104,13 +2083,7 @@ without changing its behavior: candidate-internal resolution, missing artifact, 
 artifact, digest mismatch and source-revision mismatch. The unreadable fixture is mode `000`, its
 oracle requires `EACCES` and rejects `ENOENT`, and `finally` restores mode `600`.
 
-| Deliberate one-at-a-time fault                                                                                                           | Observed production-path failure                                                                         |
-| ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| remove external-location guard                                                                                                           | candidate-owned mapping returned accepted true; `Expected: 1 / Received: 0`                              |
-| make the missing dependency exist                                                                                                        | observe returned accepted true; `Expected: 1 / Received: 0`; restored fault names `ENOENT`               |
-| make the unreadable dependency readable                                                                                                  | observe returned accepted true; `Expected: 1 / Received: 0`; restored fault names `EACCES`, not `ENOENT` |
-| remove digest comparison                                                                                                                 | wrong digest returned accepted true; `Expected: 1 / Received: 0`                                         |
-| remove source-revision comparison after both mapping copies and candidate-bound evidence were regenerated from one wrong-revision commit | observe returned accepted true; `Expected: 1 / Received: 0`                                              |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/agent-scalable-llm-wiki/verify.md?plain=1#L2107-L2113)
 
 - New negative selection: 5 pass, 0 fail, 53 assertions in 9.60 seconds.
 - Full pilot file after the source-proof correction: 15 pass, 0 fail, 219 assertions in 177.45
@@ -2186,16 +2159,7 @@ and module mapping remain observe-only reviewed proposal data: tests bind them f
 temporary local-operator trust root, and no production CI authority or Task 5.3 activation was
 added.
 
-| Deliberate one-at-a-time fault                        | Observed production-path failure                                                                                                                  |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| remove an actual saved-plan membership                | observe lint exited 1 with `unindexed candidate path in libs/domain/src/saved-plan/README.md: libs/domain/src/saved-plan/canonical-plan-input.ts` |
-| omit external-consumer target validation              | `consumer/absent.ts` certified; expected exit 1, received accepted true                                                                           |
-| omit applicable-check resolution                      | `check.does-not-exist` certified; expected exit 1, received accepted true                                                                         |
-| omit checks disposition completeness                  | no check and no explicit inapplicability certified; expected exit 1, received accepted true                                                       |
-| omit duplicate applicable-check validation            | two `check.fixture` references certified; expected exit 1, received accepted true                                                                 |
-| omit non-empty pilot baseline validation              | an empty saved-plan baseline was accepted and only reported changed; expected exit 1, received accepted true                                      |
-| omit pilot tuple-selector containment                 | a core replay tuple inside the saved-plan boundary was accepted; expected exit 1, received accepted true                                          |
-| inherit parent Nx task markers during graph discovery | configured testing failed with `tool-wiki:test -> tool-wiki:test` recursive task invocation                                                       |
+[Recorded fault injections (8)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/agent-scalable-llm-wiki/verify.md?plain=1#L2189-L2198)
 
 Every fault was observed alone and restored. The applicable-check and external-consumer cases run
 through production `lint-local`; the membership case changes a real pilot README and reaches its
@@ -2237,10 +2201,7 @@ obligation, and that successor passes its own audit and production `lint-ci` cer
 Compatible activation now rejects it. A separate production activation negative covers a reduced
 sample rate; inverse-direction controls prove stronger settings remain compatible.
 
-| Deliberate one-at-a-time fault                                | Observed production-path failure                                                                                                                                               |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| accept a higher disagreement trigger for the retained stratum | one dispute among four required one fresh review instead of four, production `lint-ci` certified the successor, and activation returned compatible; `Expected: 1, Received: 0` |
-| accept a lower sample rate for the retained stratum           | the successor changed `sampleRateBps` from 10,000 to 2,500 under the same `risk.fixture` ID and activation returned compatible; `Expected: 1, Received: 0`                     |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/agent-scalable-llm-wiki/verify.md?plain=1#L2240-L2243)
 
 Each fault was first observed through the production activation command, then restored. The
 threshold case also asserts the exact downstream audit fresh-review sets and certified lint report,
@@ -2320,10 +2281,7 @@ the generic status guards beneath them already prevent mutation. Their productio
 now pin the complete state-specific message, and each specific guard was removed alone before its
 adjacent `Proof:` comment was corrected.
 
-| Deliberate one-at-a-time fault                     | Observed production-path failure                                                                                           |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| remove only the investigating-heartbeat guard      | `Expected pattern: /^generation is fenced for investigation: session-a$/`; received `generation is not working: session-a` |
-| remove only the already-submitted submission guard | `Expected pattern: /^generation already submitted: session-a$/`; received `generation is terminal: session-a`              |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/agent-scalable-llm-wiki/verify.md?plain=1#L2323-L2326)
 
 Both faults still refused the operation through their generic fallback. The corrected tests and
 comments prove the intentional diagnostic distinction and no longer claim that either isolated
@@ -2803,10 +2761,7 @@ durable immutable submission remains in `rework` and succeeds after the object i
 ref publication now treats only a positively identified loose-ref lock or a moved target as modeled
 contention. A rejecting hook retains the exact `publishing` reservation and throws its Git stderr.
 
-| Deliberate one-at-a-time fault                                                          | Observed production-path failure                                                                                                                                      |
-| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| classify every descendant `git apply` exit 1 as an incompatible submission              | `an object read failure inside descendant patch replay stays recoverable` failed on `fixture promise resolved unexpectedly`; the integration had terminalized instead |
-| classify every marker-absent update failure with an unchanged target as lock contention | `a rejecting Git publication hook preserves the exact reservation and throws` returned `publication-contended`; `Received function did not throw`                     |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/agent-scalable-llm-wiki/verify.md?plain=1#L2806-L2809)
 
 Both faults failed through `integration-races.test.ts`, were restored separately, and have adjacent
 `Proof:` comments written from those observed failures.
@@ -3246,19 +3201,7 @@ trial-wall-clock, aggregate-session, human-time, and infrastructure totals remai
 
 Observed production-path REDs before restoring the implementation and guards:
 
-| Injected fault                                            | Observed RED                                                                                   |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| accounting/export modules absent                          | focused run failed both files with module-not-found errors                                     |
-| implementation stubs retained                             | focused run failed all five initial behavior tests with `trial accounting is not implemented`  |
-| accepted count changed from one to two before export      | export emitted a contradictory trial row and the negative failed with `function did not throw` |
-| accepted outcome artifact removed                         | strict production decoder refused the accepted outcome at `acceptanceArtifact`                 |
-| failed attempt removed from a submitted report            | complete-journal comparison refused the report                                                 |
-| waiting receipt removed from a submitted report           | complete-journal comparison refused the report                                                 |
-| failed invocation raw usage emptied                       | production accounting refused missing raw usage telemetry                                      |
-| infrastructure price identity removed                     | strict production decoder refused the allocation receipt                                       |
-| manifest identity, seed, executor, or resource changed    | production accounting named the mismatched pinned condition                                    |
-| session/outcome/receipt ownership link removed or rebound | production accounting refused incomplete or mismatched coverage                                |
-| aggregate charge exceeded the safe-integer range          | production accounting refused the total instead of rounding it                                 |
+[Recorded fault injections (11)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/agent-scalable-llm-wiki/verify.md?plain=1#L3249-L3261)
 
 The portable export documents and emits canonical JSONL observations plus trial and outcome CSV
 tables. A test using only JSON parsing and arithmetic, without the Tool Wiki implementation,

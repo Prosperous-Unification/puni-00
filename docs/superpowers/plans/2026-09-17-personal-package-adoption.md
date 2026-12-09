@@ -1,7 +1,5 @@
 # Personal package adoption implementation plan
 
-> **For agentic workers:** Use `executing-plans` to implement the approved slices below. Use `subagent-driven-development` only when delegation is authorized. Checkboxes describe future implementation, not work already completed.
-
 **Goal:** Adopt `caught-object-report-json`, `application-exception`, and `di-bag` throughout this repository according to each project's responsibilities.
 
 **Architecture:** Keep exception definitions beside the operations that fail, share a small framework-free reporting policy, and use DI Bag in backend, portable-core, and resource-owning tool composition. The React frontend retains props, ordinary factories, hooks, and typed React/router context. Existing ports, typed refusal results, transaction admission, and public protocols remain authoritative.
@@ -108,15 +106,7 @@ still predates this amendment, and the facts here replace the matching statement
   schema, the backend's unexpected-error boundary, then the MCP server. Then backend startup
   ownership. Defer the portable core rewiring and the all-tools sweep until the report format
   has held for a release or two; it changed twice in two days.
-- **The browser proof is a check now.** Work item 040.1 added a probe of the three libraries
-  built through `apps/wbs/fe-01/vite.config.ts`: `apps/wbs/fe-01/browser-packages.test.ts`
-  holds the build property — no module is externalized for the browser, and nanoid keeps its
-  browser entry — and `apps/wbs/fe-01/e2e/browser-packages.spec.ts` runs that bundle in the
-  layout gate's Chromium. Import `di-bag`, never `di-bag/node`: Vite answers a Node built-in in
-  browser code with a warning and a stub that throws at page load, and inside `vitest` that
-  warning is not even delivered, so the module identities are what the check reads. Neither
-  check says anything about what application code imports, and neither gives `@shared/failures`
-  the browser fixture this plan's slice 2 asks for; both remain open.
+- The [package bundle and Chromium checks](2026-09-20-batch-2/040-1-chromium-proof.md) cover the portable entry points. The [fault boundary case](/apps/wbs/fe-01/e2e/fault-boundary.spec.ts) covers the reporting wrapper. The production import checks belong to slice 8.
 
 ## Intent
 
@@ -157,47 +147,9 @@ Compatibility work precedes production adoption:
 
 ### Reporting
 
-Add `libs/shared/domain/failures` as `shared-failures`, alias `@shared/failures`, tagged `scope:shared`, `ring:domain`, `runtime:isomorphic`, `product:shared`. Like `shared-validation`, it contains framework-free transformations, not a logger, process hook, container, or product-specific exception catalogue. It introduces one additional project; the migration inventory must then cover 36.
+The [shared reporting API](/libs/shared/domain/failures/src/report-failure.ts) owns paired capture, the diagnostic byte budget and reporting loss. Its [tests](/libs/shared/domain/failures/src/report-failure.test.ts) exercise both audiences, correlation, redaction and truncation.
 
-The libraries now do what this plan once had the repository build: one call returns both reports under one occurrence identifier, redaction is a reusable policy of key and pattern rules, and one byte budget bounds the whole diagnostic report, context included. The module therefore keeps only the four things the libraries cannot decide for this repository — the limits, the sensitive key list, a policy builder over caller-owned secrets, and a never-throw wrapper.
-
-Its public surface is:
-
-```ts
-import type { AppexCorjOptions, CapturedReports, RedactionPolicy } from 'application-exception';
-
-/** The one options bag every reporting call shares. Built once; never per call. */
-export const FAILURE_REPORT_LIMITS: AppexCorjOptions;
-
-/** Property names skipped in both reports, matched case-insensitively wherever they appear. */
-export const SENSITIVE_KEYS: readonly string[];
-
-/** A reusable policy over the secrets the calling boundary owns. Built once at startup. */
-export function createFailureRedaction(secrets: readonly string[]): RedactionPolicy;
-
-/**
- * Both reports of one failure, or a visible refusal when reporting itself failed.
- * Reporting loss is modeled, never silent, and never a successful operation.
- */
-export type FailureReporting =
-  | { readonly reported: true; readonly reports: CapturedReports }
-  | { readonly reported: false; readonly occurrenceId: string; readonly reason: string };
-
-export function reportFailure(
-  caught: unknown,
-  options: { readonly redact: RedactionPolicy; readonly context?: unknown },
-): FailureReporting;
-```
-
-This is a proposed interface, not existing code. `reportFailure` makes one `toReports` call with `FAILURE_REPORT_LIMITS` as each bag's `corj` and the given policy as each bag's `redact`, and returns `reported: false` with a fixed terminal reason if that call throws, without invoking the reporter again.
-
-Reporting requirements:
-
-1. `FAILURE_REPORT_LIMITS` is `{ maxReportSize: 32_768, maxDepth: 4, maxChildren: 16, inspection: 'no-invoke' }`. The single budget covers the whole report including `occurrence_id`, `fingerprint`, context and reporting errors; there is no second final-size pass and nothing slices JSON text. `inspection: 'no-invoke'` is what keeps a throwing getter from running during a report. Validate the final object against the installed diagnostic schema.
-2. `SENSITIVE_KEYS` is `authorization`, `cookie`, `set-cookie`, `password`, `token`, `access_token`, `refresh_token`, `secret`, `jwtKey`, `internalAuthSecret`, passed as the policy's `keys`. Keys skip properties, which hides the value but not its text elsewhere, so `createFailureRedaction` additionally compiles each caller-owned secret into a global `patterns` rule that scrubs it from messages, stacks, `as_string`, `as_json`, `context` and `reporting_errors`. Callers supply only the secrets they own; never attach whole config, request or environment objects. Unknown embedded secrets cannot be guaranteed detectable, so arbitrary request payloads are excluded by construction. A policy that throws fails closed: the value becomes the replacement and the diagnostic report records a `stage: 'redact'` reporting error.
-3. Send only selected public reports to user/agent audiences. The policy applies to the public report too, and it sees only what the kind's `public.details` selector returned, so a mistaken selector cannot bypass redaction; validate the public schema after it. Unknown exceptions get `INTERNAL_ERROR` and a generic message. Browser consoles and agent transcripts are disclosure boundaries too; server diagnostics go only to the operator sink. There is no new browser telemetry endpoint in this plan.
-4. Expected inspection failures become the package's visible `reporting_errors` and truncation fields. This models diagnostic loss, not successful execution of the failed operation. Reporter configuration errors and sink failures must not become silent success. `reported: false` preserves the original failure and reports the loss; it never retries reporting and never becomes a success.
-5. Report an unexpected failure once at its owning boundary. Lower layers may add typed context and rethrow; they do not each emit a duplicate record. Keep cancellation and normal loading/empty/refusal states in their existing control flow.
+Report unexpected failures once at the owning boundary. Select public details for the audience, keep diagnostics in the operator sink, and pass only secrets owned by that caller. Keep cancellation, loading, empty results and modeled refusals in their existing control flow. Browser telemetry remains outside this migration.
 
 The logging migration retains the Pino envelope (`level`, `time`, `msg`, service and correlation fields) and changes `err` to the sanitized diagnostic report. Update `log-schema.ts` in the same slice, adding `fingerprint` beside `occurrence_id`: both reports carry one now, and a schema that omits it drops a retry signal. Do not manufacture legacy `name/message/stack` fields from possibly omitted compact values.
 
@@ -318,70 +270,26 @@ Complete each slice with a focused failing test, minimal implementation, passing
 
 **Files:** `package.json`, `bun.lock`, `tools/tool-devsync/src/toolchain-pins.test.ts`; new `tools/tool-devsync/src/package-adoption.ts` and `package-adoption.test.ts`. Inventory reading uses existing `tools/tool-devsync/workspace-projects.mjs`.
 
-- [ ] Install the exact versions using Bun. There is no compiler alias bump: the installed alias already answers the compiler API with 6.0.3.
+[Slice 020.1](2026-09-19-batch-1/020-1-pin-and-install.md) completed the installation. The [toolchain tests](/tools/tool-devsync/src/toolchain-pins.test.ts) check the exact manifest pins, lockfile identities, installed versions, runtime resolution and public entry points.
 
-```sh
-bun add --exact di-bag@0.4.0 application-exception@0.5.0 caught-object-report-json@11.0.1
-NX_DAEMON=false bunx nx run tool-devsync:typecheck
-NX_DAEMON=false bunx nx run twilight-burokrat:build
-```
-
-- [ ] Hold the pins in `toolchain-pins.test.ts`, asserting the exact manifest versions and that `bun.lock` carries exactly one `caught-object-report-json` key at 11.0.1. Prove both by mutation: a caret on one pin, a lockfile-only edit of that version, and installing `application-exception` 0.4.0, whose `caught-object-report-json ^10` cannot share the pinned copy.
-- [ ] Prove the installation as well as the lockfile text, with two separate probes so that each failure is reachable: one asserts the three resolved versions and imports them, the other asserts that the root and `application-exception` resolve the same `caught-object-report-json` path. A duplicate copy invalidates `isTypedException` and constructor assumptions, and a lockfile key cannot say what the runtime loaded. Keep npm registry URLs and the `npm:` alias syntax; never run npm as a task runner.
 - [ ] Add an inventory keyed by Nx project name with three dispositions: `direct`, `via-caller` (naming the owning boundary), or `not-applicable` (with reason). The test compares exact project sets using `readProjects`; a new project, stale entry, or missing package disposition fails. This measures coverage, not successful adoption: completion additionally needs each boundary's behavioral evidence. The set is the 35 current projects plus `shared-failures`, which is 36 once slice 2 lands.
 - [ ] Prove the inventory check by adding an unclassified fixture project and by removing its set comparison. Test unreadable/malformed inventory separately from missing project disposition. Confirm `tool-devsync`'s Nx cache inputs cover the inventory file behaviourally, by mutating it under a warm cache; that proof needs a passing run of the whole target, so it belongs to whoever can stage files.
 - [ ] Encode scenarios for all requirements above: unknown/primitive failures, secret exclusion, limits, protocol preservation, portable graph execution, readiness, ownership, transaction isolation, tool exits, and complete project coverage. Keep general programming terms out of `CONTEXT.md`; the glossary format excludes them. Any newly resolved product term belongs there immediately.
 - [ ] Create no OpenSpec change in this slice. Installing unused dependencies, holding pins and correcting this document change no observable behavior, contract, migration, deploy safety or architecture, and use R4's docs exemption. Each change is created at the start of the slice that first implements under it, as the opening "Spec" paragraph now says: `adopt-failure-reporting` at the start of slice 2, because that slice adds an Nx project, an alias and an exported contract; `adopt-di-composition` at the start of slice 4; `complete-package-adoption` at the start of slice 7. Each has `proposal.md` (intent ≤400 words), delta `specs/`, `tasks.md`, `verify.md`, and `design.md` for its technical shape.
 
-**Deliverable:** locked dependencies at 0.4.0 / 0.5.0 / 11.0.1, a proved single resolved copy of the report library, and exhaustive project accounting. No OpenSpec change is owed by this slice; slices 2, 4 and 7 each open their own. Package changes needing upstream work remain blocked by a named required release; never vendor a workaround silently.
+**Remaining deliverable:** exhaustive project accounting. No OpenSpec change is owed by this slice; slices 2, 4 and 7 each open their own. Package changes needing upstream work remain blocked by a named required release; never vendor a workaround silently.
 
 ### 2. Build and prove the shared reporting policy
 
 **Create:** `libs/shared/domain/failures/{project.json,tsconfig.json,tsconfig.lib.json,tsconfig.spec.json}`, `src/{index.ts,report-failure.ts,report-failure.test.ts}`; alias in `tsconfig.base.json`. Mirror `shared-validation`'s project structure and test/typecheck/lint targets. Put symbol behavior and limits in JSDoc.
 
 - [x] Open the `adopt-failure-reporting` OpenSpec change before writing any file of this slice. It covers slices 2 and 3: a new Nx project, a new alias and a new exported reporting contract are architecture and contract under R4, whether or not an application caller has adopted them yet. Its delta spec states the reporting behaviour this slice and the next must exhibit, and its `verify.md` collects both slices' observations.
-- [x] Start with these two acceptance cases, watch them fail against an empty module, then implement `FAILURE_REPORT_LIMITS`, `SENSITIVE_KEYS`, `createFailureRedaction` and `reportFailure` as the contract above defines them:
+      The [reporting module](/libs/shared/domain/failures/src/report-failure.ts) and its [acceptance tests](/libs/shared/domain/failures/src/report-failure.test.ts) implement the shared policy and exercise redaction, schema validity, the diagnostic byte budget and reporter failures.
 
-```ts
-import { expect, test } from 'bun:test';
-
-import { createFailureRedaction, reportFailure } from './report-failure';
-
-test('correlates a primitive failure without publishing its contents', () => {
-  const redact = createFailureRedaction(['private-marker']);
-  const reporting = reportFailure('private-marker leaked', { redact });
-
-  expect(reporting.reported).toBe(true);
-  if (!reporting.reported) return;
-  const { diagnostic, public: disclosed } = reporting.reports;
-  expect(disclosed.occurrence_id).toBe(diagnostic.occurrence_id);
-  expect(disclosed.code).toBe('INTERNAL_ERROR');
-  expect(JSON.stringify(reporting.reports)).not.toContain('private-marker');
-});
-
-test('a cause that cannot be inspected is reported as reporting loss, not as a throw', () => {
-  const { proxy, revoke } = Proxy.revocable({}, {});
-  revoke();
-  const reporting = reportFailure(new Error('boom', { cause: proxy }), {
-    redact: createFailureRedaction([]),
-  });
-
-  // `toReports` throws on a revoked Proxy: `Array.isArray cannot be called on a Proxy that
-  // has been revoked`. The boundary must still learn that the operation failed.
-  expect(reporting.reported).toBe(false);
-});
-```
-
-- [x] Keep report transformation free of Pino, Node/Bun globals, network, and filesystem access. Require the secret policy explicitly; an empty list is appropriate only where the caller owns no secrets.
-- [x] Build `FAILURE_REPORT_LIMITS` and each boundary's policy as constants, never per call: the library caches one report maker per options object and policy.
-- [x] Cover `Error.cause`, ordered `AggregateError`, circular objects, `undefined`, `null`, BigInt, throwing getters, revoked proxies, long Unicode strings, sensitive nested keys, secrets inside stack and message strings, and package inspection failures. Assert the budget behaviour by its visible fields — `context_omitted`, `reporting_errors_omitted`, `truncated` — rather than by byte arithmetic. Validate diagnostic and public schemas after redaction and truncation. Never claim output bounds isolate a nonterminating getter or hook.
-- [ ] Add integration tests for secret-bearing config/HTTP/CLI fixtures at their actual call sites in later slices. Remove the key rules, the pattern rules, the shared `toReports` call and the never-throw wrapper separately; record which production test fails for each mutation in the change's `verify.md`.
+- [ ] Add integration tests for secret-bearing config/HTTP/CLI fixtures at their actual call sites in later slices. Remove the key rules, the pattern rules, the shared report-pair call and the never-throw wrapper separately; record which production test fails for each mutation in the change's `verify.md`.
 - [x] Verify with `NX_DAEMON=false bunx nx run shared-failures:test --skip-nx-cache`,
       `shared-failures:typecheck`, and `shared-failures:lint`.
-- [ ] Add a browser execution fixture for `@shared/failures` to the portable test path; Vite
-      build success alone is insufficient. **Unassigned:** packet 040.1 proves the three
-      libraries in Chromium and never imports this module, so nothing in batch 2 discharges
-      this.
+- [x] The [root fault boundary case](/apps/wbs/fe-01/e2e/fault-boundary.spec.ts) executes `@shared/failures` in Chromium and checks public disclosure and network requests. [Completed adoption task](/openspec/changes/adopt-failure-reporting/tasks.md#3-browser-execution-needs-11)
 
 **Deliverable:** one reporting policy reusable by WBS, wiki, and infrastructure without cross-product imports, under an OpenSpec change opened before its first file.
 
@@ -488,7 +396,7 @@ test('a cause that cannot be inspected is reported as reporting loss, not as a t
 Commands for the eventual implementation, not commands claimed to have passed during planning:
 
 ```sh
-bunx @fission-ai/openspec@1.12.0 validate --all --json
+./node_modules/.bin/openspec validate --all --json
 bunx nx run wbs-core:test:portable
 bunx nx run wbs-fe-01:e2e
 ```

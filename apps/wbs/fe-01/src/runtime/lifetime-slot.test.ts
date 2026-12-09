@@ -1,5 +1,5 @@
 import { DiBag } from 'di-bag';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   createLifetimeSlot,
@@ -422,6 +422,23 @@ describe('one lifetime’s ownership', () => {
     const fatal = slot.snapshot();
     expect(fatal.status).toBe('fatal');
     expect(fatal.status === 'fatal' ? fatal.terminal : false).toBe(true);
+  });
+
+  it('keeps the slot terminal when a close rejects with null', async () => {
+    const slot = createLifetimeSlot<NamedServices>();
+    const close = vi.fn().mockRejectedValue(null);
+    await slot.replace(() => ({ services: { name: 'first' }, close }));
+    const replacement = vi.fn(() => runtimeNamed('second', settles).runtime);
+
+    const outcomes = await Promise.allSettled([slot.retire(), slot.replace(replacement)]);
+    expect(outcomes).toEqual([
+      { status: 'rejected', reason: null },
+      { status: 'rejected', reason: null },
+    ]);
+    await expect(slot.replace(replacement)).rejects.toBeNull();
+    expect(slot.snapshot()).toMatchObject({ status: 'fatal', terminal: true });
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(replacement).not.toHaveBeenCalled();
   });
 
   it('fails the transition when the retirement outruns its budget, and keeps watching the disposal', async () => {

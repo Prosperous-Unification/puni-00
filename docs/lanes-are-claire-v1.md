@@ -19,7 +19,7 @@ three contracts below, each written for a failure that was watched.
 
 - **Gate the exact SHA, under the lock.** Call `bin/h2puni-gate.sh <sha>` and
   trust the printed `h2puni gate: running on <sha>`, not intent; the refusals and
-  the rest of the rule are in [AGENTS.md, _Gate_](../AGENTS.md#gate).
+  recovery procedure are in [release validation](runbook-release-validation.md#repository-integration).
 - **Never commit inside another lane's worktree.** Stage an explicit path list
   and say which modified files were left alone; `git add -A` in a tree another
   lane is using stages that lane's in-flight work under your task.

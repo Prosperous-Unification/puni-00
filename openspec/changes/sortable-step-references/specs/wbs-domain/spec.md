@@ -2,7 +2,7 @@
 
 ### Requirement: Canonical step references sort in displayed step order
 
-The canonical reference of a coded step node SHALL spell the effective work-item number, a dot, `s`, the step's one-based displayed ordinal padded to the decimal width of the project's step count, a hyphen and its immutable step code. Within one work item, ordinary lexicographic sorting of canonical references SHALL match displayed project step order, including when the step count crosses from nine to ten. A step reorder or repadding SHALL change readable references and the address revision but SHALL NOT change step-node IDs or copied node-ID links. The resolver SHALL continue accepting code-only and unpadded ordinal references at the current address revision and SHALL return the new canonical spelling. An uncoded step SHALL continue to have no readable reference.
+Coded nodes SHALL use `<effective number>.s<ordinal>-<immutable code>`. Pad the one-based display ordinal to the decimal width of the project step count so references sort lexicographically within a work item. Reordering or repadding changes the spelling and address revision while preserving node IDs and copied links. At the current revision, code-only and unpadded aliases return the canonical spelling. Uncoded steps have no readable reference.
 
 #### Scenario: Three steps keep their displayed order
 

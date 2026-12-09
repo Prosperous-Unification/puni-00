@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 Dany, 2026-09-09, minutes after the notes preview was pulled clear of its marker lane:
@@ -27,16 +23,7 @@ columns on screen:
 
 ## What Changes
 
-- `clearsMarkerLane` anchors the card by its **right** edge (`right: 24px`) instead of pulling
-  `left` negative. Anchoring the edge that has to stay clear holds at any column width; the
-  width cap it replaces is deleted.
-- The dependency card opens **beside** its cell, the links card's scheme.
-- `dependencyPointerRegion`'s corridor is the **card's own rectangle**, not the bounding box of
-  the owner and its lines — that box filled the whole area below the cell, which is the next
-  row's own cell.
-- `entersThroughDependsCard` holds an enter only on the card or one of its lines. Neither
-  `outside` nor `owner`: an enter crossing a row boundary lands inside the row above's own
-  rectangle, and holding it left the next row unable to answer.
+Anchor the notes card by its right edge, 24px clear of the marker. Place the dependency card beside its cell. Limit its pointer corridor to the card rectangle so entering the next row opens that row’s card. [Pointer-walk tests](/apps/wbs/fe-01/e2e/card-lanes.spec.ts)
 
 ## Non-goals
 

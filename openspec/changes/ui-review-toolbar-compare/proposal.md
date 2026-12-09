@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 Round 5 of the WBS UI review (2026-10-16, main `3e06eb5a4`) left five findings on the plan toolbar and the Saved plans panel:
@@ -14,11 +10,7 @@ Round 5 of the WBS UI review (2026-10-16, main `3e06eb5a4`) left five findings o
 
 ## What Changes
 
-- A comparison is out of date only when one of its sides moved: the live plan (any project broadcast except `saved_plans_changed`, unknown ones included) or a saved side deleted by someone else. Saving, renaming or deleting other saved plans no longer marks it. A deleted side says so in its own sentence. The shelf's stream does not resume, so its reconnect after a drop counts as a possible move too.
-- A saved plan's meta line wraps between its clauses (when, by whom, what came along) and carries the whole sentence as the row's fact.
-- An empty name never turns Save off in either panel. A view saved with no name is named by what it filters. Enter in the Views name field saves, and a name a view already has replaces that view (F-140, from the PR review).
-- Every one-shot Export / Import item (a copy, a download, Import with AI, a chosen JSON file) closes the menu and gives the focus to its summary. When the Import with AI dialog closes, the focus returns to that summary. Mermaid lanes, a setting, keeps the menu open.
-- F-099 did not reproduce. The end-group test now also runs at 960 × 600 and with the menu open at 960 and 1024.
+Invalidate a comparison when a side changes or the shelf reconnects. Identify a deleted side. Wrap metadata between complete clauses. Allow unnamed saves, Enter to save in Views and same-name replacement. One-shot export/import actions close the menu and restore focus to its summary, including after Import with AI closes. The Mermaid lanes setting keeps the menu open. F-099 did not reproduce. Exercise the toolbar at 960 × 600 and with its menu open at widths of 960 and 1024. [Toolbar tests](/apps/wbs/fe-01/e2e/toolbar-panels.spec.ts)
 
 ## Non-goals
 

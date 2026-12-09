@@ -1,6 +1,6 @@
 # Three lifetimes for the WBS frontend
 
-## Problem
+## Why
 
 fe-01 has no lifetime ownership. Preferences are built when their module loads,
 the directory management service is built inside a hook, and the plan feed,
@@ -11,7 +11,7 @@ feed from one effect while another publishes the new one, and a cleanup that
 fails or hangs is invisible. The accepted design fixes three runtimes -
 application, session, project - and this change installs them.
 
-## Outcome
+## What Changes
 
 Each of the three lifetimes is one DI Bag runtime, built outside React by a
 composition root, publishing narrow service contracts and nothing else. One

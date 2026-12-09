@@ -194,36 +194,41 @@ describe('twin receipt-to-commands', () => {
     },
   );
 
-  test.each([8, 9])('converts native v%s receipts without blockage commands', async (version) => {
-    const directory = join(scratch.path, 'native-pair');
-    await writePlanReference(
-      directory,
-      reference.planRef.change,
-      join(import.meta.dir, 'fixtures', `plan-export.v${String(version)}.json`),
-    );
-    tasksPath = join(directory, 'tasks.json');
-    referencePath = join(directory, 'plan-reference.json');
-    writeReceipt(receiptBody({ entries: [doneEntry] }));
-    const run = await runTwinInProcess(receiptToCommands());
-    expect(run.exitCode, run.stderr).toBe(0);
-    expect((JSON.parse(readFileSync(output, 'utf8')) as { commands: unknown[] }).commands).toEqual([
-      { kind: 'setProgress', workItemId: RECORDS_TASK, stepId: DEV_STEP, state: 'done' },
-      {
-        kind: 'setMeasure',
-        workItemId: RECORDS_TASK,
-        stepId: DEV_STEP,
-        metric: 'token_actual',
-        value: 120000,
-      },
-      {
-        kind: 'setMeasure',
-        workItemId: RECORDS_TASK,
-        stepId: DEV_STEP,
-        metric: 'hours_actual',
-        value: 3.5,
-      },
-    ]);
-  });
+  test.each([8, 9, 10, 11])(
+    'converts native v%s receipts without blockage commands',
+    async (version) => {
+      const directory = join(scratch.path, 'native-pair');
+      await writePlanReference(
+        directory,
+        reference.planRef.change,
+        join(import.meta.dir, 'fixtures', `plan-export.v${String(version)}.json`),
+      );
+      tasksPath = join(directory, 'tasks.json');
+      referencePath = join(directory, 'plan-reference.json');
+      writeReceipt(receiptBody({ entries: [doneEntry] }));
+      const run = await runTwinInProcess(receiptToCommands());
+      expect(run.exitCode, run.stderr).toBe(0);
+      expect(
+        (JSON.parse(readFileSync(output, 'utf8')) as { commands: unknown[] }).commands,
+      ).toEqual([
+        { kind: 'setProgress', workItemId: RECORDS_TASK, stepId: DEV_STEP, state: 'done' },
+        {
+          kind: 'setMeasure',
+          workItemId: RECORDS_TASK,
+          stepId: DEV_STEP,
+          metric: 'token_actual',
+          value: 120000,
+        },
+        {
+          kind: 'setMeasure',
+          workItemId: RECORDS_TASK,
+          stepId: DEV_STEP,
+          metric: 'hours_actual',
+          value: 3.5,
+        },
+      ]);
+    },
+  );
 
   test.each([
     ['plan mismatch', /plan identity/],

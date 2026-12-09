@@ -1,7 +1,7 @@
 # design — `measures-vocabulary-and-size-templates`
 
 Rationale for keeping every measure reporting-only lives in
-[ADR 0044](../../../docs/adr/0044-measures-do-not-drive-the-schedule-yet.md). Interview:
+[ADR 0044](/docs/adr/0044-measures-do-not-drive-the-schedule-yet.md). Interview:
 `puni-plan/batch-10/interviews/020.09-answers.md` Q5–Q8. This file is the shape.
 
 ## Allocated numbers — allocated at packet time

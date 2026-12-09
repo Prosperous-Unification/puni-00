@@ -1,0 +1,7 @@
+{
+  "protocolSha256": "2d3e291cef4dbdf8745537c3dfbd8e2bd9b967d37245175b3ceced91b97497fc",
+  "reason": "The original generator removed configuration and symlinks as part of guidance. Repeat the two affected arms with those files byte-identical. The first study is retained as a sensitivity comparison.",
+  "conditions": "A and both smaller root texts are identical to the original. Only regular Markdown authoring text and archived Markdown text may differ across the corrected commits. Non-Markdown settings, schema and symlink identities remain invariant. No repo skills or extra documents are injected into C. Reject any unintended read of an unavailable instruction body or residual machine input.",
+  "order": ["C", "B", "B", "C", "C", "B"],
+  "reuse": "Reuse the three valid A sessions and their sealed grades exactly once. Perform six fresh subject and six fresh blinded judge sessions. Keep the original task, budgets, rubric, missing-edit disposition and threshold. Report both studies separately. The corrected study determines the retain decision."
+}

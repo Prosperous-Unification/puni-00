@@ -15,11 +15,7 @@ export interface SizeCeilings {
   readonly pinned: readonly PinnedSize[];
 }
 
-/**
- * Lines as `wc -l` counts them: the number of newline bytes. A file with no final newline counts one
- * fewer than its visible lines; every text file in this repository ends in one, because the
- * repository formats with Prettier.
- */
+/** Counts newline bytes, as `wc -l` does. */
 export function countLines(bytes: Uint8Array): number {
   // Proof: on 2026-09-20, returning zero made the over-ceiling test receive `findings: []`.
   let lines = 0;
@@ -45,7 +41,7 @@ function underOneRoot(path: string, roots: readonly string[]): boolean {
 /**
  * Measures every production source file under the policy's roots and reports the three ways the
  * ratchet is broken: an unpinned file over the ceiling, a pinned file over its pin, and a pinned
- * file that has fallen to or under the ceiling and must leave the list, so the list only shrinks.
+ * file that has fallen to or under the ceiling and must leave the list.
  *
  * A pin naming a path the candidate does not measure is a stale record, not candidate debt, so it is
  * a failure to evaluate: no mode may report this rule clean while its policy is out of date.

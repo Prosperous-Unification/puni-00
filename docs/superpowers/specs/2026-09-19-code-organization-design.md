@@ -1,7 +1,8 @@
 # Code organization design
 
-Status: proposed design, composed from Dany's decisions in conversation on 2026-09-19. Nothing
-here is implemented. The [rollout plan](../plans/2026-09-19-code-organization-rollout.md)
+This design records Dany's decisions and the state of WBS on 2026-09-19. For implementation
+status, see the [registered rules](../../../apps/twilight-structure/twilight-burokrat/cli/src/rules/registry.ts)
+and their [repository modes](../../code-organization/rule-policy.json). The [rollout plan](../plans/2026-09-19-code-organization-rollout.md)
 orders the work. Names follow [names and boundaries](../../twilight-structure/names.md).
 
 ## Intent
@@ -16,7 +17,7 @@ context, in lease contention and in slow test loops.
 user. Every service has a kind, every kind has a direction it may depend in, every service
 lives in a module that is also a wiki module, every behaviour has a capability that owns it,
 and every test says what level it is, which module it belongs to and which scenario it proves.
-Twilight Burokrat can check all of it from a Git revision.
+The proposal calls for Twilight Burokrat to check these claims against a Git revision.
 
 **Non-goals.** No rewrite by decree: existing code is classified in place and moved only when
 it is touched or when measurement justifies it. No new state library, UI library or framework
@@ -25,8 +26,8 @@ WebSocket protocol. The Twilight tools are designed elsewhere, Twilight Burokrat
 [rules design](2026-09-19-twilight-burokrat-rules-design.md); this document states only what
 they must be able to check, run and generate.
 
-**Constraints.** Rules R1 to R5 govern. Every enforced rule ships with a production-path
-negative proof. Behavioural and architectural steps go through OpenSpec. Dany declared WBS
+**Constraints.** The [repository rules](../../../AGENTS.md) govern change proposals and
+production-path proofs. Dany declared WBS
 detached from its former upstream repository on 2026-09-19, so WBS slices land in this
 repository directly.
 
@@ -36,7 +37,7 @@ Dany answered "yes" to four defaults on 2026-09-19. They are recorded here so a 
 can reopen them.
 
 1. Twilight Burokrat absorbs the verification half of the separately planned verifier tool.
-2. Four frontend rules are enforced and four start as recommended practice. See
+2. The proposal assigns four frontend rules to enforcement and four to recommended practice. See
    [Frontend organization](#frontend-organization).
 3. A test at the API level or above must cite a scenario.
 4. Twilight Dash starts as a facade over the existing deploy, fleet and build tools, and the
@@ -83,17 +84,12 @@ scripts, the outcome Fowler calls the anemic domain model.
 
 ### Direction rules
 
-| Rule | Statement                                                                                                           |
-| ---- | ------------------------------------------------------------------------------------------------------------------- |
-| K1   | Every service file declares exactly one kind.                                                                       |
-| K2   | Delivery imports feature-services only, never a resource-service or a repository.                                   |
-| K3   | A feature-service imports resource-services and the domain library, never a repository. Layering is strict.         |
-| K4   | A resource-service imports repository ports and the domain library, never a feature-service.                        |
-| K5   | A repository imports nothing above it.                                                                              |
-| K6   | No kind imports a sibling of the same kind from another module. Sideways work goes through a published event.       |
-| K7   | The feature-service owns the transaction. A resource-service never opens one; it is built over the admitted stores. |
-| K8   | Each table belongs to exactly one resource module. The migration facts the wiki tool already extracts prove it.     |
-| K9   | A feature-service names its capability; a resource-service names its glossary term. Both are machine-readable.      |
+| Rule | Statement                                                                                                      |
+| ---- | -------------------------------------------------------------------------------------------------------------- |
+| K1   | Every service file declares exactly one kind.                                                                  |
+| K9   | A feature-service names its capability; a resource-service names its glossary term. Both are machine-readable. |
+
+K2–K6 govern the [import matrix](#import-matrix). Work between siblings requires a published event. The import graph cannot establish that an event was published.
 
 K3 accepts a known cost: plain create and rename operations take three hops. Dany chose
 uniformity over that saving. One rule with no judgment calls suits agent-written code, and a
@@ -151,14 +147,11 @@ left alone.
 
 ### Import matrix
 
-| From, down; to, across | Domain | Contracts | Repository port | Resource | Feature | Delivery | React | Vendor UI |
-| ---------------------- | ------ | --------- | --------------- | -------- | ------- | -------- | ----- | --------- |
-| Repository adapter     | yes    | yes       | implements      | no       | no      | no       | no    | no        |
-| Resource-service       | yes    | yes       | yes             | no, K6   | no      | no       | no    | no        |
-| Feature-service        | yes    | yes       | no, K3          | yes      | no, K6  | no       | no    | no        |
-| Delivery, backend      | yes    | yes       | no              | no, K2   | yes     | own      | no    | no        |
-| Delivery, frontend     | yes    | types     | no              | no, K2   | yes     | own      | yes   | no, F3    |
-| UI primitives          | no     | no        | no              | no       | no      | no       | yes   | yes       |
+The [registered rules](../../../apps/twilight-structure/twilight-burokrat/cli/src/rules/registry.ts) own service-to-service imports. The [CLI matrix test](../../../apps/twilight-structure/twilight-burokrat/cli/src/rules/rules.test.ts) exercises same-module and cross-module edges.
+
+- All service kinds may import domain and contracts. Frontend delivery imports only types from contracts.
+- Repository adapters implement ports. Resource-services may import ports. Features and delivery have no direct port access.
+- React belongs in frontend delivery and UI primitives. Primitives have no domain, contracts, repository-port or service dependencies.
 
 Composition roots are the one place allowed to see everything, because they install modules
 and supply adapters. They contain wiring and no logic.
@@ -168,23 +161,22 @@ and supply adapters. They contain wiring and no logic.
 React is the base. It does not limit the future as long as the core never imports it. TanStack
 libraries and Tailwind are preferences, not rules.
 
-| Rule | Statement                                                                                                                            | Mode        |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
-| F1   | Feature-services, resource-services, stores and geometry are plain TypeScript. A service file never imports React.                   | Enforced    |
-| F2   | Every stateful service exposes one store contract: subscribe and a snapshot that is stable until something changed.                  | Enforced    |
-| F3   | Features import UI only from the application's own primitives layer. Only that layer imports a vendor UI library or a web component. | Enforced    |
-| F7   | A file has a size ceiling, ratcheted: no file may grow past it, and a file above it may only shrink.                                 | Enforced    |
-| F4   | Components select slices from stores rather than reading whole context values; large collections are virtualized.                    | Recommended |
-| F5   | Performance budgets are scenarios with thresholds, measured in the browser level.                                                    | Recommended |
-| F6   | A route is a lazy boundary with a bundle budget and receives its services from router context.                                       | Recommended |
-| F8   | The frontend is a single page application. Server rendering is out of scope and would require a runtime per request.                 | Recommended |
+| Rule | Statement                                                                                                            | Proposed mode |
+| ---- | -------------------------------------------------------------------------------------------------------------------- | ------------- |
+| F1   | Feature-services, resource-services, stores and geometry are plain TypeScript. A service file never imports React.   | Enforced      |
+| F4   | Components select slices from stores rather than reading whole context values; large collections are virtualized.    | Recommended   |
+| F5   | Performance budgets are scenarios with thresholds, measured in the browser level.                                    | Recommended   |
+| F6   | A route is a lazy boundary with a bundle budget and receives its services from router context.                       | Recommended   |
+| F8   | The frontend is a single page application. Server rendering is out of scope and would require a runtime per request. | Recommended   |
+
+[F7 file-size checks](/openspec/changes/twilight-burokrat-kind-rules/specs/burokrat-rules/spec.md#requirement-source-file-size-is-ratcheted).
 
 F1 also buys speed. The frontend's node test tier runs in about two seconds and its DOM tier in
 about 69. Every service moved out of a hook moves its tests into the fast tier.
 
 TanStack Query or Store may implement F2 inside a resource-service. Components never query
 directly. Tailwind and design tokens as CSS variables keep styling independent of any
-component library, which is what F3 protects.
+component library.
 
 ### Three lifetimes
 
@@ -234,10 +226,8 @@ dependency-light stores.
 
 ## Backend organization
 
-The rings, the ports and the unit of work are settled and stay. Three decisions remain, and
-they are rules K6 to K8: sideways work goes through events, the feature-service owns the
-transaction, and every table has one owning resource module. Reads and command batches stay
-separate paths, as they are now.
+The rings, the ports and the unit of work stay. The proposed backend boundaries follow
+[K6 through K8](#direction-rules). Reads and command batches stay separate.
 
 The core's services directory is classified in place first. This first reading is a proposal
 from file names and must be confirmed against callers and tests.
@@ -257,18 +247,19 @@ module.
 
 The layers already exist as requirements TS-32 to TS-35 and as the proposed delivery
 environments capability: most coverage in stateless unit tests, then API tests on a real
-database, then the browser, then manual procedures in a real cloud browser. What was missing
-is the binding. Every test has three axes.
+database, then the browser, then manual procedures in a real cloud browser. The proposed binding uses three axes. The
+[test level classifier](../../../libs/shared/domain/test-levels/src/index.ts) now resolves level
+using declared membership before the filename rules.
 
-| Axis     | Declared by         | Selects                                                        |
-| -------- | ------------------- | -------------------------------------------------------------- |
-| Level    | The filename suffix | One runner and one Nx target per level                         |
-| Module   | The file's location | The tests of one module, resolved from the module index        |
-| Scenario | A stable identifier | The proof of one OpenSpec scenario, joined from the run report |
+| Axis     | Declared by              | Selects                                                        |
+| -------- | ------------------------ | -------------------------------------------------------------- |
+| Level    | Proposed filename suffix | One runner and one Nx target per level                         |
+| Module   | The file's location      | The tests of one module, resolved from the module index        |
+| Scenario | A stable identifier      | The proof of one OpenSpec scenario, joined from the run report |
 
 ### Levels
 
-| Level        | Suffix                          | Proves                                               | Exists today                          |
+| Level        | Suffix                          | Proves                                               | September 2026 snapshot               |
 | ------------ | ------------------------------- | ---------------------------------------------------- | ------------------------------------- |
 | Unit         | plain test suffix               | Domain code and services over in-memory repositories | Yes; the fast tiers on both sides     |
 | Conformance  | conformance target              | A repository adapter satisfies its port              | Yes; the two store conformance suites |
@@ -321,9 +312,8 @@ test('[PLAN-REFRESH-007] an invalidation during a read reaches a covering outcom
 });
 ```
 
-Open item: whether OpenSpec 1.12.0 tolerates an identifier comment inside a scenario has not
-been verified. The fallback is a ledger that maps capability, requirement and scenario title to
-the identifier.
+The rollout adopted bracketed identifiers in scenario titles. Its [verification record](../../../openspec/changes/test-axes/verify.md)
+explains the choice and records what OpenSpec 1.12.0 accepted.
 
 ### Manual cases
 
@@ -343,10 +333,10 @@ does not become a place to avoid writing tests.
 | Where is it, what does it touch, how is it checked? | The module README and index | One per DI Bag module                              |
 | What does this symbol guarantee?                    | JSDoc                       | Each service's contract file                       |
 
-A user feature that cuts across modules lives as a capability. The link runs from the module to
-the specification, and the list of modules that implement a capability is derived. The wiki
-tool extracts TypeScript, Nx and declared facts today and has no OpenSpec requirement selector;
-that selector is the one tool gap this alignment exposes.
+A user feature that cuts across modules lives as a capability. The proposed link runs from the module to
+the specification, so the reverse list of implementing modules can be derived. The September
+design called for a requirement selector alongside TypeScript, Nx and declared facts. Burokrat
+now [selects active OpenSpec requirements](../../../apps/twilight-structure/twilight-burokrat/cli/src/rules/active-spec-selector.ts).
 
 Capabilities come in two named classes. A user-facing capability may own feature-services. An
 architectural capability, such as the core extraction or this taxonomy, owns rules. The
@@ -365,15 +355,15 @@ capability, one ADR, and a negative proof for every rule.
 
 Module for each side, feature-service, resource-service, repository, module README with its
 index, capability specification, scenario, manual procedure, ADR and OpenSpec change packet.
-Each template has one home and one conformance rule. Twilight Dash generates from it and
-Twilight Burokrat verifies the output, so a generator and its validator cannot drift.
+The proposal gives each template one owner. Twilight Dash would generate from the template,
+and Twilight Burokrat would check the output for conformance.
 
 ### Rollout modes
 
 The taxonomy is a decree and the wiki design says physical refactoring follows measured
 coupling. The two are reconciled by rolling out in the wiki lint's own three modes.
 
-- **Observe:** classify every existing service in place and report debt. Nothing fails.
+- **Observe:** classify existing services in place and report debt. Findings in observe mode do not block a candidate. Missing required inputs can still prevent evaluation.
 - **Ratchet:** new and touched code conforms; adopted modules cannot regress; debt outside the
   adopted set stays visible.
 - **Enforce:** every rule holds across the declared coverage.
@@ -395,11 +385,8 @@ coupling. The two are reconciled by rolling out in the wiki lint's own three mod
 
 ## Open items
 
-1. Whether OpenSpec tolerates scenario identifier comments. Verified in the rollout's first
-   test task.
-2. The exact file size ceiling for F7. The rollout measures the distribution first and sets the
-   ceiling from it.
-3. The grammar of the runtime segment in new module identifiers.
-4. Whether the DI Bag adoption in the portable core proceeds before or after classification.
+1. Measure the repository distribution before choosing F7 ceilings.
+2. The grammar of the runtime segment in new module identifiers.
+3. Whether the DI Bag adoption in the portable core proceeds before or after classification.
    The [package adoption plan](../plans/2026-09-17-personal-package-adoption.md) carries that
    order.

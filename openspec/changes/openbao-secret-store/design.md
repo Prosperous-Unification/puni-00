@@ -2,10 +2,10 @@
 
 **Design only. Nothing here is installed or activated.** First written on 2026-11-15 for the
 Flux-delivered cluster; rewritten on 2026-11-22 for the platform cluster that
-[`separate-node-roles`](../separate-node-roles/design.md) builds (called "the plan" below), whose
+[`separate-node-roles`](/openspec/changes/separate-node-roles/design.md) builds (called "the plan" below), whose
 decision 9 lists what this change must provide. The plan is authoritative where the two differ.
 Assumptions the owner may overrule are listed under [owner inputs](#owner-inputs). The product
-choice and delivery rule are [ADR 0079](../../../docs/adr/0079-openbao-is-the-platform-secret-store.md).
+choice and delivery rule are [ADR 0079](/docs/adr/0079-openbao-is-the-platform-secret-store.md).
 
 What the plan fixes, and this design takes as given:
 
@@ -139,7 +139,7 @@ of D1. A third listener, `metrics_only`, serves
 Prometheus (D11). The render test refuses the generate-root option on any TCP listener, and a
 lab negative proves the network listener refuses `sys/generate-root/attempt` (task 2.2).
 
-Escrow lives outside the cluster ([recovery](../../../docs/infra/recovery.md)). Every seal key id
+Escrow lives outside the cluster ([recovery](/docs/infra/recovery.md)). Every seal key id
 stays in escrow until the last snapshot sealed with it expires (30 days after rotation). The
 in-cluster drill (D11) proves only the in-cluster copy; an **attended escrow restore** on a
 second machine, with the escrowed key and no cluster material, runs in A7 and after every

@@ -29,8 +29,12 @@ beforeEach(async () => {
   workPackageId = workPackage.id;
 });
 
-async function add(name: string, afterId: string | null = null): Promise<string> {
-  const outcome = await service.create(workPackageId, OWNER, { parentId: null, afterId, name });
+async function add(
+  name: string,
+  afterId: string | null = null,
+  parentId: string | null = null,
+): Promise<string> {
+  const outcome = await service.create(workPackageId, OWNER, { parentId, afterId, name });
   if (!outcome.ok) throw new Error(`create failed: ${outcome.reason}`);
   return outcome.value.id;
 }
@@ -76,6 +80,23 @@ describe('freezing', () => {
     // between them so that a byte-wise sort still equalled tree order.
     expect(await numbered()).toEqual({ Strip: '010', Survey: '030', Cable: '020' });
     expect(await storedNumbers()).toEqual(['010', null, '020']);
+  });
+
+  it('keeps a frozen nested ticket number unique when a sibling is inserted', async () => {
+    const root = await add('Build');
+    const phase = await add('Install', null, root);
+    await add('Wire', null, phase);
+    await service.freeze(workPackageId, OWNER);
+
+    await add('Survey', null, phase);
+
+    // Proof: reserving the entire frozen address instead of its final segment also gave Survey 010.1.1.
+    expect(await numbered()).toEqual({
+      Build: '010',
+      Install: '010.1',
+      Wire: '010.1.1',
+      Survey: '010.1.2',
+    });
   });
 
   it('a second freeze pins the newcomer and rewrites neither neighbour', async () => {

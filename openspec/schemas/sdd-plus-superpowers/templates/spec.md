@@ -1,81 +1,40 @@
-<!--
-Delta spec template for a change.
-
-This template demonstrates 4 delta section types; use as needed:
-- ADDED / MODIFIED / REMOVED / RENAMED
-Filename and location: openspec/changes/<change-name>/specs/<capability>/spec.md
-(`<capability>` aligns with the openspec/specs/<capability>/ directory name)
-
-Format hard rules (OpenSpec will validate):
-- Requirement sentence MUST contain `SHALL` or `MUST`
-- Each Requirement MUST have at least one `#### Scenario:`
-- Scenario MUST use level-4 (`####`); level-3 or bullets will silent-fail
--->
+<!-- Keep the operations this change needs. -->
 
 ## ADDED Requirements
 
-<!-- New behavior. List the new Requirements this change adds to the capability. -->
+### Requirement: <!-- new name -->
 
-### Requirement: <!-- requirement name -->
+The system SHALL <!-- observable behavior -->.
 
-<!-- requirement text — must contain SHALL or MUST -->
-
-#### Scenario: <!-- scenario name -->
+#### Scenario: <!-- name -->
 
 - **WHEN** <!-- condition -->
 - **THEN** <!-- expected outcome -->
-
----
 
 ## MODIFIED Requirements
 
-<!--
-Modify an existing Requirement. **MUST use the exact same normalized header
-as in openspec/specs/<capability>/spec.md** (case-sensitive after trim);
-otherwise the delta apply at archive time will fail because the
-corresponding requirement cannot be found.
+### Requirement: <!-- exact existing name -->
 
-**MUST paste the complete modified content** (not just the diff), because
-OpenSpec archive applies MODIFIED via full-text replacement.
--->
+<!-- Include the complete updated requirement and its scenarios. Archive replaces this whole section. -->
 
-### Requirement: <!-- same header as in the existing spec -->
+The system SHALL <!-- observable behavior -->.
 
-<!-- complete modified requirement text — containing SHALL or MUST -->
-
-#### Scenario: <!-- scenario name (may be added or modified) -->
+#### Scenario: <!-- name -->
 
 - **WHEN** <!-- condition -->
 - **THEN** <!-- expected outcome -->
 
----
-
 ## REMOVED Requirements
 
-<!--
-Delete an existing Requirement. MUST include Reason and Migration so
-reviewers understand why it is deprecated and how existing callers should
-migrate.
--->
+### Requirement: <!-- exact existing name -->
 
-### Requirement: <!-- the header to remove, identical to the existing spec -->
+**Reason**: <!-- why it is removed -->
 
-**Reason**: <!-- why deprecated -->
-
-**Migration**: <!-- how existing callers / dependents should adjust -->
-
----
+**Migration**: <!-- how existing callers adjust -->
 
 ## RENAMED Requirements
 
-<!--
-Rename a Requirement header. Format is fixed: FROM / TO use code-fence headers.
-If both name and content change, **simultaneously** list the rename in
-RENAMED, and write a complete content section under the **new** header in
-MODIFIED.
+<!-- For a rename with new behavior, put the complete replacement under the new name in MODIFIED. -->
 
-Apply order at archive time: RENAMED → REMOVED → MODIFIED → ADDED
--->
-
-- FROM: `### Requirement: <Old Name>`
-- TO: `### Requirement: <New Name>`
+- FROM: `### Requirement: <Old name>`
+- TO: `### Requirement: <New name>`

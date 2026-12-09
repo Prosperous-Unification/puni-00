@@ -1,6 +1,6 @@
 ## Why
 
-The platform cluster that [`separate-node-roles`](../separate-node-roles/design.md) builds
+The platform cluster that [`separate-node-roles`](/openspec/changes/separate-node-roles/design.md) builds
 decrypts nothing in the cluster: Ansible applies only the bootstrap Secrets Argo CD and the
 secret store need, and every other Secret is an ExternalSecret from the first day (its R22).
 Its step A7, the observability, Rancher, Harbor, CI and app steps after it, and the database
@@ -40,5 +40,5 @@ authoritative where the two differ. This repository is public: bootstrap ciphert
 the private fleet repository, and no provider name, public address or tailnet name is written
 here; private addresses appear only as the plan already publishes them.
 Assumed owner inputs are in [the design](design.md#owner-inputs);
-[ADR 0079](../../../docs/adr/0079-openbao-is-the-platform-secret-store.md) records the product
+[ADR 0079](/docs/adr/0079-openbao-is-the-platform-secret-store.md) records the product
 and delivery choice.

@@ -1,3 +1,4 @@
+import { SETTABLE_STATUSES, STEP_STATES } from '@wbs/domain/progress';
 import { type } from 'arktype';
 import { expect, test } from 'bun:test';
 
@@ -78,6 +79,8 @@ const PINNED_COMMAND_KINDS = [
 interface CommandDescriptor {
   properties?: {
     kind?: { const?: string };
+    status?: { enum?: string[] };
+    state?: { enum?: string[] };
     commands?: { items?: { anyOf?: CommandDescriptor[] } };
   };
 }
@@ -93,6 +96,16 @@ test('pins every current structural command kind independently of its declaratio
   expect(new Set(emittedKinds)).toEqual(new Set(PINNED_COMMAND_KINDS));
   expect(emittedKinds).toHaveLength(PINNED_COMMAND_KINDS.length);
   expect(new Set<string>(PLAN_COMMAND_KINDS)).toEqual(new Set(PINNED_COMMAND_KINDS));
+});
+
+test('publishes the writable row statuses and step states on their respective commands', () => {
+  const descriptor = planCommandsBody.jsonSchema as CommandDescriptor;
+  const branches = descriptor.properties?.commands?.items?.anyOf;
+  const fields = (kind: PlanCommandKind) =>
+    branches?.find((branch) => branch.properties?.kind?.const === kind)?.properties;
+  // Proof: dropping in_progress from the advertised command passed the old descriptor checks.
+  expect(fields('setStatus')?.status?.enum).toEqual([...SETTABLE_STATUSES].sort());
+  expect(fields('setProgress')?.state?.enum).toEqual([...STEP_STATES].sort());
 });
 
 test('definition key agrees with its discriminator', () => {

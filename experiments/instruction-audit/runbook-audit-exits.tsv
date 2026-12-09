@@ -1,0 +1,76 @@
+file_id	path	snapshot	line	start_byte	end_byte	expression
+3017	docs/runbook-dagger-engine-registry-dns.md	baseline	11	712	718	exit 2
+3018	docs/runbook-dev-deploy.md	baseline	75	4362	4370	exits 76
+3018	docs/runbook-dev-deploy.md	baseline	90	5224	5231	exit 76
+3018	docs/runbook-dev-deploy.md	baseline	269	19567	19573	exit 1
+3018	docs/runbook-dev-deploy.md	baseline	273	20001	20007	exit 1
+3020	docs/runbook-dev-observability-runtime.md	baseline	150	10131	10144	exits nonzero
+3020	docs/runbook-dev-observability-runtime.md	baseline	568	37915	37928	exits nonzero
+3021	docs/runbook-h2-heavy-lock-owner.md	baseline	15	519	525	exit 0
+3021	docs/runbook-h2-heavy-lock-owner.md	baseline	18	645	652	exit 75
+3021	docs/runbook-h2-heavy-lock-owner.md	baseline	26	867	874	exit 70
+3021	docs/runbook-h2-heavy-lock-owner.md	baseline	31	1062	1069	exit 75
+3021	docs/runbook-h2-heavy-lock-owner.md	baseline	36	1228	1235	exit 75
+3021	docs/runbook-h2-heavy-lock-owner.md	baseline	41	1386	1393	exit 70
+3021	docs/runbook-h2-heavy-lock-owner.md	baseline	63	2373	2380	exit 75
+3021	docs/runbook-h2-heavy-lock-owner.md	baseline	67	2547	2554	exit 75
+3021	docs/runbook-h2-heavy-lock-owner.md	baseline	73	2839	2846	exit 75
+3021	docs/runbook-h2-heavy-lock-owner.md	baseline	78	2936	2943	exit 70
+3021	docs/runbook-h2-heavy-lock-owner.md	baseline	86	3261	3268	Exit 75
+3021	docs/runbook-h2-heavy-lock-owner.md	baseline	88	3332	3339	Exit 70
+3021	docs/runbook-h2-heavy-lock-owner.md	working	21	730	736	exit 0
+3021	docs/runbook-h2-heavy-lock-owner.md	working	24	856	863	exit 75
+3021	docs/runbook-h2-heavy-lock-owner.md	working	32	1078	1085	exit 70
+3021	docs/runbook-h2-heavy-lock-owner.md	working	37	1273	1280	exit 75
+3021	docs/runbook-h2-heavy-lock-owner.md	working	42	1439	1446	exit 75
+3021	docs/runbook-h2-heavy-lock-owner.md	working	47	1597	1604	exit 70
+3021	docs/runbook-h2-heavy-lock-owner.md	working	69	2584	2591	exit 75
+3021	docs/runbook-h2-heavy-lock-owner.md	working	73	2758	2765	exit 75
+3021	docs/runbook-h2-heavy-lock-owner.md	working	79	3050	3057	exit 75
+3021	docs/runbook-h2-heavy-lock-owner.md	working	84	3147	3154	exit 70
+3021	docs/runbook-h2-heavy-lock-owner.md	working	92	3472	3479	Exit 75
+3021	docs/runbook-h2-heavy-lock-owner.md	working	94	3543	3550	Exit 70
+3021	docs/runbook-h2-heavy-lock-owner.md	working	132	5671	5678	exit 70
+3022	docs/runbook-organization-activation.md	baseline	96	5661	5667	exit 7
+3022	docs/runbook-organization-activation.md	baseline	98	5807	5813	exit 1
+3022	docs/runbook-organization-activation.md	baseline	107	6555	6562	exits 3
+3022	docs/runbook-organization-activation.md	baseline	108	6647	6654	exits 3
+3022	docs/runbook-organization-activation.md	baseline	113	6993	7000	exits 3
+3022	docs/runbook-organization-activation.md	baseline	115	7197	7204	exits 0
+3022	docs/runbook-organization-activation.md	baseline	118	7430	7436	exit 1
+3022	docs/runbook-organization-activation.md	baseline	176	11000	11006	exit 8
+3022	docs/runbook-organization-activation.md	baseline	274	16417	16424	exits 0
+3022	docs/runbook-organization-activation.md	baseline	281	16801	16802	2/malformed
+3022	docs/runbook-organization-activation.md	baseline	282	16907	16908	3/inactive
+3022	docs/runbook-organization-activation.md	baseline	283	17013	17014	4/unknown_organization
+3022	docs/runbook-organization-activation.md	baseline	284	17119	17120	5/out_of_bound
+3022	docs/runbook-organization-activation.md	baseline	285	17225	17226	6/no_cap
+3022	docs/runbook-organization-activation.md	baseline	286	17331	17332	7/no_row
+3022	docs/runbook-organization-activation.md	baseline	289	17569	17575	exit 1
+3022	docs/runbook-organization-activation.md	baseline	316	19139	19140	2/malformed
+3022	docs/runbook-organization-activation.md	baseline	317	19234	19235	3/missing_database
+3022	docs/runbook-organization-activation.md	baseline	318	19329	19330	4/unreadable_database
+3022	docs/runbook-organization-activation.md	baseline	319	19424	19425	5/unknown_organization
+3022	docs/runbook-organization-activation.md	baseline	320	19519	19520	6/machine_credential
+3022	docs/runbook-organization-activation.md	baseline	321	19614	19615	7/not_a_member
+3022	docs/runbook-organization-activation.md	baseline	322	19709	19710	8/already_granted
+3022	docs/runbook-organization-activation.md	baseline	323	19804	19805	9/not_granted
+3022	docs/runbook-organization-activation.md	baseline	324	19899	19901	10/last_super_admin
+3022	docs/runbook-organization-activation.md	baseline	326	20058	20064	exit 1
+3023	docs/runbook-organization-dns.md	baseline	17	3580	3586	exit 1
+3025	docs/runbook-organization-ownership-preflight.md	baseline	13	805	815	exits zero
+3025	docs/runbook-organization-ownership-preflight.md	baseline	13	884	897	exits nonzero
+3026	docs/runbook-prod-deploy.md	baseline	56	3342	3348	exit75
+3026	docs/runbook-prod-deploy.md	baseline	290	23471	23477	exit 4
+3026	docs/runbook-prod-deploy.md	baseline	311	25019	25025	exit 8
+3026	docs/runbook-prod-deploy.md	baseline	378	29486	29492	Exit 3
+3026	docs/runbook-prod-deploy.md	baseline	384	29914	29921	exit 74
+3026	docs/runbook-prod-deploy.md	working	56	3342	3348	exit75
+3026	docs/runbook-prod-deploy.md	working	286	23345	23351	exit 4
+3026	docs/runbook-prod-deploy.md	working	307	24893	24899	exit 8
+3026	docs/runbook-prod-deploy.md	working	374	29360	29366	Exit 3
+3026	docs/runbook-prod-deploy.md	working	380	29788	29795	exit 74
+3028	docs/runbook-release-validation.md	baseline	11	1230	1239	exit zero
+3028	docs/runbook-release-validation.md	working	11	1230	1239	exit zero
+3030	docs/runbook-tool-wiki-activation.md	baseline	247	16332	16339	exit 78
+3030	docs/runbook-tool-wiki-activation.md	baseline	298	19959	19966	exit 70

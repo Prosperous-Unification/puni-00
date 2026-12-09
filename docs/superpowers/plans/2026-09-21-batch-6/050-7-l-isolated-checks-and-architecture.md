@@ -435,59 +435,22 @@ Nx runs at once.
 
 ### Step 0 — at the start of **every** slice
 
-**0a. The starting state.** Before running this block, replace `<the SHA named in this attempt's
-slice note>` with the 40-character hash the slice note gives (`reviewed base <sha>`); unreplaced, the
-block dies on the unterminated quote.
+**0a. The starting state.**
+
+Set `$reviewed` to the commit from the slice note and `$plan_checks` to the absolute directory
+containing the [checkout gate](../checks/reviewed-checkout.sh).
 
 ```sh
-set -euo pipefail
-mkdir -p "${TMPDIR:?}/evidence"
-base=$(git rev-parse HEAD)
-echo "base=$base" | tee "$TMPDIR/evidence/base.txt"
-# The reviewed SHA reaches the executor through this attempt's own slice note
-# (see Dispatch), not through the clone, so this comparison is independent of it.
-reviewed=<the SHA named in this attempt's slice note>
-test "$base" = "$reviewed"
-# One snapshot, one emptiness test; --untracked-files=all lists a new file inside
-# an untracked directory by itself rather than collapsing it into the directory.
-git status --porcelain --untracked-files=all | tee "$TMPDIR/evidence/status-before.txt"
-test ! -s "$TMPDIR/evidence/status-before.txt"
+bash "$plan_checks/reviewed-checkout.sh" "$reviewed"
 ```
-
-Expected: `base=` a 40-character hash equal to the slice note's, and an **empty** `status-before.txt`.
 
 **0b. Three helpers, the patches and the fault patches**, written into `$TMPDIR` so that every later
 block — each its own shell — can use them.
 
-````sh
+```sh
 set -euo pipefail
-cat > "$TMPDIR/run-check.sh" <<'EOF'
-#!/usr/bin/env bash
-# Runs one check into $TMPDIR/evidence/<name>.log, appends its own exit status,
-# and prints the summary lines. Never fails itself: the status line is the result.
-set -uo pipefail
-name=$1
-shift
-log="$TMPDIR/evidence/$name.log"
-if "$@" > "$log" 2>&1; then status=0; else status=$?; fi
-echo "status=$status" >> "$log"
-test -f "$log"
-if summary=$(sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -aE "Test Files|Tests  | pass$| fail$|error TS|Successfully ran|Failed tasks|^status="); then
-  printf '%s | %s\n' "$name" "$(printf '%s' "$summary" | tr '\n' ' ')"
-else
-  rc=$?
-  test "$rc" -eq 1
-fi
-EOF
-cat > "$TMPDIR/expect-status.sh" <<'EOF'
-#!/usr/bin/env bash
-# Fails unless the named check's recorded status is exactly the expected one.
-set -euo pipefail
-log="$TMPDIR/evidence/$1.log"
-test -f "$log"
-last=$(tail -n 1 "$log")
-test "$last" = "status=$2"
-EOF
+cp docs/superpowers/plans/checks/{run-check,expect-status}.sh "$TMPDIR/"
+printf '%s\n' vitest-nx > "$TMPDIR/check-summary"
 cat > "$TMPDIR/run-fault.sh" <<'EOF'
 #!/usr/bin/env bash
 # Usage: run-fault.sh <id> <runner> <expected status: 0, 1 or nz> <expected text or ->
@@ -534,30 +497,15 @@ EOF
 packet=docs/superpowers/plans/2026-09-21-batch-6/050-7-l-isolated-checks-and-architecture.md
 test -f "$packet"
 mkdir -p "$TMPDIR/patches" "$TMPDIR/mutations"
-# Section 7's fenced diffs, in document order, as 01.diff … 11.diff.
-awk -v out="$TMPDIR/patches" '
-  /^## 7\. The code$/ { inside=1; next }
-  /^## 8\. Proofs$/   { inside=0 }
-  inside && /^```diff$/ { n++; f=sprintf("%s/%02d.diff", out, n); capture=1; next }
-  capture && /^```$/ { capture=0; next }
-  capture { print >> f }
-' "$packet"
+bash "$(dirname -- "$packet")/read-frontend-plan-patches.sh" "$packet" "$TMPDIR" patches
 count=$(find "$TMPDIR/patches" -name '*.diff' | wc -l)
 echo "patches=$count"
 test "$count" -eq 11
-# Section 8's fault patches, each named by the heading "#### Proof <id>" above it.
-awk -v out="$TMPDIR/mutations" '
-  /^## 8\. Proofs$/ { inside=1; next }
-  /^## 9\. Verification$/ { inside=0 }
-  inside && /^#### Proof / { id=$3; next }
-  inside && /^```diff$/ { f=sprintf("%s/%s.diff", out, id); capture=1; next }
-  capture && /^```$/ { capture=0; next }
-  capture { print >> f }
-' "$packet"
+bash "$(dirname -- "$packet")/read-frontend-plan-patches.sh" "$packet" "$TMPDIR" mutations
 count=$(find "$TMPDIR/mutations" -name '*.diff' | wc -l)
 echo "mutations=$count"
 test "$count" -eq 33
-````
+```
 
 Expected: `patches=11`, `mutations=33`, exit 0. **Applying section 7.N** below always means exactly
 this, never a hand edit:
@@ -1052,381 +1000,35 @@ collects the attempt.
 
 ## 7. The code
 
-Eleven fenced diffs, in slice order. Step 0b extracts them as `01.diff` … `11.diff`, and section 9.1
+[Packet fixtures](050-7-l-isolated-checks-and-architecture-patches.tar.gz) supply the numbered patch files.
+
+Eleven patches, in slice order. Step 0b extracts them as `01.diff` … `11.diff`, and section 9.1
 records the run that applies all of them, in this order, to a tree extracted from the authoring base
 and proves the result byte-identical to the rehearsal's final commit. No diff adds a `Proof:`
 comment, and none removes one.
 
 ### 7.1 `spec.md` — slice 1, the isolated type check's requirement
 
-```diff
-diff --git a/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md b/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md
-index a19b2244f..f1fa637f7 100644
---- a/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md
-+++ b/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md
-@@ -542,3 +542,31 @@ and store surfaces.
- - **THEN** from the old runtime's withdrawal on, the header's presence slot is
-   handed nobody and disconnected, and never the old project's list again, until
-   the next project's own stream says who is there
-+
-+### Requirement: Each frontend module type-checks on its own
-+
-+fe-01 SHALL give every directory under `src/modules` a type check of its own, run by the
-+`typecheck:module` target that `typecheck` depends on. A module's check SHALL compile its own files
-+against only the shared outside files every module may reach — the store and channel primitives,
-+the HTTP client with its refusal words and refresh routes, and the domain and contracts libraries —
-+and the outside files its own configuration names. A module that breaks its own types, or reaches
-+any other file, such as a sibling module's private file or a component, SHALL fail its own check,
-+and a module directory without a configuration of its own SHALL fail the target.
-+
-+#### Scenario: A module reaches a sibling's private file
-+
-+- **WHEN** a file of one module imports a file of another module that its configuration does not
-+  name
-+- **THEN** `typecheck:module` fails, naming the reached file and the module whose check refused
-+  it, while the application's own type check still passes
-+
-+#### Scenario: A module reaches a component
-+
-+- **WHEN** a file of a module other than the ones whose configurations name it imports a
-+  component
-+- **THEN** that module's check fails, naming the component
-+
-+#### Scenario: A module directory with no check of its own
-+
-+- **WHEN** a directory under `src/modules` has no `tsconfig.json`
-+- **THEN** `typecheck:module` fails, naming the missing configuration, and so does `typecheck`
-```
+`patches/01.diff`
 
 ### 7.2 `project.json` — slice 1, the target first
 
 `typecheck:module` loops over the module directories so a new one is checked without editing the
 target, and `typecheck` depends on it.
 
-```diff
-diff --git a/apps/wbs/fe-01/project.json b/apps/wbs/fe-01/project.json
-index d1ec8f797..81eb71b61 100644
---- a/apps/wbs/fe-01/project.json
-+++ b/apps/wbs/fe-01/project.json
-@@ -72,10 +72,17 @@
-     },
-     "typecheck": {
-       "executor": "nx:run-commands",
-+      "dependsOn": ["typecheck:module"],
-       "options": {
-         "command": "bunx tsc --build --force apps/wbs/fe-01/tsconfig.json"
-       }
-     },
-+    "typecheck:module": {
-+      "executor": "nx:run-commands",
-+      "options": {
-+        "command": "status=0; for module in apps/wbs/fe-01/src/modules/*/; do echo \"typecheck:module $module\"; bunx tsc -p \"$module\"tsconfig.json --noEmit || status=1; done; exit $status"
-+      }
-+    },
-     "serve-local-solver": {
-       "executor": "nx:run-commands",
-       "continuous": true,
-```
+`patches/02.diff`
 
 ### 7.3 The nine configurations — slice 1
 
-```diff
-diff --git a/apps/wbs/fe-01/src/modules/calendar-markers/tsconfig.json b/apps/wbs/fe-01/src/modules/calendar-markers/tsconfig.json
-new file mode 100644
-index 000000000..311a04c64
---- /dev/null
-+++ b/apps/wbs/fe-01/src/modules/calendar-markers/tsconfig.json
-@@ -0,0 +1 @@
-+{ "extends": "../tsconfig.module.json" }
-diff --git a/apps/wbs/fe-01/src/modules/directory-management/tsconfig.json b/apps/wbs/fe-01/src/modules/directory-management/tsconfig.json
-new file mode 100644
-index 000000000..84cdc4513
---- /dev/null
-+++ b/apps/wbs/fe-01/src/modules/directory-management/tsconfig.json
-@@ -0,0 +1,13 @@
-+{
-+  "extends": "../tsconfig.module.json",
-+  "files": [
-+    // The directory resource this module seals as its private binding, its
-+    // types, and the fake client its tests build it over: `modules/directory`
-+    // has no module of its own to install it.
-+    "../directory/contract.ts",
-+    "../directory/directory.resource.ts",
-+    "../directory/fake-directory-api.ts",
-+    // Reached through the directory resource; see `../directory/tsconfig.json`.
-+    "../../components/wbs/plan-refusal.ts"
-+  ]
-+}
-diff --git a/apps/wbs/fe-01/src/modules/directory/tsconfig.json b/apps/wbs/fe-01/src/modules/directory/tsconfig.json
-new file mode 100644
-index 000000000..0e95a3a0f
---- /dev/null
-+++ b/apps/wbs/fe-01/src/modules/directory/tsconfig.json
-@@ -0,0 +1,7 @@
-+{
-+  "extends": "../tsconfig.module.json",
-+  // The resource words its refusals through `failureText`, which lives beside the
-+  // table it was written for: a module reaching delivery, kept visible here
-+  // until those words move under `lib/`.
-+  "files": ["../../components/wbs/plan-refusal.ts"]
-+}
-diff --git a/apps/wbs/fe-01/src/modules/plan-commands/tsconfig.json b/apps/wbs/fe-01/src/modules/plan-commands/tsconfig.json
-new file mode 100644
-index 000000000..311a04c64
---- /dev/null
-+++ b/apps/wbs/fe-01/src/modules/plan-commands/tsconfig.json
-@@ -0,0 +1 @@
-+{ "extends": "../tsconfig.module.json" }
-diff --git a/apps/wbs/fe-01/src/modules/plan-feed/tsconfig.json b/apps/wbs/fe-01/src/modules/plan-feed/tsconfig.json
-new file mode 100644
-index 000000000..4bfb95e29
---- /dev/null
-+++ b/apps/wbs/fe-01/src/modules/plan-feed/tsconfig.json
-@@ -0,0 +1,13 @@
-+{
-+  "extends": "../tsconfig.module.json",
-+  "files": [
-+    // The stream adapter the feed's resource opens, and the session shape it
-+    // is typed against.
-+    "../../lib/api.ts",
-+    "../../lib/project-stream.ts",
-+    // Test support the module's suites build their clients and views from.
-+    "../../testing/fake-project-api.ts",
-+    "../../testing/refusing-api.ts",
-+    "../../testing/views.ts"
-+  ]
-+}
-diff --git a/apps/wbs/fe-01/src/modules/plan-writer/tsconfig.json b/apps/wbs/fe-01/src/modules/plan-writer/tsconfig.json
-new file mode 100644
-index 000000000..1a879a290
---- /dev/null
-+++ b/apps/wbs/fe-01/src/modules/plan-writer/tsconfig.json
-@@ -0,0 +1,14 @@
-+{
-+  "extends": "../tsconfig.module.json",
-+  "files": [
-+    // The local write the writer runs a gesture through, which takes its
-+    // outcome type from the table's live editing — a `lib/` file reaching
-+    // delivery, kept visible here.
-+    "../../lib/local-write.ts",
-+    "../../components/wbs/cell-navigation.ts",
-+    "../../components/wbs/editable-grid.ts",
-+    "../../components/wbs/live-editing.ts",
-+    // The refusal words a refused gesture is announced in.
-+    "../../components/wbs/plan-refusal.ts"
-+  ]
-+}
-diff --git a/apps/wbs/fe-01/src/modules/preferences/tsconfig.json b/apps/wbs/fe-01/src/modules/preferences/tsconfig.json
-new file mode 100644
-index 000000000..311a04c64
---- /dev/null
-+++ b/apps/wbs/fe-01/src/modules/preferences/tsconfig.json
-@@ -0,0 +1 @@
-+{ "extends": "../tsconfig.module.json" }
-diff --git a/apps/wbs/fe-01/src/modules/project/tsconfig.json b/apps/wbs/fe-01/src/modules/project/tsconfig.json
-new file mode 100644
-index 000000000..2555b7596
---- /dev/null
-+++ b/apps/wbs/fe-01/src/modules/project/tsconfig.json
-@@ -0,0 +1,33 @@
-+{
-+  "extends": "../tsconfig.module.json",
-+  "files": [
-+    // The project composition root builds each plan module, so it alone sees
-+    // their factories and stores, not only their contracts.
-+    "../calendar-markers/calendar-markers.feature.ts",
-+    "../calendar-markers/calendar-markers.resource.ts",
-+    "../calendar-markers/composition.ts",
-+    "../calendar-markers/contract.ts",
-+    "../plan-commands/contract.ts",
-+    "../plan-commands/plan-commands.feature.ts",
-+    "../plan-feed/composition.ts",
-+    "../plan-feed/contract.ts",
-+    "../plan-feed/delivered-plan-store.ts",
-+    "../plan-feed/plan-feed.feature.ts",
-+    "../plan-feed/plan-feed.resource.ts",
-+    "../plan-feed/presence-store.ts",
-+    "../plan-writer/busy-store.ts",
-+    "../plan-writer/contract.ts",
-+    // What those reach: the stream adapter, and the writer's local write with
-+    // the delivery types it takes (see `../plan-writer/tsconfig.json`).
-+    "../../lib/api.ts",
-+    "../../lib/project-stream.ts",
-+    "../../lib/local-write.ts",
-+    "../../components/wbs/cell-navigation.ts",
-+    "../../components/wbs/editable-grid.ts",
-+    "../../components/wbs/live-editing.ts",
-+    // Test support its suite records calls on.
-+    "../../testing/fake-project-api.ts",
-+    "../../testing/record-calls.ts",
-+    "../../testing/refusing-api.ts"
-+  ]
-+}
-diff --git a/apps/wbs/fe-01/src/modules/tsconfig.module.json b/apps/wbs/fe-01/src/modules/tsconfig.module.json
-new file mode 100644
-index 000000000..99f634574
---- /dev/null
-+++ b/apps/wbs/fe-01/src/modules/tsconfig.module.json
-@@ -0,0 +1,43 @@
-+{
-+  // The isolated type check of one frontend module, run for every module
-+  // directory by `typecheck:module` in `apps/wbs/fe-01/project.json`, which
-+  // `typecheck` depends on. Each module's own `tsconfig.json` extends this and
-+  // names in `files` only what its directory reaches beyond the shared list
-+  // below.
-+  //
-+  // `composite` is what makes the check isolated rather than merely small: a
-+  // composite program refuses, with TS6307, every file it reaches that its
-+  // configuration does not list. So `include` is the whole outside world every
-+  // module may type-check against — the two shared store primitives, the HTTP
-+  // client and its refusal words under `lib/`, the refresh routes, and the
-+  // domain and contracts libraries — and a module that reaches anything else,
-+  // such as a sibling module's private file or a component, fails its own
-+  // check. `emitDeclarationOnly` and `outDir` exist because a composite project
-+  // may not disable declaration emit; the target passes `--noEmit`.
-+  "extends": "../../tsconfig.spec.json",
-+  "compilerOptions": {
-+    "composite": true,
-+    "declaration": true,
-+    "emitDeclarationOnly": true,
-+    "outDir": "../../../../../dist/out-tsc/fe-01-modules"
-+  },
-+  "include": [
-+    "${configDir}/**/*.ts",
-+    "${configDir}/**/*.tsx",
-+    "channel.ts",
-+    "store.ts",
-+    "../lib/http.ts",
-+    "../lib/plan-refresh.ts",
-+    "../lib/refusal.ts",
-+    "../lib/wbs-api.ts",
-+    "../../../../../libs/shared/domain/validation/src/**/*.ts",
-+    "../../../../../libs/wbs/domain/contracts/src/**/*.ts",
-+    "../../../../../libs/wbs/domain/domain/src/**/*.ts",
-+    "../../../../../libs/wbs/domain/validation/src/index.ts"
-+  ],
-+  "exclude": [
-+    "../../../../../libs/shared/domain/validation/src/**/*.test.ts",
-+    "../../../../../libs/wbs/domain/contracts/src/**/*.test.ts",
-+    "../../../../../libs/wbs/domain/domain/src/**/*.test.ts"
-+  ]
-+}
-```
+`patches/03.diff`
 
 ### 7.4 `workspace-inventory.mjs` — slice 1, the inventory reads nested configurations
 
-```diff
-diff --git a/tools/tool-devsync/workspace-inventory.mjs b/tools/tool-devsync/workspace-inventory.mjs
-index a569bbdbd..5dd9857d4 100644
---- a/tools/tool-devsync/workspace-inventory.mjs
-+++ b/tools/tool-devsync/workspace-inventory.mjs
-@@ -16,6 +16,31 @@ function isProjectConfig(name) {
-   return name === 'project.json' || /^tsconfig(?:\.[^.]+)?\.json$/.test(name);
- }
-
-+/**
-+ * Every project or TypeScript configuration file at or below one directory of a project, skipping
-+ * dependencies, build output and dot-directories. A configuration nested inside a project — a
-+ * frontend module's own isolated type check — carries parent-relative paths that move with the
-+ * project exactly as its root configuration's do.
-+ *
-+ * @param {string} root
-+ * @param {string} directory
-+ * @returns {Promise<string[]>}
-+ */
-+async function projectConfigFiles(root, directory) {
-+  /** @type {string[]} */
-+  const found = [];
-+  const entries = await readdir(join(root, directory), { withFileTypes: true });
-+  for (const entry of entries) {
-+    if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name.startsWith('.')) {
-+      continue;
-+    }
-+    const path = `${directory}/${entry.name}`;
-+    if (entry.isDirectory()) found.push(...(await projectConfigFiles(root, path)));
-+    else if (isProjectConfig(entry.name)) found.push(path);
-+  }
-+  return found;
-+}
-+
- /**
-  * @param {unknown} candidate
-  * @param {readonly string[]} segments
-@@ -55,25 +80,24 @@ export async function readDepthSensitiveConfigPaths(workspace) {
-   );
-   /** @type {{file: string; propertyPath: string; value: string}[]} */
-   const paths = [];
-+  /** @type {Set<string>} */
-+  const files = new Set();
-   for (const project of projects) {
--    const names = (await readdir(join(root, project.root)))
--      .filter(isProjectConfig)
--      .sort((left, right) => left.localeCompare(right));
--    for (const name of names) {
--      const file = `${project.root}/${name}`;
--      /** @type {import('jsonc-parser').ParseError[]} */
--      const errors = [];
--      const config = parse(await readFile(join(root, file), 'utf8'), errors, {
--        allowTrailingComma: true,
--      });
--      // Proof: omitting the JSONC error check made the malformed-config fixture
--      // report `inventory unexpectedly succeeded` (2026-09-14).
--      if (errors.length > 0) {
--        const failures = errors.map(({ error }) => printParseErrorCode(error)).join(', ');
--        throw new Error(`cannot parse ${file}: ${failures}`);
--      }
--      collectParentRelativePaths(config, [], file, paths);
-+    for (const file of await projectConfigFiles(root, project.root)) files.add(file);
-+  }
-+  for (const file of [...files].sort((left, right) => left.localeCompare(right))) {
-+    /** @type {import('jsonc-parser').ParseError[]} */
-+    const errors = [];
-+    const config = parse(await readFile(join(root, file), 'utf8'), errors, {
-+      allowTrailingComma: true,
-+    });
-+    // Proof: omitting the JSONC error check made the malformed-config fixture
-+    // report `inventory unexpectedly succeeded` (2026-09-14).
-+    if (errors.length > 0) {
-+      const failures = errors.map(({ error }) => printParseErrorCode(error)).join(', ');
-+      throw new Error(`cannot parse ${file}: ${failures}`);
-     }
-+    collectParentRelativePaths(config, [], file, paths);
-   }
-   return paths.sort((left, right) =>
-     `${left.file}\0${left.propertyPath}\0${left.value}`.localeCompare(
-```
+`patches/04.diff`
 
 ### 7.5 `spec.md` — slice 2, the registration's requirement
 
-```diff
-diff --git a/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md b/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md
-index f1fa637f7..0465493f3 100644
---- a/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md
-+++ b/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md
-@@ -570,3 +570,22 @@ and a module directory without a configuration of its own SHALL fail the target.
-
- - **WHEN** a directory under `src/modules` has no `tsconfig.json`
- - **THEN** `typecheck:module` fails, naming the missing configuration, and so does `typecheck`
-+
-+### Requirement: Every frontend module is a registered wiki module
-+
-+The README of every directory under fe-01's `src/modules` SHALL carry one `module-index` block
-+declaring `module.frontend.<directory>` and naming every file of the directory but the README, with
-+the module's own type check as its applicable check. Each SHALL be registered in the wiki's
-+content-review pilot as one mapping row and one trusted boundary selecting that directory, bound to
-+the file it was extracted from at the pilot's frozen source revision, and every row the pilot
-+already held SHALL stay as it was.
-+
-+#### Scenario: A file added to a module its index does not name
-+
-+- **WHEN** a file is added to a module directory and the README's index does not name it
-+- **THEN** the index check refuses the candidate, naming the README and the file
-+
-+#### Scenario: A module index the pilot does not map
-+
-+- **WHEN** a module's README carries an index and the pilot mapping has no row for it
-+- **THEN** the pilot's lint refuses the candidate, naming the README
-```
+`patches/05.diff`
 
 ### 7.6 The eight index blocks, the README paragraphs, and `pilotPaths` — slice 2, the red side
 
@@ -1434,1224 +1036,31 @@ Each block is one line, generated from the directory's files and its production 
 planning date; `directory-management` and `preferences` lose the sentence that said the block was
 owed, and `preferences` gains "Accepted debt".
 
-```diff
-diff --git a/apps/wbs/fe-01/src/modules/calendar-markers/README.md b/apps/wbs/fe-01/src/modules/calendar-markers/README.md
-index d2741e0a4..9a3ed891f 100644
---- a/apps/wbs/fe-01/src/modules/calendar-markers/README.md
-+++ b/apps/wbs/fe-01/src/modules/calendar-markers/README.md
-@@ -1,5 +1,7 @@
- # Calendar markers
-
-+<!-- module-index {"schemaVersion":1,"moduleId":"module.frontend.calendar-markers","memberships":[{"kind":"path","path":"calendar-markers.feature.test.ts"},{"kind":"path","path":"calendar-markers.feature.ts"},{"kind":"path","path":"calendar-markers.resource.test.ts"},{"kind":"path","path":"calendar-markers.resource.ts"},{"kind":"path","path":"composition.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"tsconfig.json"}],"relationshipSelectors":[],"applicableChecks":["check.fe-01.typecheck-module"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; externalConsumers names every production file outside the module that imports it, found by resolving imports on the planning date."},{"section":"invariants","reason":"What the resource and the feature own is documented on createCalendarMarkers and calendarMarkersFor; no invariant spans more than one file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"apps/wbs/fe-01/src/modules/project/composition.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/modules/project/contract.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/runtime/project-runtime.ts"}],"knowledgeLimit":"Only production importers are declared; test suites and the fixtures under apps/wbs/fe-01/src/testing that import this module are not tracked here."}} -->
-+
- The dates a person marks on one project's chart, and the four edits that change them: putting a
- marker on a day, renaming it, recolouring it, and taking it off.
-
-@@ -59,3 +61,7 @@ The applicable target is `test:unit` in `apps/wbs/fe-01/project.json`; the modul
- extraction preserves is proved by `plan-chart-seam.test.tsx`, which drives the real table through
- the four gestures, and by the Gantt panel's own day-sheet suites, which run in the `test` target
- of the same project.
-+
-+Its isolated type check is the `typecheck:module` target of the same project, which `typecheck`
-+depends on, recorded in the index above as `check.fe-01.typecheck-module`: `tsconfig.json` here
-+extends `../tsconfig.module.json` and names what this module reaches beyond the shared list there.
-diff --git a/apps/wbs/fe-01/src/modules/directory-management/README.md b/apps/wbs/fe-01/src/modules/directory-management/README.md
-index 72d0baf7d..f72eac300 100644
---- a/apps/wbs/fe-01/src/modules/directory-management/README.md
-+++ b/apps/wbs/fe-01/src/modules/directory-management/README.md
-@@ -1,5 +1,7 @@
- # Directory management
-
-+<!-- module-index {"schemaVersion":1,"moduleId":"module.frontend.directory-management","memberships":[{"kind":"path","path":"contract.ts"},{"kind":"path","path":"directory-management.feature.test.ts"},{"kind":"path","path":"directory-management.feature.ts"},{"kind":"path","path":"module.test.ts"},{"kind":"path","path":"module.ts"},{"kind":"path","path":"tsconfig.json"},{"kind":"path","path":"view/use-directory-management.ts"}],"relationshipSelectors":[],"applicableChecks":["check.fe-01.typecheck-module"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; externalConsumers names every production file outside the module that imports it, found by resolving imports on the planning date."},{"section":"invariants","reason":"The refusal and completion rules are documented on the feature and its sealed module; none spans more than one file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"apps/wbs/fe-01/src/components/directory/directory-page.tsx"},{"kind":"path","path":"apps/wbs/fe-01/src/runtime/session-runtime.ts"}],"knowledgeLimit":"Only production importers are declared; test suites and the fixtures under apps/wbs/fe-01/src/testing that import this module are not tracked here."}} -->
-+
- Everything a person does to the account-wide directory: renaming an entry, adding one of the five
- kinds, making a team for somebody, making a service a team is responsible for, and removing an
- entry once its usage has been seen.
-@@ -38,10 +40,12 @@ adapter its one page, `apps/wbs/fe-01/src/components/directory/directory-page.ts
- The page's suite draws the page over a client of its own with
- `apps/wbs/fe-01/src/testing/directory-page-over-client.tsx`.
-
--This module carries no `module-index` block yet; adding one is OpenSpec task 12's.
--
- ## Checks
-
- The applicable target is `test:unit` in `apps/wbs/fe-01/project.json`; the module's own suites are
- `directory-management.feature.test.ts` and `module.test.ts`. The behaviour this extraction preserves is proved by
- `apps/wbs/fe-01/src/components/directory/directory-page.test.tsx`, in the `test` target.
-+
-+Its isolated type check is the `typecheck:module` target of the same project, which `typecheck`
-+depends on, recorded in the index above as `check.fe-01.typecheck-module`: `tsconfig.json` here
-+extends `../tsconfig.module.json` and names what this module reaches beyond the shared list there.
-diff --git a/apps/wbs/fe-01/src/modules/directory/README.md b/apps/wbs/fe-01/src/modules/directory/README.md
-index 1ca47f62a..52f0aa857 100644
---- a/apps/wbs/fe-01/src/modules/directory/README.md
-+++ b/apps/wbs/fe-01/src/modules/directory/README.md
-@@ -1,5 +1,7 @@
- # Directory
-
-+<!-- module-index {"schemaVersion":1,"moduleId":"module.frontend.directory","memberships":[{"kind":"path","path":"contract.ts"},{"kind":"path","path":"directory.resource.test.ts"},{"kind":"path","path":"directory.resource.ts"},{"kind":"path","path":"fake-directory-api.ts"},{"kind":"path","path":"tsconfig.json"}],"relationshipSelectors":[],"applicableChecks":["check.fe-01.typecheck-module"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; externalConsumers names every production file outside the module that imports it, found by resolving imports on the planning date."},{"section":"invariants","reason":"The newest-read rule, the write runner and withdrawal are documented on createDirectory; none spans more than one file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"apps/wbs/fe-01/src/modules/directory-management/contract.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/modules/directory-management/directory-management.feature.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/modules/directory-management/module.ts"}],"knowledgeLimit":"Only production importers are declared; test suites and the fixtures under apps/wbs/fe-01/src/testing that import this module are not tracked here."}} -->
-+
- The account-wide directory this deployment holds: its people, teams, tags, services and work item
- types, the rule for which read may install, and the one way a change to it is run.
-
-@@ -39,3 +41,7 @@ The applicable target is `test:unit` in `apps/wbs/fe-01/project.json`; the modul
- `directory.resource.test.ts`. The behaviour this extraction preserves is proved by
- `apps/wbs/fe-01/src/components/directory/directory-page.test.tsx`, which runs in the `test` target
- of the same project.
-+
-+Its isolated type check is the `typecheck:module` target of the same project, which `typecheck`
-+depends on, recorded in the index above as `check.fe-01.typecheck-module`: `tsconfig.json` here
-+extends `../tsconfig.module.json` and names what this module reaches beyond the shared list there.
-diff --git a/apps/wbs/fe-01/src/modules/plan-commands/README.md b/apps/wbs/fe-01/src/modules/plan-commands/README.md
-index 982380039..8c1c8d3cd 100644
---- a/apps/wbs/fe-01/src/modules/plan-commands/README.md
-+++ b/apps/wbs/fe-01/src/modules/plan-commands/README.md
-@@ -1,5 +1,7 @@
- # Plan commands
-
-+<!-- module-index {"schemaVersion":1,"moduleId":"module.frontend.plan-commands","memberships":[{"kind":"path","path":"contract.ts"},{"kind":"path","path":"plan-commands.feature.test.ts"},{"kind":"path","path":"plan-commands.feature.ts"},{"kind":"path","path":"tsconfig.json"}],"relationshipSelectors":[],"applicableChecks":["check.fe-01.typecheck-module"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; externalConsumers names every production file outside the module that imports it, found by resolving imports on the planning date."},{"section":"invariants","reason":"The project a command is bound to and the route it reaches are documented on PlanCommands and planCommandsFor; neither spans more than one file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/plan-live.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/plan-toolbar.tsx"},{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/use-estimate-drafts.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/use-plan-dependencies.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/use-plan-fields.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/use-plan-read.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/use-plan-structure.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/use-reference-sets.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/modules/project/composition.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/modules/project/contract.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/runtime/project-runtime.ts"}],"knowledgeLimit":"Only production importers are declared; test suites and the fixtures under apps/wbs/fe-01/src/testing that import this module are not tracked here."}} -->
-+
- Every request a plan gesture sends to one open project: the edits to its work items, its steps,
- its settings and its schedule, undo and redo, the archival download, and the directory entries a
- picker creates on the way to attaching one.
-@@ -41,3 +43,7 @@ as its port; delivery receives `PlanCommands` through the table and never the po
- The applicable target is `test:unit` in `apps/wbs/fe-01/project.json`; the module's suite is
- `plan-commands.feature.test.ts`. The behaviour the move preserves is proved by the plan table's
- own suites, which run in the `test` target of the same project.
-+
-+Its isolated type check is the `typecheck:module` target of the same project, which `typecheck`
-+depends on, recorded in the index above as `check.fe-01.typecheck-module`: `tsconfig.json` here
-+extends `../tsconfig.module.json` and names what this module reaches beyond the shared list there.
-diff --git a/apps/wbs/fe-01/src/modules/plan-feed/README.md b/apps/wbs/fe-01/src/modules/plan-feed/README.md
-index a38edce53..3a56e58f4 100644
---- a/apps/wbs/fe-01/src/modules/plan-feed/README.md
-+++ b/apps/wbs/fe-01/src/modules/plan-feed/README.md
-@@ -1,5 +1,7 @@
- # Plan feed
-
-+<!-- module-index {"schemaVersion":1,"moduleId":"module.frontend.plan-feed","memberships":[{"kind":"path","path":"composition.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"delivered-plan-store.model.test.ts"},{"kind":"path","path":"delivered-plan-store.ts"},{"kind":"path","path":"plan-feed.feature.test.ts"},{"kind":"path","path":"plan-feed.feature.ts"},{"kind":"path","path":"plan-feed.resource.test.ts"},{"kind":"path","path":"plan-feed.resource.ts"},{"kind":"path","path":"presence-store.model.test.ts"},{"kind":"path","path":"presence-store.ts"},{"kind":"path","path":"tsconfig.json"}],"relationshipSelectors":[],"applicableChecks":["check.fe-01.typecheck-module"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; externalConsumers names every production file outside the module that imports it, found by resolving imports on the planning date."},{"section":"invariants","reason":"The anchor rule and the one-stream rule are documented on the resource, and the stores carry their own model tests; the ownership test between feature and resource is described under What the feature owns below."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/project-page.tsx"},{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/use-plan-read.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/modules/project/composition.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/modules/project/contract.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/runtime/project-runtime.ts"}],"knowledgeLimit":"Only production importers are declared; test suites and the fixtures under apps/wbs/fe-01/src/testing that import this module are not tracked here."}} -->
-+
- One project's reading of the plan: the refresh owner of this project and API lifetime, the live
- subscription it opens once an anchor exists, the sequence it acknowledges, and the decision about
- which part of an owner snapshot the reader has not been given yet.
-@@ -84,3 +86,7 @@ The applicable target is `test:unit` in `apps/wbs/fe-01/project.json`; the modul
- `plan-feed.resource.test.ts`, `plan-feed.feature.test.ts` and the two store model tests. The behaviour this extraction
- preserves is proved by the plan table's and the project page's own suites, which run in the `test`
- target of the same project.
-+
-+Its isolated type check is the `typecheck:module` target of the same project, which `typecheck`
-+depends on, recorded in the index above as `check.fe-01.typecheck-module`: `tsconfig.json` here
-+extends `../tsconfig.module.json` and names what this module reaches beyond the shared list there.
-diff --git a/apps/wbs/fe-01/src/modules/plan-writer/README.md b/apps/wbs/fe-01/src/modules/plan-writer/README.md
-index 9d5b33749..0c0d65456 100644
---- a/apps/wbs/fe-01/src/modules/plan-writer/README.md
-+++ b/apps/wbs/fe-01/src/modules/plan-writer/README.md
-@@ -1,5 +1,7 @@
- # Plan writer
-
-+<!-- module-index {"schemaVersion":1,"moduleId":"module.frontend.plan-writer","memberships":[{"kind":"path","path":"busy-store.model.test.ts"},{"kind":"path","path":"busy-store.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"plan-writer.feature.ts"},{"kind":"path","path":"plan-writer.test.ts"},{"kind":"path","path":"tsconfig.json"}],"relationshipSelectors":[],"applicableChecks":["check.fe-01.typecheck-module"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; externalConsumers names every production file outside the module that imports it, found by resolving imports on the planning date."},{"section":"invariants","reason":"The reread ledger and the three ownership moments are documented on the writer, and the busy store carries its own model test; none spans more than one file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/use-plan-dependencies.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/use-plan-read.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/modules/project/contract.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/runtime/project-runtime.ts"}],"knowledgeLimit":"Only production importers are declared; test suites and the fixtures under apps/wbs/fe-01/src/testing that import this module are not tracked here."}} -->
-+
- One plan gesture, and what has to be read again once it is over. Every command service in the
- table writes through this module.
-
-@@ -41,3 +43,7 @@ gesture sends are not this module's: the table's hooks send them through the pro
- The applicable check is the `test:unit` target declared in `apps/wbs/fe-01/project.json`; the
- module's own suites are `plan-writer.test.ts` and `busy-store.model.test.ts`. The behaviour this extraction preserves is proved by
- the plan table's own suites, which run in the `test` target of the same project.
-+
-+Its isolated type check is the `typecheck:module` target of the same project, which `typecheck`
-+depends on, recorded in the index above as `check.fe-01.typecheck-module`: `tsconfig.json` here
-+extends `../tsconfig.module.json` and names what this module reaches beyond the shared list there.
-diff --git a/apps/wbs/fe-01/src/modules/preferences/README.md b/apps/wbs/fe-01/src/modules/preferences/README.md
-index ec7aa56e9..630ec43b0 100644
---- a/apps/wbs/fe-01/src/modules/preferences/README.md
-+++ b/apps/wbs/fe-01/src/modules/preferences/README.md
-@@ -1,5 +1,7 @@
- # Preferences
-
-+<!-- module-index {"schemaVersion":1,"moduleId":"module.frontend.preferences","memberships":[{"kind":"path","path":"browser-storage.repository.test.ts"},{"kind":"path","path":"browser-storage.repository.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"fake-browser-storage.ts"},{"kind":"path","path":"module.test.ts"},{"kind":"path","path":"module.ts"},{"kind":"path","path":"preference-keys.ts"},{"kind":"path","path":"preferences.feature.test.ts"},{"kind":"path","path":"preferences.feature.ts"},{"kind":"path","path":"preferences.resource.test.ts"},{"kind":"path","path":"preferences.resource.ts"},{"kind":"path","path":"tsconfig.json"}],"relationshipSelectors":[],"applicableChecks":["check.fe-01.typecheck-module"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; externalConsumers names every production file outside the module that imports it, found by resolving imports on the planning date."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/gantt-detail.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/project-settings-modal.tsx"},{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/remembered-layout.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/lib/remembered.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/lib/theme.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/runtime/application-runtime.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/runtime/application-services-context.tsx"}],"knowledgeLimit":"Only production importers are declared; test suites and the fixtures under apps/wbs/fe-01/src/testing that import this module are not tracked here."}} -->
-+
- Everything this browser remembers for its reader: the palette they chose, whether the chart shows
- its detail, which project they had open, how wide each column was, which settings tab they were
- on. Fourteen keys, and the one rule that governs all of them.
-@@ -50,9 +52,13 @@ of an event, `useApplicationServicesReader`, and there is no module-load duplica
- builds a store per project id, resolves the runtime's `preferences` from its lifetime slot at every
- call, and is the reason `preferences` is a public export at all.
-
--This module carries **no** `module-index` block yet, and adding one is its own packet: the
--`docs/wiki-policy` registration and the index that names these files land together, for the reason
--`libs/wbs/application/core/src/module/plan-history/README.md` gives.
-+## Accepted debt
-+
-+`preferences`, the resource beneath `remembered`, is a public export of this module for one caller,
-+`apps/wbs/fe-01/src/lib/remembered.ts`: its `remembered` factory builds the layout module's stores
-+per project id, and a per-project key has no named answer in `preferences.feature.ts` to move behind.
-+Recorded as accepted debt rather than moved, with that one caller named; a feature of its own for
-+the per-project layout stores retires it.
-
- ## Checks
-
-@@ -61,3 +67,7 @@ The applicable target is `test:unit` in `apps/wbs/fe-01/project.json`, for
- own suite, `browser-storage.repository.test.ts`, names browser globals and therefore runs in the
- `test` target instead. The behaviour this extraction preserves is proved by the theme,
- layout, chart, settings and project page suites in that same target.
-+
-+Its isolated type check is the `typecheck:module` target of the same project, which `typecheck`
-+depends on, recorded in the index above as `check.fe-01.typecheck-module`: `tsconfig.json` here
-+extends `../tsconfig.module.json` and names what this module reaches beyond the shared list there.
-diff --git a/apps/wbs/fe-01/src/modules/project/README.md b/apps/wbs/fe-01/src/modules/project/README.md
-index 920424d94..ea7199d53 100644
---- a/apps/wbs/fe-01/src/modules/project/README.md
-+++ b/apps/wbs/fe-01/src/modules/project/README.md
-@@ -1,5 +1,7 @@
- # Project
-
-+<!-- module-index {"schemaVersion":1,"moduleId":"module.frontend.project","memberships":[{"kind":"path","path":"composition.test.ts"},{"kind":"path","path":"composition.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"tsconfig.json"}],"relationshipSelectors":[],"applicableChecks":["check.fe-01.typecheck-module"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; externalConsumers names every production file outside the module that imports it, found by resolving imports on the planning date."},{"section":"invariants","reason":"That one client sits under all three ports and each module sees only its own is documented on projectServicesOver; it spans no other file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/project-page.tsx"},{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/use-plan-read.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/runtime/project-runtime.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/runtime/session-runtime.ts"}],"knowledgeLimit":"Only production importers are declared; test suites and the fixtures under apps/wbs/fe-01/src/testing that import this module are not tracked here."}} -->
-+
- The project composition root: the one place in the frontend that holds the plan's HTTP client
- and cuts each plan module's private repository port from it.
-
-@@ -38,3 +40,7 @@ composition is a function, as `modules/directory-management/composition.ts` is.
- The applicable target is `test:unit` in `apps/wbs/fe-01/project.json`; the module's suite is
- `composition.test.ts`. The behaviour it preserves is proved by the plan table's and the project
- page's own suites, which run in the `test` target of the same project.
-+
-+Its isolated type check is the `typecheck:module` target of the same project, which `typecheck`
-+depends on, recorded in the index above as `check.fe-01.typecheck-module`: `tsconfig.json` here
-+extends `../tsconfig.module.json` and names what this module reaches beyond the shared list there.
-diff --git a/apps/wiki/cli/src/policy/pilot-policy.test.ts b/apps/wiki/cli/src/policy/pilot-policy.test.ts
-index 26db27ed5..280705909 100644
---- a/apps/wiki/cli/src/policy/pilot-policy.test.ts
-+++ b/apps/wiki/cli/src/policy/pilot-policy.test.ts
-@@ -56,6 +56,14 @@ const pilotPaths = [
-   'apps/wbs/be-01/src/module/optimization/README.md',
-   'apps/wbs/be-01/src/module/solver-launcher/README.md',
-   'apps/wbs/be-01/src/module/solver-supervisor/README.md',
-+  'apps/wbs/fe-01/src/modules/calendar-markers/README.md',
-+  'apps/wbs/fe-01/src/modules/directory/README.md',
-+  'apps/wbs/fe-01/src/modules/directory-management/README.md',
-+  'apps/wbs/fe-01/src/modules/plan-commands/README.md',
-+  'apps/wbs/fe-01/src/modules/plan-feed/README.md',
-+  'apps/wbs/fe-01/src/modules/plan-writer/README.md',
-+  'apps/wbs/fe-01/src/modules/preferences/README.md',
-+  'apps/wbs/fe-01/src/modules/project/README.md',
-   'apps/wiki/cli/README.md',
- ] as const;
- const scratch: string[] = [];
-```
+`patches/06.diff`
 
 ### 7.7 The fact, the rows, the boundaries, and tasks 3 and 12 — slice 2, the green side
 
 Appended after each file's last entry; no existing row changes (section 9.3 compares them).
 
-```diff
-diff --git a/docs/wiki-policy/modules.json b/docs/wiki-policy/modules.json
-index dc4a6b7d9..f8e5e8f02 100644
---- a/docs/wiki-policy/modules.json
-+++ b/docs/wiki-policy/modules.json
-@@ -608,6 +608,195 @@
-           { "kind": "path", "path": "tools/tool-dagger/src/main.ts" }
-         ]
-       }
-+    },
-+    {
-+      "moduleId": "module.frontend.calendar-markers",
-+      "name": "Calendar markers frontend module",
-+      "memberships": [
-+        {
-+          "kind": "directory-prefix",
-+          "prefix": "apps/wbs/fe-01/src/modules/calendar-markers",
-+          "exclusions": []
-+        }
-+      ],
-+      "predecessorModuleIds": [],
-+      "indexPath": "apps/wbs/fe-01/src/modules/calendar-markers/README.md",
-+      "externalConsumers": {
-+        "kind": "declared",
-+        "memberships": [
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/modules/project/composition.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/modules/project/contract.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/runtime/project-runtime.ts" }
-+        ]
-+      }
-+    },
-+    {
-+      "moduleId": "module.frontend.directory",
-+      "name": "Directory frontend module",
-+      "memberships": [
-+        {
-+          "kind": "directory-prefix",
-+          "prefix": "apps/wbs/fe-01/src/modules/directory",
-+          "exclusions": []
-+        }
-+      ],
-+      "predecessorModuleIds": [],
-+      "indexPath": "apps/wbs/fe-01/src/modules/directory/README.md",
-+      "externalConsumers": {
-+        "kind": "declared",
-+        "memberships": [
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/modules/directory-management/contract.ts" },
-+          {
-+            "kind": "path",
-+            "path": "apps/wbs/fe-01/src/modules/directory-management/directory-management.feature.ts"
-+          },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/modules/directory-management/module.ts" }
-+        ]
-+      }
-+    },
-+    {
-+      "moduleId": "module.frontend.directory-management",
-+      "name": "Directory management frontend module",
-+      "memberships": [
-+        {
-+          "kind": "directory-prefix",
-+          "prefix": "apps/wbs/fe-01/src/modules/directory-management",
-+          "exclusions": []
-+        }
-+      ],
-+      "predecessorModuleIds": [],
-+      "indexPath": "apps/wbs/fe-01/src/modules/directory-management/README.md",
-+      "externalConsumers": {
-+        "kind": "declared",
-+        "memberships": [
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/components/directory/directory-page.tsx" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/runtime/session-runtime.ts" }
-+        ]
-+      }
-+    },
-+    {
-+      "moduleId": "module.frontend.plan-commands",
-+      "name": "Plan commands frontend module",
-+      "memberships": [
-+        {
-+          "kind": "directory-prefix",
-+          "prefix": "apps/wbs/fe-01/src/modules/plan-commands",
-+          "exclusions": []
-+        }
-+      ],
-+      "predecessorModuleIds": [],
-+      "indexPath": "apps/wbs/fe-01/src/modules/plan-commands/README.md",
-+      "externalConsumers": {
-+        "kind": "declared",
-+        "memberships": [
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/components/wbs/plan-live.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/components/wbs/plan-toolbar.tsx" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/components/wbs/use-estimate-drafts.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/components/wbs/use-plan-dependencies.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/components/wbs/use-plan-fields.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/components/wbs/use-plan-read.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/components/wbs/use-plan-structure.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/components/wbs/use-reference-sets.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/modules/project/composition.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/modules/project/contract.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/runtime/project-runtime.ts" }
-+        ]
-+      }
-+    },
-+    {
-+      "moduleId": "module.frontend.plan-feed",
-+      "name": "Plan feed frontend module",
-+      "memberships": [
-+        {
-+          "kind": "directory-prefix",
-+          "prefix": "apps/wbs/fe-01/src/modules/plan-feed",
-+          "exclusions": []
-+        }
-+      ],
-+      "predecessorModuleIds": [],
-+      "indexPath": "apps/wbs/fe-01/src/modules/plan-feed/README.md",
-+      "externalConsumers": {
-+        "kind": "declared",
-+        "memberships": [
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/components/wbs/project-page.tsx" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/components/wbs/use-plan-read.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/modules/project/composition.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/modules/project/contract.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/runtime/project-runtime.ts" }
-+        ]
-+      }
-+    },
-+    {
-+      "moduleId": "module.frontend.plan-writer",
-+      "name": "Plan writer frontend module",
-+      "memberships": [
-+        {
-+          "kind": "directory-prefix",
-+          "prefix": "apps/wbs/fe-01/src/modules/plan-writer",
-+          "exclusions": []
-+        }
-+      ],
-+      "predecessorModuleIds": [],
-+      "indexPath": "apps/wbs/fe-01/src/modules/plan-writer/README.md",
-+      "externalConsumers": {
-+        "kind": "declared",
-+        "memberships": [
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/components/wbs/use-plan-dependencies.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/components/wbs/use-plan-read.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/modules/project/contract.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/runtime/project-runtime.ts" }
-+        ]
-+      }
-+    },
-+    {
-+      "moduleId": "module.frontend.preferences",
-+      "name": "Preferences frontend module",
-+      "memberships": [
-+        {
-+          "kind": "directory-prefix",
-+          "prefix": "apps/wbs/fe-01/src/modules/preferences",
-+          "exclusions": []
-+        }
-+      ],
-+      "predecessorModuleIds": [],
-+      "indexPath": "apps/wbs/fe-01/src/modules/preferences/README.md",
-+      "externalConsumers": {
-+        "kind": "declared",
-+        "memberships": [
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/components/wbs/gantt-detail.ts" },
-+          {
-+            "kind": "path",
-+            "path": "apps/wbs/fe-01/src/components/wbs/project-settings-modal.tsx"
-+          },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/components/wbs/remembered-layout.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/lib/remembered.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/lib/theme.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/runtime/application-runtime.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/runtime/application-services-context.tsx" }
-+        ]
-+      }
-+    },
-+    {
-+      "moduleId": "module.frontend.project",
-+      "name": "Project frontend module",
-+      "memberships": [
-+        {
-+          "kind": "directory-prefix",
-+          "prefix": "apps/wbs/fe-01/src/modules/project",
-+          "exclusions": []
-+        }
-+      ],
-+      "predecessorModuleIds": [],
-+      "indexPath": "apps/wbs/fe-01/src/modules/project/README.md",
-+      "externalConsumers": {
-+        "kind": "declared",
-+        "memberships": [
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/components/wbs/project-page.tsx" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/components/wbs/use-plan-read.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/runtime/project-runtime.ts" },
-+          { "kind": "path", "path": "apps/wbs/fe-01/src/runtime/session-runtime.ts" }
-+        ]
-+      }
-     }
-   ]
- }
-diff --git a/docs/wiki-policy/policy.json b/docs/wiki-policy/policy.json
-index c3b43db94..6fb90cec5 100644
---- a/docs/wiki-policy/policy.json
-+++ b/docs/wiki-policy/policy.json
-@@ -1182,6 +1182,125 @@
-         }
-       ],
-       "obligationIds": []
-+    },
-+    {
-+      "boundaryId": "boundary.frontend.calendar-markers",
-+      "selector": { "kind": "prefix", "value": "apps/wbs/fe-01/src/modules/calendar-markers" },
-+      "sourceSelector": {
-+        "kind": "prefix",
-+        "value": "apps/fe-01/src/components/wbs/wbs-table.tsx"
-+      },
-+      "baselineEntries": [
-+        {
-+          "mode": "100644",
-+          "blob": "28ae8d3249a826f4968d8647f3ddc5e979e7a3a2",
-+          "path": "apps/fe-01/src/components/wbs/wbs-table.tsx"
-+        }
-+      ],
-+      "obligationIds": []
-+    },
-+    {
-+      "boundaryId": "boundary.frontend.directory",
-+      "selector": { "kind": "prefix", "value": "apps/wbs/fe-01/src/modules/directory" },
-+      "sourceSelector": {
-+        "kind": "prefix",
-+        "value": "apps/fe-01/src/components/directory/directory-page.tsx"
-+      },
-+      "baselineEntries": [
-+        {
-+          "mode": "100644",
-+          "blob": "4228bd0c539b8165daee941c672a6cb62e8a5219",
-+          "path": "apps/fe-01/src/components/directory/directory-page.tsx"
-+        }
-+      ],
-+      "obligationIds": []
-+    },
-+    {
-+      "boundaryId": "boundary.frontend.directory-management",
-+      "selector": { "kind": "prefix", "value": "apps/wbs/fe-01/src/modules/directory-management" },
-+      "sourceSelector": {
-+        "kind": "prefix",
-+        "value": "apps/fe-01/src/components/directory/directory-page.tsx"
-+      },
-+      "baselineEntries": [
-+        {
-+          "mode": "100644",
-+          "blob": "4228bd0c539b8165daee941c672a6cb62e8a5219",
-+          "path": "apps/fe-01/src/components/directory/directory-page.tsx"
-+        }
-+      ],
-+      "obligationIds": []
-+    },
-+    {
-+      "boundaryId": "boundary.frontend.plan-commands",
-+      "selector": { "kind": "prefix", "value": "apps/wbs/fe-01/src/modules/plan-commands" },
-+      "sourceSelector": { "kind": "prefix", "value": "apps/fe-01/src/lib/wbs-api.ts" },
-+      "baselineEntries": [
-+        {
-+          "mode": "100644",
-+          "blob": "4e9b7ea1a042babab25fae9125a6502dbb734c04",
-+          "path": "apps/fe-01/src/lib/wbs-api.ts"
-+        }
-+      ],
-+      "obligationIds": []
-+    },
-+    {
-+      "boundaryId": "boundary.frontend.plan-feed",
-+      "selector": { "kind": "prefix", "value": "apps/wbs/fe-01/src/modules/plan-feed" },
-+      "sourceSelector": { "kind": "prefix", "value": "apps/fe-01/src/lib/plan-refresh.ts" },
-+      "baselineEntries": [
-+        {
-+          "mode": "100644",
-+          "blob": "2ec425ba2927d4e8d11e75b5f6b16ac8e7ebd786",
-+          "path": "apps/fe-01/src/lib/plan-refresh.ts"
-+        }
-+      ],
-+      "obligationIds": []
-+    },
-+    {
-+      "boundaryId": "boundary.frontend.plan-writer",
-+      "selector": { "kind": "prefix", "value": "apps/wbs/fe-01/src/modules/plan-writer" },
-+      "sourceSelector": {
-+        "kind": "prefix",
-+        "value": "apps/fe-01/src/components/wbs/use-plan-read.ts"
-+      },
-+      "baselineEntries": [
-+        {
-+          "mode": "100644",
-+          "blob": "27fd51181d467f5da11d87f95492e92fd0e5a118",
-+          "path": "apps/fe-01/src/components/wbs/use-plan-read.ts"
-+        }
-+      ],
-+      "obligationIds": []
-+    },
-+    {
-+      "boundaryId": "boundary.frontend.preferences",
-+      "selector": { "kind": "prefix", "value": "apps/wbs/fe-01/src/modules/preferences" },
-+      "sourceSelector": { "kind": "prefix", "value": "apps/fe-01/src/lib/remembered.ts" },
-+      "baselineEntries": [
-+        {
-+          "mode": "100644",
-+          "blob": "7ec3f1f0e2a46705419cbcd26764a6ced867c5a0",
-+          "path": "apps/fe-01/src/lib/remembered.ts"
-+        }
-+      ],
-+      "obligationIds": []
-+    },
-+    {
-+      "boundaryId": "boundary.frontend.project",
-+      "selector": { "kind": "prefix", "value": "apps/wbs/fe-01/src/modules/project" },
-+      "sourceSelector": {
-+        "kind": "prefix",
-+        "value": "apps/fe-01/src/components/wbs/project-page.tsx"
-+      },
-+      "baselineEntries": [
-+        {
-+          "mode": "100644",
-+          "blob": "7b2a79a20c845410e4c8d4454a53263bd619153b",
-+          "path": "apps/fe-01/src/components/wbs/project-page.tsx"
-+        }
-+      ],
-+      "obligationIds": []
-     }
-   ],
-   "obligations": [],
-diff --git a/docs/wiki-policy/relationships.json b/docs/wiki-policy/relationships.json
-index 3426fe3da..d0a7e5993 100644
---- a/docs/wiki-policy/relationships.json
-+++ b/docs/wiki-policy/relationships.json
-@@ -208,6 +208,22 @@
-         "cache": true,
-         "inputs": ["default", "^production", "{workspaceRoot}/tsconfig.base.json"]
-       }
-+    },
-+    {
-+      "factId": "check.fe-01.typecheck-module",
-+      "family": "targets",
-+      "at": { "kind": "current" },
-+      "kind": "nx-target",
-+      "project": "wbs-fe-01",
-+      "target": "typecheck:module",
-+      "expectedConfiguration": {
-+        "executor": "nx:run-commands",
-+        "options": {
-+          "command": "status=0; for module in apps/wbs/fe-01/src/modules/*/; do echo \"typecheck:module $module\"; bunx tsc -p \"$module\"tsconfig.json --noEmit || status=1; done; exit $status"
-+        },
-+        "configurations": {},
-+        "parallelism": true
-+      }
-     }
-   ],
-   "edges": []
-diff --git a/openspec/changes/adopt-frontend-lifetimes/tasks.md b/openspec/changes/adopt-frontend-lifetimes/tasks.md
-index 9512b89c9..50b1dfc90 100644
---- a/openspec/changes/adopt-frontend-lifetimes/tasks.md
-+++ b/openspec/changes/adopt-frontend-lifetimes/tasks.md
-@@ -14,7 +14,7 @@
-       bag; the installer's close really is the bag's close. Negatives: the label removed;
-       a registered cycle; the bag leaked into the returned surface; the close delegation
-       replaced by a resolved no-op.
--- [ ] 3. The page's application lifetime is opened through the slot at module load and
-+- [x] 3. The page's application lifetime is opened through the slot at module load and
-       delivery reads its preferences out of that one graph, with the module's wiki index
-       declaring `module.frontend.preferences` and its files.
-       Partly moved by 050-7-f1: `lib/theme.ts` reads through
-@@ -27,9 +27,11 @@
-       and `lib/remembered.ts` resolves the runtime's `preferences` from the slot at
-       every call, so `remembered-layout.ts`'s module-scope `storedMermaidSectionMode`
-       holds no store. `modules/preferences/composition.ts` and its two tests are
--      deleted. This box stays unchecked for the one outcome still owed: the module's
--      wiki index (`apps/wbs/fe-01/src/modules/preferences/README.md` says it carries
--      no `module-index` block yet, and that adopting one is its own packet).
-+      deleted. The one outcome still owed, the module's wiki index, is closed by
-+      050-7-l, observed <observed-date-l>: `apps/wbs/fe-01/src/modules/preferences/README.md`
-+      carries a `module-index` block declaring `module.frontend.preferences` and every
-+      file of the module, registered in the content-review pilot beside the other seven
-+      frontend modules (task 12).
- - [x] 4. The application bootstrap owns the React root: it builds the runtime before
-       `createRoot`, publishes `RememberedPreferences` — the feature facade only, never
-       the `Preferences` resource — through one context, and renders the sanitized fatal
-@@ -143,5 +145,20 @@
-       `src/lib/remembered.ts`'s per-project layout stores — moves behind a feature of
-       its own or is recorded as accepted debt with its one caller named. Existing
-       trusted pilot mappings are preserved untouched.
-+      Moved by 050-7-l, observed <observed-date-l>: every directory under
-+      `apps/wbs/fe-01/src/modules` has a `tsconfig.json` extending
-+      `modules/tsconfig.module.json`, a composite configuration that refuses any file the
-+      module reaches beyond the shared list and the files it names, run by the new
-+      `typecheck:module` target that `typecheck` depends on; every one already has a
-+      `contract.ts`, and now a `module-index` README block registered as
-+      `module.frontend.<name>` in `docs/wiki-policy/modules.json` and `policy.json`, whose
-+      existing rows are unchanged, with `check.fe-01.typecheck-module` as its applicable
-+      check. The `preferences` resource is recorded as accepted debt in the module's
-+      README, its one caller `src/lib/remembered.ts` named. This box stays unchecked for
-+      the one outcome still owed: a graph check of their own for the six modules that are
-+      not sealed DI Bag modules — `calendar-markers`, `directory`, `plan-commands`,
-+      `plan-feed`, `plan-writer` and `project` have no `module.ts`, so no graph to verify
-+      but the runtime that installs them; `preferences` and `directory-management` verify
-+      theirs in `module.test.ts`.
- - [ ] 13. No infrastructure escapes a context: the architecture checks refuse a
-       bag, credential, broad client, repository or resource in delivery.
-```
+`patches/07.diff`
 
 ### 7.8 The legacy pin's three numbers — slice 2
 
 The digest is the rehearsal's; slice 2 steps 5, 6 and 8 say when the observed one replaces it.
 
-```diff
-diff --git a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-index e428a2591..a957f9df4 100644
---- a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-+++ b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-@@ -621,7 +621,7 @@ test('every legacy source occurrence and relevant text family is pinned', async
-       'current recursive selector': 31,
-       'frozen migration evidence': 19,
-       'historical bootstrap policy or mapping': 44,
--      'historical policy selector or baseline': 71,
-+      'historical policy selector or baseline': 87,
-       'production proof or revision transition': 18,
-       'test fixture or proof': 106,
-     },
-@@ -850,8 +850,8 @@ test('every legacy source occurrence and relevant text family is pinned', async
-     // `apps/be-01/src/service/solver-supervisor-client.ts` they were extracted from; raised
-     // `historical policy selector or baseline` from 67 to 71 and occurrences from 285 to 289, no
-     // unclassified entries (2026-09-24).
--    digest: '8d9667b7d195746954849db31d5e6e106858109737d058581c5d33b4e7097d2e',
--    occurrences: 289,
-+    digest: '68a1e15da4a66840c53c9a57c43583e1b303f2115504abc09e8bbe08d7294e02',
-+    occurrences: 305,
-     unclassified: [],
-   });
- });
-```
+`patches/08.diff`
 
 ### 7.9 `spec.md` — slice 3, the architecture check's requirement
 
-```diff
-diff --git a/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md b/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md
-index 0465493f3..f02214830 100644
---- a/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md
-+++ b/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md
-@@ -589,3 +589,37 @@ already held SHALL stay as it was.
-
- - **WHEN** a module's README carries an index and the pilot mapping has no row for it
- - **THEN** the pilot's lint refuses the candidate, naming the README
-+
-+### Requirement: Delivery reaches no infrastructure but the routes still owed
-+
-+fe-01 SHALL keep an architecture check that judges delivery — every production file under
-+`src/components`, `src/app-router.tsx` and each module's `view/` — by symbol identity through the
-+TypeScript checker, and the types a context, a route or a runtime hands delivery by their members'
-+types. It SHALL refuse any route to a bag, a broad HTTP client, a repository or its port, a
-+resource-service, a composition root, a socket or browser storage — whether named, renamed,
-+namespaced, re-exported, imported dynamically, keyed by a literal-typed or literal-constrained key,
-+destructured or returned by a call — except the routes it records as still owed, each naming the task that owns removing it; a recorded
-+route that no longer exists SHALL fail the check as well.
-+
-+#### Scenario: A new route to a broad client, under any spelling
-+
-+- **WHEN** a delivery file reaches a broad HTTP client by a named, renamed, namespace, type-only or
-+  string-keyed import
-+- **THEN** the check fails, naming the file, the symbol reached and what it is
-+
-+#### Scenario: Storage, a socket or a bag reached from delivery
-+
-+- **WHEN** a delivery file reads browser storage as a global, a window property or a destructured
-+  property, opens a socket, or imports the DI container
-+- **THEN** the check fails, naming the file and what it reached
-+
-+#### Scenario: A context hands delivery a client
-+
-+- **WHEN** a member of a type delivery is handed by a context, a route or a runtime is typed as a
-+  broad client
-+- **THEN** the check fails, naming the type and the member
-+
-+#### Scenario: A route still owed is paid off
-+
-+- **WHEN** a route the check records as still owed no longer exists
-+- **THEN** the check fails until the record is struck
-```
+`patches/09.diff`
 
 ### 7.10 `delivery-boundaries.test.ts` (**new**) — slice 3, with an empty ledger
 
-```diff
-diff --git a/apps/wbs/fe-01/src/delivery-boundaries.test.ts b/apps/wbs/fe-01/src/delivery-boundaries.test.ts
-new file mode 100644
-index 000000000..19c7f8f68
---- /dev/null
-+++ b/apps/wbs/fe-01/src/delivery-boundaries.test.ts
-@@ -0,0 +1,429 @@
-+import { readdirSync } from 'node:fs';
-+import { join, relative } from 'node:path';
-+
-+import ts from 'typescript';
-+import { describe, expect, it } from 'vitest';
-+
-+/**
-+ * `apps/wbs/fe-01`, where every config runs; `process.cwd()` for the reason
-+ * `src/test-tiers.test.ts` gives — under jsdom a module URL is a `/@fs/…` path.
-+ */
-+const APP = process.cwd();
-+const REPOSITORY = join(APP, '../../..');
-+
-+/**
-+ * What delivery is: every production file under `src/components`, the router
-+ * that hands the signed-in region to its pages, and a module's own `view/`
-+ * adapters. Composition roots — `main.tsx`, `app.tsx`, `src/runtime` and each
-+ * module's `composition.ts` — are allowed to see everything, and `src/lib`
-+ * mixes adapters with hooks, so neither is delivery here.
-+ */
-+function deliveryFiles(): readonly string[] {
-+  const found: string[] = [];
-+  const walk = (dir: string): void => {
-+    for (const entry of readdirSync(join(APP, dir), { withFileTypes: true })) {
-+      const path = `${dir}/${entry.name}`;
-+      if (entry.isDirectory()) walk(path);
-+      else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) found.push(path);
-+    }
-+  };
-+  walk('src/components');
-+  for (const module of readdirSync(join(APP, 'src/modules'), { withFileTypes: true })) {
-+    if (!module.isDirectory()) continue;
-+    const view = `src/modules/${module.name}/view`;
-+    if (readdirSync(join(APP, 'src/modules', module.name)).includes('view')) walk(view);
-+  }
-+  found.push('src/app-router.tsx');
-+  return found.sort();
-+}
-+
-+/**
-+ * The infrastructure delivery may not reach, each by the symbols that are it.
-+ *
-+ * A symbol is named here once, by the export or global that declares it, and
-+ * everything after that compares identities: a use is judged by where its
-+ * alias chain ends and where that symbol and each member it was reached
-+ * through are declared, never by how the use is spelled.
-+ */
-+const FORBIDDEN_EXPORTS: readonly { file: string; names: readonly string[]; is: string }[] = [
-+  {
-+    file: 'src/lib/wbs-api.ts',
-+    names: ['ProjectApi', 'DirectoryApi', 'httpProjectApi', 'httpDirectoryApi'],
-+    is: 'a broad HTTP client',
-+  },
-+  {
-+    file: 'src/lib/saved-plan-api.ts',
-+    names: ['SavedPlanApi', 'httpSavedPlanApi'],
-+    is: 'a broad HTTP client',
-+  },
-+  { file: 'src/lib/plan-refresh.ts', names: ['PlanReadRoutes'], is: 'a repository port' },
-+  {
-+    file: 'src/modules/plan-feed/contract.ts',
-+    names: ['PlanReadingPorts'],
-+    is: 'a repository port',
-+  },
-+  {
-+    file: 'src/modules/calendar-markers/contract.ts',
-+    names: ['CalendarMarkerRoutes', 'CalendarMarkerPorts'],
-+    is: 'a repository port',
-+  },
-+  {
-+    file: 'src/modules/plan-commands/contract.ts',
-+    names: ['PlanCommandRoutes', 'PlanCommandPorts'],
-+    is: 'a repository port',
-+  },
-+  {
-+    file: 'src/modules/preferences/contract.ts',
-+    names: ['BrowserStorage', 'RevocableBrowserStorage'],
-+    is: 'a repository',
-+  },
-+  { file: 'src/modules/preferences/contract.ts', names: ['Preferences'], is: 'a resource-service' },
-+  {
-+    file: 'src/modules/directory/contract.ts',
-+    names: ['DirectoryResource'],
-+    is: 'a resource-service',
-+  },
-+  {
-+    file: 'src/modules/project/composition.ts',
-+    names: ['projectServicesOver'],
-+    is: 'a composition root',
-+  },
-+];
-+
-+/** Files every declaration of which is infrastructure, by what the file is. */
-+function forbiddenFile(path: string): string | undefined {
-+  // Wherever the package is installed: a linked `node_modules` resolves outside the checkout.
-+  if (/(^|\/)node_modules\/di-bag\//.test(path)) return 'a bag';
-+  if (path === 'apps/wbs/fe-01/src/lib/project-stream.ts') return 'a socket';
-+  if (/^apps\/wbs\/fe-01\/src\/modules\/[^/]+\/[^/]+\.resource\.ts$/.test(path)) {
-+    return 'a resource-service';
-+  }
-+  if (/^apps\/wbs\/fe-01\/src\/modules\/[^/]+\/[^/]+\.repository\.ts$/.test(path))
-+    return 'a repository';
-+  if (/^apps\/wbs\/fe-01\/src\/modules\/[^/]+\/composition\.ts$/.test(path))
-+    return 'a composition root';
-+  return undefined;
-+}
-+
-+/** The browser globals that are a socket or storage, as the DOM library declares them. */
-+const FORBIDDEN_GLOBALS: readonly { names: readonly string[]; is: string }[] = [
-+  { names: ['WebSocket'], is: 'a socket' },
-+  {
-+    names: [
-+      'localStorage',
-+      'sessionStorage',
-+      'indexedDB',
-+      'Storage',
-+      'IDBFactory',
-+      'WindowLocalStorage',
-+      'WindowSessionStorage',
-+    ],
-+    is: 'storage',
-+  },
-+];
-+
-+/**
-+ * The types delivery is handed by a context, a route or a runtime: none of
-+ * their members may be typed as infrastructure.
-+ */
-+const CONTEXT_TYPES: readonly { file: string; name: string }[] = [
-+  { file: 'src/runtime/application-runtime.ts', name: 'ApplicationServices' },
-+  { file: 'src/runtime/session-runtime.ts', name: 'SessionRuntime' },
-+  { file: 'src/modules/project/contract.ts', name: 'ProjectRuntime' },
-+  { file: 'src/app-router.tsx', name: 'SignedInRegion' },
-+];
-+
-+/**
-+ * Every route by which delivery reaches infrastructure today, each with the
-+ * task that owns removing it. The check refuses any route not listed here, and
-+ * any route listed here that no longer exists, so this list only shrinks.
-+ */
-+const OWED: readonly string[] = [];
-+
-+function underRepository(fileName: string): string {
-+  return relative(REPOSITORY, fileName).replaceAll('\\', '/');
-+}
-+
-+/** The fe-01 application program, with its own `tsconfig.app.json` options. */
-+function applicationProgram(rootNames: readonly string[]): ts.Program {
-+  const configPath = join(APP, 'tsconfig.app.json');
-+  const read = ts.readConfigFile(configPath, (path) => ts.sys.readFile(path));
-+  if (read.error !== undefined) {
-+    throw new Error(ts.flattenDiagnosticMessageText(read.error.messageText, ' '));
-+  }
-+  const parsed = ts.parseJsonConfigFileContent(read.config, ts.sys, APP);
-+  if (parsed.errors.length > 0) {
-+    throw new Error(
-+      `refused tsconfig.app.json: ${parsed.errors.map((each) => each.code).join(', ')}`,
-+    );
-+  }
-+  return ts.createProgram({
-+    rootNames: rootNames.map((path) => join(APP, path)),
-+    options: { ...parsed.options, noEmit: true },
-+  });
-+}
-+
-+/** The end of an alias chain, and every symbol passed through on the way. */
-+function aliasChain(checker: ts.TypeChecker, symbol: ts.Symbol): readonly ts.Symbol[] {
-+  const chain = [symbol];
-+  let current = symbol;
-+  while ((current.flags & ts.SymbolFlags.Alias) !== 0) {
-+    const next = checker.getAliasedSymbol(current);
-+    if (chain.includes(next)) break;
-+    chain.push(next);
-+    current = next;
-+  }
-+  return chain;
-+}
-+
-+/** The module specifier of a node that introduces one. */
-+function moduleSpecifierOf(node: ts.Node): ts.Expression | undefined {
-+  if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return node.moduleSpecifier;
-+  if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument))
-+    return node.argument.literal;
-+  if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-+    return node.arguments[0];
-+  }
-+  return undefined;
-+}
-+
-+/**
-+ * Every member name a key can denote, read from the key's type rather than its spelling: a string
-+ * literal, a `const` holding one, a union of them, or a type parameter constrained to them all name
-+ * the same members.
-+ */
-+function literalKeys(checker: ts.TypeChecker, type: ts.Type): readonly string[] {
-+  const read =
-+    (type.flags & ts.TypeFlags.TypeParameter) === 0
-+      ? type
-+      : (checker.getBaseConstraintOfType(type) ?? type);
-+  return (read.isUnion() ? read.types : [read]).flatMap((part) =>
-+    part.isStringLiteral() ? [part.value] : [],
-+  );
-+}
-+
-+/** The declarations whose members are also forbidden: interfaces, classes and type literals. */
-+function containerOf(declaration: ts.Node): ts.Node | undefined {
-+  if (ts.isSourceFile(declaration)) return undefined;
-+  const parent = declaration.parent;
-+  if (ts.isInterfaceDeclaration(parent) || ts.isClassDeclaration(parent)) return parent;
-+  if (ts.isTypeLiteralNode(parent) && ts.isTypeAliasDeclaration(parent.parent))
-+    return parent.parent;
-+  return undefined;
-+}
-+
-+function nameOf(container: ts.Node): ts.Identifier | undefined {
-+  if (
-+    ts.isInterfaceDeclaration(container) ||
-+    ts.isClassDeclaration(container) ||
-+    ts.isTypeAliasDeclaration(container)
-+  ) {
-+    return container.name;
-+  }
-+  return undefined;
-+}
-+
-+interface Judge {
-+  /** What a symbol is, when it is infrastructure. */
-+  readonly infrastructure: (symbol: ts.Symbol) => string | undefined;
-+  readonly checker: ts.TypeChecker;
-+  readonly program: ts.Program;
-+}
-+
-+function judgeOver(program: ts.Program): Judge {
-+  const checker = program.getTypeChecker();
-+  const forbidden = new Map<ts.Symbol, string>();
-+  for (const { file, names, is } of FORBIDDEN_EXPORTS) {
-+    const source = program.getSourceFile(join(APP, file));
-+    if (source === undefined) throw new Error(`the program holds no ${file}`);
-+    const moduleSymbol = checker.getSymbolAtLocation(source);
-+    if (moduleSymbol === undefined) throw new Error(`${file} is not a module`);
-+    const exports = checker.getExportsOfModule(moduleSymbol);
-+    for (const name of names) {
-+      const exported = exports.find((each) => each.name === name);
-+      if (exported === undefined) throw new Error(`${file} exports no ${name}`);
-+      for (const symbol of aliasChain(checker, exported)) forbidden.set(symbol, is);
-+    }
-+  }
-+  const dom = program.getSourceFiles().find((each) => each.fileName.endsWith('/lib.dom.d.ts'));
-+  if (dom === undefined) throw new Error('the program holds no DOM library');
-+  const globals = checker.getSymbolsInScope(dom, ts.SymbolFlags.Value | ts.SymbolFlags.Type);
-+  for (const { names, is } of FORBIDDEN_GLOBALS) {
-+    for (const name of names) {
-+      const symbol = globals.find((each) => each.name === name);
-+      if (symbol === undefined) throw new Error(`the DOM library declares no ${name}`);
-+      forbidden.set(symbol, is);
-+    }
-+  }
-+
-+  const infrastructure = (symbol: ts.Symbol): string | undefined => {
-+    for (const each of aliasChain(checker, symbol)) {
-+      const named = forbidden.get(each);
-+      if (named !== undefined) return named;
-+      for (const declaration of each.declarations ?? []) {
-+        const byFile = forbiddenFile(underRepository(declaration.getSourceFile().fileName));
-+        if (byFile !== undefined) return byFile;
-+        const container = containerOf(declaration);
-+        const name = container === undefined ? undefined : nameOf(container);
-+        const owner = name === undefined ? undefined : checker.getSymbolAtLocation(name);
-+        const byOwner = owner === undefined ? undefined : forbidden.get(owner);
-+        if (byOwner !== undefined) return byOwner;
-+      }
-+    }
-+    return undefined;
-+  };
-+  return { infrastructure, checker, program };
-+}
-+
-+/**
-+ * The routes by which delivery reaches infrastructure, one per file and symbol, each labelled by
-+ * the name it resolved to. Eight kinds of node are judged: a module specifier; an identifier, and
-+ * when it names a namespace object that escapes whole, every export of that module; an `import()`
-+ * call or `typeof import()` type, by every export of the module it names; a call, by the type of
-+ * what it returns; an element access or indexed-access type by its key's literal type; a
-+ * destructured property by its name or its computed key's literal type; and an `export *` or
-+ * `export * as` by every export it re-exports.
-+ */
-+function deliveryRoutes(judge: Judge, files: readonly string[]): readonly string[] {
-+  const { checker, program, infrastructure } = judge;
-+  const routes = new Set<string>();
-+  for (const path of files) {
-+    const source = program.getSourceFile(join(APP, path));
-+    if (source === undefined) throw new Error(`the program holds no ${path}`);
-+    const judgeSymbol = (symbol: ts.Symbol | undefined, how: string): void => {
-+      if (symbol === undefined) return;
-+      const is = infrastructure(symbol);
-+      if (is !== undefined) routes.add(`${path}: ${how} is ${is}`);
-+    };
-+    const propertiesOf = (object: ts.Node, key: ts.Node): readonly ts.Symbol[] => {
-+      const owner = checker.getTypeAtLocation(object);
-+      return literalKeys(checker, checker.getTypeAtLocation(key)).flatMap((name) => {
-+        const property = owner.getProperty(name);
-+        return property === undefined ? [] : [property];
-+      });
-+    };
-+    const visit = (node: ts.Node): void => {
-+      const specifier = moduleSpecifierOf(node);
-+      if (specifier !== undefined) {
-+        const moduleSymbol = checker.getSymbolAtLocation(specifier);
-+        const declared = moduleSymbol?.declarations?.[0]?.getSourceFile().fileName;
-+        const byFile =
-+          declared === undefined ? undefined : forbiddenFile(underRepository(declared));
-+        if (byFile !== undefined) routes.add(`${path}: ${specifier.getText()} is ${byFile}`);
-+      }
-+      if (ts.isIdentifier(node)) {
-+        const symbol = checker.getSymbolAtLocation(node);
-+        judgeSymbol(symbol, node.text);
-+        // A namespace object that escapes whole (passed, returned, exported) carries every export.
-+        const end = symbol === undefined ? undefined : aliasChain(checker, symbol).at(-1);
-+        const parent = node.parent;
-+        const accessed =
-+          (ts.isPropertyAccessExpression(parent) && parent.expression === node) ||
-+          (ts.isElementAccessExpression(parent) && parent.expression === node) ||
-+          ts.isQualifiedName(parent) ||
-+          ts.isNamespaceImport(parent);
-+        if (
-+          !accessed &&
-+          end !== undefined &&
-+          end.declarations?.some((each) => ts.isSourceFile(each)) === true
-+        ) {
-+          for (const exported of checker.getExportsOfModule(end))
-+            judgeSymbol(exported, exported.name);
-+        }
-+      }
-+      // A whole module reached by `import()` or `typeof import()` carries every export.
-+      const whole =
-+        (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) ||
-+        (ts.isImportTypeNode(node) && node.qualifier === undefined);
-+      const wholeSymbol =
-+        whole && specifier !== undefined ? checker.getSymbolAtLocation(specifier) : undefined;
-+      if (wholeSymbol !== undefined) {
-+        for (const exported of checker.getExportsOfModule(wholeSymbol))
-+          judgeSymbol(exported, exported.name);
-+      }
-+      if (ts.isCallExpression(node)) {
-+        // What a call hands back, judged by its type: a generic getter or `Reflect.get` names no symbol.
-+        const type = checker.getTypeAtLocation(node);
-+        for (const part of type.isUnion() ? type.types : [type]) {
-+          for (const symbol of [part.aliasSymbol, part.getSymbol()]) {
-+            if (symbol !== undefined) judgeSymbol(symbol, symbol.name);
-+          }
-+        }
-+      }
-+      if (ts.isElementAccessExpression(node)) {
-+        for (const property of propertiesOf(node.expression, node.argumentExpression)) {
-+          judgeSymbol(property, property.name);
-+        }
-+      }
-+      if (ts.isIndexedAccessTypeNode(node)) {
-+        for (const property of propertiesOf(node.objectType, node.indexType)) {
-+          judgeSymbol(property, property.name);
-+        }
-+      }
-+      if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
-+        const key = node.propertyName ?? node.name;
-+        const bound = checker.getTypeAtLocation(node.parent);
-+        const names = ts.isComputedPropertyName(key)
-+          ? literalKeys(checker, checker.getTypeAtLocation(key.expression))
-+          : ts.isIdentifier(key) || ts.isStringLiteralLike(key)
-+            ? [key.text]
-+            : [];
-+        for (const name of names) judgeSymbol(bound.getProperty(name), name);
-+      }
-+      if (
-+        ts.isExportDeclaration(node) &&
-+        (node.exportClause === undefined || ts.isNamespaceExport(node.exportClause))
-+      ) {
-+        const specifier = node.moduleSpecifier;
-+        const moduleSymbol =
-+          specifier === undefined ? undefined : checker.getSymbolAtLocation(specifier);
-+        const exported = moduleSymbol === undefined ? [] : checker.getExportsOfModule(moduleSymbol);
-+        for (const symbol of exported) judgeSymbol(symbol, symbol.name);
-+      }
-+      ts.forEachChild(node, visit);
-+    };
-+    visit(source);
-+  }
-+  return [...routes].sort();
-+}
-+
-+/** The members of each context type that are typed as infrastructure. */
-+function contextRoutes(judge: Judge): readonly string[] {
-+  const { checker, program, infrastructure } = judge;
-+  const routes: string[] = [];
-+  for (const { file, name } of CONTEXT_TYPES) {
-+    const source = program.getSourceFile(join(APP, file));
-+    if (source === undefined) throw new Error(`the program holds no ${file}`);
-+    const moduleSymbol = checker.getSymbolAtLocation(source);
-+    const declared =
-+      moduleSymbol === undefined
-+        ? undefined
-+        : checker.getExportsOfModule(moduleSymbol).find((each) => each.name === name);
-+    if (declared === undefined) throw new Error(`${file} exports no ${name}`);
-+    for (const member of checker.getDeclaredTypeOfSymbol(declared).getProperties()) {
-+      const type = checker.getNonNullableType(checker.getTypeOfSymbol(member));
-+      const parts = type.isUnion() ? type.types : [type];
-+      for (const part of parts) {
-+        const symbols = [part.aliasSymbol, part.getSymbol()].filter((each) => each !== undefined);
-+        const is = symbols.map(infrastructure).find((each) => each !== undefined);
-+        if (is !== undefined) routes.push(`${name}.${member.name} is ${is}`);
-+      }
-+    }
-+  }
-+  return [...new Set(routes)].sort();
-+}
-+
-+describe('delivery reaches no infrastructure', () => {
-+  it('refuses every route but the ones still owed', () => {
-+    const files = deliveryFiles();
-+    expect(files).toContain('src/components/wbs/project-page.tsx');
-+    const program = applicationProgram([
-+      ...files,
-+      ...FORBIDDEN_EXPORTS.map(({ file }) => file),
-+      ...CONTEXT_TYPES.map(({ file }) => file),
-+    ]);
-+    const judge = judgeOver(program);
-+    const found = [...deliveryRoutes(judge, files), ...contextRoutes(judge)].sort();
-+    expect(found).toEqual([...OWED].sort());
-+  }, 120_000);
-+});
-```
+`patches/10.diff`
 
 ### 7.11 The ledger, task 13's note and the lifetime map — slice 3
 
-```diff
-diff --git a/apps/wbs/fe-01/src/delivery-boundaries.test.ts b/apps/wbs/fe-01/src/delivery-boundaries.test.ts
---- a/apps/wbs/fe-01/src/delivery-boundaries.test.ts
-+++ b/apps/wbs/fe-01/src/delivery-boundaries.test.ts
-@@ -138,7 +138,33 @@
-  * task that owns removing it. The check refuses any route not listed here, and
-  * any route listed here that no longer exists, so this list only shrinks.
-  */
--const OWED: readonly string[] = [];
-+const OWED: readonly string[] = [
-+  // The project catalog and the archival import: the catalog facade, task 13's remainder.
-+  'src/app-router.tsx: ProjectApi is a broad HTTP client',
-+  'src/components/wbs/project-page.tsx: ProjectApi is a broad HTTP client',
-+  'src/components/wbs/project-page.tsx: createProject is a broad HTTP client',
-+  'src/components/wbs/project-page.tsx: httpProjectApi is a broad HTTP client',
-+  'src/components/wbs/project-page.tsx: listProjects is a broad HTTP client',
-+  'src/components/wbs/project-page.tsx: openProject is a broad HTTP client',
-+  'src/components/wbs/project-page.tsx: renameProject is a broad HTTP client',
-+  'src/components/wbs/use-plan-import.ts: ProjectApi is a broad HTTP client',
-+  'src/components/wbs/use-plan-import.ts: importPlan is a broad HTTP client',
-+  'SignedInRegion.projectApi is a broad HTTP client',
-+  // The project runtime's source, which the page still builds: task 13's remainder.
-+  "src/components/wbs/project-page.tsx: '@/lib/project-stream' is a socket",
-+  "src/components/wbs/project-page.tsx: '@/modules/project/composition' is a composition root",
-+  'src/components/wbs/project-page.tsx: ProjectStream is a socket',
-+  'src/components/wbs/project-page.tsx: ProjectStreamDeps is a socket',
-+  'src/components/wbs/project-page.tsx: projectServicesOver is a composition root',
-+  'src/components/wbs/project-page.tsx: subscribeToProject is a socket',
-+  // The saved-plan shelf, which has no feature facade yet: task 10's.
-+  'src/components/wbs/saved-plans-panel.tsx: SavedPlanApi is a broad HTTP client',
-+  'src/components/wbs/saved-plans-panel.tsx: compare is a broad HTTP client',
-+  'src/components/wbs/saved-plans-panel.tsx: httpSavedPlanApi is a broad HTTP client',
-+  'src/components/wbs/saved-plans-panel.tsx: rename is a broad HTTP client',
-+  // The resource beneath `remembered`, for `src/lib/remembered.ts` alone: task 12's accepted debt.
-+  'ApplicationServices.preferences is a resource-service',
-+];
-
- function underRepository(fileName: string): string {
-   return relative(REPOSITORY, fileName).replaceAll('\\', '/');
-diff --git a/docs/superpowers/plans/2026-09-21-batch-4/050-7-frontend-lifetime-map.md b/docs/superpowers/plans/2026-09-21-batch-4/050-7-frontend-lifetime-map.md
-index 87f9872b0..e5ad93c4a 100644
---- a/docs/superpowers/plans/2026-09-21-batch-4/050-7-frontend-lifetime-map.md
-+++ b/docs/superpowers/plans/2026-09-21-batch-4/050-7-frontend-lifetime-map.md
-@@ -131,6 +131,8 @@ Two gaps must be handled as extraction work, not bypassed by context: project ca
-
- Update, observed 2026-09-24 (050.7h, OpenSpec task 9): the broad `ProjectApi` no longer serves the command extractions or any plan module. `ProjectPage` holds it for the project catalog and the archival import, which are the session's, and hands it to `projectServicesOver` (`apps/wbs/fe-01/src/modules/project/composition.ts`) only; the table, its hooks, its toolbar and its columns receive `ProjectServices` and `PlanCommands`. The command policy itself still lives in the table's hooks — the command services' extraction, each over a narrower port, remains a prerequisite of the final project surface.
-
-+Update, observed <observed-date-l> (050.7l, OpenSpec tasks 12 and 13): exact lifecycle test 15 is `apps/wbs/fe-01/src/delivery-boundaries.test.ts`. It judges delivery by symbol identity through the TypeScript checker — the declarations a use resolves to, never its spelling — and the four context types by their members' types, and it refuses every route to a bag, a broad client, a repository or port, a resource-service, a composition root, a socket or browser storage but a closed list of routes still owed, each naming its owner; that list only shrinks, because a route that has gone fails the check until it is struck. The catalog facade above is the largest owner: until it exists `ProjectPage` still builds `httpProjectApi(token)` and the project runtime's source, and the router's region still carries the token and an injected `ProjectApi`. Test 15's "token string" clause is not met by symbol identity: a credential is a string the checker cannot follow, so the check refuses only the factories that consume one (`httpProjectApi`, `httpDirectoryApi`); a branded credential type, with the catalog facade, would close it. Each frontend module also type-checks alone (`typecheck:module`, which `typecheck` depends on) and is a registered wiki module.
-+
- ## Replacement and cleanup policy
-
- Routine consequences already fixed by the accepted design:
-diff --git a/openspec/changes/adopt-frontend-lifetimes/tasks.md b/openspec/changes/adopt-frontend-lifetimes/tasks.md
-index 50b1dfc90..b4de5e228 100644
---- a/openspec/changes/adopt-frontend-lifetimes/tasks.md
-+++ b/openspec/changes/adopt-frontend-lifetimes/tasks.md
-@@ -162,3 +162,21 @@
-       theirs in `module.test.ts`.
- - [ ] 13. No infrastructure escapes a context: the architecture checks refuse a
-       bag, credential, broad client, repository or resource in delivery.
-+      Moved by 050-7-l, observed <observed-date-l>: `apps/wbs/fe-01/src/delivery-boundaries.test.ts`
-+      resolves every identifier (and every export of a namespace object that escapes whole),
-+      module specifier, `export *`, `export * as`, `import()` and `typeof import()`, call result by its type, element access
-+      and indexed-access type (by the key's literal type) and destructured property of
-+      delivery — `src/components`, `src/app-router.tsx` and each module's `view/` — through
-+      the TypeScript checker, and refuses any that is a bag, a
-+      broad HTTP client, a repository or its port, a resource-service, a composition root,
-+      a socket or browser storage, and any member of `ApplicationServices`,
-+      `SessionRuntime`, `ProjectRuntime` or `SignedInRegion` typed as one. It refuses every
-+      route but twenty-one recorded as still owed, and a recorded route that has gone. This
-+      box stays unchecked for those routes: the project catalog and the archival import on
-+      `ProjectApi` in `ProjectPage`, `usePlanImport` and the router's region, with the
-+      header token `httpProjectApi` is built from, and the project runtime's source — the
-+      socket and `projectServicesOver` — that `ProjectPage` still builds, all of which the
-+      lifetime map's catalog facade moves into the session runtime (this task's
-+      remainder); the saved-plan shelf's client (task 10); and the application's
-+      `preferences` resource, task 12's accepted debt. A credential is a string, so the
-+      check follows it only where a factory that takes one is reached.
-```
+`patches/11.diff`
 
 ## 8. Proofs
 
@@ -2732,131 +1141,31 @@ this Nx reports a task skipped because its dependency failed; any nonzero status
 
 #### Proof t1 — a module breaks its own types
 
-```diff
-diff --git a/apps/wbs/fe-01/src/modules/plan-commands/plan-commands.feature.ts b/apps/wbs/fe-01/src/modules/plan-commands/plan-commands.feature.ts
-index b72a11d8c..c5b7b14ed 100644
---- a/apps/wbs/fe-01/src/modules/plan-commands/plan-commands.feature.ts
-+++ b/apps/wbs/fe-01/src/modules/plan-commands/plan-commands.feature.ts
-@@ -11,7 +11,7 @@ import type { PlanCommandPorts, PlanCommands } from './contract';
- // @capability wbs-table-modules
- export function createPlanCommands({ projectId, routes }: PlanCommandPorts): PlanCommands {
-   return {
--    undo: (...rest) => routes.undo(projectId, ...rest),
-+    undo: (...rest) => routes.undo(...rest),
-     redo: (...rest) => routes.redo(projectId, ...rest),
-     // Proof: on 2026-09-24, wrapping the route's promise in another (`.then((plan) => plan)`)
-     // failed `sends every project command to the project it was bound to, with the rest as
-```
+`mutations/t1.diff`
 
 #### Proof t2 — a module imports a sibling's private file
 
-```diff
-diff --git a/apps/wbs/fe-01/src/modules/plan-commands/plan-commands.feature.ts b/apps/wbs/fe-01/src/modules/plan-commands/plan-commands.feature.ts
-index b72a11d8c..3bb79ecbe 100644
---- a/apps/wbs/fe-01/src/modules/plan-commands/plan-commands.feature.ts
-+++ b/apps/wbs/fe-01/src/modules/plan-commands/plan-commands.feature.ts
-@@ -1,3 +1,4 @@
-+import '../plan-feed/plan-feed.resource';
- import type { PlanCommandPorts, PlanCommands } from './contract';
-
- /**
-```
+`mutations/t2.diff`
 
 #### Proof t3 — a module imports a component
 
-```diff
-diff --git a/apps/wbs/fe-01/src/modules/preferences/preference-keys.ts b/apps/wbs/fe-01/src/modules/preferences/preference-keys.ts
-index 02e69af6c..9311ad6b3 100644
---- a/apps/wbs/fe-01/src/modules/preferences/preference-keys.ts
-+++ b/apps/wbs/fe-01/src/modules/preferences/preference-keys.ts
-@@ -1,3 +1,4 @@
-+import '@/components/ui/button';
- /**
-  * Every key this app writes into browser storage, in one place.
-  *
-```
+`mutations/t3.diff`
 
 #### Proof t4 — the base without `composite`
 
-```diff
-diff --git a/apps/wbs/fe-01/src/modules/plan-commands/plan-commands.feature.ts b/apps/wbs/fe-01/src/modules/plan-commands/plan-commands.feature.ts
-index b72a11d8c..3bb79ecbe 100644
---- a/apps/wbs/fe-01/src/modules/plan-commands/plan-commands.feature.ts
-+++ b/apps/wbs/fe-01/src/modules/plan-commands/plan-commands.feature.ts
-@@ -1,3 +1,4 @@
-+import '../plan-feed/plan-feed.resource';
- import type { PlanCommandPorts, PlanCommands } from './contract';
-
- /**
-diff --git a/apps/wbs/fe-01/src/modules/tsconfig.module.json b/apps/wbs/fe-01/src/modules/tsconfig.module.json
-index 99f634574..8286667f8 100644
---- a/apps/wbs/fe-01/src/modules/tsconfig.module.json
-+++ b/apps/wbs/fe-01/src/modules/tsconfig.module.json
-@@ -16,7 +16,6 @@
-   // may not disable declaration emit; the target passes `--noEmit`.
-   "extends": "../../tsconfig.spec.json",
-   "compilerOptions": {
--    "composite": true,
-     "declaration": true,
-     "emitDeclarationOnly": true,
-     "outDir": "../../../../../dist/out-tsc/fe-01-modules"
-```
+`mutations/t4.diff`
 
 #### Proof t5 — a module directory without its configuration
 
-```diff
-diff --git a/apps/wbs/fe-01/src/modules/preferences/tsconfig.json b/apps/wbs/fe-01/src/modules/preferences/tsconfig.json
-deleted file mode 100644
-index 311a04c64..000000000
---- a/apps/wbs/fe-01/src/modules/preferences/tsconfig.json
-+++ /dev/null
-@@ -1 +0,0 @@
--{ "extends": "../tsconfig.module.json" }
-```
+`mutations/t5.diff`
 
 #### Proof t6 — `typecheck` without its dependency
 
-```diff
-diff --git a/apps/wbs/fe-01/project.json b/apps/wbs/fe-01/project.json
-index 81eb71b61..824fc738a 100644
---- a/apps/wbs/fe-01/project.json
-+++ b/apps/wbs/fe-01/project.json
-@@ -72,7 +72,6 @@
-     },
-     "typecheck": {
-       "executor": "nx:run-commands",
--      "dependsOn": ["typecheck:module"],
-       "options": {
-         "command": "bunx tsc --build --force apps/wbs/fe-01/tsconfig.json"
-       }
-diff --git a/apps/wbs/fe-01/src/modules/plan-commands/plan-commands.feature.ts b/apps/wbs/fe-01/src/modules/plan-commands/plan-commands.feature.ts
-index b72a11d8c..3bb79ecbe 100644
---- a/apps/wbs/fe-01/src/modules/plan-commands/plan-commands.feature.ts
-+++ b/apps/wbs/fe-01/src/modules/plan-commands/plan-commands.feature.ts
-@@ -1,3 +1,4 @@
-+import '../plan-feed/plan-feed.resource';
- import type { PlanCommandPorts, PlanCommands } from './contract';
-
- /**
-```
+`mutations/t6.diff`
 
 #### Proof t7 — the inventory blind below a project's root
 
-```diff
-diff --git a/tools/tool-devsync/workspace-inventory.mjs b/tools/tool-devsync/workspace-inventory.mjs
-index 5dd9857d4..2bdcbe88e 100644
---- a/tools/tool-devsync/workspace-inventory.mjs
-+++ b/tools/tool-devsync/workspace-inventory.mjs
-@@ -35,7 +35,7 @@ async function projectConfigFiles(root, directory) {
-       continue;
-     }
-     const path = `${directory}/${entry.name}`;
--    if (entry.isDirectory()) found.push(...(await projectConfigFiles(root, path)));
-+    if (entry.isDirectory()) continue;
-     else if (isProjectConfig(entry.name)) found.push(path);
-   }
-   return found;
-```
+`mutations/t7.diff`
 
 ### 8.2 Slice 2 — the registration (`apps/wiki/cli/src/policy/pilot-policy.test.ts`)
 
@@ -2890,82 +1199,15 @@ together left the `pins …` test green (section 3.2).
 
 #### Proof w1 — a module file its index leaves out
 
-```diff
-diff --git a/apps/wbs/fe-01/src/modules/preferences/README.md b/apps/wbs/fe-01/src/modules/preferences/README.md
-index 630ec43b0..fdb14d225 100644
---- a/apps/wbs/fe-01/src/modules/preferences/README.md
-+++ b/apps/wbs/fe-01/src/modules/preferences/README.md
-@@ -1,6 +1,6 @@
- # Preferences
-
--<!-- module-index {"schemaVersion":1,"moduleId":"module.frontend.preferences","memberships":[{"kind":"path","path":"browser-storage.repository.test.ts"},{"kind":"path","path":"browser-storage.repository.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"fake-browser-storage.ts"},{"kind":"path","path":"module.test.ts"},{"kind":"path","path":"module.ts"},{"kind":"path","path":"preference-keys.ts"},{"kind":"path","path":"preferences.feature.test.ts"},{"kind":"path","path":"preferences.feature.ts"},{"kind":"path","path":"preferences.resource.test.ts"},{"kind":"path","path":"preferences.resource.ts"},{"kind":"path","path":"tsconfig.json"}],"relationshipSelectors":[],"applicableChecks":["check.fe-01.typecheck-module"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; externalConsumers names every production file outside the module that imports it, found by resolving imports on the planning date."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/gantt-detail.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/project-settings-modal.tsx"},{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/remembered-layout.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/lib/remembered.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/lib/theme.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/runtime/application-runtime.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/runtime/application-services-context.tsx"}],"knowledgeLimit":"Only production importers are declared; test suites and the fixtures under apps/wbs/fe-01/src/testing that import this module are not tracked here."}} -->
-+<!-- module-index {"schemaVersion":1,"moduleId":"module.frontend.preferences","memberships":[{"kind":"path","path":"browser-storage.repository.test.ts"},{"kind":"path","path":"browser-storage.repository.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"fake-browser-storage.ts"},{"kind":"path","path":"module.test.ts"},{"kind":"path","path":"module.ts"},{"kind":"path","path":"preference-keys.ts"},{"kind":"path","path":"preferences.feature.test.ts"},{"kind":"path","path":"preferences.feature.ts"},{"kind":"path","path":"preferences.resource.test.ts"},{"kind":"path","path":"preferences.resource.ts"}],"relationshipSelectors":[],"applicableChecks":["check.fe-01.typecheck-module"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; externalConsumers names every production file outside the module that imports it, found by resolving imports on the planning date."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/gantt-detail.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/project-settings-modal.tsx"},{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/remembered-layout.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/lib/remembered.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/lib/theme.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/runtime/application-runtime.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/runtime/application-services-context.tsx"}],"knowledgeLimit":"Only production importers are declared; test suites and the fixtures under apps/wbs/fe-01/src/testing that import this module are not tracked here."}} -->
-
- Everything this browser remembers for its reader: the palette they chose, whether the chart shows
- its detail, which project they had open, how wide each column was, which settings tab they were
-```
+`mutations/w1.diff`
 
 #### Proof w2 — a module's mapping row dropped
 
-```diff
-diff --git a/docs/wiki-policy/modules.json b/docs/wiki-policy/modules.json
-index f8e5e8f02..a015dfdc7 100644
---- a/docs/wiki-policy/modules.json
-+++ b/docs/wiki-policy/modules.json
-@@ -748,34 +748,6 @@
-         ]
-       }
-     },
--    {
--      "moduleId": "module.frontend.preferences",
--      "name": "Preferences frontend module",
--      "memberships": [
--        {
--          "kind": "directory-prefix",
--          "prefix": "apps/wbs/fe-01/src/modules/preferences",
--          "exclusions": []
--        }
--      ],
--      "predecessorModuleIds": [],
--      "indexPath": "apps/wbs/fe-01/src/modules/preferences/README.md",
--      "externalConsumers": {
--        "kind": "declared",
--        "memberships": [
--          { "kind": "path", "path": "apps/wbs/fe-01/src/components/wbs/gantt-detail.ts" },
--          {
--            "kind": "path",
--            "path": "apps/wbs/fe-01/src/components/wbs/project-settings-modal.tsx"
--          },
--          { "kind": "path", "path": "apps/wbs/fe-01/src/components/wbs/remembered-layout.ts" },
--          { "kind": "path", "path": "apps/wbs/fe-01/src/lib/remembered.ts" },
--          { "kind": "path", "path": "apps/wbs/fe-01/src/lib/theme.ts" },
--          { "kind": "path", "path": "apps/wbs/fe-01/src/runtime/application-runtime.ts" },
--          { "kind": "path", "path": "apps/wbs/fe-01/src/runtime/application-services-context.tsx" }
--        ]
--      }
--    },
-     {
-       "moduleId": "module.frontend.project",
-       "name": "Project frontend module",
-```
+`mutations/w2.diff`
 
 #### Proof w3 — a boundary bound to a file the frozen revision does not hold
 
-```diff
-diff --git a/docs/wiki-policy/policy.json b/docs/wiki-policy/policy.json
-index 6fb90cec5..7fe96ee73 100644
---- a/docs/wiki-policy/policy.json
-+++ b/docs/wiki-policy/policy.json
-@@ -1276,7 +1276,7 @@
-     {
-       "boundaryId": "boundary.frontend.preferences",
-       "selector": { "kind": "prefix", "value": "apps/wbs/fe-01/src/modules/preferences" },
--      "sourceSelector": { "kind": "prefix", "value": "apps/fe-01/src/lib/remembered.ts" },
-+      "sourceSelector": { "kind": "prefix", "value": "apps/wbs/fe-01/src/lib/remembered.ts" },
-       "baselineEntries": [
-         {
-           "mode": "100644",
-```
+`mutations/w3.diff`
 
 ### 8.3 Slice 3 — the architecture check (`apps/wbs/fe-01/src/delivery-boundaries.test.ts`)
 
@@ -3114,362 +1356,101 @@ escape for `|`; the line in the file has none.)
 
 #### Proof d1 — a client factory by a named import
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..8344b99c3 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,5 @@ export function PageNav() {
-     </nav>
-   );
- }
-+import { httpDirectoryApi } from '@/lib/wbs-api';
-+export const client = httpDirectoryApi;
-```
+`mutations/d1.diff`
 
 #### Proof d2 — a client factory by a renamed import
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..68f3804d1 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,5 @@ export function PageNav() {
-     </nav>
-   );
- }
-+import { httpDirectoryApi as connect } from '@/lib/wbs-api';
-+export const client = connect;
-```
+`mutations/d2.diff`
 
 #### Proof d3 — a client factory by a string key through a namespace
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..62a281544 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,5 @@ export function PageNav() {
-     </nav>
-   );
- }
-+import * as wbs from '@/lib/wbs-api';
-+export const client = wbs['httpDirectoryApi'];
-```
+`mutations/d3.diff`
 
 #### Proof d4 — a client type through a type-only namespace
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..c785dede2 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,5 @@ export function PageNav() {
-     </nav>
-   );
- }
-+import type * as wbs from '@/lib/wbs-api';
-+export type Client = wbs.DirectoryApi;
-```
+`mutations/d4.diff`
 
 #### Proof d5 — storage by shorthand destructuring
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..8fd771b8b 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,4 @@ export function PageNav() {
-     </nav>
-   );
- }
-+export const { localStorage } = window;
-```
+`mutations/d5.diff`
 
 #### Proof d6 — storage by the global
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..b147acfba 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,4 @@ export function PageNav() {
-     </nav>
-   );
- }
-+export const kept = (): string | null => localStorage.getItem('kept');
-```
+`mutations/d6.diff`
 
 #### Proof d7 — storage by a window property
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..17c344667 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,4 @@ export function PageNav() {
-     </nav>
-   );
- }
-+export const kept = () => window.sessionStorage;
-```
+`mutations/d7.diff`
 
 #### Proof d8 — a socket
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..d2b77441f 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,4 @@ export function PageNav() {
-     </nav>
-   );
- }
-+export const open = () => new WebSocket('ws://localhost');
-```
+`mutations/d8.diff`
 
 #### Proof d9 — the DI container
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..d21ec5267 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,5 @@ export function PageNav() {
-     </nav>
-   );
- }
-+import { DiBag } from 'di-bag';
-+export const bag = DiBag.createBuilder;
-```
+`mutations/d9.diff`
 
 #### Proof d10 — a resource-service file
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..1328ccdb7 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,5 @@ export function PageNav() {
-     </nav>
-   );
- }
-+import { createDirectory } from '@/modules/directory/directory.resource';
-+export const directory = createDirectory;
-```
+`mutations/d10.diff`
 
 #### Proof c1 — a context type handing delivery a client
 
-```diff
-diff --git a/apps/wbs/fe-01/src/modules/project/contract.ts b/apps/wbs/fe-01/src/modules/project/contract.ts
-index 610adf93e..7c477e652 100644
---- a/apps/wbs/fe-01/src/modules/project/contract.ts
-+++ b/apps/wbs/fe-01/src/modules/project/contract.ts
-@@ -1,4 +1,5 @@
- import type { RefreshResource } from '@/lib/plan-refresh';
-+import type { ProjectApi } from '@/lib/wbs-api';
- import type { ProjectStream } from '@/lib/project-stream';
- import type {
-   CalendarMarkerRefusal,
-@@ -102,6 +103,7 @@ export interface ProjectSource {
-  */
- export interface ProjectRuntime {
-   readonly projectId: string;
-+  readonly client: ProjectApi;
-   /** Whether this runtime is still the one its owner publishes. */
-   readonly isCurrent: () => boolean;
-   /** Every publication of the feed, folded; the table selects from it. */
-```
+`mutations/c1.diff`
 
 #### Proof o1 — a route still owed, paid off
 
-```diff
-diff --git a/apps/wbs/fe-01/src/app-router.tsx b/apps/wbs/fe-01/src/app-router.tsx
-index 47cded860..399113624 100644
---- a/apps/wbs/fe-01/src/app-router.tsx
-+++ b/apps/wbs/fe-01/src/app-router.tsx
-@@ -30,11 +30,7 @@ export interface SignedInRegion {
-   token: string;
-   presence: (roster: Roster) => ReactNode;
-   account: ReactNode;
--  /**
--   * Injected in tests. Production leaves it out and the project page builds the
--   * real client from `token`, exactly as it already did.
--   */
--  projectApi?: ProjectApi;
-+  projectApi?: undefined;
- }
-
- /** The region, plus the navigation both pages draw and neither owns. */
-```
+`mutations/o1.diff`
 
 #### Proof d11 — a client factory by a const key through a namespace
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..46a42d1c8 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,6 @@ export function PageNav() {
-     </nav>
-   );
- }
-+import * as wbs from '@/lib/wbs-api';
-+const key = 'httpDirectoryApi';
-+export const client = wbs[key];
-```
+`mutations/d11.diff`
 
 #### Proof d12 — storage by a const key on the window
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..374bda9d1 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,5 @@ export function PageNav() {
-     </nav>
-   );
- }
-+const key = 'localStorage';
-+export const kept = window[key];
-```
+`mutations/d12.diff`
 
 #### Proof d13 — storage by a computed destructuring
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..68de48346 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,5 @@ export function PageNav() {
-     </nav>
-   );
- }
-+const key = 'localStorage';
-+export const { [key]: kept } = window;
-```
+`mutations/d13.diff`
 
 #### Proof d14 — a client factory through an indexed-access type
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..adeac5ccc 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,4 @@ export function PageNav() {
-     </nav>
-   );
- }
-+export type Client = ReturnType<(typeof import('@/lib/wbs-api'))['httpDirectoryApi']>;
-```
+`mutations/d14.diff`
 
 #### Proof d15 — a client module re-exported whole
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..895e46758 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,4 @@ export function PageNav() {
-     </nav>
-   );
- }
-+export * from '@/lib/wbs-api';
-```
+`mutations/d15.diff`
 
 #### Proof d16 — a client module re-exported as a namespace
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..bc186cbad 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,4 @@ export function PageNav() {
-     </nav>
-   );
- }
-+export * as wbs from '@/lib/wbs-api';
-```
+`mutations/d16.diff`
 
 #### Proof d17 — a namespace object escaping whole
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..bd5989cb7 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,5 @@ export function PageNav() {
-     </nav>
-   );
- }
-+import * as wbs from '@/lib/wbs-api';
-+export { wbs };
-```
+`mutations/d17.diff`
 
 #### Proof d18 — storage named by no symbol, returned by `Reflect.get`
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..8bd80418e 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,4 @@ export function PageNav() {
-     </nav>
-   );
- }
-+export const kept = Reflect.get(window, 'localStorage');
-```
+`mutations/d18.diff`
 
 #### Proof d19 — a client module through a dynamic `import()`
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..0844e20ff 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,4 @@ export function PageNav() {
-     </nav>
-   );
- }
-+export const load = () => import('@/lib/wbs-api');
-```
+`mutations/d19.diff`
 
 #### Proof d20 — a client module as a type, `typeof wbs`
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..afef986f1 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,5 @@ export function PageNav() {
-     </nav>
-   );
- }
-+import type * as wbs from '@/lib/wbs-api';
-+export type Api = typeof wbs;
-```
+`mutations/d20.diff`
 
 #### Proof d21 — storage by an uncalled getter with a constrained key
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-index b044a3c4f..c2ec5bd38 100644
---- a/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-+++ b/apps/wbs/fe-01/src/components/chrome/page-nav.tsx
-@@ -50,3 +50,4 @@ export function PageNav() {
-     </nav>
-   );
- }
-+export const pick = <K extends 'localStorage' | 'sessionStorage'>(k: K) => window[k];
-```
+`mutations/d21.diff`
 
 ## 9. Verification
 
 ### 9.1 Every fenced diff applies, extracted from this document, in slice order
 
-The requirement is not "these diffs were once correct" but "these diffs, as this committed document
-spells them, apply in slice order, produce exactly the rehearsal's final tree, and every fault patch
-applies to the tree its slice leaves" — on the authoring base, on that base with packets i's and k's
+The fixture patches must apply in slice order and produce exactly the rehearsal's final tree. Every fault patch must apply to the tree its slice leaves — on the authoring base, on that base with packets i's and k's
 executor output simulated, **and on the real dispatch base**. The script has three modes:
 
 - `fill=0` — the authoring base; the result must be byte-identical to the rehearsal's final commit.
@@ -3488,7 +1469,7 @@ executor output simulated, **and on the real dispatch base**. The script has thr
 
 No script, no Prettier and no `node_modules` are needed: every change is a diff.
 
-````sh
+```sh
 set -euo pipefail
 packet=docs/superpowers/plans/2026-09-21-batch-6/050-7-l-isolated-checks-and-architecture.md
 base=59cfe22a42c5471fa1f3aa714a722faabce9e8d5
@@ -3536,24 +1517,11 @@ for fill in 0 1 real; do
   fi
   work=$(mktemp -d "${TMPDIR:?}/extract-XXXXXX")
   mkdir -p "$work/patches" "$work/mutations" "$work/tree"
-  awk -v out="$work/patches" '
-    /^## 7\. The code$/ { inside=1; next }
-    /^## 8\. Proofs$/   { inside=0 }
-    inside && /^```diff$/ { n++; f=sprintf("%s/%02d.diff", out, n); capture=1; next }
-    capture && /^```$/ { capture=0; next }
-    capture { print >> f }
-  ' "$packet"
+  bash "$(dirname -- "$packet")/read-frontend-plan-patches.sh" "$packet" "$work" patches
   count=$(find "$work/patches" -name '*.diff' | wc -l)
   echo "fill=$fill extracted=$count"
   test "$count" -eq 11
-  awk -v out="$work/mutations" '
-    /^## 8\. Proofs$/ { inside=1; next }
-    /^## 9\. Verification$/ { inside=0 }
-    inside && /^#### Proof / { id=$3; next }
-    inside && /^```diff$/ { f=sprintf("%s/%s.diff", out, id); capture=1; next }
-    capture && /^```$/ { capture=0; next }
-    capture { print >> f }
-  ' "$packet"
+  bash "$(dirname -- "$packet")/read-frontend-plan-patches.sh" "$packet" "$work" mutations
   count=$(find "$work/mutations" -name '*.diff' | wc -l)
   echo "fill=$fill fault-patches=$count"
   test "$count" -eq 33
@@ -3633,7 +1601,7 @@ for fill in 0 1 real; do
     echo "fill=real every owned path equals the rehearsal's, the two notes but for dates"
   fi
 done
-````
+```
 
 Observed on 2026-09-25, after the final Prettier `--check` of this revision, in a scratch clone with
 `REAL_BASE=fbbe5eee4` — the real dispatch base as it stands: batch-6 integration `58c338072` (main
@@ -3689,17 +1657,10 @@ gives each one's diagnostics).
 set -euo pipefail
 mkdir -p "$TMPDIR/evidence"
 report=$(mktemp "$TMPDIR/evidence/openspec-validation.XXXXXX.json")
-OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate --all --json | tee "$report"
-jq -s -e '
-  length == 1 and
-  (.[0] | type == "object") and
-  (.[0].summary.totals.failed | type == "number" and floor == . and . == 0) and
-  (.[0].summary.totals.passed | type == "number" and floor == . and . > 0)
-' "$report" >/dev/null
+bash docs/superpowers/plans/checks/validate-openspec.sh "$report"
 ```
 
-Expected: one JSON report, exit 0. `failed` that is `false` rather than `0` is refused by
-`type == "number"`. Rehearsed on the base and after every contract step:
+Rehearsed on the base and after every contract step:
 `{"items":114,"passed":114,"failed":0}`.
 
 ### 9.3 Commands actually run, and what each reported

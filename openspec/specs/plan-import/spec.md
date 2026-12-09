@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Import and copy WBS plans while preserving typed and legacy dependency meanings.
+Preserve dependency meaning when a plan is exported, imported, copied or duplicated, including both legacy project links and typed step endpoints.
 
 ## Requirements
 

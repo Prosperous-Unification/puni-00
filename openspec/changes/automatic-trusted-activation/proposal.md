@@ -48,7 +48,7 @@ Activation controller; existing Toolkit activation, Toolkit release and Review a
 
 ## Decisions Recorded
 
-[ADR 0048](../../../docs/adr/0048-activation-authority-is-independent-of-the-candidate.md).
+[ADR 0048](/docs/adr/0048-activation-authority-is-independent-of-the-candidate.md).
 
 ## Impact
 

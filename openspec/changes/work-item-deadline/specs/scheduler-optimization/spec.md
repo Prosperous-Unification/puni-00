@@ -20,13 +20,7 @@ The existing start floor SHALL NOT be renamed by this change: its column stays `
 
 ### Requirement: The deadline is inclusive against the displayed End date
 
-A work item with `deadline: D` MAY finish **on** `D`. The normative predicate SHALL be stated against the same arithmetic that produces the End date the product already prints (`endsOn = addWorkdays(project.startDate, lastWorkdayOf(earliestStart, earliestFinish))`):
-
-```
-lastWorkdayOf(start, finish) <= deadlineOffset
-```
-
-and SHALL NOT be stated as `finish <= deadline`, which is only its informal form. `lastWorkdayOf(start, finish) = max(firstWorkdayOf(start), ceil(snapWorkdays(finish)) − 1)`; the `max` term is load-bearing and SHALL NOT be dropped. Every artifact — Fast, the solver model, the revalidator, the lateness label — SHALL derive from this one predicate rather than restating an equivalent of it.
+A work item MAY finish on its deadline. The End date and lateness label SHALL use the same last occupied workday. The [domain predicate](/libs/wbs/domain/domain/src/on-time.ts) owns that comparison. The [solver model](/libs/wbs/adapters/solver-py/src/wbs_solver/model.py) sets the equivalent integer constraint for CP-SAT.
 
 #### Scenario: finishing on the deadline day is on time
 
@@ -42,19 +36,7 @@ and SHALL NOT be stated as `finish <= deadline`, which is only its informal form
 
 ### Requirement: deadlineOffsetOf converts a ceiling and rolls backward
 
-`libs/domain/src/workday.ts` SHALL gain a new converter
-
-```
-deadlineOffsetOf(projectStart: IsoDate, deadline: IsoDate):
-  | { kind: 'offset'; offset: number }
-  | { kind: 'before-project-start' }
-```
-
-together with a `previousWorkday` export beside the existing `nextWorkday`. A deadline falling on a non-working date SHALL roll **backward** to the previous workday. A deadline resolving before day zero — `addWorkdays(projectStart, 0)`, which is `nextWorkday(projectStart)` and not `projectStart` itself — SHALL return the typed `before-project-start` rather than a number.
-
-`workdaysBetween` SHALL NOT be reused for this conversion. It rolls a non-working date **forward** via `nextWorkday`, which relaxes a ceiling by up to two calendar days, and it clamps a `to` earlier than `from` to `0`, which for a ceiling is the strictest possible deadline silently substituted for the user's input. Both behaviours are safe for the floor they were written for and unsafe in this direction.
-
-The property test that equates `addWorkdays` and `workdaysBetween` SHALL gain its mirror: for every workday `s` and every offset `k`, `deadlineOffsetOf(s, addWorkdays(s, k))` is `{ kind: 'offset', offset: k }`.
+A weekend deadline SHALL roll back to Friday. Day zero is the first working day on or after project start. A ceiling before day zero SHALL return `before-project-start`, including when the preceding Friday falls outside the four-digit calendar. The [domain API](/libs/wbs/domain/domain/src/workday.ts) defines the return type. Its [round-trip test](/libs/wbs/domain/domain/src/workday.property.test.ts) checks the inverse of `addWorkdays` for representable dates and whole nonnegative offsets.
 
 #### Scenario: a weekend deadline resolves to the preceding Friday
 
@@ -106,7 +88,7 @@ A parent's deadline constrains the latest finish anywhere in its subtree, and SH
 
 ### Requirement: Zero-duration work sits inside its own day
 
-A slice with `days: 0`, or an unestimated slice resolved to zero, has `finish === start`. Its last workday SHALL be `max(firstWorkdayOf(start), ceil(snapWorkdays(start)) − 1)`, so a zero-duration slice is on its deadline **iff the day it sits in is at or before the deadline day**. The naive `finish <= deadline` form SHALL NOT be used, because it reports a milestone at the very start of the day after its deadline as on time.
+A work item consisting entirely of zero-duration steps SHALL occupy the day on which it stands. A zero-duration step on a work item with positive-duration work uses that item's projected finish when reporting lateness. The [scheduler tests](/libs/wbs/domain/domain/src/schedule-lateness.test.ts) cover leading, interior and trailing zero-duration steps.
 
 #### Scenario: a milestone at an exact day boundary occupies that day
 
@@ -116,13 +98,13 @@ A slice with `days: 0`, or an unestimated slice resolved to zero, has `finish ==
 
 #### Scenario: a milestone one day late is late
 
-- **GIVEN** a zero-duration slice starting at exactly offset `D + 1.0` with effective deadline offset `D`
+- **GIVEN** a work item consisting only of a zero-duration slice starting at exactly offset `D + 1.0` with effective deadline offset `D`
 - **WHEN** the schedule is evaluated
 - **THEN** the slice is reported late by 1 workday
 
-### Requirement: A deadline never moves work earlier and never overrides a floor
+### Requirement: A deadline preserves the start floor
 
-`schedule()`'s existing floor, priority, reach, capacity and person semantics SHALL be unchanged. A deadline SHALL NOT move work earlier than it would otherwise start and SHALL NOT override a start floor. Where a floor and a deadline contradict, the floor SHALL still win the placement and the plan SHALL be reported late (Fast) or infeasible (PRI/Time). A deadline is a constraint on the outcome, never a scheduling instruction.
+A deadline SHALL affect Fast placement only through the order of eligible slices. The slice’s start floor, dependencies and earlier steps SHALL still bound its start. If a floor falls after the deadline, Fast SHALL report lateness and PRI/Time SHALL report `plan-infeasible`.
 
 #### Scenario: a floor beyond a deadline still places the work
 
@@ -200,27 +182,23 @@ The comparison indicator SHALL NOT read Fast's late plan as a feasible baseline.
 
 ### Requirement: PRI and Time treat every effective deadline as a hard constraint
 
-Both optimized objectives SHALL add every effective deadline to the model as a **hard constraint**, before the objective terms and independent of them. It SHALL NOT be a penalty, a soft term or a lexicographic stage: a plan violating any effective deadline is not in the feasible set. Per slice `s` with effective deadline offset `D` the constraint SHALL be
-
-```
-startUnits(s) + max(durationUnits(s), 1) <= (D + 1) × quantum
-```
-
-where `(D + 1) × quantum` is the first instant of the day after the deadline day, so the constraint reads exactly "the work occupies no instant of any later day". `finishUnits <= (D + 1) × quantum` SHALL NOT be substituted: it passes every non-zero-duration fixture and admits a zero-duration milestone one day late.
+Each objective SHALL enforce effective deadlines before its objective terms.
+The [CP-SAT model](/libs/wbs/adapters/solver-py/src/wbs_solver/model.py) and its
+[deadline cases](/libs/wbs/adapters/solver-py/tests/test_model.py#L465) own milestone occupancy
+and its distinction from a zero-duration step on an item with positive work.
 
 #### Scenario: a zero-duration milestone is held inside its deadline day
 
 - **GIVEN** a milestone with `durationUnits = 0` and effective deadline offset `D`
 - **WHEN** the model is built
-- **THEN** `max(durationUnits, 1)` forces it to start strictly before `(D + 1) × quantum`, so a start on day `D + 1` is infeasible
+- **THEN** a start on day `D + 1` is infeasible
 
 ### Requirement: plan-infeasible is a typed cached state, not an engine failure
 
-CP-SAT returning `INFEASIBLE` **at the first stage** of staged lexicographic optimization SHALL be recorded as `plan-infeasible`, a first-class variant state beside `ok` and `failed` in the stored state machine. It SHALL NOT reach the `Optimization unavailable · Retry` indicator, because retrying is guaranteed to produce the same answer.
-
-**The stage qualifier is load-bearing and SHALL NOT be dropped.** The existing rule this change amends says `INFEASIBLE` SHALL be `invalid-output` **at any stage**, reasoning that Fast found a placement for the same graph and every constraint a later stage adds is satisfied by the previous incumbent. Deadlines enter the model _before_ the objective terms, so they are present at stage 1 — which is what makes a first-stage `INFEASIBLE` a genuine statement about the user's deadlines and the one case the old blanket rule now over-covers. A **later-stage** `INFEASIBLE` remains impossible on a correct engine for exactly the original reason — the previous incumbent already satisfies every effective deadline and every bound added since — so it SHALL remain `invalid-output`. It also could not honour the payload contract below: a later-stage `INFEASIBLE` carries no offending-work-item certificate to name.
-
-The existing "at any stage" clause and the stage-status matrix SHALL therefore be amended in the **same commit** that introduces `plan-infeasible`, with the same land-together rigour the wire markers get. An unqualified new rule merged against an unamended old one leaves two requirements mandating opposite outcomes for one solver status, and if the new one wins, a later-stage engine failure is cached as "your deadlines cannot be met", with no Retry, at the moment the solver's own previous stage proved a deadline-satisfying schedule exists.
+A first-stage CP-SAT `INFEASIBLE` on the deadline-constrained model SHALL become
+`plan-infeasible`. A later-stage `INFEASIBLE` SHALL be `invalid-output`, since the
+previous incumbent already satisfies the deadlines and any added bound.
+The [stage tests](/libs/wbs/adapters/solver-py/tests/test_solve.py#L149) exercise both outcomes.
 
 `plan-infeasible` SHALL:
 
@@ -264,30 +242,13 @@ Malformed or invalid solver output SHALL remain `invalid-output` and an **engine
 
 ### Requirement: plan-infeasible becomes the seventh VariantState in every artifact that enumerates it
 
-`plan-infeasible` is two things at two layers and SHALL be specified as both, because they are distinct and conflating them is how the previous member was half-added:
-
-- a **stored row status**, beside `ok` and `failed`. It SHALL NOT be an `ok` row carrying an infeasible payload: `corrupt` is already defined as "an `ok` row whose `resultJson` fails to decode", so an `ok` row that is deliberately not a schedule would be indistinguishable from a decoder fault at exactly the point the two must be told apart.
-- a **seventh member of the `VariantState` union** returned by the plan read, beside `ready`, `pending`, `retrying`, `failed`, `corrupt` and `idle`.
-
-That union is declared **the one authority** and is enumerated in five places. All five SHALL be amended in the **same commit**:
-
-| #   | Location                                                                                   | Form                                                                                                                    |
-| --- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| 1   | `dual-optimized-scheduler/design.md`, the plan-read DTO bullet                             | the authoritative `VariantState` list                                                                                   |
-| 2   | `dual-optimized-scheduler/specs/scheduler-optimization/spec.md`, the plan-read requirement | the normative "SHALL be one of"                                                                                         |
-| 3   | `dual-optimized-scheduler/tasks.md` 7.10                                                   | "one of six", **and** its proof-state list                                                                              |
-| 4   | `dual-optimized-scheduler/tasks.md` 8.3–8.4                                                | the UI rendered-states list                                                                                             |
-| 5   | `notes/wbs-dual-optimized-scheduler-design.md` §3.2                                        | the event/state table that section declares authoritative — **not** its review-ledger rows, which are protected history |
-
-This is not a caution. Adding `corrupt` updated location 2 and left 1, 3 and 4 at five members, which shipped as a Critical; the two rounds before it found the same divergence in other fields. A partial amendment here repeats it a third time, and the count word "six" occurs in only two of the five — locations 1 and 3 — so a text search for it misses three sites, including two an implementer edits. Search for the member names.
-
-`plan-infeasible` SHALL also be added to the Retry endpoint's refusal path. Retry accepts `failed` or `corrupt`; every other state returns one code, `409 not-retryable`, naming the state. `plan-infeasible` SHALL take that path rather than being accepted, because re-solving an unchanged input is guaranteed to return the same proof — the UI showing no Retry affordance is not sufficient, since the route is reachable without the UI.
+The plan read SHALL distinguish a stored infeasibility certificate from a corrupt cached schedule. The [plan-read type](/libs/wbs/application/core/src/ports/scheduler.ts) owns the variant union. The [portable scheduler's cases](/libs/wbs/adapters/runtime-portable/src/scheduler.test.ts) exercise each member. A direct Retry on an infeasible variant SHALL return `409 not-retryable` naming its state.
 
 #### Scenario: the union is amended everywhere or the change is incomplete
 
-- **GIVEN** `plan-infeasible` added to the plan-read requirement alone
-- **WHEN** the artifacts are compared
-- **THEN** the four remaining enumerations still list six members and the change is incomplete, exactly as the five-member divergence was
+- **GIVEN** a member of the plan-read union has no portable scheduler case
+- **WHEN** the test project is typechecked
+- **THEN** compilation fails and names the missing state
 
 #### Scenario: Retry refuses an infeasible variant
 
@@ -335,14 +296,9 @@ schedule(rows, edges, slices, notBefore, poolSizes, reach, deadlines)
 
 ### Requirement: The solver wire gains a per-slice deadline and an infeasible status
 
-`libs/contracts/solver/solver-wire.v1.json` SHALL remain the single normative definition of the wire, and prose SHALL NOT restate its field lists. Two additions:
-
-- per slice, **`deadlineUnits`**: `integer | null`, in the same units as `notBeforeUnits`, `horizonUnits` and every returned offset. It SHALL be the **effective** deadline for that slice, already folded and already converted to `(D + 1) × quantum`, so Python applies the constraint without seeing the tree — exactly as it already never sees `reach`. `null` SHALL mean unconstrained.
-- response **`status: infeasible`** SHALL join the stage-status matrix as a first-class outcome, distinct from `unknown` and SHALL NOT be mapped onto it: `unknown` is budget exhausted with no proof and may become feasible with more budget, `infeasible` never will.
-
-`horizonUnits` SHALL be unchanged, remaining `max(0, ...notBeforeUnits) + Σ durationUnits`. It SHALL NOT be tightened to the latest deadline, which would make an infeasible plan indistinguishable from a horizon overflow and would remove the serial fallback that makes the bound provably safe.
-
-Because the repository check compares every tagged enumeration in the planning files against the schema's own `required` sets and fails on the symmetric difference, every `<!-- wire-fields:slice -->` and `<!-- wire-fields:response -->` marker SHALL be amended in the **same commit** as the schema; a partial edit is a red gate by design.
+The [solver wire schema](/libs/wbs/domain/contracts/solver/solver-wire.v5.json) owns the fields. The request builder SHALL convert the effective deadline
+before solving. The [request preflight](/libs/wbs/domain/contracts/solver/src/solver-preflight.ts) SHALL keep its serial horizon independent of deadlines.
+The solver SHALL distinguish a proof of infeasibility from budget exhaustion without a proof.
 
 #### Scenario: infeasible is not degraded to unknown
 
@@ -358,13 +314,9 @@ Because the repository check compares every tagged enumeration in the planning f
 
 ### Requirement: Bun-side revalidation checks the deadline in the real domain
 
-The coordinator's independent revalidation SHALL gain one clause, stated on the materialised schedule in the **real fractional domain** and not in quantised units:
-
-> for every slice, `lastWorkdayOf(start, finish) <= effectiveDeadlineOffset`
-
-Checking it in units would re-implement the rounding a second time and could disagree with what the End date column prints — the same argument the contract already makes for comparing `sameOrder` in the real domain. A violation SHALL be `invalid-output`.
-
-`materialiseOptimized` SHALL NOT change: it pins the optimized starts and replays Fast's annotation pass, and a deadline changes no annotation. The `ScheduleFloor` union SHALL NOT be extended — a deadline never _causes_ a start, so nothing is ever `boundBy: 'deadline'`, and adding such a member would be a category error.
+The [independent revalidation](/libs/wbs/domain/contracts/solver/src/revalidate-solver-result.ts) SHALL check each placed slice in the real fractional domain using
+the work-item occupancy rule above. A violation SHALL be `invalid-output`.
+A deadline SHALL NOT be recorded as a start cause.
 
 #### Scenario: the revalidator disagrees with the solver
 
@@ -374,13 +326,11 @@ Checking it in units would re-implement the rounding a second time and could dis
 
 ### Requirement: The deadline migration is additive and its rollback boundary is the application, not the schema
 
-The forward migration SHALL be one additive nullable column plus the contract-version bump: every existing row reads `null`, every existing plan schedules identically, and every existing cache row is evicted by the bump rather than read under a contract it does not satisfy. Rolling back the **application** while the column exists SHALL be safe — the old code selects a column list that does not name `deadline`, the values sit unread, and the old contract version keys a disjoint set of cache rows. Rolling back the **migration** drops user data and SHALL NOT be a supported operation; the blue/green swap therefore runs the migration first and the application second, which is the existing order.
-
-This change SHALL NOT restate or re-own cache retention. Retention is already scoped to the writing contract version by the existing rule — "allocating a new generation SHALL delete every cache row of that project **for that contract version**", retaining per `(projectId, objective, contractVersion, inputHash)` — so a blue/green swap's two versions already read and write disjoint rows and neither evicts the other's. An earlier draft of this change called that an existing latent defect and added a second retention requirement; both were wrong, and a second requirement owning one behaviour is the cross-artifact divergence these artifacts have paid for repeatedly. What survives is a **regression test**, not a rule.
+The [forward migration](/apps/wbs/be-01/drizzle/20260906090000_add_work_item_deadline/migration.sql) SHALL preserve existing rows with a null deadline. Reverting the application while retaining the column preserves authored deadlines. The [down migration](/apps/wbs/be-01/drizzle/20260906090000_add_work_item_deadline/down.sql) drops the column and its values. Blue and green SHALL retain independent cache entries during a swap. The [SQLite regressions](/libs/wbs/adapters/store-sqlite/src/optimized-cache.db.test.ts) read successful results through both versions.
 
 #### Scenario: a swap does not evict the peer's cache rows
 
-- **GIVEN** blue at contract version `4+v1` and green at `5+v1` against one SQLite file
+- **GIVEN** blue and green using distinct contract versions against one SQLite file
 - **WHEN** each writes a validated result for the same project generation
 - **THEN** each retains its own contract version's rows and neither evicts the other's, under the retention rule as it already stands
 

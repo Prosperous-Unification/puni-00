@@ -239,28 +239,32 @@ describe('createScheduler', () => {
     expect(seen).toEqual([resourceCapacities, new Map()]);
   });
 
-  const states: OptimizationVariantState[] = [
-    { state: 'ready', proof: 'proven' },
-    { state: 'pending' },
-    { state: 'retrying' },
-    { state: 'failed', reason: 'timeout' },
-    { state: 'corrupt', message: 'bad payload' },
-    { state: 'plan-infeasible', items: [] },
-    { state: 'idle' },
-  ];
+  // Proof: omitting idle previously compiled and ran six passing cases. The typecheck now rejects it.
+  const states = {
+    ready: { state: 'ready', proof: 'proven' },
+    pending: { state: 'pending' },
+    retrying: { state: 'retrying' },
+    failed: { state: 'failed', reason: 'timeout' },
+    corrupt: { state: 'corrupt', message: 'bad payload' },
+    'plan-infeasible': { state: 'plan-infeasible', items: [] },
+    idle: { state: 'idle' },
+  } satisfies { [Variant in OptimizationVariantState as Variant['state']]: Variant };
 
-  it.each(states)('retains the installed selected variant state %#', async (state) => {
-    const optimization = optimizedRead(state);
-    const scheduler = createScheduler(() => FAST, scheduleResolved, {
-      readLive: () => Promise.resolve(optimization),
-      readCaptured: () => optimization,
-    });
-    expect(await scheduler.read(ask({ engine: 'optimized' }))).toEqual({
-      kind: 'scheduled',
-      fast: FAST,
-      optimization,
-    });
-  });
+  it.each(Object.values(states))(
+    'retains the installed selected variant state %#',
+    async (state) => {
+      const optimization = optimizedRead(state);
+      const scheduler = createScheduler(() => FAST, scheduleResolved, {
+        readLive: () => Promise.resolve(optimization),
+        readCaptured: () => optimization,
+      });
+      expect(await scheduler.read(ask({ engine: 'optimized' }))).toEqual({
+        kind: 'scheduled',
+        fast: FAST,
+        optimization,
+      });
+    },
+  );
 
   it('throws when a ready optimized variant carries no schedule', async () => {
     const malformed = { ...optimizedRead(), schedules: { pri: null, time: TIME } };

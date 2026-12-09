@@ -86,4 +86,4 @@
 
 ## WBS080.25 Navigator v9 read and receipt
 
-- [x] Accept strict external v9 direct facts without blockage commands; validate narrow archival references, preserve original bytes/version and native schema-2 tasks, retain historical versions, verify both consistency commands and receipt conversion including re-digested v9/schema1 and future v10 refusal, and exercise packaged external use. Evidence: ../read-current-plan-exports-in-navigator/verify.md.
+- [x] Accept strict external v9 direct facts without blockage commands; validate narrow archival references, preserve original bytes/version and native schema-2 tasks, retain historical versions, verify both consistency commands and receipt conversion including re-digested v9/schema1 and refusal of then-unsupported exports, and exercise packaged external use. Evidence: ../read-current-plan-exports-in-navigator/verify.md.

@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 Dany, 2026-09-01: **"interaction with the element must stop the spinner from
@@ -21,21 +17,7 @@ own number, and for `010` the card says `010`.
 
 ## What Changes
 
-- A **press** on the mark a tool hint is waiting for ends that wait: no card,
-  no ring. The mark stays **press-quiet** while the pointer remains on it, so
-  neither the press's own `focusin` nor a `pointerover` from a child restarts
-  the wait. Moving the pointer to a different mark, or off it, drops the quiet
-  and the next rest waits its full wait again.
-- A **project fact** is untouched. It never waited and never rings, and its
-  words are about the plan rather than the control — pressing a slack cell does
-  not make its slack less worth reading.
-- The wait itself comes down from three seconds to **two**, with the 400ms
-  quiet left where it is. Dany, same day, having watched the shipped ring:
-  _"change 3000 to 2000, leave 400ms quiet"_.
-- The `#` cell carries its fact **only when the number does not fit**. The
-  column is sized to `NUMBER_ENVELOPE`, so a number past that width is clipped
-  and the card is the only way to read it whole; every ordinary row now says
-  nothing at all.
+Pressing a control cancels its waiting tool hint and ring. Focus and child pointer events cannot restart it until the pointer leaves. Project facts still appear immediately. In the timing revision Dany requested “change 3000 to 2000, leave 400ms quiet”. Show the row number as a fact only when it overflows. [Hint interaction tests](/apps/wbs/fe-01/e2e/hints.spec.ts)
 
 ## Non-goals
 

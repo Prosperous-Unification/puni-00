@@ -467,8 +467,33 @@ describe('the browser gate’s port shift', () => {
   });
 });
 
+it('keeps each pixels suite’s screenshots in its own CI artifact directory', async () => {
+  vi.spyOn(process, 'cwd').mockReturnValue(repoRoot);
+  vi.stubEnv('E2E_PORT_SHIFT', undefined);
+  vi.stubEnv('E2E_TEST_DATABASE', process.env['E2E_TEST_DATABASE']);
+  try {
+    const ordinary = await loadConfig();
+    const organization = await loadOrganizationConfig();
+    const { default: crossWorkPackage } = await import('./playwright.cross-work-package.config');
+    for (const [suite, config] of [
+      ['ordinary', ordinary],
+      ['organization', organization],
+      ['cross-work-package', crossWorkPackage],
+    ] as const) {
+      // Proof: the dedicated configs resolved outside the CI upload, and ordinary used the entire shared root.
+      expect(config.outputDir, suite).toBe('./test-results/' + suite);
+      expect(config.use?.screenshot, suite).toBe('only-on-failure');
+    }
+  } finally {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  }
+});
+
 it('runs activated organization acceptance only under its dedicated browser config', async () => {
   vi.spyOn(process, 'cwd').mockReturnValue(repoRoot);
+  vi.stubEnv('E2E_PORT_SHIFT', undefined);
+  vi.stubEnv('E2E_TEST_DATABASE', process.env['E2E_TEST_DATABASE']);
   try {
     const ordinary = await loadConfig();
     const organization = await loadOrganizationConfig();

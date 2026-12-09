@@ -349,6 +349,7 @@ it('copies detached exact refusal nodes and allows duplication when cleared', as
     nodes: [{ workItemId: 'parent', stepId: 'dev' }],
   } as const;
   expect(refused).toEqual(expected);
+  expect(retained).toEqual([{ workItemId: 'parent', stepId: 'dev', maxParallel: 1 }]);
   fact.workItemId = 'mutated';
   fact.stepId = 'mutated-step';
   expect(refused).toEqual(expected);

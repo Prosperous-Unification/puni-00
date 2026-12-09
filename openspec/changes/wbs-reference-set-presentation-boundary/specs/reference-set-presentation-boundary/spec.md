@@ -2,11 +2,7 @@
 
 ### Requirement: Contracts and chip presentation have adjacent owners
 
-The frontend SHALL own reference-set contracts in `reference-set-contract.ts`
-and shared chip presentation in `reference-set-presentation.tsx`. The original
-field module SHALL preserve every original export and retain complete strip and
-sheet state and write behavior. All three production files SHALL remain below
-the unchanged 800-line ceiling.
+The contract and presentation modules SHALL own reference-set types and shared chips. The field keeps its public exports, strip and sheet state, and writes. WBS lint limits all three files.
 
 #### Scenario: Existing consumers
 
@@ -15,10 +11,7 @@ the unchanged 800-line ceiling.
 
 ### Requirement: Existing clipped and inherited readings are preserved
 
-Resting chip lines SHALL retain their height ceiling and hidden count. Hover
-readings SHALL include accumulating inherited members and suppress overriding
-inherited labels when own values exist. Types SHALL retain single-member
-selection and explicit conflict resolution.
+Resting chips SHALL keep their height ceiling and hidden count. Accumulating members include inherited values. Overrides with own values suppress inherited labels. Preserve single-member selection and explicit resolution of conflicts.
 
 #### Scenario: Watched faults
 
@@ -27,10 +20,7 @@ selection and explicit conflict resolution.
 
 ### Requirement: Exact committed production size evidence
 
-Production measureSizes SHALL evaluate exact committed candidate blobs with the
-unchanged 800-line ceiling and roots. Its comparison SHALL remove only the
-selected reference-set-field finding and preserve unrelated outcomes. Installed
-full F7 and full surveys remain independent hosted acceptance obligations.
+The production size check SHALL remove only the field finding on the committed selection under the original roots and ceiling. Installed F7 and full hosted surveys remain separate acceptance checks.
 
 #### Scenario: Restored oversized field
 

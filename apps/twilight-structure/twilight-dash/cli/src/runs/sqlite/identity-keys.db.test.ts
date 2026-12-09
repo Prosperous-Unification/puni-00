@@ -21,27 +21,29 @@ import {
   stageFixtureTurn,
 } from '../testing/fixtures';
 import { createManifest, createRun, FixtureClock, unwrapReply } from '../testing/fixtures';
-import {
-  bootstrapFormat5Stores as bootstrapSqliteStores,
-  openFormat5Stores as openSqliteStores,
-} from '../testing/format5-fixture';
+import { bootstrapFormat5Stores, openFormat5Stores } from '../testing/format5-fixture';
 import { createMemoryStores } from '../testing/memory-stores';
 import { createRecoveryResolveCall } from '../testing/recovery-contract';
 import { authorityRequest, runtimePin, runtimeScope } from '../testing/runtime-history-contract';
 import { createStoreDirectory } from '../testing/store-directory';
 import { MIGRATIONS } from './format';
+import { bootstrapSqliteStores, openSqliteStores } from './open-stores';
 
 const identities = ['\ud800', '\ud801', '\udc00', '\ufffd', '\\ud800', '\0', '🪁'];
 const boundedIdentities = [...identities, ' ', ' \t\n ', 'x'.repeat(256), '🪁'.repeat(128)];
 
-for (const provider of ['memory', 'sqlite'] as const)
+const identityStores = ['memory', 'sqlite', 'current SQLite'] as const;
+
+for (const provider of identityStores)
   test(`${provider} preserves distinct UTF-16 run identities through save read and retry`, async () => {
     const fixture = await createIdentityFixture(provider);
     const { stores } = fixture;
     try {
       const ownership = unwrapReply(await stores.runs.acquireOwnership(ownerId('owner'), 0));
       unwrapReply(await stores.runs.retainManifest(ownership, createManifest()));
-      for (const identity of boundedIdentities) {
+      // Proof: normalizing current SQLite keys to NFC made the decomposed ID return identity_conflict.
+      const runIdentities = [...boundedIdentities, '\u00e9', 'e\u0301'];
+      for (const identity of runIdentities) {
         const run = createRun({ runId: runId(identity) });
         expect(await stores.runs.createRun(ownership, run)).toEqual({
           kind: 'applied',
@@ -53,12 +55,12 @@ for (const provider of ['memory', 'sqlite'] as const)
           value: run,
         });
       }
-      for (const identity of boundedIdentities)
+      for (const identity of runIdentities)
         expect((await stores.runs.readRun(runId(identity))).run.runId).toBe(runId(identity));
-      if (provider === 'sqlite') {
+      if (provider !== 'memory') {
         await stores.close();
         const reopened = await fixture.reopen();
-        for (const identity of boundedIdentities)
+        for (const identity of runIdentities)
           expect<string>((await reopened.runs.readRun(runId(identity))).run.runId).toBe(identity);
       }
     } finally {
@@ -74,7 +76,10 @@ type IdentityTurn = Pick<
   'admission' | 'claim' | 'currentGuard' | 'quiescence' | 'run' | 'runs'
 >;
 
-async function createIdentityFixture(provider: 'memory' | 'sqlite' = 'sqlite', capacity = 10) {
+async function createIdentityFixture(
+  provider: (typeof identityStores)[number] = 'sqlite',
+  capacity = 10,
+) {
   const directory = mkdtempSync(join(tmpdir(), 'identity-keys-proof-'));
   const owner = createStoreDirectory(directory, { recursive: true });
   const options = {
@@ -86,8 +91,11 @@ async function createIdentityFixture(provider: 'memory' | 'sqlite' = 'sqlite', c
     maxBusyAttempts: 10,
     busyDelayMilliseconds: 1,
   };
+  // Existing migration cases exercise the pinned format5 provider.
+  const bootstrap = provider === 'current SQLite' ? bootstrapSqliteStores : bootstrapFormat5Stores;
+  const open = provider === 'current SQLite' ? openSqliteStores : openFormat5Stores;
   const stores = retain(
-    provider === 'memory' ? createMemoryStores(options) : await bootstrapSqliteStores(options),
+    provider === 'memory' ? createMemoryStores(options) : await bootstrap(options),
   );
   function retain<Bundle extends { close(): Promise<void> }>(bundle: Bundle) {
     let closing: Promise<void> | undefined;
@@ -135,7 +143,7 @@ async function createIdentityFixture(provider: 'memory' | 'sqlite' = 'sqlite', c
         stage: (cause: TurnCause, key: string) => stageFixtureTurn(turn, cause, key),
       };
     },
-    reopen: async () => retain(await openSqliteStores(options)),
+    reopen: async () => retain(await open(options)),
     close: () => owner.close(),
   };
 }
@@ -177,30 +185,34 @@ test('SQLite persists the same production UUID run through read retry and real r
   }
 });
 
-for (const fault of ['noncanonical', 'mismatch'] as const)
-  test(`public read refuses ${fault} physical identity with logical guards installed`, async () => {
-    const fixture = await createIdentityFixture();
-    const database = new Database(fixture.options.path);
-    try {
-      const ownership = unwrapReply(
-        await fixture.stores.runs.acquireOwnership(ownerId('owner'), 0),
-      );
-      unwrapReply(await fixture.stores.runs.retainManifest(ownership, createManifest()));
-      unwrapReply(await fixture.stores.runs.createRun(ownership, createRun({ runId: runId('a') })));
-      database
-        .query('UPDATE run5_record SET run_id=?')
-        .run(fault === 'noncanonical' ? '"\\u0061"' : '"b"');
-      await rejects(
-        fault === 'noncanonical'
-          ? fixture.stores.runs.readManifest(createManifest().digest)
-          : fixture.stores.runs.readRun(runId('b')),
-        fault === 'noncanonical' ? /noncanonical sqlite identity key/ : /corrupt run identity/,
-      );
-    } finally {
-      database.close();
-      await fixture.close();
-    }
-  });
+for (const provider of ['sqlite', 'current SQLite'] as const)
+  for (const fault of ['noncanonical', 'mismatch'] as const)
+    test(`${provider} public read refuses ${fault} physical identity with logical guards installed`, async () => {
+      const fixture = await createIdentityFixture(provider);
+      const database = new Database(fixture.options.path);
+      try {
+        const ownership = unwrapReply(
+          await fixture.stores.runs.acquireOwnership(ownerId('owner'), 0),
+        );
+        unwrapReply(await fixture.stores.runs.retainManifest(ownership, createManifest()));
+        unwrapReply(
+          await fixture.stores.runs.createRun(ownership, createRun({ runId: runId('a') })),
+        );
+        const recordTable = provider === 'sqlite' ? 'run5_record' : 'run6_record';
+        database
+          .query(`UPDATE ${recordTable} SET run_id=?`)
+          .run(fault === 'noncanonical' ? '"\\u0061"' : '"b"');
+        await rejects(
+          fault === 'noncanonical'
+            ? fixture.stores.runs.readManifest(createManifest().digest)
+            : fixture.stores.runs.readRun(runId('b')),
+          fault === 'noncanonical' ? /noncanonical sqlite identity key/ : /corrupt run identity/,
+        );
+      } finally {
+        database.close();
+        await fixture.close();
+      }
+    });
 
 for (const fault of ['suppressed', 'absent', 'invalid'] as const)
   test(`applied ownership rolls back when usage marking is ${fault} after audit`, async () => {
@@ -261,7 +273,7 @@ for (const fault of ['absent', 'invalid', 'used'] as const)
     }
   });
 
-for (const provider of ['memory', 'sqlite'] as const)
+for (const provider of identityStores)
   for (const identity of [...boundedIdentities, 'long-' + 'x'.repeat(512)])
     test(`${provider} preserves runtime and recovery identity ${JSON.stringify(identity)}`, async () => {
       const fixture = await createIdentityFixture(provider);
@@ -294,7 +306,7 @@ for (const provider of ['memory', 'sqlite'] as const)
         };
         const begun = unwrapReply(await fixture.stores.runs.beginRecovery(begin));
         const pending = await fixture.stores.runs.readRuntimeScope(runtimeScope);
-        if (pending.kind !== 'pinned' || pending.version !== (provider === 'memory' ? 3 : 2))
+        if (pending.kind !== 'pinned' || pending.version !== (provider === 'sqlite' ? 2 : 3))
           throw new Error('expected pinned runtime');
         expect(pending.recoveries).toHaveLength(1);
         expect(await fixture.stores.runs.beginRecovery(begin)).toEqual({
@@ -318,7 +330,7 @@ for (const provider of ['memory', 'sqlite'] as const)
         const before = await fixture.stores.runs.readRuntimeScope(runtimeScope);
         expect(closed.recoveryId).toBe('recovery-' + identity);
         expect(original.commandId).toBe(identity);
-        if (before.kind !== 'pinned' || before.version !== (provider === 'memory' ? 3 : 2))
+        if (before.kind !== 'pinned' || before.version !== (provider === 'sqlite' ? 2 : 3))
           throw new Error('expected closed pinned runtime');
         expect(before.recoveries.map((recovery) => recovery.intent.recoveryId)).toEqual([
           'recovery-' + identity,
@@ -328,7 +340,7 @@ for (const provider of ['memory', 'sqlite'] as const)
             expect(JSON.parse(fence.canonicalRequest)).toMatchObject({
               commandId: 'fence-' + identity,
             });
-        if (provider === 'sqlite') {
+        if (provider !== 'memory') {
           await fixture.stores.close();
           const reopened = await fixture.reopen();
           expect(await reopened.runs.readRuntimeScope(runtimeScope)).toEqual(before);
@@ -338,7 +350,7 @@ for (const provider of ['memory', 'sqlite'] as const)
       }
     });
 
-for (const provider of ['memory', 'sqlite'] as const)
+for (const provider of identityStores)
   for (const [index, identity] of boundedIdentities.entries())
     test(`${provider} preserves execution decision consumption completion and receipt keys ${JSON.stringify(identity)}`, async () => {
       const fixture = await createIdentityFixture(provider);
@@ -482,7 +494,7 @@ for (const provider of ['memory', 'sqlite'] as const)
           [identity, identity],
           ['second-decision', 'second-correlation'],
         ]);
-        if (provider === 'sqlite') {
+        if (provider !== 'memory') {
           await fixture.stores.close();
           const reopened = await fixture.reopen();
           expect(await reopened.runs.readRun(setup.run.runId)).toEqual(before);

@@ -7,9 +7,9 @@ delivered by Argo CD, with OpenBao first, `main` deploying to staging, productio
 command, and an unsafe switch while there are no users. On 2026-11-22 he asked
 for the smallest setup that can grow, with every old server retired.
 
-This is the first of four changes of the setup plan. The others are [`host-postgres`](../host-postgres/proposal.md) (PostgreSQL hosting),
-[`add-agent-hosts`](../add-agent-hosts/proposal.md) (agent hosts)
-and [`run-ci-on-argo-workflows`](../run-ci-on-argo-workflows/proposal.md) (CI).
+This is the first of four changes of the setup plan. The others are [`host-postgres`](/openspec/changes/host-postgres/proposal.md) (PostgreSQL hosting),
+[`add-agent-hosts`](/openspec/changes/add-agent-hosts/proposal.md) (agent hosts)
+and [`run-ci-on-argo-workflows`](/openspec/changes/run-ci-on-argo-workflows/proposal.md) (CI).
 
 ## What Changes
 
@@ -57,7 +57,7 @@ None.
 
 ## Domain Terms
 
-Node role: [glossary](../../../CONTEXT.md).
+Node role: [glossary](/CONTEXT.md).
 
 ## Decisions Recorded
 

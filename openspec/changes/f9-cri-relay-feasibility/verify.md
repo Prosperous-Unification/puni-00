@@ -2,7 +2,7 @@
 
 Authorized throwaway protocol feasibility only. Base: `233759a12` in the isolated
 `/tmp/f9-cri-transport-sol` clone. Initial source SHA256 identities and tool versions are
-in [environment.json](../../../tools/tool-devsync/feasibility/source-memory-relay/evidence/cri/environment.json).
+in [environment.json](/tools/tool-devsync/feasibility/source-memory-relay/evidence/cri/environment.json).
 The reviewed diff retains only the single-connection explicit crictl mode.
 The abandoned paired candidate remains outside the repository as a hashed scratch
 patch. The syscall trace observes that candidate's unchanged single-pair forwarding
@@ -20,7 +20,7 @@ path; it provides no validation of the removed paired loop.
 | Cached Prettier 3.9.6, portable repository config, changed Markdown/TS/JSON/YAML only                                | 0, all files formatted                                                                                                  | scoped local output                 |
 
 Evidence filenames above resolve under
-[the CRI receipt directory](../../../tools/tool-devsync/feasibility/source-memory-relay/evidence/cri/).
+[the CRI receipt directory](/tools/tool-devsync/feasibility/source-memory-relay/evidence/cri/).
 GNU time reported CRI maximum RSS **55,760 KiB**, 0.49s, zero swaps;
 generic regression **34,188 KiB**, 27.44s, zero swaps. These are process/children
 maximum RSS readings, not simultaneous process-tree memory sums.
@@ -71,7 +71,7 @@ the retained drain invariant. Request independent Astra review through the paren
 Parent review subject: `b08f61f22c70ce2a8d8dda0757cba3ebbe425ada`. The successor
 changes only fixture assertions, direct baseline endpoint selection, specs and
 receipts; `relay.c` remains byte-identical. Current source identities are in
-[evidence/cri/review/environment.json](../../../tools/tool-devsync/feasibility/source-memory-relay/evidence/cri/review/environment.json).
+[evidence/cri/review/environment.json](/tools/tool-devsync/feasibility/source-memory-relay/evidence/cri/review/environment.json).
 Initial receipts above remain historical evidence for the parent revision.
 
 The direct baselines now pass both private runtime and image endpoints. Every
@@ -90,7 +90,7 @@ announcements can no longer masquerade as reaped children.
 | CHILD receipt syntax                   | Replace native numeric receipt with CHILD invalid                                   | One receipt passes count but fails invalid CHILD receipt assertion               | One positive numeric PID parsed for each launched command                           |
 
 Each raw red and restored green output is preserved under
-[evidence/cri/review](../../../tools/tool-devsync/feasibility/source-memory-relay/evidence/cri/review/)
+[evidence/cri/review](/tools/tool-devsync/feasibility/source-memory-relay/evidence/cri/review/)
 with its original byte hash. Adjacent fixture Proof comments identify the watched
 faults. Final restored CRI control: **2 passed, 5 assertions, 590ms**, maximum RSS
 **56,252 KiB**, 0.59s, zero swaps. Serial generic regression: **26 passed,
@@ -181,7 +181,7 @@ All eight mutated invocations exited 1; the restored final control exited 0.
 
 Raw stdout/stderr and hashes, the mutation runner source, environment and exact
 source hashes are retained in
-[connected evidence](../../../tools/tool-devsync/feasibility/source-memory-relay/evidence/connected).
+[connected evidence](/tools/tool-devsync/feasibility/source-memory-relay/evidence/connected).
 
 ### Limits and skipped checks
 
@@ -243,7 +243,7 @@ Exact serial commands:
 - `BUN_TMPDIR=/tmp OPENSPEC_TELEMETRY=0 bun --no-install /tmp/bunx-1000-@fission-ai/openspec@1.12.0/node_modules/.bin/openspec validate f9-cri-relay-feasibility --strict --json`: **1/1 valid**, no issues. The complete pre-existing cached CLI required no installation. Earlier attempts using the bare package cache were unavailable because cached dependencies did not resolve (`commander`, then `diff`); those attempts did not validate anything.
 
 RSS remains GNU time's command/children maximum, not summed process-tree memory.
-[Review receipts](../../../tools/tool-devsync/feasibility/source-memory-relay/evidence/connected/review)
+[Review receipts](/tools/tool-devsync/feasibility/source-memory-relay/evidence/connected/review)
 retain both reds, the restored green, the exact mutation runner, validator output
 and updated source hashes. All initial receipts remain tied to their original
 source identities; the earlier eight-fault runner is historical for its base.

@@ -51,17 +51,9 @@ three points are that number.
 
 Weekends only; no holidays. `wd0` is the start date itself.
 
-| wd  | date           | wd  | date           | wd  | date           |
-| --- | -------------- | --- | -------------- | --- | -------------- |
-| 0   | Tue 2026-09-01 | 9   | Mon 2026-09-14 | 18  | Fri 2026-09-25 |
-| 1   | Wed 2026-09-02 | 10  | Tue 2026-09-15 | 19  | Mon 2026-09-28 |
-| 2   | Thu 2026-09-03 | 11  | Wed 2026-09-16 | 20  | Tue 2026-09-29 |
-| 3   | Fri 2026-09-04 | 12  | Thu 2026-09-17 | 21  | Wed 2026-09-30 |
-| 4   | Mon 2026-09-07 | 13  | Fri 2026-09-18 | 22  | Thu 2026-10-01 |
-| 5   | Tue 2026-09-08 | 14  | Mon 2026-09-21 | 23  | Fri 2026-10-02 |
-| 6   | Wed 2026-09-09 | 15  | Tue 2026-09-22 | 24  | Mon 2026-10-05 |
-| 7   | Thu 2026-09-10 | 16  | Wed 2026-09-23 | 25  | Tue 2026-10-06 |
-| 8   | Fri 2026-09-11 | 17  | Thu 2026-09-24 |     |                |
+```sh
+bun experiments/instruction-audit/manual-layout.mjs --calendar
+```
 
 ### The two calendar rules every expectation below is derived from
 

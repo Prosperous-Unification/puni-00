@@ -283,14 +283,7 @@ The second regression checks each field with an invalid bound. The associated in
 
 Mounted negative probes, restored afterward; logs are `/tmp/session-policy-review-fault-*.log`:
 
-| Injected fault                                                         | Observed failure                                                                                     |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Remove the read response version fence                                 | A held first StrictMode GET replaced the second read's absent state with the old 28800-second policy |
-| Remove effect cleanup invalidation                                     | A held GET refusal called `onAccessLost` after unmount                                               |
-| Break read and cleanup version advancement, leaving mutation admission | Both after-PUT cases still passed; mutation admission alone prevented the stale GET                  |
-| Also remove mutation admission advancement                             | Stale GET overwrote both successful and forbidden PUT states; 2 mounted cases failed                 |
-| Replace the maximum-bound error with generic copy                      | Maximum-bound mounted case failed its field-name assertion                                           |
-| Point reauthentication input at an absent error id                     | Reauthentication mounted case failed its `aria-describedby` assertion                                |
+[Recorded fault injections (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/organization-enterprise-sso/verify.md?plain=1#L286-L293)
 
 Final review-follow-up checks on restored source: the mounted session-policy and organization-page suites passed **42/42** (exit 0); frontend TypeScript compilation passed (exit 0); full `wbs-fe-01:lint` passed (exit 0); OpenSpec validation passed **187/187** (exit 0); `nx format:check --all` passed (exit 0). Focused ESLint and touched-file Prettier passed with no diagnostics. The review changes are limited to the panel, its mounted tests and the existing OpenSpec artifacts. Browser fixtures, host gate and push remain with the integration owner.
 
@@ -417,12 +410,7 @@ Red evidence: both issue and rotate metadata-failure tests failed before secret 
 
 Watched production negatives, restored before final checks:
 
-| Fault                                    | Observed failure                                                                        |
-| ---------------------------------------- | --------------------------------------------------------------------------------------- |
-| Reintroduce clearing on metadata failure | Four issue/rotate network/503 cases lost recoverable-secret.                            |
-| Remove input focus selection             | Keyboard test selected an empty range instead of the whole secret.                      |
-| Render Rotate despite non-null expiry    | Overlap predecessor test found the prohibited Rotate button; Revoke remained available. |
-| Omit authority-refusal secret clearing   | Three post-issue metadata refusals retained authority-secret.                           |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/organization-enterprise-sso/verify.md?plain=1#L420-L425)
 
 The real browser fixture performed native keyboard copy from the selected field and verified the actual clipboard value. No upstream IdP was contacted. Final focused suite, browser suite, lint, typecheck, hooks and OpenSpec evidence are recorded after their final runs. The root coordinator owns the h2puni gate; this worker did not run it.
 
@@ -444,10 +432,7 @@ Both direct fixture API DELETE calls were removed. The real browser now creates 
 
 Watched production faults, restored before final checks:
 
-| Injected fault                                                        | Observed negative                                                                                                               |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Remove the live-token guard inside the connection removal transaction | The real browser lifecycle failed its first UI removal: expected 409, received 204 while both overlap tokens were live.         |
-| Replace the instruction with the former singular-token/refresh claim  | Both mounted conflict cases failed: the new instruction was absent and failed reconciliation still claimed a completed refresh. |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/organization-enterprise-sso/verify.md?plain=1#L447-L450)
 
 Final focused evidence:
 

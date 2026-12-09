@@ -17,7 +17,7 @@ afterEach(async () => {
   await harness?.closeComposed();
 });
 
-async function openFixture(mode: 'isolated' | 'shared' = 'isolated') {
+async function openFixture(mode: 'isolated' | 'shared' = 'isolated', now?: () => number) {
   const probe = Object.assign(trackReadObservations(), {
     armed: false,
     afterRelease: (): void => undefined,
@@ -29,6 +29,7 @@ async function openFixture(mode: 'isolated' | 'shared' = 'isolated') {
   };
   const readConnections = probe.readConnections;
   const mounted = OrganizationHarness.openComposedWith({
+    ...(now === undefined ? {} : { now }),
     withOptimizer: true,
     openReadOnlyConnection: probe.openConnection,
     pushFetch: (_url, init) => {
@@ -109,6 +110,32 @@ async function openFixture(mode: 'isolated' | 'shared' = 'isolated') {
   );
   return { mounted, alpha, beta, probe, readConnections };
 }
+
+test.each(['connected', 'shared'] as const)(
+  'mounted %s save stamps the read observation instead of request time',
+  async (kind) => {
+    const initialTime = Date.UTC(2026, 9, 5);
+    const snapshotTime = initialTime + 1_000;
+    let now = initialTime;
+    const { mounted, beta, probe } = await openFixture('shared', () => now);
+    if (kind === 'shared') mounted.sqlite.run("DELETE FROM external_dependency WHERE id='ab'");
+    probe.beforeRead = () => {
+      now = snapshotTime;
+    };
+    probe.armed = true;
+    probe.afterRelease = () => {
+      now = snapshotTime + 1_000;
+    };
+    const saved = await mounted.call('ada', 'POST', `/api/projects/${beta}/saved-plans`, {
+      name: 'Snapshot time',
+    });
+    expect(saved.status).toBe(201);
+    expect(mounted.sqlite.query('SELECT created_at FROM saved_plan').all()).toEqual([
+      { created_at: snapshotTime / 1_000 },
+    ]);
+    expect(now).toBe(snapshotTime + 1_000);
+  },
+);
 
 // Proof: the initial test returned 500 at compose's connected guard; duplicate publication later failed the once-only assertion (slice-d-fault-announcement-repeat.log).
 test('mounted connected save persists input13 schedule4 and equals one current observation', async () => {

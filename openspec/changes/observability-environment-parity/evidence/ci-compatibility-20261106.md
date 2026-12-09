@@ -35,7 +35,7 @@ All following paths are `/tmp/puni-task117-evidence`.
 | `eslint.log`, `prettier.log`, `whitespace.log`     | Named checks exit0; Prettier all matched files formatted; no lint/whitespace diagnostics                                                                          |
 | `source-proof.log`, `.json`                        | Changed embedded Python/cold AST-valid; frozen identities, original caps, six+four production hashes and cold worker entry unchanged                              |
 
-Final groups are release61, failed-settlement136, outer10, guest1 and staging3. Failed-settlement includes **84 named watched production guards**, listed in `watched-tests.json`, as well as all8 publication crash prefixes, all7 actual failure prefixes, partial/unreadable/missing/subdirectory namespace cases, complete/consumed-exited/unqualified cases, original setter/fallocate-loss consumption, legacy admission and full K capacity floors. The211-test final campaign was run once after fixture freeze. The full passing56-case staging campaign was deliberately not replayed for failure-note instrumentation; only its3 causally relevant controls ran. The381 filtered cases were outside this selected campaign, not skipped tests.
+Final groups are release61, failed-settlement136, outer10, guest1 and staging3. Failed-settlement includes **84 named watched production guards**, listed in the [watched test inventory](ci-compatibility-watched-tests-20261106.json), as well as all8 publication crash prefixes, all7 actual failure prefixes, partial/unreadable/missing/subdirectory namespace cases, complete/consumed-exited/unqualified cases, original setter/fallocate-loss consumption, legacy admission and full K capacity floors. The211-test final campaign was run once after fixture freeze. The full passing56-case staging campaign was deliberately not replayed for failure-note instrumentation; only its3 causally relevant controls ran. The381 filtered cases were outside this selected campaign, not skipped tests.
 
 The temporary packaged availability harness selects only ordinary generic Python launchers, retaining `-I -B`;304 audited outer/nested observations all report actual3.14.7. It copies the real installed Ubuntu hook155B SHA256 `43d81125d92376b1a69d53a71126a041cc9a18d8080e92dea0a2ae23be138b1e`, imports through an actual package-shaped symlink, and maps only exact corresponding filesystem observations. It is not a hosted filesystem capture. Native3.12 validation/source pins remain fixed; no runtime is installed or upgraded. Earlier diagnostic attempts, including a file-mode **main** artifact and a diagnostic wrapper name collision, remain retained and are not GREEN evidence.
 
@@ -52,16 +52,7 @@ git diff --check -- tools/tool-fleet/src/lab-raw-repair.test.ts tools/tool-fleet
 
 ## Frozen identities and unchanged bounds
 
-`freeze.json` records all six owned fixture and ten unchanged production identities. `task117.diff` contains the complete owned delta. No sources changed after the final campaign's freeze.
-
-| Owned path below tools/tool-fleet/src |  Bytes | SHA256                                                             |
-| ------------------------------------- | -----: | ------------------------------------------------------------------ |
-| `lab-raw-repair.test.ts`              |  69281 | `178f9694e518ddcd12ae138ab0c068045e3559cac0c65b088fb1e6a83b966547` |
-| `lab-repair-release.test.ts`          |  24475 | `8a6a3c85c34dfb7bcbcb037f2d3f03cb5910ef884957583eb4d5b1b42d2f689e` |
-| `lab-staging-native-control.test.ts`  |  56888 | `b658491d9143c81488220f738e09da97dd43e1807911eb49b6a1170812a5c509` |
-| `lab-staging-native-cold-fixture.py`  |   8092 | `e39338f975a91dc8633794623f0ed776ee50a1a046f72156788e6dc14af862d2` |
-| `lab-failed-settlement.test.ts`       |  58836 | `c004678a5041259bc16e46d31e9e093eb87f76ebfc12e0d50fcba568cc10a489` |
-| `lab-guest-preparation.test.ts`       | 123331 | `a2457261417631e5c00cdcf3a9f1d4c4169a9dca6daf66b26c01d9fdf740900e` |
+The [source manifest](ci-compatibility-freeze-20261106.json) gives each path, byte count and SHA-256. Six fixtures changed from the campaign baseline. The other ten sources match both revisions. The original handoff records the worker’s freeze timing and private diff. [Handoff at publication](https://github.com/Prosperous-Unification/puni-00/blob/9cbe4d2bbd4e228ddb2c45c3daaf3a2ffd73f3c6/openspec/changes/observability-environment-parity/evidence/ci-compatibility-20261106.md#frozen-identities-and-unchanged-bounds)
 
 Cold helper8092 remains below8192; control56888 remains below57344. The cold worker entry after its original provider boundary is byte-identical. Six actual source roles remain414602 aggregate/max115650; their131072 per-role and786432 aggregate caps remain unchanged. Four control/bootstrap sources retain baseline hashes. Nine fixed settlement names, K33554432, theorem surplus5537792 and all memory/FD/time/storage/outside/physical floor contracts remain unchanged. Original oldG141754548224 remains charged. Runtime4/11/Task97 remain OPEN; actual outside qualification still refuses. No consumedb9/6f/a2 request was replayed.
 

@@ -1,3 +1,4 @@
+import { SETTABLE_STATUSES, STEP_STATES } from '@wbs/domain/progress';
 import { type Type, type } from 'arktype';
 
 export type CommandScope = 'work_package' | 'directory';
@@ -145,7 +146,7 @@ export const commandDefinitions = {
       'Remove one step’s actual from a work item. Accepts stepNodeId in place of the work-item and step pair.',
   }),
   setProgress: defineCommand('setProgress', {
-    schema: type({ kind: "'setProgress'", ...step, state: "'in_progress' | 'done'" }),
+    schema: type({ kind: "'setProgress'", ...step, state: type.enumerated(...STEP_STATES) }),
     scope: 'work_package',
     description:
       'Mark one step of a work item in progress or done. Accepts stepNodeId in place of the work-item and step pair.',
@@ -198,7 +199,7 @@ export const commandDefinitions = {
     schema: type({
       kind: "'setStatus'",
       ...target,
-      status: "'draft' | 'ready' | 'in_progress' | 'on_hold' | 'blocked' | 'done' | 'unknown'",
+      status: type.enumerated(...SETTABLE_STATUSES),
       'on?': 'string',
       'factStart?': 'string',
     }),

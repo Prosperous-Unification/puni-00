@@ -840,6 +840,30 @@ test('retrieval retains two artifact kinds sharing one digest with one staged fi
   }
 });
 
+test('retrieval stages a raw response with its exact trailing newline', async () => {
+  const response = Buffer.from('retained model response\n');
+  const identity = hashBytes(response);
+  const { stageRoot, options } = fixture([{ kind: 'raw-response', identity }]);
+  const withResponse = (bytes: Buffer<ArrayBuffer>) =>
+    replaceResponse(options, (url) =>
+      url.endsWith(`/v1/artifacts/sha256/${identity}`)
+        ? new Response(bytes, { headers: { 'content-type': 'application/octet-stream' } })
+        : undefined,
+    );
+  try {
+    const journal = await retrieveReviewJournal({ ...options, fetcher: withResponse(response) });
+    expect(journal.artifacts).toHaveLength(1);
+    expect(journal.artifacts[0]).toMatchObject({ kind: 'raw-response', identity });
+    expect(readFileSync(journal.artifacts[0].path)).toEqual(response);
+    const truncated = withResponse(response.subarray(0, -1));
+    expect(await rejectionKind(retrieveReviewJournal({ ...options, fetcher: truncated }))).toBe(
+      'integrity-mismatch',
+    );
+  } finally {
+    rmSync(stageRoot, { recursive: true, force: true });
+  }
+});
+
 test('retrieval refuses artifact count 65 before fetching any artifact', async () => {
   const entries = Array.from({ length: 65 }, (_, index) => ({
     kind: 'cold-output' as const,

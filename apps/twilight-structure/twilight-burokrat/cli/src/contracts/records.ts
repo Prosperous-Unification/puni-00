@@ -538,15 +538,25 @@ export const CandidateInventory = type({
   .onUndeclaredKey('reject')
   .narrow((inventory, context) => {
     const paths = inventory.entries.map((entry) => entry.path);
+    const tracked = new Set(paths);
     // Proof: removing this branch made the production CLI print
     // `valid candidate-inventory` for a duplicated path (expected exit 1).
-    if (new Set(paths).size !== paths.length) return context.mustBe('entries with unique paths');
+    if (tracked.size !== paths.length) return context.mustBe('entries with unique paths');
     const sorted = [...paths].sort(compareGitPaths);
     // Proof: removing this branch made the production CLI print
     // `valid candidate-inventory` for z.ts before a.ts (expected exit 1).
     if (paths.some((path, index) => path !== sorted[index])) {
       return context.mustBe('entries sorted by path');
     }
+    // Proof: the validate CLI accepted a new.ts entry on both committed and staged inventories.
+    if (inventory.selection.kind !== 'working' && inventory.untracked.length > 0)
+      return context.mustBe('untracked paths only for working selections');
+    // Proof: the working inventory passed validate with new.ts listed twice.
+    if (new Set(inventory.untracked).size !== inventory.untracked.length)
+      return context.mustBe('unique untracked paths');
+    // Proof: the working inventory passed validate with its tracked fixture also listed as untracked.
+    if (inventory.untracked.some((path) => tracked.has(path)))
+      return context.mustBe('untracked paths outside the tracked entries');
     return true;
   });
 export type CandidateInventory = typeof CandidateInventory.infer;

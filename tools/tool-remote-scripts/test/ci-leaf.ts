@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual, stripVTControlCharacters } from 'node:util';
 
-import { CommandFailure, runGraphTests } from './run-tests';
+import { CommandFailure, runGraphTests, successfulTestCounts } from './run-tests';
 
 const PROJECT = 'tools/tool-remote-scripts';
 const GRAPH_FILE = 'src/lib/initial-handoff-graph.test.ts';
@@ -344,12 +344,8 @@ export async function runRemoteTests(
   ]);
   // Proof: omitting status propagation changed the actual child's exit 23 to 1.
   if (status !== 0) throw new TestFailure(status);
-  const summary = stripVTControlCharacters(tail);
-  // Proof: removing the terminal anchor accepted a malformed outer receipt by falling back to a joined nested child (2026-10-29).
-  const receipt =
-    /(?:^|\n)[ \t]*(\d+) pass\r?\n(?:[ \t]*\d+ (?:skip|todo|filtered out)\r?\n)*[ \t]*(\d+) fail\r?\n(?:[ \t]*\d+ expect\(\) calls\r?\n)?Ran (\d+) tests? across (\d+) files?\.[^\r\n]*\s*$/.exec(
-      summary,
-    );
+  // Proof: the rest leaf previously published success with zero tests, zero files, or an unsafe count.
+  const receipt = successfulTestCounts(stripVTControlCharacters(tail));
   const expectedCases =
     leafName === 'source-restoration'
       ? 23
@@ -368,18 +364,16 @@ export async function runRemoteTests(
   // Proof: bypassing the source file count admitted an actual six-parent receipt transformed exactly once from six to five (2026-10-29).
   // Proof: dropping the positive-pass check accepted an actual empty Bun file as fresh success.
   if (
-    receipt === null ||
-    Number(receipt[1]) === 0 ||
-    Number(receipt[2]) !== 0 ||
+    receipt === undefined ||
     (expectedCases !== undefined &&
-      (Number(receipt[1]) !== expectedCases ||
-        Number(receipt[3]) !== expectedCases ||
-        /\n[ \t]*\d+ (?:skip|todo|filtered out)\r?\n/.test(receipt[0]))) ||
-    (leafName !== 'rest' && Number(receipt[4]) !== (leafName === 'source' ? SOURCE.length : 1))
+      (receipt.passed !== expectedCases ||
+        receipt.tests !== expectedCases ||
+        receipt.selection !== 'absent')) ||
+    (leafName !== 'rest' && receipt.files !== (leafName === 'source' ? SOURCE.length : 1))
   )
     throw new Error('Remote leaf produced no successful nonempty execution receipt');
   process.stdout.write(
-    `${JSON.stringify({ head, leaf: leafName, fresh: true, tests: Number(receipt[3]) + (graph === undefined ? 0 : graph.callbacks), files: Number(receipt[4]) + (graph === undefined ? 0 : graph.uniqueGraphFiles), elapsedMs: Math.round(performance.now() - started), exitCode: status })}\n`,
+    `${JSON.stringify({ head, leaf: leafName, fresh: true, tests: receipt.tests + (graph === undefined ? 0 : graph.callbacks), files: receipt.files + (graph === undefined ? 0 : graph.uniqueGraphFiles), elapsedMs: Math.round(performance.now() - started), exitCode: status })}\n`,
   );
 }
 

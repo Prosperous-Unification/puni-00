@@ -2345,9 +2345,10 @@ function memoryHistory(
       lateWrite,
     ),
     savedPlanCapture: {
-      readPlanInput(workPackageId) {
+      readPlanInput(workPackageId, snapshotOpened) {
         // Capture gets a detached committed graph before its first awaited read.
         const epoch = captureState();
+        snapshotOpened?.();
         return captureTurn(async () => {
           const captured = await capturePlanInput(
             epoch,

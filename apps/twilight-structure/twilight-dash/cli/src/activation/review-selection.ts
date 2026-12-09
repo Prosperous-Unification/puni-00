@@ -76,9 +76,9 @@ export function decodeUntrustedReviewSelectionRecord(bytes: Uint8Array | string)
   }
   const parsed: unknown = JSON.parse(text);
   const record = parseOrThrow(ReviewSelectionRecordV1, parsed);
-  // Proof: missing-LF, CRLF, whitespace and duplicate-key fixtures were
-  // accepted when the exact canonical-byte comparison was omitted.
-  if (serializeCanonical(record) !== text)
+  // Proof: comparing decoded text accepted a raw UTF-8 BOM. Omitting the comparison
+  // admitted missing LF, CRLF, extra whitespace and duplicate keys.
+  if (!Buffer.from(serializeCanonical(record), 'utf8').equals(raw))
     throw new Error('review selection record is not canonical');
   // Proof: a substituted review ID passed the remaining shape/hash checks
   // when this frozen source-key comparison was omitted.

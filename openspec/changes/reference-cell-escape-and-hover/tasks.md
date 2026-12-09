@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The editor can be left
 
 - [x] 1.1 `CreatablePicker`'s box is `readOnly` while a write is in flight

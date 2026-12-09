@@ -288,8 +288,7 @@ every count compared (`K`, `C`, `F`, `E`, `EF`, `M`, `B`, `T`, `TF`, `P`, `N`) i
 slice that compares it, and the same names mean the same commands in every slice. `m` below is
 `libs/wbs/application/core/src/module/plan-commands`.
 
-A fenced diff from section 10 is applied by copying it verbatim into a file and running, on two
-separate lines under `set -e`, `git apply --check <file>` and then `git apply <file>`. A listing is
+Apply the numbered patch from section 10 under `set -e`, running `git apply --check <file>` and then `git apply <file>`. A listing is
 written verbatim as the file's whole content. After appending to `verify.md`, run
 `GSETTINGS_BACKEND=memory bunx prettier --write openspec/changes/adopt-di-composition/verify.md`
 before the format check. Strip terminal colour codes before quoting a fragment
@@ -664,1193 +663,100 @@ that file once.
 
 ## 10. Exact content
 
+The [packet input archive](composition-plan-inputs.zip) contains the numbered listings and patches. Read one with `unzip -p composition-plan-inputs.zip 040-6-g-plan-commands/01.listing`, or extract this packet with the [reader](read-composition-inputs.py).
+
 `c` below is `libs/wbs/application/core/src` and `m` is `c/module/plan-commands`. Listings are
 complete file contents; diffs apply with `git apply` from the repository root.
 
 ### 10.1 `m/module.test.ts` (slice 1 step 1)
 
-```ts
-import { openMemorySource } from '@wbs/store-memory';
-import { projectRow } from '@wbs/store-memory/project-fixture';
-import { describe, expect, it } from 'bun:test';
-import { DiBag } from 'di-bag';
-
-import { servicesOver } from '../../compose';
-import { clockOf } from '../../ports/clock';
-import type { Broadcaster } from '../../ports/project-event';
-import type { PlanTransactionalStores } from '../../ports/stores';
-import type { Scope } from '../../ports/unit-of-work';
-import { recordingBroadcaster } from '../../testing/broadcast-fixture';
-import { fastScheduler } from '../../testing/scheduler-fixture';
-import { installPlanCommands } from './check';
-import { PLAN_COMMANDS_LABEL } from './contract';
-import { planCommandsModule } from './module';
-
-const PROJECT = 'project-1';
-const OWNER = 'owner';
-
-/**
- * One memory source holding one project, and the four requirements a command
- * batch needs. `handed` records every broadcaster the runner gives a batch's
- * graph, which is how the per-batch collector is observed from outside.
- */
-async function seeded() {
-  const source = openMemorySource();
-  await source.stores.projects.create(projectRow({ id: PROJECT, ownerId: OWNER }), [], {
-    at: 1,
-    by: OWNER,
-  });
-  let next = 0;
-  const clock = clockOf({ now: () => 2, newId: () => `item-${String(++next)}` });
-  const graphOver = (stores: PlanTransactionalStores, broadcast: Broadcaster) =>
-    servicesOver(stores, { clock, broadcast, scheduler: fastScheduler });
-  const announcements = recordingBroadcaster();
-  const handed: Broadcaster[] = [];
-  return {
-    announcements,
-    handed,
-    requirements: {
-      batchServices: (scope: Scope, broadcast: Broadcaster) => {
-        handed.push(broadcast);
-        return graphOver(scope.stores, broadcast);
-      },
-      publicServices: graphOver(source.stores, recordingBroadcaster()),
-      uow: source.uow,
-      announcements,
-    },
-  };
-}
-
-const hostRequirements = () => {
-  const source = openMemorySource();
-  const clock = clockOf({ now: () => 0, newId: () => 'unused' });
-  const graphOver = (stores: PlanTransactionalStores, broadcast: Broadcaster) =>
-    servicesOver(stores, { clock, broadcast, scheduler: fastScheduler });
-  return {
-    batchServices: DiBag.fromSyncFactory(
-      () => (scope: Scope, broadcast: Broadcaster) => graphOver(scope.stores, broadcast),
-    ),
-    publicServices: DiBag.fromSyncFactory(() => graphOver(source.stores, recordingBroadcaster())),
-    uow: DiBag.fromSyncFactory(() => source.uow),
-  };
-};
-
-/**
- * A complete host graph.
- *
- * Written out rather than shared with the incomplete graph below: a helper
- * returning either registration object gives DI Bag's builder a union it
- * refuses at the type level, the same TS2345 every prior 040.6 module's own
- * `module.test.ts` records for its two graphs.
- */
-const completeHost = () =>
-  DiBag.createBuilder()
-    .installModule(planCommandsModule)
-    .register({
-      ...hostRequirements(),
-      announcements: DiBag.fromSyncFactory(() => recordingBroadcaster()),
-    })
-    .build();
-
-describe('the Plan commands module', () => {
-  it('drains a committed batch into the broadcaster installPlanCommands wires', async () => {
-    const { announcements, requirements } = await seeded();
-    const { commands } = installPlanCommands(requirements);
-
-    const outcome = await commands.run(PROJECT, OWNER, [
-      { kind: 'createTeam', ref: 'team', name: 'Platform' },
-      { kind: 'setCapacity', teamRef: 'team', size: 2 },
-    ]);
-
-    expect(outcome).toMatchObject({ ok: true });
-    expect(announcements.published).toEqual([
-      { projectId: PROJECT, event: { type: 'capacity_changed' } },
-    ]);
-  });
-
-  /**
-   * The per-admission half of the module: the runner is installed once, and
-   * every batch it runs is handed a collector of its own — never the direct
-   * broadcaster, and never the previous batch's.
-   */
-  it('hands every batch its own collector, never the direct broadcaster', async () => {
-    const { announcements, handed, requirements } = await seeded();
-    const { commands } = installPlanCommands(requirements);
-
-    await commands.run(PROJECT, OWNER, []);
-    await commands.run(PROJECT, OWNER, []);
-
-    expect(handed).toHaveLength(2);
-    expect(handed[0]).not.toBe(handed[1]);
-    expect(handed.some((broadcast) => broadcast === announcements)).toBe(false);
-  });
-
-  /**
-   * The production installer hands out the contract's exports and nothing
-   * else. Same reasoning as every prior 040.6 module's own installer test: an
-   * object with an extra property still satisfies `PlanCommandsExports`, so
-   * only enumerating the returned surface catches a leak the type checker
-   * would not.
-   */
-  it('exposes only the contract exports from its installer', async () => {
-    const { requirements } = await seeded();
-    const exposed: object = installPlanCommands(requirements);
-
-    expect(Object.keys(exposed)).toEqual(['commands']);
-    expect(
-      Object.values(exposed).every((value) => !(value instanceof Object && 'resolve' in value)),
-    ).toBe(true);
-  });
-
-  /** A host that installs the module cannot name what the module did not export. */
-  it('keeps its private bindings out of a host graph', () => {
-    const host = completeHost();
-
-    expect(() =>
-      (host as unknown as { resolve: (key: string) => unknown }).resolve('planCommandOptions'),
-    ).toThrow('DI_BAG_MISSING_REGISTRATION: Service "planCommandOptions" is not registered.');
-  });
-
-  /** The label is what makes a private binding identifiable in any graph report. */
-  it('labels its private bindings with the module name', () => {
-    const host = completeHost();
-
-    expect(host.inspectGraph().bindings.map((binding) => binding.label)).toContain(
-      `${PLAN_COMMANDS_LABEL}/planCommandOptions`,
-    );
-  });
-
-  /**
-   * The label reaches a real DI failure message.
-   *
-   * A host that forgets a requirement is refused by the type checker, so the
-   * cast reaches the runtime path an untyped or generated host reaches.
-   */
-  it('names itself when a host omits a requirement', () => {
-    const partial = DiBag.createBuilder()
-      .installModule(planCommandsModule)
-      .register(hostRequirements()) as unknown as {
-      build: () => { resolve: (key: string) => unknown };
-    };
-    const host = partial.build();
-
-    expect(() => host.resolve('commands')).toThrow(
-      `Cannot resolve "${PLAN_COMMANDS_LABEL}/planCommandOptions": dependency "announcements" is not registered. Resolution path: commands -> ${PLAN_COMMANDS_LABEL}/planCommandOptions -> announcements.`,
-    );
-  });
-});
-```
+Fixture `01.listing`.
 
 ### 10.2 Import lines of the five moved slice-1 files (slice 1 step 2 — applied after the `cp`/`mv`)
 
 `m/command-bindings.test.ts` needs no edit: it imports only `./command-bindings`.
 
-```diff
-diff --git a/libs/wbs/application/core/src/module/plan-commands/command-bindings.ts b/libs/wbs/application/core/src/module/plan-commands/command-bindings.ts
---- a/libs/wbs/application/core/src/module/plan-commands/command-bindings.ts
-+++ b/libs/wbs/application/core/src/module/plan-commands/command-bindings.ts
-@@ -1,7 +1,7 @@
- import type { PlanCommandKind } from '@wbs/contracts';
- import { commandDefinitions } from '@wbs/contracts';
-
--import type { PlanCommand } from './plan-command';
-+import type { PlanCommand } from '../../service/plan-command';
- import type {
-   AppliedBase,
-   AppliedCommand,
-@@ -9,7 +9,7 @@ import type {
-   PlanCommandServices,
-   Refusal,
-   ServiceRefusal,
--} from './plan-commands';
-+} from './plan-commands.feature';
-
- export type CommandFor<K extends PlanCommandKind> = PlanCommand & { kind: K };
- export type AppliedFor<K extends PlanCommandKind> = AppliedCommand & { kind: K };
-diff --git a/libs/wbs/application/core/src/module/plan-commands/plan-command-scope.test.ts b/libs/wbs/application/core/src/module/plan-commands/plan-command-scope.test.ts
---- a/libs/wbs/application/core/src/module/plan-commands/plan-command-scope.test.ts
-+++ b/libs/wbs/application/core/src/module/plan-commands/plan-command-scope.test.ts
-@@ -1,9 +1,9 @@
- import { describe, expect, it } from 'bun:test';
-
--import type { Broadcaster } from '../ports/project-event';
--import type { PlanTransactionalStores } from '../ports/stores';
--import type { Decision, Scope, UnitOfWork } from '../ports/unit-of-work';
--import { PlanCommandRunner, type PlanCommandServices } from './plan-commands';
-+import type { Broadcaster } from '../../ports/project-event';
-+import type { PlanTransactionalStores } from '../../ports/stores';
-+import type { Decision, Scope, UnitOfWork } from '../../ports/unit-of-work';
-+import { PlanCommandRunner, type PlanCommandServices } from './plan-commands.feature';
-
- interface JournalEntry {
-   id: string;
-diff --git a/libs/wbs/application/core/src/module/plan-commands/plan-commands.test.ts b/libs/wbs/application/core/src/module/plan-commands/plan-commands.test.ts
---- a/libs/wbs/application/core/src/module/plan-commands/plan-commands.test.ts
-+++ b/libs/wbs/application/core/src/module/plan-commands/plan-commands.test.ts
-@@ -1,16 +1,16 @@
- import { openMemorySource } from '@wbs/store-memory';
- import { describe, expect, it } from 'bun:test';
-
--import { servicesOver } from '../compose';
--import { clockOf } from '../ports/clock';
--import type { Broadcaster } from '../ports/project-event';
--import type { PlanTransactionalStores } from '../ports/stores';
--import type { Decision, Scope, UnitOfWork } from '../ports/unit-of-work';
--import { testClock } from '../testing/clock-fixture';
--import { fastScheduler } from '../testing/scheduler-fixture';
--import { workItemRow } from '../testing/work-item-fixture';
--import type { PlanCommand } from './plan-command';
--import { PlanCommandRunner } from './plan-commands';
-+import { servicesOver } from '../../compose';
-+import { clockOf } from '../../ports/clock';
-+import type { Broadcaster } from '../../ports/project-event';
-+import type { PlanTransactionalStores } from '../../ports/stores';
-+import type { Decision, Scope, UnitOfWork } from '../../ports/unit-of-work';
-+import type { PlanCommand } from '../../service/plan-command';
-+import { testClock } from '../../testing/clock-fixture';
-+import { fastScheduler } from '../../testing/scheduler-fixture';
-+import { workItemRow } from '../../testing/work-item-fixture';
-+import { PlanCommandRunner } from './plan-commands.feature';
-
- const OWNER = 'plan-command-owner';
-
-diff --git a/libs/wbs/application/core/src/module/plan-commands/plan-commands.feature.ts b/libs/wbs/application/core/src/module/plan-commands/plan-commands.feature.ts
---- a/libs/wbs/application/core/src/module/plan-commands/plan-commands.feature.ts
-+++ b/libs/wbs/application/core/src/module/plan-commands/plan-commands.feature.ts
-@@ -5,25 +5,25 @@ import type {
-   PersonWithTeams,
-   ServiceTeam,
-   TeamWithServices,
--} from '../ports/directory-store';
--import type { Broadcaster } from '../ports/project-event';
--import type { Decision, Scope, UnitOfWork } from '../ports/unit-of-work';
--import type { Service, Tag, WorkItemType } from '../ports/work-item-store';
--import { AnnouncementCollector } from './broadcast';
--import type { CapacityService } from './capacity.service';
--import { applyCommand, bindCommands, CommandContext, CommandRefused } from './command-bindings';
-+} from '../../ports/directory-store';
-+import type { Broadcaster } from '../../ports/project-event';
-+import type { Decision, Scope, UnitOfWork } from '../../ports/unit-of-work';
-+import type { Service, Tag, WorkItemType } from '../../ports/work-item-store';
-+import { AnnouncementCollector } from '../../service/broadcast';
-+import type { CapacityService } from '../../service/capacity.service';
- import type {
-   DirectoryOutcome,
-   DirectoryRefusal,
-   RemoveDirectoryOutcome,
--} from './directory.service';
--import type { DirectoryService } from './directory.service';
--import type { DirectoryUsage } from './directory-usage';
--import { MOST_COMMANDS_IN_A_BATCH, type PlanCommand } from './plan-command';
--import type { PriorityBandService } from './priority-band.service';
--import type { WorkItemRefusal } from './work-item.service';
--import type { Collected, UndoOutcome, WorkItemService } from './work-item.service';
--import { createWorkingPlan } from './working-plan';
-+} from '../../service/directory.service';
-+import type { DirectoryService } from '../../service/directory.service';
-+import type { DirectoryUsage } from '../../service/directory-usage';
-+import { MOST_COMMANDS_IN_A_BATCH, type PlanCommand } from '../../service/plan-command';
-+import type { PriorityBandService } from '../../service/priority-band.service';
-+import type { WorkItemRefusal } from '../../service/work-item.service';
-+import type { Collected, UndoOutcome, WorkItemService } from '../../service/work-item.service';
-+import { createWorkingPlan } from '../../service/working-plan';
-+import { applyCommand, bindCommands, CommandContext, CommandRefused } from './command-bindings';
-
- /** The four services a command batch can invoke. */
- export interface PlanCommandServices {
-diff --git a/libs/wbs/application/core/src/module/plan-commands/run-command-batch.ts b/libs/wbs/application/core/src/module/plan-commands/run-command-batch.ts
---- a/libs/wbs/application/core/src/module/plan-commands/run-command-batch.ts
-+++ b/libs/wbs/application/core/src/module/plan-commands/run-command-batch.ts
-@@ -1,7 +1,7 @@
- import type { AuthenticatedUser } from '@wbs/contracts';
-
--import type { PlanCommand } from '../service/plan-command';
--import type { BatchOutcome, PlanCommandRunner } from '../service/plan-commands';
-+import type { PlanCommand } from '../../service/plan-command';
-+import type { BatchOutcome, PlanCommandRunner } from './plan-commands.feature';
-
- export interface RunCommandBatchGraph {
-   run(projectId: string, actorId: string, commands: readonly PlanCommand[]): Promise<BatchOutcome>;
-```
+Fixture `01.patch`.
 
 ### 10.3 The three compatibility shims (slice 1 step 2 — full replacement content)
 
 `c/service/plan-commands.ts`:
 
-```ts
-/**
- * Compatibility re-export: Plan commands moved into its own sealed module.
- *
- * Kept because `http/work-item.routes.ts`, `testing/writes-fixture.ts`,
- * `compose.test.ts`, `use-cases/admission.test.ts`,
- * `libs/wbs/application/core/testing/portable-composition.ts`, `@wbs/core`'s
- * barrel and be-01's own deep-import shim name this path. It goes when every
- * importer names the module.
- */
-export * from '../module/plan-commands/plan-commands.feature';
-```
+Fixture `02.listing`.
 
 `c/use-cases/run-command-batch.ts`:
 
-```ts
-/**
- * Compatibility re-export: the run-command-batch use case moved into the Plan commands module.
- *
- * Kept because `http/work-item.routes.ts`, `use-cases/admission.test.ts` and
- * `libs/wbs/application/core/testing/portable-composition.ts` import this relative
- * path directly and `@wbs/core`'s barrel still deep-imports it. It goes when every
- * importer names the module.
- */
-export * from '../module/plan-commands/run-command-batch';
-```
+Fixture `03.listing`.
 
 `c/service/command-bindings.ts`:
 
-```ts
-/**
- * Compatibility re-export: the command bindings moved into the Plan commands module.
- *
- * Kept because `@wbs/core`'s barrel still deep-imports this path and
- * `service/service-boundaries.test.ts` lists it. It goes when neither does.
- */
-export * from '../module/plan-commands/command-bindings';
-```
+Fixture `04.listing`.
 
 ### 10.4 Plan commands' `contract.ts`, `module.ts`, `check.ts`, `README.md` (slice 1 step 3 — no `Proof:` comments)
 
 `contract.ts`:
 
-```ts
-import type { PlanCommandRunner, PlanCommandRunnerOptions } from './plan-commands.feature';
-
-/**
- * What a host must supply to install {@link planCommandsModule}.
- *
- * Exactly {@link PlanCommandRunnerOptions}, unchanged by the move: the
- * per-batch service factory, the public graph used after a batch settles, the
- * unit of work and the direct broadcaster a batch's collected announcements
- * drain into. The runner is installed once for the process; what is per
- * admitted batch — its scope, its announcement collector, its Working plan and
- * the graph built over them — it creates inside every `run`, `runDirectory`,
- * `undo` and `redo`, so no installation holds one.
- *
- * **No K6 debt; K2 and composition debt disclosed.**
- * The feature imports no other feature. It names the Work item, Directory,
- * Capacity and Priority band resource classes through their `service/`
- * compatibility paths rather than through their modules' contracts, and reads
- * no repository port itself: the admitted scope's stores reach it only through
- * its private Working plan. Delivery is not closed: be-01's `mountedEndpoints`
- * still constructs `PlanCommandRunner` with `new` — the backend module map's
- * "Move construction to composition" hazard — and `http/work-item.routes.ts`
- * takes `WorkItemService` beside the runner; tracked under task 7.4 of
- * `openspec/changes/adopt-di-composition/tasks.md`. The per-batch
- * `AnnouncementCollector` is not this module's: it is an implementation of the
- * neutral `Broadcaster` port shared by the two admitting features; barred from
- * either feature by K6, it stays in `service/broadcast.ts`, and Plan commands
- * and Plan import both import it. The backend module map's "Plan commands'
- * private collector" did not see Plan import's use; a copy would be a second
- * class definition (task 1.2). Its end state is beside that port in `ports/`.
- */
-export type PlanCommandsRequirements = PlanCommandRunnerOptions;
-
-/** What installing {@link planCommandsModule} adds to a host graph. */
-export interface PlanCommandsExports {
-  readonly commands: PlanCommandRunner;
-}
-
-/**
- * The DI Bag label this module's private bindings are named under.
- *
- * `application` is the ring, matching every earlier core module; the wiki
- * module identifier is `module.application.plan-commands` and the label drops
- * the `module.` prefix.
- */
-export const PLAN_COMMANDS_LABEL = 'application.plan-commands';
-```
+Fixture `05.listing`.
 
 `module.ts`:
 
-```ts
-import { DiBag } from 'di-bag';
-
-import type { Broadcaster } from '../../ports/project-event';
-import type { UnitOfWork } from '../../ports/unit-of-work';
-import { PLAN_COMMANDS_LABEL } from './contract';
-import {
-  PlanCommandRunner,
-  type PlanCommandRunnerOptions,
-  type PlanCommandServices,
-} from './plan-commands.feature';
-
-/**
- * Plan commands as a sealed DI Bag module.
- *
- * Only `commands` is exported. `planCommandOptions` stays private to each
- * installation, so a host cannot name it — resolving it answers
- * `DI_BAG_MISSING_REGISTRATION` — and a requirement the host forgot is
- * reported against `application.plan-commands/planCommandOptions` rather than
- * against an anonymous binding.
- *
- * The module registers no disposer: `PlanCommandRunner` holds a factory, a
- * borrowed graph, the source's unit of work and a broadcaster, and no handle
- * of its own. Every batch's collector and Working plan are made and dropped
- * inside that batch.
- */
-export const planCommandsModule = DiBag.createBuilder()
-  .register({
-    planCommandOptions: DiBag.fromSyncFactory(
-      ({
-        batchServices,
-        publicServices,
-        uow,
-        announcements,
-      }: {
-        batchServices: PlanCommandRunnerOptions['batchServices'];
-        publicServices: PlanCommandServices;
-        uow: UnitOfWork;
-        announcements: Broadcaster;
-      }): PlanCommandRunnerOptions => ({
-        batchServices,
-        publicServices,
-        uow,
-        announcements,
-      }),
-    ),
-  })
-  .register({
-    commands: DiBag.fromSyncFactory(
-      ({
-        planCommandOptions,
-      }: {
-        planCommandOptions: PlanCommandRunnerOptions;
-      }): PlanCommandRunner => new PlanCommandRunner(planCommandOptions),
-    ),
-  })
-  .buildModule(['commands'], { label: PLAN_COMMANDS_LABEL });
-```
+Fixture `06.listing`.
 
 `check.ts`:
 
-```ts
-import { DiBag } from 'di-bag';
-
-import type { PlanCommandsExports, PlanCommandsRequirements } from './contract';
-import { planCommandsModule } from './module';
-
-/**
- * Installs {@link planCommandsModule} over supplied requirements and returns
- * only what the module exports.
- *
- * The graph is built here and nowhere else, so no caller of Plan commands can
- * reach a private binding or a host key through it. The type checker does not
- * enforce that on its own: an object with an extra property returned through a
- * variable still satisfies {@link PlanCommandsExports}, so the module's tests
- * enumerate what this function returns.
- */
-export function installPlanCommands(requirements: PlanCommandsRequirements): PlanCommandsExports {
-  const bag = DiBag.createBuilder()
-    .installModule(planCommandsModule)
-    .register({
-      batchServices: DiBag.fromSyncFactory(() => requirements.batchServices),
-      publicServices: DiBag.fromSyncFactory(() => requirements.publicServices),
-      uow: DiBag.fromSyncFactory(() => requirements.uow),
-      announcements: DiBag.fromSyncFactory(() => requirements.announcements),
-    })
-    .build();
-  return { commands: bag.resolve('commands') };
-}
-```
+Fixture `07.listing`.
 
 `README.md` (slices 2, 3 and 4 edit it):
 
-```md
-# Plan commands
-
-A sealed feature module installed once per composition, whose per-batch parts are made inside every
-batch: `module.ts` seals the graph, `check.ts` is the only place that builds a bag, and
-`contract.ts` states the per-batch service factory, the public graph, the unit of work and the
-direct broadcaster a host must supply.
-
-`plan-commands.feature.ts` (the moved `service/plan-commands.ts`) applies one command batch, or one
-undo or redo, as a single unit of work over a service graph built for that batch alone, holds the
-batch's announcements in a collector of its own until the commit has let go of its turn, and drops
-them with a rollback. `run-command-batch.ts` (the moved `use-cases/run-command-batch.ts`) is its use
-case: it refuses an actor without the `write` scope before a batch is admitted. `command-bindings.ts`
-(the moved `service/command-bindings.ts`) is private support: the kind-indexed table that dispatches
-each command to the service it belongs to. Private bindings are named under the
-`application.plan-commands` label, so a DI failure says which module asked.
-
-## Checks
-
-The module's tests run under the `wbs-core:test` target declared in
-`libs/wbs/application/core/project.json`.
-
-## Consumers
-
-`libs/wbs/application/core/src/index.ts` exports the module;
-`libs/wbs/application/core/src/service/plan-commands.ts`,
-`libs/wbs/application/core/src/service/command-bindings.ts` and
-`libs/wbs/application/core/src/use-cases/run-command-batch.ts` keep the former paths for
-`http/work-item.routes.ts`, the test fixtures, `@wbs/core`'s barrel and be-01's deep-import shim.
-```
+Fixture `08.listing`.
 
 ### 10.5 `index.ts` and `kinds.json` (slice 1 step 4)
 
-```diff
-diff --git a/libs/wbs/application/core/src/index.ts b/libs/wbs/application/core/src/index.ts
---- a/libs/wbs/application/core/src/index.ts
-+++ b/libs/wbs/application/core/src/index.ts
-@@ -26,6 +26,8 @@ export * from './module/capacity/contract';
- export * from './module/capacity/module';
- export * from './module/directory/contract';
- export * from './module/directory/module';
-+export * from './module/plan-commands/contract';
-+export * from './module/plan-commands/module';
- export * from './module/plan-document/contract';
- export * from './module/plan-document/module';
- export * from './module/plan-history/contract';
-diff --git a/docs/code-organization/kinds.json b/docs/code-organization/kinds.json
---- a/docs/code-organization/kinds.json
-+++ b/docs/code-organization/kinds.json
-@@ -241,8 +241,8 @@
-     {
-       "path": "libs/wbs/application/core/src/service/broadcast.ts",
-       "kind": "support",
--      "disposition": "Plan commands' batch announcement collector; move it there with task 5.2",
--      "rationale": "import.service.ts and plan-commands.ts collect announcements through it, and the event contracts it re-exports for compatibility now live in ports/project-event.ts"
-+      "disposition": "an implementation of the neutral Broadcaster port shared by the two admitting features, Plan commands and Plan import; barred from either feature by K6; its end state is beside that port under ports/",
-+      "rationale": "the Plan commands and Plan import features each build one AnnouncementCollector per admitted act over the Broadcaster port of ports/project-event.ts, so a private owner would give the other a feature-to-feature edge; the event contracts it re-exports for compatibility live in that port"
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/calendar-marker.service.ts",
-@@ -263,8 +263,7 @@
-     {
-       "path": "libs/wbs/application/core/src/service/command-bindings.ts",
-       "kind": "support",
--      "disposition": "private member of plan-commands.ts",
--      "rationale": "plan-commands.ts is its only production importer and uses its bindings and command context to dispatch the batch runner's admitted service graph"
-+      "disposition": "re-export shim; delete when importers use @wbs/core or the plan-commands module directly"
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/command-normalizers.ts",
-@@ -335,9 +334,8 @@
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/plan-commands.ts",
--      "kind": "feature",
--      "capability": "wbs-domain",
--      "rationale": "run-command-batch and work-item routes call it to own UnitOfWork and coordinate directory, capacity, priority-band and work-item services for one admitted command batch, the user-facing batch behaviour specified by the archived 2026-08-30-plan-commands requirement group"
-+      "kind": "support",
-+      "disposition": "re-export shim; delete when importers use @wbs/core or the plan-commands module directly"
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/plan-document.ts",
-@@ -488,9 +486,8 @@
-     },
-     {
-       "path": "libs/wbs/application/core/src/use-cases/run-command-batch.ts",
--      "kind": "feature",
--      "capability": "wbs-domain",
--      "rationale": "workItemRoutes and the portable composition call it to enforce write-scope admission before coordinating project or directory command batches through PlanCommandRunner for the same archived 2026-08-30-plan-commands requirement group"
-+      "kind": "support",
-+      "disposition": "re-export shim; delete when importers use @wbs/core or the plan-commands module directly"
-     },
-     {
-       "path": "libs/wbs/application/core/src/use-cases/save-plan.ts",
-```
+Fixture `02.patch`.
 
 ### 10.6 The three sideways rows (slice 1 step 5 — after row 11 was observed)
 
-```diff
-diff --git a/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts b/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
---- a/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-+++ b/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-@@ -167,6 +167,15 @@ const configPath = `${coreRoot}tsconfig.lib.json`;
-  * reaches module/calendar-marker/calendar-marker.resource.ts"` (0 pass, 1 fail); with this
-  * row deleted the same two lines left the suite passing (1 pass), and before the move they
-  * were reported against `service/calendar-marker.service.ts`.
-+ *
-+ * The twentieth through twenty-second rows are the first three rules
-+ * re-scoped to the Plan commands module's own directory once
-+ * `run-command-batch.ts` moved out of `use-cases/` and stopped being covered
-+ * by the first two rows' `path.startsWith('use-cases/')`: the module's own use
-+ * case takes its principal type from `@wbs/contracts`, never from
-+ * Authentication or the HTTP endpoint, and `plan-commands.feature.ts` never
-+ * did either. The Authentication row is spelt twice, once for the
-+ * compatibility shim and once for the module's real path, as for Saved plans.
-  */
- const routes = [
-   { reaches: 'service/auth.service.ts', from: (path: string) => path.startsWith('use-cases/') },
-@@ -239,6 +248,18 @@ const routes = [
-     reaches: 'module/calendar-marker/calendar-marker.resource.ts',
-     from: (path: string) => path.startsWith('module/plan-document/'),
-   },
-+  {
-+    reaches: 'service/auth.service.ts',
-+    from: (path: string) => path.startsWith('module/plan-commands/'),
-+  },
-+  {
-+    reaches: 'module/authentication/authentication.feature.ts',
-+    from: (path: string) => path.startsWith('module/plan-commands/'),
-+  },
-+  {
-+    reaches: 'http/endpoint.ts',
-+    from: (path: string) => path.startsWith('module/plan-commands/'),
-+  },
- ] as const;
-
- function underSrc(fileName: string): string {
-```
+Fixture `03.patch`.
 
 ### 10.7 Slice 1's Proof comments (slice 1 step 8 — only after rows 5-14 were observed)
 
-```diff
-diff --git a/libs/wbs/application/core/src/module/plan-commands/check.ts b/libs/wbs/application/core/src/module/plan-commands/check.ts
---- a/libs/wbs/application/core/src/module/plan-commands/check.ts
-+++ b/libs/wbs/application/core/src/module/plan-commands/check.ts
-@@ -23,5 +23,11 @@ export function installPlanCommands(requirements: PlanCommandsRequirements): Pla
-       announcements: DiBag.fromSyncFactory(() => requirements.announcements),
-     })
-     .build();
-+  // Proof (2026-09-24): returning a structurally assignable `exposed` object with `bag` left the
-+  // installer-surface assertion failing: the received keys included `bag` (5 pass, 1 fail), with
-+  // `wbs-core:typecheck` at exit 0.
-+  // Proof (2026-09-24): attaching `resolve` to the returned `PlanCommandRunner` kept the key list
-+  // correct but made the no-resolver assertion receive false (5 pass, 1 fail), with
-+  // `wbs-core:typecheck` at exit 0.
-   return { commands: bag.resolve('commands') };
- }
-diff --git a/libs/wbs/application/core/src/module/plan-commands/module.ts b/libs/wbs/application/core/src/module/plan-commands/module.ts
---- a/libs/wbs/application/core/src/module/plan-commands/module.ts
-+++ b/libs/wbs/application/core/src/module/plan-commands/module.ts
-@@ -37,9 +37,17 @@ export const planCommandsModule = DiBag.createBuilder()
-         uow: UnitOfWork;
-         announcements: Broadcaster;
-       }): PlanCommandRunnerOptions => ({
-+        // Proof (2026-09-24): handing the runner
-+        // `(scope) => batchServices(scope, announcements)` instead of the supplied factory left
-+        // `hands every batch its own collector, never the direct broadcaster` failing (5 pass,
-+        // 1 fail): both batches received the one direct broadcaster.
-         batchServices,
-         publicServices,
-         uow,
-+        // Proof (2026-09-24): handing the runner
-+        // `{ ...announcements, publish: () => Promise.resolve() }` instead of the supplied
-+        // broadcaster left `drains a committed batch into the broadcaster installPlanCommands
-+        // wires` failing (5 pass, 1 fail): it received `[]`.
-         announcements,
-       }),
-     ),
-@@ -53,4 +61,12 @@ export const planCommandsModule = DiBag.createBuilder()
-       }): PlanCommandRunner => new PlanCommandRunner(planCommandOptions),
-     ),
-   })
-+  // Proof (2026-09-24): widening the key tuple to `['commands', 'planCommandOptions']` left the
-+  // private-binding, graph-label and missing-requirement assertions failing (3 pass, 3 fail):
-+  // `resolve('planCommandOptions')` did not throw, `inspectGraph()` reported bare
-+  // `planCommandOptions`, and the DI failure named that bare key instead of the module label.
-+  // Proof (2026-09-24): dropping `{ label: PLAN_COMMANDS_LABEL }` left only the two label
-+  // assertions failing (4 pass, 2 fail): `inspectGraph()` reported `planCommandOptions`
-+  // unlabelled, and the missing-requirement message named `planCommandOptions` instead of
-+  // `application.plan-commands/planCommandOptions`.
-   .buildModule(['commands'], { label: PLAN_COMMANDS_LABEL });
-diff --git a/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts b/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
---- a/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-+++ b/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-@@ -176,6 +176,20 @@ const configPath = `${coreRoot}tsconfig.lib.json`;
-  * Authentication or the HTTP endpoint, and `plan-commands.feature.ts` never
-  * did either. The Authentication row is spelt twice, once for the
-  * compatibility shim and once for the module's real path, as for Saved plans.
-+ *
-+ * Proof (2026-09-24): with the move made and these three rows absent, prepending the bare
-+ * import `import '../../service/auth.service';` to `module/plan-commands/run-command-batch.ts`
-+ * left this suite passing (1 pass). With the rows, the same import failed it with exactly one
-+ * violation, `"module/plan-commands/run-command-batch.ts: '../../service/auth.service' reaches
-+ * service/auth.service.ts"` (0 pass, 1 fail).
-+ * Proof (2026-09-24): independently prepending
-+ * `import '../authentication/authentication.feature';` to the same file failed this suite
-+ * with exactly one violation, `"module/plan-commands/run-command-batch.ts:
-+ * '../authentication/authentication.feature' reaches
-+ * module/authentication/authentication.feature.ts"` (0 pass, 1 fail).
-+ * Proof (2026-09-24): independently prepending `import '../../http/endpoint';` to the same
-+ * file failed this suite with exactly one violation, `"module/plan-commands/run-command-batch.ts:
-+ * '../../http/endpoint' reaches http/endpoint.ts"` (0 pass, 1 fail).
-  */
- const routes = [
-   { reaches: 'service/auth.service.ts', from: (path: string) => path.startsWith('use-cases/') },
-```
+Fixture `04.patch`.
 
 ### 10.8 Import lines of the three moved Working plan tests (slice 2 step 1)
 
-```diff
-diff --git a/libs/wbs/application/core/src/module/plan-commands/working-plan-directory.test.ts b/libs/wbs/application/core/src/module/plan-commands/working-plan-directory.test.ts
---- a/libs/wbs/application/core/src/module/plan-commands/working-plan-directory.test.ts
-+++ b/libs/wbs/application/core/src/module/plan-commands/working-plan-directory.test.ts
-@@ -2,8 +2,8 @@
- import { openMemorySource } from '@wbs/store-memory';
- import { describe, expect, it } from 'bun:test';
-
--import type { DirectoryStore } from '../ports/directory-store';
--import type { WriteStamp } from '../ports/write-stamp';
-+import type { DirectoryStore } from '../../ports/directory-store';
-+import type { WriteStamp } from '../../ports/write-stamp';
- import { createWorkingPlanDirectory } from './working-plan-directory';
-
- const STAMP: WriteStamp = { at: 1, by: 'directory-wrapper-owner' };
-diff --git a/libs/wbs/application/core/src/module/plan-commands/working-plan.test.ts b/libs/wbs/application/core/src/module/plan-commands/working-plan.test.ts
---- a/libs/wbs/application/core/src/module/plan-commands/working-plan.test.ts
-+++ b/libs/wbs/application/core/src/module/plan-commands/working-plan.test.ts
-@@ -1,14 +1,14 @@
- import { openMemorySource } from '@wbs/store-memory';
- import { describe, expect, it } from 'bun:test';
-
--import { servicesOver } from '../compose';
--import type { Broadcaster } from '../ports/project-event';
--import type { PlanTransactionalStores } from '../ports/stores';
--import { testClock } from '../testing/clock-fixture';
--import { fastScheduler } from '../testing/scheduler-fixture';
--import { workItemRow } from '../testing/work-item-fixture';
--import { PlanCommandRunner } from './plan-commands';
--import { createWorkingPlan } from './working-plan';
-+import { servicesOver } from '../../compose';
-+import type { Broadcaster } from '../../ports/project-event';
-+import type { PlanTransactionalStores } from '../../ports/stores';
-+import { testClock } from '../../testing/clock-fixture';
-+import { fastScheduler } from '../../testing/scheduler-fixture';
-+import { workItemRow } from '../../testing/work-item-fixture';
-+import { PlanCommandRunner } from './plan-commands.feature';
-+import { createWorkingPlan } from './working-plan.resource';
-
- const OWNER = 'working-plan-owner';
- const DAYS = { optimistic: 1, realistic: 2, pessimistic: 3 } as const;
-diff --git a/libs/wbs/application/core/src/module/plan-commands/working-plan.types.test.ts b/libs/wbs/application/core/src/module/plan-commands/working-plan.types.test.ts
---- a/libs/wbs/application/core/src/module/plan-commands/working-plan.types.test.ts
-+++ b/libs/wbs/application/core/src/module/plan-commands/working-plan.types.test.ts
-@@ -1,5 +1,5 @@
--import type { Scope } from '../ports/unit-of-work';
--import { createWorkingPlan } from './working-plan';
-+import type { Scope } from '../../ports/unit-of-work';
-+import { createWorkingPlan } from './working-plan.resource';
-
- /** Compile-time witness that a plan-only scope is sufficient and remains accountless. */
- export function workingPlanOver(accountlessScope: Scope) {
-```
+Fixture `05.patch`.
 
 ### 10.9 The Working plan shim (slice 2 step 2 — full replacement content of `c/service/working-plan.ts`)
 
-```ts
-/**
- * Compatibility re-export: Working plan moved into the Plan commands module, private to it.
- *
- * Kept because `@wbs/core`'s barrel still exports `createWorkingPlan`, which
- * `libs/wbs/adapters/store-sqlite/src/working-plan-order.db.test.ts` builds over a real SQLite
- * source. It goes when that test reaches Working plan through Plan commands.
- */
-export * from '../module/plan-commands/working-plan.resource';
-```
+Fixture `09.listing`.
 
 ### 10.10 Import lines of the moved Working plan sources and the feature (slice 2 step 2)
 
-```diff
-diff --git a/libs/wbs/application/core/src/module/plan-commands/plan-commands.feature.ts b/libs/wbs/application/core/src/module/plan-commands/plan-commands.feature.ts
---- a/libs/wbs/application/core/src/module/plan-commands/plan-commands.feature.ts
-+++ b/libs/wbs/application/core/src/module/plan-commands/plan-commands.feature.ts
-@@ -22,8 +22,8 @@ import { MOST_COMMANDS_IN_A_BATCH, type PlanCommand } from '../../service/plan-c
- import type { PriorityBandService } from '../../service/priority-band.service';
- import type { WorkItemRefusal } from '../../service/work-item.service';
- import type { Collected, UndoOutcome, WorkItemService } from '../../service/work-item.service';
--import { createWorkingPlan } from '../../service/working-plan';
- import { applyCommand, bindCommands, CommandContext, CommandRefused } from './command-bindings';
-+import { createWorkingPlan } from './working-plan.resource';
-
- /** The four services a command batch can invoke. */
- export interface PlanCommandServices {
-diff --git a/libs/wbs/application/core/src/module/plan-commands/working-plan-directory.ts b/libs/wbs/application/core/src/module/plan-commands/working-plan-directory.ts
---- a/libs/wbs/application/core/src/module/plan-commands/working-plan-directory.ts
-+++ b/libs/wbs/application/core/src/module/plan-commands/working-plan-directory.ts
-@@ -1,4 +1,4 @@
--import type { DirectoryStore } from '../ports/directory-store';
-+import type { DirectoryStore } from '../../ports/directory-store';
-
- /**
-  * Builds the directory part of a batch-owned working plan.
-diff --git a/libs/wbs/application/core/src/module/plan-commands/working-plan-edges.ts b/libs/wbs/application/core/src/module/plan-commands/working-plan-edges.ts
---- a/libs/wbs/application/core/src/module/plan-commands/working-plan-edges.ts
-+++ b/libs/wbs/application/core/src/module/plan-commands/working-plan-edges.ts
-@@ -1,4 +1,4 @@
--import type { DependencyStore } from '../ports/dependency-store';
-+import type { DependencyStore } from '../../ports/dependency-store';
-
- interface RetainedDependencyReads {
-   all(projectId: string): ReturnType<DependencyStore['listByProject']>;
-diff --git a/libs/wbs/application/core/src/module/plan-commands/working-plan-rows.ts b/libs/wbs/application/core/src/module/plan-commands/working-plan-rows.ts
---- a/libs/wbs/application/core/src/module/plan-commands/working-plan-rows.ts
-+++ b/libs/wbs/application/core/src/module/plan-commands/working-plan-rows.ts
-@@ -1,4 +1,4 @@
--import type { WorkItemStore } from '../ports/work-item-store';
-+import type { WorkItemStore } from '../../ports/work-item-store';
-
- interface RetainedWorkItemReads {
-   all(): ReturnType<WorkItemStore['listByProject']>;
-diff --git a/libs/wbs/application/core/src/module/plan-commands/working-plan-subtrees.ts b/libs/wbs/application/core/src/module/plan-commands/working-plan-subtrees.ts
---- a/libs/wbs/application/core/src/module/plan-commands/working-plan-subtrees.ts
-+++ b/libs/wbs/application/core/src/module/plan-commands/working-plan-subtrees.ts
-@@ -1,5 +1,5 @@
--import type { SubtreeStore } from '../ports/subtree-store';
--import type { WorkItemStore } from '../ports/work-item-store';
-+import type { SubtreeStore } from '../../ports/subtree-store';
-+import type { WorkItemStore } from '../../ports/work-item-store';
-
- interface RetainedSubtreeReads {
-   byIds(ids: readonly string[]): ReturnType<WorkItemStore['listByIds']>;
-diff --git a/libs/wbs/application/core/src/module/plan-commands/working-plan-values.ts b/libs/wbs/application/core/src/module/plan-commands/working-plan-values.ts
---- a/libs/wbs/application/core/src/module/plan-commands/working-plan-values.ts
-+++ b/libs/wbs/application/core/src/module/plan-commands/working-plan-values.ts
-@@ -1,5 +1,5 @@
--import type { StepWriteOutcome } from '../ports/estimate-store';
--import type { WriteStamp } from '../ports/write-stamp';
-+import type { StepWriteOutcome } from '../../ports/estimate-store';
-+import type { WriteStamp } from '../../ports/write-stamp';
-
- interface StoredValue {
-   readonly workItemId: string;
-diff --git a/libs/wbs/application/core/src/module/plan-commands/working-plan.resource.ts b/libs/wbs/application/core/src/module/plan-commands/working-plan.resource.ts
---- a/libs/wbs/application/core/src/module/plan-commands/working-plan.resource.ts
-+++ b/libs/wbs/application/core/src/module/plan-commands/working-plan.resource.ts
-@@ -1,11 +1,11 @@
--import type { ActualStore } from '../ports/actual-store';
--import type { DependencyStore } from '../ports/dependency-store';
--import type { EstimateStore } from '../ports/estimate-store';
--import type { MeasureStore } from '../ports/measure-store';
--import type { StepProgressStore } from '../ports/progress-store';
--import type { PlanTransactionalStores } from '../ports/stores';
--import type { Scope } from '../ports/unit-of-work';
--import type { LabelledWorkItem } from '../ports/work-item-store';
-+import type { ActualStore } from '../../ports/actual-store';
-+import type { DependencyStore } from '../../ports/dependency-store';
-+import type { EstimateStore } from '../../ports/estimate-store';
-+import type { MeasureStore } from '../../ports/measure-store';
-+import type { StepProgressStore } from '../../ports/progress-store';
-+import type { PlanTransactionalStores } from '../../ports/stores';
-+import type { Scope } from '../../ports/unit-of-work';
-+import type { LabelledWorkItem } from '../../ports/work-item-store';
- import { createWorkingPlanDirectory } from './working-plan-directory';
- import { createWorkingPlanEdges } from './working-plan-edges';
- import { createWorkingPlanRows } from './working-plan-rows';
-```
+Fixture `06.patch`.
 
 ### 10.11 `kinds.json` and the README (slice 2 step 3)
 
-```diff
-diff --git a/docs/code-organization/kinds.json b/docs/code-organization/kinds.json
---- a/docs/code-organization/kinds.json
-+++ b/docs/code-organization/kinds.json
-@@ -438,41 +438,10 @@
-       "kind": "support",
-       "disposition": "re-export shim; delete when importers use @wbs/core or the work-item module directly"
-     },
--    {
--      "path": "libs/wbs/application/core/src/service/working-plan-directory.ts",
--      "kind": "support",
--      "disposition": "private member of working-plan.ts",
--      "rationale": "working-plan.ts is its only production importer and uses its DirectoryStore wrapper to refresh retained plan rows after directory writes, so the port-backed helper is not pure domain code"
--    },
--    {
--      "path": "libs/wbs/application/core/src/service/working-plan-edges.ts",
--      "kind": "support",
--      "disposition": "private member of working-plan.ts",
--      "rationale": "working-plan.ts is its only production importer and uses its DependencyStore wrapper to refresh retained edge endpoints after writes, so the port-backed helper is not pure domain code"
--    },
--    {
--      "path": "libs/wbs/application/core/src/service/working-plan-rows.ts",
--      "kind": "support",
--      "disposition": "private member of working-plan.ts",
--      "rationale": "working-plan.ts is its only production importer and uses its WorkItemStore wrapper to refresh retained identities and placements after row writes, so the port-backed helper is not pure domain code"
--    },
--    {
--      "path": "libs/wbs/application/core/src/service/working-plan-subtrees.ts",
--      "kind": "support",
--      "disposition": "private member of working-plan.ts",
--      "rationale": "working-plan.ts is its only production importer and uses its SubtreeStore wrapper to refresh copied, reparented and affected rows after atomic subtree writes, so the port-backed helper is not pure domain code"
--    },
--    {
--      "path": "libs/wbs/application/core/src/service/working-plan-values.ts",
--      "kind": "support",
--      "disposition": "private member of working-plan.ts",
--      "rationale": "working-plan.ts is its only production importer and uses its generic step-value store wrapper to refresh retained work-item identities after value writes, so the port-backed helper is not pure domain code"
--    },
-     {
-       "path": "libs/wbs/application/core/src/service/working-plan.ts",
--      "kind": "resource",
--      "term": "working plan",
--      "rationale": "PlanCommandRunner is its only production caller and uses it for the working plan aggregate's batch-lifetime retained reads, refresh invariants and closed-state refusal over the admitted transactional stores"
-+      "kind": "support",
-+      "disposition": "re-export shim; delete when importers use @wbs/core or the plan-commands module directly"
-     },
-     {
-       "path": "libs/wbs/application/core/src/use-cases/replay.ts",
-diff --git a/libs/wbs/application/core/src/module/plan-commands/README.md b/libs/wbs/application/core/src/module/plan-commands/README.md
---- a/libs/wbs/application/core/src/module/plan-commands/README.md
-+++ b/libs/wbs/application/core/src/module/plan-commands/README.md
-@@ -14,6 +14,15 @@ case: it refuses an actor without the `write` scope before a batch is admitted.
- each command to the service it belongs to. Private bindings are named under the
- `application.plan-commands` label, so a DI failure says which module asked.
-
-+`working-plan.resource.ts` (the moved `service/working-plan.ts`) is the Working plan, a resource
-+private to this module: one project's lazily retained reads, owned by one admitted batch, which the
-+batch's graph writes through and which refuses every read once the batch closes it.
-+`working-plan-directory.ts`, `working-plan-edges.ts`, `working-plan-rows.ts`,
-+`working-plan-subtrees.ts` and `working-plan-values.ts` are its implementation and keep no former
-+path: nothing but the Working plan and its own moved tests imported them. No module export names the
-+Working plan; `@wbs/core`'s barrel still exports `createWorkingPlan` through the former path for one
-+SQLite database test.
-+
- ## Checks
-
- The module's tests run under the `wbs-core:test` target declared in
-@@ -23,6 +32,7 @@ The module's tests run under the `wbs-core:test` target declared in
-
- `libs/wbs/application/core/src/index.ts` exports the module;
- `libs/wbs/application/core/src/service/plan-commands.ts`,
--`libs/wbs/application/core/src/service/command-bindings.ts` and
-+`libs/wbs/application/core/src/service/command-bindings.ts`,
-+`libs/wbs/application/core/src/service/working-plan.ts` and
- `libs/wbs/application/core/src/use-cases/run-command-batch.ts` keep the former paths for
- `http/work-item.routes.ts`, the test fixtures, `@wbs/core`'s barrel and be-01's deep-import shim.
-```
+Fixture `07.patch`.
 
 ### 10.12 `compose.test.ts`: the fixture and the new case (slice 3 step 1)
 
-```diff
-diff --git a/libs/wbs/application/core/src/compose.test.ts b/libs/wbs/application/core/src/compose.test.ts
---- a/libs/wbs/application/core/src/compose.test.ts
-+++ b/libs/wbs/application/core/src/compose.test.ts
-@@ -102,17 +102,11 @@ function fixture() {
-   const accountSource = openMemorySource();
-   const source = accountlessSource(accountSource);
-   const graph = composeServices({ source, runtime, shared: fixtureShared });
--  const runner = new PlanCommandRunner({
--    batchServices: graph.batch,
--    publicServices: graph,
--    uow: graph.uow,
--    announcements: graph.announcements,
--  });
-   return {
-     source,
-     accountSource,
-     graph,
--    runner,
-+    runner: graph.commands,
-     clock,
-     runtime,
-     pushed,
-@@ -234,6 +228,34 @@ describe('composeServices', () => {
-     expect((await graph.directory.listTeams()).map((team) => team.name)).toEqual(['Platform']);
-   });
-
-+  /**
-+   * Plan commands is installed once, where `composeServices` runs, and builds
-+   * every batch over the scope that batch's own unit of work admits: the
-+   * `Writing modules are installed per admitted scope` requirement, for the
-+   * one feature whose batches are admitted.
-+   */
-+  test('installs Plan commands once, building every batch over its own admitted scope', async () => {
-+    const { graph } = fixture();
-+
-+    expect(
-+      await graph.commands.runDirectory('owner', [{ kind: 'createTeam', name: 'First' }]),
-+    ).toMatchObject({ ok: true });
-+    expect(
-+      await graph.commands.runDirectory('owner', [
-+        { kind: 'createTeam', name: 'Rolled back' },
-+        { kind: 'createWorkItem', parentId: null, afterId: null, name: 'Needs a project' },
-+      ]),
-+    ).toMatchObject({ ok: false, at: 1, reason: 'project_required' });
-+    expect(
-+      await graph.commands.runDirectory('owner', [{ kind: 'createTeam', name: 'Second' }]),
-+    ).toMatchObject({ ok: true });
-+
-+    expect((await graph.directory.listTeams()).map((team) => team.name).sort()).toEqual([
-+      'First',
-+      'Second',
-+    ]);
-+  });
-+
-   /**
-    * `plans` and `savedPlans` are two names for one Saved plans feature identity, never two
-    * instances: the backend module map's "Alias exports must not instantiate duplicates".
-```
+Fixture `08.patch`.
 
 ### 10.13 `compose.ts` and the README (slice 3 step 2)
 
-```diff
-diff --git a/libs/wbs/application/core/src/compose.ts b/libs/wbs/application/core/src/compose.ts
---- a/libs/wbs/application/core/src/compose.ts
-+++ b/libs/wbs/application/core/src/compose.ts
-@@ -8,6 +8,8 @@ import type { RetentionTimer } from './module/bounded-replay-sweep/retention-tim
- import { installCalendarMarker } from './module/calendar-marker/check';
- import { installCapacity } from './module/capacity/check';
- import { installDirectory } from './module/directory/check';
-+import { installPlanCommands } from './module/plan-commands/check';
-+import type { PlanCommandRunner } from './module/plan-commands/plan-commands.feature';
- import { installPlanHistory } from './module/plan-history/check';
- import type { HistoryService } from './module/plan-history/plan-history.feature';
- import { installPlanImport } from './module/plan-import/check';
-@@ -153,6 +155,13 @@ interface CommonServices extends WritingServices {
-   readonly replay: ReplayOrchestrator;
-   readonly retention: RetentionTimer;
-   readonly imports: ImportService;
-+  /**
-+   * Plan commands, installed once for the process over {@link batch}: every
-+   * batch it runs builds its own graph over the scope its own unit of work
-+   * admits. be-01's `mountedEndpoints` does not read this yet and constructs a
-+   * second, stateless `PlanCommandRunner` over the same values (task 7.4).
-+   */
-+  readonly commands: PlanCommandRunner;
- }
-
- export type AccountlessServices = CommonServices;
-@@ -248,6 +257,12 @@ export function composeServices(
-       announcements,
-       batchServices: batch,
-     }).imports,
-+    commands: installPlanCommands({
-+      batchServices: batch,
-+      publicServices,
-+      uow: source.uow,
-+      announcements,
-+    }).commands,
-     history: installPlanHistory({
-       projectStore: source.stores.projects,
-       planEventStore: source.stores.planEvents,
-diff --git a/libs/wbs/application/core/src/module/plan-commands/README.md b/libs/wbs/application/core/src/module/plan-commands/README.md
---- a/libs/wbs/application/core/src/module/plan-commands/README.md
-+++ b/libs/wbs/application/core/src/module/plan-commands/README.md
-@@ -30,9 +30,11 @@ The module's tests run under the `wbs-core:test` target declared in
-
- ## Consumers
-
--`libs/wbs/application/core/src/index.ts` exports the module;
-+`libs/wbs/application/core/src/compose.ts` installs the module once per composition as `commands`;
-+`libs/wbs/application/core/src/index.ts` exports it;
- `libs/wbs/application/core/src/service/plan-commands.ts`,
- `libs/wbs/application/core/src/service/command-bindings.ts`,
- `libs/wbs/application/core/src/service/working-plan.ts` and
- `libs/wbs/application/core/src/use-cases/run-command-batch.ts` keep the former paths for
--`http/work-item.routes.ts`, the test fixtures, `@wbs/core`'s barrel and be-01's deep-import shim.
-+`http/work-item.routes.ts`, the test fixtures, `@wbs/core`'s barrel and be-01's deep-import shim,
-+through which `apps/wbs/be-01/src/app.ts` still constructs a runner of its own.
-```
+Fixture `09.patch`.
 
 ### 10.14 Slice 3's Proof comment (slice 3 step 6 — only after row 26 was observed)
 
-```diff
-diff --git a/libs/wbs/application/core/src/compose.test.ts b/libs/wbs/application/core/src/compose.test.ts
---- a/libs/wbs/application/core/src/compose.test.ts
-+++ b/libs/wbs/application/core/src/compose.test.ts
-@@ -250,6 +250,10 @@ describe('composeServices', () => {
-       await graph.commands.runDirectory('owner', [{ kind: 'createTeam', name: 'Second' }]),
-     ).toMatchObject({ ok: true });
-
-+    // Proof (2026-09-24): memoizing the first batch's graph in `composeServices`
-+    // (`(scope, broadcast) => (firstBatch ??= batch(scope, broadcast))` as the installed batch
-+    // factory) left this test failing on this assertion (0 pass, 1 fail, run alone with `-t`):
-+    // `Second` went into the first batch's settled scope and only `First` was listed.
-     expect((await graph.directory.listTeams()).map((team) => team.name).sort()).toEqual([
-       'First',
-       'Second',
-```
+Fixture `10.patch`.
 
 ### 10.15 Registration: the `modules.json` row (slice 4 step 1)
 
-```diff
-diff --git a/docs/wiki-policy/modules.json b/docs/wiki-policy/modules.json
---- a/docs/wiki-policy/modules.json
-+++ b/docs/wiki-policy/modules.json
-@@ -167,6 +167,48 @@
-         ]
-       }
-     },
-+    {
-+      "moduleId": "module.application.plan-commands",
-+      "name": "Plan commands sealed DI Bag module",
-+      "memberships": [
-+        {
-+          "kind": "directory-prefix",
-+          "prefix": "libs/wbs/application/core/src/module/plan-commands",
-+          "exclusions": []
-+        }
-+      ],
-+      "predecessorModuleIds": [],
-+      "indexPath": "libs/wbs/application/core/src/module/plan-commands/README.md",
-+      "externalConsumers": {
-+        "kind": "declared",
-+        "memberships": [
-+          {
-+            "kind": "path",
-+            "path": "libs/wbs/application/core/src/compose.ts"
-+          },
-+          {
-+            "kind": "path",
-+            "path": "libs/wbs/application/core/src/index.ts"
-+          },
-+          {
-+            "kind": "path",
-+            "path": "libs/wbs/application/core/src/service/command-bindings.ts"
-+          },
-+          {
-+            "kind": "path",
-+            "path": "libs/wbs/application/core/src/service/plan-commands.ts"
-+          },
-+          {
-+            "kind": "path",
-+            "path": "libs/wbs/application/core/src/service/working-plan.ts"
-+          },
-+          {
-+            "kind": "path",
-+            "path": "libs/wbs/application/core/src/use-cases/run-command-batch.ts"
-+          }
-+        ]
-+      }
-+    },
-     {
-       "moduleId": "module.application.plan-history",
-       "name": "Plan history sealed DI Bag module",
-```
+Fixture `11.patch`.
 
 ### 10.16 Registration: the `policy.json` boundary (slice 4 step 2)
 
-```diff
-diff --git a/docs/wiki-policy/policy.json b/docs/wiki-policy/policy.json
---- a/docs/wiki-policy/policy.json
-+++ b/docs/wiki-policy/policy.json
-@@ -1125,6 +1125,25 @@
-         }
-       ],
-       "obligationIds": []
-+    },
-+    {
-+      "boundaryId": "boundary.application.plan-commands",
-+      "selector": {
-+        "kind": "prefix",
-+        "value": "libs/wbs/application/core/src/module/plan-commands"
-+      },
-+      "sourceSelector": {
-+        "kind": "prefix",
-+        "value": "libs/core/src/service/plan-commands.ts"
-+      },
-+      "baselineEntries": [
-+        {
-+          "mode": "100644",
-+          "blob": "720f5d37a03073e4445eeb40bf3b8d8bb0f6a03d",
-+          "path": "libs/core/src/service/plan-commands.ts"
-+        }
-+      ],
-+      "obligationIds": []
-     }
-   ],
-   "obligations": [],
-```
+Fixture `12.patch`.
 
 ### 10.17 Registration: `pilotPaths` and the README index (slice 4 step 3), then the legacy re-pin numbers (slice 4 step 5 — only after row 31 was observed)
 
@@ -1858,193 +764,17 @@ The README diff names its predecessor by filename only: `tool-devsync`'s `LEGACY
 a current README that spells a pre-namespacing path. The first block is step 3's; the second is
 step 5's.
 
-```diff
-diff --git a/apps/wiki/cli/src/policy/pilot-policy.test.ts b/apps/wiki/cli/src/policy/pilot-policy.test.ts
---- a/apps/wiki/cli/src/policy/pilot-policy.test.ts
-+++ b/apps/wiki/cli/src/policy/pilot-policy.test.ts
-@@ -40,6 +40,7 @@ const pilotPaths = [
-   'libs/wbs/application/core/src/module/calendar-marker/README.md',
-   'libs/wbs/application/core/src/module/capacity/README.md',
-   'libs/wbs/application/core/src/module/directory/README.md',
-+  'libs/wbs/application/core/src/module/plan-commands/README.md',
-   'libs/wbs/application/core/src/module/plan-history/README.md',
-   'libs/wbs/application/core/src/module/priority-band/README.md',
-   'libs/wbs/application/core/src/module/project/README.md',
-diff --git a/libs/wbs/application/core/src/module/plan-commands/README.md b/libs/wbs/application/core/src/module/plan-commands/README.md
---- a/libs/wbs/application/core/src/module/plan-commands/README.md
-+++ b/libs/wbs/application/core/src/module/plan-commands/README.md
-@@ -1,5 +1,7 @@
- # Plan commands
+Fixture `13.patch`.
 
-+<!-- module-index {"schemaVersion":1,"moduleId":"module.application.plan-commands","memberships":[{"kind":"path","path":"check.ts"},{"kind":"path","path":"command-bindings.test.ts"},{"kind":"path","path":"command-bindings.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"module.test.ts"},{"kind":"path","path":"module.ts"},{"kind":"path","path":"plan-command-scope.test.ts"},{"kind":"path","path":"plan-commands.feature.ts"},{"kind":"path","path":"plan-commands.test.ts"},{"kind":"path","path":"run-command-batch.ts"},{"kind":"path","path":"working-plan-directory.test.ts"},{"kind":"path","path":"working-plan-directory.ts"},{"kind":"path","path":"working-plan-edges.ts"},{"kind":"path","path":"working-plan-rows.ts"},{"kind":"path","path":"working-plan-subtrees.ts"},{"kind":"path","path":"working-plan-values.ts"},{"kind":"path","path":"working-plan.resource.ts"},{"kind":"path","path":"working-plan.test.ts"},{"kind":"path","path":"working-plan.types.test.ts"}],"relationshipSelectors":[],"applicableChecks":["check.core.test"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; Consumers below names every reader this packet verified by reading compose.ts, index.ts and the four compatibility shims."},{"section":"invariants","reason":"The commit-then-announce and one-graph-per-batch invariants are documented on PlanCommandRunner; the Working plan's closed-state refusal is documented on createWorkingPlan."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"libs/wbs/application/core/src/compose.ts"},{"kind":"path","path":"libs/wbs/application/core/src/index.ts"},{"kind":"path","path":"libs/wbs/application/core/src/service/command-bindings.ts"},{"kind":"path","path":"libs/wbs/application/core/src/service/plan-commands.ts"},{"kind":"path","path":"libs/wbs/application/core/src/service/working-plan.ts"},{"kind":"path","path":"libs/wbs/application/core/src/use-cases/run-command-batch.ts"}],"knowledgeLimit":"Only the composition root, the core barrel and the four compatibility shims are declared; the work-item routes, the test fixtures, be-01's app and deep-import shim, and the SQLite database tests reach this module through the shims or the barrel and are not tracked here."}} -->
-+
- A sealed feature module installed once per composition, whose per-batch parts are made inside every
- batch: `module.ts` seals the graph, `check.ts` is the only place that builds a bag, and
- `contract.ts` states the per-batch service factory, the public graph, the unit of work and the
-@@ -25,8 +27,8 @@ SQLite database test.
-
- ## Checks
-
--The module's tests run under the `wbs-core:test` target declared in
--`libs/wbs/application/core/project.json`.
-+The applicable check is the `wbs-core:test` target declared in
-+`libs/wbs/application/core/project.json`, recorded above as `check.core.test`.
-
- ## Consumers
-
-@@ -38,3 +40,14 @@ The module's tests run under the `wbs-core:test` target declared in
- `libs/wbs/application/core/src/use-cases/run-command-batch.ts` keep the former paths for
- `http/work-item.routes.ts`, the test fixtures, `@wbs/core`'s barrel and be-01's deep-import shim,
- through which `apps/wbs/be-01/src/app.ts` still constructs a runner of its own.
-+
-+## Wiki registration
-+
-+A full member of `docs/wiki-policy/modules.json`'s content-review pilot, as
-+`module.application.plan-commands` (`docs/wiki-policy/policy.json`'s
-+`boundary.application.plan-commands`). The boundary's `sourceSelector` binds this directory to
-+`plan-commands.feature.ts`'s own single pre-namespacing predecessor, `plan-commands.ts`, which existed
-+at the pilot's frozen `sourceRevision` — the same mechanism `boundary.application.work-item` uses. The
-+other files here have no separate baseline entry: the registration's guarantee is one predecessor per
-+module directory, not one per file it holds. `run-command-batch.ts`'s own predecessor existed then
-+too and stays under `boundary.application.use-cases`'s baseline.
-```
-
-```diff
-diff --git a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
---- a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-+++ b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-@@ -621,7 +621,7 @@ test('every legacy source occurrence and relevant text family is pinned', async
-       'current recursive selector': 31,
-       'frozen migration evidence': 19,
-       'historical bootstrap policy or mapping': 44,
--      'historical policy selector or baseline': 65,
-+      'historical policy selector or baseline': 67,
-       'production proof or revision transition': 18,
-       'test fixture or proof': 106,
-     },
-@@ -838,8 +838,8 @@ test('every legacy source occurrence and relevant text family is pinned', async
-     // naming the pre-namespacing `libs/core/src/service/work-item.service.ts` it was extracted
-     // from; raised `historical policy selector or baseline` from 63 to 65 and occurrences from
-     // 281 to 283, no unclassified entries (2026-09-24).
--    digest: '0d78b5794663e2bd708b6d307ba2643d33a414d717771b682392445958fe4e07',
--    occurrences: 283,
-+    digest: '687c123b315024882f690de60d7a3ac6890f89200a880ebf21b2242b66987a54',
-+    occurrences: 285,
-     unclassified: [],
-   });
- });
-```
+Fixture `14.patch`.
 
 ### 10.18 Legacy re-pin, the Proof (slice 4 step 5 — after row 32)
 
-```diff
-diff --git a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
---- a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-+++ b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-@@ -838,6 +838,11 @@ test('every legacy source occurrence and relevant text family is pinned', async
-     // naming the pre-namespacing `libs/core/src/service/work-item.service.ts` it was extracted
-     // from; raised `historical policy selector or baseline` from 63 to 65 and occurrences from
-     // 281 to 283, no unclassified entries (2026-09-24).
-+    // Proof: registering Plan commands, the last feature module of the backend core, added
-+    // `boundary.application.plan-commands`'s `sourceSelector` and one `baselineEntries` path, both
-+    // naming the pre-namespacing `libs/core/src/service/plan-commands.ts` it was extracted from;
-+    // raised `historical policy selector or baseline` from 65 to 67 and occurrences from 283 to
-+    // 285, no unclassified entries (2026-09-24).
-     digest: '687c123b315024882f690de60d7a3ac6890f89200a880ebf21b2242b66987a54',
-     occurrences: 285,
-     unclassified: [],
-```
+Fixture `15.patch`.
 
 ### 10.19 Task records (slice 4 step 6)
 
-```diff
-diff --git a/openspec/changes/adopt-di-composition/tasks.md b/openspec/changes/adopt-di-composition/tasks.md
---- a/openspec/changes/adopt-di-composition/tasks.md
-+++ b/openspec/changes/adopt-di-composition/tasks.md
-@@ -5,13 +5,35 @@
-       compatibility export of the Project resource. Proof: `libs/wbs/domain/domain/src/project-ownership.test.ts`;
-       negative: `announces nothing for a write it refused` in
-       `libs/wbs/application/core/src/service/broadcast.test.ts` with the rule forced to `true`.
--- [ ] 1.2 Split `broadcast.ts`: `ProjectEvent`, `Broadcaster` and `subscriptionFor` to a neutral
--      application event port; `AnnouncementCollector` and `HeldAnnouncement` into Plan commands.
--      Negative: a resource publishing through the port with the port unregistered.
-+- [x] 1.2 Split `broadcast.ts`: `ProjectEvent`, `Broadcaster` and `subscriptionFor` to a neutral
-+      application event port; `AnnouncementCollector` and `HeldAnnouncement` stay in
-+      `service/broadcast.ts` as an implementation of the neutral `Broadcaster` port shared by the
-+      two admitting features, Plan commands and Plan import; barred from either feature by K6.
-+      Negative: the port-unregistered form is Plan commands' own
-+      `names itself when a host omits a requirement` (`module/plan-commands/module.test.ts`, which
-+      omits `announcements`); the five announcing resource modules (Calendar marker, Capacity,
-+      Priority band, Step, Work item) watch their broadcaster edge in their
-+      `announces … through the broadcaster install<Name> wires` test with that edge replaced
-+      (task 5.1); Directory and Project take the port but watch another edge; the
-+      resource-level port-unregistered form named here was never written.
-       Port landed 2026-09-22 as `libs/wbs/application/core/src/ports/project-event.ts`, with
-       `ports/event-port-boundaries.test.ts` as its checked rule. The collector stays in
--      `service/broadcast.ts` and moves with 5.2: `import.service.ts:148` builds one too, so Plan
--      commands cannot own it privately before that module exists without a K6 feature-to-feature edge.
-+      `service/broadcast.ts` and was to move with 5.2 (superseded below);
-+      `module/plan-import/plan-import.feature.ts:148` builds one too, so Plan commands cannot own it
-+      privately before that module exists without a K6 feature-to-feature edge.
-+      **Decided 2026-09-24, with the Plan commands module landed (5.2): the collector is not Plan
-+      commands' private class.** `module/plan-commands/plan-commands.feature.ts` and
-+      `module/plan-import/plan-import.feature.ts` each build one `AnnouncementCollector` per
-+      admitted act over the neutral `Broadcaster` port, so a private owner would make the other
-+      import a sibling feature (K6), and a copy would be a second class definition. The backend
-+      module map's "Plan commands' private collector" was wrong because it did not see Plan
-+      import's use; this task's wording is corrected accordingly. `AnnouncementCollector` stays in
-+      `service/broadcast.ts` as an implementation of the neutral `Broadcaster` port shared by the
-+      two admitting features; barred from either feature by K6.
-+      `ports/event-port-boundaries.test.ts` keeps pinning it there, and its `kinds.json`
-+      disposition says so. Its end state is beside that port under `ports/`, when
-+      `collectorHome` moves; the design's three-way rule for support does not admit a port
-+      implementation shared by two features, a known limit owned by the kind rules.
- - [x] 1.3 Change Plan document's marker read to an owner-neutral read port and move
-       `CalendarMarkerListOutcome` out of the Calendar marker service file. Landed 2026-09-22 as
-       `libs/wbs/application/core/src/ports/calendar-marker-read.ts`, with `CalendarMarkerReader` as the
-@@ -184,7 +206,29 @@
-       five negatives, its provider edge being the broadcaster. `clock.test.ts`'s `coreWorkItems`
-       now names the moved file, watched failing on the shim first. No `servicesOver` resource is
-       constructed with `new` any more.
--- [ ] 5.2 Plan commands, with Working plan and the announcement collector private to it.
-+- [x] 5.2 Plan commands, with Working plan private to it and the announcement collector left
-+      shared (see 1.2). Landed 2026-09-24 as
-+      `libs/wbs/application/core/src/module/plan-commands/`: the moved `plan-commands.feature.ts`,
-+      its use case `run-command-batch.ts` and its private `command-bindings.ts`, a module exporting
-+      only `commands`, and `composeServices` installing it once as `commands` over the per-batch
-+      `batch` factory; `service/plan-commands.ts`, `service/command-bindings.ts` and
-+      `use-cases/run-command-batch.ts` are compatibility re-export shims and their `kinds.json`
-+      rows are rewritten in place. The Working plan is private to the module as
-+      `working-plan.resource.ts` with its five implementation files, which keep no former path
-+      (their five `kinds.json` rows are removed, 93 to 88 entries); `service/working-plan.ts` stays
-+      a shim only because `@wbs/core`'s barrel exports `createWorkingPlan` to one SQLite database
-+      test. The announcement collector stays in `service/broadcast.ts`, an implementation of the
-+      neutral `Broadcaster` port shared by Plan commands and Plan import: the backend module map's
-+      "Plan commands' private collector" did not see Plan import's use, and the task was reworded
-+      2026-09-24 (see 1.2).
-+      Proof: the module's own tests; negatives for the installer leaking its bag, its resolver
-+      leaking through the returned runner, the private `planCommandOptions` binding exported, the
-+      label dropped, the supplied broadcaster replaced, and every batch handed the direct
-+      broadcaster instead of its own collector; `compose.test.ts`'s own case failed when the
-+      installed batch factory memoized the first batch's graph; three
-+      `ports/sideways-type-boundaries.test.ts` rows follow `run-command-batch.ts` out of
-+      `use-cases/`, each watched failing. be-01's `mountedEndpoints` still constructs its own
-+      `PlanCommandRunner` (the map's composition hazard), tracked under 7.4.
-
- ## 6. Domain moves the map names
-
-@@ -278,6 +322,10 @@
-       `module.application.work-item` and `boundary.application.work-item`, bound to the
-       pre-namespacing `work-item.service.ts` alone; the moved `work-item.resource.test.ts` has no
-       separate baseline entry.
-+      Landed again 2026-09-24 for Plan commands (task 5.2) as `module.application.plan-commands`
-+      and `boundary.application.plan-commands`, bound to the pre-namespacing `plan-commands.ts`
-+      alone; `run-command-batch.ts`'s own predecessor stays in `boundary.application.use-cases`'s
-+      baseline, and the other moved files have no separate baseline entry.
-       **Not landed for Plan document (task 4.1)**, for Plan import's reason below:
-       `libs/core/src/service/plan-document.ts` was introduced at commit `8c34a33f` and renamed
-       `R100` at `7c5dee9e`, both after the pilot's frozen `sourceRevision`.
-```
+Fixture `16.patch`.
 
 ## 11. Global stop conditions
 
@@ -2111,28 +841,17 @@ it does not share context with E8's appended one); no slice touches that file.
 
 ## 15. `git apply --check` verification
 
-Every fenced `diff` block above was extracted from this document by the script below and applied
+The original rehearsal extracted these patches from the packet and applied them
 in slice order to a disposable worktree of `50720e10`, with the filesystem steps each slice
 prescribes in between, and the resulting tree compared with the rehearsed slice commits.
 
-````sh
+```sh
 #!/usr/bin/env bash
 # Usage: extract.sh <repository> <packet.md> <slice1-sha> <slice2-sha> <slice3-sha> <slice4-sha>
 set -euo pipefail
 repo=$1; packet=$2; s1=$3; s2=$4; s3=$5; s4=$6
 work=$(mktemp -d "${TMPDIR:?}/g-extract-XXXXXX")
-python3 - "$packet" "$work" <<'PY'
-import re, sys
-text = open(sys.argv[1]).read()
-body = text[text.index('## 10. Exact content'):text.index('## 11. Global stop conditions')]
-diffs = re.findall(r'^```diff\n(.*?)^```$', text, re.S | re.M)
-for number, patch in enumerate(diffs, 1):
-    open(f'{sys.argv[2]}/{number:02d}.patch', 'w').write(patch)
-listings = re.findall(r'^```(?:ts|md)\n(.*?)^```$', body, re.S | re.M)
-for number, listing in enumerate(listings, 1):
-    open(f'{sys.argv[2]}/{number:02d}.listing', 'w').write(listing)
-print(f'diffs={len(diffs)} listings={len(listings)}')
-PY
+python3 "$(dirname "$packet")/read-composition-inputs.py" "$packet" "$work"
 test "$(ls "$work"/*.patch | wc -l)" -eq 16
 test "$(ls "$work"/*.listing | wc -l)" -eq 9
 wt="$work/tree"
@@ -2192,7 +911,7 @@ same_as "$s4"
 cd "$repo"
 git worktree remove --force "$wt"
 echo "all 16 diffs applied in slice order; every slice tree equals its rehearsal commit"
-````
+```
 
 Output:
 
@@ -2235,8 +954,7 @@ dispatch review to the five announcing resource modules.
 
 ## 16. Deferred: label agreement
 
-Whether the README's `moduleId` names the label the module seals its bag under is not checked,
-matching packet D's deferral.
+[Packet I](040-6-i-label-agreement.md) later implemented the check.
 
 ## 17. Batch-6 addendum, point by point
 

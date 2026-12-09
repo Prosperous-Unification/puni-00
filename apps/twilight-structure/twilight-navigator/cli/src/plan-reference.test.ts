@@ -341,37 +341,46 @@ describe('twin plan-reference', () => {
     expect(second.referenceDigest).not.toBe(first.referenceDigest);
   });
 
-  test.each([
-    'owner',
-    'parent',
-    'step',
-    'duplicate',
-    'unsafe time',
-    'fractional time',
-    'missing facts',
-    'unknown nested key',
-    'future version',
-  ])('refuses v9 %s before writing', async (fault) => {
+  for (const version of [9, 10, 11] as const) {
+    test.each([
+      'owner',
+      'parent',
+      'step',
+      'duplicate',
+      'unsafe time',
+      'fractional time',
+      'missing facts',
+      'unknown nested key',
+    ])(`refuses v${String(version)} %s before writing`, async (fault) => {
+      const name = `plan-export.v${String(version)}.json`;
+      const document = JSON.parse(
+        readFileSync(join(import.meta.dir, 'fixtures', name), 'utf8'),
+      ) as PlanDocument;
+      const fact = document.stepBlockages[0];
+      if (fault === 'owner') fact.workItemId = 'absent';
+      if (fault === 'parent') fact.workItemId = document.workItems[0].id;
+      if (fault === 'step') fact.stepId = 'absent';
+      if (fault === 'duplicate') document.stepBlockages.push({ ...fact });
+      if (fault === 'unsafe time') fact.blockedAt = Number.MAX_SAFE_INTEGER + 1;
+      if (fault === 'fractional time') fact.blockedAt = 1.5;
+      if (fault === 'missing facts') Reflect.deleteProperty(document, 'stepBlockages');
+      if (fault === 'unknown nested key') Reflect.set(fact, 'extra', true);
+      const path = join(scratch.path, name);
+      writeFileSync(path, JSON.stringify(document));
+      expectRefusal(await planReference({ '--export': path }), /plan export is malformed/);
+    });
+  }
+
+  test('refuses a future export version before writing', async () => {
     const document = JSON.parse(
-      readFileSync(join(import.meta.dir, 'fixtures', 'plan-export.v9.json'), 'utf8'),
+      readFileSync(join(import.meta.dir, 'fixtures', 'plan-export.v11.json'), 'utf8'),
     ) as PlanDocument;
-    const fact = document.stepBlockages[0];
-    if (fault === 'owner') fact.workItemId = 'absent';
-    if (fault === 'parent') fact.workItemId = document.workItems[0].id;
-    if (fault === 'step') fact.stepId = 'absent';
-    if (fault === 'duplicate') document.stepBlockages.push({ ...fact });
-    if (fault === 'unsafe time') fact.blockedAt = Number.MAX_SAFE_INTEGER + 1;
-    if (fault === 'fractional time') fact.blockedAt = 1.5;
-    if (fault === 'missing facts') Reflect.deleteProperty(document, 'stepBlockages');
-    if (fault === 'unknown nested key') Reflect.set(fact, 'extra', true);
-    if (fault === 'future version') Reflect.set(document.document, 'version', 17);
-    const path = join(scratch.path, 'v9.json');
+    Reflect.set(document.document, 'version', 17);
+    const path = join(scratch.path, 'future.json');
     writeFileSync(path, JSON.stringify(document));
     expectRefusal(
       await planReference({ '--export': path }),
-      fault === 'future version'
-        ? /has version 17; twin reads versions 7 and 8 and 9 and 10 and 11 and 12 and 13 and 14 and 15 and 16 only/
-        : /plan export is malformed/,
+      /has version 17; twin reads versions 7 and 8 and 9 and 10 and 11 and 12 and 13 and 14 and 15 and 16 only/,
     );
   });
 

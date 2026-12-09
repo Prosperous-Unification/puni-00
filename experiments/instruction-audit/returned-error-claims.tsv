@@ -1,0 +1,17 @@
+file_id	start_byte	end_byte	initial_class	class	status
+2937	1405	1456	X	X	Incident heading introduces the historical Bun matcher case.
+2937	1458	1622	U	H	The 2026-10-27 date and version are attributed to the author. Local Bun 1.4.4 reproduced the returned-Error matcher acceptance.
+2937	1623	1650	U	H	Fresh one-case returned-Error matcher exited zero; the historical exit remains reported.
+2937	1651	1801	M	M	Fresh one-case strict throws on a returned error exited one; both production callers also caught the dropped codec.
+2937	1802	1885	U	M	Fresh one-case control actually threw and Node strict throws passed.
+2937	1887	2056	U	M	Memory and SQLite each accepted malformed version and claim under the weak oracle with the codec removed.
+2937	2057	2137	M	M	Both production callers using strict throws failed four intended cases when the codec was removed.
+2937	2138	2212	U	M	The request mutation still passed its rejection test on both adapters with only the outer codec removed.
+2937	2213	2272	U	H	Only the outer intent codec was changed for the repeat; the cited earlier trial remains attributed.
+2937	2273	2373	M	J	Select an oracle that distinguishes return from throw for an Error-producing constructor.
+2937	2375	2584	U	H	Run structure, temp path and original output hashes are historical claims; that receipt was unavailable here.
+2937	2585	2692	U	J	The intentional strict-return failure diagnoses the matcher; it does not exercise deployed product behavior.
+2937	2693	2773	U	H	The linked verification journal keeps its original trial and subsequent repair batches separate.
+2937	2774	2902	U	H	The journal records the bounded acceptance and the observed inherited request boundary.
+2937	2903	2990	U	J	Bound the inference to the observed client version and callback shapes.
+2937	2991	3071	U	J	Other versions and a general matcher contract are outside the observations.

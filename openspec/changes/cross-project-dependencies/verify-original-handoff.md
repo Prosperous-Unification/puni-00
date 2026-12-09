@@ -16,7 +16,7 @@ V2 corrections are contract-only; no implementation/tests or new qualification. 
 
 ## V3 authority-supervision custody correction
 
-The full-entry authority transport uses the owned-original factory/core defined in authority-supervision-custody.md, registering real child/exit/independent reads before any catch. Late read failure after a valid terminal and unavailable original exit remain sticky unknown under the original locks; default generic refusal is not settlement. Exact complete actual envelope is serialized once, admitted against the existing Python65536-byte LF-inclusive bound, with unchanged request/census/96KiB program/original deadline. Existing default and runtime bounded-only semantics remain unchanged. Add installed-authority-supervision.ts and its owning test to proposed original45→47. The ordinary actual full-path late-read/unavailable-exit/prestart and settled-refusal witnesses are required; no omission/runtime grant. All closed store/Q0-Q3/terminal-source decisions are preserved.
+See the [full-entry authority supervision design and required tests](original-handoff-authority-supervision-custody.md).
 
 ## Private archive primitive prerequisite — 2026-11-01
 

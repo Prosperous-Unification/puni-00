@@ -1,6 +1,6 @@
 # Design
 
-The package contract is defined by [the delivery design](../../../docs/superpowers/specs/2026-09-17-twilight-burokrat-and-fleet-design.md) and implemented by P0–P4 of [the package plan](../../../docs/superpowers/plans/2026-09-17-twilight-burokrat-package.md).
+The package contract is defined by [the delivery design](/docs/superpowers/specs/2026-09-17-twilight-burokrat-and-fleet-design.md) and implemented by P0–P4 of [the package plan](/docs/superpowers/plans/2026-09-17-twilight-burokrat-package.md).
 
 The current source stays in `apps/wiki/cli` through P4 because `agent-scalable-llm-wiki` tasks 6.1 and 7.5 have not completed their operational freeze/adoption. This is a temporary freeze exception to the target map below; adoption later moves the paths to their agreed `apps/twilight-burokrat` destinations. Nx exposes the project as `twilight-burokrat`; build output is a package-local `dist/` assembled from an explicit allowlist. `bin.mjs` resolves toolkit assets from its installed module URL. The build bundles shared validation and ArkType so the tarball has no workspace import at runtime.
 

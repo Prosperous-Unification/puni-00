@@ -12,7 +12,7 @@ import { CapacityRepository } from './capacity';
 import { type CaptureReadSeam, inertSqliteCaptureReadSeam } from './capture-read-seam';
 import type { CurrentPlanInputMemo } from './current-plan-input-memo';
 import type { Connection, Drizzle } from './db';
-import { drizzleReadTransaction } from './db';
+import { drizzleReadTransaction, markReadSnapshot } from './db';
 import { DependencyRepository } from './dependency';
 import { DirectoryRepository } from './directory';
 import { EstimateRepository } from './estimate';
@@ -151,7 +151,10 @@ export class SavedPlanCaptureRepository implements SavedPlanCaptureStore {
    * probe before it, so a work package deleted between the two cannot produce an
    * empty-but-present capture.
    */
-  async readPlanInput(workPackageId: string): Promise<ResolvedPlanInputReads | null> {
+  async readPlanInput(
+    workPackageId: string,
+    snapshotOpened?: () => void,
+  ): Promise<ResolvedPlanInputReads | null> {
     const connection = this.opts.openConnection();
     const lifetime = createReadSnapshotLifetime();
     try {
@@ -159,6 +162,7 @@ export class SavedPlanCaptureRepository implements SavedPlanCaptureStore {
       const tx = drizzleReadTransaction(db);
       tx.begin();
       try {
+        markReadSnapshot(db, snapshotOpened);
         const captured = await readPlanInputIn(db, workPackageId, lifetime, this.captureRead);
         lifetime.expire();
         tx.commit();

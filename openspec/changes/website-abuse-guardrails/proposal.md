@@ -2,17 +2,16 @@
 
 ## Why
 
-The anonymous paid conversation goes live with one in-memory minute window per path, the allowance and Argon2id as the whole defence. A script can burn the $10 site ceiling every day because it resets at midnight, drafts and proposals have no daily bound, the operator login allows 30 guesses a minute, half the routes have no window, and nobody is told. Dany asked for rate limiting and a thought-through session model first.
+The anonymous paid conversation has a per-path minute window, an allowance and Argon2id. The $10 site ceiling resets daily. Drafts and proposals have no daily bound, half the routes have no window, the operator login allows 30 guesses a minute and nobody receives alerts. Dany asked for rate limiting and a session model first.
 
 ## What Changes
 
-- **Request windows**: a general per-source window over every route beside the per-path windows; `Retry-After` on 429; expired OIDC logins swept.
+- **Request windows**: a general per-source window over every route beside the per-path windows; `Retry-After` on 429.
 - **Daily caps**: per-source, per-email and site-wide UTC-day caps on drafts and proposal requests, durable in SQLite.
 - **Operator login**: lockout per source and per account before the Argon2id verify, with an alert.
 - **Browser check**: a self-hosted proof of work once per conversation before the first paid reply; invisible, no third party; the manual path stays free of it.
 - **Inference pause**: at 80% of the site-day ceiling paid inference pauses until an operator resumes it; Build shows a paused state; operators can pause by hand.
 - **Alerts**: spend, pause, lockout, cap and error alerts recorded durably, pushed to one webhook, free of personal data.
-- **Sessions**: a prospect sign-out route; the model is written down.
 
 ## Non-Goals
 
@@ -32,7 +31,6 @@ Additive migration `009_guardrails` with `down.sql`; blue and green share one SQ
 - `browser-check`: proof of work before the first paid reply.
 - `inference-pause`: persisted pause, visible to visitors.
 - `guardrail-alerts`: durable alerts, optional webhook.
-- `prospect-sign-out`: sign-out for the optional account session.
 
 ### Modified Capabilities
 
@@ -44,7 +42,7 @@ Request window; Daily cap; Login lockout; Browser check; Inference pause; Guardr
 
 ## Decisions Recorded
 
-- [ADR 0040](../../../docs/adr/0040-bot-deterrence-is-a-self-hosted-proof-of-work.md)
+- [ADR 0040](/docs/adr/0040-bot-deterrence-is-a-self-hosted-proof-of-work.md)
 
 ## Impact
 

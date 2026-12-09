@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. createPerson creates an agent (F1)
 
 - [x] 1.1 `createPerson` gains `'personKind?': 'string'` in its definition, its normalizer

@@ -31,22 +31,7 @@ that missing evidence.
 
 ## Safety mutations
 
-`evidence/receipts.json` records **30 independent restored-source mutations**, all with a
-nonzero Bun test exit and the named negative failing. The final rerun used the settled-operation
-assertion helper so every later state read follows the actual operation's completion.
-
-- Integer/lower/upper range predicates independently; memory write validation and SQLite
-  write/read validation calls.
-- Memory owner read/write, step, project, leaf and retained duplicate guards.
-- SQLite owner, missing step, cross-project step and parent-owner defensive read checks.
-- SQL integer/range CHECK, composite uniqueness and owner/step foreign keys.
-- INSERT and UPDATE project/leaf trigger clauses independently.
-- Down retained-count check: replacing it with zero would discard the fact and ledger.
-- Memory commit-copy ownership, refused-batch memory rollback and SQLite rollback.
-- Exact source-family inventory membership.
-
-Adjacent production `Proof:` comments name the observed failure; raw transcripts accompany
-each receipt. The one initially unobserved memory write-owner mutation prompted a dedicated
+The [30 foundation fault receipts](evidence/receipts.json) identify the changed source, suite and failing case. The final rerun used the settled-operation assertion helper so each read followed completion of the operation. The one initially unobserved memory write-owner mutation prompted a dedicated
 trusted-reference write assertion; its final rerun failed as intended. Early lint rejected
 unsorted imports and awaited Bun assertions typed as void; imports were sorted and the helper
 now awaits the actual production promise before asserting its rejection.
@@ -214,8 +199,7 @@ sparse store and tests its detached values. `regression-green.txt` records 230 t
 Independent review found a P2: the existing generic colon-joined row key could merge
 `('a', 'b:c')` with `('a:b', 'c')` and hide an override difference. `tuple-red.txt`
 records that real capture-to-diff failure, and `tuple-green.txt` its corrected run.
-Only the new sparse family escapes percent and colon characters; ordinary ID paths
-remain readable. The regression also covers a literal `%3A` identifier.
+At this revision, the fix covered parallelism, including a literal `%3A` identifier.
 
 Native typecheck is **unavailable within the authorized memory ceiling**, not passing:
 `bunx tsc --build --force libs/wbs/adapters/store-memory/tsconfig.json
@@ -266,16 +250,7 @@ libs/wbs/application/core/src/ports/store-boundaries.test.ts --timeout=30000`.
   2310 assertions**, 132 filtered, zero failures; peak 575705088 B. An earlier
   `savedPlanCapture` filter matched zero tests and exited 1; its failed transcript
   is retained in `source-capture-final.txt` and is not counted as verification.
-- `mutate.py` reran **20 independent restored production faults** against the final
-  expanded three-pair collision regression. Every trial exited 1 with its named
-  negative failing; `receipts.json` and matching transcripts record each. This
-  includes separate old-colon-key and missing-percent-escape faults, capture/read
-  validation, collection/reference/fact shape, owner/leaf/step/pair/range checks,
-  historical empty upgrade, both source snapshot reads, authored fold and scalar
-  accessor reread. `tuple-red.txt` and `tuple-green.txt` retain the earlier one-
-  assertion review regression; final tuple fault transcripts and restored suite
-  use the expanded three-assertion regression. All edited production files were
-  restored in `finally` before the final passing suite.
+- The [20 saved-plan fault receipts](evidence/saved-plan-2026-10-17/receipts.json) include the original pair-key and percent-escape trials. The earlier `tuple-red.txt` and `tuple-green.txt` used one assertion. The final pair-key trials used three. The runner restored edited files before the passing suite.
 - Graph-backed changed-file lint passed for the domain (`lint-domain.txt` plus
   final tuple source/test check `lint-domain-final.txt`), conformance
   (`lint-conformance.txt`), all five core files (`lint-core-file-0.txt` through
@@ -978,45 +953,13 @@ or network action ran. Plain `openspec` was unavailable; the local cached pinned
 CLI executable reported version **1.12.0**, then status/apply reported ready,
 38 tasks / 21 complete before this slice.
 
-Evidence: `evidence/duplicate-2026-10-17/`. Terminal trailing whitespace was
-normalized in text transcripts for clean diff checks. Every runtime command was serialized
-under the PM's heavy lane and `/tmp/runtime-rss-guard.py`, default900MiB. Historical
-`red-matched-fixed.txt`: **1 pass / 13 fail**, peak **579,809,280 bytes**; its two
-parent-status fixture branches were subsequently disqualified by review. Final
-`red-corrected-fixtures.txt` replays the omitted guard against the corrected fixtures
-and is the qualifying final RED evidence. Retained
-source policy returned success; absent, unreadable and malformed evidence was never
-read. Empty selected policy with unrelated and foreign owners passed as control.
-After the minimal required admitted reader and widened return union, focused tests
-passed **14 / 14**, peak **584,212,480 bytes**. Final regression memory suites
-(duplicate, deletion, first-child, move, WorkItem resource) passed **182 tests /
-538 assertions**, peak **553,394,176 bytes**. Four mounted preservation suites
-passed **43 tests / 404 assertions**, peak **608,305,152 bytes**.
+The [duplicate evidence](evidence/duplicate-2026-10-17/) records the serialized heavy-lane runs, their exit codes and sampled memory under `/tmp/runtime-rss-guard.py` (default 900 MiB). Trailing whitespace was normalized in the retained transcripts.
 
-Astra review found that the original nested/parent-corrupt fixture retained
-leaf readiness/hold after adding children. Its root-only and leaves-only fault
-failures reached the parent-status invariant, so those receipts are explicitly
-disqualified as confounded (`disqualified-confounded-*.txt`). Corrected fixtures
-clear readiness, hold and the original estimate before adding children. Two new
-positive controls prove duplication succeeds after clearing policy from the nested
-source or the injected corrupt-parent table. Corrected focused baseline passes
-**14 tests / 67 assertions**, peak **583,974,912 bytes**. All17 final qualifying mutations
-were rerun against these corrected fixtures.
+The [corrected red run](evidence/duplicate-2026-10-17/red-corrected-fixtures.txt) is the qualifying omitted-reader result. Retained source policy incorrectly permitted duplication, and missing, unreadable or malformed evidence went unchecked. Unrelated and foreign policy supplied the successful control. The [initial focused](evidence/duplicate-2026-10-17/green-focused.txt), [memory regression](evidence/duplicate-2026-10-17/green-memory-regression.txt) and [mounted regression](evidence/duplicate-2026-10-17/green-mounted-regression.txt) logs retain the measured results.
 
-`mutation-receipts.json` records **17 independent qualifying production-path
-faults**, each exit1 with actual assertion failures; maximum peak **638,550,016
-bytes**. Faults omit the read, select root only, wrong project, every project row
-or leaves only; swallow a reader throw or default an absent reader; lose, reverse
-or alias nodes; drop shared HTTP details; read before authorization/size refusal;
-allocate IDs/stamps or write before refusal. The admitted-scope fault retains
-transaction rows and writes but substitutes the stale public sparse reader through
-composition: it returns successful mixed patch+duplicate instead of exact refusal.
-An earlier whole-public-graph substitution timed out and is explicitly disqualified
-(`disqualified-public-graph-timeout.txt`); it is not an atomicity proof. All changed
-production files restored after each fault, then observed adjacent Proof comments
-were added. `prove-corrected.py`, `prove-extra.py` and `prove-public-reader.py` retain
-the qualifying executed fault recipes. The earlier recipe and disqualified logs
-remain as historical evidence.
+The earlier [red run](evidence/duplicate-2026-10-17/red-matched-fixed.txt) included two invalid parent fixtures. The root-only and leaves-only faults hit the parent-status invariant because the parent retained leaf readiness and hold. The corrected fixtures cleared readiness, hold and the original estimate before adding children. Their two positive controls permitted duplication after clearing the selected policy. [Corrected focused run](evidence/duplicate-2026-10-17/green-corrected-fixtures.txt)
+
+The [17 qualifying fault receipts](evidence/duplicate-2026-10-17/mutation-receipts.json) list each failed case. The admitted-reader substitution committed a mixed patch and duplication that should have been refused. The earlier whole-public-graph substitution [timed out](evidence/duplicate-2026-10-17/disqualified-public-graph-timeout.txt) and supplies no atomicity evidence. The executor recorded restoring production sources between faults before adding the proof comments. [Corrected fault recipes](evidence/duplicate-2026-10-17/prove-corrected.py) · [Late writes and shared detail](evidence/duplicate-2026-10-17/prove-extra.py) · [Admitted reader](evidence/duplicate-2026-10-17/prove-public-reader.py)
 
 Prettier write exited0, peak **370,180,096 bytes**. Fresh Nx graph generation
 exited0, peak **261,832,704 bytes**, using the supported main-process plugin mode.
@@ -1446,7 +1389,7 @@ exact gating remains required. These bounded checks do not establish full backen
 full tool-devsync, browser or deployment completion.
 
 Gate workspace safety is documented once in
-[the dev runbook](../../../docs/runbook-dev-deploy.md#gate-workspace-safety), linked
+[the dev runbook](/docs/runbook-dev-deploy.md#gate-workspace-safety), linked
 by AGENTS.md. The relay feasibility README now links actual tracked focused
 receipts while retaining the evidence directory locations in prose; both current
 document link/exemption checks changed from2 failures to2 passes without adding

@@ -1,6 +1,6 @@
 # Durable authority delivery implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan with task review and later whole-packet review.
+Review each task and then the full packet.
 
 **Goal:** Connect an immutable local authority intent to one actual receiver POST and receipt-only reconciliation.
 

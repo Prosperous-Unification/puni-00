@@ -126,58 +126,35 @@ the suite watched green again. Messages are quoted as the runner printed them.
 
 ### §1 — the router, and the gate above it
 
-| Check                                                                           | Fault injected                                                                                                                         | Observed                                                                                                                           |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `app-router.test.tsx` › `marks only the page that is showing`                   | the directory's `Link` replaced by `<a href="/directory">` — the shape somebody reaches for when a nav is "just two links"             | `1 failed \| 4 passed`, `→ expected null to be 'page'`                                                                             |
-| `app.test.tsx` › both cases in `a signed-in address asked for while signed out` | the router hoisted above the gate: `app.tsx`'s `if (session === null)` branch made unreachable, token passed as `session?.token ?? ''` | `2 failed \| 2 passed`, both `→ Unable to find role="button" and name "Log in"` — the directory drawn to a visitor with no session |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/directory-page/verify.md?plain=1#L129-L132)
 
 ### §2 — the directory client and its sentences
 
-| Check                                                                               | Fault injected                                                              | Observed                                                                                                   |
-| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| the three `throws an in_use …` cases in `wbs-api.test.ts`                           | the `isDirectoryUsage(body['usage'])` half dropped from `removeDirectoryAt` | `3 failed \| 18 passed`, `→ promise resolved "{ ok: false, reason: 'in_use', …(1) }" instead of rejecting` |
-| `reads the usage out of the refusal rather than throwing the code`                  | the whole `in_use` branch deleted, so the 409 falls to the throw            | `1 failed \| 20 passed`, `→ promise rejected "Error: in_use" instead of resolving`                         |
-| `names the code it does not know rather than rendering nothing`                     | the `default` arm of `directoryRefusalSentence` replaced by `return ''`     | `1 failed \| 20 passed`, `→ expected '' to contain 'http_502'`                                             |
-| `answers the taken refusal with the name that survived, not the one that was typed` | `survivingName` taken from the request body instead of be-01's `name`       | `1 failed \| 20 passed`, `→ expected { ok: false, reason: 'taken', …(1) } to deeply equal { … }`           |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/directory-page/verify.md?plain=1#L136-L141)
 
 ### §3 — the page, its panels, and renaming
 
-| Check                                                                      | Fault injected                                                                                      | Observed                                                                                      |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `opens no subscription of its own, on mount or after`                      | `subscribeToProject({ token, projectId: 'x', sinceSeq: -1, … })` added to the page's arrival effect | `1 failed \| 24 passed`, `→ expected "spy" to be called +0 times, but got 2 times`            |
-| `sends nothing when the name is whitespace alone, and says so`             | the `clean === ''` guard removed from `commitRename`                                                | `1 failed \| 24 passed`, `→ Unable to find role="alert"`, `patchPerson` called `{ name: '' }` |
-| `when the window is focused again, and when the tab becomes visible again` | the `focus` and `visibilitychange` listeners removed from the page's second effect                  | `1 failed \| 24 passed`, `→ expected 1 to be 2` — the read count stuck at the arrival read    |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/directory-page/verify.md?plain=1#L145-L149)
 
 ### §4 — memberships as chips
 
-| Check                                                                    | Fault injected                                                          | Observed                                                                                                                             |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `are chips beside a picker offering only what they lack` (+ its sibling) | `entries={teams.filter(…)}` replaced by `entries={teams}`               | `2 failed \| 23 passed`, `→ expected [ 'Platform', 'Payments', 'Design' ] to deeply equal [ 'Design' ]`, and the duplicate then sent |
-| `are not drawn until be-01 has answered` (+ the refusal case)            | `setMemberships` given an optimistic `setPeople` ahead of `patchPerson` | `2 failed \| 24 passed`, `→ expected <button …> to be null` — the chip on screen with be-01 silent                                   |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/directory-page/verify.md?plain=1#L153-L156)
 
 ### §5 — the removal, and the usage in front of it
 
-| Check                                      | Fault injected                                | Observed                                                                                                                                         |
-| ------------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| six cases in `removing from the directory` | `askToRemove`'s two `false`s pinned to `true` | `6 failed \| 20 passed`: five on `→ Unable to find role="dialog"` and one on `→ expected [ [ 't2', true ] ] to deeply equal [ [ 't2', false ] ]` |
+[Recorded fault injections (1)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/directory-page/verify.md?plain=1#L160-L162)
 
 ### §6 — the header, and the row it stays inside
 
-| Check                                                                  | Fault injected                                                                         | Observed                                                                        |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `header.spec.ts` › `keeps the header to one row at every laptop width` | FAULT W, re-run with the navigation on the bar: three ~200px `shrink-0` controls added | fails at **1024**, `"past": 38` against `"past": 0` — the matrix can still fail |
+[Recorded fault injections (1)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/directory-page/verify.md?plain=1#L166-L168)
 
 ### §7 — the phone
 
-| Check                                                                                  | Fault injected                                   | Observed                                                                                             |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `directory.spec.ts` › `gives every control it offers at least 44px in both dimensions` | `min-h-11 min-w-11` struck from the chip's class | `1 failed`, `Error: Remove Platform … from Kat … is 24px tall`, `Received: 24` — Chromium at 390×844 |
+[Recorded fault injections (1)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/directory-page/verify.md?plain=1#L172-L174)
 
 ### §8.2 — the packaged deep link
 
-| Check                                         | Fault injected                                                                          | Observed                                                                                                                                                                                                                                                   |
-| --------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| both tests in `e2e-packaged/packaged.spec.ts` | FAULT T: `try_files {path} /index.html` deleted from `apps/fe-01/Caddyfile` for one run | `2 failed`. `answers the application rather than a not-found page` on `Error: the static server has no fallback for a client route`, `Expected: 200 / Received: 404`; `draws the directory on a reload of /directory` on `Unable to find heading "People"` |
+[Recorded fault injections (1)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/directory-page/verify.md?plain=1#L178-L180)
 
 The container mounts `apps/fe-01/Caddyfile` read-only at `/etc/caddy/Caddyfile` and
 `dist/apps/fe-01` at `/srv/www` — the two paths `apps/fe-01/Dockerfile` copies to, so the file

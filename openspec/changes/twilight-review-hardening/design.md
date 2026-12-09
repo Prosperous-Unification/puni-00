@@ -1,54 +1,23 @@
 # Twilight Burokrat review hardening
 
-The user accepted the branch review and requested its fixes. This change repairs
-the repository workflow and updates proposed contracts; no runtime guarantee is
-implemented by editing a specification.
+The [review scope](proposal.md) covers repository workflow repairs and proposed control-plane contracts.
 
 ## Runtime and planning contract ownership
 
-Amend the existing control-plane design and delta specifications in place. Define
-three deep modules: workflow restore owns executable compatibility and checkpoint
-loading; authority owns pinned approval scope intersected with current permissions;
-effect execution owns dispatch fencing, reconciliation and resource release.
-Put corresponding acceptance experiments into the existing product tasks.
-
-Separate immutable input receipt snapshots from completion receipts produced by
-a source candidate. Support multiple change-keyed plan references and test merging
-independent changes. Retain one accepted planning ref, with explicit conflict
-semantics and a measurable workload budget for the storage spike.
+The control-plane design owns [restore, approval and effect execution](/openspec/changes/twilight-control-plane/design.md#durable-execution-and-effect-ownership).
+The [planning contract](/openspec/changes/twilight-control-plane/specs/twilight/repository-planning/spec.md) owns the accepted planning revision and change-keyed references. Its storage spike and runtime fault experiments belong to the [delivery tasks](/openspec/changes/twilight-control-plane/tasks.md).
 
 ## Repository workflow
 
-Include conditional design in Twilight Burokrat's planning dependency traversal, so the
-existing fast-forward conditional-artifact rule can assess it before planning.
-Optional design remains an explicit applicability decision; verification remains
-post-work. Test the actual pinned CLI graph in a disposable repository.
+Twilight requires a design artifact before task planning. An applicability statement
+is sufficient when the change needs no technical design. The [schema](/openspec/schemas/twilight-v1/schema.yaml)
+and [native CLI cases](/tools/tool-workflows/src/cli.integration.test.ts) cover planning, apply and archive.
 
-Replace the archive/bulk-archive blanket failure fallback with explicit outcome
-handling: valid optional absence is allowed; an identified unsupported command is
-reported as unavailable with the normal archive checks retained; other command,
-parse or required-context failures stop the operation with actionable output.
-
-Keep a canonical repository-owned workflow source and deterministic provider
-rendering. An Nx generation command writes the installed variants; a check command
-compares all expected files and fails on missing, unreadable or divergent inputs.
-The check is part of CI through an existing gate target or explicit CI step.
-Generated files retain provider-specific names and tool syntax. Upstream refreshes
-are reviewed into the canonical source before regeneration, preserving repo policy.
+The [archive input reader](/tools/tool-workflows/src/archive-inputs.ts) distinguishes optional
+absence, an unavailable archive command and errors. Review upstream workflow changes in the
+canonical sources before running the [provider generator](/tools/tool-workflows/src/generate.ts).
 
 ## Evidence
 
-The subsequent resource-control review amends the same proposed contracts:
-explicit stage edges, one resolved activity plan, authorized overrides, cumulative
-budget accounts and clocks, profile epochs, independent evaluation definitions,
-and organization-snapshot pricing. The execution profile is a proposed input;
-temporary structural probes do not implement its future compiler. Runtime fault
-experiments remain unchecked obligations in the control-plane delivery tasks.
-
-Retain CLI tests and workflow drift regressions under repository tooling. Execute
-real CLI entrypoints on fixtures; remove design traversal and corrupt/delete a
-generated file to observe failures. Test missing and unreadable files separately
-where the implementation distinguishes them. Skill scenario tests cover malformed
-archive output, optional absence and unsupported-command behavior. Record observed
-output before Proof comments. Formatting, lint and source/spec typechecks cover
-new tooling; runtime/browser/deployment checks remain out of scope.
+The proposed [execution profile](/openspec/schemas/twilight-v1/execution.yaml) defines defaults for the [stage and resource design](/openspec/changes/twilight-control-plane/design.md#stages-activities-and-the-execution-profile).
+The [verification record](verify.md) and [generator regressions](/tools/tool-workflows/src/workflows.test.ts) cover the repository tooling. Browser, runtime and deployment qualification belong to the delivery tasks.

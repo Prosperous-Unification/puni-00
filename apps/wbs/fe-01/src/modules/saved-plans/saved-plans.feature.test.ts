@@ -439,6 +439,109 @@ describe('one work package’s saved plans', () => {
     expect(told).toHaveBeenCalledTimes(1);
   });
 
+  it('[SERVICE-TAXONOMY-028] only publishes changes to the saved-plans shelf', async () => {
+    const held = heldRoutes();
+    let availability: boolean | Error = true;
+    const { savedPlans, close } = openSavedPlans({
+      projectId: 'p1',
+      routes: {
+        ...held.routes,
+        available: () =>
+          availability instanceof Error
+            ? Promise.reject(availability)
+            : Promise.resolve(availability),
+      },
+      isCurrent: () => true,
+    });
+    const { shelf, refresh } = savedPlans;
+    const told = vi.fn(shelf.snapshot);
+    const unsubscribe = shelf.subscribe(told);
+    const loading = shelf.snapshot();
+    expect(shelf.snapshot()).toBe(loading);
+    const answer = async (reply: SavedPlanListReply) => {
+      await settled();
+      const read = held.reads.shift();
+      if (!read) throw new Error('no shelf read in flight');
+      read(reply);
+      await settled();
+    };
+
+    try {
+      const second = { ...ROW, id: 'sp2' };
+      await answer(await listReply([ROW, second]));
+      const ready = shelf.snapshot();
+      expect(ready).not.toBe(loading);
+      expect(ready).toEqual({ kind: 'ready', rows: [ROW, second] });
+      expect(shelf.snapshot()).toBe(ready);
+      expect(told).toHaveBeenCalledTimes(1);
+      // Proof: publishing before assigning the snapshot made the listener return loading.
+      expect(told).toHaveLastReturnedWith(ready);
+
+      held.broadcast('saved_plans_changed');
+      await answer(await listReply([{ ...ROW }, { ...second }]));
+      expect(shelf.snapshot()).toBe(ready);
+      expect(told).toHaveBeenCalledTimes(1);
+
+      const changes: SavedPlanListEntryView[][] = [[second, ROW], [ROW]];
+      let changedRow = ROW;
+      for (const patch of [
+        { name: 'Renamed' },
+        { createdBy: 'co-owner' },
+        { createdAt: ROW.createdAt + 1 },
+        { inputBytes: ROW.inputBytes + 1 },
+        { scheduleBytes: null },
+        { scheduleAbsentReason: 'not_recorded' },
+        { id: 'replacement' },
+      ] satisfies readonly Partial<SavedPlanListEntryView>[]) {
+        changedRow = { ...changedRow, ...patch };
+        changes.push([changedRow]);
+      }
+      for (const [index, rows] of changes.entries()) {
+        const previous = shelf.snapshot();
+        refresh();
+        await answer(await listReply(rows));
+        expect(shelf.snapshot()).not.toBe(previous);
+        expect(shelf.snapshot()).toEqual({ kind: 'ready', rows });
+        expect(told).toHaveBeenCalledTimes(index + 2);
+        expect(told).toHaveLastReturnedWith(shelf.snapshot());
+      }
+
+      const changesSoFar = told.mock.calls.length;
+      availability = new Error('http_500');
+      refresh();
+      await settled();
+      const failure = shelf.snapshot();
+      expect(failure).toEqual({ kind: 'error', code: 'http_500' });
+      expect(told).toHaveBeenCalledTimes(changesSoFar + 1);
+
+      availability = new Error('http_500');
+      refresh();
+      await settled();
+      expect(shelf.snapshot()).toBe(failure);
+      expect(told).toHaveBeenCalledTimes(changesSoFar + 1);
+
+      availability = new Error('http_503');
+      refresh();
+      await settled();
+      expect(shelf.snapshot()).toEqual({ kind: 'error', code: 'http_503' });
+      expect(told).toHaveBeenCalledTimes(changesSoFar + 2);
+
+      availability = false;
+      refresh();
+      await settled();
+      const unavailable = shelf.snapshot();
+      expect(unavailable).toEqual({ kind: 'unavailable' });
+      expect(told).toHaveBeenCalledTimes(changesSoFar + 3);
+      refresh();
+      await settled();
+      expect(shelf.snapshot()).toBe(unavailable);
+      expect(told).toHaveBeenCalledTimes(changesSoFar + 3);
+    } finally {
+      unsubscribe();
+      close();
+    }
+  });
+
   it('changes nothing once its runtime is withdrawn, not even with the read it had in flight', async () => {
     const held = heldRoutes();
     let current = true;

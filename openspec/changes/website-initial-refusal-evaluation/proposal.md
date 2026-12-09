@@ -26,7 +26,7 @@ None.
 
 ## Domain Terms
 
-Guarded security outcome, updated in [website glossary](../../../docs/website/CONTEXT.md).
+Guarded security outcome, updated in [website glossary](/docs/website/CONTEXT.md).
 
 ## Decisions Recorded
 

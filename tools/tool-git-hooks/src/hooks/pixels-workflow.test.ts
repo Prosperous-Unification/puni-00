@@ -125,6 +125,7 @@ describe('the CI pixels gate', () => {
     // duplicating it failed 1/2; flipping its shard condition failed == 4 / != 4.
     expect(crossProjectSteps).toHaveLength(1);
     expect(crossProjectSteps?.[0]?.if).toBe('${{ matrix.shard == 4 }}');
+    expect(artifactStep?.if).toBe('always()');
     expect(artifactStep?.with?.name).toBe(
       'wbs-table-screenshot-${{ matrix.shard }}-${{ github.run_attempt }}',
     );

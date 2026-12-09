@@ -11,24 +11,7 @@ import { openSavedPlans } from '@/modules/saved-plans/saved-plans.feature';
 
 import type { WorkPackageServices, WorkPackageSource } from './contract';
 
-/**
- * The work package composition root: the one place that holds the HTTP client and
- * cuts each plan module's private repository port from it.
- *
- * A composition site, which the design lets see everything because it installs
- * and supplies and holds no logic. The client is typed as the broad
- * `WorkPackageApi` here and nowhere below: each module is handed it as its own
- * narrow port — the plan feed as `PlanReadRoutes`, the calendar markers as
- * `CalendarMarkerRoutes`, the commands as `PlanCommandRoutes` — and the
- * services returned expose none of them. The saved plans are the one module
- * not cut from this client: be-01's checkpoint routes are a client of their
- * own, handed in as `savedPlanRoutes`.
- *
- * Builds nothing and calls nothing until a factory is asked, and every port
- * reaches the client at the moment of each call. The work package lifetime of the
- * rollout's last Task 6 row turns this into the work package runtime; until then the
- * page calls it once per client.
- */
+/** Binds each work package service to its routes. Factories resolve client methods at call time. */
 export function workPackageServicesOver(
   client: WorkPackageApi,
   savedPlanRoutes: SavedPlanRoutes,
