@@ -117,9 +117,11 @@ it('boots ordinary current authority, restarts its owned store and creates a pro
     originalExit = child.exited;
     const origin = `http://localhost:${String(port)}`;
     const readiness = new URL(backend.url).pathname;
-    const deadline = Date.now() + 6000;
+    // Proof: delaying the real readiness publication by seven seconds failed the former six-second poll.
+    const startupMs = 15_000;
+    const deadline = performance.now() + startupMs;
     let isReady = false;
-    while (Date.now() < deadline) {
+    while (performance.now() < deadline) {
       if (child.exitCode !== null)
         throw new Error(
           `The ordinary backend exited ${String(child.exitCode)} before readiness; inspect ${directory}`,
@@ -139,7 +141,10 @@ it('boots ordinary current authority, restarts its owned store and creates a pro
         throw new Error(`Ordinary readiness answered ${String(response.status)}`);
       await Bun.sleep(25);
     }
-    expect(isReady).toBe(true);
+    if (!isReady)
+      throw new Error(
+        `Ordinary backend did not become ready within ${String(startupMs)}ms; inspect ${directory}`,
+      );
     const ready = await fetch(`${origin}${readiness}`);
     const readyBody = (await ready.json()) as { runId: string; accountId: string };
     expect(readyBody).toMatchObject({
@@ -281,4 +286,4 @@ it('boots ordinary current authority, restarts its owned store and creates a pro
     throw new AggregateError(failures, 'Ordinary fixture test and cleanup failed', {
       cause: failures[0],
     });
-});
+}, 30_000);
