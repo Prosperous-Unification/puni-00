@@ -130,6 +130,8 @@ async function runPeer(peer: GatePeer, head: string | undefined) {
   }
   if (peer === '--checks') {
     await run(workspaceCommand(phases.checks), true);
+    await run(workspaceCommand(phases.types), true);
+    await run(workspaceCommand(phases.modules), true);
     await run(workspaceCommand(latePhases.twilight), true);
     await run(workspaceCommand(latePhases.burokratLint), true);
     await run(workspaceCommand(latePhases.dashLint), true);
@@ -233,6 +235,9 @@ async function qualify(head: string | undefined) {
   verifyOverlap(scopes);
   verifyOverlapUsage(scopes, 'Remote gate late overlap usage: ');
   const rest = readRestReceipt(remoteOutput, head);
+  // Proof: the admitted WBS child's 5 GiB cap killed all five forced solutions.
+  // Dispatch them serially in the admitted payload after both peers drain.
+  await run(workspaceCommand(phases.solutions), true);
   await writeFile(
     join(scratch, 'remote-gate-coverage.json'),
     JSON.stringify({

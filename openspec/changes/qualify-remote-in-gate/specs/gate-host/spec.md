@@ -55,9 +55,11 @@ same checkout, host job identity, resource ownership, and deadline through termi
 
 - **WHEN** the ordinary workspace tests, required builds and preparation, and one Caddy acceptance have passed
 - **THEN** one bounded child runs canonical Remote rest using the completed Caddy result
-- **AND** another bounded child runs the workspace and Twilight checks
-- **AND** the gate accepts coverage and starts its solver smoke only after both children finish
-  successfully with empty cgroups
+- **AND** another bounded child runs workspace lint, the other workspace typechecks, WBS module
+  typechecks and the Twilight checks
+- **AND** after both children finish successfully with empty cgroups, the admitted gate payload
+  runs the five forced WBS solution typechecks serially with their prerequisites already complete
+- **AND** the gate accepts coverage and starts solver smoke only after those typechecks succeed
 
 #### Scenario: Scheduling evidence or a concurrent workload fails
 

@@ -25,5 +25,7 @@
 - [ ] Prove the late task graph before running shared prerequisite owners once.
       Run Remote rest and the remaining static and Twilight checks as two bounded peers.
       Prove one Caddy execution, independent settlement and refusal on either failure.
+- [ ] Verify the five forced WBS solution typechecks in the admitted payload after both late
+      peers settle. Check that the module typecheck and lint owners still run once.
 - [ ] Measure the candidate on eligible h2puni under the existing gate pool. Verify the entire
       supported invocation within 480 minutes before removing the applicable Remote exclusion.
