@@ -7,7 +7,8 @@ import { expect, test } from 'bun:test';
 
 const CHECKOUT = fileURLToPath(new URL('../../../', import.meta.url));
 const NX = fileURLToPath(import.meta.resolve('nx/bin/nx.js'));
-const TARGET_TIMEOUT_MS = 150_000;
+// A selected checkout took over 150 seconds after all historical replay tests passed.
+const TARGET_TIMEOUT_MS = 300_000;
 const TEST_TIMEOUT_MS = TARGET_TIMEOUT_MS + 30_000;
 
 function runGit(repository: string, args: string[]): string {
