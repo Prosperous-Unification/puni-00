@@ -149,7 +149,7 @@ DB_PATH=<printed database path> ORGANIZATION_DEFAULT_MAX_AGENT_PERSONS=50 \
 
 `set` and `reset` rehearse unless given `--apply`: [organization limits](runbook-organization-activation.md#organization-limits-after-activation).
 
-## Tests / lint / typecheck
+## Affected tests
 
 ```bash
 bun run test:smoke  # affected smoke-tagged targets, five minutes

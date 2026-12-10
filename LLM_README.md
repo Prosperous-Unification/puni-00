@@ -5,7 +5,7 @@ Find the product in the [wiki](docs/wiki/README.md). The [platform map](docs/pla
 ## Commands
 
 - Use the workspace scripts in `package.json`. For WBS, start with `bun run dev:setup` and `bun run dev`. Run the browser suite with `bun run e2e`. See [local development](docs/local-dev.md).
-- Use `bun run test:smoke` during development and `bun run test:final` for the complete test targets of affected projects. See the [local test guide](docs/local-dev.md#tests--lint--typecheck).
+- Use `bun run test:smoke` during development and `bun run test:final` for the complete test targets of affected projects. See the [local test guide](docs/local-dev.md#affected-tests).
 - For WBS calendar-date or repository skill-link checker repairs, use the [scoped Claude launcher](bin/claude-repair.sh).
 - Product releases use [release validation](docs/runbook-release-validation.md). For a pinned host check, use the [repository integration procedure](docs/runbook-release-validation.md#repository-integration). See the [operator guide](HUMAN_README.md).
 - CI selects checks by [change scope](openspec/changes/change-aware-ci/design.md) and [PR merge base](openspec/changes/ci-pr-merge-base/design.md). See the [CI priorities and rollout](docs/runbook-release-validation.md#ci-test-priorities). Commands and extra gates live in `.github/workflows/ci.yml`. For test levels and scenario evidence, see the [test axes](openspec/changes/test-axes/tasks.md) and [verification record](openspec/changes/test-axes/verify.md).
