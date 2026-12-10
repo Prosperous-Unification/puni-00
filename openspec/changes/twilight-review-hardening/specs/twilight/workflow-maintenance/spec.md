@@ -23,7 +23,7 @@ and archive, stated in the verify artifact instruction until a verifier enforces
 
 #### Scenario: Verification is absent when work begins
 
-- **WHEN** intent, specifications, design and tasks exist and `verify.md` does not
+- **WHEN** intent, specifications and design exist, `tasks.md` has an unfinished authored task, and `verify.md` is absent
 - **THEN** apply reports ready rather than blocked, and the handoff obligation for
   `verify.md` is carried by the verify artifact instruction
 

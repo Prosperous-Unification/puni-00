@@ -1,6 +1,6 @@
 # Trusted boundary creation revision
 
-## Problem
+## Why
 
 Every Tool Wiki pilot boundary's `baselineEntries` must be real tuples at the pilot's frozen
 `sourceRevision` (`7851161b`), reached through a `sourceSelector` naming a predecessor. Plan import
@@ -9,7 +9,7 @@ predecessor exists. An empty baseline is refused (`trusted boundary baseline is 
 baseline built from current content fails the frozen-revision comparison. Both modules stayed
 unregistered (WBS 080.21, triage 080.22), and any later module would hit the same block.
 
-## Outcome
+## What Changes
 
 A trusted boundary may declare `creationRevision`, the commit that first added its files, instead
 of a `sourceSelector`. Its baseline is the selector's tuples at that commit. The trusted loader

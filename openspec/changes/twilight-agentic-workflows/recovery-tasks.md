@@ -1,7 +1,5 @@
 # Authority and Claim Recovery Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Recover uncertain authority and claim requests through retained, verified receiver fences and one atomic logical closure while preserving populated format3 history and reserved capacity.
 
 **Architecture:** Actual-byte verifiers produce detached typed values outside persistence. A complete recovery journal participates in current and historical folds; one pure closure planner computes all consequences from one valid locked predecessor, and the independent memory and SQLite providers publish those consequences atomically. Explicit adapter migration boundaries preserve genuine format3 stores; ordinary open never migrates.
@@ -12,7 +10,7 @@
 
 ## Global Constraints
 
-- Approved for implementation, tests and review on 2026-10-28. The user subsequently authorized normal commit, push and merge: “you can commit and push it and than merge”. Normal hooks, independent review, applicable CI and the exact-SHA canonical gate remain required. The exact import-policy scope was approved on 2026-11-02; [execution evidence](../runtime-write-delivery/verify.md) records its verification. Operator-store migration and production remain excluded.
+- Approved for implementation, tests and review on 2026-10-28. Operator-store migration and production remain outside this decision. [Approved import-policy work and verification, 2026-11-02](../runtime-write-delivery/verify.md#approved-import-policy-execution-2026-11-02).
 - Preserve and explicitly upgrade genuine populated format3 stores; never migrate during ordinary open.
 - Append a named additive migration with guarded down, preserving every earlier migration byte.
 - Keep all inherited guards installed, retain capacity throughout uncertainty, and require actual production-path negatives for each new safety check.

@@ -6,7 +6,7 @@ are local facts. Its conditional runtime fold accepts claims only, and its recov
 requires reserved capacity. Existing write requests, immutable receipt lookup and complete
 write-receipt matching already belong to WBS and are consumed unchanged.
 
-[ADR 0068](../../../docs/adr/0068-outcomes-and-runtime-writes-stage-together.md) records the
+[ADR 0068](/docs/adr/0068-outcomes-and-runtime-writes-stage-together.md) records the
 selected coupling and alternatives. The caller supplies the business outcome and ordered
 commands; this design supplies durable staging, delivery and reconciliation.
 

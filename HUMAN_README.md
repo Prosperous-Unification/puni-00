@@ -23,9 +23,7 @@ stops instead of quietly deploying HEAD. Going back means checking out the older
 commit, rebuilding and deploying it. Every real deploy is fix-forward, under
 whatever pressure you are already under.
 
-The **schema** is a separate matter and does roll back: every migration ships a
-`down.sql`, and an aborted be-01 swap reverses to the baseline it captured before
-migrating (`AGENTS.md`, "Migrations").
+The Compose backend preserves migration evidence after durable writer-stop intent. Follow the [attended writer recovery procedure](docs/runbook-prod-deploy.md#backend-writer-barrier-recovery) for an interrupted swap.
 
 So, the rule:
 
@@ -168,8 +166,7 @@ Three surfaces, same repo, same rules.
 | h1claw over SSH      | editing, tests, git, long non-build jobs  | never builds; a hook blocks them          |
 | h1claw over WhatsApp | all of the above, from anywhere           | you steer an agent; see the red box       |
 
-**h2puni is the build box** — your rule, 2026-08-04; why h1claw never builds and
-what its hook denies: [LLM_README.md, _Deploy_](./LLM_README.md#deploy).
+**Build on h2puni.** The build-host rule adopted on 2026-08-04 keeps Dagger and local builds off h1claw, which hosts the gateway and deployment credentials.
 
 As of 2026-08-05 h2puni can drive a prod build: `dagger` v0.21.9 (since 2026-09-06; 0.21.8 before) pinned to the
 engine image, images published from a build checkout at `/home/puni1/wbs-build` that
@@ -251,15 +248,11 @@ lane owes this repository.
 
 ## Making a change
 
-Rules: [AGENTS.md](./AGENTS.md). Five of them. R5 — _unknown is not OK, and every
-check must be provably breakable_ — is the one this repo learned the expensive
-way; the incidents are in [the R5 catalogue](./docs/findings/checks-that-cannot-fail.md#r5-catalogue-heading).
-
-Behaviour, contracts, migrations, deploy safety and architecture go through
-OpenSpec: `/opsx:new` → `/opsx:apply` → `/opsx:verify` → `/opsx:archive`. Docs
-and mechanical refactors do not. The intent step runs an interview that argues
-with you on purpose; terms it settles land in `CONTEXT.md`, hard-to-reverse
-decisions become ADRs.
+Use the [change criteria](./README.md#working-on-this-repo) to choose OpenSpec.
+Its commands are `/opsx:new`, `/opsx:apply`, `/opsx:verify` and `/opsx:archive`.
+The intent interview records terms in the owning glossary and hard-to-reverse decisions in ADRs.
+The [incident catalogue](./docs/findings/checks-that-cannot-fail.md#r5-catalogue-heading)
+records checks that accepted failures and how they were repaired.
 
 Reviews: three second opinions, all working on h1claw as of 2026-08-04 (`agy`
 was installed there that day).
@@ -316,7 +309,7 @@ Known-broken things are in [docs/findings/current.md](./docs/findings/current.md
 | ------------------------------------------ | ----------------------------- |
 | [README.md](./README.md)                   | shortest start                |
 | **HUMAN_README.md**                        | this — operating the thing    |
-| [AGENTS.md](./AGENTS.md)                   | rules, loaded by every agent  |
+| [AGENTS.md](./AGENTS.md)                   | default agent toolchain       |
 | [LLM_README.md](./LLM_README.md)           | agent orientation, routing    |
 | [docs/findings](./docs/findings/README.md) | landmines, open findings      |
 | [docs/local-dev.md](./docs/local-dev.md)   | local detail, troubleshooting |

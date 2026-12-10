@@ -26,11 +26,11 @@ None.
 
 ## Domain Terms
 
-None added. Existing Progress receipt, Plan reference, Task export and Completion receipt remain distinct in the [Twilight glossary](../../../docs/twilight-structure/CONTEXT.md).
+None added. Existing Progress receipt, Plan reference, Task export and Completion receipt remain distinct in the [Twilight glossary](/docs/twilight-structure/CONTEXT.md).
 
 ## Decisions Recorded
 
-None. This local additive command creates no new trust or planning authority; [ADR 0052](../../../docs/adr/0052-dash-runs-activation-checks-and-burokrat-judges-their-receipts.md) remains applicable to the limits of operator-supplied evidence.
+None. This local additive command creates no new trust or planning authority; [ADR 0052](/docs/adr/0052-dash-runs-activation-checks-and-burokrat-judges-their-receipts.md) remains applicable to the limits of operator-supplied evidence.
 
 ## Impact
 

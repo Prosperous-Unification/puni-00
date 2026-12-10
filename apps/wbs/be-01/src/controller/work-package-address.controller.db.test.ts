@@ -358,6 +358,13 @@ it('bounded name family exhaustion rolls back all work package and import writes
   ).toMatchObject({ status: 409, body: { error: 'abbreviation_exhausted' } });
   expect(snapshot()).toEqual(before);
   expect((await h.call('ada', 'GET', `/api/work-packages/${holder.id}`)).status).toBe(200);
+
+  // Release two codes across an alphabetic rollover in the occupied family.
+  h.sqlite.run(
+    "UPDATE work_package_abbreviation SET abbreviation = 'FREED_' || abbreviation WHERE abbreviation IN ('PUNAZ', 'PUNBA')",
+  );
+  expect((await create('Puni core')).abbreviation).toBe('PUNAZ');
+  expect((await create('Puni core')).abbreviation).toBe('PUNBA');
 });
 
 it('creation excludes its own temporary code and older writers preserve their persisted code', async () => {

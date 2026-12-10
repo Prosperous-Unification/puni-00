@@ -2,7 +2,7 @@
 
 ### Requirement: Durable UTC-day caps on drafts and proposal requests
 
-The store SHALL count, in `admission_count`, each created intake draft against `draft:source` (cap 20) and `draft:site` (cap 2,000), and each created proposal request against `proposal:source` (cap 5), `proposal:email` (cap 3, keyed by the SHA-256 of the day salt and the lower-cased email) and `proposal:site` (cap 200), per UTC day. The increment SHALL be a conditional upsert inside the transaction that inserts the draft or submission, so a refused count rolls the insert back and nothing is stored. A replayed submission SHALL NOT be counted again. The signed-in submission path SHALL count `proposal:source` and `proposal:email`. Rows older than the previous UTC day SHALL be deleted by the salt sweep.
+Each new draft or proposal SHALL increment its [source, site and proposal-email counters](/libs/website/adapters/store-sqlite/src/guardrail-store.ts) by conditional upsert in the insert transaction. Email keys use SHA-256 over the day salt and lower-cased email. Refusal SHALL roll back all writes. Replays consume no further allowance. The salt sweep deletes counts older than the previous UTC day.
 
 #### Scenario: Twenty-first draft from one source
 

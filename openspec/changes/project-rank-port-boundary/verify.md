@@ -64,10 +64,7 @@ are outside this slice's evidence.
 
 ## Failure proofs
 
-| Check                                                                        | Injected fault                                                          | Observed failure                                                         |
-| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Exact rank boundary, production K6 CLI plus retained `check-boundary.py.txt` | Restore original direct concrete type import                            | Exit 1 at the exact rank/project edge assertion; `direct-oracle.log.txt` |
-| Same check through transitive resolution                                     | Import concrete ProjectService through a neutral-looking port re-export | Exit 1 at the same assertion; `barrel-oracle.log.txt`                    |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/project-rank-port-boundary/verify.md?plain=1#L67-L70)
 
 No runtime safety check changed. Adjacent `Proof:` on `ProjectList` names both
 observed faults and this report. Filesystem absence/unreadability is not a new

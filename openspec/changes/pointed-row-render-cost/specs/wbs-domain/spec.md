@@ -2,39 +2,24 @@
 
 ### Requirement: Pointing a row never remounts a cell
 
-Pointing a row MAY re-render only the plan renderer rows whose light changes,
-and SHALL NOT remount any of its cells. A pointed row SHALL NOT take the focus
-from, or discard the half-typed value in, a cell being edited. Pointing SHALL
-NOT re-render the Gantt chart's marks — bars, gridlines, dependency links,
-carets, alternating bands or axis. Only the rows gaining or losing the row light, the Gantt
-light layer (the pointed band and label rail), and state-routing shells MAY
-re-render.
+Pointing SHALL preserve mounted cells, editor focus and uncommitted drafts. Only rows gaining or losing the light, the Gantt light layer and state-routing shells may re-render. [Mounted cells and editors](/apps/wbs/fe-01/src/components/wbs/plan-chart-seam.test.tsx) · [Gantt marks](/apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx)
 
 #### Scenario: an open editor survives the pointer crossing the chart
 
-- **WHEN** a cell is being edited with a value typed into it but not committed,
-  and the pointer then crosses several bars on the Gantt panel
-- **THEN** the cell still holds the focus and still holds the typed value
+- **WHEN** the pointer crosses several bars during an uncommitted edit
+- **THEN** the same editor retains focus and the draft.
 
 #### Scenario: pointing a row re-renders no unrelated row
 
-- **WHEN** the chart points a row of a plan whose rows are all shown, and then
-  points a different row
-- **THEN** between the two pointings, plan renderer cells render only for the
-  rows whose light changed — the row lit and the row unlit — and for no other
-  row
+- **WHEN** all rows are visible and the chart points a different row
+- **THEN** only cells in the newly lit or unlit row may render.
 
 #### Scenario: pointing a row re-renders no Gantt mark
 
-- **WHEN** a plan renderer row is pointed, and then a different row is pointed
-- **THEN** between the two pointings no bar, gridline, dependency link, caret,
-  zebra band or axis cell of the Gantt chart renders again — only the pointed
-  band and the label rail answer the change
+- **WHEN** the pointer moves between plan rows
+- **THEN** the pointed band and label rail update. Bars, gridlines, dependency links, carets, zebra bands and axis cells retain their renders.
 
 #### Scenario: the light still lands after the isolation
 
-- **WHEN** the pointer crosses from a plan renderer row onto the Gantt chart's
-  line for a different row
-- **THEN** the table's light moves off the left row, the chart's band and label
-  light the row under the pointer, and the table row of that same work item
-  carries the row light
+- **WHEN** the pointer crosses from a table row to a different Gantt line
+- **THEN** only the destination table row, Gantt band and label are lit.

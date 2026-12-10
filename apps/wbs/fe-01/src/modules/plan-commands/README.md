@@ -34,21 +34,8 @@ extracted one by one, each consuming its own narrower port.
 
 ## Relationships
 
-There is no `module.ts`: nothing in this application is composed through DI Bag yet. The one
-composition site is `modules/work-package/composition.ts`, which hands this module the one HTTP client
-as its port; delivery receives `PlanCommands` through the table and never the port.
+The [work package composition root](../work-package/composition.ts) binds the [command contract](contract.ts) to the selected work package. The [writer](../plan-writer/plan-writer.feature.ts) tracks the effects of a gesture.
 
 ## Checks
 
-The applicable target is `test:unit` in `apps/wbs/fe-01/project.json`; the module's suite is
-`plan-commands.feature.test.ts`. The behaviour the move preserves is proved by the plan table's
-own suites, which run in the `test` target of the same work package.
-
-Its isolated type check is the `typecheck:module` target of the same work package, which `typecheck`
-depends on, recorded in the index above as `check.fe-01.typecheck-module`: `tsconfig.json` here
-extends `../tsconfig.module.json` and names what this module reaches beyond the shared list there.
-
-Its graph check is `tools/tool-devsync/src/frontend-module-graph.test.ts`, run by the `test`
-target of `tool-devsync`: the production files outside this directory that import it must equal
-`externalConsumers` in the index above, so a new importer or a dropped one fails under this
-module's name.
+[Command cases](plan-commands.feature.test.ts) exercise the route bindings.

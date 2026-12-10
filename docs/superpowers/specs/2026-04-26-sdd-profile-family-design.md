@@ -1,6 +1,6 @@
 # SDD Profile Family — Design
 
-**Status:** draft v2
+**Status:** April prototype proposal, draft v2. For this checkout, see the [configured default](../../../openspec/config.yaml) and run `openspec schemas --json` for the available profiles.
 **Date:** 2026-04-26
 **Author:** Dany Fedorov (drafted with Claude)
 **Scope:** Prototype across two repos. `wbs-tool` is the **source-of-truth** for schemas and vendored skills; `web-constructor` is the **manager-facing demo stage**. Distribution layer (real cross-repo plugin) deferred.
@@ -19,14 +19,14 @@ The **side-by-side of the two trails is the persuasion artifact.** The full 6-pr
 ### Goals
 
 - **Composable.** All wiring at the OpenSpec `instruction` layer (prompt-level). No edits to upstream Superpowers or Pocock skill files.
-- **Right-sized process.** A known-shape feature doesn't pay for adversarial design review; an architecture change does. The two implemented profiles span the weight axis enough to make this concrete.
+- **Right-sized process.** A known-shape feature doesn't pay for adversarial design review; an architecture change does. The two proposed profiles would test that distinction.
 - **Auditable artifact trail.** Every change leaves an `openspec/changes/<name>/` directory that explains _what was decided, why, and how it was built_.
 - **Cross-repo portable (minimally).** Schemas + vendored skills can be copy-pasted from wbs-tool into web-constructor without surgery. Real distribution layer deferred.
 
 ### Non-goals (this iteration)
 
 - `frontend-ai-skills` distribution repo, GitHub Pages portal, multi-IDE manifests, marketplace.json, validation CI, cross-repo sync. **Deferred** (full plan in §11 "Future — Distribution layer"). Minimal copy-paste port from wbs-tool → web-constructor _is_ in scope; anything fancier is not.
-- Implementing all 6 profiles. Only `sdd-module-add` and `sdd-architecture-change` are built; `sdd-quickfix`, `sdd-refactor`, `sdd-product-feature`, `sdd-full` remain designed-not-built.
+- Implementing all 6 profiles. The pilot scope covers `sdd-module-add` and `sdd-architecture-change`. The other four are deferred.
 - Components catalog / "Layer B" pedagogy. Becomes valuable once ≥2 profiles have run on real work; not before.
 - Profile chooser skill. Two profiles don't need a chooser — a one-paragraph rule in `docs/sdd/PROFILES.md` is enough.
 - Cross-team adoption / migration of `betterme-dev/web-constructor`'s existing skills.
@@ -75,20 +75,7 @@ SDD Process Family
 
 ## 3. Vocabulary
 
-Adopt Pocock's `improve-codebase-architecture` glossary as the architectural language used across all profiles. Lives at `openspec/SDD-GLOSSARY.md`.
-
-| Term           | Meaning                                                                                                                                        |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Module         | Anything with an interface and an implementation (function, class, package, slice)                                                             |
-| Interface      | Everything a caller must know to use the module (types, invariants, error modes, ordering, config)                                             |
-| Implementation | The code inside                                                                                                                                |
-| Depth          | High leverage at the interface — much behavior behind a small surface                                                                          |
-| Shallow        | Interface nearly as complex as the implementation                                                                                              |
-| Seam           | Where an interface lives; a place behavior can be altered without editing in place                                                             |
-| Adapter        | A concrete thing satisfying an interface at a seam                                                                                             |
-| Leverage       | What callers get from depth                                                                                                                    |
-| Locality       | What maintainers get from depth (change, bugs, knowledge concentrated in one place)                                                            |
-| Deletion test  | Imagine deleting the module — if complexity vanishes, it was a pass-through; if complexity reappears across N callers, it was earning its keep |
+The proposed `openspec/SDD-GLOSSARY.md` drew its ten entries from the [architecture glossary at the audit baseline](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/.agents/skills/improve-codebase-architecture/LANGUAGE.md). The maintained [terms](../../../.agents/skills/improve-codebase-architecture/LANGUAGE.md#terms) and [deletion test](../../../.agents/skills/improve-codebase-architecture/LANGUAGE.md#principles) support current reviews.
 
 Plus DDD vocabulary from `pocock:domain-model` / `pocock:ubiquitous-language` skills, written into `CONTEXT.md` lazily as it's used.
 
@@ -110,7 +97,7 @@ Six profiles. Each is a separate `openspec/schemas/<name>/schema.yaml` with its 
 | 4   | Per-change review    | `superpowers:requesting-code-review`                                                       | Review approval       |
 | 5   | PR                   | `gh pr create`                                                                             | PR URL                |
 
-**Schema:** _Not an OpenSpec schema._ This profile is a **documented direct-PR flow** with prescribed skill invocations, lives at `docs/sdd/PROFILES.md#sdd-quickfix`. The profile chooser (§6) routes to it via the decision tree; OpenSpec is bypassed by design — the artifact trail is the PR body + commits.
+**Schema:** The proposed direct-PR flow would use the PR body and commits as its artifact trail. The design reserves `docs/sdd/PROFILES.md#sdd-quickfix` for its instructions and defers the chooser (§6).
 **Persuasion point:** "Even a quickfix gets TDD + review automatically without ceremony or governance overhead."
 
 ### 4.2 `sdd-module-add`
@@ -227,7 +214,7 @@ Six profiles. Each is a separate `openspec/schemas/<name>/schema.yaml` with its 
 
 ## 5. Standalone tools (not profile-bound)
 
-Available anytime regardless of profile. Vendored under `.claude/skills/pocock/`.
+The proposal would vendor these tools under `.claude/skills/pocock/` for use across profiles.
 
 | Skill                        | Use case                                 | When to invoke                                |
 | ---------------------------- | ---------------------------------------- | --------------------------------------------- |
@@ -239,7 +226,7 @@ Available anytime regardless of profile. Vendored under `.claude/skills/pocock/`
 
 ## 6. Profile chooser (decision rule)
 
-**This iteration: skip the chooser skill.** Two profiles don't need an automated chooser — pick by hand based on which subject is in front of you. One-paragraph rule in `docs/sdd/PROFILES.md`:
+**This iteration: skip the chooser skill.** Two profiles don't need an automated chooser — pick by hand based on which subject is in front of you. Proposed wording for `docs/sdd/PROFILES.md`:
 
 > If the change introduces a new pattern, breaking change, or cross-cutting concern → `sdd-architecture-change`. If it adds a known-shape module with no new pattern → `sdd-module-add`. Anything else: out of scope for this iteration; pick the closer of the two and accept some misfit.
 
@@ -258,15 +245,15 @@ Adopt from `backend-ai-skills/qa-notes`. Apply to all critique-skill output:
 
 ## 8. New artifacts in this repo
 
-**Built this iteration:**
+**Planned checkpoint deliverables:**
 
 ```
 openspec/
 ├── SDD-GLOSSARY.md                          (Pocock vocabulary, adopted)
 └── schemas/
     ├── sdd-plus-superpowers/                (existing, untouched)
-    ├── sdd-module-add/                      (BUILT — used in Checkpoint 1)
-    └── sdd-architecture-change/             (BUILT — used in Checkpoint 2)
+    ├── sdd-module-add/                      (planned for Checkpoint 1)
+    └── sdd-architecture-change/             (planned for Checkpoint 2)
 
 docs/sdd/
 └── PROFILES.md                              (2-profile selection rule, §6)
@@ -423,7 +410,7 @@ Aspirational (post-iteration, not gated by this design):
 
 ## 15. References
 
-- [openspec/schemas/sdd-plus-superpowers/](../../../openspec/schemas/sdd-plus-superpowers/) — predecessor schema
+- [sdd-plus-superpowers schema](../../../openspec/schemas/sdd-plus-superpowers/schema.yaml) — predecessor schema
 - [obra/superpowers](https://github.com/obra/superpowers) — Superpowers skill source
 - [mattpocock/skills](https://github.com/mattpocock/skills) — Pocock skill source
 - [betterme-dev/backend-ai-skills](https://github.com/betterme-dev/backend-ai-skills) — distribution pattern reference

@@ -7,8 +7,8 @@ runtime, frontend table, lint, format/hooks/e2e/dagger, gate.
 
 ## 1. Pins as checks
 
-- [x] 1.1 `.bun-version` = 1.4.2; `tools/tool-devsync/src/toolchain-pins.test.ts` asserts every `FROM oven/bun:` tag (be-01, gw-01, fe-01, dev-src) equals it — test: the new file; negative: one Dockerfile tag edited to 1.3.14, test names the file and both versions
-- [x] 1.2 CI reads `.bun-version` through `setup-bun`'s `bun-version-file` in both jobs; the test asserts no `bun-version:` literal remains in the workflow — test: same file; negative: a `bun-version: 1.3.14` literal put back
+- [x] 1.1 Pin Bun image stages to the workspace version.
+- [x] 1.2 Use the workspace Bun version in CI.
 - [x] 1.3 `bun-types` 1.4.2 — test: `bunx nx run-many -t typecheck`
 
 ## 2. Nx 23.2, core only

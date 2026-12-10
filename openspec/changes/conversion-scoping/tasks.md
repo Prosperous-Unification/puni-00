@@ -1,6 +1,6 @@
 # Conversion scoping implementation plan
 
-Read [intent](proposal.md), [behavior](specs/conversion-scoping/spec.md), [design](design.md), and the [release plan](../../../docs/website/site-revamp-plan.md) together. Execute using the executing-plans skill in an isolated worktree; this planning checkout contains unrelated changes. All boxes are implementation work, not work already completed.
+Read [intent](proposal.md), [behavior](specs/conversion-scoping/spec.md), [design](design.md), and the [release plan](/docs/website/site-revamp-plan.md) together. Execute using the executing-plans skill in an isolated worktree; this planning checkout contains unrelated changes. All boxes are implementation work, not work already completed.
 
 ## 1. Versioned catalogue and durable conversation state
 

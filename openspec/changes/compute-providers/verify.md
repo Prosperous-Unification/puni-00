@@ -181,10 +181,7 @@ provider members after the limits ones.
   call in `boot.db.test.ts` and `organization-harness.ts` already passes
   `TEST_ORGANIZATION_DEFAULT_LIMITS` after the merge (typecheck of the 13 projects is the check).
 
-| Fault injected (watched 2026-10-22)                                                | Observed failing test                                                                                                                                                               |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `organization_limits_changed` dropped from the forward action CHECK                | `admits the three new actions and the kind, …` and `rolls back over outgoing-release rows, keeping them and the organization limits vocabulary` (`CHECK constraint failed: action`) |
-| `organization_limits_changed` dropped from the restored action CHECK in `down.sql` | `restores the table, index and triggers the organization limits rebuild left, byte for byte` (schema text differs) and the blue/green rollback test                                 |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/compute-providers/verify.md?plain=1#L184-L187)
 
 Commands run on the merged tree (2026-10-22, `env -u CLAUDECODE`):
 
@@ -344,21 +341,7 @@ PR:
 - S3-9: spec, tasks and design now say the gate uses a fixture `ssh` client and a real sshd was
   only the rehearsal.
 
-| Fault injected (watched 2026-10-22)                                                | Observed failing test                                                                                                                                            |
-| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `agent_slots` usage read from `#activeRuns` after the dial                         | `counts the runs in use at the stamp, not after the dial`                                                                                                        |
-| each `TRANSPORT_FAULTS` entry removed in turn                                      | `answers unreachable for every typed transport fault` (four new causes); the closed-port case (`connection_refused`, `host_key_mismatch`)                        |
-| timeout reason not cut                                                             | `bounds an unreachable reason to the 200 characters WBS accepts` (length 254)                                                                                    |
-| deadline awaits the pipes (`answered` alone)                                       | the same test's elapsed-time assertion (5001 ms, not under 2000 ms) under the project's `--timeout=60000` (the first watch named only bun's default 5 s timeout) |
-| unmatched 255 answered `unreachable`                                               | `throws for an ssh failure that names no transport fault`                                                                                                        |
-| non-zero remote exit branch dropped                                                | `throws when the remote command fails on a reachable host` (received the parser's `has no MemTotal line`)                                                        |
-| run-environment allow-list refusal skipped                                         | `refuses a run environment key outside the allow-list before ssh starts`                                                                                         |
-| 1 MiB output cap dropped                                                           | `refuses an answer over 1 MiB`                                                                                                                                   |
-| `AbortSignal.any([wake.signal, stop])` per sleep, or `[stop, timeout]` per request | `adds a fixed number of abort listeners whatever the number of ticks` (16 composites instead of 0), each                                                         |
-| superseded count kept across a transient answer                                    | `counts only consecutive report_superseded` (exited `another_reporter`)                                                                                          |
-| any `200` answered `stored`                                                        | `throws on a 200 that carries no stored report`                                                                                                                  |
-| `isFile()` check skipped                                                           | `refuses a directory config_unreadable…` (raw `EISDIR` escaped)                                                                                                  |
-| 64 KiB cap dropped                                                                 | `…and a file over 64 KiB config_malformed` (the file loaded)                                                                                                     |
+[Recorded fault injections (13)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/compute-providers/verify.md?plain=1#L347-L361)
 
 Recorded, not changed:
 
@@ -549,12 +532,7 @@ Fixed on the same PR:
   `config_malformed` at load instead of `context not found` at the first observation.
 - S3-e: design.md P9 says WBS stores usage above `ceilingGib` as reported.
 
-| Fault injected (watched 2026-10-23)                               | Observed failing test                                                                                            |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| every row's values read before the label skip (the pre-fix order) | `skips unlabelled rows unread and counts a labelled sample in transit` threw `answered a CPUPerc it cannot read` |
-| the label skip removed                                            | the same test, `sums only the containers labelled with this instance` and the memory evidence case               |
-| the labelled `--` branch removed                                  | `skips unlabelled rows unread…` threw `answered a CPUPerc it cannot read`                                        |
-| context pattern back to `{0,63}`                                  | `refuses a docker context or image that could read as a flag config_malformed` (loaded the context `a`)          |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/compute-providers/verify.md?plain=1#L552-L557)
 
 A later refinement, not done: take one `info`/`ps`/`stats` sample per instance per tick and
 share it between the memory and cores bindings. Today each of those bindings samples again.
@@ -730,11 +708,7 @@ No S1. Fixed on the same PR:
   `tsconfig.base.json`, as precedent 574427f34 put the other subpaths there. The locator hint
   uses `agent@build-host-1`.
 
-| Fault injected (watched 2026-10-23)                                         | Observed failing test                                                            |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| both adoption guards removed (the drop in `read` and the render comparison) | `offers no undo once another writer stated a different number` (Undo over 20 GB) |
-| the 30 s `setInterval` replaced by a no-op timeout                          | `goes stale on its own clock without a reread` (`measured` for `stale`)          |
-| a failed instances read treated as `unnamed`                                | `renders a failed instances read with retry, and recovers` (no alert)            |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/compute-providers/verify.md?plain=1#L733-L737)
 
 Either adoption guard alone hides Undo, so only the pair was watched.
 
@@ -780,10 +754,7 @@ Commands (fresh, `env -u CLAUDECODE`): `compute-provider.controller.db.test.ts` 
 inside the fe-01 run of the 3.4 entry (250 pass); typecheck and lint of the five projects as
 recorded there. Not run: the full be-01 suite (laptop RAM cap; CI runs it).
 
-| Fault injected (watched 2026-10-25)                                | Observed failing test                                                                                                                                         |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `withProviderReadings` answers `provider: { kind, name, locator }` | `sets, reads and clears the reference, and the schedule input does not move` (member's `provider` not equal)                                                  |
-| the chip not rendered                                              | `names the instance on the row for a member, with no picker and no adopt`; `shows the chip to an admin beside the picker, and none on a resource without one` |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/compute-providers/verify.md?plain=1#L783-L786)
 
 Eye review (same stack and seed as `wbs-resources` 3.4): `05-resources-{admin,member}-{1280,375}-{light,dark}`
 in `resource-facet-shots/`. Page errors 0, overflow 0 px. The chip sits on the name line and
@@ -815,11 +786,7 @@ Dany confirmed on 2026-10-25 that an admin keeps both the chip and the picker.
   listed ids, so nothing user-visible differs). Fixing it means filtering the twin by its
   directory and adding the case to both stores. That is left for a follow-up.
 
-| Fault injected (watched 2026-10-25)                            | Observed failing test                                                                          |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `providerOf` answers null for a reference naming no instance   | `answers 500 on a reference naming no instance` (store resolved)                               |
-| `providerOf` returns `row.kind` without `kindOf`               | `answers 500 on an instance of a malformed kind` (store resolved with `vm`)                    |
-| the visually hidden "Compute provider: " removed from the chip | `names the instance on the row for a member…`; `shows the chip to an admin beside the picker…` |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/compute-providers/verify.md?plain=1#L818-L822)
 
 Commands after the review fixes (fresh, `env -u CLAUDECODE`):
 

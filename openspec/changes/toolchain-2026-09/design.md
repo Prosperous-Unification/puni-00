@@ -43,12 +43,7 @@ augmentation gains the `TFeatures` parameter.
 the same reason and with the same depth bound; `isForeignKeyViolation` and
 `isUniqueViolation` join it rather than matching the wrapper's text.
 
-**Pins as tests.** `.bun-version` is the one source; CI reads it through
-`setup-bun`'s `bun-version-file`, the Dockerfiles cannot, so a test asserts every
-`FROM oven/bun:` tag equals it. `ENGINE_IMAGE` is built from
-`@dagger.io/dagger`'s installed version. `settings.react.version` is asserted
-equal to `react`'s installed version. All three live in one
-`tools/tool-devsync/src/toolchain-pins.test.ts`, each with a fault that was watched failing.
+[Bun, TypeScript and React checks](/tools/tool-devsync/src/toolchain-pins.test.ts) · [Dagger engine and CLI checks](/tools/tool-dagger/src/main.test.ts).
 
 **Nx core only.** `@nx/vite` and `@nx/vitest` are dropped rather than migrated:
 no target uses their executors, and their `packageJsonUpdates` are what drag TS

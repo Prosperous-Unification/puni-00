@@ -1,10 +1,10 @@
 # Intent
 
-## Problem
+## Why
 
 WBS deployment scripts assume the current host/Compose topology. Flux reconciliation alone cannot safely own the stateful SQLite migration, tier rollout, health proof, and rollback transaction on k3s.
 
-## Desired outcome
+## What Changes
 
 Provide a lease-protected, journaled WBS release coordinator that deploys immutable staged digests, preserves one-writer migration safety, resumes or rolls back after interruption, and supports source-run development plus staged production promotion.
 

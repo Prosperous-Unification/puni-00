@@ -1,6 +1,6 @@
 ## Context
 
-Planning snapshot: 2026-10-25. The [conversation plan](../../../docs/website/conversion-funnel-options.md), [interactive map](../../../docs/website/prototypes/conversation-map.html) and [UI brief](../../../docs/website/landing-ui-brief.md) supply the agreed experience. This change implements that experience; the prototype is not production code.
+Planning snapshot: 2026-10-25. The [conversation plan](/docs/website/conversion-funnel-options.md), [interactive map](/docs/website/prototypes/conversation-map.html) and [UI brief](/docs/website/landing-ui-brief.md) supply the agreed experience. This change implements that experience; the prototype is not production code.
 
 Source inspection found anonymous claims, a streamed chat, durable operation replay, editable briefs, proposal submission, an operator inbox, retention and spend reservations. The gaps are selectable answers, references, adaptive progression, direct landing initiation, updated services and accurate privacy copy. Existing source is evidence of implementation shape, not proof of a current deployment.
 
@@ -12,7 +12,7 @@ Source inspection found anonymous claims, a streamed chat, durable operation rep
 | Proposal card appears by stage                                 | Voluntary early review; default invitation after a brief; editable manual path always available |
 | All briefs are captured at a fixed third turn                  | Accepted candidate brief is recorded when useful and never silently overwrites visitor edits    |
 
-These replace the corresponding rules in [Build AI chat harness](../build-ai-chat-harness/design.md) and its explicit-send browser tests for new-version drafts. They do not weaken origin, claim, CSRF, browser-check, retention or accounting rules. The separate [analytics change](../website-funnel-analytics/proposal.md) owns the deliberate revision of the old no-browser-analytics policy.
+These replace the corresponding rules in [Build AI chat harness](/openspec/changes/build-ai-chat-harness/design.md) and its explicit-send browser tests for new-version drafts. They do not weaken origin, claim, CSRF, browser-check, retention or accounting rules. The separate [analytics change](/openspec/changes/website-funnel-analytics/proposal.md) owns the deliberate revision of the old no-browser-analytics policy.
 
 The licensed Astro site is documented in the private companion but absent from this checkout. Its precise component paths and existing privacy copy were not inspected. The private integration slice requires that checkout and a file map before edits; public contracts and tests can proceed independently.
 
@@ -97,7 +97,7 @@ Add nullable `conversation_operation.request_json` through migration 012 with a 
 
 ### Conversion and service copy
 
-Use the email invitation from the [conversation plan](../../../docs/website/conversion-funnel-options.md#email-request-and-submission). The visible actions are Ask PUNI to help, Change this and Keep exploring. A quieter Send my request now shortcut opens an editable description-based brief at any point; no extra model call is needed. The email field is only part of explicit submission. Declining the default invitation persists; the visitor can reopen it manually.
+Use the email invitation from the [conversation plan](/docs/website/conversion-funnel-options.md#email-request-and-submission). The visible actions are Ask PUNI to help, Change this and Keep exploring. A quieter Send my request now shortcut opens an editable description-based brief at any point; no extra model call is needed. The email field is only part of explicit submission. Declining the default invitation persists; the visitor can reopen it manually.
 
 The service section explains five offers without technical implementation claims:
 
@@ -200,4 +200,4 @@ The exact full host mode collects failures from the closed quality set (`emailAs
 
 ## Offer-guided v8 source
 
-[App guided conversion](../app-guided-conversion/design.md) tightens future structured instructions to the five existing offers, visitor-confirmed catalogue answers and route suggestions, optional relevant references, grounded briefs and explicit contact review. New operations record `puni-scoping-v8`; exact v8 joins the existing v6/v7 presentation fence. Historical v1–v7 operations retain their recorded replay semantics. The reply schema, catalogue, budgets and legacy sales prompt remain unchanged. Local scripted fixtures prove transport and UI lifecycle; real-model quality acceptance remains separately gated.
+[App guided conversion](/openspec/changes/app-guided-conversion/design.md) tightens future structured instructions to the five existing offers, visitor-confirmed catalogue answers and route suggestions, optional relevant references, grounded briefs and explicit contact review. New operations record `puni-scoping-v8`; exact v8 joins the existing v6/v7 presentation fence. Historical v1–v7 operations retain their recorded replay semantics. The reply schema, catalogue, budgets and legacy sales prompt remain unchanged. Local scripted fixtures prove transport and UI lifecycle; real-model quality acceptance remains separately gated.

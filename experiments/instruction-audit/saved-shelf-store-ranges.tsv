@@ -1,0 +1,6 @@
+file_id	start_byte	end_byte	first_line	last_line	coverage	owner	reading	class	initial_class
+3138	11146	11303	174	174	partial	apps/wbs/fe-01/src/modules/saved-plans/saved-plans.feature.test.ts	Store defines the callable shape. Saved-plans now tests both snapshot identity and notification counts. Other stateful services need their own coverage.	M	M
+14248	10997	11128	240	240	partial	apps/wbs/fe-01/src/modules/saved-plans/saved-plans.feature.test.ts	Store is a typed interface. The saved-plans shelf and existing directory tests exercise its behavioral contract. Other stores remain outside this proof.	M	M
+14248	11211	11269	244	244	qualified	apps/wbs/fe-01/src/modules/saved-plans/saved-plans.feature.test.ts	The saved-plans fixture receives separately allocated responses with identical ordered rows.	M	M
+14248	11270	11307	245	245	qualified	apps/wbs/fe-01/src/modules/saved-plans/saved-plans.feature.test.ts	The test reads the snapshot twice and then repeats the read after an equivalent refresh.	M	M
+14248	11308	11371	246	246	qualified	apps/wbs/fe-01/src/modules/saved-plans/saved-plans.feature.test.ts	Removing the no-op guard fails the actual shelf identity assertion. The same test checks genuine changes and notification order.	M	M

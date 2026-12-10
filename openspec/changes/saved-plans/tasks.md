@@ -1,6 +1,4 @@
 <!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
-
 Slices 1-6 are TASK-231 (storage + API). Slices 7-9 are TASK-232 (history and
 comparison UI) and start only after slice 6 is merged.
 -->

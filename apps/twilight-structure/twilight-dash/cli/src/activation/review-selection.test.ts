@@ -51,14 +51,22 @@ test('selection decoder preserves literal terminal-LF bytes and two distinct ide
 });
 
 test.each([
+  ['UTF-8 BOM', (bytes: string) => `\uFEFF${bytes}`],
   ['missing LF', (bytes: string) => bytes.slice(0, -1)],
   ['CRLF', (bytes: string) => `${bytes.slice(0, -1)}\r\n`],
   ['extra space', (bytes: string) => bytes.replace('"kind":', '"kind": ')],
+  [
+    'key order',
+    (bytes: string) => bytes.replace(/^{("[^"]+":"[^"]+"),("[^"]+":"[^"]+"),/, '{$2,$1,'),
+  ],
   ['duplicate key', (bytes: string) => bytes.replace('"kind":', '"kind":"other","kind":')],
 ])('selection decoder refuses %s canonical bytes', (_, change) => {
-  expect(() =>
-    decodeUntrustedReviewSelectionRecord(change(serializeCanonical(selectionRecordFixture()))),
-  ).toThrow();
+  const canonical = serializeCanonical(selectionRecordFixture());
+  const changed = change(canonical);
+  expect(changed).not.toBe(canonical);
+  expect(() => decodeUntrustedReviewSelectionRecord(Buffer.from(changed))).toThrow(
+    'review selection record is not canonical',
+  );
 });
 
 test('selection decoder refuses malformed UTF-8 before JSON parsing', () => {

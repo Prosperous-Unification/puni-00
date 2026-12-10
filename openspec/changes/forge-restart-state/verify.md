@@ -65,18 +65,7 @@ Mutations ran isolated copies of the exact production coordinator/parser plus it
 suite in `/tmp/puni-f9-sol-faults`; original and copied production sources were restored after
 all injections. The development and served checkouts were never mutated by these runs.
 
-| Check                        | Injected fault                                | Observed failure                                    |
-| ---------------------------- | --------------------------------------------- | --------------------------------------------------- |
-| Cold outcome retained        | Force cold pass after OOM/restart             | `preserves first OOM…` / cold restart tests; exit 1 |
-| Pod UID                      | Remove foreign UID refusal                    | First PID1 recovery assertion; exit 1               |
-| Container identity/count     | Remove replacement identity/count requirement | First PID1 recovery assertions; exit 1              |
-| Ingress negative             | Invert required checker exit status           | Missing-denial / MCP assertions; exit 1             |
-| Exact policy restoration     | Force restoration pass despite mismatch       | Restoration assertion; exit 1                       |
-| First-container OOM snapshot | Ignore current termination                    | Current OOM parser assertion; exit 1                |
-| Ingress attribution          | Remove preceding-positive requirement         | Failed positive cannot credit negative; exit 1      |
-| API edge denial              | Remove captured API failure from classifier   | Captured API denial assertion; exit 1               |
-| SIGKILL classification       | Treat all exit 137 as OOM                     | Deliberate Error/137 assertion; exit 1              |
-| First-source memory          | Remove source cgroup evidence refusal         | Platform-only and missing-peak assertions; exit 1   |
+[Recorded fault injections (10)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/forge-restart-state/verify.md?plain=1#L68-L79)
 
 Receipts: `/tmp/puni-f9-sol-fault-receipts.log`,
 `/tmp/puni-f9-sol-fault-extra-receipts.log`, `/tmp/puni-f9-sol-fault-memory-receipt.log`, per-fault `.stderr` files. The final evidence guard also accepts the actual immutable first-container sample file: `/tmp/puni-f9-sol-memory-real.log`.

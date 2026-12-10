@@ -1,6 +1,6 @@
 # Manual Editor Contrast Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement each reviewed task. The autonomous launch goal authorizes this bounded defect repair and normal reviewed development updates.
+Review each task. The autonomous launch goal authorizes this bounded defect repair and normal reviewed development updates.
 
 **Goal:** Make the actual scoped manual editor readable through editing, review and confirmation, while preserving the night conversation editor.
 

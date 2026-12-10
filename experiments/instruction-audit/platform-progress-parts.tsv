@@ -1,0 +1,57 @@
+file_id	start_byte	end_byte	class	owner	observation
+3002	3359	3364	R	415fd7902:openspec/changes/design-system-foundation	Native completedTasks/totalTasks reproduce these bytes.
+3002	9401	9408	R	415fd7902:openspec/changes/dual-optimized-scheduler	Native completedTasks/totalTasks reproduce these bytes.
+3002	10518	10523	R	415fd7902:openspec/changes/wbs-team-claims	Native completedTasks/totalTasks reproduce these bytes.
+3002	10572	10577	R	415fd7902:openspec/changes/wbs-claim-display	Native completedTasks/totalTasks reproduce these bytes.
+3002	10598	10603	R	415fd7902:openspec/changes/wbs-claim-leases	Native completedTasks/totalTasks reproduce these bytes.
+3002	11079	11084	R	415fd7902:openspec/changes/wbs-resources	Native completedTasks/totalTasks reproduce these bytes.
+3002	11137	11142	R	415fd7902:openspec/changes/wbs-shared-occupancy	Native completedTasks/totalTasks reproduce these bytes.
+3002	11188	11192	R	415fd7902:openspec/changes/wbs-resource-release	Native completedTasks/totalTasks reproduce these bytes.
+3002	11662	11667	R	415fd7902:openspec/changes/wbs-measure-budgets	Native completedTasks/totalTasks reproduce these bytes.
+3002	12778	12781	R	415fd7902:openspec/changes/track-work-delivery	Native completedTasks/totalTasks reproduce these bytes.
+3002	12810	12814	R	415fd7902:openspec/changes/measure-delivery-waiting	Native completedTasks/totalTasks reproduce these bytes.
+3002	15585	15590	R	415fd7902:openspec/changes/saved-plans	Native completedTasks/totalTasks reproduce these bytes.
+3002	17842	17846	R	415fd7902:openspec/changes/wbs-questions	Native completedTasks/totalTasks reproduce these bytes.
+3002	18409	18413	R	415fd7902:openspec/changes/wbs-work-packages	Native completedTasks/totalTasks reproduce these bytes.
+3002	18452	18456	R	415fd7902:openspec/changes/wbs-permissions	Native completedTasks/totalTasks reproduce these bytes.
+3002	18536	18540	R	415fd7902:openspec/changes/wbs-custom-permissions	Native completedTasks/totalTasks reproduce these bytes.
+3002	18563	18567	R	415fd7902:openspec/changes/wbs-step-catalogue	Native completedTasks/totalTasks reproduce these bytes.
+3002	18591	18595	R	415fd7902:openspec/changes/wbs-calendar-ranges	Native completedTasks/totalTasks reproduce these bytes.
+3002	19438	19441	R	415fd7902:openspec/changes/wbs-oidc-issuer-boot-check	Native completedTasks/totalTasks reproduce these bytes.
+3002	19470	19473	R	415fd7902:openspec/changes/browser-sign-in-recovery	Native completedTasks/totalTasks reproduce these bytes.
+3002	19689	19694	R	415fd7902:openspec/changes/organization-ownership-and-access	Native completedTasks/totalTasks reproduce these bytes.
+3002	19955	19960	R	415fd7902:openspec/changes/wbs-organization-limits	Native completedTasks/totalTasks reproduce these bytes.
+3002	20231	20236	R	415fd7902:openspec/changes/wbs-machine-credentials	Native completedTasks/totalTasks reproduce these bytes.
+3002	20262	20267	R	415fd7902:openspec/changes/wbs-mcp-agent-surface	Native completedTasks/totalTasks reproduce these bytes.
+3002	20501	20506	R	415fd7902:openspec/changes/compute-providers	Native completedTasks/totalTasks reproduce these bytes.
+3002	21619	21623	R	415fd7902:openspec/changes/mcp-refresh-policy	Native completedTasks/totalTasks reproduce these bytes.
+3002	21656	21661	R	415fd7902:openspec/changes/mcp-oauth-client-persistence	Native completedTasks/totalTasks reproduce these bytes.
+3002	22756	22817	H	415fd7902:openspec/changes	Sixteen changes have one native task remaining whose full text says Dany looks. Some also require deployment or driving Chrome.
+3002	24190	24195	R	415fd7902:openspec/changes/conversion-scoping	Native completedTasks/totalTasks reproduce these bytes.
+3002	24221	24224	R	415fd7902:openspec/changes/app-guided-conversion	Native completedTasks/totalTasks reproduce these bytes.
+3002	24248	24251	R	415fd7902:openspec/changes/puni-arrival-choice	Native completedTasks/totalTasks reproduce these bytes.
+3002	24777	24782	R	415fd7902:openspec/changes/website-abuse-guardrails	Native completedTasks/totalTasks reproduce these bytes.
+3002	25042	25046	R	415fd7902:openspec/changes/website-funnel-analytics	Native completedTasks/totalTasks reproduce these bytes.
+3002	25065	25068	R	415fd7902:openspec/changes/first-page-ga4	Native completedTasks/totalTasks reproduce these bytes.
+3002	25095	25100	R	415fd7902:openspec/changes/dbip-country-analytics	Native completedTasks/totalTasks reproduce these bytes.
+3002	25924	25927	R	415fd7902:openspec/changes/website-production-release	Native completedTasks/totalTasks reproduce these bytes.
+3002	29854	29859	R	415fd7902:openspec/changes/dash-host-jobs	Native completedTasks/totalTasks reproduce these bytes.
+3002	31641	31645	R	415fd7902:openspec/changes/twilight-control-plane	Native completedTasks/totalTasks reproduce these bytes.
+3002	31695	31699	R	415fd7902:openspec/changes/twilight-agentic-workflows	Native completedTasks/totalTasks reproduce these bytes.
+3002	40982	40987	R	415fd7902:openspec/changes/test-axes	Native completedTasks/totalTasks reproduce these bytes.
+3002	42124	42128	R	415fd7902:openspec/changes/dev-observability	Native completedTasks/totalTasks reproduce these bytes.
+3002	42189	42198	R	415fd7902:openspec/changes	Native fractions match both named observability changes.
+3002	43568	43573	R	415fd7902:openspec/changes/gate-host-role	Native completedTasks/totalTasks reproduce these bytes.
+3002	43925	43930	R	415fd7902:openspec/changes/k3s-platform	Native completedTasks/totalTasks reproduce these bytes.
+3002	43944	43949	R	415fd7902:openspec/changes/k3s-fleet	Native completedTasks/totalTasks reproduce these bytes.
+3002	43970	43975	R	415fd7902:openspec/changes/k3s-wbs-delivery	Native completedTasks/totalTasks reproduce these bytes.
+3002	47480	47495	R	415fd7902:openspec/specs	19 directories contain spec.md.
+3002	47512	47530	R	415fd7902:openspec/changes	All 304 names agree between the tree and native list.
+3002	47532	47544	R	415fd7902:openspec/changes/archive	144 archived change directories.
+3002	48530	48554	R	69a8b38f4:openspec/changes	Native list counts 110 complete in October.
+3002	48576	48610	H	69a8b38f4:openspec/changes	Unsupported. Only 72 have exactly one remaining checkbox. The list has no operator assignment.
+3002	48787	48851	H	415fd7902:openspec/changes	Reproduces dash/star-only scan. Native counts 134 and 79.
+3002	48853	48876	H	69a8b38f4:openspec/changes	Reproduces dash/star-only scan. Native counts 110 and 72.
+3002	48897	48921	R	415fd7902:openspec/changes/archive	Both dated trees have 144 archive directories.
+3002	50047	50052	R	415fd7902:openspec/changes/scaffold-tech-setup	Native completedTasks/totalTasks reproduce these bytes.
+3002	54304	54309	R	415fd7902:openspec/changes/twilight-cli-optique	Native completedTasks/totalTasks reproduce these bytes.

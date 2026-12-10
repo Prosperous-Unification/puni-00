@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { planRead } from '../testing/views';
@@ -9,7 +10,6 @@ import {
   type WorkPackageStream,
 } from './work-package-stream';
 
-/** The real stream reads location; this boundary runs under the browser test environment. */
 interface Socket {
   sent: string[];
   handlers: SocketHandlers;

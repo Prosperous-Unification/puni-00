@@ -1,0 +1,10 @@
+file_id	start_byte	end_byte	first_line	last_line	coverage	owner	reading	class	initial_class
+3109	30293	30616	395	398	qualified	docs/superpowers/plans/checks/playwright-port-shift.sh	Both original browser commands now call the same checked selector before launching.	R	U
+3109	30617	30868	398	400	qualified	docs/superpowers/plans/checks/playwright-port-shift.sh	The selector checks the inspection exit status before reading the captured listener output.	R	U
+3109	100861	101204	1248	1251	partial	tools/tool-devsync/src/plan-patch-fixtures.test.ts	Both caller replacements preserve the rest of the commands. The historical failed open variants were not rerun.	H	U
+3109	226078	226369	3696	3699	partial	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The same executable selector is used at both call sites. The historical failure claim remains tied to its original rehearsal.	H	U
+3109	226395	226611	3699	3701	qualified	docs/superpowers/plans/checks/playwright-port-shift.sh	The bounded selector tests captured output only after successful socket inspection and refuses exhaustion.	R	U
+3109	226612	226696	3701	3702	partial	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The free fixture returns 300 and a fresh local lookup returned 300. The original run remains an archival observation.	H	U
+3109	226697	226753	3702	3702	qualified	tools/tool-devsync/src/plan-patch-fixtures.test.ts	Independent occupied backend, gateway and frontend fixtures each advance selection to 600.	H	U
+3109	226866	227106	3704	3706	partial	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The large-listing and failed-inspection behavior reproduced. The earlier elapsed time was not independently verified.	H	U
+3109	227107	227225	3706	3707	qualified	tools/tool-devsync/src/plan-patch-fixtures.test.ts	All ten occupied shifts reproduce the original refusal, including the 3000 ceiling.	H	U

@@ -1,23 +1,23 @@
 ## Context
 
-Navigator and Burokrat share wire contracts. Burokrat already checks semantic consistency, while Navigator repeats only digest binding before building maps that silently collapse duplicate identifiers.
+Building a map from duplicate step codes discards an entry. A matching digest alone cannot detect this.
 
 ## Goals / Non-Goals
 
-Expose one typed semantic checker and require it in receipt conversion. Intent and scope are in proposal.md. No new terms or ADR are needed.
+See the [receipt conversion contract](specs/navigator-receipt-plan-consistency/spec.md).
 
 ## Decisions
 
-Extract `checkPlanTaskConsistency(reference: PlanReferenceRecord, tasks: PlanTasks): PlanTaskConsistency` in the existing Burokrat contracts module and export it through the contracts index. Keep `validatePlanTasks(unknown, unknown)` as the strict decoding CLI wrapper. Navigator decodes at its existing file boundaries and calls the typed helper before constructing maps. Its separate receipt equality and membership checks continue to run. Remove its duplicate digest guard.
+Validate before building command maps. Navigator calls the shared [receipt checker](/apps/twilight-structure/twilight-burokrat/cli/src/contracts/validate-progress-receipt.ts), which delegates plan and task checks to the [typed contract](/apps/twilight-structure/twilight-burokrat/cli/src/contracts/validate-plan-tasks.ts).
 
 ## Risks / Trade-offs
 
-The shared checker changes Navigator's task digest diagnostic to Burokrat's existing wording. Both commands must retain production-path fault proofs; dispatcher negatives include re-digested documents so digest checks cannot mask missing semantic checks. One refusal also runs through the real subprocess entrypoint.
+The [dispatcher regressions](/apps/twilight-structure/twilight-navigator/cli/src/receipt-to-commands.test.ts) recompute digests so malformed relationships reach the semantic checks.
 
 ## Migration Plan
 
-No persisted formats, dependencies or migrations change. Historical v6/schema1 and v7/schema1 remain supported alongside v8/schema2.
+The same suite exercises historical exports through command conversion.
 
 ## Open Questions
 
-None; this implements the approved architecture.
+None recorded.

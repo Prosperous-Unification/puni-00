@@ -1,8 +1,6 @@
 # Twilight Structure
 
-The software factory context in `puni-00`. Its vocabulary describes the work
-of creating and delivering software through the factory. How the names below fit
-together is explained in [names and boundaries](names.md).
+This context describes the factory that develops and delivers software in `puni-00`. See [names and boundaries](names.md).
 
 ## Language
 
@@ -571,9 +569,15 @@ waits, human effort, serving choices, and profile epochs.
 _Avoid_: Usage, bill
 
 **Accepted outcome**:
-A unit of delivered work a client would pay for: today a first-parent merge into the
-default branch that names a pull request, later a WBS step stated done.
-_Avoid_: Merged PR, ticket, deliverable count
+A unit of delivered work a client would pay for, counted by Dash per [first-parent merge into
+`main`](../../openspec/changes/dash-account-outcomes/specs/efficiency-breakdown/spec.md#requirement-accepted-outcomes-are-read-from-the-default-branchs-merge-history),
+including hand merges, with a [WBS step stated
+done](../../openspec/changes/dash-account-outcomes/design.md) proposed as a future unit. For a
+[delivery
+run](../../openspec/changes/twilight-control-plane/specs/twilight/control-plane/spec.md#requirement-versioned-inspectable-workflow-configuration),
+each required activity must pass or have its modeled inapplicable disposition, and the run must
+reach handoff for factory-core or an observed production release for personal-delivery.
+_Avoid_: Done, merged PR, ticket, deliverable count
 
 **Usage attribution**:
 The stated rule by which measured harness usage is assigned to one accepted outcome or to
@@ -605,12 +609,6 @@ _Avoid_: Score, report
 The shared acceptance definition, rubrics, observations, cohort, and defect window
 under which outcome records can be compared.
 _Avoid_: Delivery profile, score formula
-
-**Accepted outcome**:
-A run accepted at the terminal stage declared by its floor, with every required
-activity passed or carrying its modeled inapplicable disposition. Factory-core
-accepts at handoff; personal-delivery accepts only after observed production release.
-_Avoid_: Done, merged
 
 **Escaped defect**:
 A defect reported against an accepted outcome within the configured window after

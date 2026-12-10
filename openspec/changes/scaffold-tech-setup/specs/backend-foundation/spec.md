@@ -14,7 +14,7 @@
 
 - **WHEN** `be-01` starts locally via `nx serve be-01`
 - **THEN** the running process is `bun` (not `node`)
-- **AND** `GET /health` returns 200 with `{"status":"ok"}` within 2 seconds of boot
+- **AND** `GET /health` returns 200 with status `ok` within 2 seconds of boot
 
 ### Requirement: Controller → Service → Repository layering with Drizzle hidden behind the repository interface
 
@@ -97,14 +97,14 @@ Every HTTP route on `be-01` MUST define its request body, query-string, and resp
 
 ### Requirement: `GET /health` endpoint reports readiness
 
-`be-01` MUST expose `GET /health` that returns HTTP 200 with `{"status":"ok","version":"<sha>"}` when the service is ready to accept traffic, or HTTP 503 when it is not (e.g., migrations still running).
+`be-01` MUST answer `GET /health` with HTTP 200 when ready and HTTP 503 while migrations are pending or its database probe is unhealthy. The [health response schema](/libs/wbs/domain/contracts/src/http/infrastructure-shapes.ts) defines the response bodies.
 
 #### Scenario: Health is 503 while migrations are in progress
 
 - **WHEN** `be-01` is still applying Drizzle migrations at boot
-- **THEN** `GET /health` returns HTTP 503 with body `{"status":"initializing"}`
+- **THEN** `GET /health` returns HTTP 503 with error `dependency_unavailable` and status `migrating`
 
 #### Scenario: Health is 200 once ready
 
 - **WHEN** migrations have completed and the DB is reachable
-- **THEN** `GET /health` returns HTTP 200 with a body containing the current `version` (build-time git SHA)
+- **THEN** `GET /health` returns HTTP 200 with status `ok` and the checkout and process identities defined by the [deployment health contract](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/dev-boot-commit-convergence/specs/dev-deploy/spec.md)

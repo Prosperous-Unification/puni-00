@@ -418,18 +418,7 @@ writer/deploy exclusion and capability activation follow in ordered slices 10.2â
 
 ### D10.1 Canonical backup digest boundary
 
-`shared-people-backup.ts` owns validated v1 backup shape and normalization for both the existing
-recovery adapter and the offline digest command. Canonical bytes are UTF-8 JSON without whitespace:
-root fields `format,version,organizations,ranks`; organization fields `organizationId,mode`; rank
-fields `projectId,organizationId,position,createdAt,updatedAt,createdBy`. Organization and rank
-arrays sort by ordinal organization/project ID using string comparison, never locale collation.
-All v1 validation remains, and every rank must name an organization present in the complete
-backup. The digest is lowercase SHA-256 of those bytes. File whitespace, object key order and
-array presentation order carry no authority; all normalized saved facts do.
-
-The `digest <backup-file>` CLI branch validates one file read and requires no `DB_PATH` or SQLite
-connection. Existing isolated recovery commands remain compatible; shared restoration still
-refuses. Same-process host lock/container fencing is a distinct pending slice 10.2b.
+The recovery adapter and the offline digest command share `readSharedPeopleBackup` and `digestSharedPeople` in [shared-people-backup.ts](/libs/wbs/adapters/store-sqlite/src/shared-people-backup.ts). Normalizing once gives approval issuance and restore the same identity for equivalent files. The field order, ordinal array keys and CLI outcomes belong to the [canonical digest requirement](specs/shared-people-mode/spec.md#requirement-shared-people-backups-have-a-canonical-offline-digest).
 
 ### D10.2 Host recovery fencing
 
@@ -458,34 +447,9 @@ remains 10.4. The existing container-local isolated CLI is preserved.
 
 ### D10.3 Installed audited restore owner
 
-A synchronous SQLite owner borrows the host's retained connection and owns one immediate writer
-transaction. It validates the operation's original canonical digest before any recovery write.
-An existing receipt returns its persisted counts only after digest and exact consumed approval-set
-validation; retry never reapplies current modes/ranks or emits new audits/events, even after later
-edits. New recovery requires activated organization state, every saved organization present, all
-current organizations isolated and no ranks. Extra isolated organizations are preserved.
+The synchronous SQLite owner borrows the retained host connection. Checking a completed receipt before current eligibility lets a legitimate retry recover its result after later membership or rank changes. The exact approved actor and organization still govern each new mode or rank restoration. The [restore requirement](specs/shared-people-mode/spec.md#requirement-approved-restore-commits-one-durable-completion-without-replay) owns eligibility, approval bindings and atomic outcomes.
 
-Changed organizations are exactly the union of saved shared modes and saved rank organizations.
-Each requires one supplied approval, bound to that operation and organization, whose recorded
-personal actor is still a super-admin there on the immediate writer. Extra, duplicate, missing or
-foreign approvals refuse. Historical ranks restore through `restoreProjectRanks(tx)` on the
-borrowed transaction (nested savepoint, no independent writer). Only isolated-to-shared modes
-update organization audit fields and append mode audits attributed to those approvals. Every
-project owned by a mode-changing organization, including unranked projects, receives one durable
-null-cause `elsewhere_changed` event through `recordEventIn(tx)`; rank-only recovery emits none.
-
-Additive receipt and consumption tables persist the original digest, completion time, stable
-organization/rank/mode/event counts and exact approval IDs. Composite references bind receipt to
-operation/digest and consumption to approval/operation/organization. Evidence closes schema
-rollback. Approval issuance may return an existing identical personal approval but cannot add an
-approval to a completed operation. Writes, audit rows, event sequences, receipt and consumption
-commit together or all roll back.
-
-The host retains canonical flock, container fencing and one parsed backup; eligible requests with
-operation IDs use the installed owner on one retained connection. Shared backups still refuse
-before the writable opener while release capability remains isolated-only. The legacy local
-restore adapter refuses shared backups unconditionally, including in a test-supported release.
-Shared physical acceptance, runtime activation and attended live proofs remain 10.3b/10.4.
+`restoreProjectRanks(tx)` uses a savepoint on that transaction. `recordEventIn(tx)` uses the same writer for each project event. Composite references bind receipt to operation/digest and consumption to approval/operation/organization. The host passes the retained backup to this owner for approved requests; its release-capability check and the container-local shared restore refusal remain independent.
 
 ### D10.3b Process and physical shared recovery rehearsal
 
@@ -512,7 +476,7 @@ remain task 10.4, together with independent review and the exact-SHA canonical g
 ### 10.4a Packaged host recovery rehearsal
 
 `wbs-be-01:build-host-restore` bundles the existing production CLI and every JavaScript
-dependency into `dist/apps/wbs/be-01-host/shared-people-host-restore.js` for pinned Bun 1.4.2.
+dependency into `dist/apps/wbs/be-01-host/shared-people-host-restore.js` for the [repository Bun version](/.bun-version).
 The normal application build depends on it. The CLI retains its fixed database, deploy-lock and
 Docker executable names; transport needs no repository or node_modules. No recovery authority,
 path override, actor assertion or capability override is added.

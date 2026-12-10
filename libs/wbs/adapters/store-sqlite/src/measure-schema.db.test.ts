@@ -63,7 +63,7 @@ function measuresOf(organizationId: string): StoredMeasure[] {
 }
 
 /** The seeded rows as the migration stores them, stamped with their organization's creation. */
-function seededRows(createdAt: number): StoredMeasure[] {
+function seededRows(createdAt: number, createdBy: string | null = null): StoredMeasure[] {
   return SEEDED_MEASURE_DEFINITIONS.map((each) => ({
     key: each.key,
     name: each.name,
@@ -77,14 +77,23 @@ function seededRows(createdAt: number): StoredMeasure[] {
     order: each.order,
     currency: each.currency,
     created_at: createdAt,
-    created_by: null,
+    created_by: createdBy,
   }));
 }
 
-function organization(id: string, createdAt = 7): void {
+function createSeedAuthor(): void {
   db.run(
-    `INSERT INTO organization (id, name, created_at) VALUES ('${id}', '${id}', ${String(createdAt)})`,
+    "INSERT INTO users (id, username, password_hash, created_at) VALUES ('seed-author', 'author', 'x', 1)",
   );
+}
+
+function organization(id: string, createdAt = 7, createdBy: string | null = null): void {
+  db.run('INSERT INTO organization (id, name, created_at, created_by) VALUES (?, ?, ?, ?)', [
+    id,
+    id,
+    createdAt,
+    createdBy,
+  ]);
 }
 
 function define(organizationId: string, key: string, extra = ''): void {
@@ -97,6 +106,7 @@ function define(organizationId: string, key: string, extra = ''): void {
 describe(MIGRATION, () => {
   // Proof: with the five seeding INSERTs removed from migration.sql, this case
   // read no definitions for either existing organization; watched 2026-10-23.
+  // Proof: a NULL creator in the backfill lost the named author on all five seeds.
   it('seeds the five definitions for every organization that existed before it', () => {
     expect(rollbackTo(path, migrations, BASELINE)).toEqual([
       '20261103110000_add_initial_access_offers',
@@ -116,18 +126,21 @@ describe(MIGRATION, () => {
       MEASURE_FACTS,
       MIGRATION,
     ]);
-    organization('org-a', 11);
+    createSeedAuthor();
+    organization('org-a', 11, 'seed-author');
     organization('org-b', 12);
     runMigrations(path, migrations);
-    expect(measuresOf('org-a')).toEqual(seededRows(11));
+    expect(measuresOf('org-a')).toEqual(seededRows(11, 'seed-author'));
     expect(measuresOf('org-b')).toEqual(seededRows(12));
   });
 
   // Proof: with the organization trigger removed from migration.sql, this case
   // read no definitions for the new organization; watched 2026-10-23.
+  // Proof: a NULL creator in the trigger lost the named author on all five new seeds.
   it('seeds the five definitions for every organization created after it, in the same statement', () => {
-    organization('org-new', 21);
-    expect(measuresOf('org-new')).toEqual(seededRows(21));
+    createSeedAuthor();
+    organization('org-new', 21, 'seed-author');
+    expect(measuresOf('org-new')).toEqual(seededRows(21, 'seed-author'));
     const ids = db.query<{ id: string }, []>('SELECT id FROM measure').all();
     expect(new Set(ids.map(({ id }) => id)).size).toBe(5);
   });

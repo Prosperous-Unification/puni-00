@@ -1203,22 +1203,6 @@ describe('freezing every number', () => {
 });
 
 describe('the order the work-item select answers in', () => {
-  /**
-   * Task 1.7 of `dual-optimized-scheduler`. The select had no `ORDER BY`, so the
-   * row order was whatever SQLite chose to return — in practice the insert
-   * order, which is not a fact about the plan.
-   *
-   * This array is not merely displayed. `slicesOf` walks it in order and emits
-   * the `slices` argument in that order, and the intra-item step order is real
-   * precedence, so two reads of an unchanged work package could hand Fast two
-   * different argument tuples. That is a scheduling defect before it is a cache
-   * one.
-   *
-   * The ids are written rather than generated because the whole assertion is
-   * about their order: with `crypto.randomUUID` the insert order agrees with id
-   * order often enough that the watched red would be a coin toss. Written in
-   * the opposite order to their ids for the same reason.
-   */
   it('answers in work_item.id order, whatever order the rows were written in', async () => {
     const later = {
       ...row(null, 10, 'Written first'),
@@ -1235,27 +1219,9 @@ describe('the order the work-item select answers in', () => {
     const second = await repo.listByWorkPackage(workPackageId);
 
     expect(first.map((each) => each.id)).toEqual([earlier.id, later.id]);
-    expect(second.map((each) => each.id)).toEqual(first.map((each) => each.id));
+    expect(second).toEqual(first);
   });
 
-  /**
-   * Task 1.8, and it asserts the **raw argument tuple** rather than its hash.
-   * The earlier plan compared two `scheduleInputHash` values across a reversed
-   * driver; 1.1(c) groups slices by work item and sorts rows by id, and the spec
-   * separately *requires* the hash to be equal when only the underlying row
-   * order differs — so that assertion could never fail, which is the
-   * check-that-cannot-fail R5 names.
-   *
-   * What Fast actually receives is this: `listByWorkPackage` → `slicesOf` → the
-   * `rows` and `slices` arguments. `slicesOf` walks the rows in order, so the
-   * slice order is the row order, and the intra-item order is real step
-   * precedence. Both arrays are asserted here in `work_item.id` order, and both
-   * go red when the `ORDER BY` is removed.
-   *
-   * No estimate is written, deliberately: `slicesOf` emits one slice per leaf
-   * per work package step whether or not anybody has estimated it, so an estimate
-   * would be a second moving part in an assertion about order.
-   */
   it('hands Fast rows and slices in id order, not in the order they were written', async () => {
     const later = { ...row(null, 10, 'Written first'), id: 'ffffffff-0000-4000-8000-000000000003' };
     const earlier = {
@@ -1289,116 +1255,73 @@ describe('the order the work-item select answers in', () => {
     expect(slices.map((each) => each.workItemId)).toEqual([earlier.id, later.id]);
   });
 
-  /**
-   * Task 1.8's second assertion: Fast's **own output** for this read, not only
-   * the tuple that reaches it. The tuple assertion above proves the arrays
-   * arrive in one order; this proves that order is a scheduling fact, so an
-   * unordered select is a plan that schedules two ways rather than a tidiness
-   * complaint.
-   *
-   * **The two siblings share a position, and that is the whole fixture.**
-   * `deriveNumbers` sorts each sibling group by `position` and `Array#sort` is
-   * stable, so tied positions leave the labels decided by the array order — and
-   * the number is the third of `goesFirst`'s four tie-breaks
-   * (`schedule.ts:2283`). Measured at `705f1bc5`, two two-day leaves on a
-   * one-slot pool (unestimated then; estimated since an unknown length takes
-   * no schedule time): id order gives `00000000…` `010` and `ffffffff…` `020`, so
-   * `00000000…` takes the slot at 0 → 2 and `ffffffff…` waits at 2 → 4; the
-   * insert order gives `ffffffff…` `010` and the two placements exchange.
-   * With the positions **distinct** — which is what the two tests above use —
-   * the labels come off `position` alone and both orders produce a
-   * byte-identical schedule, which is precisely why a Fast assertion could not
-   * be added to them and this fixture exists.
-   *
-   * A tied sibling position is a legal database state and a reachable one:
-   * `work_item_siblings` (`schema.ts:475`) is a plain index, and `placeAfter`
-   * appends at `last + POSITION_STEP` with no re-read under a lock
-   * (`place-sibling.ts:53`), so two appends that read the same group both
-   * compute the same number.
-   *
-   * The pool is what turns the order into dates. Two leaves with no edge and no
-   * queue both start at day 0 whatever order they arrive in; one slot is what
-   * makes one of them wait, and the tie-break is what decides which.
-   *
-   * Proof: with the `ORDER BY` deleted from 1.7's production path, this
-   * assertion fails with the two spans exchanged, alongside 1.7's and 1.8's.
-   */
-  it('schedules the same work package two ways when the rows arrive in two orders', async () => {
-    const shared = await team('Platform');
-    const tied = 10;
-    const later = {
-      ...row(null, tied, 'Written first'),
-      id: 'ffffffff-0000-4000-8000-000000000005',
-    };
-    const earlier = {
-      ...row(null, tied, 'Written second'),
-      id: '00000000-0000-4000-8000-000000000006',
-    };
-    await repo.insert(later, [], wrote());
-    await repo.insert(earlier, [], wrote());
-    // Two estimated days each: an unestimated leaf takes no schedule time and
-    // so holds no slot, and the pool would have nothing to queue.
-    for (const workItemId of [later.id, earlier.id]) {
-      await estimates.set(
-        { workItemId, stepId, optimistic: 2, realistic: 2, pessimistic: 2 },
-        wrote(),
-      );
-    }
-    joinTeam(later.id, shared);
-    joinTeam(earlier.id, shared);
-    const workPackage = workPackageRow({ id: workPackageId, projectId: 'fixture-project' });
-    /** One slot, which is what makes the two leaves queue rather than run together. */
-    const slotsOf = new Map([[shared, 1]]);
+  it.each([
+    { layout: 'tied', lowPosition: 10, highPosition: 10 },
+    { layout: 'distinct', lowPosition: 20, highPosition: 10 },
+  ])(
+    'keeps the same Fast schedule across insertion orders for $layout positions',
+    async ({ lowPosition, highPosition }) => {
+      const low = {
+        ...row(null, lowPosition, 'Low ID'),
+        id: '00000000-0000-4000-8000-000000000006',
+      };
+      const high = {
+        ...row(null, highPosition, 'High ID'),
+        id: 'ffffffff-0000-4000-8000-000000000005',
+      };
+      const shared = await team('Platform');
+      const slots = new Map([[shared, 1]]);
+      const workPackage = workPackageRow({ id: workPackageId, projectId: 'fixture-project' });
+      const first = lowPosition === highPosition ? low : high;
+      const second = first === low ? high : low;
 
-    const rows = await repo.listByWorkPackage(workPackageId);
-    const leafSteps = await repo.resolveStepOrders(workPackageId, { rows, directTypes: [] });
-    const slices = slicesOf(
-      rows,
-      await estimates.listByWorkPackage(workPackageId),
-      new Set(rows.map((each) => each.parentId).filter((id): id is string => id !== null)),
-      [{ estimateUnit: 'workdays' as const, id: stepId, allowancePercent: 0 }],
-      {
-        method: workPackage.estimateMethod,
-        pertWeights: workPackage.pertWeights,
-        rounding: workPackage.estimateRounding,
-      },
-      new Map(),
-      effectiveTeamsOf(rows),
-      slotsOf,
-      new Map(),
-      { kind: 'leaf', byLeaf: new Map(leafSteps.map((leaf) => [leaf.workItemId, leaf.stepIds])) },
-    );
-    const planned = schedule(rows, [], slices, new Map(), slotsOf, workPackage.depReach);
+      async function scheduleInOrder(order: WorkItem[]) {
+        for (const sibling of order) {
+          await repo.insert(sibling, [], wrote());
+          await estimates.set(
+            { workItemId: sibling.id, stepId, optimistic: 2, realistic: 2, pessimistic: 2 },
+            wrote(),
+          );
+          joinTeam(sibling.id, shared);
+        }
+        const rows = await repo.listByWorkPackage(workPackageId);
+        const leafSteps = await repo.resolveStepOrders(workPackageId, { rows, directTypes: [] });
+        const slices = slicesOf(
+          rows,
+          await estimates.listByWorkPackage(workPackageId),
+          new Set(),
+          [{ estimateUnit: 'workdays', id: stepId, allowancePercent: 0 }],
+          {
+            method: workPackage.estimateMethod,
+            pertWeights: workPackage.pertWeights,
+            rounding: workPackage.estimateRounding,
+          },
+          new Map(),
+          effectiveTeamsOf(rows),
+          slots,
+          new Map(),
+          {
+            kind: 'leaf',
+            byLeaf: new Map(leafSteps.map((leaf) => [leaf.workItemId, leaf.stepIds])),
+          },
+        );
+        const planned = schedule(rows, [], slices, new Map(), slots, workPackage.depReach);
+        expect(planned.waitingForCapacity).toBe(1);
+        expect(spanOf(planned, first.id)).toEqual({ start: 0, finish: 2 });
+        expect(spanOf(planned, second.id)).toEqual({ start: 2, finish: 4 });
+        return JSON.stringify({
+          ...planned,
+          workItems: [...planned.workItems],
+          slices: [...planned.slices],
+        });
+      }
 
-    expect(planned.waitingForCapacity).toBe(1);
-    expect(spanOf(planned, earlier.id)).toEqual({ start: 0, finish: 2 });
-    expect(spanOf(planned, later.id)).toEqual({ start: 2, finish: 4 });
-  });
+      const forward = await scheduleInOrder([low, high]);
+      await repo.remove([low.id, high.id], [], wrote());
+      expect(await scheduleInOrder([high, low])).toBe(forward);
+    },
+  );
 
-  /**
-   * The three cases above watch the *returned* order, and that is no longer
-   * enough to hold the contract down at the final schema. `beforeEach` builds
-   * each database through the whole migration set, which now includes
-   * `work_item_work_package_id_id` on `(work_package_id, id)` — so with the `ORDER BY`
-   * deleted SQLite may satisfy `where work_package_id = ?` by walking that very
-   * index and hand back ascending id order anyway. Those assertions would pass
-   * over a query that promises nothing, and a later planner or statistics
-   * change picking `work_item_siblings` instead would restore the
-   * nondeterministic schedule with no test going red.
-   *
-   * That is exactly the gap in `verify.md` §1: the 31/3 negative was watched at
-   * `84716c40`, *before* §2 added the index, so it does not cover the schema
-   * this ships.
-   *
-   * The contract is a property of the statement, so this reads the statement.
-   * `logQuery` is drizzle's own hook and is already how this file proves round
-   * trips (`deletes a whole subtree in one statement`). Quotes and case are
-   * flattened first because the rendering is drizzle's to change and the
-   * contract is not.
-   *
-   * Peer review finding, TASK-260 round 1, Important (openai/gpt-5.6-sol):
-   * `queue/reviews/t260-r1-sol.txt`.
-   */
   it('asks for the order in the statement rather than inheriting it from an index', async () => {
     const statements: string[] = [];
     const logged = new WorkItemRepository(
@@ -1418,12 +1341,31 @@ describe('the order the work-item select answers in', () => {
     const select = statements.find(
       (query) => query.includes('from "work_item"') && !query.includes('join'),
     );
-    expect(select).toBeDefined();
+    if (!select) throw new Error('The repository did not issue its work-item select');
 
-    const flattened = (select ?? '').replaceAll('"', '').replace(/\s+/g, ' ').toLowerCase();
+    const flattened = select.replaceAll('"', '').replace(/\s+/g, ' ').toLowerCase();
     expect(flattened).toContain('order by work_item.id');
-    // Ascending, and stated as such: descending is a different tie-break and
-    // would answer the two reads consistently while contradicting ADR 0016.
     expect(flattened).not.toContain('order by work_item.id desc');
+
+    const db = openDatabase(dbPath);
+    try {
+      const plan = db
+        .query<{ detail: string }, [string]>(`EXPLAIN QUERY PLAN ${select}`)
+        .all(workPackageId);
+      // Proof: removing the composite index left all four previous ordering tests green.
+      // SQLite then added a USE TEMP B-TREE FOR ORDER BY step.
+      expect(plan).toHaveLength(1);
+      const index = /^SEARCH work_item USING (?:COVERING )?INDEX (\w+) \(work_package_id=\?\)/.exec(
+        plan[0]?.detail ?? '',
+      )?.[1];
+      if (!index)
+        throw new Error(`Expected an indexed work-package read, got ${JSON.stringify(plan)}`);
+      const columns = db
+        .query<{ name: string }, [string]>('SELECT name FROM pragma_index_info(?) ORDER BY seqno')
+        .all(index);
+      expect(columns.map(({ name }) => name).slice(0, 2)).toEqual(['work_package_id', 'id']);
+    } finally {
+      db.close();
+    }
   });
 });

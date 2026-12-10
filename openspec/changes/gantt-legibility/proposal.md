@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 The 2026-10-13 UI/UX review found the Gantt panel hard to read: a short bar's

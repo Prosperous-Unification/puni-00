@@ -224,6 +224,7 @@ export function selectSourceFrontendProfile(
       entry?.kind === 'file' && entry.size === expected.bytes && entry.sha256 === expected.sha256
     );
   };
+  // Proof: accepting the November 4 package with the November 5 lock failed the frontend manifest pair test.
   if (
     !PAIRS.some(
       (pair) =>

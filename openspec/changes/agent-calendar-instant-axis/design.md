@@ -1,7 +1,7 @@
 # design — `agent-calendar-instant-axis`
 
 Rationale lives in
-[ADR 0043](../../../docs/adr/0043-agent-steps-run-on-a-continuous-calendar-and-quota-is-not-a-calendar.md).
+[ADR 0043](/docs/adr/0043-agent-steps-run-on-a-continuous-calendar-and-quota-is-not-a-calendar.md).
 Interview: `puni-plan/batch-10/interviews/020.09-answers.md` Q0, Q3 (after the instant axis), Q3c;
 `020.10-answers.md` Q9. XL; the engine slices are **gated** on the proof script (D0).
 

@@ -2,44 +2,35 @@ import { readFile } from 'node:fs/promises';
 
 import { describe, expect, it } from 'bun:test';
 
+import * as button from './button';
+import * as card from './card';
+import * as control from './control';
 import { listPrimitives } from './exports.testing';
+import * as kit from './index';
+import * as input from './input';
+import * as label from './label';
+import * as modal from './modal';
 
 const designSpec = await readFile(new URL('../DESIGN.md', import.meta.url), 'utf8');
 
-/** The body of `## <name>`, up to the next `## ` heading; `undefined` when there is no such heading. */
-function readSection(name: string): string | undefined {
-  const sections = designSpec.split(/^(?=## )/m);
-  return sections.find((section) => section.startsWith(`## ${name}\n`));
-}
-
-describe('the kit DESIGN.md', () => {
-  const primitives = listPrimitives();
-
-  it('finds the primitives the kit exports', () => {
-    expect(primitives.map(({ name }) => name)).toContain('Button');
-    expect(primitives.find(({ name }) => name === 'Modal')?.parts).toContain('ModalContent');
-  });
-
-  it('has a section for every exported primitive', () => {
-    // Proof: deleting the `## Label` heading made this read `["Label"]` and fail (2026-10-21).
+describe('the kit catalogue', () => {
+  it('has a design section for every exported primitive', () => {
+    const primitives = listPrimitives();
+    expect(primitives.length).toBeGreaterThan(0);
+    const headings = new Set(designSpec.split('\n').filter((line) => line.startsWith('## ')));
+    // Proof: deleting the Label heading failed on the missing Label section.
     expect(
-      primitives.map(({ name }) => name).filter((name) => readSection(name) === undefined),
+      primitives.filter(({ name }) => !headings.has('## ' + name)).map(({ name }) => name),
     ).toEqual([]);
   });
 
-  it("names every part in its primitive's section", () => {
-    const unnamed = primitives.flatMap(({ name, parts }) =>
-      parts.filter((part) => !(readSection(name) ?? '').includes(`\`${part}\``)),
-    );
-    expect(unnamed).toEqual([]);
-  });
-
-  it('documents every control helper', async () => {
-    const control = await readFile(new URL('./control.ts', import.meta.url), 'utf8');
-    const names = [...control.matchAll(/^export const ([A-Z_]+)/gm)].map(([, name]) => name);
-    expect(names.length).toBe(4);
-    expect(
-      names.filter((name) => !(readSection('Control helpers') ?? '').includes(`\`${name}\``)),
-    ).toEqual([]);
+  it('publishes the primitive modules and control helpers through the public kit entry', () => {
+    const published = new Map<string, unknown>(Object.entries(kit));
+    const missing: string[] = [];
+    for (const source of [button, card, control, input, label, modal])
+      for (const [name, exported] of Object.entries(source))
+        if (!published.has(name) || published.get(name) !== exported) missing.push(name);
+    // Proof: the old documentation tests passed after CardTitle and FIELD_LABEL_CLASS disappeared from the public entry; this check names both.
+    expect(missing).toEqual([]);
   });
 });

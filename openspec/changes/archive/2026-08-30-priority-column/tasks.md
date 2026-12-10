@@ -1,10 +1,3 @@
-<!--
-Ordered TDD slices. There is no separate plan.md in this schema — this file
-absorbed it.
-
-Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The column is stored
 
 - [x] 1.1 The migration `20260811100000_add_priority`: `work_item.priority`,

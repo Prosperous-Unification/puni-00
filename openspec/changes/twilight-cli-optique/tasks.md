@@ -115,4 +115,4 @@ verify.md's Burokrat section. Seven commands stay delegated to the modules that 
 (`check`, `explain`, `scenario`, `template`, `validate workflow-binding`, and the installed
 `prepare-activation` and `prepare-relocation-activation`); task 3.4 types them.
 
-Task 3.4 was completed through the PUNI provider grammar work on 2026-11-09. Its current verification and production-path fault proofs are recorded in [PUNI CLI verification](../puni-cli/verify.md#typed-policy-grammars-2026-11-09); the later installed PUNI execution/packaging acceptance remains tracked by that change. The earlier 3.x delegation notes above describe the prior checkpoint.
+Task 3.4 was completed through the PUNI provider grammar work on 2026-11-09. Its current verification and production-path fault proofs are recorded in [PUNI CLI verification](/openspec/changes/puni-cli/verify.md#typed-policy-grammars-2026-11-09); the later installed PUNI execution/packaging acceptance remains tracked by that change. The earlier 3.x delegation notes above describe the prior checkpoint.

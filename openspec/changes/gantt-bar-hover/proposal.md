@@ -1,13 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
-
-This file is named proposal.md because the OpenSpec CLI hardcodes that filename
-(item-discovery, archive, change commands). It holds the intent artifact.
-
-If you cannot state the intent in 400 words, the change is too big. Split it.
-Alternatives go in an ADR. Approach detail goes in design.md, if at all.
--->
-
 ## Why
 
 A bar's hover is a native SVG `<title>`: six terse lines. Team, trio and what

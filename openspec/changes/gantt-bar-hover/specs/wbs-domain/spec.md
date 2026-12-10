@@ -2,44 +2,14 @@
 
 ### Requirement: A bar's facts are its own slice's
 
-Every fact a bar shows SHALL describe the slice the bar draws, not the work
-item the row holds. Its dates SHALL be derived from the bar's own start and
-finish offsets — never from the work item's `startsOn`/`endsOn`, which span
-every role's slice at once — and its duration SHALL be the one the bar already
-draws, an unestimated slice still saying it is drawn rather than scheduled. Its
-person SHALL come from the same atomic chart payload the slices came from, never
-from a separately fetched directory.
+Facts SHALL describe the drawn slice. Dates use its workday offsets and date-only formatting.
+The person comes from the same chart read. The service team comes from the work item's label and
+the estimate trio from the slice's role. Dependency names resolve against the full tree, including
+hidden predecessors.
 
-The two dates SHALL be **workday arithmetic on those offsets and not the
-calendar scale's coordinates**: the start is `addWorkdays(origin, ⌊start⌋)` and
-the finish `addWorkdays(origin, lastWorkdayOf(start, finish))` — the `ceil − 1`
-rule the row's End cell already follows. `gantt-calendar-axis` gives the chart a
-scale that answers **where a mark is drawn**, and a coordinate is not an index
-into working days: for a slice running 3 → 5 the end reading is 5, five calendar
-days after a Monday origin is the Saturday, and `addWorkdays(origin, 5)` is the
-Monday after it — while the slice finished on the Friday, which only the workday
-reading names.
-
-Both dates SHALL be printed by `compact-columns`' `shortIsoDate` — not
-`shortInstant`, which formats an epoch in the browser's zone, and not a `new
-Date(iso)` of its own, whose parse moves the day by one in half the world's
-zones.
-
-A bar SHALL additionally carry the service team its work item is labelled with,
-the estimate trio held for **that bar's own role**, and the work items its row
-waits for, each named `<number> <name>` as the plan names it.
-
-Dependency labels SHALL be resolved from every work item in the tree, not from
-the rows on screen: a collapsed branch and a search both hide rows a
-dependency may point at, and a predecessor hidden that way SHALL still be named
-in full.
-
-Absences SHALL render as named states, never as blanks or omitted lines: a
-slice belonging to no role, a slice nobody is assigned, a role with no
-estimate, and a work item carrying no team each SHALL say so in words. A team
-id the directory read does not hold SHALL render as a named unresolved state
-rather than an empty label or a throw — the two reads are of different moments
-and a stale label is a modeled condition, not a broken payload.
+The [chart projection](/apps/wbs/fe-01/src/components/wbs/plan-chart-input.ts) owns those inputs.
+The [bar facts](/apps/wbs/fe-01/src/components/wbs/gantt-panel.tsx) name absent or unresolved
+values and distinguish an unestimated drawing from scheduled work.
 
 #### Scenario: two roles on one leaf show different dates
 
@@ -93,22 +63,10 @@ and a stale label is a modeled condition, not a broken payload.
 
 ### Requirement: One hover surface serves the Name cell and the bar
 
-The hover preview `name-title-body` introduced for the Name cell SHALL be
-generalized into one positioned surface that both the Name cell and a Gantt bar
-render, so a reader meets one surface in both drawings of the plan.
-
-A bar's surface SHALL carry, in order: a heading of the words the row's own
-label carries — `rowWords`' `<number> - <name>`, with `(unnamed)` for an empty
-name, so "Row labels hold the left edge" keeps holding that a bar's hover text
-opens on the same line as its label — the role and person as `Role · Person`,
-the service team, the dates and duration, the estimate trio as `o/r/p`, the
-float in `barWords`' own words (`Float 2 days`, or
-`On the critical path — no float` for a slice with none), the binding-floor
-sentence, and what the row waits for, written as `after 3.1 Design, 3.2 API`. A
-row waiting for nothing SHALL omit that line.
-
-The Name cell's surface SHALL keep rendering the work item's notes as markdown,
-and a bar's surface SHALL NOT render notes at all.
+The Name cell and Gantt bar SHALL use the [shared positioned surface](/apps/wbs/fe-01/src/components/wbs/hover-card.tsx).
+The bar starts with the chart's own row label. Its [facts](/apps/wbs/fe-01/src/components/wbs/gantt-panel.tsx)
+show the slice, its floor and the dependencies it waits for. Name notes remain Markdown on the
+Name surface and SHALL be absent from the bar.
 
 #### Scenario: the whole surface on a bar
 
@@ -142,19 +100,10 @@ and a bar's surface SHALL NOT render notes at all.
 
 ### Requirement: A bar is named and operable without a mouse
 
-Each bar SHALL be reachable by the keyboard and SHALL carry an `aria-label`
-stating the same facts its surface shows, so that removing the native tooltip
-does not remove the bar's accessible name. Focusing a bar SHALL show its
-surface, and blurring it SHALL dismiss it.
-
-Enter and Space on a focused bar SHALL take the plan to that bar's row, exactly
-as clicking it does, and SHALL prevent the browser's own default for that key —
-a Space that scrolls the panel out from under the reader is the same fault the
-actions menu shipped.
-
-Once the surface and the label are in place, a bar SHALL NOT carry a native
-`<title>` child: two tooltips on one mark is a bug, and the browser's is the
-one nothing can position or style.
+A bar SHALL expose its facts as its accessible name. Focus opens the surface and blur closes it.
+Enter and Space SHALL navigate to its row and prevent the browser default. The shared surface
+replaces the bar's native title. The [panel tests](/apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx)
+exercise the keyboard behavior.
 
 #### Scenario: the accessible name survives
 
@@ -175,31 +124,14 @@ one nothing can position or style.
 
 ### Requirement: The hover surface opens, moves and dismisses predictably
 
-The surface SHALL be rendered in a layer positioned against the anchor's
-viewport rectangle rather than inside the chart's scrolled, non-uniformly
-scaled user space. It SHALL flip above its anchor when there is not room below,
-and SHALL be clamped horizontally so that its **own rectangle** stays within the
-viewport: left at or past 0, right at or before `innerWidth`. The layer is
-fixed, so an unclamped surface hanging off the right edge widens neither the
-page nor the panel and no scroll width can witness it — the measured rectangle
-is the only thing that can, and it is what the clamp is asserted by.
+The [placement helper](/apps/wbs/fe-01/src/components/wbs/hover-card-placement.ts) positions the
+surface in viewport coordinates. It SHALL fit horizontally and flip above when space below is
+insufficient. The hover delay cancels on departure. Scroll, a vanished anchor, or a new chart
+read closes the surface, even if the same bar remains mounted. Only one bar surface SHALL open.
 
-Opening SHALL wait a short delay that a pointer leaving before it elapses
-cancels, so crossing a chart opens nothing. Scrolling the panel SHALL dismiss
-the surface — the anchor moves under a layer that is not in its scroll box, and
-a stale surface pointing at the wrong bar is worse than none. At most one
-surface SHALL be open at a time, whichever mark it belongs to.
-
-The surface SHALL close when its anchor goes away: a row collapsed or narrowed
-off, or the panel being hidden. It SHALL also close when the chart read it was
-opened over is replaced, **whether or not the anchor survives**: closure SHALL
-be keyed on the identity of that read — a generation the chart carries — because
-a slice keeping its id across a refetch keeps its `<rect>` too, React reuses the
-node, and an unmount cleanup then never runs while the facts under the surface
-have changed.
-
-On touch, a tap SHALL take the plan to the row as it does today, and SHALL NOT
-open a surface.
+Touch in the ordinary pane SHALL navigate directly. In full screen, the first tap opens facts
+and a second tap on the same bar takes the reader to its row. The
+[Chromium cases](/apps/wbs/fe-01/e2e/gantt.spec.ts) measure placement and distinguish both touch paths.
 
 #### Scenario: flipped near the bottom
 
@@ -247,40 +179,17 @@ open a surface.
 
 #### Scenario: a tap on a phone
 
+- **GIVEN** the chart is in the ordinary pane
 - **WHEN** a bar is tapped on a touch screen
 - **THEN** the plan takes the reader to that row and no surface is shown
 
 ### Requirement: A bar's explanation uses the shared accessible surface
 
-Hovering **or focusing** a bar SHALL name its slice's binding floor in words —
-for a person floor, naming the person and the slice they were finishing — and
-SHALL show those words in the hover surface of "One hover surface serves the
-Name cell and the bar", with the same sentence on the bar's `aria-label`, as "A
-bar is named and operable without a mouse" requires — never in the native
-`<title>` that same requirement takes off the bars.
-
-The not-before caret keeps its own `<title>`. It is the one mark on this chart
-with no surface of its own, its words are a single stored date rather than a
-slice's facts, and removing it would take a mark's only text away to fix a
-problem it does not have.
-
-Clicking a bar or its row label SHALL take the plan to that row: the row's name
-cell is scrolled into view and focused, under either renderer. Rows with a
-manual start SHALL carry a not-before flag at that date's **calendar** position
-— the start reading of the date's workday offset — so the caret stands on the
-day the row cannot begin before and not on some earlier one the weekends have
-swallowed. The words the caret shows on hover SHALL stay the stored date itself.
-
-The **dates a bar says in words** SHALL stay date arithmetic on the engine's
-workday numbers and SHALL NOT be read off a calendar coordinate: the start is
-`addWorkdays(origin, ⌊start⌋)` and the finish `addWorkdays(origin,
-lastWorkdayOf(start, finish))` — the same two dates the row's Start and End
-cells print, printed by `shortIsoDate` as "A bar's facts are its own slice's"
-requires. A coordinate is a position on the canvas, not an index into the
-working days: for a slice running 3 → 5 the end reading is 5 because that is
-where the Friday's bar stops, and the fifth calendar day after a Monday origin
-is a Saturday nobody worked, while `addWorkdays(origin, 5)` is the Monday after
-it.
+The bar SHALL use the same binding-floor explanation in its surface and accessible name.
+Clicking a bar or row label SHALL scroll to and focus that row's Name editor.
+The not-before caret uses its calendar position and keeps its native title for the stored date.
+The bar's dates use workday arithmetic. The
+[browser tests](/apps/wbs/fe-01/e2e/gantt.spec.ts) verify navigation and the painted chart.
 
 #### Scenario: the reason is on the bar
 

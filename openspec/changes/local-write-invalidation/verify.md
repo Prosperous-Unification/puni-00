@@ -19,10 +19,7 @@ The first full-suite attempt was sandbox-blocked at
 
 ### R5 proofs
 
-| Check                                                     | Injected fault                                                             | Watched failure                                 |
-| --------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------- |
-| `keeps the completed prefix when a later request refuses` | Clear the gesture's completed-resource set when its second request rejects | `expected [] to deeply equal ['tree']`          |
-| `refreshes a created tag after its attachment refuses`    | Replace refused-prefix invalidation with an empty resource list            | timed out with tag read count `1`, expected `2` |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/local-write-invalidation/verify.md?plain=1#L22-L25)
 
 The production-page case holds tag creation until the initial directory read is counted, rejects the subsequent attachment with the typed `unknown_tag` refusal, installs the covering directory answer, and asserts both that the picker offers the created tag and that the server row remains unattached. It supplies no socket subscription.
 
@@ -52,14 +49,7 @@ the page's initial directory response, matching the narrow-scope contract.
 
 ### R5 proofs
 
-| Check                                                           | Injected fault                                   | Watched failure                                                                        |
-| --------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `estimate refreshes only tree without a socket`                 | Restore `ALL_RESOURCES` for the estimate request | Exact reads included tree, steps, six directory lists and markers instead of only tree |
-| `estimate refreshes only tree without a socket`                 | Drop the estimate request's tree obligation      | The server-normalized `· 5` total never appeared                                       |
-| `step rename refreshes tree and steps without a socket`         | Declare the rename tree-only                     | The Project Settings list never showed `Remove Build`                                  |
-| `fully recovers when a peer already removed the refused step`   | Drop refused-step full recovery                  | Stale `Remove QA` remained visible                                                     |
-| Five `keeps ... in the directory when attachment refuses` cases | Declare each create request tree-only            | All five received `['tree']`, expected `['tree', 'directory']`                         |
-| `rereads a marker refused because a peer already deleted it`    | Return before refused-marker invalidation        | `chip('launch')` remained a marker span instead of becoming null                       |
+[Recorded fault injections (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/local-write-invalidation/verify.md?plain=1#L55-L62)
 
 At the Section 2 boundary, the Section 3 race, transport/ownership, browser and
 host-gate work remained unverified and unchecked.
@@ -141,12 +131,7 @@ drafts directly.
 
 ### Repair R5 proofs
 
-| Check                                                                    | Injected fault                                          | Watched failure                                                |
-| ------------------------------------------------------------------------ | ------------------------------------------------------- | -------------------------------------------------------------- |
-| Capacity transport and malformed-response recovery                       | Force the shared ambiguous-failure classifier false     | Recovery reads were 0 instead of all 9                         |
-| Multi-dependency transport, malformed response and mixed prefix recovery | Force the dependency ambiguous-failure classifier false | Recovery reads were 1 instead of all 9                         |
-| Old Arrange completion stays out of its replacement                      | Remove the captured-owner success guard                 | The replacement received `Arranged by schedule.`               |
-| Capacity success issues the real request before refresh                  | Replace the capacity setter with a no-op                | Recorded requests were `[]` instead of `[['p1', 'team-1', 3]]` |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/local-write-invalidation/verify.md?plain=1#L144-L149)
 
 The capacity negatives also assert the exact request, no read before its held
 response settles, all-nine recovery after both typed failure shapes, retained

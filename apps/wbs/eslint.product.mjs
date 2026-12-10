@@ -4,6 +4,10 @@ import drizzle from 'eslint-plugin-drizzle';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
+import reactPackage from 'react/package.json' with { type: 'json' };
+
+const radixSpecifier = String.raw`/^(?:@radix-ui\x2f|radix-ui(?:\x2f|$))/`;
+const radixMessage = 'F3: import Radix UI through the @ui/saas-01 primitives.';
 
 /**
  * WBS's own lint fences, loaded by the root flat config's product-policy discovery.
@@ -30,6 +34,19 @@ export default ({
       // current ports; its sibling tsconfig documents the preserved exemption.
       'apps/wbs/be-01/tools/capture-capacity-oracle.ts',
     ],
+  },
+
+  {
+    files: [
+      'apps/wbs/fe-01/src/components/wbs/{column-resize,use-plan-layout}.tsx',
+      'apps/wbs/fe-01/src/components/wbs/{hover-card.tsx,hover-card-placement.ts}',
+      'apps/wbs/fe-01/src/components/wbs/{plan-export,plan-export-model}.ts',
+      'apps/wbs/fe-01/src/components/wbs/{use-plan-keyboard,use-plan-keyboard-state}.ts',
+      'apps/wbs/fe-01/src/components/wbs/{reference-set-contract.ts,reference-set-field.tsx,reference-set-presentation.tsx}',
+      'apps/wbs/fe-01/src/components/wbs/plan-columns/{estimates,estimate-presentation}.tsx',
+    ],
+    // Proof: the 803-line layout hook passed lint before this limit. A final blank line takes a 799-line fixture over it.
+    rules: { 'max-lines': ['error', 799] },
   },
 
   {
@@ -69,14 +86,31 @@ export default ({
       ...tanstackRouter.configs['flat/recommended'].rules,
       ...tanstackQuery.configs['flat/recommended'].rules,
     },
-    // The installed React's version, spelled rather than detected. ESLint 10
-    // removed `context.getFilename`, and eslint-plugin-react 7.37's detection
-    // path still calls it — `TypeError: contextOrFilename.getFilename is not
-    // a function` on every file, which is how the whole lint target died on
-    // the bump. A literal skips that path. `toolchain-pins.test.ts` holds it
-    // equal to `react`'s installed version, so a React bump that forgets this
-    // line fails the test tier rather than linting against the wrong React.
-    settings: { react: { version: '19.2.8' } },
+    // eslint-plugin-react 7.37's auto-detection calls getFilename, removed in ESLint 10.
+    settings: { react: { version: reactPackage.version } },
+  },
+
+  // Proof: adding a Radix import to preferences.feature.ts failed normal ESLint.
+  // Removing any tested import form or including the kit path failed the F3 fixture.
+  {
+    files: ['apps/wbs/fe-01/src/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: `:matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration, ImportExpression, TSImportType)[source.value=${radixSpecifier}]`,
+          message: radixMessage,
+        },
+        {
+          selector: `ImportExpression[source.type="TemplateLiteral"][source.expressions.length=0][source.quasis.0.value.cooked=${radixSpecifier}]`,
+          message: radixMessage,
+        },
+        {
+          selector: `TSExternalModuleReference[expression.value=${radixSpecifier}], CallExpression[callee.name="require"][arguments.0.value=${radixSpecifier}]`,
+          message: radixMessage,
+        },
+      ],
+    },
   },
 
   {

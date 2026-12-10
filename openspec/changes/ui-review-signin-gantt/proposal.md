@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 # Sign-in edges, one signed-out anchor, Full's scroll and the drop cue, after the UI review
 
 ## Why

@@ -1,8 +1,8 @@
-import { chmod, mkdir, stat, writeFile } from 'node:fs/promises';
+import fs, { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { scratchAsync } from '@tools/test-scratch';
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, spyOn } from 'bun:test';
 
 import { MissingEnvExampleError, seedApp } from './setup';
 
@@ -64,6 +64,98 @@ describe('dev:setup seedApp', () => {
     expect(await seedApp('be-01', root)).toBe('already-present');
     // The point of non-destructive: the developer's edits survive.
     expect(await Bun.file(join(root, 'apps', 'wbs', 'be-01', '.env')).text()).toBe('PORT=9999\n');
+  });
+
+  for (const app of ['gw-01', 'mcp-01']) {
+    it(`publishes one complete ${app} environment to simultaneous initializers`, async () => {
+      const example =
+        'PORT=3300\nMCP_SIGNING_KEY_CURRENT=replace-with-base64-pkcs8\n' +
+        'MCP_STORE_KEY_CURRENT=replace-with-32-byte-base64\n';
+      const root = await makeFakeRepo({ [app]: { example } });
+      const directory = join(root, 'apps/wbs', app);
+      const attempts = await Promise.allSettled(
+        Array.from({ length: 4 }, async () => {
+          const outcome = await seedApp(app, root);
+          return { outcome, contents: await readFile(join(directory, '.env'), 'utf8') };
+        }),
+      );
+      const seeds = attempts.map((attempt) => {
+        if (attempt.status === 'rejected') throw attempt.reason;
+        return attempt.value;
+      });
+      expect(seeds.map((seed) => seed.outcome).sort()).toEqual([
+        'already-present',
+        'already-present',
+        'already-present',
+        'wrote',
+      ]);
+      const contents = await readFile(join(directory, '.env'), 'utf8');
+      for (const seed of seeds) expect(seed.contents).toBe(contents);
+      if (app === 'mcp-01') {
+        expect(contents).toMatch(/^MCP_STORE_KEY_CURRENT=[A-Za-z0-9+/]{43}=\n$/m);
+        expect(contents).not.toContain('replace-with');
+      } else {
+        expect(contents).toBe(example);
+      }
+      expect((await readdir(directory)).sort()).toEqual(['.env', '.env.example']);
+    });
+  }
+
+  it('preserves a developer configuration created while the example is being copied', async () => {
+    const root = await makeFakeRepo({ 'gw-01': { example: 'PORT=3200\n' } });
+    const directory = join(root, 'apps/wbs/gw-01');
+    const target = join(directory, '.env');
+    const copy = fs.copyFile;
+    const concurrent = spyOn(fs, 'copyFile').mockImplementationOnce(async (...args) => {
+      await writeFile(target, 'PORT=9999\n', { flag: 'wx', mode: 0o600 });
+      return copy(...args);
+    });
+    try {
+      expect(await seedApp('gw-01', root)).toBe('already-present');
+      expect(await readFile(target, 'utf8')).toBe('PORT=9999\n');
+      expect((await stat(target)).mode & 0o777).toBe(0o600);
+      expect((await readdir(directory)).sort()).toEqual(['.env', '.env.example']);
+    } finally {
+      concurrent.mockRestore();
+    }
+  });
+
+  it('validates the existing backend configuration when another initializer wins', async () => {
+    const root = await makeFakeRepo({ 'be-01': { example: 'PORT=3100\n' } });
+    const target = join(root, 'apps/wbs/be-01/.env');
+    const copy = fs.copyFile;
+    const concurrent = spyOn(fs, 'copyFile').mockImplementationOnce(async (...args) => {
+      await writeFile(target, 'AUTH_MODE=local\n', { flag: 'wx' });
+      return copy(...args);
+    });
+    try {
+      const rejection = await seedApp('be-01', root).catch((error: unknown) => error);
+      expect(rejection).toBeInstanceOf(Error);
+      expect(String(rejection)).toContain('requires APP_ORIGIN');
+      expect(await readFile(target, 'utf8')).toBe('AUTH_MODE=local\n');
+    } finally {
+      concurrent.mockRestore();
+    }
+  });
+
+  it('keeps an interrupted MCP key write private and cleans up before retry', async () => {
+    const root = await makeFakeRepo({ 'mcp-01': { example: 'KEY=replace-with-32-byte-base64\n' } });
+    const directory = join(root, 'apps/wbs/mcp-01');
+    const interrupted = new Error('injected short write');
+    const write = fs.writeFile;
+    const shortWrite = spyOn(fs, 'writeFile').mockImplementationOnce(async (file, _, options) => {
+      await write(file, 'KEY=partial', options);
+      expect(await readdir(directory)).not.toContain('.env');
+      throw interrupted;
+    });
+    try {
+      const rejection = await seedApp('mcp-01', root).catch((error: unknown) => error);
+      expect(rejection).toBe(interrupted);
+    } finally {
+      shortWrite.mockRestore();
+    }
+    expect(await readdir(directory)).toEqual(['.env.example']);
+    expect(await seedApp('mcp-01', root)).toBe('wrote');
   });
 
   // The negative test. This used to log "no .env.example — skipping" and return,

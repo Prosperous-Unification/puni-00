@@ -1,12 +1,14 @@
 # Await the session's retirement on page hide
 
+## Why
+
 On `pagehide` the bootstrap takes the React root down, and `SignedInApp`'s cleanup starts
 `sessionOwner.leave()`; the application slot's `retire()` then runs beside it without waiting. A
 persisted restoration can rebuild while the old session's project is still closing, and a session
 retirement that fails there is seen by nobody (WBS 050.10, `4334fc49-e143-4671-af58-28cfd5f35423`;
 task 14 of `adopt-frontend-lifetimes`).
 
-## Outcome
+## What Changes
 
 The application owns a retirement join, `ApplicationServices.retirements`, reached by a component
 through `useRetirementJoin` and never as a bag (rule K2). The signed-in region's cleanup hands its

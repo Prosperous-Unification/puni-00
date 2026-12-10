@@ -5,11 +5,11 @@ GitHub main was freshly read through `gh api repos/Prosperous-Unification/puni-0
 
 ## Topology
 
-| Merge                                      | First parent                               | Second parent                                     |
-| ------------------------------------------ | ------------------------------------------ | ------------------------------------------------- |
-| `b65ea5236244bce130bb2de8b4e64d2d032ca120` | `8f324607e6c73c249faa79733c4cb7a7dddc605b` | `9896a3136acc776c5ac8180467d7c02865e18fb7` (#443) |
-| `a6a3bf4106d22de095bf91a5049ffea38246bc2b` | `b65ea5236244bce130bb2de8b4e64d2d032ca120` | `f7b7d22a6f851108c1e68434177022c91bede1bb` (#435) |
-| `48ee965b9340d962c408a2d8d1d0f1242ce42b85` | `a6a3bf4106d22de095bf91a5049ffea38246bc2b` | `8b6388e43f798ccb0558bcf7741620c3c2768720` (#440) |
+The first-parent sequence merged #443, #435 and #440 in that order. Recover the three merge identities and both parents of each from Git.
+
+```sh
+git log -3 --first-parent --reverse --format='%H %P' 48ee965b9340d962c408a2d8d1d0f1242ce42b85
+```
 
 The follow-up verification commit contains the cumulative empty-blockage rollback expectation, an adjacent Navigator proof comment, and this record. No original commit was rewritten.
 
@@ -20,39 +20,11 @@ Main's external v7/v8 support and explicit v9 refusal are retained. Both histori
 
 #435 merged cleanly, including its Kubernetes coordinator and deployment/runbook changes.
 
-#440 conflicted in the following 31 files:
+#440 had 31 conflicted paths. The remerge lists the same 31 paths in the original order.
 
-- `apps/wbs/be-01/src/migration-cli.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/browser-auth-lifecycle.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/calendar-marker-migration.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/delegation-use.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/email-challenge-migration.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/email-verification-migration.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/enterprise-sso-migration.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/identity-migration.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/migrate-down.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/migrate.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/optimized-schedule-cache.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/organization-activation.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/organization-audit.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/organization-bridge.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/organization-ownership-freeze.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/organization-ownership.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/organization-records.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/project-rank.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/project-settings.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/project-solution.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/project.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/saved-plan-created-by-id.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/saved-plan-migration.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/schema.ts`
-- `libs/wbs/adapters/store-sqlite/src/shared-people-audit.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/shared-people-mode.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/shared-people-rollback.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/space-rollback.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/space.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/step-code-migration.db.test.ts`
-- `libs/wbs/adapters/store-sqlite/src/step-estimate-unit-migration.db.test.ts`
+```sh
+git show --remerge-diff --name-only --format= 48ee965b9340d962c408a2d8d1d0f1242ce42b85
+```
 
 The schema retains the entire Step blockage table and all four shared restore tables, with their original constraints and indexes. Test ledger lists retain all migrations in their actual forward/reverse order; historical schema filters retain all newly excluded tables. The latest-ledger assertions name the restore receipt migration. The estimate-unit damaged-journal test retains the watched exact-state proof comment, and begins at the same historical boundary with an explicit cumulative reverse list. Harnesses, core/store exports, and runbooks merged automatically; their retained surfaces are covered by lint, types, and focused tests.
 

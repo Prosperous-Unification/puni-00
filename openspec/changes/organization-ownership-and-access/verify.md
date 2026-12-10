@@ -1922,7 +1922,7 @@ WBS010.5.4 (`cb49f5ad-c547-4e44-af06-d8ba795b9348`) remains in progress.
 DNS resolver/egress authority, disposable-domain acceptance, live scheduler
 observation, SMTP relay/sender/CA authority and inbox evidence remain operator
 obligations. Invitation delivery requires a separate reviewed release under the
-[eligibility prerequisite](../organization-email-delivery/invitation-eligibility.md).
+[eligibility prerequisite](/openspec/changes/organization-email-delivery/invitation-eligibility.md).
 Organization/browser activation, complete inventory, gateway/MCP cutover and
 attended acceptance remain open. No acceptance checkbox is changed.
 
@@ -1952,13 +1952,11 @@ Fixture: migrated disposable SQLite with three users (one with a legacy Auth0 pa
 projects (one with a legacy solution pair), two people, two teams, a service, a tag, a type, an
 external system, two saved plans, work items, a dependency, links, capacity and an event stream.
 
-| Command                                                                                                                                                                                        | Result                              |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| `env -u CLAUDECODE bun test apps/wbs/be-01/src/organization-activation-cli.db.test.ts apps/wbs/be-01/src/organization-activation.boot.db.test.ts`                                              | 20 pass, 0 fail, 108 expect() calls |
-| `cd libs/wbs/adapters/store-sqlite && env -u CLAUDECODE bun test src/audit.test.ts src/organization-bridge.db.test.ts src/organization-ownership-preflight.db.test.ts`                         | 69 pass, 0 fail                     |
-| `cd apps/wbs/be-01 && env -u CLAUDECODE bun test src/test-tiers.test.ts src/module-boundaries.test.ts src/organization-ownership-preflight-cli.db.test.ts src/boot-browser-session.db.test.ts` | 19 pass, 0 fail                     |
-| `NX_DAEMON=false bunx nx run-many -t lint:fast typecheck -p wbs-store-sqlite wbs-be-01`                                                                                                        | succeeded                           |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                                                                                                       | 258/258 passed                      |
+[Recorded command run (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/organization-ownership-and-access/verify.md?plain=1#L1957-L1960)
+
+| Command                                                  | Result         |
+| -------------------------------------------------------- | -------------- |
+| `bunx @fission-ai/openspec@1.12.0 validate --all --json` | 258/258 passed |
 
 The rehearsal leaves every written table, the marker and the main database file byte for byte
 unchanged. The apply maps each root kind's full row count, grants one `super_admin` and two
@@ -2010,12 +2008,7 @@ The queued gate on `419f8fe4` was cancelled before it started.
   - preflight and selection preview run on the backup before the dry run.
 - S4: the `OrganizationRepository.addMember` JSDoc is corrected, and the `c` callback is renamed.
 
-| Command                                                                                                                                                                                                                                                  | Result                              |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| `env -u CLAUDECODE bun test apps/wbs/be-01/src/organization-activation-cli.db.test.ts apps/wbs/be-01/src/organization-activation.boot.db.test.ts`                                                                                                        | 23 pass, 0 fail, 136 expect() calls |
-| `cd libs/wbs/adapters/store-sqlite && env -u CLAUDECODE bun test src/organization-legacy-activation.db.test.ts src/audit.test.ts src/organization-bridge.db.test.ts src/organization-ownership-preflight.db.test.ts src/organization-records.db.test.ts` | 104 pass, 0 fail                    |
-| `cd apps/wbs/be-01 && env -u CLAUDECODE bun test src/test-tiers.test.ts src/module-boundaries.test.ts src/organization-ownership-preflight-cli.db.test.ts src/boot-browser-session.db.test.ts`                                                           | 19 pass, 0 fail                     |
-| `NX_DAEMON=false bunx nx run-many -t lint:fast typecheck -p wbs-store-sqlite wbs-be-01`                                                                                                                                                                  | succeeded                           |
+[Recorded command run (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/organization-ownership-and-access/verify.md?plain=1#L2015-L2018)
 
 ### Gate on `fde00049` and the stderr fix
 

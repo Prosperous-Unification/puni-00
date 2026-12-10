@@ -1,7 +1,5 @@
 # Workflow Binding Validation Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Implement Burokrat's static binding v1 validation, prompt-byte acceptance snapshot and CLI for parent 1.1–1.2 without claiming runtime authority or completion of WBS I1.
 
 **Architecture:** Pure ArkType contracts first expose checked class selection with no acceptance digest. A second slice accepts exact prompt bytes and adds the filesystem/YAML loader; the final slice routes the existing CLI through it. Reuse Burokrat canonical hashing and error-boundary patterns.

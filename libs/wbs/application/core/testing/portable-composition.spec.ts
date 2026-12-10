@@ -38,17 +38,20 @@ test('portable artifacts use the output directory declared to Nx', async ({
 test('portable composition executes all operations in Chromium', async ({ page }) => {
   const unexpectedRequests: string[] = [];
   await page.route('**/*', async (route) => {
-    if (route.request().url() === bootstrap) {
-      await route.fulfill({
-        status: 200,
-        contentType: 'text/html',
-        body: '<!doctype html><meta charset="utf-8"><title>core probe</title>',
-      });
-      return;
-    }
     unexpectedRequests.push(route.request().url());
     await route.abort('blockedbyclient');
   });
+  // Proof: serving the bootstrap repeatedly let a POST to location.href pass the portable test.
+  await page.route(
+    bootstrap,
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: '<!doctype html><meta charset="utf-8"><title>core probe</title>',
+      }),
+    { times: 1 },
+  );
   await page.goto(bootstrap);
   await expect
     .poll(

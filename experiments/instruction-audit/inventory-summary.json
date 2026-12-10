@@ -1,0 +1,132 @@
+{
+  "baseline": "646f8bdd175eeb6d70ae7931bf122c8c55404ec1",
+  "files": 18944,
+  "spans": 875246,
+  "bySnapshotAndRole": {
+    "baseline/skill-metadata": {
+      "paths": 5,
+      "bytes": 502,
+      "spans": 17
+    },
+    "baseline/skill": {
+      "paths": 31,
+      "bytes": 257433,
+      "spans": 4520
+    },
+    "baseline/other": {
+      "paths": 8953,
+      "bytes": 306610365,
+      "spans": 0
+    },
+    "baseline/generated-command": {
+      "paths": 10,
+      "bytes": 109439,
+      "spans": 1960
+    },
+    "baseline/agent-configuration": {
+      "paths": 2,
+      "bytes": 2278,
+      "spans": 78
+    },
+    "baseline/alias": {
+      "paths": 8,
+      "bytes": 228,
+      "spans": 0
+    },
+    "baseline/generated-skill": {
+      "paths": 10,
+      "bytes": 112474,
+      "spans": 2048
+    },
+    "baseline/document": {
+      "paths": 291,
+      "bytes": 5270748,
+      "spans": 48601
+    },
+    "baseline/evidence-document": {
+      "paths": 818,
+      "bytes": 18718130,
+      "spans": 163597
+    },
+    "baseline/agent-rules": {
+      "paths": 1,
+      "bytes": 6786,
+      "spans": 106
+    },
+    "baseline/agent-index": {
+      "paths": 1,
+      "bytes": 22229,
+      "spans": 140
+    },
+    "baseline/plain-text": {
+      "paths": 9,
+      "bytes": 38492,
+      "spans": 173
+    },
+    "baseline/embedded-product-prompt": {
+      "paths": 1,
+      "bytes": 14694,
+      "spans": 230
+    },
+    "baseline/decision-record": {
+      "paths": 78,
+      "bytes": 188840,
+      "spans": 1806
+    },
+    "baseline/policy-input": {
+      "paths": 8,
+      "bytes": 685745,
+      "spans": 15413
+    },
+    "baseline/plan-or-design": {
+      "paths": 121,
+      "bytes": 11680938,
+      "spans": 148725
+    },
+    "baseline/text-record": {
+      "paths": 3094,
+      "bytes": 28842608,
+      "spans": 302636
+    },
+    "baseline/change-document": {
+      "paths": 996,
+      "bytes": 9503688,
+      "spans": 102933
+    },
+    "baseline/behavior-spec": {
+      "paths": 474,
+      "bytes": 3351642,
+      "spans": 36314
+    },
+    "baseline/archived-change": {
+      "paths": 664,
+      "bytes": 4562022,
+      "spans": 44405
+    },
+    "baseline/log": {
+      "paths": 3345,
+      "bytes": 25759992,
+      "spans": 0
+    },
+    "baseline/workflow-schema": {
+      "paths": 24,
+      "bytes": 104891,
+      "spans": 1544
+    }
+  },
+  "bySnapshotClassAndBasis": {
+    "baseline/X/structured-input": 15874,
+    "baseline/X/markup-or-heading": 43646,
+    "baseline/U/semantic-review": 393351,
+    "baseline/M/workflow-transition": 161,
+    "baseline/X/fence-marker": 9624,
+    "baseline/J/decision-language": 1279,
+    "baseline/M/constraint-and-observable": 34501,
+    "baseline/X/example-line": 92556,
+    "baseline/M/scenario-or-contract": 32880,
+    "baseline/R/source-line": 5394,
+    "baseline/X/prompt-container": 52,
+    "baseline/U/task-record-review": 6652,
+    "baseline/X/machine-record": 239276
+  }
+}

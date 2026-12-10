@@ -1,7 +1,7 @@
 # design — `estimate-units`
 
 Rationale for the unit on the step, the per-unit rounding and the placement constant lives in
-[ADR 0042](../../../docs/adr/0042-an-estimate-unit-belongs-to-the-step-and-rounding-follows-it.md).
+[ADR 0042](/docs/adr/0042-an-estimate-unit-belongs-to-the-step-and-rounding-follows-it.md).
 This file is the shape. Interview: `puni-plan/batch-10/interviews/020.09-answers.md` Q1–Q3a.
 
 ## Allocated numbers — implementation allocation

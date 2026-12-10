@@ -488,12 +488,7 @@ else
 fi
 printf 'exit=%s\n' "$status" >>"$log"
 test "$status" -eq 0
-jq -s -e '
-  length == 1 and
-  (.[0] | type == "object") and
-  (.[0].summary.totals.failed | type == "number" and floor == . and . == 0) and
-  (.[0].summary.totals.passed | type == "number" and floor == . and . > 0)
-' "$report" >/dev/null
+jq -s -e -f bin/openspec-validation.jq "$report" >/dev/null
 jq '.summary.totals' "$report"
 ```
 
@@ -521,13 +516,7 @@ openspec/changes/adopt-di-composition/design.md` → exit 0 (this file's prose n
    set -euo pipefail
    mkdir -p "$TMPDIR/evidence"
    report=$(mktemp "$TMPDIR/evidence/openspec-validation.XXXXXX.json")
-   OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate --all --json | tee "$report"
-   jq -s -e '
-     length == 1 and
-     (.[0] | type == "object") and
-     (.[0].summary.totals.failed | type == "number" and floor == . and . == 0) and
-     (.[0].summary.totals.passed | type == "number" and floor == . and . > 0)
-   ' "$report" >/dev/null
+   bash docs/superpowers/plans/checks/validate-openspec.sh "$report"
    jq '.summary.totals' "$report"
    diff <(jq '.summary.totals' "$TMPDIR/evidence/slice-3-openspec-before.json") <(jq '.summary.totals' "$report")
    ```
@@ -664,30 +653,8 @@ both separate, stronger claims this packet does not make.
 
 ### 10.1 `libs/wbs/application/core/src/module/plan-history/README.md` (slice 1)
 
-```md
-# Plan history
-
-<!-- module-index {"schemaVersion":1,"moduleId":"module.application.plan-history","memberships":[{"kind":"path","path":"check.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"module.test.ts"},{"kind":"path","path":"module.ts"},{"kind":"path","path":"plan-history.feature.ts"}],"relationshipSelectors":[],"applicableChecks":["check.core.test"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; Consumers below names every reader this packet verified by reading compose.ts and index.ts."},{"section":"invariants","reason":"Read-before-events, append-only and the no-view rule are documented on HistoryService and installPlanHistory; none spans more than one file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"libs/wbs/application/core/src/compose.ts"},{"kind":"path","path":"libs/wbs/application/core/src/index.ts"},{"kind":"path","path":"libs/wbs/application/core/src/service/history.service.ts"}],"knowledgeLimit":"Only the composition root, the core barrel and the compatibility shim are declared; a deep import of plan-history.feature.ts by a test fixture elsewhere is not tracked here."}} -->
-
-The plan's history, read. This is the first sealed DI Bag module in the core: `module.ts` seals
-the graph and exports `history` alone, `check.ts` is the only place that builds a bag, and
-`contract.ts` states the two repository ports a host must supply — preserved K3 debt, not
-compliance. Private bindings are named under the `application.plan-history` label, so a DI failure
-says which module asked.
-
-## Checks
-
-The applicable check is the `wbs-core:test` target declared in
-`libs/wbs/application/core/project.json`, recorded above as `check.core.test`.
-
-## Consumers
-
-`libs/wbs/application/core/src/compose.ts` installs the module;
-`libs/wbs/application/core/src/index.ts` and
-`libs/wbs/application/core/src/service/history.service.ts` keep the former
-`@wbs/core/service/history.service` names. Workspace-relative paths rather than Markdown links:
-`tools/tool-devsync/src/repo-namespacing-handoff.test.ts` resolves a relative link against the
-file that carries it, and this listing is quoted inside a plan document at another depth.
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py --document 253df36d4681b89eba4f17db350ea2a012b25a30:libs/wbs/application/core/src/module/plan-history/README.md
 ```
 
 ### 10.2 `apps/wiki/cli/src/policy/pilot-policy.test.ts`, exact diff (two parts)
@@ -844,33 +811,12 @@ it.
 
 ### 10.5 `tools/tool-devsync/src/repo-namespacing-handoff.test.ts`, exact diff
 
-```diff
-       'current recursive selector': 31,
-       'frozen migration evidence': 19,
-       'historical bootstrap policy or mapping': 44,
--      'historical policy selector or baseline': 39,
-+      'historical policy selector or baseline': 41,
-       'production proof or revision transition': 18,
-       'test fixture or proof': 106,
+```sh
+bun docs/superpowers/plans/read-git-diff.mjs 820073846489481bd23e05d0ec059e343fef52c5 tools/tool-devsync/src/repo-namespacing-handoff.test.ts 3 6:12
 ```
 
-```diff
-     // Proof: exchanging lefthook.yml's and sync.test.ts's classes left every count and unclassified
-     // unchanged but changed the digest to `7bae8ae12d6c9f94b27fe83c102f38c67354efe4913b76371172895f1a15e9dc`;
-     // without `${category}:`, exchanged and restored classes both produced
-     // `681ef06d22b9d0eff7d378a2943005f1daca81573987b1aff9db8daa8475b2a2` (2026-09-21).
--    digest: '2f0d2926e8d85aed7089c3ad667f7a0f6ccb97c514152a9895893978fab3f22d',
--    occurrences: 257,
-+    // Proof: registering `module.application.plan-history` in `docs/wiki-policy/policy.json` added
-+    // its `boundary.application.plan-history`'s `sourceSelector` and one `baselineEntries` path,
-+    // both naming the pre-move `libs/core/src/service/history.service.ts` this module was
-+    // extracted from; raised `historical policy selector or baseline` from 39 to 41 and occurrences
-+    // from 257 to 259, no unclassified entries (2026-09-22).
-+    digest: '55fafcaf0420dd5b2e0018b0a0dd467b7c3b8fae950eca69e72a99f52364b725',
-+    occurrences: 259,
-     unclassified: [],
-   });
- });
+```sh
+bun docs/superpowers/plans/read-git-diff.mjs 820073846489481bd23e05d0ec059e343fef52c5 tools/tool-devsync/src/repo-namespacing-handoff.test.ts 4 17:32
 ```
 
 ### 10.6 The "Wiki registration" section (slice 2 appends to the README)
@@ -899,29 +845,8 @@ the one this packet accounts for, and this README prose avoids adding a second o
 
 ### 10.7 `openspec/changes/adopt-di-composition/tasks.md`, exact diff
 
-```diff
- - [ ] 7.4 Record, per module, which K2 and K3 obligations it does not close and where they are
--      tracked. Full K2 closure and wiki registration stay outside this change.
-+      tracked. Full K2 closure stays outside this change.
-+- [x] 7.5 Register each sealed module's directory as a wiki index: a `<!-- module-index -->` block
-+      naming every module file by path, and full membership in `docs/wiki-policy/modules.json`'s
-+      content-review pilot (a `modules.json` row matched one-to-one by a `policy.json` boundary).
-+      This keeps a declared mapping row, boundary and README index mutually consistent, checked
-+      by `apps/wiki/cli/src/policy/pilot-policy.test.ts`'s own production `lint()` call — a
-+      narrower guarantee than "every sealed DI module has a pilot registration": that stronger
-+      claim, and label agreement, are both out of this task's scope (packet D's "Deferred: label
-+      agreement"). Landed 2026-09-22 for Plan history as
-+      `libs/wbs/application/core/src/module/plan-history/README.md`,
-+      `docs/wiki-policy/modules.json`'s `module.application.plan-history` row and
-+      `docs/wiki-policy/policy.json`'s `boundary.application.plan-history`, using a
-+      `sourceSelector` bound to the pre-move `libs/core/src/service/history.service.ts` this
-+      directory was extracted from — the same mechanism `boundary.application.use-cases` and
-+      `boundary.domain.saved-plan` already use for their own renamed directories. Whether the
-+      index block's `moduleId` names the same label the module's own `buildModule` call seals its
-+      bag under is explicitly **not** checked by this task: four review rounds against a
-+      machine-checked version of that specific claim each found a new compile- or runtime-valid
-+      bypass (040.6 packet D's "Deferred: label agreement"), so that check is a later task with its
-+      own design, not part of 7.5. Each future module ticks 7.5 for its own directory.
+```sh
+bun docs/superpowers/plans/read-git-diff.mjs 59b9a48aaac0566933263d166fd51a2fac6a237f openspec/changes/adopt-di-composition/tasks.md 3 8:29
 ```
 
 ### 10.8 `openspec/changes/adopt-di-composition/proposal.md`, exact diff
@@ -984,23 +909,8 @@ or fewer — it was `397` on the rehearsed tree.
 
 ### 10.9 `openspec/changes/adopt-di-composition/design.md`, exact diff
 
-```diff
- ## Not decided here
-
--Wiki registration of the new modules, and the K2 feature owners for the resources delivery reaches
--directly. Both are named in the proposal as outside this change's claim.
-+The K2 feature owners for the resources delivery reaches directly remain outside this change's
-+claim. Wiki registration of each new module, by contrast, is adopted scope, but only its
-+pilot-mapping half: task 7.5 requires a `module-index` block naming every module file, and full
-+membership in the wiki's content-review pilot — both a `modules.json` row and a matching
-+`policy.json` boundary, required together (`trust.ts:1224-1230` refuses a mapped module without
-+exactly one matching boundary) — keeping a declared registration's mapping row, boundary and index
-+mutually consistent, checked by the pilot's own production `lint()` call. That is narrower than
-+"every sealed DI module has a pilot registration": discovering an unregistered module is also out
-+of scope. Whether an index block's `moduleId` names the same label its module's own `buildModule`
-+call seals its bag under is explicitly **not** checked by task 7.5: four review rounds against a
-+machine-checked version of that specific claim each found a new bypass, so it is deferred to a
-+later change with its own design (040.6 packet D's "Deferred: label agreement").
+```sh
+bun docs/superpowers/plans/read-git-diff.mjs 59b9a48aaac0566933263d166fd51a2fac6a237f openspec/changes/adopt-di-composition/design.md 3 7:22
 ```
 
 Verified on the rehearsed tree: `GSETTINGS_BACKEND=memory bunx prettier --check design.md` exits 0

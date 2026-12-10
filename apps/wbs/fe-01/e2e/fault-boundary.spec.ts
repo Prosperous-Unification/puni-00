@@ -3,6 +3,7 @@ import { buildBrowserProbeBundle } from './browser-probe-bundle';
 // imported from the probe would execute the probe here and fail on `document is not
 // defined` before a browser existed. Watched 2026-09-20.
 import type { FaultBoundaryProof } from './fault-boundary-probe';
+import { openOfflineProbe } from './open-offline-probe';
 import { expect, test } from './ordinary-test';
 
 /**
@@ -13,15 +14,6 @@ import { expect, test } from './ordinary-test';
  */
 const RAW_MARKERS = ['alice@example.com', 'Bearer live-token', 'row 42 of plan_steps'];
 
-/**
- * An origin nothing serves, fulfilled by the route below.
- *
- * `https`, so the page is a secure context and `crypto.getRandomValues` exists — which is
- * what nanoid's browser variant, and therefore every occurrence identifier, needs.
- * `browser-packages.spec.ts` bootstraps its own bundle the same way and for the same reason.
- */
-const bootstrap = 'https://fault-boundary-probe.invalid/';
-
 test('the root fault boundary discloses a public report and nothing raw', async ({ page }) => {
   // One budget for the whole case — the routed page, the Vite build of the probe and its
   // execution — rather than the config's 60 seconds, because a case that bundles the app is
@@ -29,26 +21,17 @@ test('the root fault boundary discloses a public report and nothing raw', async 
   test.setTimeout(120_000);
   const consoleLines: string[] = [];
   const pageErrors: string[] = [];
-  const unexpectedRequests: string[] = [];
   page.on('console', (line) => {
     consoleLines.push(line.text());
   });
   page.on('pageerror', (thrown) => {
     pageErrors.push(String(thrown));
   });
-  await page.route('**/*', async (route) => {
-    if (route.request().url() === bootstrap) {
-      await route.fulfill({
-        status: 200,
-        contentType: 'text/html',
-        body: '<!doctype html><meta charset="utf-8"><title>fault boundary probe</title>',
-      });
-      return;
-    }
-    unexpectedRequests.push(route.request().url());
-    await route.abort('blockedbyclient');
-  });
-  await page.goto(bootstrap);
+  const unexpectedRequests = await openOfflineProbe(
+    page,
+    'https://fault-boundary-probe.invalid/',
+    'fault boundary probe',
+  );
 
   const bundle = await buildBrowserProbeBundle('e2e/fault-boundary-probe.ts');
   await page.addScriptTag({ content: bundle.code, type: 'module' });

@@ -168,3 +168,112 @@ After the change the native peer received one byte and proved WBS had left its c
 fixture also refused a WBS process that exited successfully with a surviving descendant.
 Both native tests passed. The full h2puni gate still has to measure this scheduling change
 through completion within the existing deadline.
+
+## Source runtime preflight
+
+The h2puni trial on `d9cbef1e` recorded 11 Source failures. The nine cleanup cases
+reported Node 24.18.1 where their pinned evidence requires 24.20.0. Two namespace
+parents refused the Volta shim selected by the service's login shell. The same 11
+parents passed with the real Node 24.20.0 binary in a focused native Bun run, with
+230 assertions and 71 unrelated cases filtered. The release archive and extracted
+binary each matched their verified SHA-256 values.
+
+The parsed hosted workflow test failed with the former gate host version and passed
+with the synchronized lock. The actual qualified gate steps reached the fixture
+installer without the preflight on wrong, shadowed, or missing runtimes. Independently
+weakening the wrapper identity, symlink identity, or probe exit checks each reached
+the installer and failed the focused fixture. The restored smoke passed the correct
+runtime through to frozen install and refused wrong-version, failed, wrapper, shim,
+symlink and missing runtimes, and missing and unreadable locks before install.
+
+## Admitted Source Restoration fixture timing
+
+After the runtime pin, the default h2puni attempt at `80218989` reached original
+solver, backend and gateway readiness. The genuine Source-ready case then refused
+at 264.88 seconds. A separate disposable h2puni diagnostic reproduced the refusal
+by inserting a fixed delay before the original Source continuation. Its retained
+gateway observer reported 29,515 ms remaining against its 40,000 ms reserve. The
+original child exited 1 with both output streams joined.
+
+The gate now assigns the existing measured profile only to its owned Source
+Restoration worker. The selector, worker admission and original-child timing
+suites passed 38 tests and 314 assertions. Assigning the profile to a neighboring
+leaf or omitting it failed the worker environment test. Inverting the worker
+profile check failed its admission test. Removing the coordinator's inherited
+selector check failed the exact child diagnostic assertion before scratch validation.
+Production observation reserves, the original 23 Source Restoration cases and
+Dash's whole-gate deadline remain in force.
+
+## Admitted Storage fixture timing
+
+The exact h2puni qualification of `270bc63d3352c569a71897cac4ee9b0d51aa5af5`
+passed all four WBS suites and the six prerequisite Remote leaves. After WBS
+drained, the two prod+dev Storage success cases each hit Bun's 180-second
+limit. The same tests passed inside the hosted 69-case Storage leaf. The
+replay on h2puni used Node 24.20.0, Bun 1.4.4, private mount and network
+namespaces, host-backed scratch, four CPUs and 6 GiB of memory. With an
+80-second wait inside the fixture's caller deadline, its default authority
+test reproduced the timeout at 180.51 seconds. With the same delay,
+the trial used a 420-second caller budget and a 450-second Bun budget. The
+authority and initial handoff cases passed in 258.97 and 252.41 seconds
+respectively, with 502 assertions. The bounded replay service exited zero.
+
+The routing checksum still covers all 42 inline callback bodies. An AST
+comparison found 40 byte-identical callbacks and two callbacks whose only
+semantic edit was substituting the fixture deadline. Changing the timed
+authority case's owner assertion failed the updated checksum. Omitting the
+worker or coordinator profile check failed its scope or caller rejection
+test. Omitting the fixture selector check admitted malformed selection
+and failed its timing test.
+
+The actual candidate profile passed both prod+dev tests locally with 502
+assertions. Admission and routing passed 24 tests. The whole-gate test still
+requires the committed source and an exact terminal record.
+
+## Three isolated workers and the late peers
+
+On 2026-12-08–09, h2puni job `b0bb52ca-be53-431a-aede-85c5e3ea0c04` ran
+`084bac2fb8e4448b26916f14e2f8bbcf55cef608`. All seven isolated workers and the
+four WBS suites passed. The 53-project workspace test phase took 109m21s. Fleet's
+ten missing-interpreter fixture failures and PUNI's one installed Forge observation
+failure stopped the gate before the remaining checks. Dash recorded exit 1 at
+394m11s and released compute, scratch, checkout and lock. The separate fixture
+repairs were verified in PRs #1118 and #1119.
+
+Restoring two gate workers made the gated admission and cancellation tests fail to
+start the third worker. In the new test, one failure stops further admission and
+waits for each of the two existing siblings. The original Storage tests continue to
+exercise both orders of prerequisite settlement and the wrong-release and occupied-scope
+refusals. Standalone qualification still refuses three workers.
+
+Using the first-stage Storage protocol for independent peers sent an unwanted byte
+to the native Rest peer. Moving the native Rest peer to the already delegated Remote
+parent failed the kernel PID write. The restored fixture creates the same controller
+layout and exercises the real manager leaf. It accepts distinct settled output and
+checks cleanup after failure on each side. Caddy runs before this overlap so peer
+cancellation cannot interrupt its Docker cleanup.
+
+The actual Nx graph verifies the earlier owner of both Twilight builds and refuses
+late cross-peer prerequisites. Independently removing the duplicate, continuous,
+Twilight-build or cross-peer ownership checks accepted the corresponding injected
+fault. The actual Rest Nx command forwards the exact head and rejected a deliberately
+different checkout identity before executing the suite. The local proof covers the
+production boundaries. Native duration and full terminal coverage for this schedule
+still require one eligible host run.
+
+### Forced WBS solution typechecks
+
+On 2026-12-09, h2puni job `3f5e8810-2477-4bd4-b72a-57ab24ab621b` on
+`bdfc1236be9706c74d6e28af1d04c042dc8f17ae` passed all seven isolated Remote
+leaves, all WBS suites, the 53-project workspace test phase and Caddy. The
+kernel recorded five `tsc` memory kills at the WBS child's 5 GiB limit in
+the late phase. The same five forced Nx targets passed locally with the
+pinned Node heap and no Nx cache, in 105.09 seconds combined. The largest
+per-command maximum resident set size was 10,587,928 KiB. The candidate puts
+the five jobs in the admitted payload after the late peers drain.
+
+The actual Nx graph retains each workspace lint and module prerequisite
+once. Adding the deferred Core solution as a Twilight test prerequisite
+was accepted by the old graph check and rejected by the restored test.
+Time and resource use for the entire candidate remain native gate
+measurements.

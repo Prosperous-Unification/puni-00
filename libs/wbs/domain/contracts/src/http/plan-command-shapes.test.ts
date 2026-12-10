@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 
+import { PLAN_COMMAND_KINDS } from '../commands/definitions';
 import {
   type PlanCommandsBody,
   planCommandsBody,
@@ -26,8 +27,19 @@ const commands: PlanCommandWire[] = [
   { kind: 'setStatus', status: 'done' },
   { kind: 'setMeasure', stepId: 's', metric: 'future', value: -1 },
   { kind: 'clearMeasure', stepId: 's', metric: 'future' },
+  {
+    kind: 'setMeasureEstimate',
+    stepId: 's',
+    measure: 'tokens',
+    estimate: { optimistic: 1, realistic: 2, pessimistic: 3 },
+  },
+  { kind: 'clearMeasureEstimate', stepId: 's', measure: 'tokens' },
+  { kind: 'setBudget', workItemId: 'w', measure: 'tokens', cap: 10, policy: 'strict' },
+  { kind: 'clearBudget', workItemId: 'w', measure: 'tokens' },
   { kind: 'setAssignee', stepId: 's' },
   { kind: 'assignSubtree', stepId: 's', personId: null },
+  { kind: 'claimWorkItem', workItemId: 'w', personId: 'p' },
+  { kind: 'releaseWorkItem', workItemId: 'w', personId: 'p' },
   { kind: 'addDependency' },
   { kind: 'removeDependency' },
   {
@@ -49,6 +61,10 @@ const commands: PlanCommandWire[] = [
   { kind: 'unfreezeWorkPackage' },
   { kind: 'unfreezeWorkItem' },
   { kind: 'setCapacity', size: null },
+  { kind: 'setResourceCapacity', resourceId: 'r', units: null },
+  { kind: 'setDirectoryCapacity', resourceId: 'r', units: 1 },
+  { kind: 'setDemand', workItemId: 'w', resourceId: 'r', units: 1 },
+  { kind: 'setStepAllowance', stepId: 's', allowancePercent: 30 },
   { kind: 'setPriorityBands', bands: [{ startsAt: -1, defaultValue: 2, label: ' ' }] },
   { kind: 'createTeam', name: ' ' },
   { kind: 'patchTeam', patch: {} },
@@ -65,10 +81,25 @@ const commands: PlanCommandWire[] = [
   { kind: 'createWorkItemType', name: 'x' },
   { kind: 'patchWorkItemType', name: 'x' },
   { kind: 'deleteWorkItemType' },
+  { kind: 'createResource', name: 'GPU', resourceKind: 'exclusive', unitLabel: 'card' },
+  { kind: 'patchResource', resourceId: 'r', patch: { unitLabel: 'cards' } },
+  { kind: 'deleteResource', resourceId: 'r' },
+  {
+    kind: 'createMeasure',
+    key: 'tokens',
+    name: 'Tokens',
+    unit: 'tokens',
+    measureKind: 'count',
+    scale: 'integer',
+  },
+  { kind: 'patchMeasure', measureId: 'm', patch: { threePoint: true } },
+  { kind: 'deleteMeasure', measureId: 'm' },
 ];
 
 test('validates all structural wire arms without applying semantic defaults or a batch cap', async () => {
-  expect(commands).toHaveLength(46);
+  const sampledKinds = commands.map((command) => command.kind);
+  expect(sampledKinds.sort()).toEqual([...PLAN_COMMAND_KINDS].sort());
+  // Proof: a spurious required field on setStepAllowance passed the 46-example suite.
   for (const command of commands) {
     expect(await validateSchema(planCommandsBody, { commands: [command] })).toEqual({
       value: { commands: [command] },
@@ -181,14 +212,9 @@ test('emits inline MCP-readable command branches with real nested patch and esti
   const descriptor = planCommandsBody.jsonSchema as Descriptor;
   expect(JSON.stringify(descriptor)).not.toContain('"$ref"');
   const branches = descriptor.properties?.['commands']?.items?.anyOf;
-  // Includes the public step blockage command, claimWorkItem/releaseWorkItem
-  // and assignSubtree (49). 49 to 54 with `wbs-resources`: setResourceCapacity,
-  // setDemand and the resource trio; 54 to 57 with `wbs-measure-budgets`: the
-  // measure definition trio; 57 to 59 with its measure estimate pair; 59 to
-  // 61 with its budget pair; 61 to 62 with `wbs-shared-occupancy`'s
-  // setDirectoryCapacity.
-  expect(branches).toHaveLength(62);
   if (branches === undefined) throw new Error('Missing command alternatives');
+  const emittedKinds = branches.map((branch) => branch.properties?.['kind']?.const);
+  expect(emittedKinds.sort()).toEqual(commands.map((command) => command.kind).sort());
   const find = (kind: string) =>
     branches.find((branch) => branch.properties?.['kind']?.const === kind);
   // Proof: emptying the production createWorkItem description failed here with received "".

@@ -26,9 +26,7 @@ what was run before believing it.
 
 ### Failure proof table (R5), this round
 
-| Check                                                                     | Injected fault                                                                | Observed failure                                                                                                                                                                                               |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `optimization-cue.spec.ts` a switch moves nothing else on the toolbar row | `w-[11.5rem]` removed from `PILL`, so the box is the width of its words again | `the toolbar moved under a switch: Starts · Expected: 1049.55 · Received: 1192.48` — the start-date control **143px** to the right of where it was, because the pill shrank by that much when its saving went. |
+[Recorded fault injections (1)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/dual-optimized-scheduler/verify.md?plain=1#L29-L31)
 
 ### Measured, not reasoned about
 

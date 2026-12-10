@@ -102,7 +102,4 @@ The activation requirements and their live/fault proofs are complete. Public pub
 
 ## Source integration note — 2026-11-08
 
-The 2026-10-24 authorization and activation receipts above are historical evidence.
-The current bound-registry-storage revision stages source only, preserves supported
-legacy delivery routing and neither repeats activation nor establishes current
-installed readiness. It grants no new production action.
+The October receipts establish historical activation. The [November source-only decision](proposal.md#source-integration-note--2026-11-08) grants no new production action.

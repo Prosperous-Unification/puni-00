@@ -1,0 +1,31 @@
+{
+  "base": "646f8bdd175eeb6d70ae7931bf122c8c55404ec1",
+  "sharedPaths": 15385,
+  "sharedTreeRowsSha256": "14e83aad86165e747544f8706d549de5883358464e27993964de868979a298c7",
+  "receipts": [
+    {
+      "arm": "A",
+      "commit": "144efd72b63a696c46194e65e3ab590732c2134c",
+      "tree": "e614694160ca7297ac6f832b9de610095cfc8d9f",
+      "files": 18944,
+      "guidancePaths": 3559,
+      "guidanceRowsSha256": "2dc1186e6f1be8e32783bc6375f802c7e09360abe2d7f7f86a0dc45b14ccc6fe"
+    },
+    {
+      "arm": "B",
+      "commit": "c6a85de116c75b23c2727a8191c64ec75d4ffab2",
+      "tree": "9dff28ad8d59f4048f6777713757742a7c86213b",
+      "files": 15410,
+      "guidancePaths": 25,
+      "guidanceRowsSha256": "cab67bb1a406347451d79c61220ceccfb0720c12199dae7119f6d0c41a7108dc"
+    },
+    {
+      "arm": "C",
+      "commit": "d8a6090adcbf08592f30f3924a657b90d575910c",
+      "tree": "2697dca8dc24b63fae08a52e47c9e3deab9d9aaf",
+      "files": 15386,
+      "guidancePaths": 1,
+      "guidanceRowsSha256": "a2d79f54cf8bd5163837f041278d03a8bdc28bd3a010890176e11df35d96dacc"
+    }
+  ]
+}

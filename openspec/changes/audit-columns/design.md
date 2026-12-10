@@ -18,15 +18,7 @@ Measured on `main`:
 
 ## The write stamp
 
-One value object carries both facts:
-
-```ts
-/** Who is acting, and when. */
-export interface WriteStamp {
-  readonly at: number;
-  readonly by: string;
-}
-```
+[WriteStamp](/libs/wbs/application/core/src/ports/write-stamp.ts) carries both facts.
 
 It is built **once per act** in the service layer — where `actorId` and
 `this.now()` already meet — and passed to every mutating store method as a

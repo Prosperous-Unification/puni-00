@@ -15,10 +15,9 @@ function treeFields(): string[] {
 }
 
 test('the outline and the field groups partition the whole-tree work item', () => {
-  const grouped = Object.values(WORK_ITEM_FIELD_GROUPS)
-    .flat()
-    .filter((field) => field !== 'slices');
+  expect(WORK_ITEM_FIELD_GROUPS.slices).toEqual(['slices']);
+  const grouped = Object.values(WORK_ITEM_FIELD_GROUPS).flat();
   const named: string[] = [...WORK_ITEM_OUTLINE, ...grouped];
   expect(new Set(named).size).toBe(named.length);
-  expect([...named].sort()).toEqual(treeFields());
+  expect([...named].sort()).toEqual([...treeFields(), 'slices'].sort());
 });

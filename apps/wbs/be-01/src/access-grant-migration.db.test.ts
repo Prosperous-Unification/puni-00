@@ -479,14 +479,18 @@ describe(MIGRATION, () => {
       expect(db.query('SELECT COUNT(*) AS n FROM organization_membership').get()).toEqual({ n: 6 });
     });
 
-    it('refuses rollback over one route-origin grant, keeping it', () => {
-      grant('g-route', 'route');
-      expect(rollBack).toThrow('access grants written after the backfill exist');
-      expect(db.query("SELECT id, origin FROM access_grant WHERE id = 'g-route'").all()).toEqual([
-        { id: 'g-route', origin: 'route' },
-      ]);
-      expect(tablesLeft()).toEqual(TABLES);
-    });
+    // Proof: narrowing down.sql to route let invitation, creation and operator grants be deleted.
+    it.each(['route', 'invitation', 'creation', 'operator'])(
+      'refuses rollback over one %s-origin grant, keeping it',
+      (origin) => {
+        grant('new-grant', origin);
+        expect(rollBack).toThrow('access grants written after the backfill exist');
+        expect(
+          db.query("SELECT id, origin FROM access_grant WHERE id = 'new-grant'").all(),
+        ).toEqual([{ id: 'new-grant', origin }]);
+        expect(tablesLeft()).toEqual(TABLES);
+      },
+    );
 
     it('refuses rollback over an ungranted custom role, keeping it and its rows', () => {
       customRole('01JCUSTOM', 'Readers');

@@ -1,6 +1,10 @@
 # Intent
 
+## Why
+
 WBS010.5.4 (`cb49f5ad-c547-4e44-af06-d8ba795b9348`) retains an implementation gap in organization domain verification. The mounted route already checks the current challenge, membership, policy and unique owner, but production boot constructs `DomainClaimRepository` with a resolver that always refuses. An activated organization therefore cannot verify a real TXT challenge.
+
+## What Changes
 
 Provide a bounded authoritative DNS adapter and explicit production composition for task 5.2 of `organization-ownership-and-access`. It discovers the closest enclosing DNS zone through explicitly configured recursive resolvers, asks an eligible authoritative server directly for the exact verification owner, and returns one string per TXT record. An authoritative answer is protocol evidence, not authenticated DNS or a live-domain acceptance receipt. Unavailable, malformed, unsupported or incomplete responses cannot establish ownership.
 

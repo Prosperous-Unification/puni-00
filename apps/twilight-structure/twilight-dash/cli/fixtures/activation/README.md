@@ -14,36 +14,11 @@ migration tree.
 | `burokrat-written-v10.state.json`  | that store's observation rows and the bootstrap, binding and policy it was written under            | `schema-golden.test.ts` |
 | `pre-relocation-activation.tar`    | the pre-relocation observation store and controller source, for the rollback proof                  | `rollback.db.test.ts`   |
 
-`sqlite3 .dump` omits `user_version`, so both dumps end with an appended
-`PRAGMA user_version=10;`. They were produced with SQLite 3.45.1 and Bun 1.4.2 as follows, from
-the repository root. The output directory must be `0700` and its ancestors not
-group- or world-writable, because the store refuses a replaceable ancestor.
-
-```sh
-git worktree add --detach /tmp/claude-1000/s3/pre 802c26bd8
-ln -s "$PWD/node_modules" /tmp/claude-1000/s3/pre/node_modules
-# Write the producer from the change's verify record to
-# apps/twilight-structure/twilight-burokrat/cli/src/activation-controller/produce-activation-fixture.ts
-# inside that worktree, then:
-mkdir -m 0700 -p /tmp/claude-1000/s3/out
-cd /tmp/claude-1000/s3/pre/apps/twilight-structure/twilight-burokrat/cli
-env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT GOLDEN_OUTPUT=/tmp/claude-1000/s3/out \
-  bun src/activation-controller/produce-activation-fixture.ts
-cd /tmp/claude-1000/s3/out
-sqlite3 fresh/activation.sqlite .schema > activation.v10.sqlite-dump
-printf 'PRAGMA user_version=10;\n' >> activation.v10.sqlite-dump
-sqlite3 written/activation.sqlite .dump > burokrat-written-v10.sqlite-dump
-printf 'PRAGMA user_version=10;\n' >> burokrat-written-v10.sqlite-dump
-```
-
-The producer writes `burokrat-written-v10.state.json` itself. Its source and the SHA-256 of each
-file are in
-[the change's verify record](../../../../../../openspec/changes/dash-activation-relocation/verify.md).
+Run `bash apps/twilight-structure/twilight-dash/cli/fixtures/activation/check-v10.sh` from the repository root to reproduce and compare all three files. The replay uses the vendored pre-relocation source archive, installed Bun dependencies and the SQLite CLI. The original capture used Bun 1.4.2 and SQLite 3.45.1. The maintained Dash tests read the committed fixtures directly.
 
 ## Rollback archive
 
-`pre-relocation-activation.tar` has SHA-256
-`3c0ee3fecd16a45e47b97b190db3debce02b40d3bed8ad894848c424501a3c2d` (696,320 bytes, 33 files).
+The 33-file source archive is pinned by [archive.sha256](archive.sha256).
 `rollback.db.test.ts` refuses any other digest and any missing archive. It is the exact output of
 this command, run from the repository root:
 

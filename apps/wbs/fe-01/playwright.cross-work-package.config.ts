@@ -3,11 +3,16 @@ import { defineConfig, devices } from '@playwright/test';
 /** A fresh composed SQLite backend and production gateway; no ordinary dev server reuse. */
 export default defineConfig({
   testDir: './e2e',
+  outputDir: './test-results/cross-work-package',
   testMatch: ['cross-work-package-refresh.real.spec.ts', 'cross-work-package-root.real.spec.ts'],
   workers: 1,
   retries: 0,
   timeout: 60_000,
-  use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:7600' },
+  use: {
+    screenshot: 'only-on-failure',
+    ...devices['Desktop Chrome'],
+    baseURL: 'http://localhost:7600',
+  },
   webServer: [
     {
       cwd: process.cwd(),

@@ -265,61 +265,13 @@ export function createDependsColumn({ live }: { live: PlanLive }) {
           <span className="sr-only" aria-live="polite">
             {announcement}
           </span>
-          {/*
-                The strip: the chips and the box, and nothing else — the
-                popovers below hang from the wrapper, because this box clips
-                and they must not be inside the clipper. At rest it is one
-                flex line that does not wrap; while the picker owns the cell
-                **and the cell has chips** it wraps exactly as the cell always
-                did, so typing and the open list are unchanged (precedent:
-                {@link CellInputProps.restShowsFirstLineOnly} — clamped at
-                rest, whole while somebody is in it). `whiteSpace: 'nowrap'`
-                is not decoration beside `flexWrap`: it is what keeps a
-                squeezed chip's `✕` from folding under its number and growing
-                the one line into two. The rest state's truncation cue is
-                the `+N` after the chips, counting what the line hid
-                (decision D4); there is no edge fade.
-
-                **And only with chips**, which is this change's own correction
-                and not a tidy. `wrap` plus the box's `width: 100%` claim
-                means the box can never share a flex line with anything: its
-                hypothetical size is the whole strip, so the 13px `+` beside
-                it pushed it onto a second line and made an *empty* cell grow
-                the moment somebody clicked into it. Measured on dev at
-                `2b2affec` in a cloud Chromium, 2026-08-11: a chipless row
-                rested at **26px** and stood at **44.98px** with the picker
-                open, the box dropping from `y=198` to `y=219.98` and taking
-                the listbox 21px down the page with it — the affordance
-                moving the list somebody had just opened to read. Clicking
-                the cell and clicking the `+` measured identically, so it was
-                the layout and not the button's handler.
-
-                Wrapping only for chips returns the open empty cell to the
-                geometry it has at rest — one line, the box shrunk past the
-                `+` by `minWidth: 0` to the same `84.2px` it rests at — and
-                leaves the crowded cell's open state untouched, which is the
-                half `deps-single-line` measured. The `+` was not hidden
-                instead: always on screen is the whole of what it is for
-                (Dany, 2026-08-11), and a cell somebody is typing into is
-                where an affordance saying "another one" has most to say.
-
-                Proof: the rest branch's `flexWrap` forced to `'wrap'`,
-                `clamps the chips and the box onto one nowrap line at rest`
-                failed on `expected 'wrap' to be 'nowrap'`. Watched,
-                2026-08-10. The chipless half is its own check, below. The
-                row height itself — seven chips no taller than none, a
-                clipped chip invisible, an empty cell no taller open than
-                shut — is Chromium's proof, in `e2e/deps-cell.spec.ts`.
-              */}
+          {/* Keep popovers on the wrapper so they can escape this clipping strip. */}
           <span
             data-depends-strip={row.original.id}
             data-reference-strip=""
             style={{
               ...REFERENCE_SET_STRIP_STYLE,
-              // Wrapping is for the chips, and only for them. See the
-              // block above: an empty cell has nothing to wrap, and the
-              // wrap is what made it two lines tall the moment it was
-              // clicked into.
+              // An open, empty picker stays on one line. Wrapping would put its full-width input below the add button.
               // Proof: excluding typed chips made `wraps a typed-only dependency
               // chip while its picker is open` receive `nowrap`. Watched, 2026-09-28.
               flexWrap: picker !== null && hasChips ? 'wrap' : 'nowrap',
@@ -449,18 +401,6 @@ export function createDependsColumn({ live }: { live: PlanLive }) {
             >
               +
             </button>
-            {/*
-                  The chips, in a group of their own so the resting line can
-                  wrap what does not fit out of sight and count it — the
-                  reference strips' {@link chipLineStyle}, shared. Open, the
-                  group takes the line beside the `+` (`flex: 1 1 0%`) and
-                  wraps every chip into reach; the box goes under it.
-
-                  The data-only total that stood here (`3` beside the `+`,
-                  `waitingFor.length`) is gone: it read as "add 3", counted
-                  the chips on screen as well as the hidden ones, and said it
-                  before them (UI review F-057).
-                */}
             {hasChips && (
               <span
                 ref={chipLine}

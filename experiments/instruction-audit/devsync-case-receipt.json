@@ -1,0 +1,56 @@
+{
+  "sha": "d683727790d7713b99b163056310e9ce5d9245e5",
+  "original_combined_exit": 1,
+  "raw_statuses": {
+    "static": 0,
+    "hooks": 1,
+    "mcp-preflight": 0,
+    "devsync": 1,
+    "cofs-poller-4": 0,
+    "cofs-poller-2": 0,
+    "declared-levels": 0,
+    "cofs-poller-1": 0,
+    "poller-1": 0,
+    "changed-docs": 0,
+    "poller-2": 0,
+    "failures": 0,
+    "poller-3": 1,
+    "cofs-poller-3": 0,
+    "hooks-awk": 0
+  },
+  "raw_broad_devsync": {
+    "exit": 1,
+    "pass": 1109,
+    "fail": 17,
+    "repair_counts": {
+      "Vite ephemeral cache EROFS": 10,
+      "system awk missing due to alternatives mount": 5,
+      "git clone --local crosses filesystem EXDEV": 2
+    }
+  },
+  "qualified": {
+    "static_targets": [
+      "tool-devsync:typecheck",
+      "tool-devsync:lint",
+      "tool-git-hooks:typecheck",
+      "tool-git-hooks:lint"
+    ],
+    "static_exit": 0,
+    "hooks_exit": 0,
+    "hooks_pass": 602,
+    "hooks_expect_calls": 4060,
+    "changed_document_tests": 36,
+    "changed_document_expect_calls": 254,
+    "tools_devsync_files": 55,
+    "tools_devsync_tests": 1126,
+    "replayed_file_tests": {
+      "src/test-levels.test.ts": 106,
+      "src/mcp-preflight.test.ts": 6,
+      "src/poller.test.ts": 33
+    },
+    "discovery_and_cases_sha256": "b8f662d77326bcc14626c77db774b5451ad9c6b595f1cbe4c6ad485e9b50c509"
+  },
+  "limits": [
+    "The broad devsync target reports its own raw status. Complete test-case coverage is assembled by exact file and title using the qualified replacement file runs. No registry or host deployment was contacted."
+  ]
+}

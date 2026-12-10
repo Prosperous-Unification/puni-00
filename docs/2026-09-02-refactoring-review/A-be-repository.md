@@ -583,50 +583,18 @@ only place that rule is stated.
 
 ### `migrate.ts` — 223 LOC
 
-**Role.** Forward migrations, with a two-group `foreign_keys = OFF` protocol and a
-post-migration OIDC data repair.
+**Reuse.** The duplicate rebuild marker found here now has one runtime predicate and a
+[round-trip SQLite test](../../libs/wbs/adapters/store-sqlite/src/migrate-down.db.test.ts).
 
-**Reuse.** `FOREIGN_KEYS_OFF_MARKER` is declared at `migrate.ts:10` **and again** at
-`migrate-down.ts:7`, as two identical string literals in two files that must agree. If
-either drifts, a rebuild migration runs with foreign keys on and fails, or a rollback runs
-with them off and corrupts silently.
-
-**Performance.** `applyOnly:103–117` copies migration folders into a fresh
-`mkdtempSync` directory on every start where a FK-off migration is pending, then deletes
-it. `restoreDowngradedOidcIdentities:131` probes `sqlite_master` on **every process
-start** (`:132–138`) whether or not the recovery table has ever existed. Both are
-start-up-only. `runMigrations:196` opens a second connection to the same file.
-
-**Readability/DDD.** `restoreDowngradedOidcIdentities:131–194` is **63 lines of raw SQL
-knowledge about one specific migration** (`oidc_identity_downgrade`) living in the generic
-runner — R3's "knowledge lives with what it describes" inverted. It belongs beside
-`20260…_add_oidc_identity`, and the runner should ask the migration folder for a repair
-step rather than knowing about it.
+**Readability/DDD.** Consider moving the OIDC downgrade repair alongside its migration
+once the runner can discover and retry that repair safely.
 
 ---
 
 ### `migrate-down.ts` — 225 LOC
 
-**Role.** Rollback: read the ledger, decide what to reverse, run each `down.sql` in its own
-transaction. `migrationsToRollback:42`, `duplicateMigrationStamps:98` and
-`readMigrationFolders:126` are pure and separately exported — the folder's best testable
-factoring.
-
-**Reuse.** `FOREIGN_KEYS_OFF_MARKER:7` (above). `AppliedMigration:14` and
-`MigrationFolder:22` are declared here rather than in `index.ts` — second existence proof,
-with `event-log.ts`, that the barrel is optional.
-
-**Performance.** `rollbackTo:169–225` toggles `PRAGMA foreign_keys` around each migration
-(`:199`, `:213`, `:218` — three sites for one flag, two of them in error paths) and opens
-one transaction per migration. `readMigrationFolders:126–157` does `existsSync` +
-`readFileSync` per folder plus a SHA-256 per folder, on every rollback invocation. All
-CLI-time. No production finding.
-
-**Readability/DDD.** `rollbackTo:169–225` is 57 lines mixing ledger reads, hash
-verification, pragma toggling, statement splitting and transaction control; the three pure
-functions above it show what the rest could be. The pragma flag is set and cleared at
-three separate points rather than in one `try`/`finally`, which is how a rollback that
-throws between `:199` and `:200` would leave foreign keys off for the process.
+**Readability/DDD.** The original review proposed consolidating rollback cleanup. The
+runner closes its database connection on failure, including a failed `BEGIN`.
 
 ---
 

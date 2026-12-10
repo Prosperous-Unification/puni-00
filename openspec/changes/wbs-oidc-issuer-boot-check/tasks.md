@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. Refuse an undiscoverable issuer at boot
 
 - [x] 1.1 `issuerUrlFromEnv` in `@wbs/auth` parses `AUTH_ISSUER_DISCOVERY_URL` and refuses an

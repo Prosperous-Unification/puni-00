@@ -2,76 +2,21 @@
 
 ### Requirement: A saved plan is a copy of the whole plan, joined to nothing
 
-A saved plan SHALL be a record of one project's plan as it stood at one instant,
-written by value. No column of it SHALL reference a live row, and reading one
-SHALL NOT read any live table other than the saved plan's own.
+A saved plan SHALL retain the [canonical plan input](/libs/wbs/domain/domain/src/saved-plan/canonical-plan-input.ts)
+by value as of one read snapshot. Captured people include unassigned members of captured teams.
+Referenced tags, work-item types and external systems retain their names as of the save.
+Access, navigation and row-audit metadata and live revision counters stay outside the input.
+Reading the stored bodies SHALL use only saved-plan tables. Header references govern ownership
+and deletion as specified below.
 
-It SHALL carry two bodies.
+When available, the [stored schedule](/libs/wbs/domain/domain/src/saved-plan-schedule-body.ts)
+SHALL retain computed workday offsets, their rendered dates and the scheduler's fields except
+run instrumentation. The [schedule-body test](/apps/wbs/be-01/src/service/saved-plan-schedule-body.db.test.ts)
+compares returned fields with the stored schedule.
 
-The **plan input** body SHALL hold:
-
-- the project's date-producing settings — `estimate_method`, `dep_reach`,
-  `estimate_rounding`, `start_date`, `pert_weight_optimistic`,
-  `pert_weight_realistic`, `pert_weight_pessimistic`;
-- the project's own metadata — `name`, `restricted`, `owner_id`,
-  `solution_slug`, `solution_url`;
-- the work-item tree, and per item its id, name, parent, sibling order, type,
-  tags, external references, notes, `priority`, `max_parallel`,
-  `frozen_number`, `service_team_id`, `service_id`, and
-  `start_no_earlier_than` with its reason;
-- the steps, and per (work item, step) the three-point estimate, the derived
-  number, the actual and the progress;
-- the token and hour measures;
-- ownership — assignments, teams, services, `work_item_team`,
-  `work_item_service`, `person_team` and `team_service`, and **people: every
-  assigned person plus every person a captured `person_team` row names**, since
-  the live projection reads only assigned people and an unassigned member of a
-  captured team would otherwise be a stored id with no name;
-- the dependencies, the priority bands and the team capacity;
-- **the referenced registry rows, by value** — for every tag id, work-item-type
-  id and external-system id the captured items use, that row's id **and name**
-  (`tag`, `schema.ts:968-972`; `work_item_type`, `:1063-1067`;
-  `external_system`, `:1085-1089`).
-
-The registries are captured because the items store only ids and the registries
-are live, renameable and deletable. Without their names a saved plan cannot be
-rendered at all without reading a live table — which the first paragraph of this
-requirement forbids — and resolving them against the live registry instead
-restates history on a rename and loses the label outright on a delete. That is
-the same failure the `keep` decision closed for people, and it is closed here for
-labels on the same terms.
-
-`frozen_number` is captured because it is the whole freeze mechanism
-(`schema.ts:262`, `:282`) and gates live edits; a freeze that a saved plan cannot
-see compares as no change. `service_team_id` and `service_id` are captured
-because they are live, patchable columns (`schema.ts:376`, `:419`) rather than
-derivations of the junction tables. `created_at`, `updated_at` and `created_by`
-on the plan's own rows are NOT captured: they are audit metadata about editing,
-not the plan. Neither is `work_item.revision` nor `project.revision`
-(`schema.ts:215`): they count writes, so two content-identical plans carrying
-different counters would diff as changed.
-
-The **schedule** body SHALL hold the complete `Scheduled` and `ScheduledSlice`
-field set that `schedule()` returned, in working-day offsets, **and** the ISO
-dates those offsets were rendered as, **and** the top-level `Schedule` counts
-`waitingForPerson` and `waitingForCapacity` (`schedule.ts:246-263`). It SHALL
-NOT hold `eventsVisited` (`schedule.ts:264-277`), which counts levelling search
-work and is instrumentation about the run, not a fact about the plan.
-
-The stored schedule body SHALL be deep-equal to what `schedule()` returned, field
-for field, so that a field added to `Scheduled`, `ScheduledSlice` or `Schedule`
-later cannot be silently dropped by the writer.
-
-Each body SHALL carry its own schema version, its byte length and its SHA-256.
-The schedule body SHALL additionally carry the SHA-256 of the plan input it was
-computed from and the identity of the scheduling algorithm that produced it.
-
-Access and navigation metadata SHALL NOT be captured — `project_access` and
-anything recording who last opened what is not part of the plan.
-
-`created_at` SHALL be the instant the read snapshot was taken, not the instant
-the transaction committed: a comparison is labelled with when the plan was
-looked at.
+The header SHALL record each body's version, byte length and SHA-256. A schedule's header
+metadata SHALL identify the input hash and algorithm that produced it. The capture timestamp
+SHALL identify the opening of the read snapshot.
 
 #### Scenario: a plan is saved and read back
 
@@ -99,17 +44,10 @@ looked at.
 
 ### Requirement: Stored bytes are checked against their hash on every read
 
-Every read of a body SHALL recompute its SHA-256 over the stored bytes and
-compare it with the hash recorded in the header. A mismatch SHALL be a typed
-refusal naming the saved plan and the body; it SHALL NOT be repaired, defaulted
-away, or rendered.
+Every read of a stored body SHALL recompute its SHA-256. A mismatch SHALL refuse the read with
+a typed error naming the plan and body. Stored bytes and their integrity metadata are immutable.
 
-No `UPDATE` SHALL ever target `saved_plan_body`. No `UPDATE` SHALL target any
-column of `saved_plan` other than `name`. The header's `input_sha256`,
-`schedule_sha256`, `schedule_input_sha256` and `scheduler_algorithm_id` are
-written once, at insert, and are therefore not restatable by any write path —
-without that, comparing two header columns with each other proves nothing,
-because one `UPDATE` satisfies the comparison.
+[Mounted read checks](/apps/wbs/be-01/src/service/saved-plan-read.db.test.ts) · [Direct Drizzle update guard](/libs/wbs/adapters/store-sqlite/src/saved-plan-immutability.test.ts)
 
 #### Scenario: a body byte is corrupted
 
@@ -126,11 +64,9 @@ because one `UPDATE` satisfies the comparison.
 
 ### Requirement: A saved plan may be renamed, and nothing else about it may change
 
-The `name` of a saved plan SHALL be editable after creation, by the account that
-created it or the project's owner — the same rule as delete. Renaming SHALL be
-the only mutation other than delete.
-
-No other column, and no byte of either body, SHALL be changeable by any route.
+A rename SHALL follow the deletion permission rule and change only the name. The
+[mounted rename check](/apps/wbs/be-01/src/controller/saved-plan-organization.controller.db.test.ts)
+compares the complete header and stored body rows.
 
 #### Scenario: the creator renames a saved plan
 
@@ -145,30 +81,16 @@ No other column, and no byte of either body, SHALL be changeable by any route.
 
 ### Requirement: A saved plan describes a plan that actually existed
 
-Every repository read that builds a saved plan's bodies SHALL observe one SQLite
-read snapshot. A saved plan SHALL NOT contain a mix of state from before and
-after a concurrent write.
+All capture reads SHALL share one SQLite read snapshot. The header and body writes SHALL
+commit together. A competing save that reaches an open write transaction SHALL receive
+a typed refusal across processes. A retry after that transaction commits SHALL take a
+fresh snapshot.
 
-The header write and both body writes SHALL be one transaction: on any failure
-no header and no body SHALL survive, and the live plan SHALL be unchanged.
+Isolated scheduling SHALL run over detached captured values after the read closes. Shared
+scheduling SHALL follow the dedicated read-only snapshot contract in `saved-plans`, without
+admitting solver work. Persistence SHALL follow snapshot closure.
 
-A second save of the same project attempted **while the first save's write
-transaction is still open** SHALL be refused with a typed outcome, not serialised
-behind it. The refusal SHALL be visible across processes, because blue and green
-run against one file: an in-process marker is not a mechanism.
-
-The bound is the open transaction, not the caller's whole attempt. A caller
-retry that acquires the lock **after** the rival save has committed is a fresh
-save of the now-current plan and SHALL be allowed to succeed: it captures a new
-read snapshot and writes a record of a plan that did exist at that instant. What
-is forbidden is a second save _waiting on_ the first — that is the serialisation
-that holds live edits behind two body writes.
-
-In isolated mode, `schedule()` SHALL run over values already read out of that snapshot,
-never inside it, so scheduling work holds no database read. In shared mode only, the
-`saved-plans` requirement "Saved and current schedules preserve capture mode" governs
-coherent influencer scheduling within a dedicated read-only snapshot; scheduling SHALL
-not admit solver work, and persistence SHALL follow snapshot closure.
+[Capture checks](/libs/wbs/adapters/store-sqlite/src/saved-plan-capture.db.test.ts) · [Atomic write check](/apps/wbs/be-01/src/service/saved-plan-atomicity.db.test.ts) · [Cross-process checks](/libs/wbs/adapters/store-sqlite/src/saved-plan-concurrency.db.test.ts)
 
 #### Scenario: an edit lands between two of the capture's reads
 

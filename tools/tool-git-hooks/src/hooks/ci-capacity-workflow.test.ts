@@ -215,7 +215,7 @@ test('non-Nx checks retain their own finite budget and each required original co
     'Dev entrypoint',
     'Secrets scan',
     'Private nesting',
-    'Doc caps',
+    'Root documents',
     'Compose files',
     'Migration lint',
     'Corpus version lint',
@@ -306,6 +306,11 @@ test('the three explicit source and policy matrix members provision the exact CI
     "${{ matrix.partition == 'remote-source' || matrix.partition == 'remote-source-restoration' || matrix.partition == 'remote-participant-policy' }}",
   );
   expect(setup.with).toEqual({ 'node-version': '24.20.0', 'package-manager-cache': false });
+  const lock = JSON.parse(
+    readFileSync(resolve(import.meta.dir, '../../../../infra/versions/toolchain.json'), 'utf8'),
+  ) as { binaries: { gateNode: { version: string } } };
+  // Proof: the former 24.18.1 role pin failed this against the hosted Source pin.
+  expect(setup.with?.['node-version']).toBe(lock.binaries.gateNode.version);
 });
 
 test('every isolated matrix execution remains mandatory for selected work', () => {

@@ -32,7 +32,7 @@ Plan document, Import, Plan export.
 
 ## Decisions Recorded
 
-[ADR 0013](../../../docs/adr/0013-an-import-is-its-own-route-not-a-command-batch.md) and [ADR 0015](../../../docs/adr/0015-a-command-batch-is-a-unit-of-work-the-source-implements.md).
+[ADR 0013](/docs/adr/0013-an-import-is-its-own-route-not-a-command-batch.md) and [ADR 0015](/docs/adr/0015-a-command-batch-is-a-unit-of-work-the-source-implements.md).
 
 ## Impact
 

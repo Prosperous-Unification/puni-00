@@ -92,7 +92,7 @@ adapters, durable coordinator dispatch, S0.08 recovery or S7a.
 
 ## 6a. Safe initial coordinator (S7a; required before deployment/dogfood)
 
-G2 is decided: [ADR 0061](../../../docs/adr/0061-execution-facts-survive-coordinator-restart.md) selects durable execution records and reconciliation while rebuilding scheduling from WBS. The earlier WBS-only G2 direction restored by PR 749 is superseded. Direction approval closes no implementation checkbox; the owner's subsequent commit/push/merge authorization remains subject to required evidence, review and release gates.
+G2 is decided: [ADR 0061](/docs/adr/0061-execution-facts-survive-coordinator-restart.md) selects durable execution records and reconciliation while rebuilding scheduling from WBS. The earlier WBS-only G2 direction restored by PR 749 is superseded. Direction approval closes no implementation checkbox; the owner's subsequent commit/push/merge authorization remains subject to required evidence, review and release gates.
 
 Tasks 6a.1–6a.2 are expanded in [storage tasks](storage-tasks.md), implementing the
 [storage design](storage-design.md). Their checkboxes remain the parent acceptance gate.
@@ -102,7 +102,7 @@ cleanup for another durable store. WBS030.04/030.12 require second-provider conf
 during S0; the deployment choice and paused-writer transfer in6b.3 remain required before
 claiming portability. Neither prerequisite alone closes S0 or S7a.
 
-The [portable identity repair](../portable-workflow-identities/proposal.md) owns generated
+The [portable identity repair](/openspec/changes/portable-workflow-identities/proposal.md) owns generated
 workflow-run IDs and exact SQLite key preservation. Its migration/conformance work remains
 open; the earlier accepted storage packet does not prove this newly observed edge case.
 
@@ -122,7 +122,7 @@ open; the earlier accepted storage packet does not prove this newly observed edg
       Filter current WBS eligibility and durable waits/running/retry state before atomic
       RunStore admission; admission never completes work. Reconstruct independent sessions
       from accepted WBS facts and durable attempt history, rejecting old tickets and avoiding
-      duplicate running admission. The [native integration tasks](../archive/2026-11-08-ctt-work-session-integration/tasks.md)
+      duplicate running admission. The [native integration tasks](/openspec/changes/archive/2026-11-08-ctt-work-session-integration/tasks.md)
       track this bounded local component; exact remote claim, intent-before-launch ordering
       and coordinator CLI composition remain open, so this full checkbox stays unchecked.
       The [execution-history tasks](execution-history-tasks.md) implement the bounded persistence

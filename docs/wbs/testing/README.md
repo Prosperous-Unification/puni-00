@@ -20,27 +20,13 @@ authentication-location instructions with an authorized test-instance procedure.
 No original account, customer records, credentials, screenshots or local source
 paths are included.
 
-Verification before publication:
+The [documentation tests](../../../tools/tool-devsync/src/wbs-survey-evidence.test.ts)
+check the 49 case titles in order, the generated workday reference and the archived
+calculator script bytes.
 
-- All 49 case IDs preserved in their original order.
-- Calculator JavaScript unchanged after formatting: the single `<script>` body
-  extracted from the original and from the published HTML, transpiled with
-  `bun build --no-bundle` and stripped of whitespace, is byte-identical in both
-  (SHA-256 `4ca890e8ee9902c90afa28402dc17af56bc8fdbd4c57b5603857e915b02e4afc`
-  with Bun 1.4.2). For each file:
+Publication evidence:
 
-  ```sh
-  awk '/<script>/{on=1;next} /<\/script>/{on=0} on' factory-unit-economics.html > calculator.js
-  bun build --no-bundle calculator.js | tr -d '[:space:]' | sha256sum
-  ```
-
-- Bun/jsdom execution was unavailable: `Proxy is not allowed in the global
-prototype chain`. Its empty-output comparison is invalid and not evidence.
 - Chromium 153.0.8010.12: 22 comparisons of original and published outputs passed
   (defaults, all 15 serving scenarios, and six slider changes), with external
   requests blocked. Default medium-feature p50 displays `$15.53`.
-- The historical UI cases have not been rerun.
-
-OpenSpec is skipped under AGENTS.md's rule that it is skipped "for docs,
-mechanical refactors and fixes restoring a precise spec". The publication adds
-no product behavior, deployment, migration or safety check.
+- The August suite was archived without a rerun. The current [column resize tests](../../../apps/wbs/fe-01/e2e/layout.spec.ts) measure the Name column during a drag and after release.

@@ -1,6 +1,4 @@
 <!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
-
 A rename has no new behaviour to test. Its gate is that the existing suite
 passes unchanged in intent, and its R5 obligation is the one check it does add:
 that ARIA `role` was excluded. See design D1.

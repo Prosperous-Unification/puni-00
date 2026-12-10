@@ -6,7 +6,7 @@ The live tree's estimates, actuals, progress and measures are roll-ups on parent
 
 ## Goals / Non-Goals
 
-Restore authored project inputs to a new project and preserve the current export's readable fields. No merge, replacement, undo, preview, raw audit restore, derived schedule restore or global directory overwrite. [ADR 0013](../../../docs/adr/0013-an-import-is-its-own-route-not-a-command-batch.md) remains authoritative.
+Restore authored project inputs to a new project and preserve the current export's readable fields. No merge, replacement, undo, preview, raw audit restore, derived schedule restore or global directory overwrite. [ADR 0013](/docs/adr/0013-an-import-is-its-own-route-not-a-command-batch.md) remains authoritative.
 
 ## Decisions
 

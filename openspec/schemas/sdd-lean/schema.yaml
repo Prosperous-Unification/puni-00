@@ -1,20 +1,6 @@
 name: sdd-lean
 version: 1
-description: >
-  Spec-driven workflow: intent → specs → tasks → verify, with design optional.
-  Collapses sdd-plus-superpowers' seven artifacts to four required plus one
-  optional. `brainstorm` and `proposal` merge into `intent`; `plan` folds into
-  `tasks`. The intent interview runs superpowers:brainstorming and
-  grilling + domain-modeling together, so domain vocabulary lands in CONTEXT.md and
-  hard-to-reverse decisions land in docs/adr/ as they are made.
-
-  The `intent` artifact continues to write `proposal.md` for compatibility
-  with existing changes and templates. OpenSpec 1.12.0 no longer requires
-  that filename for change discovery. The artifact id remains `intent`
-  because that is what it captures.
-
-  Apply uses git worktrees + subagent-driven-development, which brings TDD and
-  code-review transitively.
+description: Intent, delta specs, optional technical design, TDD tasks and verification.
 
 artifacts:
   - id: intent
@@ -22,45 +8,8 @@ artifacts:
     description: Problem, outcome and non-goals, from one combined design interview
     template: proposal.md
     instruction: |
-      Run ONE design interview using these skills together:
-      - Skill tool → **superpowers:brainstorming** for approach exploration
-      - Skill tool → **grilling** for adversarial stress-testing of the plan
-      - Skill tool → **domain-modeling** for CONTEXT.md terms and docs/adr/
-
-      Do NOT invoke `grill-with-docs`. It is a two-line router to the two
-      skills above and is marked `disable-model-invocation: true`, so an agent
-      cannot invoke it — only a human typing `/grill-with-docs` can. Calling
-      the two skills directly is the same work without the dead hop.
-
-      `domain-modeling` carries the canonical CONTEXT-FORMAT.md and
-      ADR-FORMAT.md in `.agents/skills/domain-modeling/`. Those are the format
-      of record. Do not invent a second one.
-
-      IMPORTANT output redirection:
-      - Do NOT write to `docs/superpowers/specs/`. The interview's conclusions
-        go into this change's `proposal.md`.
-      - Do NOT create a separate `brainstorm.md`. This artifact replaces it.
-
-      During the interview:
-      - When a domain term resolves, write it to root `CONTEXT.md` immediately.
-        Do not batch them. `CONTEXT.md` is a glossary ONLY — no implementation
-        detail, no design decisions, no specs.
-      - Create an ADR under `docs/adr/` only when the decision is hard to
-        reverse, surprising, AND had real alternatives. All three, or no ADR.
-        Link it from proposal.md. Do not copy its rationale into proposal.md
-        or design.md — the link is the point.
-
-      Then write proposal.md from the template.
-
-      HARD CAP: 400 words, excluding the template's HTML comments. Alternatives
-      belong in an ADR. Approach detail belongs in design.md if it is needed at
-      all. If you cannot state the intent in 400 words, the change is too big —
-      split it.
-
-      The `## Why` and `## What Changes` headers are required by OpenSpec's
-      validator and `## Why` must be 50-1000 characters. The Capabilities
-      section is the contract with the specs artifact: every capability listed
-      there needs a spec file.
+      Record the interview in this change's proposal.md. Use the intent template.
+      Its capabilities name the specs that the change will add or modify.
     requires: []
 
   - id: specs
@@ -75,21 +24,7 @@ artifacts:
       - Modified capabilities: reuse the existing folder name from
         openspec/specs/<capability>/.
 
-      Delta operations (## headers):
-      - **ADDED Requirements**
-      - **MODIFIED Requirements** — MUST include the full updated content
-      - **REMOVED Requirements** — MUST include **Reason** and **Migration**
-      - **RENAMED Requirements** — FROM:/TO: format
-
-      Format:
-      - `### Requirement: <name>` followed by the description
-      - SHALL/MUST for normative requirements. Never should/may.
-      - `#### Scenario: <name>` with WHEN/THEN
-      - **CRITICAL**: scenarios use exactly four hashtags. Three hashtags or a
-        bullet fails silently.
-      - Every requirement needs at least one scenario.
-
-      Each scenario is a test case. Write them so they can be executed.
+      Use the delta spec template. Write scenarios with observable outcomes.
     requires:
       - intent
 
@@ -103,11 +38,7 @@ artifacts:
       A change that is obvious once the specs are read does not need it. Skipping
       this artifact is the expected case, not an exception.
 
-      Sections: Context, Goals / Non-Goals, Decisions, Risks / Trade-offs,
-      Migration Plan, Open Questions.
-
-      Do not restate rationale that already lives in a linked ADR. Link it.
-      Architecture and approach only, never line-by-line implementation.
+      Use the design template to explain the architecture.
     requires:
       - intent
 
@@ -116,23 +47,7 @@ artifacts:
     description: Ordered TDD slices — this artifact absorbs the old plan.md
     template: tasks.md
     instruction: |
-      Break the implementation into ordered, testable slices. There is NO
-      separate plan artifact — do not create plan.md.
-
-      **Follow the template exactly.** The apply phase parses `- [ ]` checkboxes
-      to track progress; anything else is untracked.
-
-      Each slice:
-      - is a checkbox: `- [ ] X.Y <description>`
-      - names the test that proves it
-      - is a coherent unit of behavior, not a two-minute keystroke. "Add a
-        failing test for X, then make it pass" is one slice, not two.
-      - is ordered by dependency
-
-      Where a slice adds a safety check, the slice MUST also name the negative
-      test that proves the check fails when the thing it guards is broken. See
-      AGENTS.md, "Non-vacuous checks". A slice that adds a check with no
-      negative test is incomplete.
+      Order slices by dependency. Use the tasks template.
     requires:
       - specs
 
@@ -141,30 +56,9 @@ artifacts:
     description: Post-implementation verification, including failure proofs
     template: verify.md
     instruction: |
-      Use the Skill tool to invoke **openspec-verify-change**.
-
-      TIMING: verify.md is produced AFTER apply completes, not during planning.
-      The `requires: [tasks]` edge exists for the schema graph only.
-
-      Record in verify.md:
-
-      1. **Structural validation** — run `openspec validate --all --json`;
-         every item must be `"valid": true`.
-      2. **Task completion** — every checkbox `- [x]`. Document any remaining
-         `- [ ]` and whether it blocks archive.
-      3. **Delta spec sync** — for each dir under `specs/`, one of: ✓ synced /
-         ✗ needs sync / N/A.
-      4. **Failure-proof table** — REQUIRED. For every new or changed safety
-         check: the fault injected, the test that observed it failing, and the
-         result. A check with no proof is not done. Checks that cannot fail have
-         shipped in this repo six times; this table is why the artifact exists.
-      5. **Gate output** — the actual output of
-         `bunx nx format:check --all` and
-         `bunx nx run-many -t test lint typecheck build`. CI runs the same
-         commands on every push and PR, so a red verify.md is a red CI.
-      6. **Implementation signal** — no unstaged files; cite the commit range.
-
-      Re-run as often as needed; each run overwrites verify.md.
+      After implementation, use openspec-verify-change and complete the verification
+      template. Read remaining tasks from the apply CLI. Record each capability’s sync
+      status and any archive blockers. Recheck after fixes and replace the earlier report.
     requires:
       - tasks
 
@@ -172,28 +66,12 @@ apply:
   requires: [tasks]
   tracks: tasks.md
   instruction: |
-    1. **Workspace**: Skill tool → **superpowers:using-git-worktrees** for an
-       isolated worktree.
-
-    2. **Executor**: Skill tool → **superpowers:subagent-driven-development**,
-       executing the slices in tasks.md with a fresh subagent per slice.
-
-       Tell the executor to read tasks.md in this change directory, update its
-       checkboxes as slices complete, and work inside the worktree.
-
-       Transitive — do NOT invoke these manually:
-       - **superpowers:test-driven-development** — RED-GREEN-REFACTOR per slice.
-         Implementation written before a failing test is deleted.
-       - **superpowers:requesting-code-review** — a reviewer subagent after each
-         slice, plus a final review before apply concludes.
-
-       Fallback only where subagents are unavailable: **superpowers:executing-plans**,
-       which does NOT bring TDD or code-review. You then owe both manually.
-
-    3. **Debugging**: unexpected failures go through
-       **superpowers:systematic-debugging** before any fix is proposed.
-
-    4. **Verification**: produce the `verify` artifact. Re-run until no blocking
-       issues remain. The failure-proof table is not optional.
-
-    5. **Completion**: Skill tool → **superpowers:finishing-a-development-branch**.
+    Use superpowers:using-git-worktrees. In that worktree, use
+    superpowers:subagent-driven-development with a fresh agent per slice.
+    Require superpowers:test-driven-development in each assignment. Review
+    each slice and the complete change.
+    Without subagents, use superpowers:executing-plans, test first and
+    request each review explicitly. Update tasks.md as slices finish.
+    Use superpowers:systematic-debugging for unexpected failures.
+    Produce verify.md, resolve blocking findings, then use
+    superpowers:finishing-a-development-branch.

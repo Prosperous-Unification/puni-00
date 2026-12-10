@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. Drawn icons
 
 - [x] 1.1 `toolbar-icons.tsx` exporting `KeyboardIcon`, `ExpandIcon`, `CollapseIcon`: inline SVG, `stroke="currentColor"`, `width="1em"`, `aria-hidden="true"`, `focusable="false"` — test: `toolbar-icons.test.tsx` `every icon is hidden from the accessibility tree`, `every icon inherits its colour`; negative: `aria-hidden` removed from one, watched failing on the control then having two accessible names. **Done, with one correction recorded in `verify.md`:** the `aria-hidden` negative was watched **passing** — an SVG with no `<title>` names nothing, so there is no second name to find, in jsdom or in a browser. The attribute is kept and its assertion labelled as an attribute assertion; the reachable half (`says nothing of its own`) has a real negative — a `<title>` added, `expected 'Keyboard' to be ''`.

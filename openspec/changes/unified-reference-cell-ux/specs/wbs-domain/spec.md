@@ -2,31 +2,14 @@
 
 ### Requirement: Directory-backed reference sets share one cell interaction
 
-The Teams, Tags and Services cells MUST present one interaction family: a quiet
-leading add control, compact chips for every label the row states, search,
-directory creation, member-at-a-time removal, keyboard selection, and the same
-accessible naming and open/close behavior. Each dimension MUST retain its own
-directory and write adapter; sharing presentation MUST NOT merge their data.
+Teams, Tags and Services MUST share the [reference-set editor](/apps/wbs/fe-01/src/components/wbs/reference-set-field.tsx)
+while retaining separate directories and write adapters. Chips show the row's own set. With no own
+members the table and phone MUST show inherited context once, and adding an own value MUST replace
+the inherited reading. Returning the own set to empty reveals inheritance.
 
-An inherited set MUST be shown as context while the row's own set is empty.
-Adding an own member MUST replace the inherited reading with the row's own set;
-removing the final own member MUST reveal inheritance again rather than writing
-an explicit "none" state.
-
-Each surface MUST draw each reading once: a table cell says an inherited set in
-its search box's placeholder, a phone sheet says it as its own `Inherited:`
-line, and neither MUST draw both. The search box MUST hold no member of the set
-at any size; the chips are the row's stated value.
-
-A resting table cell MUST stand on one line whatever its set's size — including
-every wrapper the cell puts around the control — clipping what it cannot fit
-and marking the clip. Editing the cell MUST bring every member of a stated set
-into reach; an empty cell MUST NOT grow when it is entered, and the row MUST
-return to its resting height when the focus leaves.
-
-Removing a member MUST NOT depend on the cell keeping still: pressing a chip's
-remove control MUST NOT move that control, so the press MUST NOT change what
-the cell is showing before the click it belongs to has landed.
+The resting table MUST fit one line and mark clipping. Entering the editor MUST make every own member
+reachable. Removing a chip MUST leave its hit target in place through the click. The
+[browser suite](/apps/wbs/fe-01/e2e/reference-cells.spec.ts) checks geometry, actions and persistence.
 
 #### Scenario: the three directory-backed cells speak one interaction language
 
@@ -73,25 +56,17 @@ the cell is showing before the click it belongs to has landed.
 
 ### Requirement: A work item's own team set is writable and schedules as a set
 
-The work-item patch API MUST accept `teamIds` as the row's whole own set. An
-absent field MUST leave the set unchanged and `[]` MUST make it unstated. The
-write MUST deduplicate ids, refuse an unknown team atomically, journal the whole
-before-value for undo, and update `work_item_team` without a migration. A request
-MUST NOT send both `teamIds` and legacy `serviceTeamId`; the legacy scalar MUST
-remain accepted for one release.
+`teamIds` MUST replace the complete own set. An omitted field leaves it intact, and an empty set
+reveals inheritance. The [PATCH cases](/apps/wbs/be-01/src/controller/work-item.controller.test.ts)
+check validation, mixed legacy and set requests, and the stable scalar projection. Later whole-set
+writes win. Revisions guard undo and redo. The [restore cases](/apps/wbs/be-01/src/service/undo.db.test.ts)
+cover all memberships and older singleton payloads.
 
-Equivalent team sets MUST store the same id-sorted legacy scalar projection
-regardless of request order. Ordinary PATCH is last-writer-wins; revisions MUST
-guard undo and redo but MUST NOT be presented as an optimistic PATCH
-precondition. Duplicate, delete undo and redo MUST preserve every team
-membership. A restore payload written before this change MAY omit the set and
-MUST then restore its legacy scalar singleton.
-
-Every effective team with stated capacity MUST contribute one pool to every
-slice. The slice MUST start at the earliest instant all pools have room, reserve
-its width in each, and clamp width to the smallest stated capacity. An unsized
-team MUST label the work without constraining it. Single-team plans MUST retain
-their prior dates, float and blocking sets.
+Capacity MUST be reserved jointly across the effective teams' sized pools. An unsized team remains
+a label. The [joint-pool tests](/libs/wbs/domain/domain/src/schedule-joint-capacity.test.ts) check joint
+fit, width clamping and blocking attribution. The
+[single-pool replay](/apps/wbs/be-01/src/service/capacity-migration-identity.db.test.ts) checks preserved dates,
+float and blocking facts.
 
 #### Scenario: a second own team is added without replacement
 
@@ -143,20 +118,13 @@ their prior dates, float and blocking sets.
 
 ### Requirement: Dependency overflow is pointer-reachable without blocking the page
 
-A Depends-on cell MUST expose its complete stored dependency list in the
-anchored card. Moving the pointer from the owner cell to a dependency row in
-that card MUST keep the card open. Pointing at a visible chip or card row MUST
-highlight only that dependency's work-item row and card line; cell hover or
-focus MUST continue to highlight the whole dependency set. Leaving the owner
-boundary MUST clear all dependency tint.
+The full dependency list MUST remain reachable from the cell and its accessible description.
+Hovering one chip or card entry MUST highlight that dependency alone. Returning to the owner widens
+the highlight, and leaving clears it. Row targets MUST be reachable across passive padding, which
+remains click-through. Rows MUST add no tab stop.
 
-The card surface MUST remain `pointer-events:none`; only the smallest dependency
-row targets MUST opt into pointer events. Empty card area MUST remain
-click-through to the underlying table. Owner leave MUST NOT synchronously
-unmount the card while the pointer is crossing passive padding toward a row;
-the implementation MUST use a state-only pointer bridge with no capturing hit
-box. The existing accessible full-list description MUST remain and card rows
-MUST NOT add a redundant sequential tab stop.
+The [dependency card](/apps/wbs/fe-01/src/components/wbs/depends-card.tsx) owns pointer state.
+The [browser hover tests](/apps/wbs/fe-01/e2e/hover-cards.spec.ts) check travel, tint and hit-testing.
 
 #### Scenario: the third dependency is reachable and narrows the tint
 
@@ -193,18 +161,14 @@ MUST NOT add a redundant sequential tab stop.
 
 ### Requirement: Reference-set editing has phone, theme and persistence parity
 
-At 390×844, Teams, Tags, Services and Depends on MUST expose bottom sheets with
-the same own values, inherited context, add/search and member removal available
-on desktop. Desktop and phone writes MUST survive reload. Light and dark themes
-MUST show every chip and dependency target without overlap, native button
-paint, stale tint or lost focus, and MUST keep a reachable path to every stored
-member: a sheet shows them all, and a table cell that clips its rest line MUST
-bring them into reach when it is entered.
+At 390×844 the four reference fields MUST remain editable through sheets. The
+[desktop and phone cases](/apps/wbs/fe-01/e2e/reference-cells.spec.ts) check that own values, inherited
+context and all reachable members survive reload and work in both palettes.
 
-Directory choose/create controls MUST await the write result: they close only
-after `landed`, retain the sheet and typed value after refusal, and suppress a
-second submission while pending. Member removal MUST keep the sheet open after
-all outcomes, retain a refused member, and suppress duplicate pending removal.
+A phone choice or creation MUST await an accepted write before closing, including when the covering
+read fails. Refusal leaves the draft in place. Removal keeps the sheet open. The
+[sheet cases](/apps/wbs/fe-01/src/components/wbs/reference-set-field.test.tsx) check outcomes and
+suppression of repeated pending submissions.
 
 #### Scenario: a phone edits every reference-set kind and reloads
 

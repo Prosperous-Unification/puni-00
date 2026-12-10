@@ -30,7 +30,7 @@ None; existing audited acts and evidence retain their meaning.
 
 ## Decisions Recorded
 
-[ADR 0088](../../../docs/adr/0088-extend-audit-evidence-beside-the-legacy-table.md).
+[ADR 0088](/docs/adr/0088-extend-audit-evidence-beside-the-legacy-table.md).
 
 ## Impact
 

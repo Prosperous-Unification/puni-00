@@ -4,9 +4,8 @@ import { type ConversationReplyStage, scopingQuestions, startingChoices } from '
 export const salesPromptVersion = 'puni-sales-v3';
 
 /**
- * The only privileged context of a paid conversation reply. Its source of truth is
- * `openspec/changes/build-ai-chat-harness/system-prompt.md`; `system-prompt.test.ts` fails when
- * they differ. Never log it and never send it to the browser.
+ * Private wording for legacy sales replies. Its version review pins the UTF-8 bytes.
+ * Never log it or send it to the browser.
  */
 export const salesSystemPrompt = `You are the assistant on PUNI's website. PUNI (Prosperous Unification) is a small software
 company that builds software for clients: web applications, mobile apps, internal tools,
@@ -98,7 +97,7 @@ export const submittedScopingHint =
   'The visitor already sent this request for human review. Do not invite the request action again or ask for an email. Answer the follow-up and keep useful new facts clear for the person reviewing the request.';
 
 /**
- * Exact source: openspec/changes/conversion-scoping/system-prompt.md. Catalogue IDs are server-owned.
+ * The scoping version review pins this private wording. Catalogue IDs are server-owned.
  * Public examples, offer labels and human-review facts live in {@link scopingPublicMaterial}.
  * Private instructions remain protected even when a reply also includes public material.
  * Proof: restoring embedded examples failed all three mounted captured-public leak regressions.

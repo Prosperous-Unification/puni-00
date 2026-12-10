@@ -47,33 +47,7 @@ No new environment variable (L2): nothing to seed on dev or in any spawn fixture
 
 ### R5 proofs, each fault injected and the named test watched failing, then restored
 
-| Guard                                       | Fault                                    | Observed                                                                                       |
-| ------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `isLeaseInForce` boundary                   | `<=` for `<`                             | `is expired at exactly its expiry` (claim-lease.test.ts) 5 pass, 1 fail                        |
-| `leaseOf` claimant comparison               | any pin leases                           | `leases only a pin naming the claimant itself` 5 pass, 1 fail                                  |
-| claim path leases (`leaseOf` call)          | answer null                              | claim-lease.db.test.ts 1 pass, 9 fail                                                          |
-| batch renewal                               | skipped                                  | `renews an agent's lease on every committed write…` 9 pass, 1 fail                             |
-| `renewLeases` read before the turn          | always enter the turn                    | `answers a heartbeat within the minute while a batch holds the write turn` 9 pass, 1 fail      |
-| `renewLeases` in-force predicate            | dropped                                  | model test counterexample: claim, advance 900,000, heartbeat; 0 pass, 1 fail                   |
-| `expiredLeasesOf` expiry `lte`              | `lt`                                     | model test counterexample: claim, advance 900,000, sweep; 0 pass, 1 fail                       |
-| sweep reads expiry inside its turn          | expired set read before queueing (stale) | `a sweep queued behind a release…` threw "expired claim … is not a claim of"; 1 pass, 1 fail   |
-| journal `leased` on a claim                 | field left out                           | `refuses the holder’s undo after a reap, and redoes a claim with a fresh lease` 9 pass, 1 fail |
-| replay re-lease                             | leases left out                          | same test 9 pass, 1 fail                                                                       |
-| `readClaimReplay` `leased` check            | removed                                  | compensating.test.ts 38 pass, 1 fail                                                           |
-| reap cascade through delegated claims       | loop skipped                             | `releases the claims delegated under an expired subtree claim` 9 pass, 1 fail                  |
-| `endLeasesOfUncredentialed` live check      | removed                                  | `keeps the leases when one of two keys is revoked…` 9 pass, 1 fail                             |
-| admin revoke ends leases                    | call removed                             | same test 9 pass, 1 fail                                                                       |
-| consent end ends leases                     | call removed                             | `ends the leases when an MCP consent was the last live credential` 9 pass, 1 fail              |
-| `appendEvent` history only (SQLite, memory) | a stack row written beside it            | `journal.appendEvent:history-only` certification case, 74 pass, 1 fail each                    |
-| memory `renewLeases` in-force test          | dropped                                  | `claims.lease:write-renew-expire` memory certification, 74 pass, 1 fail                        |
-| `not_pinned`                                | refusal removed                          | `renews on an agent heartbeat and refuses a session heartbeat not_pinned` 2 pass, 1 fail       |
-| revoke asks for a tick                      | `afterRevoke()` removed; app no-op       | `releases a revoked agent’s claims on the tick the revoke asks for` 2 pass, 1 fail each        |
-| sweep schedule, coalescing, error report    | no-op `every`; guard off; rethrow        | claim-lease-sweep.test.ts 2/2, 3/1, 3/1 pass/fail                                              |
-| boot starts the sweep                       | `start()` removed                        | `starts the claim lease sweep with the process` (boot.db.test.ts) 36 pass, 1 fail              |
-| sweep catches per project                   | one try around the tick                  | `releases the next project on the same tick when one project’s release throws` 4 pass, 1 fail  |
-| candidates by oldest expired lease          | ordered by project id                    | `claims.lease:write-renew-expire` SQLite certification 74 pass, 1 fail                         |
-| heartbeat decides at the turn's instant     | instant read before the turn kept        | `does not renew a lease that ran out while the heartbeat waited for the turn` 10 pass, 1 fail  |
-| revocation in the model                     | revoke's lease ending removed            | model counterexample: claim, claim, revoke, claim                                              |
+[Recorded fault injections (25)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-leases/verify.md?plain=1#L50-L76)
 
 ### Heartbeat with a body (`fix/wbs-claims-renew-body`, PR #711, 2026-10-24)
 

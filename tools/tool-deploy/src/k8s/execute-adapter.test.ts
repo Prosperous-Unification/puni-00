@@ -963,13 +963,17 @@ describe('the capture Job manifest', () => {
       log: () => undefined,
     });
     // The fake cluster has a writer, so the Job is rendered and kept, then refused.
-    await rejection(effects.capture(CAPTURE_ID, 'img'));
+    const candidate = `registry.example/be-01@sha256:${'a'.repeat(64)}`;
+    await rejection(effects.capture({ ...CAPTURE_ID, candidate }, candidate));
     const job = JSON.parse(
       readFileSync(join(root, `${jobName('capture', CAPTURE_ID.attempt)}.json`), 'utf8'),
     ) as {
-      spec: { template: { spec: { containers: { env: unknown[]; envFrom?: unknown }[] } } };
+      spec: {
+        template: { spec: { containers: { image: string; env: unknown[]; envFrom?: unknown }[] } };
+      };
     };
     const [container] = job.spec.template.spec.containers;
+    expect(container.image).toBe(candidate);
     expect(container.env).toContainEqual({
       name: 'WBS_ACCEPT_BREAKING_AUDIENCES',
       value: 'ti-legacy,ti-other',

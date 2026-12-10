@@ -2,6 +2,7 @@ import {
   buildInstalledControllerAdmission,
   type BundleFile,
   bundleFilesFor,
+  parseExecuteFlag,
 } from './lib/deploy-contract';
 import { CURRENT_ENV, type EnvLayout, envLayout } from './lib/env';
 
@@ -33,16 +34,18 @@ export function parseInstallArgs(argv: string[], defaults?: Partial<InstallArgs>
 
   for (const raw of argv) {
     const m = /^--([^=]+)(?:=(.*))?$/.exec(raw);
-    if (!m) continue;
+    // Proof: a malformed execution argument after a valid one previously reached the transport recorder.
+    if (!m) throw new Error(`unrecognised install argument: ${raw}`);
     const key = m[1];
     const val = (m[2] as string | undefined) ?? '';
     if (key === 'host') host = val;
-    else if (key === 'execute') execute = true;
+    else if (key === 'execute') execute = parseExecuteFlag(raw);
     else if (key === 'dry-run') execute = false;
     // `envLayout` throws on anything it does not know, which is the whole
     // point of routing the flag through it rather than indexing a table here:
     // a typo must not install into prod (R5, and `envLayout`'s own contract).
     else if (key === 'env') layout = envLayout(val);
+    else throw new Error(`unrecognised install flag: --${key}`);
   }
 
   return { host, execute, layout };

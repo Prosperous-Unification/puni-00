@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 The round-5 UI review (2026-10-16, findings F-101, F-102, F-105, F-107) found four places where the

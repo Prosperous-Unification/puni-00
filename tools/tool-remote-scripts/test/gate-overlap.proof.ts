@@ -2,10 +2,12 @@ import { expect, test } from 'bun:test';
 
 test('native overlap joins successful peers and retires both scopes on any failure', () => {
   const module = JSON.stringify(new URL('./gate-overlap.ts', import.meta.url).pathname);
+  const gateModule = JSON.stringify(new URL('./gate-remote.ts', import.meta.url).pathname);
   const script = `
     import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
     import { join } from 'node:path';
     import { runOverlap, scopedCommand } from ${module};
+    import { gatePeerGroup } from ${gateModule};
     const relative = readFileSync('/proc/self/cgroup','utf8').trim().split(':').at(-1);
     const scope = '/sys/fs/cgroup' + relative;
     const payload = join(scope,'payload');
@@ -38,9 +40,9 @@ test('native overlap joins successful peers and retires both scopes on any failu
     const detach =
       'Bun.spawn(["/usr/bin/setsid","/bin/sleep","60"],{stdout:"inherit",stderr:"inherit"}).unref();';
     const linger = 'await Bun.sleep(60_000)';
-    async function refuse(remote, wbs, expected) {
+    async function refuse(remote, wbs, expected, mode) {
       try {
-        await runOverlap(overlap, remote, wbs);
+        await runOverlap(overlap, remote, wbs, mode);
         throw Error('both peers unexpectedly succeeded');
       } catch (cause) {
         if (!String(cause).includes(expected)) throw cause;
@@ -57,6 +59,22 @@ test('native overlap joins successful peers and retires both scopes on any failu
       'Remote left members in its gate scope after exit');
     await refuse(command(remote, linger),
       { ...wbs, argv: ['/nonexistent/puni-gate-proof'] }, '/nonexistent/puni-gate-proof');
+    writeFileSync(join(overlap, 'cgroup.subtree_control'), '+cpu +memory +pids');
+    mkdirSync(join(remote.scope, 'manager'));
+    writeFileSync(join(remote.scope, 'cgroup.subtree_control'), '+cpu +memory +pids');
+    const restGroup = gatePeerGroup({ remote: remote.scope, wbs: wbs.scope }, '--rest');
+    const lateRemote = (code) => ({
+      ...remote, argv: scopedCommand(restGroup, [process.execPath, '-e', code]),
+    });
+    const rest = lateRemote(
+      'if ((await Bun.stdin.arrayBuffer()).byteLength !== 0) throw Error("received a Storage release");' +
+      'console.log("fresh Remote rest output")');
+    if ((await runOverlap(overlap, rest, wbs, 'independent')).trim() !== 'fresh Remote rest output')
+      throw Error('Remote rest witness missing');
+    await refuse(lateRemote('process.exit(23)'), command(wbs, detach + linger),
+      'Remote exited 23', 'independent');
+    await refuse(lateRemote(detach + linger), command(wbs, 'process.exit(24)'),
+      'Workspace and Twilight exited 24', 'independent');
     console.log('native peers settled');
   `;
   const child = Bun.spawnSync(

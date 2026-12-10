@@ -101,7 +101,11 @@ export interface LivePlanStore extends PlanExportReader, ResourceOccupancyStore 
     | { readonly kind: 'unknown_team' }
     | { readonly kind: 'access_refused'; readonly refusal: MembershipRefusal }
   >;
-  read(workPackageId: string, access: ResourceAccess): Promise<LivePlanRead>;
+  read(
+    workPackageId: string,
+    access: ResourceAccess,
+    snapshotOpened?: () => void,
+  ): Promise<LivePlanRead>;
   /** WorkPackage-owned command/background authority, distinct from human observation. */
   readWorkPackage(
     workPackageId: string,

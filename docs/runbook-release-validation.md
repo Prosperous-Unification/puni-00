@@ -24,7 +24,13 @@ For the website, source/runtime/image/rehearsal checks precede publication; Flee
 
 Keep frozen installation, source formatting, all declared private Nx checks, OpenSpec validation, production-origin builds, site verification, image runtime and gateway checks. Also run migration lint against the complete website up/down SQL inventory. Keep actual image rehearsal/rollback, Fleet checks, schema capture and permanent activation seal, strict public TLS, durable request readback, owner notification, retained logs and backup/restore acceptance. See the [website operations index](website/README.md) for the owning private procedures.
 
+## Shared-database migrations
+
+Check that incoming and outgoing releases can both read and write the migrated data while they overlap. Select recovery by deployment and writer state. [Compose recovery](runbook-prod-deploy.md#backend-writer-barrier-recovery) · [Kubernetes release contract](../openspec/changes/k3s-wbs-delivery/specs/delivery/spec.md)
+
 ## Repository integration
+
+Launch `bin/h2puni-gate.sh <sha>` from `~/puni-00-gate-launcher` on h2puni. Let the pool check out the revision. Verify the printed SHA, preserve dirty files and follow the launcher's diagnostics. Never run unattended `git clean`. The dev poller owns its own checkout. [Gate workspace safety](runbook-dev-deploy.md#gate-workspace-safety) · [Host calibration](infra/gate-hosts.md#launch-a-gate-on-h4claw)
 
 The pinned `bin/h2puni-gate.sh <sha>` host check uses the merge base with
 `origin/main` and has a 30-minute execution deadline. Both host checkouts need

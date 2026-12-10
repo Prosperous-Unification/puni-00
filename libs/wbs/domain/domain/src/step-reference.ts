@@ -90,6 +90,7 @@ export function parseStepReference(text: string): ParsedStepReference | null {
   const ordinal = tail.at(1);
   const code = tail[2];
   if (!isStepCode(code) || isReservedStepCode(code)) return null;
+  // Proof: removing this guard changed the mounted resolver’s unsafe-ordinal refusal to alias_mismatch.
   if (ordinal !== undefined && !Number.isSafeInteger(Number(ordinal))) return null;
   return {
     number,

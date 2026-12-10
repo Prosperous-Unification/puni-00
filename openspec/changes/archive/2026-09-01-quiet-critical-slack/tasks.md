@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The tag is measured before it is changed
 
 - [x] 1.1 `e2e/measure-ink.ts` holds the OKLCh-through-a-canvas measurement

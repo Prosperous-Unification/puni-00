@@ -1,0 +1,180 @@
+file_id	start_byte	end_byte	first_line	last_line	coverage	owner	reading	class	initial_class
+3093	69482	69577	524	524	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3093	69577	69591	525	525	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3093	69591	69612	526	526	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3093	69612	69647	527	527	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3093	69647	69730	528	528	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3093	69730	69808	529	529	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3093	69808	69834	530	530	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3094	56781	56873	385	385	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3094	56873	56884	386	386	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3094	56884	56902	387	387	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3094	56902	56934	388	388	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3094	56934	57014	389	389	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3094	57014	57089	390	390	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3094	57089	57112	391	391	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3095	92590	92682	447	447	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3095	92682	92693	448	448	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3095	92693	92711	449	449	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3095	92711	92743	450	450	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3095	92743	92823	451	451	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3095	92823	92898	452	452	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3095	92898	92921	453	453	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3096	93091	93183	407	407	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3096	93183	93194	408	408	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3096	93194	93212	409	409	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3096	93212	93244	410	410	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3096	93244	93324	411	411	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3096	93324	93399	412	412	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3096	93399	93422	413	413	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3111	21772	21864	230	230	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3111	21864	21875	231	231	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3111	21875	21893	232	232	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3111	21893	21925	233	233	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3111	21925	22005	234	234	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3111	22005	22080	235	235	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3111	22080	22103	236	236	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3113	28628	28720	320	320	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3113	28720	28731	321	321	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3113	28731	28749	322	322	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3113	28749	28781	323	323	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3113	28781	28861	324	324	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3113	28861	28936	325	325	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3113	28936	28959	326	326	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3113	185924	186016	3570	3570	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3113	186016	186027	3571	3571	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3113	186027	186045	3572	3572	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3113	186045	186077	3573	3573	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3113	186077	186157	3574	3574	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3113	186157	186232	3575	3575	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3113	186232	186255	3576	3576	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3113	186260	186309	3579	3579	qualified	docs/superpowers/plans/checks/validate-openspec.sh	The shared validator requires a successful exit and exactly one JSON report.	R	M
+3113	186310	186352	3579	3579	qualified	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The caller evidence path and complete report bytes are exercised. The separate command guard observation remains in the plan.	R	U
+3114	40542	40634	460	460	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3114	40634	40645	461	461	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3114	40645	40663	462	462	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3114	40663	40695	463	463	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3114	40695	40775	464	464	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3114	40775	40850	465	465	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3114	40850	40873	466	466	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3114	294500	294592	5749	5749	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3114	294592	294603	5750	5750	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3114	294603	294621	5751	5751	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3114	294621	294653	5752	5752	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3114	294653	294733	5753	5753	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3114	294733	294808	5754	5754	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3114	294808	294831	5755	5755	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3114	294836	294870	5758	5758	qualified	docs/superpowers/plans/checks/validate-openspec.sh	The shared validator requires a successful exit and exactly one JSON report.	R	M
+3114	294871	294945	5758	5759	qualified	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The fixture supplies a boolean failure total and requires a nonzero exit.	R	U
+3114	294946	294988	5759	5759	qualified	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The caller evidence path and complete report bytes are exercised. The separate command guard observation remains in the plan.	R	U
+3115	48135	48227	498	498	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3115	48227	48238	499	499	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3115	48238	48256	500	500	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3115	48256	48288	501	501	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3115	48288	48368	502	502	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3115	48368	48443	503	503	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3115	48443	48466	504	504	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3115	307981	308073	6320	6320	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3115	308073	308084	6321	6321	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3115	308084	308102	6322	6322	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3115	308102	308134	6323	6323	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3115	308134	308214	6324	6324	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3115	308214	308289	6325	6325	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3115	308289	308312	6326	6326	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3115	308317	308351	6329	6329	qualified	docs/superpowers/plans/checks/validate-openspec.sh	The shared validator requires a successful exit and exactly one JSON report.	R	M
+3115	308352	308426	6329	6330	qualified	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The fixture supplies a boolean failure total and requires a nonzero exit.	R	U
+3115	308427	308469	6330	6330	qualified	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The caller evidence path and complete report bytes are exercised. The separate command guard observation remains in the plan.	R	U
+3116	55576	55668	495	495	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3116	55668	55679	496	496	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3116	55679	55697	497	497	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3116	55697	55729	498	498	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3116	55729	55809	499	499	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3116	55809	55884	500	500	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3116	55884	55907	501	501	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3116	362271	362363	6773	6773	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3116	362363	362374	6774	6774	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3116	362374	362392	6775	6775	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3116	362392	362424	6776	6776	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3116	362424	362504	6777	6777	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3116	362504	362579	6778	6778	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3116	362579	362602	6779	6779	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3116	362607	362641	6782	6782	qualified	docs/superpowers/plans/checks/validate-openspec.sh	The shared validator requires a successful exit and exactly one JSON report.	R	M
+3116	362642	362716	6782	6783	qualified	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The fixture supplies a boolean failure total and requires a nonzero exit.	R	U
+3116	362717	362759	6783	6783	qualified	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The caller evidence path and complete report bytes are exercised. The separate command guard observation remains in the plan.	R	U
+3117	46300	46392	526	526	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3117	46392	46403	527	527	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3117	46403	46421	528	528	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3117	46421	46453	529	529	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3117	46453	46533	530	530	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3117	46533	46608	531	531	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3117	46608	46631	532	532	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3117	256069	256161	4947	4947	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3117	256161	256172	4948	4948	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3117	256172	256190	4949	4949	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3117	256190	256222	4950	4950	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3117	256222	256302	4951	4951	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3117	256302	256377	4952	4952	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3117	256377	256400	4953	4953	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3117	256405	256439	4956	4956	qualified	docs/superpowers/plans/checks/validate-openspec.sh	The shared validator requires a successful exit and exactly one JSON report.	R	M
+3117	256440	256514	4956	4957	qualified	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The fixture supplies a boolean failure total and requires a nonzero exit.	R	U
+3117	256515	256557	4957	4957	qualified	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The caller evidence path and complete report bytes are exercised. The separate command guard observation remains in the plan.	R	U
+3118	49987	50079	543	543	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3118	50079	50090	544	544	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3118	50090	50108	545	545	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3118	50108	50140	546	546	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3118	50140	50220	547	547	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3118	50220	50295	548	548	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3118	50295	50318	549	549	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3118	236852	236944	4525	4525	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3118	236944	236955	4526	4526	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3118	236955	236973	4527	4527	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3118	236973	237005	4528	4528	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3118	237005	237085	4529	4529	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3118	237085	237160	4530	4530	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3118	237160	237183	4531	4531	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3118	237188	237222	4534	4534	qualified	docs/superpowers/plans/checks/validate-openspec.sh	The shared validator requires a successful exit and exactly one JSON report.	R	M
+3118	237223	237297	4534	4535	qualified	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The fixture supplies a boolean failure total and requires a nonzero exit.	R	U
+3118	237298	237340	4535	4535	qualified	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The caller evidence path and complete report bytes are exercised. The separate command guard observation remains in the plan.	R	U
+3119	37369	37461	454	454	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3119	37461	37472	455	455	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3119	37472	37490	456	456	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3119	37490	37522	457	457	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3119	37522	37602	458	458	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3119	37602	37677	459	459	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3119	37677	37700	460	460	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3119	151228	151320	2949	2949	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3119	151320	151331	2950	2950	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3119	151331	151349	2951	2951	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3119	151349	151381	2952	2952	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3119	151381	151461	2953	2953	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3119	151461	151536	2954	2954	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3119	151536	151559	2955	2955	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3119	151564	151598	2958	2958	qualified	docs/superpowers/plans/checks/validate-openspec.sh	The shared validator requires a successful exit and exactly one JSON report.	R	M
+3119	151599	151673	2958	2959	qualified	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The fixture supplies a boolean failure total and requires a nonzero exit.	R	U
+3119	151674	151716	2959	2959	qualified	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The caller evidence path and complete report bytes are exercised. The separate command guard observation remains in the plan.	R	U
+3120	221201	221293	3692	3692	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3120	221293	221304	3693	3693	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3120	221304	221322	3694	3694	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3120	221322	221354	3695	3695	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3120	221354	221434	3696	3696	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3120	221434	221509	3697	3697	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3120	221509	221532	3698	3698	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3120	221537	221571	3701	3701	qualified	docs/superpowers/plans/checks/validate-openspec.sh	The shared validator requires a successful exit and exactly one JSON report.	R	M
+3120	221572	221646	3701	3702	qualified	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The fixture supplies a boolean failure total and requires a nonzero exit.	R	U
+3122	68455	68547	500	500	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3122	68547	68558	501	501	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3122	68558	68576	502	502	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3122	68576	68608	503	503	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3122	68608	68688	504	504	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3122	68688	68763	505	505	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3122	68763	68786	506	506	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3122	202516	202608	3029	3029	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Runs the pinned historical validator and preserves both its JSON and its exit status.	R	X
+3122	202608	202619	3030	3030	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3122	202619	202637	3031	3031	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3122	202637	202669	3032	3032	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3122	202669	202749	3033	3033	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3122	202749	202824	3034	3034	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3122	202824	202847	3035	3035	qualified	docs/superpowers/plans/checks/validate-openspec.sh	Delegates the original report predicate to the shared jq filter and refuses when it fails.	R	X
+3122	202852	202886	3038	3038	qualified	docs/superpowers/plans/checks/validate-openspec.sh	The shared validator requires a successful exit and exactly one JSON report.	R	M
+3122	202887	202961	3038	3039	qualified	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The fixture supplies a boolean failure total and requires a nonzero exit.	R	U
+3122	202962	203004	3039	3039	qualified	tools/tool-devsync/src/plan-patch-fixtures.test.ts	The caller evidence path and complete report bytes are exercised. The separate command guard observation remains in the plan.	R	U

@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 Round 3 of the WBS UI review (2026-10-14) left three S3 findings:

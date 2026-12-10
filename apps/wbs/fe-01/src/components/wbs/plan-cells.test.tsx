@@ -4858,14 +4858,14 @@ describe('the status cell and the two fact cells', () => {
     },
   );
 
-  itDom(
-    'shows In progress when the fold says so, and offers no readiness once a step has spoken',
-    async () => {
+  itDom.each(['done', 'in_progress'] as const)(
+    'shows In progress without offering readiness when Dev is %s and QA has no statement',
+    async (dev) => {
       const api = await planWithStatusColumns();
       const row = api.rows.at(0);
       if (row === undefined) throw new Error('the plan has no row');
       row.status = 'in_progress';
-      row.progress = { 'step-dev': 'in_progress' };
+      row.progress = { 'step-dev': dev };
       click('Add work item');
       await waitFor(() => {
         expect(statusCell('010').value).toBe('◐');

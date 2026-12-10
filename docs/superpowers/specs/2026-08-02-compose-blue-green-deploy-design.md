@@ -1,13 +1,9 @@
 # Compose + blue/green deploy — design
 
-Date: 2026-08-02
-Status: **Phase 1 implemented and live** as of 2026-08-03. `https://wbs.bulletpoints.club` serves
-from this pipeline; the systemd path this design superseded has been deleted from the repo
-(`deploy/deploy.sh`, `deploy/systemd/`, `deploy/caddy/` are gone — see the retire-systemd report
-under `.superpowers/sdd/2026-08-02-compose-blue-green-deploy/`). Phase 2 (observability stack,
-SOPS secrets — see "Phase 2 — additive" below) is **not implemented**; `.env` on the host is
-still the only secrets store. Revision 2, after cross-review.
-Supersedes: the systemd build-on-server path added in `a318cff` (`deploy/deploy.sh`, `deploy/systemd/`, `deploy/caddy/`) — deleted; see above.
+Historical design, revision 2, dated 2026-08-02. The August 3 handover records the Phase 1 cutover and retirement of the systemd deployment introduced in `a318cff`. Phase 2 was outside that rollout. The decisions and host observations below describe that period. [Handover](../plans/2026-08-02-compose-blue-green-HANDOVER.md)
+
+For deployment and recovery, follow the runbook for the selected target. The Compose backend now requires a stopped-writer interval. Kubernetes has its own journaled transaction. [Compose production runbook](../../runbook-prod-deploy.md#backend-writer-barrier-recovery) · [Kubernetes release transaction](../../infra/deployment.md#the-transaction)
+
 Revives, with changes: D2, D6, D8, D9, D15 of `openspec/changes/scaffold-tech-setup/design.md`
 
 ## Context
@@ -149,28 +145,7 @@ itself, or GitHub Actions — and the design must not prefer one.
 **Every build pins `--platform linux/amd64` explicitly and never inherits the host
 architecture.** An arm64 Mac emulates; everything else builds natively.
 
-Corrected from revision 1: **`ssh://` is not a valid Dagger runner scheme.** The supported set
-is `container://`, `image://`, `kube-pod://`, `unix://`, `tcp://`. Remote builds therefore work
-by tunnelling to a real engine:
-
-```sh
-# once, on h2puni: a persistent engine container with persistent state
-docker run -d --restart always --privileged \
-  -v dagger-engine:/var/lib/dagger \
-  -p 127.0.0.1:8080:8080 --name dagger-engine registry.dagger.io/engine
-
-# per session, on the client
-ssh -NL 8080:127.0.0.1:8080 h2puni &
-export _EXPERIMENTAL_DAGGER_RUNNER_HOST=tcp://127.0.0.1:8080
-```
-
-The engine requires `--privileged` and a persistent `/var/lib/dagger` for its build cache.
-Both are why it is a long-lived container rather than something the deploy starts.
-
-| Knob                 | Values                                                                                                                           |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `DAGGER_RUNNER_HOST` | unset → engine on this machine; `tcp://127.0.0.1:8080` over an SSH tunnel → engine on h2puni; unset in CI → engine on the runner |
-| `REGISTRY`           | `registry.infra.bulletpoints.club` (default) or `ghcr.io/prosperous-unification`                                                 |
+The design selected an SSH tunnel to a Dagger engine with a persistent build cache. The arm64-to-amd64 spike found a port collision on h2puni and required an explicit TCP listener. Its record gives the CLI and engine versions and the observed connection settings. [Remote-engine spike](../spikes/2026-08-02-dagger-remote-engine.md) · [Provisioned build host](../../runbook-prod-deploy.md#the-build-host-as-provisioned-on-2026-08-05)
 
 ### 3. A registry is the contract between build and deploy
 
@@ -209,8 +184,7 @@ Tags can be overwritten — most plausibly by a rebuild on a different host — 
 With reproducibility as a driver and four possible build origins, this is what makes those
 origins genuinely interchangeable rather than merely similar.
 
-Rollback: `deploy --version=<older-sha>` looks that SHA's digest up in the server-side release
-record, pulls, and swaps.
+The proposed older-SHA rollback flag never supplied a verified rollback target. The deploy parser now rejects it. [Deployment runbook](../../runbook-prod-deploy.md)
 
 ### 5. fe-01 ships as a static-server container
 
@@ -232,14 +206,7 @@ fetch `/` and assert a 200 plus a non-empty body before routing to it.
 
 ### 6. Deploy state is derived, not declared
 
-`/srv/wbs/state/<tier>.json` records active colour, SHA, digest, and timestamp — but it is a
-**cache, not the source of truth.**
-
-**Correcting this on 2026-08-04:** the file records three fields, not four.
-`tools/tool-remote-scripts/src/lib/state.ts:3-7` defines `tier`, `lastDeployedSha` and
-`activeColor`. There is no digest and no timestamp; the digest lives in the release bundle
-and nothing writes a timestamp. The environment root also moved to `/home/puni1/wbs`
-(ADR 0002).
+The tier state file caches the active color and deployed SHA. Publication records own the digest. [Tier state](../../../tools/tool-remote-scripts/src/lib/state.ts) · [Release record](../../../tools/tool-dagger/src/lib/publish.ts) · [Environment roots](../../adr/0002-environment-roots-live-under-the-deploy-users-home.md)
 
 Revision 1 claimed writing it last made a killed deploy idempotent. That is wrong, and both
 reviewers caught it. If the process dies after `caddy reload` but before the state write, Caddy
@@ -249,9 +216,7 @@ container serving production traffic.
 Gemini's suggested fix — write the file _before_ the reload — fails identically in the mirrored
 window, so it is not adopted.
 
-**The rendered Caddy config is the source of truth for which colour is live.** Every deploy
-begins by reading the actual routing state and the actual running containers, and reconciles the
-state file against them. A disagreement is logged and the observed state wins.
+The executor reads the configuration Caddy has loaded through its admin API. A rendered file can already name green while Caddy still serves blue. [Routing observation](../../../tools/tool-remote-scripts/src/swap.ts) · [Reconciliation](../../../tools/tool-remote-scripts/src/lib/reconcile.ts)
 
 On top of that:
 
@@ -286,100 +251,15 @@ successive deploys can stack several. That is bounded, small, and preferable to 
 connections. If it ever matters, raise it as an explicit value **above** `stream_close_delay`
 rather than below.
 
-**gw→be uses a stable network alias.** `gw-01` reads `BE_URL` once at startup, so pointing it at
-a colour-specific container name would make the tiers inseparable. It instead targets
-`be-01.internal`, a docker network alias moved during a be swap. gw never restarts and is never
-reconfigured when be deploys.
+The original gateway targeted a stable backend alias. A throwaway Docker bridge experiment reported round-robin resolution while both colors held the alias. That observation motivated the original backward-compatibility requirement. Public Caddy routes selected a specific color.
 
-**The alias hand-off is not atomic, and what it actually does is round-robin.** Verified on a
-throwaway user-defined bridge network, after an earlier revision of this design and of
-`lib/docker.ts`'s doc comment asserted the opposite (that the alias briefly resolves to
-_neither_ colour):
-
-> Docker's embedded DNS permits two containers on a user-defined bridge to hold the same network
-> alias simultaneously, and resolves it round-robin across both.
-
-Moving `be-01.internal` requires `disconnect` + `connect` — `network connect --alias` fails on a
-container that already has an endpoint on that network, and `tier.compose.tmpl` always attaches
-every colour at `docker compose up`. The swap therefore grants the alias to the incoming colour
-_before_ `render-route`/`reload` and revokes it from the outgoing colour _after_, so that neither
-phase disturbs traffic Caddy is actively routing. The consequence, which applies to **every `be`
-deploy** and is not an error path:
-
-- For the whole grant → reload → revoke window, `be-01.internal` resolves to **both** colours.
-- Both are running, and gw's forwards are split across two be-01 releases at roughly 50/50.
-- There is no version negotiation between them, and `ForwardClient`
-  (`apps/gw-01/src/service/forward-client.ts`) has no retry logic — correctly, since there is no
-  blackout to retry through.
-
-This is what makes decision 8's "migrations must be backward-compatible with the previous
-release" load-bearing rather than merely prudent: two releases genuinely serve concurrently
-against one already-migrated SQLite file on every be deploy. It affects only gw's internal
-forward path; client-facing Caddy routes address be-01 by its colour-specific name alias and are
-switched by reload, never by `be-01.internal`.
-
-Caddy's own upstreams are handled by reload rather than by the alias, because whether Caddy
-re-resolves changed Docker DNS without a reload is unverified. Two mechanisms, each used where
-it is known to work.
-
-**be-01:**
-
-1. `docker compose up -d be-01-green` — pulls by digest.
-2. Run migrations as a **discrete step** against green, before it takes traffic (decision 8).
-3. Poll green's `/health` every 500ms, 60s ceiling.
-   **Correcting this on 2026-08-04:** the implemented ceiling is not 60s.
-   `tools/tool-remote-scripts/src/swap.ts:614-617` polls 120 times with a 500 ms interval
-   _and_ a 2000 ms per-request timeout, so the worst case — every attempt timing out — is
-   about 300s, and only the best case (instant refusals) approaches 60s.
-4. Move the `be-01.internal` alias to green — gw follows immediately, no restart.
-5. Render the Caddy fragment at green, `docker exec caddy caddy reload`.
-6. `docker compose stop be-01-blue`, commit state.
-
-**gw-01:**
-
-1. `docker compose up -d gw-01-green`, poll `/health`.
-2. Render fragment at green, reload. Existing sockets survive via `stream_close_delay`.
-3. Drain loop — poll blue's `gw_active_connections` every 10s until zero or 300s.
-4. `docker compose stop gw-01-blue`, commit state.
-
-**fe-01:** identical to gw-01 without the drain.
-
-Rollback follows D2: before the reload, stop green and walk away; after the reload but before
-blue stops, re-render at blue and reload again; after blue is gone, redeploy the previous digest.
+The original backend sequence allowed concurrent writers. The current planner stops and verifies the outgoing backend before migration or candidate startup. Gateway and frontend have their own health and routing sequences, and the gateway has a bounded drain. [Tier plans](../../../tools/tool-remote-scripts/src/lib/reconcile.ts) · [Compose writer recovery](../../runbook-prod-deploy.md#backend-writer-barrier-recovery)
 
 ### 8. Migrations must be backward-compatible with the previous release
 
-Blue and green both mount `/srv/wbs/data/be`, so during the overlap two be-01 processes share
-one SQLite file.
+The first design assumed overlapping backends sharing one SQLite database. It required WAL, a 5,000 ms busy timeout, separate migration before admitting traffic and compatibility with the previous release. The managed database opener verifies the file-backed connection settings. The forward migration lint owns the additive SQL checks and their exceptions. [Database opener](../../../libs/wbs/adapters/store-sqlite/src/db.ts) · [Migration lint](../../../tools/tool-git-hooks/src/hooks/migration-lint.ts)
 
-**Correcting revision 1: WAL is not enabled in this repo.** `apps/be-01/src/repository/migrate.ts:6`
-opens `new Database(dbPath)` with no pragmas at all, and there is no `busy_timeout` anywhere in
-`apps/` or `libs/`.
-
-> **This correction is itself out of date, as of 2026-08-04.** WAL and a 5000 ms
-> `busy_timeout` are now set and, more importantly, _asserted_ — a PRAGMA is a request that
-> SQLite may decline silently, so `apps/be-01/src/repository/db.ts` reads both back and
-> throws if they were not adopted. `openDatabase` is the only place a connection is opened,
-> enforced by an ESLint rule, because both pragmas are per-connection rather than stored in
-> the file. The paragraph below describes the state of the repo before that landed; the
-> reasoning about why they matter for blue/green still holds.
-> SQLite therefore defaults to rollback-journal mode, where a writer takes an
-> EXCLUSIVE lock that blocks **readers** as well as writers, with a zero busy timeout. Under
-> revision 1's design, blue's next read during green's migration would have failed immediately
-> with `SQLITE_BUSY` — not degraded, failed.
-
-**Prerequisite, before blue/green is safe at all:** enable `journal_mode=WAL` and
-`busy_timeout=5000` on every connection, and assert both at startup so a regression is loud.
-This is implementation task one, ahead of any Compose work.
-
-Even with WAL, `SQLITE_BUSY` remains possible, so migrations do **not** run implicitly on
-container startup. They run as a discrete deploy step (decision 7, be-01 step 2) that must
-succeed before green joins rotation. A failed migration aborts the deploy with blue untouched.
-
-The rule stands: add columns, do not drop them; drop in a later deploy once nothing references
-them. `tool-deploy` compares the migration directory against the deployed SHA, and on finding
-new files requires an explicit `--with-migrations` flag, otherwise refusing and suggesting
-`--stop-the-world` for a plain restart.
+Today Compose captures migration evidence after stopping and verifying the old writer. A failure after durable stop intent requires attended recovery. The candidate may already have accepted writes. The Kubernetes coordinator separately decides rollback eligibility from its journal and verifies the restored migration ledger before reopening writes. [Compose recovery](../../runbook-prod-deploy.md#backend-writer-barrier-recovery) · [Kubernetes transaction](../../infra/deployment.md#the-transaction)
 
 The WebSocket side needs no equivalent rule: the Layer-A resume protocol means dropped sockets
 reconnect and replay from `event_log`, so the drain window is insurance rather than the primary
@@ -401,10 +281,7 @@ takes current state and returns an ordered step list; something else executes it
 self-contradiction, and `tools/tool-smoke/src/health.ts:20` already checks exactly those public
 URLs. Smoke runs as a throwaway container on `wbs-net`, reaching services by container name.
 
-The WS smoke check is currently a scaffold that prints and exits
-(`tools/tool-smoke/src/ws-ping.ts:78`). **It must be made real before any zero-downtime claim is
-credible**, since it is the only automated check that would detect the `stream_close_delay`
-failure this revision exists to fix.
+The original plan called for a real WebSocket smoke. The implemented probe checks an actual ping/pong round trip. Proving continuity across a swap also requires observing a connection through the transition. [WebSocket smoke](../../../tools/tool-smoke/src/ws-ping.ts)
 
 The integration level is what makes decision 8 enforceable: deploy the previous SHA to staging,
 deploy the new one on top, and a backward-incompatible migration fails there instead of in
@@ -412,17 +289,7 @@ production.
 
 ### 10. Failure handling
 
-| Failure                                              | Behaviour                                                                                                         |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Another deploy holds the `flock`                     | Refuse immediately, name the holder.                                                                              |
-| SSH, registry, or registry auth unavailable at start | Abort before anything starts. Nothing changed.                                                                    |
-| Image pull fails                                     | Abort. Blue still live.                                                                                           |
-| Migration step fails                                 | Stop green, abort. Blue untouched and un-migrated.                                                                |
-| Green fails `/health` within 60s                     | Stop green, dump its logs, exit non-zero. Blue never left.                                                        |
-| `caddy reload` fails                                 | Green is up but unrouted. Stop green, leave blue live, exit non-zero.                                             |
-| Drain times out at 300s                              | Proceed. Remaining sockets drop and resume via Layer-A. Logged, not fatal.                                        |
-| Smoke fails after swap                               | Report loudly, exit non-zero, do **not** auto-rollback.                                                           |
-| Deploy killed mid-run                                | Next run reconciles from observed Caddy config and container state; the phase marker names the window it died in. |
+The original failure matrix distinguished preflight refusal, failed pull or health, reload, drain expiry, smoke and interrupted commits. Its backend cleanup assumed the previous writer remained available until traffic moved. The stopped-writer procedure supersedes that assumption. Gateway and frontend use tier-specific cleanup and routing observations. [Production recovery](../../runbook-prod-deploy.md#backend-writer-barrier-recovery) · [Swap executor](../../../tools/tool-remote-scripts/src/swap.ts)
 
 Smoke failure deliberately does not auto-rollback: an automatic rollback triggered by a flaky
 smoke test is worse than a human looking at it.

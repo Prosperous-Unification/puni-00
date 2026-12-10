@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change add-step-finish-start-dependencies. Update Purpose after archive.
+Describe how typed and legacy dependencies constrain the step-node graph used by the Fast and CP-SAT schedulers.
 
 ## Requirements
 

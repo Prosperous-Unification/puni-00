@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The side is measured
 
 - [x] 1.1 `sidewaysPlacement` answers a side and an alignment from the cell, the card's own box

@@ -17,7 +17,10 @@ Local integration rehearsal, dev and production candidates SHALL derive their ob
 
 ### Requirement: Explicit environment differences
 
-The system SHALL compare rendered candidates semantically and refuse differences outside a versioned, narrowly scoped list. Each permitted difference MUST name its exact field, environments, reason and verification. Unknown fields, absent inputs, unreadable configuration and malformed exception records MUST fail. Whole subtrees, runtime-version drift and weaker security or recovery semantics MUST NOT be admitted as generic dev exceptions.
+Rendered candidates SHALL admit only reviewed scalar differences at exact paths. The
+[comparator](/tools/tool-observability-stack/src/configuration/parity.ts) owns the closed
+input types and permitted paths. Report every unreviewed sibling. The review determines
+whether the reason and evidence justify the exception.
 
 #### Scenario: Capacity differs for a measured reason
 
@@ -683,7 +686,7 @@ The rehearsal SHALL select its load-balancer and temporary helper images from a 
 
 - **WHEN** a new strict creation uses the selected helper lock
 - **THEN** precreation helper image observations match its selected reference, manifest association, config identity and platform
-- **AND** every permanent and temporary creator has the exact configured reference and expected effective config image ID
+- **AND** each permanent and temporary creator's exact configured reference and observed image identity satisfy the [provider binding contract](#requirement-effective-image-observations-retain-identity-roles-and-provider-provenance)
 - **AND** each serial temporary creator has a unique retained exact-ID observation joined to its creator and lifecycle evidence
 - **AND** missing, duplicate, substituted or mismatched evidence cannot seal a successful attempt
 
@@ -1197,7 +1200,7 @@ Baseline helper source and tests SHALL be retained in the repository, and new na
 #### Scenario: Fixed raw allocation exceeds one mapping page
 
 - **WHEN** the read-only Linux adapter inspects a private owned raw file whose complete allocation requires more than512 extents
-- **THEN** bounded FIEMAP pagination validates contiguous complete coverage and native completion while allowing at most1MiB of filesystem allocation metadata
+- **THEN** bounded FIEMAP pagination validates contiguous complete coverage and native completion, and inode allocation may exceed the expected logical size by at most 1 MiB
 - **AND** exact file ownership, regular-file type, mode, link count, descriptor/path identity, stable observations and finite mapping limits remain required
 - **AND** the source CLI returns allocation evidence without authorizing conversion, guest boot, full rehearsal or live migration
 
@@ -1806,7 +1809,7 @@ The fixed Linux adapter SHALL consume the original-directory attempt through che
 
 ### Requirement: Repair source after failure has a distinct consumer
 
-A successor repair SHALL consume the historical repair source after failure through a closed discriminated request and independently validate the exact original failed request, source, reservation, ready/failure records and both distinct capture relations. Original postboot evidence and executable pins SHALL remain historical. The consumer MUST require complete strict settlement of exactly that failed reservation, retain the fixed33554432-byte settlement debt, and obtain fresh qualification, capacity, lock, writer-terminality and original-inode observations before mutation. Historical recorded booleans or pinned JSON alone MUST NOT grant execution authority. The complete [source contract](../../failed-repair-source-consumption.md) defines the request, finite metadata roles, native observation and unchanged bounds.
+A successor repair SHALL use the [failed-repair source contract](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/observability-environment-parity/failed-repair-source-consumption.md) to join both historical captures to the original failure and its settled reservation. It MUST retain 32 MiB of settlement debt and independently establish current authority before mutation. Original postboot evidence and executable pins remain historical.
 
 #### Scenario: Distinct captures join one failure
 

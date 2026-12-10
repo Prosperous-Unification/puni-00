@@ -28,7 +28,7 @@ None. Existing version 1 delivery observations remain compatible.
 
 ## Domain Terms
 
-Delivery timing receipt, delivery timing cohort, delivery timing comparison, delivery finding, delivery observation health: [glossary](../../../docs/twilight-structure/CONTEXT.md#delivery-observation).
+Delivery timing receipt, delivery timing cohort, delivery timing comparison, delivery finding, delivery observation health: [glossary](/docs/twilight-structure/CONTEXT.md#delivery-observation).
 
 ## Decisions Recorded
 

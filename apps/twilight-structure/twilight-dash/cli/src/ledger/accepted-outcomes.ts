@@ -1,4 +1,4 @@
-/** A first-parent merge into the default branch that names a pull request (design A1). */
+/** A first-parent merge into `main`, carrying a pull request number when its subject names one. */
 export interface AcceptedOutcome {
   readonly pullRequest: number | null;
   readonly headBranch: string | null;

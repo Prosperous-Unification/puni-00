@@ -31,12 +31,7 @@ Twelve rows that drew nothing now draw their `?` bars. That is the report, close
 
 ## Failure proofs
 
-| Check                              | Fault injected                                                                        | Test that observed it                                                     | Result                                                                                                                                                                                   |
-| ---------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `drawnBars` draws every placed bar | `detailShown ? placed.bars : placed.bars.filter(({ bar }) => bar.estimated)` put back | e2e `draws an uncosted row with the detail off`                           | `expect(locator).toBeVisible() failed · element(s) not found` for `[data-gantt-bar][data-assumed="true"][aria-label^="020 - "]`, and the second case timing out on `locator.boundingBox` |
-| the same, in jsdom                 | the same                                                                              | `draws a slice nobody estimated, with the detail off and with it on`      | the at-rest presence assertions, `7 failed` across the file before the cases were inverted                                                                                               |
-| a parent keeps its caret gate      | —                                                                                     | `draws no not-before caret on a parent row until the detail is asked for` | the caret count is 2 with the switch off and 3 with it on; the case's own precondition is that difference                                                                                |
-| the surface follows its bar        | —                                                                                     | `takes an open surface away with the bar a narrowing stops drawing`       | re-pointed and passing; see below                                                                                                                                                        |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/detail-keeps-unestimated/verify.md?plain=1#L34-L39)
 
 ## Two guards whose demonstrated trigger was the switch
 

@@ -1,10 +1,3 @@
-<!--
-Ordered TDD slices. There is no separate plan.md in this schema — this file
-absorbed it.
-
-Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. Watch A1 fail
 
 - [x] 1.1 A regression test in `schedule-shapes.test.ts` for case A1's exact

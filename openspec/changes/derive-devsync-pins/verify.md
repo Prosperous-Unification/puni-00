@@ -6,8 +6,7 @@
 
 ## Results
 
-Each slice appends its own commands, exit statuses and decisive output lines here before handing
-over. Evidence is referenced by basename relative to that attempt's evidence directory.
+Evidence filenames below are relative to each attempt’s evidence directory.
 
 ### Slice A — open the OpenSpec change
 

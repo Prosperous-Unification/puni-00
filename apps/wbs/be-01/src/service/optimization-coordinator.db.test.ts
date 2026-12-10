@@ -1073,7 +1073,12 @@ describe('OptimizationCoordinator read', () => {
       slices: INPUT.slices.map((slice) => ({ ...slice, days: 0 })),
     };
 
-    for (const input of [empty, zeroDuration]) {
+    const unestimated: ScheduleInput = {
+      ...INPUT,
+      slices: INPUT.slices.map((slice) => ({ ...slice, days: null })),
+    };
+
+    for (const input of [empty, zeroDuration, unestimated]) {
       const read = await coordinator(db, calls).readPlan({
         workPackageId: 'p-1',
         objective: 'pri',

@@ -9,8 +9,8 @@
 ## 3. Checks that can fail (needs 1.1)
 
 - [ ] 3.1 Add the direction fences to `apps/wbs/eslint.product.mjs`; implements F1, K2, K3, K4 — test: `tools/tool-devsync/src/kind-direction.test.ts`; negative: remove each pattern in turn and watch its case fail
-- [ ] 3.2 Add the file size ratchet; implements F7 — test: `tools/tool-devsync/src/size-ceilings.test.ts`; negative: grow a pinned file through the test's fixture path, and add an unlisted file over the ceiling
-- [ ] 3.3 Add the primitives fence; implements F3 — test: the F3 case beside `kind-direction.test.ts`, added with the first extracted frontend module; negative: import a vendor UI library from a feature file and from a file outside `apps/wbs/fe-01/src/components/ui`
+- [ ] 3.2 Choose and adopt repository size ceilings. The [F7 tests](/apps/twilight-structure/twilight-burokrat/cli/src/rules/rules.test.ts) cover ceiling and pin violations.
+- [ ] 3.3 Complete F3 coverage. The [WBS lint test](/tools/tool-devsync/src/eslint-boundaries.test.ts) already checks direct Radix imports.
 
 ## 4. Modules (needs 2.1 and 3.1)
 
@@ -24,4 +24,4 @@
 
 ## References
 
-Slices map onto the [rollout plan](../../../docs/superpowers/plans/2026-09-19-code-organization-rollout.md): 1.1 is its Task 1, 2.1 its Task 2, 3.1 its Task 3, 3.2 its Task 4, 4.1 its Task 6, 4.2 its Task 7, 4.3 its Task 8, and 5.1 its Task 9. Slice 4.3 is owned by the [package adoption plan](../../../docs/superpowers/plans/2026-09-17-personal-package-adoption.md), which must be amended first. Slice 5.1 is slice B2 of the [Twilight Burokrat rules design](../../../docs/superpowers/specs/2026-09-19-twilight-burokrat-rules-design.md).
+Slices map onto the [rollout plan](/docs/superpowers/plans/2026-09-19-code-organization-rollout.md): 1.1 is its Task 1, 2.1 its Task 2, 3.1 its Task 3, 3.2 its Task 4, 4.1 its Task 6, 4.2 its Task 7, 4.3 its Task 8, and 5.1 its Task 9. Slice 4.3 is owned by the [package adoption plan](/docs/superpowers/plans/2026-09-17-personal-package-adoption.md), which must be amended first. Slice 5.1 is slice B2 of the [Twilight Burokrat rules design](/docs/superpowers/specs/2026-09-19-twilight-burokrat-rules-design.md).

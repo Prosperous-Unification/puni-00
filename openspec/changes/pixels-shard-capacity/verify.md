@@ -1,6 +1,6 @@
 # Verification
 
-The historical 35-minute budget and its completed proofs below are superseded by the integrated [browser-validation-budget](../separate-browser-setup-budget/specs/browser-validation-budget/spec.md). Eight-way partition and dedicated shard-four routing remain active; the later budget's amendment records their combined limits.
+The historical 35-minute budget and its completed proofs below are superseded by the integrated [browser-validation-budget](/openspec/changes/separate-browser-setup-budget/specs/browser-validation-budget/spec.md). Eight-way partition and dedicated shard-four routing remain active; the later budget's amendment records their combined limits.
 
 ## Scope and hosted evidence
 
@@ -111,5 +111,5 @@ later canceled shard 3 after a ten-minute Chromium install and 112 passing cases
 The amended contract uses 35 finite minutes and adds the existing dedicated
 cross-project target once on shard 4, retaining eight partitions, one worker, zero
 retries and disabled fail-fast. The ordinary config already excludes its spec.
-See the [bounded CI receipt](../cross-project-dependencies/verify-ci-browser-delivery.md)
+See the [bounded CI receipt](/openspec/changes/cross-project-dependencies/verify-ci-browser-delivery.md)
 for fresh local checks, watched production-workflow faults and remaining hosted gates.

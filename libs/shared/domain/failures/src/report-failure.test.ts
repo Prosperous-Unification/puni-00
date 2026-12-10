@@ -1,8 +1,8 @@
 import Ajv2020 from 'ajv/dist/2020';
-import { defineException, makeRedactionPolicy, makeReportPair } from 'application-exception';
+import * as AppEx from 'application-exception';
 import diagnosticSchema from 'application-exception/schemas/diagnostic-report-v6.json';
 import publicSchema from 'application-exception/schemas/public-report-v4.json';
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 
 import {
   createFailureRedaction,
@@ -41,7 +41,7 @@ test('skips a sensitive property whatever its capitalisation', () => {
   const failure = new Error('header rejected');
   Object.assign(failure, { Authorization: 'Bearer live-token', password: 'p' });
   const redact = createFailureRedaction([]);
-  const { diagnostic } = makeReportPair(failure, {
+  const { diagnostic } = AppEx.makeReportPair(failure, {
     diagnostic: { redact, corj: FAILURE_REPORT_LIMITS, maxReportBytes: FAILURE_REPORT_MAX_BYTES },
     public: { redact, corj: FAILURE_REPORT_LIMITS },
   });
@@ -49,9 +49,23 @@ test('skips a sensitive property whatever its capitalisation', () => {
   expect(diagnostic.as_json).toEqual({ Authorization: '[redacted]', password: '[redacted]' });
 });
 
+test('matches the whole property name when redacting diagnostic context', () => {
+  const reporting = reportFailure(new Error('sign-in retry'), {
+    redact: createFailureRedaction([]),
+    context: { Token: 'credential', tokenCount: 2, needsToken: true },
+  });
+  if (!reporting.reported) throw new Error(reporting.reason);
+  // Proof: removing either regex anchor passed the former suite and redacted one adjacent field.
+  expect(reporting.reports.diagnostic.context).toEqual({
+    Token: '[redacted]',
+    tokenCount: 2,
+    needsToken: true,
+  });
+});
+
 test('scrubs a caller-owned secret from message and stack, not only from its property', () => {
   const redact = createFailureRedaction(['hunter2']);
-  const { diagnostic } = makeReportPair(new Error('token was hunter2'), {
+  const { diagnostic } = AppEx.makeReportPair(new Error('token was hunter2'), {
     diagnostic: {
       redact,
       context: { note: 'hunter2' },
@@ -68,7 +82,7 @@ test('scrubs a caller-owned secret from message and stack, not only from its pro
 test('treats a secret as literal text, not as a pattern', () => {
   const secret = 'a.b*c+(d)[e]';
   const redact = createFailureRedaction([secret]);
-  const { diagnostic } = makeReportPair(new Error(`leaked ${secret} here`), {
+  const { diagnostic } = AppEx.makeReportPair(new Error(`leaked ${secret} here`), {
     diagnostic: { redact, corj: FAILURE_REPORT_LIMITS, maxReportBytes: FAILURE_REPORT_MAX_BYTES },
     public: { redact, corj: FAILURE_REPORT_LIMITS },
   });
@@ -80,7 +94,7 @@ test('an empty secret list leaves the key rules in force', () => {
   const failure = new Error('x');
   Object.assign(failure, { cookie: 'a=b' });
   const redact = createFailureRedaction([]);
-  const { diagnostic } = makeReportPair(failure, {
+  const { diagnostic } = AppEx.makeReportPair(failure, {
     diagnostic: { redact, corj: FAILURE_REPORT_LIMITS, maxReportBytes: FAILURE_REPORT_MAX_BYTES },
     public: { redact, corj: FAILURE_REPORT_LIMITS },
   });
@@ -88,7 +102,7 @@ test('an empty secret list leaves the key rules in force', () => {
   expect(diagnostic.as_json).toEqual({ cookie: '[redacted]' });
 });
 
-const SignInFailed = defineException({
+const SignInFailed = AppEx.defineException({
   tag: 'probe/SignInFailed',
   message: ({ user }: { user: string }) => `sign-in failed for ${user}`,
   public: {
@@ -101,6 +115,25 @@ const SignInFailed = defineException({
 const ajv = new Ajv2020({ strict: false, allErrors: true });
 const validateDiagnostic = ajv.compile(diagnosticSchema);
 const validatePublic = ajv.compile(publicSchema);
+
+test.each([
+  ['object', new Error('sample')],
+  ['primitive', 'sample'],
+] as const)('captures a thrown %s once for both audiences', (_, caught) => {
+  const capture = spyOn(AppEx, 'makeReportPair');
+  try {
+    const reporting = reportFailure(caught, { redact: createFailureRedaction([]) });
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(capture.mock.calls[0][0]).toBe(caught);
+    expect(reporting.reported).toBe(true);
+    if (!reporting.reported) return;
+    const { diagnostic, public: disclosed } = reporting.reports;
+    expect(diagnostic.occurrence_id).toMatch(/\S/);
+    expect(disclosed.occurrence_id).toBe(diagnostic.occurrence_id);
+  } finally {
+    capture.mockRestore();
+  }
+});
 
 test('correlates a primitive failure without publishing its contents', () => {
   const redact = createFailureRedaction(['private-marker']);
@@ -119,6 +152,20 @@ test('a library throw is reported as reporting loss, not as a throw', () => {
   // Proof: on 2026-11-02, leaving `makeReportPair` unfaulted inside `runWhileReportingThrows` failed
   // this test and the next on `reported: true`; the catch's own proof is in report-failure.ts.
   const reporting = runWhileReportingThrows(() => reportFailure(new Error('boom'), { redact }));
+
+  expect(reporting).toEqual({
+    reported: false,
+    occurrenceId: expect.stringMatching(/^UNREPORTED_\d+$/) as string,
+    reason: 'reporting threw; the failure stands and both of its reports are lost',
+  });
+});
+
+test('a throwing policy accessor is reported as a loss without disclosing its error', () => {
+  const reporting = reportFailure('original failure', {
+    get redact(): ReturnType<typeof createFailureRedaction> {
+      throw new Error('private policy lookup failed');
+    },
+  });
 
   expect(reporting).toEqual({
     reported: false,
@@ -279,7 +326,7 @@ test('drops the context whole when the report is over budget', () => {
 test('drops the reporting errors after the context when both cannot fit', () => {
   // A policy that throws is the only way to make reporting errors under `no-invoke`; it is a
   // test fixture, never a production policy.
-  const throwing = makeRedactionPolicy({
+  const throwing = AppEx.makeRedactionPolicy({
     transform: (value, context) => {
       if (context.reportKey === 'as_json') throw new Error('nope');
       return value;

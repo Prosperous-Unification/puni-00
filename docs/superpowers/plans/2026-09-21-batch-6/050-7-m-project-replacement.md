@@ -356,84 +356,30 @@ a time — never two Vitest runs at once, and every multi-file run with `--no-fi
 
 ### Step 0 — at the start of **every** slice
 
-**0a. The starting state.** Before running this block, replace `<the SHA named in this attempt's
-slice note>` with the 40-character hash the slice note gives (`reviewed base <sha>`); unreplaced, the
-block dies on the unterminated quote. It compares that hash with `HEAD` and stops if they differ.
+**0a. The starting state.**
+
+Set `$reviewed` to the commit from the slice note and `$plan_checks` to the absolute directory
+containing the [checkout gate](../checks/reviewed-checkout.sh).
 
 ```sh
-set -euo pipefail
-mkdir -p "${TMPDIR:?}/evidence"
-base=$(git rev-parse HEAD)
-echo "base=$base" | tee "$TMPDIR/evidence/base.txt"
-# The reviewed SHA reaches the executor through this attempt's own slice note
-# (see Dispatch), not through the clone, so this comparison is independent of it.
-reviewed=<the SHA named in this attempt's slice note>
-test "$base" = "$reviewed"
-# One snapshot, one emptiness test; --untracked-files=all lists a new file inside
-# an untracked directory by itself rather than collapsing it into the directory.
-git status --porcelain --untracked-files=all | tee "$TMPDIR/evidence/status-before.txt"
-test ! -s "$TMPDIR/evidence/status-before.txt"
+bash "$plan_checks/reviewed-checkout.sh" "$reviewed"
 ```
-
-Expected: `base=` a 40-character hash equal to the slice note's, and an **empty** `status-before.txt`.
 
 **0b. Two helpers, the patches, the fault patches and the three lists**, written into `$TMPDIR` so that
 every later block — each its own shell — can use them.
 
-````sh
+```sh
 set -euo pipefail
-cat > "$TMPDIR/run-check.sh" <<'EOF'
-#!/usr/bin/env bash
-# Runs one check into $TMPDIR/evidence/<name>.log, appends its own exit status,
-# and prints the summary lines. Never fails itself: the status line is the result.
-set -uo pipefail
-name=$1
-shift
-log="$TMPDIR/evidence/$name.log"
-if "$@" > "$log" 2>&1; then status=0; else status=$?; fi
-echo "status=$status" >> "$log"
-test -f "$log"
-if summary=$(grep -E "Test Files|Tests  |Errors  |error TS|Found [0-9]+ error|^status=" "$log"); then
-  printf '%s | %s\n' "$name" "$(printf '%s' "$summary" | tr '\n' ' ')"
-else
-  rc=$?
-  test "$rc" -eq 1
-fi
-EOF
-cat > "$TMPDIR/expect-status.sh" <<'EOF'
-#!/usr/bin/env bash
-# Fails unless the named check's recorded status is exactly the expected one.
-set -euo pipefail
-log="$TMPDIR/evidence/$1.log"
-test -f "$log"
-last=$(tail -n 1 "$log")
-test "$last" = "status=$2"
-EOF
+cp docs/superpowers/plans/checks/{run-check,expect-status}.sh "$TMPDIR/"
+printf '%s\n' vitest-errors > "$TMPDIR/check-summary"
 packet=docs/superpowers/plans/2026-09-21-batch-6/050-7-m-project-replacement.md
 test -f "$packet"
 mkdir -p "$TMPDIR/patches" "$TMPDIR/mutations"
-# Section 7's fenced diffs, in document order, as 01.diff … 06.diff. awk's `>` empties each file
-# the first time this run writes it and appends after that, so a rerun in the same $TMPDIR
-# rewrites every patch rather than doubling it.
-awk -v out="$TMPDIR/patches" '
-  /^## 7\. The code$/ { inside=1; next }
-  /^## 8\. Proofs$/   { inside=0 }
-  inside && /^```diff$/ { n++; f=sprintf("%s/%02d.diff", out, n); capture=1; next }
-  capture && /^```$/ { capture=0; next }
-  capture { print > f }
-' "$packet"
+bash "$(dirname -- "$packet")/read-frontend-plan-patches.sh" "$packet" "$TMPDIR" patches
 count=$(find "$TMPDIR/patches" -name '*.diff' | wc -l)
 echo "patches=$count"
 test "$count" -eq 6
-# Section 8's fault patches, each named by the heading "#### Proof <id>" above it.
-awk -v out="$TMPDIR/mutations" '
-  /^## 8\. Proofs$/ { inside=1; next }
-  /^## 9\. Verification$/ { inside=0 }
-  inside && /^#### Proof / { id=$3; next }
-  inside && /^```diff$/ { f=sprintf("%s/%s.diff", out, id); capture=1; next }
-  capture && /^```$/ { capture=0; next }
-  capture { print > f }
-' "$packet"
+bash "$(dirname -- "$packet")/read-frontend-plan-patches.sh" "$packet" "$TMPDIR" mutations
 count=$(find "$TMPDIR/mutations" -name '*.diff' | wc -l)
 echo "mutations=$count"
 test "$count" -eq 13
@@ -455,7 +401,7 @@ printf '%s\n' src/app-router.test.tsx src/components/ui/page-shortcuts.test.tsx 
   > "$TMPDIR/adopted.txt"
 test "$(wc -l < "$TMPDIR/session.txt")" -eq 3
 test "$(wc -l < "$TMPDIR/adopted.txt")" -eq 20
-````
+```
 
 Expected: `patches=6`, `mutations=13`, exit 0, on a first run and on any rerun in the same `$TMPDIR`.
 **Applying section 7.N** below always means exactly
@@ -497,13 +443,7 @@ And the OpenSpec baseline with the README's strict block (section 9.2):
 ```sh
 set -euo pipefail
 report=$(mktemp "$TMPDIR/evidence/openspec-base.XXXXXX.json")
-OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate --all --json | tee "$report"
-jq -s -e '
-  length == 1 and
-  (.[0] | type == "object") and
-  (.[0].summary.totals.failed | type == "number" and floor == . and . == 0) and
-  (.[0].summary.totals.passed | type == "number" and floor == . and . > 0)
-' "$report" >/dev/null
+bash docs/superpowers/plans/checks/validate-openspec.sh "$report"
 jq -c '.summary.totals' "$report"
 ```
 
@@ -889,7 +829,9 @@ stops; the Claude subagent runs the slice and the planner collects the attempt.
 
 ## 7. The code
 
-Six fenced diffs, in slice order. Step 0b extracts them as `01.diff` … `06.diff`, and section 9.1
+[Packet fixtures](050-7-m-project-replacement-patches.tar.gz) supply the numbered patch files.
+
+Six patches, in slice order. Step 0b extracts them as `01.diff` … `06.diff`, and section 9.1
 records the run that applies all of them, in this order, to a tree extracted from the rehearsal's
 stand-in base and proves the result byte-identical to the rehearsal's final commit. The code hunks
 were cut on the authoring base `59cfe22a4` and apply to the stand-in with offsets; the two README
@@ -903,142 +845,7 @@ The two hosts lose `isActiveReader`; the markers' `leave` answers no owner, as t
 withdrawn; the writer's busy case — whose premise, a busy state shared with a replacement, no longer
 exists — becomes two reader-left cases.
 
-```diff
-diff --git a/apps/wbs/fe-01/src/modules/calendar-markers/calendar-markers.feature.test.ts b/apps/wbs/fe-01/src/modules/calendar-markers/calendar-markers.feature.test.ts
-index 3e08ffc01..f9996bcf8 100644
---- a/apps/wbs/fe-01/src/modules/calendar-markers/calendar-markers.feature.test.ts
-+++ b/apps/wbs/fe-01/src/modules/calendar-markers/calendar-markers.feature.test.ts
-@@ -35,7 +35,7 @@ interface Reader {
-   readonly owner: PlanRefresh;
-   /** Puts a different owner in place, as a new project's effect does. */
-   replaceOwner: (next: PlanRefresh | null) => void;
--  /** Takes the screen away without replacing the owner, as a render does. */
-+  /** Withdraws the reader, as its owner does: from then on it answers no owner at all. */
-   leave: () => void;
- }
-
-@@ -66,7 +66,6 @@ function readerOver(routes: Partial<CalendarMarkerRoutes> = {}): Reader {
-   const refusals: unknown[] = [];
-   const owner = fakeOwner(asked);
-   let installed: PlanRefresh | null = owner;
--  let active = true;
-   const api: CalendarMarkerRoutes = { ...recordingRoutes(asked), ...routes };
-   return {
-     asked,
-@@ -76,13 +75,12 @@ function readerOver(routes: Partial<CalendarMarkerRoutes> = {}): Reader {
-       installed = next;
-     },
-     leave: () => {
--      active = false;
-+      installed = null;
-     },
-     host: {
-       projectId: 'p1',
-       api,
-       readRefreshOwner: () => installed,
--      isActiveReader: () => active,
-       announceRefusal: ({ cause }) => {
-         refusals.push(cause);
-       },
-@@ -184,7 +182,6 @@ describe('the calendar markers a reader may put on the chart', () => {
-         },
-       },
-       readRefreshOwner: () => installed,
--      isActiveReader: () => true,
-       announceRefusal: () => undefined,
-     });
-
-diff --git a/apps/wbs/fe-01/src/modules/plan-writer/plan-writer.test.ts b/apps/wbs/fe-01/src/modules/plan-writer/plan-writer.test.ts
-index 69fd23082..b7b40cae9 100644
---- a/apps/wbs/fe-01/src/modules/plan-writer/plan-writer.test.ts
-+++ b/apps/wbs/fe-01/src/modules/plan-writer/plan-writer.test.ts
-@@ -44,7 +44,6 @@ function recordingHost(): {
-     busyChanges,
-     host: {
-       readRefreshOwner: () => owner,
--      isActiveReader: () => true,
-       rereadResources: (resources) => {
-         rereads.push(resources);
-         return Promise.resolve();
-@@ -84,7 +83,6 @@ describe('the plan writer', () => {
-     let owner = fakeFeedOwner();
-     const writer = createPlanWriter({
-       readRefreshOwner: () => owner,
--      isActiveReader: () => true,
-       rereadResources: (resources) => {
-         rereads.push(resources);
-         return Promise.resolve();
-@@ -124,26 +122,45 @@ describe('the plan writer', () => {
-     expect(said).toEqual(['command issued', 'request sent']);
-   });
-
--  it('leaves the project busy when its reader left before the answer arrived', async () => {
-+  it('refuses, rereads nothing and still lowers busy when its reader left before the answer', async () => {
-     const recorded = recordingHost();
-     const busy = createBusy();
--    let reading = true;
--    const writer = createPlanWriter({
--      ...recorded.host,
--      isActiveReader: () => reading,
--      busy,
--    });
-+    let owner: PlanRefresh | null = fakeFeedOwner();
-+    const writer = createPlanWriter({ ...recorded.host, readRefreshOwner: () => owner, busy });
-
--    await writer.run(async (write) => {
-+    const outcome = await writer.run(async (write) => {
-       await write.perform(['tree'], () => {
--        // Another API replaced this reader's while the request was in flight,
--        // and that reader raised busy for a gesture of its own.
--        reading = false;
-+        // The reader's runtime was withdrawn while the request was in flight:
-+        // from then on it answers no refresh owner at all.
-+        owner = null;
-         return Promise.resolve('renamed');
-       });
-     });
-
--    expect(busy.snapshot()).toBe(true);
-+    expect(outcome).toBe('refused');
-     expect(recorded.rereads).toEqual([]);
-+    expect(busy.snapshot()).toBe(false);
-+  });
-+
-+  it('refuses a gesture whose reader left during its covering read', async () => {
-+    const recorded = recordingHost();
-+    let owner: PlanRefresh | null = fakeFeedOwner();
-+    const writer = createPlanWriter({
-+      ...recorded.host,
-+      readRefreshOwner: () => owner,
-+      rereadResources: (resources) => {
-+        recorded.rereads.push(resources);
-+        // Withdrawn while its covering read was reading.
-+        owner = null;
-+        return Promise.resolve();
-+      },
-+    });
-+
-+    const outcome = await writer.run(async (write) => {
-+      await write.perform(['tree'], () => Promise.resolve('renamed'));
-+    });
-+
-+    expect(outcome).toBe('refused');
-+    expect(recorded.rereads).toEqual([['tree']]);
-   });
- });
-diff --git a/apps/wbs/fe-01/src/modules/project/composition.test.ts b/apps/wbs/fe-01/src/modules/project/composition.test.ts
-index b73fab6b3..283a67c29 100644
---- a/apps/wbs/fe-01/src/modules/project/composition.test.ts
-+++ b/apps/wbs/fe-01/src/modules/project/composition.test.ts
-@@ -68,7 +68,6 @@ describe('the project composition root', () => {
-     const markers = services.calendarMarkersFor({
-       projectId: 'p1',
-       readRefreshOwner: () => feed.owner,
--      isActiveReader: () => true,
-       announceRefusal: (refusal) => {
-         throw new Error(`refused: ${String(refusal.cause)}`);
-       },
-```
+`patches/01.diff`
 
 ### 7.2 The modules and the runtime — slice 1, the production side
 
@@ -1046,349 +853,7 @@ The last two files are the modules' READMEs, whose ownership sentences described
 slice removes. The plan writer's first hunk is its `module-index` line, packet l's, of which only the
 `invariants` reason changes.
 
-```diff
-diff --git a/apps/wbs/fe-01/src/modules/calendar-markers/calendar-markers.feature.ts b/apps/wbs/fe-01/src/modules/calendar-markers/calendar-markers.feature.ts
-index 113a8deb5..04256dab1 100644
---- a/apps/wbs/fe-01/src/modules/calendar-markers/calendar-markers.feature.ts
-+++ b/apps/wbs/fe-01/src/modules/calendar-markers/calendar-markers.feature.ts
-@@ -8,14 +8,14 @@ import type { CalendarMarkerEdit, CalendarMarkers, CalendarMarkersHost } from '.
-  * The **feature**-service delivery sees (rule K2), and the only place that
-  * knows **who** a write belongs to. Every gesture is the same three acts — send
-  * it, say what was refused, read the dirtied resources again — and the two
-- * guards below are what keep a departed reader out of all three.
-+ * guards below, both over the refresh owner's identity, are what keep a departed
-+ * reader out of all three.
-  */
- // @capability plan-refresh
- export function createCalendarMarkers({
-   projectId,
-   api,
-   readRefreshOwner,
--  isActiveReader,
-   announceRefusal,
- }: CalendarMarkersHost): CalendarMarkers {
-   const writes = createCalendarMarkerWrites({ projectId, api });
-@@ -25,13 +25,12 @@ export function createCalendarMarkers({
-     if (owner === null) return;
-     /**
-      * Still this reader's write: the owner it started against is still the one
--     * installed, and the screen still holds the project and API it opened.
--     * Both, because they fail at different moments — the owner is replaced by
--     * an effect, the project and API by a render before it.
-+     * answered. A reader replaced and a reader withdrawn both fail it, because
-+     * the host answers `null` from the withdrawal on — see
-+     * {@link CalendarMarkersHost.readRefreshOwner}.
-      */
-     // Proof: on 2026-09-21, omitting the owner comparison made the replaced-owner test announce marker_not_found.
--    // Proof: on 2026-09-21, omitting the active-reader comparison made the left-screen test announce marker_not_found.
--    const isCurrent = (): boolean => readRefreshOwner() === owner && isActiveReader();
-+    const isCurrent = (): boolean => readRefreshOwner() === owner;
-     try {
-       await writes.send(edit);
-     } catch (cause) {
-diff --git a/apps/wbs/fe-01/src/modules/calendar-markers/contract.ts b/apps/wbs/fe-01/src/modules/calendar-markers/contract.ts
-index 2b206f243..d7a4c5552 100644
---- a/apps/wbs/fe-01/src/modules/calendar-markers/contract.ts
-+++ b/apps/wbs/fe-01/src/modules/calendar-markers/contract.ts
-@@ -78,15 +78,17 @@ export interface CalendarMarkerRefusal {
- export interface CalendarMarkersHost extends CalendarMarkerPorts {
-   /**
-    * The refresh owner this reader is currently reading through, or `null`
--   * before the first one exists.
-+   * before the first one exists and from the instant the reader is withdrawn.
-    *
-    * Its **identity** is what makes a write this reader's: the same object it
--   * started against, still installed. {@link PlanFeed.owner} is what answers
--   * this today.
-+   * started against, still answered. That is the whole test, and no second
-+   * "is the reader still on screen" question is asked beside it: a feed opens
-+   * its refresh owner once, and the project runtime answers `null` here from
-+   * the moment its owner withdraws it (`readRefreshOwner` in
-+   * `runtime/project-runtime.ts`), so a reader that left and a reader replaced
-+   * fail the same comparison.
-    */
-   readonly readRefreshOwner: () => PlanRefresh | null;
--  /** Whether the screen still holds the project and API this reader opened. */
--  readonly isActiveReader: () => boolean;
-   /** Announces one refusal to whoever says things to the reader. */
-   readonly announceRefusal: (refusal: CalendarMarkerRefusal) => void;
- }
-diff --git a/apps/wbs/fe-01/src/modules/plan-writer/busy-store.ts b/apps/wbs/fe-01/src/modules/plan-writer/busy-store.ts
-index 1d02ecb19..7e6ac28a2 100644
---- a/apps/wbs/fe-01/src/modules/plan-writer/busy-store.ts
-+++ b/apps/wbs/fe-01/src/modules/plan-writer/busy-store.ts
-@@ -5,15 +5,13 @@ import type { Store } from '@/modules/store';
-  * Whether this project is waiting for be-01 on one of its reader's gestures —
-  * the shared busy state the toolbar and the cells read.
-  *
-- * A gesture raises it when it starts and lowers it when it ends, **if its
-- * reader is still the one on screen**. That condition is the gesture's to test,
-- * not this store's: it is the same question the gesture already asks before it
-- * spends its answer, `isActiveReader()` in `plan-writer.feature.ts`, and the
-- * reason is the one the busy-replacement cases prove — a departed reader's
-- * answer must not clear its replacement's pending rename. What this store owns
-- * is the value and the telling: a boolean, stable by value, and a listener is
-- * told once for each change and never when a raise finds it already raised or a
-- * lower finds it already lowered.
-+ * A gesture raises it when it starts and lowers it when it ends, however it
-+ * ended. One of these belongs to each project runtime and to nothing else, so
-+ * a departed reader's answer lowers only its own runtime's, which nobody draws
-+ * any more, and can never clear its replacement's pending rename. What this
-+ * store owns is the value and the telling: a boolean, stable by value, and a
-+ * listener is told once for each change and never when a raise finds it already
-+ * raised or a lower finds it already lowered.
-  *
-  * Notification goes through {@link createChannel}, so a listener that raises or
-  * lowers from inside its own notification is told again afterwards rather than
-@@ -21,8 +19,8 @@ import type { Store } from '@/modules/store';
-  *
-  * Plain TypeScript and no lifetime of its own (rule F1): it holds no resource,
-  * nothing closes it, and no call on it ever throws a lifecycle refusal. Its
-- * owner today is the table's mount, one per project; the project runtime of
-- * OpenSpec task 10 takes it over.
-+ * owner is the project runtime (`runtime/project-runtime.ts`), one per selected
-+ * project.
-  */
- export interface Busy extends Store<boolean> {
-   readonly raise: () => void;
-diff --git a/apps/wbs/fe-01/src/modules/plan-writer/contract.ts b/apps/wbs/fe-01/src/modules/plan-writer/contract.ts
-index 7329da50b..6e58807db 100644
---- a/apps/wbs/fe-01/src/modules/plan-writer/contract.ts
-+++ b/apps/wbs/fe-01/src/modules/plan-writer/contract.ts
-@@ -20,9 +20,8 @@ export interface PlanWriteRefusal {
- /**
-  * What the plan writer needs from whoever is hosting it.
-  *
-- * Two kinds of member, and no React in either. The first three are **read** at
-- * the moment a gesture asks, not at the moment the writer is built: the feed
-- * owner can be renewed under the same reader by a covering read, and the reader
-+ * Two kinds of member, and no React in either. The first two are **read** at
-+ * the moment a gesture asks, not at the moment the writer is built: the reader
-  * can leave for another project between a request and its answer. The last
-  * three are the project's own **store and ports** — the writer raises and
-  * lowers busy through one and says what happened through the other two, and
-@@ -30,28 +29,25 @@ export interface PlanWriteRefusal {
-  */
- export interface PlanWriterHost {
-   /**
--   * The plan feed owner as it stands now, or null while none is installed.
-+   * The plan feed owner as it stands now: null while none is installed, and
-+   * null from the instant the reader is withdrawn.
-    *
-    * Its **identity** is all that is read — a gesture compares the owner it began
--   * under against the owner that exists when its answer arrives. The writer calls
--   * no member of it; rereads go through {@link PlanWriterHost.rereadResources}.
-+   * under against the owner answered when its answer arrives, and that is the
-+   * whole of "is this still the reader's gesture". A feed opens its refresh
-+   * owner once and never renews it, and the project runtime answers `null` here
-+   * once its owner has withdrawn it (`readRefreshOwner` in
-+   * `runtime/project-runtime.ts`), so a reader that left and a reader replaced
-+   * fail the same comparison. The writer calls no member of it; rereads go
-+   * through {@link PlanWriterHost.rereadResources}.
-    */
-   readRefreshOwner: () => PlanRefresh | null;
--  /**
--   * Whether this writer still owns the screen: the same project and the same API
--   * the gesture was issued against.
--   *
--   * Separate from the owner above because the two guards disagree on purpose. A
--   * covering read may renew the feed owner for the same logical reader, and that
--   * renewal must not cost the reader its own gesture's outcome or leave it busy.
--   */
--  isActiveReader: () => boolean;
-   /** Awaits the covering outcome of an invalidation; failures stay in the feed's own snapshot. */
-   rereadResources: (resources: readonly RefreshResource[]) => Promise<void>;
-   /**
-    * The project's busy state: raised when a gesture starts, and lowered when it
--   * ends only if {@link PlanWriterHost.isActiveReader} still answers yes — the
--   * reader that raised it owns it; a different API or project does not.
-+   * ends, however it ended. It is one project runtime's own, so a gesture whose
-+   * reader has left lowers only a busy state nobody draws any more.
-    */
-   busy: BusyWrites;
-   /**
-diff --git a/apps/wbs/fe-01/src/modules/plan-writer/plan-writer.feature.ts b/apps/wbs/fe-01/src/modules/plan-writer/plan-writer.feature.ts
-index 9b511edfa..d09589432 100644
---- a/apps/wbs/fe-01/src/modules/plan-writer/plan-writer.feature.ts
-+++ b/apps/wbs/fe-01/src/modules/plan-writer/plan-writer.feature.ts
-@@ -11,15 +11,15 @@ import { ALL_RESOURCES } from '@/lib/plan-refresh';
- import type { PlanWriter, PlanWriterHost } from './contract';
-
- /**
-- * Builds the writer for one reader: one project, one API, one busy state.
-+ * Builds the writer for one reader: one project runtime's refresh owner, its
-+ * reread and its busy state.
-  *
-- * A plain factory and not a DI Bag module, because DI Bag is not installed in
-- * this application yet. The module directory is shaped so that adding one later
-- * moves no policy.
-+ * A plain factory rather than a DI Bag module of its own: the project runtime
-+ * registers it as one binding (`installProjectRuntime` in
-+ * `runtime/project-runtime.ts`), so the module moves no policy into a graph.
-  */
- export function createPlanWriter({
-   readRefreshOwner,
--  isActiveReader,
-   rereadResources,
-   busy,
-   commandsIssued,
-@@ -63,7 +63,8 @@ export function createPlanWriter({
-       // Proof: guarding only projectId leaked one refusal toast into the new API
-       // owner in `does not toast an old API mutation refusal into its replacement`.
-       const owner = readRefreshOwner();
--      const isCurrent = () => owner !== null && readRefreshOwner() === owner && isActiveReader();
-+      /** Still this reader's gesture: the owner it began under is the one still answered. */
-+      const isCurrent = () => owner !== null && readRefreshOwner() === owner;
-       // Read here, synchronously, because this is the moment the gesture
-       // happened. The intent compares it against where the focus is when the
-       // refetch lands, and everything between the two is the window in which
-@@ -118,30 +119,17 @@ export function createPlanWriter({
-         // Watched, 2026-09-20.
-         if (!isCurrent()) return 'refused';
-         if (completed.length > 0) await rereadResources(completed);
--        // A covering read may renew the coordinator for the same reader, so
--        // its identity cannot decide this outcome. A live owner and the
--        // project/API pair can:
--        // Proof: removing this pair check let an old Arrange success toast
--        // into the API that replaced it while its tree read was held; replacing
--        // it with `isCurrent()` suppressed the valid toast after a same-reader
--        // subscription renewal. Watched in the two covering-read Arrange cases,
--        // 2026-09-13.
--        // Proof: omitting the null-owner check issued a second create with
--        // afterId `w1` in `abandons queued adds when unmounted during their covering read`.
--        if (readRefreshOwner() === null || !isActiveReader()) return 'refused';
-+        // Asked again after the covering read, which the reader may have left
-+        // while it was reading. One owner per feed, never renewed, so its
-+        // identity decides this outcome as it decided the one above.
-+        if (!isCurrent()) return 'refused';
-         return 'landed';
-       } finally {
--        // A covering read may renew the coordinator while retaining the same
--        // logical reader. That reader owns this busy state; a different API or
--        // project does not.
--        // Proof: requiring captured coordinator identity left the renewed
--        // reader busy forever. Dropping the API half let the departed owner
--        // clear its replacement's pending rename. Watched in the renewal and
--        // busy-replacement cases, 2026-09-14.
--        // Proof: on 2026-09-24, lowering without the `isActiveReader()` guard
--        // failed `leaves the project busy when its reader left before the answer
--        // arrived` on `expected false to be true`.
--        if (isActiveReader()) busy.lower();
-+        // Lowered however the gesture ended, and with nothing asked of the
-+        // reader: busy is this project runtime's own, so a gesture whose reader
-+        // has left lowers only a busy state nobody draws any more, and never
-+        // the next project's.
-+        busy.lower();
-       }
-     },
-   };
-diff --git a/apps/wbs/fe-01/src/runtime/project-runtime.ts b/apps/wbs/fe-01/src/runtime/project-runtime.ts
-index a2d9cbdce..2ef93f92e 100644
---- a/apps/wbs/fe-01/src/runtime/project-runtime.ts
-+++ b/apps/wbs/fe-01/src/runtime/project-runtime.ts
-@@ -63,7 +63,10 @@ export interface ProjectRuntimeDependencies extends ProjectSource {
-  *   once this runtime has been withdrawn;
-  * - the refresh owner the writer and the marker gestures compare is `null`
-  *   once it has, so a gesture begun after that sends nothing and one begun
-- *   before it spends nothing against a replacement;
-+ *   before it spends nothing against a replacement. It is the **only** reader
-+ *   test either is handed: the feed opens its refresh owner once and never
-+ *   renews it, so a second "is the reader still on screen" predicate beside
-+ *   this identity would decide nothing it does not;
-  * - a reread asked of it after that reads nothing;
-  * - its stream tells its presence nothing more, so the roster of a project
-  *   that has been left is never changed after it was left.
-@@ -191,7 +194,6 @@ export function installProjectRuntime({
-           services.calendarMarkersFor({
-             projectId,
-             readRefreshOwner,
--            isActiveReader: isCurrent,
-             // Proof: on 2026-09-24, `() => undefined` here failed `rereads a marker refused because
-             // a peer already deleted it`: no toast was there to hold `no longer`.
-             announceRefusal: refusals.publish,
-@@ -213,7 +215,6 @@ export function installProjectRuntime({
-         }): PlanWriter =>
-           createPlanWriter({
-             readRefreshOwner,
--            isActiveReader: isCurrent,
-             rereadResources: reread,
-             busy,
-             commandsIssued,
-@@ -276,7 +277,9 @@ export interface ProjectOwnerDependencies {
- }
-
- /**
-- * Builds the owner of one page's selected project.
-+ * Builds the owner of a selected project: in the app, one per signed-in
-+ * session, which hands it to the project page and retires it before itself
-+ * (`sessionProjects` in `session-runtime.ts`).
-  *
-  * One lifetime slot underneath, so every rule of `lifetime-slot.ts` holds for
-  * the project too: withdrawal is synchronous, transitions run one at a time in
-@@ -289,8 +292,10 @@ export interface ProjectOwnerDependencies {
-  * runtime replaced by another project's is not current even though the slot is
-  * live again.
-  *
-- * Holds nothing until `open` is called, which is what makes it safe to build in
-- * a lazy state initializer that Strict Mode may run twice.
-+ * Holds nothing until `open` is called, so building one opens and acquires
-+ * nothing: a session installed and given back before its page ever opened a
-+ * project leaves nothing behind, and neither does a test fixture's discarded
-+ * initializer.
-  */
- export function createProjectOwner({
-   install = installProjectRuntime,
-diff --git a/apps/wbs/fe-01/src/modules/calendar-markers/README.md b/apps/wbs/fe-01/src/modules/calendar-markers/README.md
-index 9a3ed891f..5f23c3047 100644
---- a/apps/wbs/fe-01/src/modules/calendar-markers/README.md
-+++ b/apps/wbs/fe-01/src/modules/calendar-markers/README.md
-@@ -27,10 +27,11 @@ TypeScript and import no React, which is rule F1 of the code organization design
-
- ## What the feature owns
-
--Whether the write still belongs to whoever asked for it, at the two moments that question has
--different answers: the refresh owner being replaced under it, and the screen leaving the project
--or the API it was opened for. A refusal is said and the markers are read again only while both
--hold. A refused write rereads as an accepted one does, because the marker it named may have gone.
-+Whether the write still belongs to whoever asked for it: the refresh owner it started against is
-+still the one answered. An owner replaced under it and a reader withdrawn from the project or the
-+API it was opened for both fail that, because the host answers no owner from the withdrawal on. A
-+refusal is said and the markers are read again only while it holds. A refused write rereads as an
-+accepted one does, because the marker it named may have gone.
-
- ## What neither owns
-
-diff --git a/apps/wbs/fe-01/src/modules/plan-writer/README.md b/apps/wbs/fe-01/src/modules/plan-writer/README.md
-index 0c0d65456..730d7d0ba 100644
---- a/apps/wbs/fe-01/src/modules/plan-writer/README.md
-+++ b/apps/wbs/fe-01/src/modules/plan-writer/README.md
-@@ -1,6 +1,6 @@
- # Plan writer
-
--<!-- module-index {"schemaVersion":1,"moduleId":"module.frontend.plan-writer","memberships":[{"kind":"path","path":"busy-store.model.test.ts"},{"kind":"path","path":"busy-store.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"plan-writer.feature.ts"},{"kind":"path","path":"plan-writer.test.ts"},{"kind":"path","path":"tsconfig.json"}],"relationshipSelectors":[],"applicableChecks":["check.fe-01.typecheck-module"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; externalConsumers names every production file outside the module that imports it, found by resolving imports on the planning date."},{"section":"invariants","reason":"The reread ledger and the three ownership moments are documented on the writer, and the busy store carries its own model test; none spans more than one file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/use-plan-dependencies.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/use-plan-read.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/modules/project/contract.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/runtime/project-runtime.ts"}],"knowledgeLimit":"Only production importers are declared; test suites and the fixtures under apps/wbs/fe-01/src/testing that import this module are not tracked here."}} -->
-+<!-- module-index {"schemaVersion":1,"moduleId":"module.frontend.plan-writer","memberships":[{"kind":"path","path":"busy-store.model.test.ts"},{"kind":"path","path":"busy-store.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"plan-writer.feature.ts"},{"kind":"path","path":"plan-writer.test.ts"},{"kind":"path","path":"tsconfig.json"}],"relationshipSelectors":[],"applicableChecks":["check.fe-01.typecheck-module"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; externalConsumers names every production file outside the module that imports it, found by resolving imports on the planning date."},{"section":"invariants","reason":"The reread ledger and the refresh owner's identity check are documented on the writer, and the busy store carries its own model test; none spans more than one file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/use-plan-dependencies.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/components/wbs/use-plan-read.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/modules/project/contract.ts"},{"kind":"path","path":"apps/wbs/fe-01/src/runtime/project-runtime.ts"}],"knowledgeLimit":"Only production importers are declared; test suites and the fixtures under apps/wbs/fe-01/src/testing that import this module are not tracked here."}} -->
-
- One plan gesture, and what has to be read again once it is over. Every command service in the
- table writes through this module.
-@@ -15,11 +15,13 @@ handed, and it holds no transport of its own.
- - The ledger of the gesture's completed requests, and therefore the reread set a landing earns.
- - Which resources a refusal earns instead: the completed prefix normally, everything when the
-   failure is ambiguous, when the target has gone, or when be-01 could not read the request.
--- Whether the gesture still belongs to the reader on screen, at each of the three moments that
--  question has a different answer.
--- Raising and clearing the shared busy state, and the outcome the caller acts on. The state
-+- Whether the gesture still belongs to the reader on screen: the refresh owner it began under is
-+  still the one answered, asked when a request is refused, when the gesture lands and after its
-+  covering read.
-+- Raising and clearing the project's busy state, and the outcome the caller acts on. The state
-   itself is `busy-store.ts`, a plain store the table selects from; the writer is handed only its
--  `raise` and `lower`, and lowers only while its reader is still on screen.
-+  `raise` and `lower`, and lowers however the gesture ended: the state is one project runtime's
-+  own, so a gesture whose reader has left lowers only a state nobody draws.
- - Saying that a command was issued, and announcing a refusal, each through a `Publisher` of a
-   project channel (`modules/channel.ts`). The table listens; the writer never learns who does.
-
-```
+`patches/02.diff`
 
 ### 7.3 `spec.md` — slice 2, the requirement, and packet h's busy sentence
 
@@ -1398,971 +863,22 @@ draws, where the scenario said it lowered none. The second rewords the dependenc
 sentence in "The table's gestures write through the project's commands", for the same reason: after
 section 7.5 the list lowers its busy state however its answer ends. The third is the requirement.
 
-```diff
-diff --git a/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md b/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md
-index a19b2244f..c2548cd37 100644
---- a/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md
-+++ b/openspec/changes/adopt-frontend-lifetimes/specs/adopt-frontend-lifetimes/spec.md
-@@ -447,7 +447,8 @@ stores and listen to the channels, and what a reader sees SHALL NOT change.
- - **WHEN** a gesture starts, is refused, or the feed's first read is refused
- - **THEN** the table hears that a command was issued before any request is sent,
-   says each refusal once in the toast stack it was given, and a gesture whose
--  reader has left lowers no busy state and announces nothing
-+  reader has left announces nothing and lowers only its own runtime's busy
-+  state, which nobody draws once it is withdrawn
-
- #### Scenario: The table selects the delivered plan and settles what changed
-
-@@ -490,7 +491,8 @@ route's own promise. What a reader sees SHALL NOT change.
-   table was handed another client
- - **THEN** the write goes through the commands bound to the table's project and
-   the plan is read through the feed the composition root opened, and the late
--  answer lowers no busy state and announces nothing
-+  answer announces nothing and lowers only its own runtime's busy state, which
-+  nobody draws once it is withdrawn
-
- #### Scenario: The page composes the table's services once per client
-
-@@ -500,6 +502,66 @@ route's own promise. What a reader sees SHALL NOT change.
-   same client, a new client replaces all three, and the table is never handed
-   the client itself
-
-+### Requirement: Every trigger gives a project back whole, and a late answer changes nothing
-+
-+fe-01 SHALL give the selected project's runtime back in full, through the one
-+project owner the session hands the project page, whenever the page moves to
-+another project or leaves its route, and whenever Strict Mode re-enters the
-+signed-in region; nothing a left project still has on its way — an undo's
-+answer, a refusal, a stream frame — SHALL change what the page shows
-+afterwards. While a left project is being given back the page SHALL draw no
-+table and hand the header's presence slot nobody, disconnected, and each
-+project runtime SHALL be drawn in a table of its own. A route change SHALL
-+keep the session runtime, and a project it cannot give back SHALL be drawn as
-+the sanitized fatal state in the signed-in region's place. The page mounts with
-+nothing selected, so Strict Mode's re-entry into the page opens nothing; its
-+re-entry into the signed-in region SHALL leave the session it first asked for,
-+and the page SHALL open its project in the one runtime asked for afterwards.
-+
-+#### Scenario: An undo or a dependency list answered after its project was left
-+
-+- **WHEN** an undo or a typed dependency list is asked of one project, another
-+  project is selected, and then an undo's success or refusal, or a dependency
-+  list's refusal, arrives
-+- **THEN** the page shows no toast for it, and the next project's undo stays
-+  available
-+
-+#### Scenario: The interval while a left project lets go
-+
-+- **WHEN** another project is selected while the left project's retirement has
-+  not finished, and the left project's stream still says who is here
-+- **THEN** no table is drawn and the header is handed nobody, disconnected; and
-+  once the retirement has run the next project is drawn in a new table and the
-+  left project's stream has been closed once
-+
-+#### Scenario: The project page under Strict Mode
-+
-+- **WHEN** the project page is drawn under Strict Mode, a project is picked and
-+  then another, and the page goes
-+- **THEN** exactly one runtime is built for each pick, and each is given back
-+  once, its stream closed once
-+
-+#### Scenario: The project's route is left and entered again
-+
-+- **WHEN** a project is open on the project page and the reader follows the
-+  link to the directory, and then back
-+- **THEN** the project is given back once, the session runtime is the same one
-+  throughout, and a new project runtime is opened on the return
-+
-+#### Scenario: A route change that cannot give the project back
-+
-+- **WHEN** the reader leaves the project's route and the project's close refuses
-+- **THEN** the signed-in region is replaced by the sanitized fatal state, the
-+  session stays published, and nothing is given back twice
-+
-+#### Scenario: The signed-in region under Strict Mode
-+
-+- **WHEN** the signed-in region is drawn under Strict Mode and a project is then
-+  picked
-+- **THEN** the session Strict Mode's first mount asked for is left before it is
-+  built and builds nothing, and the project is opened in the one session
-+  runtime built afterwards
-+
- ### Requirement: One project runtime owns the selected project's plan services
-
- fe-01 SHALL build the plan services of one selected project - its delivered plan,
-```
+`patches/03.diff`
 
 ### 7.4 The page's and the region's cases — slice 2, the test side
 
-```diff
-diff --git a/apps/wbs/fe-01/src/app.test.tsx b/apps/wbs/fe-01/src/app.test.tsx
-index cd4996f01..da1a0b3a9 100644
---- a/apps/wbs/fe-01/src/app.test.tsx
-+++ b/apps/wbs/fe-01/src/app.test.tsx
-@@ -1,6 +1,7 @@
- import type * as Router from '@tanstack/react-router';
- import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
- import { DiBag } from 'di-bag';
-+import { StrictMode } from 'react';
- import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
- import type * as Api from '@/lib/api';
-@@ -675,3 +676,190 @@ describe('log out', () => {
-     },
-   );
- });
-+
-+/**
-+ * Task 11 through the router and the region: a route change gives the page's
-+ * project back once and keeps the session, a project that cannot be given back
-+ * there is drawn as the fatal state in the region's place, and Strict Mode's
-+ * re-entry into the region replaces the session before any project is opened.
-+ */
-+describe('the selected project, through the router', () => {
-+  const KAT = { id: 'u1', username: 'kat', scopes: ['read', 'write'] as ('read' | 'write')[] };
-+
-+  /**
-+   * An owner over fake clients that records, in order, every session and project
-+   * runtime it builds and gives back; a project's close ends as `closeProject`
-+   * says.
-+   */
-+  const recordingOwner = (
-+    events: string[],
-+    closeProject: () => Promise<void> = () => Promise.resolve(),
-+  ): SessionOwner =>
-+    createSessionOwner({
-+      clientFor: () => fakeDirectoryApi(),
-+      install: (dependencies) => {
-+        const installed = installSessionRuntime(dependencies);
-+        events.push('session built');
-+        return {
-+          services: installed.services,
-+          close: async (options) => {
-+            await installed.close(options);
-+            events.push('session given back');
-+          },
-+        };
-+      },
-+      installProject: (dependencies) => {
-+        const installed = installProjectRuntime(dependencies);
-+        events.push(`project ${dependencies.projectId} built`);
-+        return {
-+          services: installed.services,
-+          close: async (options) => {
-+            await installed.close(options);
-+            await closeProject();
-+            events.push(`project ${dependencies.projectId} given back`);
-+          },
-+        };
-+      },
-+      budgetMs: 1_000,
-+    });
-+
-+  /** The region at `path`, over one project the case holds. */
-+  const regionAt = (path: string, owner: SessionOwner) => {
-+    window.history.replaceState({}, '', path);
-+    // Every request the shelf and the socket make answers empty: none of them is what these cases count.
-+    vi.stubGlobal(
-+      'fetch',
-+      vi.fn((url: string) => {
-+        const collection = url.split('/').at(-1) ?? 'unknown';
-+        return Promise.resolve(new Response(JSON.stringify({ [collection]: [] }), { status: 200 }));
-+      }),
-+    );
-+    return (
-+      <ApplicationServicesProvider slot={servicesSlot}>
-+        <ThemeProvider>
-+          <SignedInApp
-+            session={{ token: '', user: KAT }}
-+            onSignedOut={() => undefined}
-+            openOwner={() => owner}
-+            projectApi={fakeProjectApi()}
-+          />
-+        </ThemeProvider>
-+      </ApplicationServicesProvider>
-+    );
-+  };
-+
-+  const pickProject = async (id: string) => {
-+    await waitFor(() => {
-+      expect(screen.getByLabelText('Project')).toBeDefined();
-+    });
-+    fireEvent.focus(screen.getByLabelText('Project'));
-+    await waitFor(() => {
-+      expect(document.getElementById(`project-option-${id}`)).not.toBeNull();
-+    });
-+    const option = document.getElementById(`project-option-${id}`);
-+    if (option === null) throw new Error(`no option for ${id}`);
-+    fireEvent.click(option);
-+  };
-+
-+  const liveSession = (owner: SessionOwner) => {
-+    const state = owner.snapshot();
-+    if (state.status !== 'live') throw new Error(`no session is published: ${state.status}`);
-+    return state.services;
-+  };
-+
-+  itDom(
-+    'gives the project back once when its route goes, keeps the session, and opens a new runtime on return',
-+    async () => {
-+      const events: string[] = [];
-+      const owner = recordingOwner(events);
-+      render(regionAt('/', owner));
-+      await pickProject('p1');
-+      await waitFor(() => {
-+        expect(events).toContain('project p1 built');
-+      });
-+      const session = liveSession(owner);
-+
-+      fireEvent.click(screen.getByRole('link', { name: 'Directory' }));
-+
-+      await waitFor(() => {
-+        expect(screen.getByRole('heading', { name: 'Directory' })).toBeDefined();
-+      });
-+      await waitFor(() => {
-+        expect(events).toContain('project p1 given back');
-+      });
-+      expect(liveSession(owner)).toBe(session);
-+      expect(session.projects.snapshot().status).toBe('empty');
-+
-+      fireEvent.click(screen.getByRole('link', { name: 'Plan' }));
-+
-+      await waitFor(() => {
-+        expect(events.filter((event) => event === 'project p1 built')).toHaveLength(2);
-+      });
-+      expect(events).toEqual([
-+        'session built',
-+        'project p1 built',
-+        'project p1 given back',
-+        'project p1 built',
-+      ]);
-+      expect(liveSession(owner)).toBe(session);
-+    },
-+  );
-+
-+  itDom(
-+    'draws the fatal state in the region’s place when a route change cannot give the project back',
-+    async () => {
-+      const events: string[] = [];
-+      const owner = recordingOwner(events, () =>
-+        Promise.reject(new Error('alice@example.com: the socket would not close')),
-+      );
-+      render(regionAt('/', owner));
-+      await pickProject('p1');
-+      await waitFor(() => {
-+        expect(events).toContain('project p1 built');
-+      });
-+
-+      fireEvent.click(screen.getByRole('link', { name: 'Directory' }));
-+
-+      const fault = await waitFor(() => {
-+        const shown = document.querySelector('[data-lifetime-fault]');
-+        if (shown === null) throw new Error('no fatal state yet');
-+        return shown;
-+      });
-+      expect(fault.textContent).not.toContain('alice@example.com');
-+      expect(screen.queryByRole('heading', { name: 'Directory' })).toBeNull();
-+      expect(screen.queryByRole('navigation', { name: 'Pages' })).toBeNull();
-+      expect(owner.snapshot().status).toBe('live');
-+      expect(events).toEqual(['session built', 'project p1 built']);
-+    },
-+  );
-+
-+  /**
-+   * Strict Mode mounts the region, runs its cleanup — the session left — and
-+   * mounts it again. The first request is overtaken by that leave before it is
-+   * built, so it builds nothing, and the region is drawn, and its project
-+   * opened, from the one runtime the second mount asked for.
-+   */
-+  itDom(
-+    'leaves the session Strict Mode first opened, and opens the project in the one it opens again',
-+    async () => {
-+      const events: string[] = [];
-+      const owner = recordingOwner(events);
-+      const traced: SessionOwner = {
-+        ...owner,
-+        leave: () => {
-+          events.push('session left');
-+          return owner.leave();
-+        },
-+      };
-+      render(<StrictMode>{regionAt('/', traced)}</StrictMode>);
-+      await pickProject('p1');
-+      await waitFor(() => {
-+        expect(events).toContain('project p1 built');
-+      });
-+
-+      expect(events).toEqual(['session left', 'session built', 'project p1 built']);
-+      const opened = liveSession(owner).projects.snapshot();
-+      expect(opened.status === 'live' ? opened.services.projectId : opened.status).toBe('p1');
-+    },
-+  );
-+});
-diff --git a/apps/wbs/fe-01/src/components/wbs/project-replacement.test.tsx b/apps/wbs/fe-01/src/components/wbs/project-replacement.test.tsx
-new file mode 100644
-index 000000000..aa91b10aa
---- /dev/null
-+++ b/apps/wbs/fe-01/src/components/wbs/project-replacement.test.tsx
-@@ -0,0 +1,387 @@
-+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-+import { StrictMode } from 'react';
-+import { beforeEach, describe, expect, it } from 'vitest';
-+
-+import type { Roster } from '@/components/presence/presence-panel';
-+import type { ProjectStreamDeps, SocketHandlers } from '@/lib/project-stream';
-+import type { ProjectListEntry, UndoResult } from '@/lib/wbs-api';
-+import type { ProjectRuntime } from '@/modules/project/contract';
-+import {
-+  createProjectOwner,
-+  installProjectRuntime,
-+  type ProjectOwner,
-+} from '@/runtime/project-runtime';
-+import { fakeProjectApi } from '@/testing/fake-project-api';
-+import { publishApplicationRuntimeForEachTest, render } from '@/testing/live-application';
-+
-+import { ProjectPage } from './project-page';
-+import type { SavedPlansPanelDeps } from './saved-plans-panel';
-+
-+// fe-01 tests require jsdom; only Vitest provides it. Skip under plain `bun test`.
-+const hasDom = typeof document !== 'undefined';
-+const itDom = hasDom ? it : it.skip;
-+
-+publishApplicationRuntimeForEachTest();
-+
-+const entry = (id: string, name: string): ProjectListEntry => ({
-+  id,
-+  name,
-+  restricted: false,
-+  startDate: null,
-+  lastOpenedAt: null,
-+  ownerName: 'kat',
-+  createdAt: 1_780_000_000_000,
-+});
-+
-+/** A node without saved plans: the shelf is task 10's, and not what these cases replace. */
-+const NO_SHELF: SavedPlansPanelDeps = {
-+  available: () => Promise.resolve(false),
-+  list: () => Promise.reject(new Error('no saved plans on this node')),
-+  subscribe: () => ({ unsubscribe: () => undefined }),
-+  save: () => Promise.reject(new Error('no saved plans on this node')),
-+  compare: () => Promise.reject(new Error('no saved plans on this node')),
-+  rename: () => Promise.reject(new Error('no saved plans on this node')),
-+};
-+
-+/**
-+ * Two projects over the plan fixture, with something to undo, and every undo
-+ * held until the case answers it — so a project can be left while its answer
-+ * is still on the way.
-+ */
-+function twoProjects() {
-+  const api = fakeProjectApi();
-+  api.stack.undoable = true;
-+  api.listProjects = () =>
-+    Promise.resolve([entry('p1', 'Rewire the shed'), entry('p2', 'Paint the fence')]);
-+  const undos: { answer: (outcome: UndoResult) => void; refuse: (cause: Error) => void }[] = [];
-+  api.undo = () =>
-+    new Promise<UndoResult>((answer, refuse) => {
-+      undos.push({ answer, refuse });
-+    });
-+  return { api, undos };
-+}
-+
-+/** A socket per project the page subscribes to, and how many of them were closed. */
-+function recordedSockets() {
-+  const opened: SocketHandlers[] = [];
-+  let closed = 0;
-+  const streamDeps: ProjectStreamDeps = {
-+    openSocket: (_url, handlers) => {
-+      opened.push(handlers);
-+      return {
-+        send: () => undefined,
-+        close: () => {
-+          closed += 1;
-+        },
-+      };
-+    },
-+    schedule: () => 0,
-+    cancel: () => undefined,
-+    random: () => 0,
-+  };
-+  return { opened, closed: () => closed, streamDeps };
-+}
-+
-+/**
-+ * The production owner over the production installer, recording each runtime
-+ * it builds and holding each retirement until the case lets it go.
-+ */
-+function recordingOwner({ hold = false }: { hold?: boolean } = {}) {
-+  const built: ProjectRuntime[] = [];
-+  const given: string[] = [];
-+  const releases: (() => void)[] = [];
-+  const owner: ProjectOwner = createProjectOwner({
-+    install: (dependencies) => {
-+      const installed = installProjectRuntime(dependencies);
-+      built.push(installed.services);
-+      return {
-+        services: installed.services,
-+        close: async (options) => {
-+          if (hold) await new Promise<void>((release) => releases.push(release));
-+          await installed.close(options);
-+          given.push(installed.services.projectId);
-+        },
-+      };
-+    },
-+    budgetMs: 1_000,
-+  });
-+  return { owner, built, given, releases };
-+}
-+
-+async function selectProject(id: string) {
-+  await waitFor(() => {
-+    expect(screen.getByLabelText('Project')).toBeDefined();
-+  });
-+  fireEvent.focus(screen.getByLabelText('Project'));
-+  await waitFor(() => {
-+    expect(document.getElementById(`project-option-${id}`)).not.toBeNull();
-+  });
-+  const option = document.getElementById(`project-option-${id}`);
-+  if (option === null) throw new Error(`no option for ${id}`);
-+  fireEvent.click(option);
-+}
-+
-+const liveProject = (owner: ProjectOwner): string => {
-+  const state = owner.snapshot();
-+  return state.status === 'live' ? state.services.projectId : state.status;
-+};
-+
-+const tableDrawn = () =>
-+  waitFor(() => {
-+    const grid = document.querySelector('[data-grid]');
-+    if (grid === null) throw new Error('no table drawn yet');
-+    return grid;
-+  });
-+
-+const toastTexts = (): string[] =>
-+  [...document.querySelectorAll('[data-toast-text]')].map((node) => node.textContent);
-+
-+/** Opens `p1`, asks it for an undo, and moves to `p2` while that undo is still unanswered. */
-+async function leaveMidUndo(owner: ProjectOwner, undos: unknown[]) {
-+  await selectProject('p1');
-+  await tableDrawn();
-+  await waitFor(() => {
-+    expect(screen.getByRole('button', { name: 'Undo' }).hasAttribute('disabled')).toBe(false);
-+  });
-+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-+  await waitFor(() => {
-+    expect(undos).toHaveLength(1);
-+  });
-+  await selectProject('p2');
-+  await waitFor(() => {
-+    expect(liveProject(owner)).toBe('p2');
-+  });
-+  await tableDrawn();
-+  await waitFor(() => {
-+    expect(screen.getByRole('button', { name: 'Undo' }).hasAttribute('disabled')).toBe(false);
-+  });
-+}
-+
-+/** The first of `list`, which the case has already waited for, or a loud failure. */
-+function firstOf<T>(list: readonly T[], what: string): T {
-+  const first = list.at(0);
-+  if (first === undefined) throw new Error(`no ${what} yet`);
-+  return first;
-+}
-+
-+/** Lets every answer already on its way arrive, and React draw what it changed. */
-+const settle = () =>
-+  act(async () => {
-+    await new Promise((resolve) => setTimeout(resolve, 0));
-+  });
-+
-+beforeEach(() => {
-+  localStorage.clear();
-+});
-+
-+/**
-+ * Task 11: a project switch, and Strict Mode's re-entry, each replace all of
-+ * the selected project's ownership, and nothing a left project still has on
-+ * its way changes what the next one shows.
-+ */
-+describe('replacing the selected project', () => {
-+  /**
-+   * The toasts are the page's, handed to the table, so they outlive it: an
-+   * answer to an undo asked in `p1` lands in the page that now shows `p2`
-+   * unless the undo stack asks its own runtime first.
-+   */
-+  itDom(
-+    'says nothing in the next project when an undo asked of the last one succeeds',
-+    async () => {
-+      const { api, undos } = twoProjects();
-+      const { owner } = recordingOwner();
-+      render(<ProjectPage token="t" api={api} projectOwner={owner} savedPlansDeps={NO_SHELF} />);
-+      await leaveMidUndo(owner, undos);
-+
-+      firstOf(undos, 'undo').answer({ ok: true, done: 'rename “Strip”', detail: null });
-+      await settle();
-+
-+      expect(toastTexts()).toEqual([]);
-+      expect(screen.getByRole('button', { name: 'Undo' }).hasAttribute('disabled')).toBe(false);
-+    },
-+  );
-+
-+  itDom(
-+    'says nothing in the next project when an undo asked of the last one is refused',
-+    async () => {
-+      const { api, undos } = twoProjects();
-+      const { owner } = recordingOwner();
-+      render(<ProjectPage token="t" api={api} projectOwner={owner} savedPlansDeps={NO_SHELF} />);
-+      await leaveMidUndo(owner, undos);
-+
-+      firstOf(undos, 'undo').refuse(new Error('forbidden'));
-+      await settle();
-+
-+      expect(toastTexts()).toEqual([]);
-+      expect(screen.getByRole('button', { name: 'Undo' }).hasAttribute('disabled')).toBe(false);
-+    },
-+  );
-+
-+  itDom(
-+    'says nothing in the next project when a dependency list asked of the last one is refused',
-+    async () => {
-+      const { api } = twoProjects();
-+      for (const name of ['First', 'Second', 'Successor']) {
-+        await api.createWorkItem('p1', { parentId: null, afterId: null, name });
-+      }
-+      // Every entry of the list is refused, the first only once the case says so.
-+      const refusals: ((cause: Error) => void)[] = [];
-+      api.addDependency = () =>
-+        refusals.length === 0
-+          ? new Promise<void>((_resolve, refuse) => {
-+              refusals.push(refuse);
-+            })
-+          : Promise.reject(new Error('cycle'));
-+      const { owner } = recordingOwner();
-+      render(<ProjectPage token="t" api={api} projectOwner={owner} savedPlansDeps={NO_SHELF} />);
-+      await selectProject('p1');
-+      await tableDrawn();
-+      const list = await screen.findByLabelText('Add a dependency to 030');
-+      fireEvent.change(list, { target: { value: '010, 020' } });
-+      fireEvent.keyDown(list, { key: 'Enter' });
-+      await waitFor(() => {
-+        expect(refusals).toHaveLength(1);
-+      });
-+      await selectProject('p2');
-+      await waitFor(() => {
-+        expect(liveProject(owner)).toBe('p2');
-+      });
-+      await tableDrawn();
-+
-+      firstOf(refusals, 'dependency')(new Error('cycle'));
-+      await settle();
-+      await settle();
-+
-+      expect(toastTexts()).toEqual([]);
-+    },
-+  );
-+
-+  /**
-+   * The interval between the withdrawal and the next runtime's publication,
-+   * held open: the old project's retirement waits for the case. Nothing of
-+   * either project is drawn in it, and a frame the old stream still delivers
-+   * changes nothing on screen.
-+   */
-+  itDom('draws no table and hands the header nobody while the last project lets go', async () => {
-+    const { api } = twoProjects();
-+    const { owner, releases, given } = recordingOwner({ hold: true });
-+    const sockets = recordedSockets();
-+    const asked: Roster[] = [];
-+    render(
-+      <ProjectPage
-+        token="t"
-+        api={api}
-+        projectOwner={owner}
-+        savedPlansDeps={NO_SHELF}
-+        streamDeps={sockets.streamDeps}
-+        presence={(roster) => {
-+          asked.push(roster);
-+          return null;
-+        }}
-+      />,
-+    );
-+    await selectProject('p1');
-+    await tableDrawn();
-+    await waitFor(() => {
-+      expect(sockets.opened).toHaveLength(1);
-+    });
-+    const first = firstOf(sockets.opened, 'socket for p1');
-+    act(() => {
-+      first.onOpen();
-+      first.onMessage(JSON.stringify({ type: 'presence', users: ['kat', 'lee'] }));
-+      first.onMessage(JSON.stringify({ type: 'resume_ack', replayed: { 'project:p1': 0 } }));
-+    });
-+    expect(asked.at(-1)).toEqual({ users: ['kat', 'lee'], connected: true });
-+
-+    await selectProject('p2');
-+    await waitFor(() => {
-+      expect(releases).toHaveLength(1);
-+    });
-+    act(() => {
-+      first.onMessage(JSON.stringify({ type: 'presence', users: ['zed'] }));
-+    });
-+    await settle();
-+
-+    expect(owner.snapshot().status).toBe('retiring');
-+    expect(document.querySelector('[data-grid]')).toBeNull();
-+    expect(asked.at(-1)).toEqual({ users: [], connected: false });
-+
-+    await act(async () => {
-+      firstOf(releases, 'retirement')();
-+      await Promise.resolve();
-+    });
-+    await waitFor(() => {
-+      expect(liveProject(owner)).toBe('p2');
-+    });
-+    await tableDrawn();
-+    expect(given).toEqual(['p1']);
-+    expect(sockets.closed()).toBe(1);
-+  });
-+
-+  /**
-+   * A new runtime is a new reader, and so a new table: nothing the last
-+   * project's table held — rows, drafts, focus — is carried into the next. The
-+   * table is drawn only while a runtime is published, and every replacement
-+   * withdraws the old one before the next is built, so the page draws the
-+   * interval between them and the next table mounts afresh.
-+   */
-+  itDom('draws the next project in a table of its own', async () => {
-+    const { api } = twoProjects();
-+    const { owner } = recordingOwner();
-+    render(<ProjectPage token="t" api={api} projectOwner={owner} savedPlansDeps={NO_SHELF} />);
-+    await selectProject('p1');
-+    const first = await tableDrawn();
-+
-+    await selectProject('p2');
-+    await waitFor(() => {
-+      expect(liveProject(owner)).toBe('p2');
-+    });
-+    const next = await tableDrawn();
-+
-+    expect(next).not.toBe(first);
-+    expect(first.isConnected).toBe(false);
-+  });
-+
-+  /**
-+   * Strict Mode runs the page's render twice and its mount effects twice. The
-+   * page mounts with nothing selected, so its re-entry opens nothing; what it
-+   * must not do is open a project from a render, which Strict Mode's second
-+   * render would open again.
-+   */
-+  itDom('opens one runtime per pick under Strict Mode, and gives each back once', async () => {
-+    const { api } = twoProjects();
-+    const { owner, built, given } = recordingOwner();
-+    const sockets = recordedSockets();
-+    const view = render(
-+      <StrictMode>
-+        <ProjectPage
-+          token="t"
-+          api={api}
-+          projectOwner={owner}
-+          savedPlansDeps={NO_SHELF}
-+          streamDeps={sockets.streamDeps}
-+        />
-+      </StrictMode>,
-+    );
-+    await selectProject('p1');
-+    await tableDrawn();
-+    await selectProject('p2');
-+    await waitFor(() => {
-+      expect(liveProject(owner)).toBe('p2');
-+    });
-+    await tableDrawn();
-+    await settle();
-+
-+    expect(built.map((runtime) => runtime.projectId)).toEqual(['p1', 'p2']);
-+    expect(given).toEqual(['p1']);
-+    expect(sockets.opened).toHaveLength(2);
-+    expect(sockets.closed()).toBe(1);
-+
-+    view.unmount();
-+    await waitFor(() => {
-+      expect(owner.snapshot().status).toBe('empty');
-+    });
-+    expect(given).toEqual(['p1', 'p2']);
-+    expect(sockets.closed()).toBe(2);
-+  });
-+});
-```
+`patches/04.diff`
 
 ### 7.5 `app.tsx`, `project-page.tsx`, `use-plan-dependencies.ts`, `use-plan-read.ts`, `wbs-table.tsx` — slice 2, the production side
 
-```diff
-diff --git a/apps/wbs/fe-01/src/app.tsx b/apps/wbs/fe-01/src/app.tsx
-index 09a8e4d94..2cd30dbc2 100644
---- a/apps/wbs/fe-01/src/app.tsx
-+++ b/apps/wbs/fe-01/src/app.tsx
-@@ -10,6 +10,7 @@ import { HintLayer } from '@/components/wbs/hint';
- import { me as fetchMe, type Session } from '@/lib/api';
- import { failureMessage, unreachable } from '@/lib/http';
- import { ThemeProvider, useThemeChoice } from '@/lib/theme';
-+import type { ProjectApi } from '@/lib/wbs-api';
- import type { ProjectOwner } from '@/runtime/project-runtime';
- import { createSessionOwner, sessionFor, type SessionOwner } from '@/runtime/session-runtime';
-
-@@ -156,6 +157,12 @@ export interface SignedInAppProps {
-   onSignedOut: () => void;
-   /** Injected in tests; the app lets it default to the real owner. */
-   openOwner?: () => SessionOwner;
-+  /**
-+   * The project page's client, injected in tests so a route can be driven over
-+   * a project the test holds; the app passes none, and the page builds the real
-+   * one from the session's credential.
-+   */
-+  projectApi?: ProjectApi;
- }
-
- /**
-@@ -188,6 +195,7 @@ export function SignedInApp({
-   session,
-   onSignedOut,
-   openOwner = createSessionOwner,
-+  projectApi,
- }: SignedInAppProps): React.JSX.Element {
-   const [sessionOwner] = useState(openOwner);
-   const sessionState = useSyncExternalStore(sessionOwner.subscribe, sessionOwner.snapshot);
-@@ -248,6 +256,7 @@ export function SignedInApp({
-         <AppRouter
-           session={services}
-           token={session.token}
-+          projectApi={projectApi}
-           presence={
-             // The panel is presentational and the roster is the page's, because
-             // it arrives on the table's own socket — one connection per browser
-diff --git a/apps/wbs/fe-01/src/components/wbs/project-page.tsx b/apps/wbs/fe-01/src/components/wbs/project-page.tsx
-index ece582ef7..61b2d885e 100644
---- a/apps/wbs/fe-01/src/components/wbs/project-page.tsx
-+++ b/apps/wbs/fe-01/src/components/wbs/project-page.tsx
-@@ -590,10 +590,11 @@ export function ProjectPage({
-    * Opens the selected project's runtime, and leaves it when the selection,
-    * the client or the stream changes, or the page goes.
-    *
--   * Every trigger reaches the one owner, so a switch, an unmount and Strict
--   * Mode's re-entry each withdraw the old runtime before anything else happens
--   * and retire it once; the next is published only after that retirement
--   * succeeded, and a retirement that fails leaves the owner fatal.
-+   * Every trigger reaches the one owner, so a switch and an unmount each
-+   * withdraw the old runtime before anything else happens and retire it once;
-+   * the next is published only after that retirement succeeded, and a
-+   * retirement that fails leaves the owner fatal. Strict Mode's re-entry finds
-+   * nothing selected — the page mounts with no selection — and opens nothing.
-    */
-   useEffect(() => {
-     if (selected === null) return;
-@@ -1289,18 +1290,15 @@ export function ProjectPage({
-             {error}
-           </p>
-         )}
--        {/* Drawn only while the owner publishes a runtime, and keyed by that
--        runtime's own project: in the render that moves the selection the owner
--        still publishes the previous project's, until the effect below withdraws
--        it, so the table stays the previous project's until then. */}
-+        {/* Drawn only while the owner publishes a runtime. In the render that
-+        moves the selection the owner still publishes the previous project's,
-+        until the page's effect withdraws it; from that withdrawal nothing is
-+        drawn here until the next runtime is live, so every runtime is drawn in a
-+        table of its own — its rows and transient editor state with it — and no
-+        key is needed to say so. */}
-         {projectState.status === 'live' && (
-           <Profiler id="wbs-table" onRender={recordWbsScrollCommit}>
-             <WbsTable
--              // Each project owns its rows and transient editor state. The owner
--              // usually publishes nothing between two projects' runtimes, which
--              // remounts the table by itself; the key is what keeps that true when
--              // the next runtime is drawn with no render in between.
--              key={projectState.services.projectId}
-               project={projectState.services}
-               // The name the export's header and filename carry. Read from the
-               // list rather than held twice: a rename lands in `projects` and the
-diff --git a/apps/wbs/fe-01/src/components/wbs/use-plan-dependencies.ts b/apps/wbs/fe-01/src/components/wbs/use-plan-dependencies.ts
-index 21ff78911..e2b2f6ad5 100644
---- a/apps/wbs/fe-01/src/components/wbs/use-plan-dependencies.ts
-+++ b/apps/wbs/fe-01/src/components/wbs/use-plan-dependencies.ts
-@@ -1,5 +1,5 @@
- import type * as React from 'react';
--import { useCallback, useEffect, useMemo, useRef } from 'react';
-+import { useCallback, useEffect, useMemo } from 'react';
-
- import type { RunPlanWrite } from '@/lib/local-write';
- import type { StepView } from '@/lib/wbs-api';
-@@ -27,6 +27,7 @@ export function usePlanDependencies({
-   pushToast,
-   busy,
-   commands,
-+  isCurrent,
-   refreshOrMarkStale,
-   setDepPicker,
-   run,
-@@ -36,6 +37,17 @@ export function usePlanDependencies({
-   pushToast: (toast: Toast) => void;
-   busy: BusyWrites;
-   commands: PlanCommands;
-+  /**
-+   * Whether the project runtime these commands belong to is still the one its
-+   * owner publishes — the runtime's own `isCurrent`, closed over by each gesture
-+   * and asked when its refusals are to be said. Not a ref to the commands the
-+   * table last rendered with: that stays true for ever once the table is gone,
-+   * and the toasts are the page's and outlive it, so a left project's refusal
-+   * reached them over the next one. Only the toast asks it: the reread goes to
-+   * the runtime, which refuses it once withdrawn, and the busy state is the
-+   * runtime's own.
-+   */
-+  isCurrent: () => boolean;
-   refreshOrMarkStale: (scope?: PlanReadScope) => Promise<void>;
-   setDepPicker: React.Dispatch<
-     React.SetStateAction<{ rowId: string; typed: string; highlightId: string | null } | null>
-@@ -43,9 +55,6 @@ export function usePlanDependencies({
-   run: RunPlanWrite;
-   steps: StepView[];
- }) {
--  const activeCommands = useRef(commands);
--  activeCommands.current = commands;
--
-   /**
-    * The callbacks the cells use, read through a ref rather than closed over.
-    *
-@@ -121,11 +130,6 @@ export function usePlanDependencies({
-       // chips and the reasons have to survive. This loop therefore collects
-       // every answer before choosing its aggregate recovery scope.
-       void (async () => {
--        const owner = commands;
--        // Proof: on 2026-09-24, `() => true` here failed `keeps an old dependency-list refusal
--        // out of its busy API replacement` on `toHaveAttribute("aria-busy", "true")`: the old
--        // client's answer lowered the replacement's busy state.
--        const isCurrent = () => activeCommands.current === owner;
-         busy.raise();
-         const refused: string[] = [];
-         let ambiguous = false;
-@@ -153,13 +157,13 @@ export function usePlanDependencies({
-           // Never rejects: a failed reread raises the banner and returns, so
-           // the refusals below are still reported. The two are different facts
-           // and a reader who saw only one of them would be misled either way.
--          if (isCurrent()) await refreshOrMarkStale(ambiguous ? undefined : 'tree');
-+          // Asked of this list's own runtime, which reads nothing once it has
-+          // been withdrawn.
-+          await refreshOrMarkStale(ambiguous ? undefined : 'tree');
-         } finally {
--          // Proof: clearing without the API-owner guard released a replacement
--          // rename while it was still pending. Watched in `keeps an old
--          // dependency-list refusal out of its busy API replacement`,
--          // 2026-09-14.
--          if (isCurrent()) busy.lower();
-+          // Lowered however the list ended: this busy state is the runtime's
-+          // own, so a project the reader has left lowers only a busy nobody draws.
-+          busy.lower();
-         }
-         const problems = [
-           notThere,
-@@ -177,7 +181,7 @@ export function usePlanDependencies({
-           pushToast({ kind: 'error', text: problems.join(' ') });
-       })();
-     },
--    [activeCommands, busy, commands, flat, pushToast, refreshOrMarkStale],
-+    [busy, commands, flat, isCurrent, pushToast, refreshOrMarkStale],
-   );
-
-   /**
-diff --git a/apps/wbs/fe-01/src/components/wbs/use-plan-read.ts b/apps/wbs/fe-01/src/components/wbs/use-plan-read.ts
-index 8005b0ba9..18a9dfbb7 100644
---- a/apps/wbs/fe-01/src/components/wbs/use-plan-read.ts
-+++ b/apps/wbs/fe-01/src/components/wbs/use-plan-read.ts
-@@ -611,8 +611,9 @@ export function usePlanRead({
-   const stepStack = useCallback(
-     async (direction: 'undo' | 'redo') => {
-       // The runtime this step was asked of, and not whoever is on screen when its
--      // answer arrives: a project this reader has left says nothing and lowers
--      // nothing in the one that replaced it.
-+      // answer arrives. The toasts are the page's and outlive this table, so a
-+      // project this reader has left must say nothing into them: the page would
-+      // show it over the project that replaced it.
-       const isCurrent = project.isCurrent;
-       busyWrites.raise();
-       try {
-@@ -650,7 +651,9 @@ export function usePlanRead({
-         }
-         await refreshOrMarkStale();
-       } finally {
--        if (isCurrent()) busyWrites.lower();
-+        // Lowered whoever is reading now: this busy state is the runtime's own,
-+        // so a project this reader has left lowers only a busy nobody draws.
-+        busyWrites.lower();
-       }
-     },
-     [busyWrites, commands, project, pushToast, refreshOrMarkStale],
-diff --git a/apps/wbs/fe-01/src/components/wbs/wbs-table.tsx b/apps/wbs/fe-01/src/components/wbs/wbs-table.tsx
-index 99174f94c..10d17c9a4 100644
---- a/apps/wbs/fe-01/src/components/wbs/wbs-table.tsx
-+++ b/apps/wbs/fe-01/src/components/wbs/wbs-table.tsx
-@@ -1181,6 +1181,7 @@ export function WbsTable({
-       pushToast,
-       busy: busyWrites,
-       commands,
-+      isCurrent: project.isCurrent,
-       refreshOrMarkStale,
-       setDepPicker,
-       run,
-```
+`patches/05.diff`
 
 ### 7.6 `tasks.md` and the lifetime map — slice 2, the records
 
 Task 14 is not in this diff: slice 2 step 4 appends it after whatever ends `tasks.md`, which on the
 dispatch base is packet l's note on task 13 (section 5).
 
-```diff
-diff --git a/docs/superpowers/plans/2026-09-21-batch-4/050-7-frontend-lifetime-map.md b/docs/superpowers/plans/2026-09-21-batch-4/050-7-frontend-lifetime-map.md
-index 87f9872b0..8aef58463 100644
---- a/docs/superpowers/plans/2026-09-21-batch-4/050-7-frontend-lifetime-map.md
-+++ b/docs/superpowers/plans/2026-09-21-batch-4/050-7-frontend-lifetime-map.md
-@@ -167,6 +167,8 @@ These are focused production-wiring tests. Each safety assertion needs its R5 mu
-
- Focused test homes supported by current boundaries are `main.test.tsx`/`index-bootstrap.test.ts` for application ownership, `app.test.tsx` and `app-router.test.tsx` for session identity/router behavior, `project-page.test.tsx` for selection and route ownership, `directory-page.test.tsx` for directory continuity, and `plan-read-and-write.test.tsx` plus module tests for feed/write/command stale-owner behavior. Do not replace the existing tests: they are the before/after behavioral oracle.
-
-+Update, observed <observed-date-m> (050.7m, OpenSpec task 11): exact lifecycle tests 8 to 11 are met as follows. Test 8's switch, without the saved-plan watch, which is not yet the runtime's (task 10): `apps/wbs/fe-01/src/components/wbs/project-replacement.test.tsx` holds a left project's retirement open and finds no table drawn and the header handed nobody, then the next project in a new table and the old socket closed once — so the table needs, and has, no key. Test 9 through the router: `app.test.tsx` follows the directory link from an open project and back; the project is given back once, the session runtime is the same object throughout, and a new project runtime opens on return; a close that refuses there draws the fatal state in the region's place. Test 10: the project page mounts with nothing selected, so Strict Mode's re-entry into it opens nothing — opening from a render instead was rehearsed and still built one runtime per pick, the second request superseding the first before it was built — and its Strict Mode case proves one runtime per pick, each given back once; the re-entry that replaces ownership is the signed-in region's, whose first session request is left before it is built. Test 11: an undo answered after a switch, succeeding or refused, and a typed dependency list refused after it, put no toast into the page, whose toasts outlive the table — the dependency list's guard was a ref to the commands the table last rendered with, which stays true once the table is gone, and let the refusal through until it asked the runtime's `isCurrent`; a late read, frame, reread and marker are the project runtime's model's. The writer's and the marker gestures' `isActiveReader` was removed rather than proved: the refresh owner's identity, `null` once the runtime is withdrawn, answers everything it did, and replacing it with `() => true` changed no outcome in any suite.
-+
- ## Planning constraints and open implementation facts
-
- - Runtime identifiers are intentionally absent pending the user's grammar choice.
-diff --git a/openspec/changes/adopt-frontend-lifetimes/tasks.md b/openspec/changes/adopt-frontend-lifetimes/tasks.md
-index 9512b89c9..0b2a00074 100644
---- a/openspec/changes/adopt-frontend-lifetimes/tasks.md
-+++ b/openspec/changes/adopt-frontend-lifetimes/tasks.md
-@@ -135,8 +135,26 @@
-       project switch. This box stays unchecked for the one outcome still owed:
-       saved plans, whose shelf keeps its own keyed watch and has no feature facade
-       yet — the lifetime map's saved-plans prerequisite.
--- [ ] 11. Project switch, route unmount and Strict Mode re-entry each replace all
-+- [x] 11. Project switch, route unmount and Strict Mode re-entry each replace all
-       project ownership; a stale completion changes nothing.
-+      Closed by 050-7-m, observed <observed-date-m>: a switch withdraws the old
-+      runtime in the page's own effect, and the page draws no table and hands the
-+      header nobody until the next is live, so every runtime is drawn in a table of
-+      its own and the table carries no key. An undo or a dependency list answered in
-+      a project the reader has left says nothing into the page's toasts, which
-+      outlive the table; the dependency list now asks its runtime's `isCurrent`
-+      rather than a ref to the commands a gone table last rendered with, which let a
-+      left project's refusal through (`components/wbs/project-replacement.test.tsx`).
-+      Following the directory link gives the project back once through the page's
-+      cleanup and keeps the session; a project that cannot be given back there is
-+      drawn as the fatal state in the region's place; Strict Mode's re-entry into the
-+      region leaves the session it first asked for, and into the page opens nothing,
-+      the page mounting with nothing selected (`app.test.tsx`). The writer's and the
-+      marker gestures' second reader predicate is gone: the refresh owner's identity,
-+      `null` from the withdrawal on, answers everything it did. The saved-plan
-+      shelf's watch is not the runtime's yet and stays task 10's. Page hide's own
-+      session retirement, which the application's retirement does not yet await, is
-+      task 14's.
- - [ ] 12. Each module has its own isolated type check and its graph check, and every
-       module directory carries a validated wiki index and a `contract.ts`. The
-       preferences module's public `preferences` resource — kept only for
-```
+`patches/06.diff`
 
 ## 8. Proofs
 
@@ -2389,46 +905,13 @@ and one comment block, one sentence each. `t1`'s line is a JSX child, so its com
 each hunk replacing whole lines it names, so a comment of unknown length above a line does not move the
 patch off it.
 
-**Each slice's faults are records of four lines** — id, file (from the repository root), suite (from
-`apps/wbs/fe-01`) and the exact `-t` pattern — in the first `text` block of that slice's subsection.
-Vitest's `-t` is a regular expression; no title below holds a metacharacter, and the typographic
-apostrophes in some of them match themselves. Extract the records from this document rather than
-retyping them:
-
-````sh
-set -euo pipefail
-packet=docs/superpowers/plans/2026-09-21-batch-6/050-7-m-project-replacement.md
-section=8.1 # this slice's subsection: 8.1 for slice 1, 8.2 for slice 2
-test -f "$packet"
-awk -v want="### $section " '
-  index($0, want) == 1 { s=1; next }
-  s && /^```text$/ { c=1; next }
-  c && /^```$/ { exit }
-  c { print }
-' "$packet" > "$TMPDIR/proofs.txt"
-test -s "$TMPDIR/proofs.txt"
-test $(( $(wc -l < "$TMPDIR/proofs.txt") % 4 )) -eq 0
-wc -l < "$TMPDIR/proofs.txt"
-````
-
-Expected: 12 lines for slice 1 and 40 for slice 2.
-
-**First, prove every filter selects exactly one test**, before injecting anything:
+Select the slice and run its test filters before injecting faults. The check writes the verified records to `$TMPDIR/proofs.txt`.
 
 ```sh
-set -euo pipefail
-cd apps/wbs/fe-01
-while IFS= read -r id && IFS= read -r file && IFS= read -r suite && IFS= read -r title; do
-  out=$(TZ=UTC bunx vitest run "$suite" -t "$title" --reporter=verbose 2>&1 < /dev/null)
-  # grep -c prints 0 and exits 1 when nothing matched; any other status is an error.
-  if n=$(grep -cE '^ +✓ ' <<< "$out"); then :; else rc=$?; test "$rc" -eq 1; fi
-  printf '%s %s matched | %s\n' "$id" "$n" "$title"
-  test "$n" -eq 1
-done < "$TMPDIR/proofs.txt"
+packet=docs/superpowers/plans/2026-09-21-batch-6/050-7-m-project-replacement.md
+section=8.1 # this slice's subsection: 8.1 for slice 1, 8.2 for slice 2
+python3 docs/superpowers/plans/checks/select-proof-tests.py "$packet" "$section"
 ```
-
-Expected: one line per fault, each reading `<id> 1 matched`. A `0` is a stop, not a licence to guess
-another filter. (`$file` is read and unused here; the next block uses it.)
 
 **Then every fault, in order** — save the passing bytes, inject, write the patch, run the named test,
 restore, compare, and only then assert; then rerun it green:
@@ -2506,37 +989,15 @@ runtime, whose `readRefreshOwner` answers `null` from the unmount on.
 
 #### Proof w1 — the writer's check after its covering read removed
 
-```diff
-diff --git a/apps/wbs/fe-01/src/modules/plan-writer/plan-writer.feature.ts b/apps/wbs/fe-01/src/modules/plan-writer/plan-writer.feature.ts
---- a/apps/wbs/fe-01/src/modules/plan-writer/plan-writer.feature.ts
-+++ b/apps/wbs/fe-01/src/modules/plan-writer/plan-writer.feature.ts
-@@ -124,2 +124,1 @@
--        // identity decides this outcome as it decided the one above.
--        if (!isCurrent()) return 'refused';
-+        // identity decides this outcome as it decided the one above.
-```
+`mutations/w1.diff`
 
 #### Proof w2 — the writer's gesture test without the owner's identity
 
-```diff
-diff --git a/apps/wbs/fe-01/src/modules/plan-writer/plan-writer.feature.ts b/apps/wbs/fe-01/src/modules/plan-writer/plan-writer.feature.ts
---- a/apps/wbs/fe-01/src/modules/plan-writer/plan-writer.feature.ts
-+++ b/apps/wbs/fe-01/src/modules/plan-writer/plan-writer.feature.ts
-@@ -67,1 +67,1 @@
--      const isCurrent = () => owner !== null && readRefreshOwner() === owner;
-+      const isCurrent = () => owner !== null;
-```
+`mutations/w2.diff`
 
 #### Proof c1 — the marker gestures' test answering always yes
 
-```diff
-diff --git a/apps/wbs/fe-01/src/modules/calendar-markers/calendar-markers.feature.ts b/apps/wbs/fe-01/src/modules/calendar-markers/calendar-markers.feature.ts
---- a/apps/wbs/fe-01/src/modules/calendar-markers/calendar-markers.feature.ts
-+++ b/apps/wbs/fe-01/src/modules/calendar-markers/calendar-markers.feature.ts
-@@ -33,1 +33,1 @@
--    const isCurrent = (): boolean => readRefreshOwner() === owner;
-+    const isCurrent = (): boolean => true;
-```
+`mutations/c1.diff`
 
 ### 8.2 Slice 2 — the page, the router and Strict Mode
 
@@ -2610,152 +1071,49 @@ case would catch.
 
 #### Proof s1 — the undo stack's check before a success removed
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/wbs/use-plan-read.ts b/apps/wbs/fe-01/src/components/wbs/use-plan-read.ts
---- a/apps/wbs/fe-01/src/components/wbs/use-plan-read.ts
-+++ b/apps/wbs/fe-01/src/components/wbs/use-plan-read.ts
-@@ -631,2 +631,1 @@
--        if (!isCurrent()) return;
--        if (outcome.ok) {
-+        if (outcome.ok) {
-```
+`mutations/s1.diff`
 
 #### Proof s2 — the undo stack's check before a refusal removed
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/wbs/use-plan-read.ts b/apps/wbs/fe-01/src/components/wbs/use-plan-read.ts
---- a/apps/wbs/fe-01/src/components/wbs/use-plan-read.ts
-+++ b/apps/wbs/fe-01/src/components/wbs/use-plan-read.ts
-@@ -623,2 +623,1 @@
--        } catch (thrown: unknown) {
--          if (!isCurrent()) return;
-+        } catch (thrown: unknown) {
-```
+`mutations/s2.diff`
 
 #### Proof d1 — the dependency list's toast guard removed
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/wbs/use-plan-dependencies.ts b/apps/wbs/fe-01/src/components/wbs/use-plan-dependencies.ts
---- a/apps/wbs/fe-01/src/components/wbs/use-plan-dependencies.ts
-+++ b/apps/wbs/fe-01/src/components/wbs/use-plan-dependencies.ts
-@@ -180,1 +180,1 @@
--        if (isCurrent() && problems.length > 0)
-+        if (problems.length > 0)
-```
+`mutations/d1.diff`
 
 #### Proof d2 — the table handing the dependency list a predicate that always answers yes
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/wbs/wbs-table.tsx b/apps/wbs/fe-01/src/components/wbs/wbs-table.tsx
---- a/apps/wbs/fe-01/src/components/wbs/wbs-table.tsx
-+++ b/apps/wbs/fe-01/src/components/wbs/wbs-table.tsx
-@@ -1184,1 +1184,1 @@
--      isCurrent: project.isCurrent,
-+      isCurrent: () => true,
-```
+`mutations/d2.diff`
 
 #### Proof h1 — the header handed the last live runtime's presence through the gap
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/wbs/project-page.tsx b/apps/wbs/fe-01/src/components/wbs/project-page.tsx
---- a/apps/wbs/fe-01/src/components/wbs/project-page.tsx
-+++ b/apps/wbs/fe-01/src/components/wbs/project-page.tsx
-@@ -586,2 +586,3 @@
--  const presenceStore =
--    projectState.status === 'live' ? projectState.services.presence : NOBODY_HERE;
-+  const lastPresence = useRef(NOBODY_HERE);
-+  if (projectState.status === 'live') lastPresence.current = projectState.services.presence;
-+  const presenceStore = lastPresence.current;
-```
+`mutations/h1.diff`
 
 #### Proof t1 — the table drawn from the last live runtime through the gap
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/wbs/project-page.tsx b/apps/wbs/fe-01/src/components/wbs/project-page.tsx
---- a/apps/wbs/fe-01/src/components/wbs/project-page.tsx
-+++ b/apps/wbs/fe-01/src/components/wbs/project-page.tsx
-@@ -574,1 +574,3 @@
--  const projectState = useSyncExternalStore(projectOwner.subscribe, projectOwner.snapshot);
-+  const projectState = useSyncExternalStore(projectOwner.subscribe, projectOwner.snapshot);
-+  const drawn = useRef(projectState.status === 'live' ? projectState.services : null);
-+  if (projectState.status === 'live') drawn.current = projectState.services;
-@@ -1299,1 +1301,1 @@
--        {projectState.status === 'live' && (
-+        {drawn.current !== null && (
-@@ -1302,1 +1304,1 @@
--              project={projectState.services}
-+              project={drawn.current}
-```
+`mutations/t1.diff`
 
 #### Proof m1 — the page's effect cleanup gone
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/wbs/project-page.tsx b/apps/wbs/fe-01/src/components/wbs/project-page.tsx
---- a/apps/wbs/fe-01/src/components/wbs/project-page.tsx
-+++ b/apps/wbs/fe-01/src/components/wbs/project-page.tsx
-@@ -604,4 +604,2 @@
--    return () => {
--      void projectOwner.leave();
--    };
--  }, [projectOwner, projectServices, selected, subscribe]);
-+    return undefined;
-+  }, [projectOwner, projectServices, selected, subscribe]);
-```
+`mutations/m1.diff`
 
 #### Proof r1 — the page's effect cleanup gone, through the router
 
-```diff
-diff --git a/apps/wbs/fe-01/src/components/wbs/project-page.tsx b/apps/wbs/fe-01/src/components/wbs/project-page.tsx
---- a/apps/wbs/fe-01/src/components/wbs/project-page.tsx
-+++ b/apps/wbs/fe-01/src/components/wbs/project-page.tsx
-@@ -604,4 +604,2 @@
--    return () => {
--      void projectOwner.leave();
--    };
--  }, [projectOwner, projectServices, selected, subscribe]);
-+    return undefined;
-+  }, [projectOwner, projectServices, selected, subscribe]);
-```
+`mutations/r1.diff`
 
 #### Proof g1 — the region's gate removed
 
-```diff
-diff --git a/apps/wbs/fe-01/src/app.tsx b/apps/wbs/fe-01/src/app.tsx
---- a/apps/wbs/fe-01/src/app.tsx
-+++ b/apps/wbs/fe-01/src/app.tsx
-@@ -297,3 +297,1 @@
--  if (projectState.status === 'fatal' && projectState.terminal)
--    return <LifetimeFault fault={projectState.fault} />;
--  return children;
-+  return children;
-```
+`mutations/g1.diff`
 
 #### Proof n1 — the region opening its session only once per mount
 
-```diff
-diff --git a/apps/wbs/fe-01/src/app.tsx b/apps/wbs/fe-01/src/app.tsx
---- a/apps/wbs/fe-01/src/app.tsx
-+++ b/apps/wbs/fe-01/src/app.tsx
-@@ -1,1 +1,1 @@
--import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
-+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-@@ -200,1 +200,2 @@
--  const [sessionOwner] = useState(openOwner);
-+  const [sessionOwner] = useState(openOwner);
-+  const opened = useRef(false);
-@@ -203,1 +204,2 @@
--    void sessionOwner.open({ userId: session.user.id, credential: session.token });
-+    if (!opened.current) void sessionOwner.open({ userId: session.user.id, credential: session.token });
-+    opened.current = true;
-```
+`mutations/n1.diff`
 
 ## 9. Verification
 
 ### 9.1 Every fenced diff applies, extracted from this document, in slice order
 
-The requirement is not "these diffs were once correct" but "these diffs, as this committed document
-spells them, apply in slice order, produce exactly the rehearsal's final tree, and every fault patch
-applies to the tree its slice leaves" — on the rehearsal's stand-in base, on that base with the
+The fixture patches must apply in slice order and produce exactly the rehearsal's final tree. Every fault patch must apply to the tree its slice leaves — on the rehearsal's stand-in base, on that base with the
 other packets' executor output varied, **and on the real dispatch base**. The script has three modes:
 
 - `fill=0` — `base`, the stand-in for the dispatch base the rehearsal is cut on (below); the result
@@ -2780,7 +1138,7 @@ other packets' executor output varied, **and on the real dispatch base**. The sc
 
 No script, no Prettier and no `node_modules` are needed: every change is a diff.
 
-````sh
+```sh
 set -euo pipefail
 packet=docs/superpowers/plans/2026-09-21-batch-6/050-7-m-project-replacement.md
 base=081428ed2c7c7ff6d6f61dc05b8641f19163431d
@@ -2841,24 +1199,11 @@ for fill in 0 1 real; do
   fi
   work=$(mktemp -d "${TMPDIR:?}/extract-XXXXXX")
   mkdir -p "$work/patches" "$work/mutations" "$work/tree"
-  awk -v out="$work/patches" '
-    /^## 7\. The code$/ { inside=1; next }
-    /^## 8\. Proofs$/   { inside=0 }
-    inside && /^```diff$/ { n++; f=sprintf("%s/%02d.diff", out, n); capture=1; next }
-    capture && /^```$/ { capture=0; next }
-    capture { print > f }
-  ' "$packet"
+  bash "$(dirname -- "$packet")/read-frontend-plan-patches.sh" "$packet" "$work" patches
   count=$(find "$work/patches" -name '*.diff' | wc -l)
   echo "fill=$fill extracted=$count"
   test "$count" -eq 6
-  awk -v out="$work/mutations" '
-    /^## 8\. Proofs$/ { inside=1; next }
-    /^## 9\. Verification$/ { inside=0 }
-    inside && /^#### Proof / { id=$3; next }
-    inside && /^```diff$/ { f=sprintf("%s/%s.diff", out, id); capture=1; next }
-    capture && /^```$/ { capture=0; next }
-    capture { print > f }
-  ' "$packet"
+  bash "$(dirname -- "$packet")/read-frontend-plan-patches.sh" "$packet" "$work" mutations
   count=$(find "$work/mutations" -name '*.diff' | wc -l)
   echo "fill=$fill fault-patches=$count"
   test "$count" -eq 13
@@ -2947,7 +1292,7 @@ for fill in 0 1 real; do
     echo "fill=real five records carry exactly this packet's delta"
   fi
 done
-````
+```
 
 Observed on 2026-09-25, after the final Prettier `--check` of this document, with the packet read from
 this working tree and `REAL_BASE=081428ed2`, the same stand-in as `base`, so `fill=real` here proves the
@@ -3026,17 +1371,10 @@ commit plus that slice's test side (section 6 gives each one's diagnostics).
 set -euo pipefail
 mkdir -p "$TMPDIR/evidence"
 report=$(mktemp "$TMPDIR/evidence/openspec-validation.XXXXXX.json")
-OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate --all --json | tee "$report"
-jq -s -e '
-  length == 1 and
-  (.[0] | type == "object") and
-  (.[0].summary.totals.failed | type == "number" and floor == . and . == 0) and
-  (.[0].summary.totals.passed | type == "number" and floor == . and . > 0)
-' "$report" >/dev/null
+bash docs/superpowers/plans/checks/validate-openspec.sh "$report"
 ```
 
-Expected: one JSON report, exit 0. `failed` that is `false` rather than `0` is refused by
-`type == "number"`. The report stays under `$TMPDIR/evidence`; the command guard rejects `rm -f`.
+The rehearsal command guard refused `rm -f`.
 Rehearsed on the base and after slice 2's contract step: `{"items":114,"passed":114,"failed":0}`.
 
 ### 9.3 Commands actually run, and what each reported

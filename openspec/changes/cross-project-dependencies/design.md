@@ -1,7 +1,7 @@
 ## Context
 
 The approved intent is in [proposal.md](proposal.md); the terms are in
-[`CONTEXT.md`](../../../CONTEXT.md). The current typed relationship store and
+[`CONTEXT.md`](/CONTEXT.md). The current typed relationship store and
 `DependencyGraphGuard` require both endpoints to belong to one project. The
 shared-people reader schedules complete projects in rank order and considers
 only higher-ranked shared-person influencers. Neither boundary can represent
@@ -28,14 +28,9 @@ objective, global optimality claims, or changing existing progress/hold rules.
 
 ### D1. Approved syntax and stable identities
 
-Approved: generated/recommended abbreviations use 3–5 uppercase ASCII letters.
-Manual values normalize lowercase and validate against
-`^[A-Z][A-Z0-9_-]{0,19}$`: 1–20 characters, first character a letter, subsequent
-characters letters, digits, hyphens or underscores. Uniqueness is case-insensitive
-within the organization; pre-activation projects use an explicit legacy
-namespace. Qualified addresses use a dot, for example `PUNI-CORE.080.39`.
-The first dot separates the abbreviation from the existing work-item/step
-reference grammar. Local numeric addresses retain their existing interpretation.
+The [address parser](/libs/wbs/domain/domain/src/work-package-address.ts) owns manual codes,
+name-based suggestions and dotted references. [Grammar and allocation tests](/libs/wbs/domain/domain/src/work-package-address.test.ts)
+exercise their boundaries. Organization ownership scopes uniqueness; unmapped projects use the legacy namespace.
 
 Relationships store stable project, work-item and step identities, not address
 strings. Labels derive from the current abbreviation and current frozen or
@@ -45,45 +40,21 @@ current ownership; an earlier autocomplete answer is not write authorization.
 
 ### D2. Additive abbreviation allocation
 
-Add a project-abbreviation side table with a unique project identity, normalized
-abbreviation, and explicit namespace, backed by unique namespace/abbreviation
-indexes. The application exposes the abbreviation as a required project field.
-Missing or malformed trusted rows throw rather than generating a read fallback.
+Older writers insert projects before attaching organization ownership. The
+[abbreviation migration](/apps/wbs/be-01/drizzle/20261022210000_add_project_abbreviations/migration.sql)
+therefore allocates a code during insertion and moves its namespace when ownership is attached.
+[Migration and rollback tests](/libs/wbs/adapters/store-sqlite/src/work-package-abbreviation-migration.db.test.ts)
+exercise backfill, competing writers, scoped collisions and counter exhaustion.
 
-Backfill all projects transactionally and install an allocator for legacy
-project inserts. Normal creation suggests a name-derived 3–5-letter code,
-resolves collisions with alphabetic suffixes, and writes the selected code with
-the project. The old-writer trigger allocates a five-letter code from an atomic
-counter, skips occupied codes, and refuses exhaustion. It reserves generated
-codes across existing namespaces so assigning the new project to its organization
-cannot collide. The organization-mapping insert updates the abbreviation's
-namespace in the same transaction. A new scoped writer applies a manual code
-after ownership exists. This avoids requiring an old binary to supply a column
-it does not know while retaining organization-scoped manual uniqueness.
+[Project API tests](/apps/wbs/be-01/src/controller/work-package-address.controller.db.test.ts)
+cover allocation order, atomic refusal on creation and import, authorization, unchanged edits
+and revision updates. Manual input is normalized at the application boundary.
+Broken counter state is an unexpected failure. Check access before disclosing code conflicts.
 
-The migration and its rollback must prove old-style inserts, concurrent
-allocation, ownership mapping, duplicate manual codes and the full backfill.
-Generated fallback codes need not resemble a name; visible editing does not
-change endpoint identity.
-
-Modern allocation tries the ordered name recommendations, then the first
-recommendation's three-letter stem followed by AA through ZZ, deduplicated in
-order: at most 679 candidates. Occupancy excludes the newly inserted project.
-Candidate-family exhaustion and the exact legacy-trigger exhaustion become
-`abbreviation_exhausted` (409); broken counter state remains an unexpected
-failure. All creation writes, including counter advance, ownership, selected
-code and steps, roll back together. Optional manual POST/PATCH input is
-normalized once; invalid input is 422 and a taken abbreviation is 409. Existing
-authorization and foreign-project refusal ordering precede conflict disclosure.
-An unchanged code alone does not bump revision; a combined patch bumps once.
-
-Live project types and responses require the persisted abbreviation. Version-10
-plan documents use a separate shape that accepts absent abbreviation metadata
-and validates it when present; no historical live lookup fills it in. Import
-allocates a destination code and propagates allocation refusal transactionally.
-This metadata-only change does not bump the transfer version. Strict new clients
-are released only after compatible backend routing; rollback preserves compatible
-frontend/backend ordering. Old clients retain additive-response compatibility.
+Historical transfers may omit the project abbreviation. The [frozen v10 validator test](/libs/wbs/application/core/src/module/plan-document/plan-document.resource.test.ts)
+and [live response schema](/libs/wbs/domain/contracts/src/http/work-package-response.ts) own that distinction.
+This metadata-only change preserves the transfer version. Release strict clients after compatible
+backend routing and preserve that ordering on rollback. Older clients can ignore the added field.
 
 Joined project reads reuse one strict abbreviation decoder with LEFT JOINs so
 missing trusted rows fail rather than vanish. Namespace filtering precedes
@@ -91,36 +62,16 @@ decoding, and project listings preserve their one-statement contract.
 
 ### D3. One domain relationship, distinct additive persistence
 
-Existing local typed rows retain their schema and meaning. Add external typed
-rows with the same relationship identity, endpoint scopes and FS/SS/FF type,
-plus explicit predecessor and successor project identities. The successor
-project owns the relationship. Composite ownership checks prove that each
-work item and optional step belong to its declared project, and that both
-projects belong to the same organization. Index both incident directions.
+Local and external relationships share an application model and have separate storage so
+older binaries can keep reading local rows. The successor project owns each relationship.
+See the [store contract](/libs/wbs/application/core/src/ports/typed-dependency-store.ts)
+and [stored endpoint type](/libs/wbs/application/core/src/ports/typed-dependency-values.ts).
+Local constructors attach their known owner; historical payloads retain their legacy shape.
 
-The application consumes a single typed relationship model. The store combines
-local and external rows for owned reads and supplies incident reads for graph
-capture and structural edits. It does not introduce separate reference-only
-semantics. Duplicate detection covers the unified endpoint/type key. Updating
-between local and external endpoints preserves the relationship identity and
-moves its physical representation atomically.
-
-The store uses required project-scoped endpoint types; existing local domain
-and historical payload types remain explicit legacy shapes. Local constructors
-attach their known owner to each endpoint. Owned and incident reads observe one
-coherent union, validate required endpoint/ownership evidence and reject duplicate
-physical identities instead of hiding them through deduplication. Incident reads
-return each relationship once even when both endpoint projects are requested.
-
-External persistence requires real organization ownership for both projects,
-composite work-item/step ownership foreign keys and restrictive deletion. Both
-physical tables guard cross-table identity and endpoint/type duplicates on insert
-and update. Representation changes retain creation audit values, preserve the
-successor owner and bump each old/new affected endpoint once in one transaction.
-Bulk deletion refuses a doomed external predecessor whose successor survives.
-Rollback refuses while external relationships remain; when empty, it preserves
-all existing local rows and audit values. This storage foundation does not enable
-external authoring before the complete semantic activation barrier.
+The [SQLite integration suite](/libs/wbs/adapters/store-sqlite/src/external-dependency-migration.db.test.ts)
+covers endpoint ownership, incident reads in both directions, cross-table duplicates, atomic
+moves with audit and revisions, restrictive deletion, and rollback with and without external rows.
+External authoring remains behind the semantic activation barrier.
 
 Creating, editing or removing an external relationship requires successor edit
 permission and readable predecessor access. Every command checks the current
@@ -1277,11 +1228,11 @@ activation, rollback or host adoption is implemented by this prerequisite.
 
 ### Solver supervisor continuous exclusion and restoration delivery boundary
 
-[ADR 0073](../../../docs/adr/0073-supervisor-exclusion-does-not-require-an-identity-broker.md) separates delivery from the [proposed solver identity broker](../solver-supervisor-identity-broker/proposal.md). The broker's root provisioning, captured-byte bootstrap and per-client TLS identity protocol are future hardening; they are not a prerequisite for completing cross-project-dependencies. They establish no participant exclusion and grant no activation or recovery authority.
+[ADR 0073](/docs/adr/0073-supervisor-exclusion-does-not-require-an-identity-broker.md) separates delivery from the [proposed solver identity broker](/openspec/changes/solver-supervisor-identity-broker/proposal.md). The broker's root provisioning, captured-byte bootstrap and per-client TLS identity protocol are future hardening; they are not a prerequisite for completing cross-project-dependencies. They establish no participant exclusion and grant no activation or recovery authority.
 
 Task 10.2 still requires actual coordinator-owned solver stop/drain and admission closure before protected storage work. Inventory and fence the effective supervisor service, Restart=always/user-manager and manual launch paths, every supported installer/replacement caller and the active managed solver attempts. Keep those restart/install/request barriers continuously enforced with the other required backend/gateway/MCP/ingress/replay/background participant barriers through maintenance, activation decision and final pre-exposure recheck. Existing canonical edge admission and retained owner guards are necessary but source lock adoption or a one-time stop cannot prove the whole interval. Missing, unreadable, changed, unrecognized or incomplete authority refuses, retaining evidence for attended recovery; no narrower exclusion promise is introduced.
 
-Restoration names an independently pinned compatible supervisor Bun/bundle/config/unit/solver-image mapping and admitted compatible participants. Under retained admission, verify actual installed/mapping identities, effective restart configuration, readiness and final pre-exposure exclusion readback before reopening requests. A failed or uncertain restoration retains barriers and the manual completion procedure. [ADR 0071](../../../docs/adr/0071-cross-project-dependency-activation-is-monotone.md) remains binding: possible semantic activation or uncertain exposure preserves the current store and requires attended compatible recovery; incapable old writers cannot return merely because live edges are absent. Only the separately proven eligible dormant rollback may reverse exact captured additions and compare the full ledger. The ordered S1–S4 tasks require production-path watched negatives and separate live acceptance; nothing in this docs reconciliation claims implementation or host authority.
+Restoration names an independently pinned compatible supervisor Bun/bundle/config/unit/solver-image mapping and admitted compatible participants. Under retained admission, verify actual installed/mapping identities, effective restart configuration, readiness and final pre-exposure exclusion readback before reopening requests. A failed or uncertain restoration retains barriers and the manual completion procedure. [ADR 0071](/docs/adr/0071-cross-project-dependency-activation-is-monotone.md) remains binding: possible semantic activation or uncertain exposure preserves the current store and requires attended compatible recovery; incapable old writers cannot return merely because live edges are absent. Only the separately proven eligible dormant rollback may reverse exact captured additions and compare the full ledger. The ordered S1–S4 tasks require production-path watched negatives and separate live acceptance; nothing in this docs reconciliation claims implementation or host authority.
 
 ### Dedicated dependency owner: first managed exclusion slice
 
@@ -1882,7 +1833,7 @@ The CI split uses exact independently frozen31 tuples: policy8 and inherited23,
 with the full model catalog retaining policy8-then-inherited23 order. Full
 source-policy qualification and current hosted23/8 acceptance remain separate
 from inexpensive orchestration tests. See the current six-leaf contract in
-[CI capacity design](../ci-remote-capacity/design.md) and actual outcomes in
+[CI capacity design](/openspec/changes/ci-remote-capacity/design.md) and actual outcomes in
 [policy verification](verify-participant-policy.md).
 
 The rejection above applies to any valid case entering the shared helper, while
@@ -1928,60 +1879,21 @@ The sole selected worker input is exactly176 bytes of canonical two-profile JSON
 
 Independent review72a62cc4049fd2258acd6f880d80497a24151b5237b0741c034572ad7af6d83d identified LP1/LP2; this correction specifies their exact data channel and full closing set. The proposed21-path amendment preserves both the original17-path lease and its issued two-path lint amendment as active19 lineage and adds only installed-authority-collector.ts and its owning test. Remove only collector.ts from the21 read-only dependency list;20 remain. Existing mutable code is WIP, not reset to original baselines or claimed absent. Root acceptance and independent review of this amendment precede any change to the two added paths.
 
-The persistent pin tradeoff is recorded in [proposed ADR-0074](../../../docs/adr/0074-runtime-launch-pins-exclude-verified-session-identity.md). Existing technical vocabulary is sufficient; no CONTEXT implementation glossary is added. All prior full-goal, publisher/preparation, native/capacity, policy proof and main/deploy obligations remain open.
+The persistent pin tradeoff is recorded in [proposed ADR-0074](/docs/adr/0074-runtime-launch-pins-exclude-verified-session-identity.md). Existing technical vocabulary is sufficient; no CONTEXT implementation glossary is added. All prior full-goal, publisher/preparation, native/capacity, policy proof and main/deploy obligations remain open.
 
 ## Joint ordinary controller admission prerequisite
 
 The proposed [joint controller intent](joint-controller-admission-intent.md) and [bounded design](joint-controller-admission-design.md) extend the joint policy/marker boundary to actual ordinary controllers after the active runtime implementation is reviewed. They do not grant compatible active deploy/sync, publish handoff state, retire fences/owners or restore ingress. Existing fixed installed-reader/pristine preparation and full policy/live-coupling prerequisites remain. Evidence starts in [the separate verification record](verify-joint-controller-admission.md); no source lease or successful check follows from these drafts.
 
-The V2 prerequisite includes the explicit independently selected file-only old-reader transition in [reader-controller-transition.md](reader-controller-transition.md), and operator route/order in [controller reader prerequisites](../../../docs/runbook-controller-reader-prerequisites.md). It preserves old Bun and running service; it is not active deployment compatibility. Owner admission precedes lower lock writes, with fixture setup/causal witness reconciliation required before local qualification.
+The V2 prerequisite includes the explicit independently selected file-only old-reader transition in [reader-controller-transition.md](reader-controller-transition.md), and operator route/order in [controller reader prerequisites](/docs/runbook-controller-reader-prerequisites.md). It preserves old Bun and running service; it is not active deployment compatibility. Owner admission precedes lower lock writes, with fixture setup/causal witness reconciliation required before local qualification.
 
 Original-context handoff remains proposed for main. Its implementation intent, full producer and terminal contracts, and eligibility prerequisites are in [original handoff intent](original-handoff-intent.md), [design](original-handoff-design.md), and [eligibility](original-handoff-eligibility.md). Implementation evidence belongs in [its verification record](verify-original-handoff.md).
 
 ## Current frontend input epochs
 
-[Intent](frontend-input-epochs-intent.md) and [verification](verify-source-frontend-current-epoch.md) define a five-existing-path correction. Keep `wbs-source-frontend-wire-v1`, both complete-body inspector hashes and the generated Node/Vite program unchanged. Three independently reviewable boundary tables retain sixteen common exact tuples plus one complete pair:
+The [selector](/tools/tool-remote-scripts/src/lib/source-frontend-profile.ts), [materializer](/tools/tool-remote-scripts/src/fixtures/source-frontend-profile.ts) and [producer](/tools/tool-remote-scripts/src/fixtures/source-frontend-producer.ts) each pin the frontend inputs independently. This lets a reviewer catch disagreement between what was observed, copied and admitted. The [profile tests](/tools/tool-remote-scripts/src/lib/source-frontend-profile.test.ts) exercise historical reconstruction and overrides. The [HTTP tests](/tools/tool-remote-scripts/src/lib/source-frontend-http.test.ts) exercise the package/lock combinations and compare the real producer's responses with the frozen wire profile.
 
-| Epoch      | package.json bytes / SHA256                                             | bun.lock bytes / SHA256                                                   |
-| ---------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| before-ctt | 4885 / bf45a6e5f8f806d2762dfb22af77375a9ad55d806781a34812812de31f07eb74 | 533044 / bf54a6c6202a5d8f54f9bb8fe7e76935a8f4c667c660da720db3fd5f16391383 |
-| ctt-0.12.0 | 4930 / 74ba36c471df0f1dd7ca4221a49f1dd9bab2c7feb7d022a5ff6be39a3aff0e8a | 533521 / e3e915704bce2282142eae1f2374cd6217f408d1fed38ae116579a4f6fb1025d |
-
-The existing `fresh-main-20261104` pair is4992 bytes /
-`6482624ce19f7d9ea6cd919328f839e3bb7bb8c48ae120a4f5c3104e9a87c381`
-and534113 bytes /
-`129512f0a0fc719b814e7998353190f8827d96085f99000c418c6988ebbbb728`.
-The proposed fourth pair `fresh-main-20261105-ctt-0.13.0` is4992 bytes /
-`0b635ebde6513e9bce36d000bbd04fc3cc817ff49074af8e5e3219910a97f131`
-and534113 bytes /
-`48b5cea4e2ac740d300f4e41cc705dfb5213210c4db378f8cdf65640fb695adb`.
-Measure those exact identities after resolving the private main union before
-materializing admission constants. Keep all four pairs literal and coupled in
-all three existing admission owners; no runtime-derived expected identity.
-
-The test current-epoch branch must select the fourth epoch explicitly. Both
-historical reconstruction consumers verify the actual fourth pair, reverse one
-exact package0.13 hunk and both exact lock0.13 hunks including integrity, and
-verify the complete20261104 intermediate before the existing reversals. Missing,
-duplicate or changed hunks and intermediate identity mismatches refuse before
-producer work. Preserve the ctt0.12 and before-ctt intermediate assertions and
-all historical negatives. HTTP captured-input expectations use the actual new
-current pair; common16 and complete-response inspectors remain unchanged.
-Physical necessity and actual hosted response evidence remain separate.
-
-Admission is common16 AND one entire pair, never independent per-file alternatives. Preserve file kind, complete size/hash, namespace ambiguity/root/ancestor/link checks and forty-link ceiling. No shared exported expected-pin service, runtime expected hashes, source-root override or automatic discovery supplies expectations. Production lookup remains manifest-only, returning no readiness/startup permission. The materializer retains the pair together and copies those same validated actual bytes; current inputs produce current manifests, not historical replacements.
-
-Exactly five source paths may change under tools/tool-remote-scripts/src: lib/source-frontend-profile.ts, fixtures/source-frontend-profile.ts, fixtures/source-frontend-producer.ts, lib/source-frontend-profile.test.ts and lib/source-frontend-http.test.ts. No new source module/schema/dependency, inspector/response/program change, CI change or Source6 edit is included. Tests retain independently literal expected pairs and all old cases.
-
-The real producer captures one immutable Git SHA before listing and uses it for every source blob and attribution. Add only the already-selected deploy/dev-src/Dockerfile and compose.yml to curated paths, preserving private .env exclusion. Before Node starts, read/hash actual selected snapshot/installed bytes: eight source selections match captured Git blobs and initial live epoch; ten installed selections retain common tuples. Snapshot and initial pair must be identical, not merely separately supported. Record actual selected observations, epoch, Git SHA and blob roster. After real child/HTTP/server/watcher closure, reclose selected snapshot/live bytes against the ORIGINAL observations and preserve existing full curated-source checks. Never reselect a different known epoch at close or write expected constants as observations.
-
-The producer snapshot lacks local Git and has external dependency links, so it is not a canonical startup artifact. The joint HTTP test reads all eighteen actual captured byte strings and independently checks its current-pair literals and packet's observed roster. It then creates a distinct owned startup fixture, overlays those captured bytes in the existing local .frontend-profile/vite relative-link layout, commits that fixture and calls/decodes the real canonical manifest constructor with its own SHA/hash. Independently read back selected fixture bytes. Only then call the production selector and both unchanged complete-response inspectors using actual observations/raw responses. Producer and fixture SHAs remain distinct. No regenerated live expectations, hand-authored successful entries, ignored observation callback or authority token substitutes for this composition.
-
-Wire-v1 denotes transported response text rather than a unique commit, but current qualification remains conditional on actual complete-body equality. If either current response differs, stop without normalizing text, updating output hashes or declaring wire-v1 success. A new response profile/contract then requires separate review. Selected-byte composition grants no complete installed closure, browser bootstrap, source readiness or original H0-H8 authority.
-
-TDD preserves the old28-case selector matrix and adds the same current28, both mixed pairs, two actual same-length package/lock scratch drifts and two materializer mixed-pair boundary cases (62 cases). Actual drifts must be valid committed inputs and canonical manifests before selector refusal. Historical selection metadata is modeled; prior actual producer evidence remains attached to its old epoch. Extend the one existing actual producer positive and retain the other14 HTTP cases. Add two producer initial mixed-pair cases, a separately supported Git/live mismatch before Node, and an original-epoch closing mismatch after delegated actual child settlement: nineteen HTTP cases. The closing fault changes only owned regular package/lock bytes after the exact successful child returns; no polling, source guard removal or shared installed mutation. Run four unchanged restoration-input cases. Historical negative bytes may be reconstructed only by reversing the exact reviewed CTT additions from verified current bytes, requiring each hunk once and the complete historical length/hash before use; no shallow-CI historical-object dependency.
-
-Prospective outer allocations: selector180s; filtered actual producer240s with unchanged130000ms test/90000ms child/5000ms Node resolution/15000ms Git and HTTP stages/256KiB body; whole HTTP420s; restoration180s with30000ms cases; remote types300s, five-file lint180s, format60s, OpenSpec180s separately. Pin actual names/counts and preserve all failed epochs, original process/pipe settlement and scratch cleanup. No automatic retries/signals, widened bounds, local full catalogs or held omission work. Freeze preparation before final ordinary tests. Full CI, custody/native/proof and delivery requirements remain separate.
+A matching manifest selects a response profile. Qualifying a new epoch also requires the actual producer to settle and both complete responses to match in a separate canonical fixture. A changed response requires a new profile review. The [intent](frontend-input-epochs-intent.md) and [verification record](verify-source-frontend-current-epoch.md) preserve the release boundaries and the dated runs.
 
 ## Ordinary and admitted constructor test ownership — 2026-11-05
 

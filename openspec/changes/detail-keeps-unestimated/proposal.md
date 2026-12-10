@@ -1,5 +1,3 @@
-<!-- INTENT. Hard cap: 400 words excluding these comments. -->
-
 ## Why
 
 The chart's `Detail` switch hides three families of mark: the dependency arrows, the

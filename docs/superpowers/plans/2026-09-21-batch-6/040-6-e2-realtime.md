@@ -444,13 +444,7 @@ Also run the "OpenSpec validation" standard block (§2) once, before any edit:
 set -euo pipefail
 mkdir -p "$TMPDIR/evidence"
 report=$(mktemp "$TMPDIR/evidence/openspec-validation-baseline.XXXXXX.json")
-OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate --all --json | tee "$report"
-jq -s -e '
-  length == 1 and
-  (.[0] | type == "object") and
-  (.[0].summary.totals.failed | type == "number" and floor == . and . == 0) and
-  (.[0].summary.totals.passed | type == "number" and floor == . and . > 0)
-' "$report" >/dev/null
+bash docs/superpowers/plans/checks/validate-openspec.sh "$report"
 ```
 
 Expect exit 0. Record `jq -r '.summary.totals.passed' "$report"` as `N` (observed `114`; this
@@ -598,160 +592,8 @@ does not name.
 
 ### 10.1 `module.test.ts` (slice 1, step 1)
 
-```ts
-import { inMemoryEventLog } from '@wbs/store-memory/replay-fixture';
-import { describe, expect, it } from 'bun:test';
-import { DiBag } from 'di-bag';
-
-import { clockOf } from '../../ports/clock';
-import { type ProjectEvent, subscriptionFor } from '../../ports/project-event';
-import type { PushTransport } from '../../ports/push-transport';
-import { installRealtime } from './check';
-import { REALTIME_LABEL } from './contract';
-import { realtimeModule } from './module';
-
-const EVENT: ProjectEvent = { type: 'tree_replaced', workItems: [] };
-
-/** A push client that records what it was handed, borrowed from `gateway-broadcaster.test.ts`'s own fixture. */
-function fakePush() {
-  const pushed: { subscription: string; seq: number }[] = [];
-  const client: PushTransport = {
-    push(payload) {
-      pushed.push({ subscription: payload.subscription, seq: payload.seq });
-      return Promise.resolve({ delivered: 1 });
-    },
-  };
-  return { pushed, client };
-}
-
-const requirements = () => ({
-  eventLog: inMemoryEventLog(),
-  clock: clockOf({ now: () => 1_000, newId: () => crypto.randomUUID() }),
-  push: fakePush().client,
-  maxPerSubscription: 100,
-  maxAgeMs: 5 * 60_000,
-  onPushFailed: () => undefined,
-});
-
-/**
- * A complete host graph over the same requirements.
- *
- * Written out rather than shared with the incomplete graph below: a helper
- * returning either registration object gives DI Bag's builder a union it
- * refuses at the type level, the same TS2345 Plan history's and Bounded
- * replay sweep's own `module.test.ts` record for their two graphs.
- */
-const completeHost = () =>
-  DiBag.createBuilder()
-    .installModule(realtimeModule)
-    .register({
-      eventLog: DiBag.fromSyncFactory(() => inMemoryEventLog()),
-      clock: DiBag.fromSyncFactory(() => clockOf({ now: () => 1_000, newId: () => 'id' })),
-      push: DiBag.fromSyncFactory(() => fakePush().client),
-      maxPerSubscription: DiBag.fromSyncFactory(() => 100),
-      maxAgeMs: DiBag.fromSyncFactory(() => 5 * 60_000),
-      maxEvents: DiBag.fromSyncFactory(() => undefined),
-      onPushFailed: DiBag.fromSyncFactory(() => undefined),
-    })
-    .build();
-
-describe('the Realtime module', () => {
-  it('builds a buffer, a broadcaster and a replay orchestrator over the same requirements', () => {
-    const { replayBuffer, broadcaster, replay } = installRealtime(requirements());
-
-    expect(replayBuffer.oldestSeq('project:p-1')).toBeNull();
-    expect(typeof broadcaster.publish).toBe('function');
-    expect(typeof replay.replay).toBe('function');
-  });
-
-  it('publishes through the broadcaster, fills the shared buffer, and replay reads it back', async () => {
-    const { pushed, client } = fakePush();
-    const { replayBuffer, broadcaster, replay } = installRealtime({
-      ...requirements(),
-      push: client,
-    });
-
-    await broadcaster.publish('p-1', EVENT);
-
-    expect(replayBuffer.oldestSeq(subscriptionFor('p-1'))).toBe(0);
-    expect(await replay.replay({ 'project:p-1': -1 })).toEqual({
-      'project:p-1': { status: 'replaying', events: [{ seq: 0, message: EVENT }] },
-    });
-    expect(pushed).toEqual([{ subscription: 'project:p-1', seq: 0 }]);
-  });
-
-  /**
-   * The production installer hands out the contract's exports and nothing
-   * else. Same reasoning as Plan history's and Bounded replay sweep's own
-   * installer tests: an object with an extra property still satisfies
-   * `RealtimeExports`, so only enumerating the returned surface catches a
-   * leak the type checker would not.
-   */
-  it('exposes only the contract exports from its installer', () => {
-    const exposed: object = installRealtime(requirements());
-
-    expect(Object.keys(exposed).sort()).toEqual(['broadcaster', 'replay', 'replayBuffer']);
-    expect(
-      Object.values(exposed).every((value) => !(value instanceof Object && 'resolve' in value)),
-    ).toBe(true);
-  });
-
-  /**
-   * A host that installs the module cannot name either private binding: not
-   * `broadcasterOptions`, and not `replayOptions` independently of it. Two
-   * assertions rather than one, because a fault that leaks only one of the
-   * two would leave the other passing.
-   */
-  it('keeps its private bindings out of a host graph', () => {
-    const host = completeHost();
-
-    expect(() =>
-      (host as unknown as { resolve: (key: string) => unknown }).resolve('broadcasterOptions'),
-    ).toThrow('DI_BAG_MISSING_REGISTRATION: Service "broadcasterOptions" is not registered.');
-    expect(() =>
-      (host as unknown as { resolve: (key: string) => unknown }).resolve('replayOptions'),
-    ).toThrow('DI_BAG_MISSING_REGISTRATION: Service "replayOptions" is not registered.');
-  });
-
-  /**
-   * The label is what makes a private binding identifiable in any graph
-   * report — for both private bindings, not only the one the installer
-   * happens to build first.
-   */
-  it('labels its private bindings with the module name', () => {
-    const host = completeHost();
-    const labels = host.inspectGraph().bindings.map((binding) => binding.label);
-
-    expect(labels).toContain(`${REALTIME_LABEL}/broadcasterOptions`);
-    expect(labels).toContain(`${REALTIME_LABEL}/replayOptions`);
-  });
-
-  /**
-   * The label reaches a real DI failure message.
-   *
-   * A host that forgets a requirement is refused by the type checker, so the
-   * cast reaches the runtime path an untyped or generated host reaches.
-   */
-  it('names itself when a host omits a requirement', () => {
-    const partial = DiBag.createBuilder()
-      .installModule(realtimeModule)
-      .register({
-        eventLog: DiBag.fromSyncFactory(() => inMemoryEventLog()),
-        clock: DiBag.fromSyncFactory(() => clockOf({ now: () => 1_000, newId: () => 'id' })),
-        maxPerSubscription: DiBag.fromSyncFactory(() => 100),
-        maxAgeMs: DiBag.fromSyncFactory(() => 5 * 60_000),
-        maxEvents: DiBag.fromSyncFactory(() => undefined),
-        onPushFailed: DiBag.fromSyncFactory(() => undefined),
-      }) as unknown as {
-      build: () => { resolve: (key: string) => unknown };
-    };
-    const host = partial.build();
-
-    expect(() => host.resolve('broadcaster')).toThrow(
-      `Cannot resolve "${REALTIME_LABEL}/broadcasterOptions": dependency "push" is not registered. Resolution path: broadcaster -> ${REALTIME_LABEL}/broadcasterOptions -> push.`,
-    );
-  });
-});
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e2-realtime/602-module.test.ts
 ```
 
 ### 10.2 The four moved files, exact relative-import diffs
@@ -797,248 +639,41 @@ file directly; every other line is byte-for-byte identical to the pre-move file.
 
 `libs/wbs/application/core/src/use-cases/replay.ts`:
 
-```ts
-/**
- * Compatibility re-export: Realtime moved into its own sealed module.
- *
- * Kept because `use-cases/admission.test.ts` imports this relative path
- * directly and `@wbs/core`'s barrel still deep-imports it. It goes when every
- * importer names the module.
- */
-export * from '../module/realtime/realtime.feature';
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e2-realtime/801-replay.ts
 ```
 
 `libs/wbs/application/core/src/service/gateway-broadcaster.ts`:
 
-```ts
-/**
- * Compatibility re-export: Realtime moved into its own sealed module.
- *
- * Kept because `service-boundaries.test.ts` lints this path,
- * `gateway-broadcaster.test.ts` deep-imports it by relative path, and be-01's
- * own `gateway-broadcaster.ts` re-export shim, plus its
- * `gateway-broadcaster-order.db.test.ts`, `gateway-broadcaster-durability.db.test.ts`
- * and `step.service.db.test.ts`, reach it through `@wbs/core`. It goes when
- * every importer names the module.
- */
-export * from '../module/realtime/gateway-broadcaster';
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e2-realtime/814-gateway-broadcaster.ts
 ```
 
 `libs/wbs/application/core/src/service/replay-buffer.ts`:
 
-```ts
-/**
- * Compatibility re-export: Realtime moved into its own sealed module.
- *
- * Kept because `service-boundaries.test.ts` lints this path and
- * `replay-buffer.test.ts`, `replay-buffer.property.test.ts` and
- * `gateway-broadcaster.test.ts` deep-import it by relative path, as does
- * be-01's own `replay-buffer.ts` re-export shim through `@wbs/core`. It goes
- * when every importer names the module.
- */
-export * from '../module/realtime/replay-buffer';
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e2-realtime/830-replay-buffer.ts
 ```
 
 `libs/wbs/application/core/src/service/replay-orchestrator.ts`:
 
-```ts
-/**
- * Compatibility re-export: Realtime moved into its own sealed module.
- *
- * Kept because `service-boundaries.test.ts` lints this path and
- * `gateway-broadcaster.test.ts` deep-imports it by relative path, as does
- * be-01's own `replay-orchestrator.ts` re-export shim through `@wbs/core`. It
- * goes when every importer names the module.
- */
-export * from '../module/realtime/replay-orchestrator';
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e2-realtime/845-replay-orchestrator.ts
 ```
 
 ### 10.4 `contract.ts`, `module.ts`, `check.ts`, `README.md` (slice 1)
 
 `contract.ts`:
 
-```ts
-import type { Clock } from '../../ports/clock';
-import type { EventLogStore } from '../../ports/event-log-store';
-import type { PushTransport } from '../../ports/push-transport';
-import type { GatewayBroadcaster } from './gateway-broadcaster';
-import type { ReplayBuffer } from './replay-buffer';
-import type { ReplayOrchestrator } from './replay-orchestrator';
-
-/**
- * What a host must supply to install {@link realtimeModule}.
- *
- * `eventLog` is a repository port, existing K3 debt this extraction preserves
- * rather than fixes — the same preserved debt
- * `libs/wbs/application/core/src/module/bounded-replay-sweep/contract.ts`
- * records for its own two stores. Closing it needs a resource-service over
- * this store that no accepted change supplies, so `adopt-di-composition`
- * records it as open and this module claims no K3 compliance either.
- *
- * `onPushFailed` is optional for the reason `gateway-broadcaster.ts`'s own
- * JSDoc gives: a failed push is logged and swallowed because the mutation it
- * describes already committed, and a process that does not care to log the
- * swallow still needs the swallow to happen. `maxEvents` is optional because
- * `ReplayOrchestrator` already defaults it.
- */
-export interface RealtimeRequirements {
-  readonly eventLog: EventLogStore;
-  readonly clock: Clock;
-  readonly push: PushTransport;
-  readonly maxPerSubscription: number;
-  readonly maxAgeMs: number;
-  readonly maxEvents?: number;
-  readonly onPushFailed?: (err: unknown, subscription: string) => void;
-}
-
-/**
- * What installing {@link realtimeModule} adds to a host graph.
- *
- * `broadcaster` is exported as the concrete {@link GatewayBroadcaster} class
- * rather than narrowed to the neutral `Broadcaster` port
- * (`ports/project-event.ts`): `apps/wbs/be-01/src/services.ts` calls its
- * `pushRecorded` method, which is not part of the `Broadcaster` contract and
- * has exactly one production caller outside this module. Composition may
- * still decorate the returned instance with `OptimizerTriggerBroadcaster`
- * exactly as before this module existed — that decoration only ever needed
- * the `Broadcaster` half of this surface, so widening `broadcaster`'s
- * declared type costs the decorator nothing. See the module's own README,
- * "Wiki registration," for the measurement this decision rests on.
- *
- * `replayBuffer` is exported for the same "current compatibility value"
- * reason `docs/superpowers/plans/2026-09-21-batch-4/040-6-backend-module-map.md`
- * names it: `compose.ts`'s `CommonServices` has carried this field since
- * before this module existed, and no accepted change asks this packet to
- * remove it, even though nothing outside `compose.ts` reads it today.
- */
-export interface RealtimeExports {
-  readonly replayBuffer: ReplayBuffer;
-  readonly broadcaster: GatewayBroadcaster;
-  readonly replay: ReplayOrchestrator;
-}
-
-/**
- * The DI Bag label this module's private bindings are named under.
- *
- * `application` is the ring, matching `module.application.plan-history`'s and
- * `module.application.bounded-replay-sweep`'s; the wiki module identifier is
- * `module.application.realtime` and the label drops the `module.` prefix.
- */
-export const REALTIME_LABEL = 'application.realtime';
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e2-realtime/861-contract.ts
 ```
 
 `module.ts`. Its single `buildModule` call is where faults 5, 6 and 7 go, and where the three dated
 `Proof:` comments land after those faults are observed:
 
-```ts
-import { DiBag } from 'di-bag';
-
-import type { Clock } from '../../ports/clock';
-import type { EventLogStore } from '../../ports/event-log-store';
-import type { PushTransport } from '../../ports/push-transport';
-import { REALTIME_LABEL } from './contract';
-import { GatewayBroadcaster, type GatewayBroadcasterOptions } from './gateway-broadcaster';
-import { ReplayBuffer } from './replay-buffer';
-import { ReplayOrchestrator, type ReplayOrchestratorOptions } from './replay-orchestrator';
-
-/**
- * Realtime as a sealed DI Bag module.
- *
- * `replayBuffer` is exported directly: it needs no assembly beyond its own
- * three host-supplied fields, and the map records it as a current
- * compatibility export rather than a private implementation detail.
- * `broadcasterOptions` and `replayOptions` stay private — a host cannot name
- * either, so a requirement it forgets is reported against
- * `application.realtime/broadcasterOptions` or `application.realtime/replayOptions`
- * rather than against an anonymous binding. Both classes read the same
- * `replayBuffer` instance, so `broadcaster` and `replay` are registered after
- * it in the same stage rather than in parallel private ones.
- *
- * The module registers no disposer: `ReplayBuffer` owns no resource,
- * `GatewayBroadcaster` and `ReplayOrchestrator` hold no handle either, and
- * nothing in this module starts a timer or a connection of its own.
- */
-export const realtimeModule = DiBag.createBuilder()
-  .register({
-    replayBuffer: DiBag.fromSyncFactory(
-      ({
-        maxPerSubscription,
-        maxAgeMs,
-        clock,
-      }: {
-        maxPerSubscription: number;
-        maxAgeMs: number;
-        clock: Clock;
-      }): ReplayBuffer =>
-        new ReplayBuffer({ maxPerSubscription, maxAgeMs, now: () => clock.now() }),
-    ),
-  })
-  .register({
-    broadcasterOptions: DiBag.fromSyncFactory(
-      ({
-        eventLog,
-        clock,
-        push,
-        replayBuffer,
-        onPushFailed,
-      }: {
-        eventLog: EventLogStore;
-        clock: Clock;
-        push: PushTransport;
-        replayBuffer: ReplayBuffer;
-        onPushFailed: ((err: unknown, subscription: string) => void) | undefined;
-      }): GatewayBroadcasterOptions => ({
-        eventLog,
-        clock,
-        push,
-        buffer: replayBuffer,
-        ...(onPushFailed === undefined ? {} : { onPushFailed }),
-      }),
-    ),
-    replayOptions: DiBag.fromSyncFactory(
-      ({
-        eventLog,
-        replayBuffer,
-        maxEvents,
-      }: {
-        eventLog: EventLogStore;
-        replayBuffer: ReplayBuffer;
-        maxEvents: number | undefined;
-      }): ReplayOrchestratorOptions => ({
-        log: eventLog,
-        buffer: replayBuffer,
-        ...(maxEvents === undefined ? {} : { maxEvents }),
-      }),
-    ),
-  })
-  .register({
-    broadcaster: DiBag.fromSyncFactory(
-      ({ broadcasterOptions }: { broadcasterOptions: GatewayBroadcasterOptions }) =>
-        new GatewayBroadcaster(broadcasterOptions),
-    ),
-    replay: DiBag.fromSyncFactory(
-      ({ replayOptions }: { replayOptions: ReplayOrchestratorOptions }) =>
-        new ReplayOrchestrator(replayOptions),
-    ),
-  })
-  // Proof (2026-09-23): widening the key tuple to
-  // `['replayBuffer', 'broadcaster', 'replay', 'broadcasterOptions']` left `keeps its private
-  // bindings out of a host graph`'s first assertion, `labels its private bindings with the module
-  // name`'s first assertion and `names itself when a host omits a requirement` failing (3 pass, 3
-  // fail) — `resolve('broadcasterOptions')` returned the raw options object instead of throwing,
-  // and `inspectGraph()` reported the bare key `broadcasterOptions` with no label prefix.
-  // Proof (2026-09-23): widening the key tuple to
-  // `['replayBuffer', 'broadcaster', 'replay', 'replayOptions']` instead, independently, left only
-  // `keeps its private bindings out of a host graph`'s SECOND assertion and `labels its private
-  // bindings with the module name`'s SECOND assertion failing (4 pass, 2 fail) —
-  // `resolve('replayOptions')` returned the raw options object and `inspectGraph()` reported the
-  // bare key `replayOptions`; `broadcasterOptions` stayed correctly hidden and labelled, proving
-  // each private binding's privacy independently of the other.
-  // Proof (2026-09-23): dropping `{ label: REALTIME_LABEL }` left only the two label assertions
-  // failing (4 pass, 2 fail): `inspectGraph()` reported both `broadcasterOptions` and
-  // `replayOptions` unlabelled, and a missing requirement's message named `broadcasterOptions`
-  // instead of `application.realtime/broadcasterOptions`.
-  .buildModule(['replayBuffer', 'broadcaster', 'replay'], { label: REALTIME_LABEL });
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e2-realtime/934-module.ts
 ```
 
 `check.ts`. The single `return` is faults 3 and 4's location. Fault 3's mutation builds a separate
@@ -1049,50 +684,8 @@ variable of inferred type flowing through `return`), unlike returning the litera
 `{ ..., bag }` directly, which review round 1 found fails to typecheck with **TS2353** and is
 therefore not a valid fault to prescribe:
 
-```ts
-import { DiBag } from 'di-bag';
-
-import type { RealtimeExports, RealtimeRequirements } from './contract';
-import { realtimeModule } from './module';
-
-/**
- * Installs {@link realtimeModule} over supplied requirements and returns only
- * what the module exports.
- *
- * The graph is built here and nowhere else, so no caller of Realtime can
- * reach a private binding or a host key through it. The type checker does not
- * enforce that on its own: an object with an extra property returned through
- * a variable still satisfies {@link RealtimeExports}, so the module's tests
- * enumerate what this function returns.
- */
-export function installRealtime(requirements: RealtimeRequirements): RealtimeExports {
-  const bag = DiBag.createBuilder()
-    .installModule(realtimeModule)
-    .register({
-      eventLog: DiBag.fromSyncFactory(() => requirements.eventLog),
-      clock: DiBag.fromSyncFactory(() => requirements.clock),
-      push: DiBag.fromSyncFactory(() => requirements.push),
-      maxPerSubscription: DiBag.fromSyncFactory(() => requirements.maxPerSubscription),
-      maxAgeMs: DiBag.fromSyncFactory(() => requirements.maxAgeMs),
-      maxEvents: DiBag.fromSyncFactory(() => requirements.maxEvents),
-      onPushFailed: DiBag.fromSyncFactory(() => requirements.onPushFailed),
-    })
-    .build();
-  // Proof (2026-09-23): building `const exposed = { replayBuffer: ..., broadcaster: ...,
-  // replay: ..., bag }` and returning it (structurally assignable to `RealtimeExports`, so
-  // `wbs-core:typecheck` still exits 0) left `exposes only the contract exports from its
-  // installer` failing on its first assertion — `Object.keys(exposed).sort()` reported an extra
-  // `"bag"` entry — 0 pass, 1 fail, 5 filtered out.
-  // Proof (2026-09-23): keeping the key list correct but hanging `resolve` on the returned
-  // broadcaster (`Object.assign(bag.resolve('broadcaster'), { resolve: bag.resolve.bind(bag) })`)
-  // left the same test failing on its SECOND assertion instead (`Expected: true`, `Received: false`),
-  // with `wbs-core:typecheck` still exiting 0 on this mutation too.
-  return {
-    replayBuffer: bag.resolve('replayBuffer'),
-    broadcaster: bag.resolve('broadcaster'),
-    replay: bag.resolve('replay'),
-  };
-}
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-e2-realtime/1053-check.ts
 ```
 
 Fault 3's rehearsed mutation, exact form (do not return the object literal directly — that fails
@@ -1111,41 +704,8 @@ return exposed;
 
 `README.md` (slice 1's version — no `module-index` block, no "Wiki registration" section yet):
 
-```md
-# Realtime
-
-The third sealed DI Bag module in the core, following Plan history's and Bounded replay sweep's
-pattern: `module.ts` seals the graph, `check.ts` is the only place that builds a bag, and
-`contract.ts` states the two runtime ports and the buffer/replay limits a host must supply — the
-same preserved K3 debt Plan history's and Bounded replay sweep's contracts record for their own
-repository ports, not compliance. Private bindings are named under the `application.realtime`
-label, so a DI failure says which module asked.
-
-`realtime.feature.ts` (the moved `use-cases/replay.ts`) admits an internal principal before
-replaying resume points; `replay-buffer.ts` is the bounded, per-subscription fast-path cache;
-`gateway-broadcaster.ts` is the durable-then-push adapter of the neutral `Broadcaster` port
-(`ports/project-event.ts`), exported as the concrete class rather than the port itself because
-`apps/wbs/be-01/src/services.ts` calls its `pushRecorded` method, one level beyond the port
-contract. `replay-orchestrator.ts` answers a reconnecting client's resume from the buffer, falling
-back to the log. Composition still decorates the returned `broadcaster` with
-`OptimizerTriggerBroadcaster` exactly as before this module existed — that stays root-private
-wiring, not part of this module.
-
-## Checks
-
-The applicable check is the `wbs-core:test` target declared in
-`libs/wbs/application/core/project.json`, recorded above as `check.core.test`.
-
-## Consumers
-
-`libs/wbs/application/core/src/compose.ts` installs the module;
-`libs/wbs/application/core/src/index.ts`, `libs/wbs/application/core/src/service/gateway-broadcaster.ts`,
-`libs/wbs/application/core/src/service/replay-buffer.ts`,
-`libs/wbs/application/core/src/service/replay-orchestrator.ts` and
-`libs/wbs/application/core/src/use-cases/replay.ts` keep the former `@wbs/core` deep-import names.
-Workspace-relative paths rather than Markdown links:
-`tools/tool-devsync/src/repo-namespacing-handoff.test.ts` resolves a relative link against the file
-that carries it, and this listing is quoted inside a plan document at another depth.
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py --document 00900010d0475bb53a73946fc5e8be556f7ed19d:libs/wbs/application/core/src/module/realtime/README.md
 ```
 
 ### 10.5 `ports/sideways-type-boundaries.test.ts`, exact diff (slice 1)
@@ -1157,58 +717,8 @@ inserted **after** the existing content and **before** the closing `*/`, so ever
 preserved verbatim; the two new `routes` entries are a separate hunk. Verified with
 `git apply --check` against a checkout of `95754749` (passed):
 
-```diff
-diff --git a/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts b/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-index e54b5fb1..4e547831 100644
---- a/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-+++ b/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-@@ -39,6 +39,31 @@ const configPath = `${coreRoot}tsconfig.lib.json`;
-  * `service/auth.service.ts` row while leaving the HTTP-endpoint fault above in
-  * place leaves that fault's two violations unchanged, so this second fault is
-  * what proves the Authentication row independently.
-+ *
-+ * The sixth and seventh rows are preparation 4's other half re-scoped to the
-+ * Realtime module's own directory once `replay.ts` (now `realtime.feature.ts`)
-+ * moved out of `use-cases/` and stopped being covered by the first two rows'
-+ * `path.startsWith('use-cases/')` — a new directory row rather than a renamed
-+ * single-file one, since no row ever targeted a single Realtime file, and the
-+ * module also holds `gateway-broadcaster.ts`, `replay-buffer.ts` and
-+ * `replay-orchestrator.ts`, none of which carried a principal type before but
-+ * should not gain one unnoticed either.
-+ *
-+ * Proof: importing `type { Identity } from '../../http/endpoint'` into the
-+ * Realtime module's `gateway-broadcaster.ts` failed this suite with both a
-+ * module-specifier and an identifier violation — `"module/realtime/gateway-broadcaster.ts:
-+ * '../../http/endpoint' reaches http/endpoint.ts"` and `"…: Identity reaches
-+ * http/endpoint.ts"` — against an expected empty array, 0 pass and 1 fail
-+ * (2026-09-23).
-+ * Proof: importing `type { AuthenticatedUser } from '../../service/auth.service'`
-+ * into the same file, independently, failed this suite with only
-+ * `"module/realtime/gateway-broadcaster.ts: '../../service/auth.service'
-+ * reaches service/auth.service.ts"` — no `http/endpoint.ts` entry — against an
-+ * expected empty array, 0 pass and 1 fail (2026-09-23). Deleting the new
-+ * Realtime `service/auth.service.ts` row while leaving the Realtime
-+ * HTTP-endpoint fault above in place leaves that fault's two violations
-+ * unchanged, so this second fault is what proves the Realtime Authentication
-+ * row independently.
-  */
- const routes = [
-   { reaches: 'service/auth.service.ts', from: (path: string) => path.startsWith('use-cases/') },
-@@ -55,6 +80,14 @@ const routes = [
-     reaches: 'service/calendar-marker.service.ts',
-     from: (path: string) => path === 'service/plan-document.ts',
-   },
-+  {
-+    reaches: 'service/auth.service.ts',
-+    from: (path: string) => path.startsWith('module/realtime/'),
-+  },
-+  {
-+    reaches: 'http/endpoint.ts',
-+    from: (path: string) => path.startsWith('module/realtime/'),
-+  },
- ] as const;
-
- function underSrc(fileName: string): string {
+```sh
+git -c diff.suppressBlankEmpty=true diff --no-color --no-ext-diff --no-renames --abbrev=8 00900010d0475bb53a73946fc5e8be556f7ed19d^! -- libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
 ```
 
 ### 10.6 `compose.ts`, `index.ts`, exact diffs (slice 2)
@@ -1216,96 +726,16 @@ index e54b5fb1..4e547831 100644
 Real `git diff` output (not a hand-assembled `@@` splice), verified with `git apply --check`
 against a checkout of `7e65dd4a` (slice 1's planner commit; passed):
 
-```diff
-diff --git a/libs/wbs/application/core/src/compose.ts b/libs/wbs/application/core/src/compose.ts
-index ce9ad5a3..c4a8092f 100644
---- a/libs/wbs/application/core/src/compose.ts
-+++ b/libs/wbs/application/core/src/compose.ts
-@@ -4,6 +4,10 @@ import { installBoundedReplaySweep } from './module/bounded-replay-sweep/check';
- import type { RetentionTimer } from './module/bounded-replay-sweep/retention-timer';
- import { installPlanHistory } from './module/plan-history/check';
- import type { HistoryService } from './module/plan-history/plan-history.feature';
-+import { installRealtime } from './module/realtime/check';
-+import type { GatewayBroadcaster } from './module/realtime/gateway-broadcaster';
-+import type { ReplayBuffer } from './module/realtime/replay-buffer';
-+import type { ReplayOrchestrator } from './module/realtime/replay-orchestrator';
- import type { Clock } from './ports/clock';
- import type { OidcVerifier } from './ports/oidc-verifier';
- import type { Broadcaster } from './ports/project-event';
-@@ -18,14 +22,11 @@ import { AuthService } from './service/auth.service';
- import { CalendarMarkerService } from './service/calendar-marker.service';
- import { CapacityService } from './service/capacity.service';
- import { DirectoryService } from './service/directory.service';
--import { GatewayBroadcaster } from './service/gateway-broadcaster';
- import { ImportService } from './service/import.service';
- import { LoginThrottle } from './service/login-throttle';
- import { OptimizerTriggerBroadcaster } from './service/optimizer-trigger-broadcaster';
- import { PriorityBandService } from './service/priority-band.service';
- import { ProjectService } from './service/project.service';
--import { ReplayBuffer } from './service/replay-buffer';
--import { ReplayOrchestrator } from './service/replay-orchestrator';
- import { SavedPlanService } from './service/saved-plan.service';
- import { StepService } from './service/step.service';
- import { WorkItemService } from './service/work-item.service';
-@@ -174,20 +175,18 @@ export function composeServices(
-   options: AccountfulOptions | AccountlessOptions,
- ): AccountfulServices | AccountlessServices {
-   const { source, runtime, shared } = options;
--  const buffer = new ReplayBuffer({
--    maxPerSubscription: shared.replayMaxPerSubscription,
--    maxAgeMs: shared.replayMaxAgeMs,
--    now: () => runtime.clock.now(),
--  });
--  const broadcaster = new GatewayBroadcaster({
-+  const realtime = installRealtime({
-     eventLog: source.stores.eventLog,
-     clock: runtime.clock,
-     push: runtime.push,
--    buffer,
-+    maxPerSubscription: shared.replayMaxPerSubscription,
-+    maxAgeMs: shared.replayMaxAgeMs,
-+    ...(shared.replayMaxEvents === undefined ? {} : { maxEvents: shared.replayMaxEvents }),
-     onPushFailed: (error, subscription) => {
-       shared.logger.warn({ err: error, subscription }, 'project event recorded but not pushed');
-     },
-   });
-+  const { replayBuffer: buffer, broadcaster } = realtime;
-   const announcements: Broadcaster =
-     runtime.onPlanChanged === undefined
-       ? broadcaster
-@@ -233,11 +232,7 @@ export function composeServices(
-     }).history,
-     plans: savedPlans,
-     savedPlans,
--    replay: new ReplayOrchestrator({
--      log: source.stores.eventLog,
--      buffer,
--      ...(shared.replayMaxEvents === undefined ? {} : { maxEvents: shared.replayMaxEvents }),
--    }),
-+    replay: realtime.replay,
-     retention: installBoundedReplaySweep({
-       eventLog: source.stores.eventLog,
-       maxPerSubscription: shared.replayMaxPerSubscription,
+```sh
+git diff --no-color --no-ext-diff --no-renames --abbrev=8 9214427e4e96ec6711f90466eef55214c7b0af4b^! -- libs/wbs/application/core/src/compose.ts
 ```
 
 The `onPushFailed` callback body above is byte-for-byte identical to the pre-edit file
 (`compose.ts:188-190` at `95754749`), and the `OptimizerTriggerBroadcaster` decoration is untouched
 — only the surrounding construction changes shape.
 
-```diff
-diff --git a/libs/wbs/application/core/src/index.ts b/libs/wbs/application/core/src/index.ts
-index 20c389fd..1c7ac09e 100644
---- a/libs/wbs/application/core/src/index.ts
-+++ b/libs/wbs/application/core/src/index.ts
-@@ -20,6 +20,8 @@ export * from './module/bounded-replay-sweep/contract';
- export * from './module/bounded-replay-sweep/module';
- export * from './module/plan-history/contract';
- export * from './module/plan-history/module';
-+export * from './module/realtime/contract';
-+export * from './module/realtime/module';
- export * from './ports/actual-store';
- // The owner-neutral marker read: `CalendarMarkerReader` and the list outcome it answers with.
- export * from './ports/calendar-marker-read';
+```sh
+git diff --no-color --no-ext-diff --no-renames --abbrev=8 9214427e4e96ec6711f90466eef55214c7b0af4b^! -- libs/wbs/application/core/src/index.ts
 ```
 
 Both diffs applied with `git apply --check` and no `eslint --fix` was needed for either file when
@@ -1319,51 +749,8 @@ touched file and a rerun is the permitted autofix, not a stop; any other diagnos
 Real `git diff` output, verified with `git apply --check` against a checkout of `7e65dd4a`
 (passed):
 
-```diff
-diff --git a/docs/code-organization/kinds.json b/docs/code-organization/kinds.json
-index 203750d0..767f3ce6 100644
---- a/docs/code-organization/kinds.json
-+++ b/docs/code-organization/kinds.json
-@@ -307,8 +307,7 @@
-     {
-       "path": "libs/wbs/application/core/src/service/gateway-broadcaster.ts",
-       "kind": "support",
--      "disposition": "private member of compose.ts",
--      "rationale": "composeServices is its only production importer and binds EventLogStore, PushTransport, ReplayBuffer and Clock into the composition's durable project-event publisher"
-+      "disposition": "re-export shim; delete when importers use @wbs/core or the realtime module directly"
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/history.service.ts",
-@@ -378,14 +377,12 @@
-     {
-       "path": "libs/wbs/application/core/src/service/replay-buffer.ts",
-       "kind": "support",
--      "disposition": "realtime replay buffer; move to the realtime module",
--      "rationale": "composeServices constructs it and GatewayBroadcaster plus ReplayOrchestrator share its injected-clock bounded event buffer for realtime publication and recovery"
-+      "disposition": "re-export shim; delete when importers use @wbs/core or the realtime module directly"
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/replay-orchestrator.ts",
--      "kind": "feature",
--      "capability": "realtime",
--      "rationale": "the replay use case calls it to coordinate ReplayBuffer with EventLogStore and return one complete replay-or-refusal outcome for realtime resume"
-+      "kind": "support",
-+      "disposition": "re-export shim; delete when importers use @wbs/core or the realtime module directly"
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/retention-job.ts",
-@@ -507,9 +504,8 @@
-     },
-     {
-       "path": "libs/wbs/application/core/src/use-cases/replay.ts",
--      "kind": "feature",
--      "capability": "realtime",
--      "rationale": "internalRoutes and the portable composition call it to admit an internal principal before replaying resume points through the ReplayOrchestrator port for realtime recovery"
-+      "kind": "support",
-+      "disposition": "re-export shim; delete when importers use @wbs/core or the realtime module directly"
-     },
-     {
-       "path": "libs/wbs/application/core/src/use-cases/retention-sweep.ts",
+```sh
+git diff --no-color --no-ext-diff --no-renames --abbrev=8 9214427e4e96ec6711f90466eef55214c7b0af4b^! -- docs/code-organization/kinds.json
 ```
 
 Run `GSETTINGS_BACKEND=memory bunx prettier --write docs/code-organization/kinds.json` after
@@ -1436,57 +823,8 @@ append with no reflow (rehearsed and verified with `git apply --check` against a
 
 ### 10.9 `README.md`, final content (slice 3 replaces the slice-1 version)
 
-```md
-# Realtime
-
-<!-- module-index {"schemaVersion":1,"moduleId":"module.application.realtime","memberships":[{"kind":"path","path":"check.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"gateway-broadcaster.ts"},{"kind":"path","path":"module.test.ts"},{"kind":"path","path":"module.ts"},{"kind":"path","path":"realtime.feature.ts"},{"kind":"path","path":"replay-buffer.ts"},{"kind":"path","path":"replay-orchestrator.ts"}],"relationshipSelectors":[],"applicableChecks":["check.core.test"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; Consumers below names every reader this packet verified by reading compose.ts and index.ts."},{"section":"invariants","reason":"The durable-before-push and buffer-then-log-fallback invariants are documented on GatewayBroadcaster and ReplayOrchestrator respectively; none spans more than one file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"libs/wbs/application/core/src/compose.ts"},{"kind":"path","path":"libs/wbs/application/core/src/index.ts"},{"kind":"path","path":"libs/wbs/application/core/src/service/gateway-broadcaster.ts"},{"kind":"path","path":"libs/wbs/application/core/src/service/replay-buffer.ts"},{"kind":"path","path":"libs/wbs/application/core/src/service/replay-orchestrator.ts"},{"kind":"path","path":"libs/wbs/application/core/src/use-cases/replay.ts"}],"knowledgeLimit":"Only the composition root, the core barrel and the four compatibility shims are declared; a deep import of realtime.feature.ts, gateway-broadcaster.ts, replay-buffer.ts or replay-orchestrator.ts by a test fixture elsewhere is not tracked here."}} -->
-
-The third sealed DI Bag module in the core, following Plan history's and Bounded replay sweep's
-pattern: `module.ts` seals the graph, `check.ts` is the only place that builds a bag, and
-`contract.ts` states the two runtime ports and the buffer/replay limits a host must supply — the
-same preserved K3 debt Plan history's and Bounded replay sweep's contracts record for their own
-repository ports, not compliance. Private bindings are named under the `application.realtime`
-label, so a DI failure says which module asked.
-
-`realtime.feature.ts` (the moved `use-cases/replay.ts`) admits an internal principal before
-replaying resume points; `replay-buffer.ts` is the bounded, per-subscription fast-path cache;
-`gateway-broadcaster.ts` is the durable-then-push adapter of the neutral `Broadcaster` port
-(`ports/project-event.ts`), exported as the concrete class rather than the port itself because
-`apps/wbs/be-01/src/services.ts` calls its `pushRecorded` method, one level beyond the port
-contract. `replay-orchestrator.ts` answers a reconnecting client's resume from the buffer, falling
-back to the log. Composition still decorates the returned `broadcaster` with
-`OptimizerTriggerBroadcaster` exactly as before this module existed — that stays root-private
-wiring, not part of this module.
-
-## Checks
-
-The applicable check is the `wbs-core:test` target declared in
-`libs/wbs/application/core/project.json`, recorded above as `check.core.test`.
-
-## Consumers
-
-`libs/wbs/application/core/src/compose.ts` installs the module;
-`libs/wbs/application/core/src/index.ts`, `libs/wbs/application/core/src/service/gateway-broadcaster.ts`,
-`libs/wbs/application/core/src/service/replay-buffer.ts`,
-`libs/wbs/application/core/src/service/replay-orchestrator.ts` and
-`libs/wbs/application/core/src/use-cases/replay.ts` keep the former `@wbs/core` deep-import names.
-Workspace-relative paths rather than Markdown links:
-`tools/tool-devsync/src/repo-namespacing-handoff.test.ts` resolves a relative link against the file
-that carries it, and this listing is quoted inside a plan document at another depth.
-
-## Wiki registration
-
-This module is a full member of `docs/wiki-policy/modules.json`'s content-review pilot, as
-`module.application.realtime` (`docs/wiki-policy/policy.json`'s `boundary.application.realtime`).
-The boundary's `sourceSelector` binds this new directory to the single pre-namespacing use case it
-was extracted from, the file `docs/code-organization/kinds.json` classified `capability: realtime`
-before the move, which existed at the pilot's frozen `sourceRevision` — the same mechanism
-`boundary.application.plan-history` and `boundary.application.bounded-replay-sweep` use for their
-own predecessors. `gateway-broadcaster.ts`, `replay-buffer.ts` and `replay-orchestrator.ts` are not
-separately named in the source selector: the wiki registration's guarantee is narrower than "every
-file in this module has a pilot-tracked predecessor", exactly as Plan history's and Bounded replay
-sweep's own READMEs say of their label agreement — see the plan's "Deferred: label agreement" for
-why, and what a later change needs before it can be.
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py --document 7960c4c4185ff6aa0315f027d9379b4d45e53a7b:libs/wbs/application/core/src/module/realtime/README.md
 ```
 
 **Deliberately does not spell the pre-move path.** Bounded replay sweep's own section 6 row 11
@@ -1497,19 +835,8 @@ records what happens when a draft of this paragraph does; write it exactly as ab
 Real `git diff` output, verified with `git apply --check` against a checkout of `60edd69e` (slice
 2's planner commit; passed):
 
-```diff
-diff --git a/apps/wiki/cli/src/policy/pilot-policy.test.ts b/apps/wiki/cli/src/policy/pilot-policy.test.ts
-index f19c4f30..5a4f143a 100644
---- a/apps/wiki/cli/src/policy/pilot-policy.test.ts
-+++ b/apps/wiki/cli/src/policy/pilot-policy.test.ts
-@@ -37,6 +37,7 @@ const pilotPaths = [
-   'docs/wiki-policy/relationships.bootstrap.json',
-   'libs/wbs/application/core/src/module/bounded-replay-sweep/README.md',
-   'libs/wbs/application/core/src/module/plan-history/README.md',
-+  'libs/wbs/application/core/src/module/realtime/README.md',
-   'libs/wbs/application/core/src/use-cases/README.md',
-   'libs/wbs/domain/domain/src/saved-plan/README.md',
-   'libs/wbs/adapters/store-memory/src/README.md',
+```sh
+git diff --no-color --no-ext-diff --no-renames --abbrev=8 7960c4c4185ff6aa0315f027d9379b4d45e53a7b^! -- apps/wiki/cli/src/policy/pilot-policy.test.ts
 ```
 
 Full-string alphabetical order (`bounded-replay-sweep` < `plan-history` < `realtime` < `use-cases`),
@@ -1530,36 +857,8 @@ have caught it. Both `tool-devsync:typecheck` and `tool-devsync:lint` are added 
 verification for exactly this reason. Real `git diff` output, verified with `git apply --check`
 against a checkout of `60edd69e` (passed):
 
-```diff
-diff --git a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-index 53d46474..9f3c64b6 100644
---- a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-+++ b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-@@ -621,7 +621,7 @@ test('every legacy source occurrence and relevant text family is pinned', async
-       'current recursive selector': 31,
-       'frozen migration evidence': 19,
-       'historical bootstrap policy or mapping': 44,
--      'historical policy selector or baseline': 43,
-+      'historical policy selector or baseline': 45,
-       'production proof or revision transition': 18,
-       'test fixture or proof': 106,
-     },
-@@ -807,8 +807,13 @@ test('every legacy source occurrence and relevant text family is pinned', async
-     // both naming the pre-move `libs/core/src/use-cases/retention-sweep.ts` this module was
-     // extracted from; raised `historical policy selector or baseline` from 41 to 43 and occurrences
-     // from 259 to 261, no unclassified entries (2026-09-23).
--    digest: 'fb0d422785019f2351c00082e4533b820b0aca3cce8f9789a348e6167099363e',
--    occurrences: 261,
-+    // Proof: registering `module.application.realtime` added its `boundary.application.realtime`'s
-+    // `sourceSelector` and one `baselineEntries` path, both naming the pre-move
-+    // `libs/core/src/use-cases/replay.ts` this module was extracted from; raised `historical policy
-+    // selector or baseline` from 43 to 45 and occurrences from 261 to 263, no unclassified entries
-+    // (2026-09-23).
-+    digest: 'a3db8f9766fa58137d1067c35e0628fd9020100aac871e07c0137a28ac772cd4',
-+    occurrences: 263,
-     unclassified: [],
-   });
- });
+```sh
+git diff --no-color --no-ext-diff --no-renames --abbrev=8 7960c4c4185ff6aa0315f027d9379b4d45e53a7b^! -- tools/tool-devsync/src/repo-namespacing-handoff.test.ts
 ```
 
 This packet's own before/after numbers (`43`→`45`, `261`→`263`, the two digests) are the one
@@ -1578,45 +877,8 @@ Real `git diff` output, verified with `git apply --check` against a checkout of 
 unique string `` `contract.ts`/`module.ts`/`check.ts` predecessor either.`` rather than assumed by
 line number, since an earlier hunk in the same file shifts every later line number:
 
-```diff
-diff --git a/openspec/changes/adopt-di-composition/tasks.md b/openspec/changes/adopt-di-composition/tasks.md
-index 9414fc90..e93e8b94 100644
---- a/openspec/changes/adopt-di-composition/tasks.md
-+++ b/openspec/changes/adopt-di-composition/tasks.md
-@@ -60,7 +60,19 @@
-       kept as compatibility re-export shims, and `docs/code-organization/kinds.json`'s three rows
-       for them rewritten in place (95 entries, unchanged) rather than added or removed, because
-       `tools/tool-devsync/src/service-kinds.ts`'s `SERVICE_ROOTS` does not scan `src/module`.
--- [ ] 3.2 Realtime, implementing the neutral event port.
-+- [x] 3.2 Realtime, implementing the neutral event port. Proof: the module's own tests;
-+      negatives: the installer leaking its bag, either private binding
-+      (`broadcasterOptions`/`replayOptions`) exported independently, and the label dropped. The
-+      `Broadcaster` composition question packet E's own section 9 raised is answered by
-+      measurement, not by a contract change: `GatewayBroadcaster` is exported as the concrete
-+      class (`apps/wbs/be-01/src/services.ts` needs its `pushRecorded` method, beyond the neutral
-+      port), and `compose.ts`'s `OptimizerTriggerBroadcaster` decoration is byte-for-byte
-+      unchanged. Landed 2026-09-23 as `libs/wbs/application/core/src/module/realtime/`, with
-+      `use-cases/replay.ts`, `service/gateway-broadcaster.ts`, `service/replay-buffer.ts` and
-+      `service/replay-orchestrator.ts` kept as compatibility re-export shims, and
-+      `docs/code-organization/kinds.json`'s four rows for them rewritten in place (95 entries,
-+      unchanged) rather than added or removed, because
-+      `tools/tool-devsync/src/service-kinds.ts`'s `SERVICE_ROOTS` does not scan `src/module`.
- - [ ] 3.3 Saved plans, absorbing project and admission checks and the publication after save,
-       rename and delete.
- - [ ] 3.4 Plan import, with its per-scope factory.
-@@ -129,4 +141,11 @@
-       `retention-timer.ts` and `retention-job.ts` have no separate baseline entry: 7.5's guarantee
-       names one predecessor per module directory, not one per file it holds, exactly as Plan
-       history's single `history.service.ts` predecessor did not separately name a
--      `contract.ts`/`module.ts`/`check.ts` predecessor either.
-+      `contract.ts`/`module.ts`/`check.ts` predecessor either. Landed again 2026-09-23 for
-+      Realtime as `libs/wbs/application/core/src/module/realtime/README.md`,
-+      `docs/wiki-policy/modules.json`'s `module.application.realtime` row and
-+      `docs/wiki-policy/policy.json`'s `boundary.application.realtime`, using a `sourceSelector`
-+      bound to the pre-move `libs/core/src/use-cases/replay.ts` alone — the file `kinds.json`
-+      classified `capability: realtime` before the move. `gateway-broadcaster.ts`,
-+      `replay-buffer.ts` and `replay-orchestrator.ts` have no separate baseline entry, for the same
-+      reason.
+```sh
+git diff --no-color --no-ext-diff --no-renames --abbrev=8 7960c4c4185ff6aa0315f027d9379b4d45e53a7b^! -- openspec/changes/adopt-di-composition/tasks.md
 ```
 
 Write the whole addition as one continuous paragraph per list item, never a second paragraph

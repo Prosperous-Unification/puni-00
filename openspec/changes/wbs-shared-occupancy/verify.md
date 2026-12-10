@@ -83,13 +83,7 @@ under `CLAUDECODE=1`). Only targeted files ran; the full suites are CI's.
 
 R5 proofs, each fault injected into the file, the test run, the file restored:
 
-| Fault                                                               | Observed                                                                                                               |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `compute_provider_removed` dropped from the forward rebuild's CHECK | `keeps one row of every earlier action and subject kind through the rebuild` failed: `runMigrations` threw on the copy |
-| audit `down.sql` guard filter replaced by `WHERE 0`                 | `refuses rollback over one directory capacity audit row` failed: the narrow table's `CHECK constraint failed: action`  |
-| `typeof` half of the table CHECK removed                            | `refuses a negative or a text directory capacity` failed: `'sixteen'` was stored                                       |
-| table `down.sql` guard comparison made `>= 0`                       | `refuses rollback over a stated directory capacity, keeping it` failed: the rollback exited 0                          |
-| forward fk guard `CHECK (violations = 0)` made `CHECK (1)`          | `accepts the directory capacity audit rebuild` failed: `contains destructive statement: DROP TABLE`                    |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-shared-occupancy/verify.md?plain=1#L86-L92)
 
 A text `'16'` is not refused by the database: the column's INTEGER affinity stores it as
 16 (as `project_resource_capacity` does). The CHECK's `typeof` refuses text that is not an
@@ -109,11 +103,7 @@ libs/wbs/domain/domain/src/claim-occupancy.test.ts libs/wbs/domain/domain/src/cl
   → 83 pass, 0 fail.
 - `bunx nx run-many -t typecheck -p wbs-domain wbs-core --skip-nx-cache` → exit 0.
 
-| Fault                                                          | Observed                                                                                                                  |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| the organization scope skipped in `refuseOccupancy`            | `claim-shared-occupancy.test.ts` 3 pass, 5 fail; the model run's counterexample: directory 0, one claim of 1 in project 0 |
-| the model run passing the project's rows as the organization's | counterexample `directory 12`: a claim of 1 in project 1, then 12 in project 0 (13 of 12)                                 |
-| an unstated directory capacity read as 0                       | `claim-occupancy.test.ts` 6 pass, 12 fail                                                                                 |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-shared-occupancy/verify.md?plain=1#L112-L116)
 
 ### Slice 3: store and command path (3.1 to 3.4)
 
@@ -149,18 +139,7 @@ tested with slice 1.2.
 - `bunx nx run-many -t typecheck -p wbs-domain wbs-core wbs-store-memory wbs-store-sqlite
 wbs-contracts wbs-conformance` → exit 0.
 
-| Fault                                                                                           | Observed                                                                                                                                                                                    |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| the claim path passing `organizationOccupancy: []` to `decideClaim`                             | `shared-occupancy.db.test.ts` 14 pass, 8 fail: B's 16 GB, staging, the two-leaf batch and the lease case on both stores                                                                     |
-| the re-acquire path passing no organization rows                                                | 14 pass, 8 fail: undo of a release, redo of a claim, undo of a delete (refused world), cascading release, on both stores                                                                    |
-| a cascade's admitted leaves not joining the organization snapshot                               | 20 pass, 2 fail: `refuses an undo of a cascading release leaf by leaf across projects` on both stores                                                                                       |
-| the batch's organization read routed to the public store's observation connection (3.1 b)       | SQLite: 21 pass, 1 fail: the two-leaf batch answered `ok: true`, 20 of 16                                                                                                                   |
-| every batch's organization read answered by rows read before either took its turn (3.1 a)       | race test: both one-process orders failed, both claims stored                                                                                                                               |
-| the organization check skipped (no directory capacity read)                                     | race test: the two-connection case answered `applied`, `applied`; the one-process cases hung on `await queued` (5 s timeout) rather than asserting, corrected after review S3-3 (see below) |
-| `scope` left out of the binding's refusal detail                                                | 14 pass, 8 fail on the organization- and project-scope cases                                                                                                                                |
-| memory twin's organization comparison dropped                                                   | memory certification: `claims.occupancy:organization-scope` failed (74 pass, 1 fail)                                                                                                        |
-| SQLite join to the resource's organization dropped                                              | SQLite certification: `claims.occupancy:organization-scope` failed (74 pass, 1 fail)                                                                                                        |
-| the memory coordinator granting every turn at once (a lock covering less than the organization) | unit-of-work (m) failed: the second act started while the first held its turn (6 pass, 1 fail)                                                                                              |
+[Recorded fault injections (10)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-shared-occupancy/verify.md?plain=1#L152-L163)
 
 ADR 0015 carries the amendment "a check that reads across projects needs the source's lock to
 cover the organization", marked assumed with S4 and accepted with it on 2026-11-01.
@@ -198,21 +177,7 @@ wbs-contracts wbs-conformance wbs-be-01 wbs-mcp-01 wbs-fe-01 --skip-nx-cache` �
 - `bunx nx run-many -t lint -p wbs-domain wbs-core wbs-store-memory wbs-store-sqlite
 wbs-contracts wbs-conformance wbs-be-01 wbs-mcp-01 tool-git-hooks` → exit 0.
 
-| Fault                                                                          | Observed                                                                                                              |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| the role check skipped in `setDirectoryCapacityWithin`                         | controller test 8 pass, 3 fail: member and viewer, the admin's agent key, the MCP consent as an agent                 |
-| the stored role in place of `organizationRoleOf` in `SqliteOrganizationAccess` | 8 pass, 3 fail: the agent key, the MCP consent, the preview's agent case                                              |
-| the audit append skipped in SQLite                                             | 10 pass, 1 fail: `writes one audit row per change, never a journal entry`                                             |
-| the organization refusal removed in SQLite                                     | SQLite certification `directory.setDirectoryCapacity:state-clear-remove` failed on the audit insert (74 pass, 1 fail) |
-| the organization refusal removed in the memory twin                            | memory certification, the same case failed (74 pass, 1 fail)                                                          |
-| SQLite's usage answering `directoryCapacity: null`                             | the same SQLite case and `refuses removing a resource with a stated directory capacity` failed                        |
-| the memory twin's removal ignoring the directory capacity                      | memory certification, the same case failed                                                                            |
-| the memory commit copy of directory capacities removed                         | `states and clears a directory capacity with its batch` failed (2 pass, 1 fail)                                       |
-| the announce skipped                                                           | `announces directory_changed to every project that states or demands the resource` failed                             |
-| the resources read answering null                                              | `states a directory capacity on either route and reads it from both projects` failed                                  |
-| the preview's role check skipped                                               | `refuses a member and an admin's agent the preview` failed                                                            |
-| the preview writing before answering                                           | `previews a lowering of 16 to 10 with A at 8 and B at 6, writing nothing` failed                                      |
-| the preview's inventory entry removed                                          | `organization-context.controller.db.test.ts` `covers every mounted organization mutation` failed (7 pass, 1 fail)     |
+[Recorded fault injections (13)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-shared-occupancy/verify.md?plain=1#L201-L215)
 
 Not proven here: the spec's roll-up scenario for 1.3 (a space roll-up recomputed against the
 clamped pool) needs 6.1's clamp; the announce half is proven above.

@@ -11,7 +11,7 @@ While `OPENROUTER_API_KEY`, the model, the pinned provider, both rates or `OPENR
 
 ### Requirement: Validated reasoning and cap settings
 
-The API SHALL read `OPENROUTER_REASONING_EFFORT` as unset (absent or empty) or one of `none`, `minimal`, `low`, `medium`, and `OPENROUTER_MAX_COMPLETION_TOKENS` as unset (absent or empty, meaning 400) or an integer from 100 to 2000. Any other value SHALL throw at startup and in the evaluation CLI.
+The API and evaluation host SHALL use the same [runtime settings](/apps/website/be-01/src/runtime-config.ts). The [boundary tests](/apps/website/be-01/src/runtime-config.test.ts) specify accepted efforts, completion limits and defaults. Invalid settings SHALL fail before inference.
 
 #### Scenario: Unsupported effort
 
@@ -39,7 +39,7 @@ The API SHALL read `OPENROUTER_REASONING_EFFORT` as unset (absent or empty) or o
 
 ### Requirement: Evaluation corpus runs on the production path
 
-The evaluation CLI SHALL drive the twelve scripted conversations through `POST /conversation/stream` on a loopback API, SHALL check only string-level assertions, SHALL print pass/fail and token totals, and SHALL print transcripts only with an explicit local flag. For every script it SHALL also assert `streamEqualsStored`: each reply folded from the stream as the browser folds it equals the assistant turn `GET /conversation` stored for it. It SHALL refuse to run without the key and SHALL never write transcripts to disk.
+The bounded evaluator SHALL run the [reviewed corpus](/apps/website/be-01/eval/sales-corpus.json) through the loopback production stream route and refuse missing provider settings. Confirmed replies SHALL match the stored assistant turns after browser-style stream folding. Guarded outcomes have [separate checks](/apps/website/be-01/src/conversation/eval-guarded.test.ts). It SHALL report assertion outcomes and token totals. The [host runner](/apps/website/be-01/src/conversation/eval-host.ts) SHALL keep transcript text in the private evaluation directory and exclude it from shared output.
 
 #### Scenario: Price assertion
 

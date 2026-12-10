@@ -1,0 +1,82 @@
+file_id	start_byte	end_byte	first_line	last_line	scope	owner	observation	class	initial
+13346	3695	3767	71	71	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Preserved original requirement or scenario heading.	X	X
+13346	3769	3859	73	74	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted and browser fixtures exercise both populated and empty date paths. Condensed the contract to name both dialogs.	M	M
+13346	3860	3951	74	75	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.tsx	The shared span publishes both data attributes. Removed the element selector from the normative prose.	R	M
+13346	3952	3991	75	75	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.tsx	The event handlers are on the HTML span. Removed the implementation prohibition.	R	M
+13346	3993	4188	77	79	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The two-marker fixture checks row IDs, three actions per row and the Add affordance. The separate Add test opens an empty same-date composer.	M	M
+13346	4189	4393	79	82	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted day-sheet fixtures exercise the marked, unmarked and hovered day paths with populated data.	M	M
+13346	4395	4547	84	85	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted day-sheet fixtures exercise the marked, unmarked and hovered day paths with populated data.	M	M
+13346	4549	4658	87	88	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted exercise compares the action date with the published cell date and distinct workday. The panel passes the same source field to each.	M	M
+13346	4660	4773	90	91	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted day-sheet fixtures exercise the marked, unmarked and hovered day paths with populated data.	M	M
+13346	4775	4848	93	93	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Preserved original requirement or scenario heading.	X	X
+13346	4850	4945	95	96	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The fixture picks an empty dated cell on August 19. The normative September date is an illustrative value.	M	M
+13346	4946	5090	97	98	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The empty-day fixture verifies the date and focus. Empty input and automatic colour are exercised by adjoining composer cases, not all by the same assertion.	M	M
+13346	5092	5171	100	100	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Preserved original requirement or scenario heading.	X	X
+13346	5173	5276	102	103	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The fixture creates two markers for one day and a nearby third marker, using different example names and dates.	M	M
+13346	5277	5398	104	105	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The two-marker test checks identities and actions. Colour-specific assertions elsewhere do not prove both initially displayed colours together.	M	M
+13346	5400	5468	107	107	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Preserved original requirement or scenario heading.	X	X
+13346	5470	5547	109	109	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted day-sheet fixtures exercise the marked, unmarked and hovered day paths with populated data.	M	M
+13346	5548	5683	110	111	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted day-sheet fixtures exercise the marked, unmarked and hovered day paths with populated data.	M	M
+13346	5685	5728	113	113	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Preserved original requirement or scenario heading.	X	X
+13346	5730	5791	115	115	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted day-sheet fixtures exercise the marked, unmarked and hovered day paths with populated data.	M	M
+13346	5792	5908	116	117	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted day-sheet fixtures exercise the marked, unmarked and hovered day paths with populated data.	M	M
+13346	5910	5985	119	119	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Preserved original requirement or scenario heading.	X	X
+13346	5987	6055	121	121	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted keyboard and ARIA fixtures own the observed name, role and state behavior.	M	M
+13346	6056	6196	121	123	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.tsx	Current code proves element and handler shape. The draft hover-only history remains in Git.	H	U
+13346	6197	6270	123	124	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted keyboard and ARIA fixtures own the observed name, role and state behavior.	M	M
+13346	6272	6432	126	128	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted role, tab order and keys are checked. Real Chromium verifies the focus indicator changes when focus moves by keyboard.	M	M
+13346	6433	6549	128	129	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Existing tests observe the composer and its neighboring cell. Removing the sheet branch passed the older populated-day test and failed the strengthened expanded-state assertion.	M	M
+13346	6551	6632	131	132	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted keyboard and ARIA fixtures own the observed name, role and state behavior.	M	M
+13346	6633	6717	132	133	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Retained the accessibility outcome in the spec and removed the comparative usability argument.	J	U
+13346	6719	6808	135	136	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted keyboard and ARIA fixtures own the observed name, role and state behavior.	M	M
+13346	6809	6994	136	138	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted keyboard and ARIA fixtures own the observed name, role and state behavior.	M	M
+13346	6995	7092	138	139	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted keyboard and ARIA fixtures own the observed name, role and state behavior.	M	M
+13346	7094	7302	141	143	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The undated view asserts a tab stop and aria-disabled together. Both named keyboard gestures reach the live region.	M	M
+13346	7303	7623	143	147	partial	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Reported review lineage. The current accessible path is exercised; the earlier draft review was not replayed.	H	U
+13346	7625	7695	149	149	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted keyboard and ARIA fixtures own the observed name, role and state behavior.	M	M
+13346	7697	7744	151	151	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Preserved original requirement or scenario heading.	X	X
+13346	7746	7848	153	154	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted keyboard and ARIA fixtures own the observed name, role and state behavior.	M	M
+13346	7849	8027	155	157	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted keyboard and ARIA fixtures own the observed name, role and state behavior.	M	M
+13346	8029	8076	159	159	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Preserved original requirement or scenario heading.	X	X
+13346	8078	8155	161	161	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted keyboard and ARIA fixtures own the observed name, role and state behavior.	M	M
+13346	8156	8200	162	162	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Both keys open an empty-day composer. These two key fixtures do not exercise a populated day sheet.	M	M
+13346	8202	8244	164	164	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Preserved original requirement or scenario heading.	X	X
+13346	8246	8297	166	166	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted keyboard and ARIA fixtures own the observed name, role and state behavior.	M	M
+13346	8298	8375	167	167	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted keyboard and ARIA fixtures own the observed name, role and state behavior.	M	M
+13346	8377	8455	169	169	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Preserved original requirement or scenario heading.	X	X
+13346	8457	8505	171	171	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted keyboard and ARIA fixtures own the observed name, role and state behavior.	M	M
+13346	8506	8788	172	175	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.tsx;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The single map supplies these attributes for each entry. The named role and absence of dialog attributes are checked on a representative cell.	M	M
+13346	8790	8853	177	177	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Preserved original requirement or scenario heading.	X	X
+13346	8855	8984	179	180	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted tests exercise the explicit refusal or transition without substituting a calendar value.	M	M
+13346	8985	9112	180	182	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.tsx;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The workdayAxis fixture returns only null dates. The panel asserts no data-axis-date in the undated rendering.	R	U
+13346	9114	9175	184	184	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted tests exercise the explicit refusal or transition without substituting a calendar value.	M	M
+13346	9176	9221	184	185	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted tests exercise the explicit refusal or transition without substituting a calendar value.	R	U
+13346	9222	9260	185	185	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted tests exercise the explicit refusal or transition without substituting a calendar value.	R	U
+13346	9262	9316	187	187	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted tests exercise the explicit refusal or transition without substituting a calendar value.	M	M
+13346	9317	9473	187	189	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Kept the distinction between a workday position and calendar date. Removed the example of fabricated data.	J	U
+13346	9474	9658	189	192	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	The real API refuses the string 7 with the date field named and leaves no row. A valid ISO date is accepted without a start date.	M	M
+13346	9660	9888	194	196	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted API persists and lists an absolute date on an undated project. The panel has a dateless axis and places markers by date lookup.	M	M
+13346	9889	10057	196	198	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Retained the product decision to store absolute dates before the project is dated.	J	U
+13346	10059	10117	200	200	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Preserved original requirement or scenario heading.	X	X
+13346	10119	10191	202	202	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	The mounted tests exercise the explicit refusal or transition without substituting a calendar value.	M	M
+13346	10192	10316	203	204	partial	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Separate fixtures verify storage and the dateless axis. Neither follows this exact stored marker to an undated browser render.	M	M
+13346	10318	10370	206	206	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Preserved original requirement or scenario heading.	X	X
+13346	10372	10437	208	208	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	The mounted test sends the string 7 so it reaches the ISO-date check. Corrected the specimen input.	M	M
+13346	10438	10509	209	209	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts	The mounted tests exercise the explicit refusal or transition without substituting a calendar value.	M	M
+13346	10511	10550	211	211	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Preserved original requirement or scenario heading.	X	X
+13346	10552	10632	213	213	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted tests exercise the explicit refusal or transition without substituting a calendar value.	M	M
+13346	10633	10752	214	215	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted tests exercise the explicit refusal or transition without substituting a calendar value.	M	M
+13346	10754	10810	217	217	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Preserved original requirement or scenario heading.	X	X
+13346	10812	10882	219	219	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted tests exercise the explicit refusal or transition without substituting a calendar value.	M	M
+13346	10883	10994	220	221	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted tests exercise the explicit refusal or transition without substituting a calendar value.	M	M
+13346	10996	11042	223	223	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Preserved original requirement or scenario heading.	X	X
+13346	11044	11077	225	225	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts;apps/wbs/fe-01/e2e/gantt.spec.ts	Real create calls and Chromium chip and count assertions observe several marker identities on one date.	M	M
+13346	11078	11261	225	227	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts;apps/wbs/fe-01/e2e/gantt.spec.ts	Real create calls and Chromium chip and count assertions observe several marker identities on one date.	M	M
+13346	11263	11476	229	231	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	The earlier audit pins mounted counts on six rungs and actual hover and chip counts on the three original wide-to-narrow rungs.	M	M
+13346	11477	11616	231	233	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Fixed capacity across the ladder was rejected because available width varies. The tested per-rung capacities are executable.	J	U
+13346	11618	11677	235	235	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Preserved original requirement or scenario heading.	X	X
+13346	11679	11811	237	238	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts;apps/wbs/fe-01/e2e/gantt.spec.ts	Real create calls and Chromium chip and count assertions observe several marker identities on one date.	M	M
+13346	11812	11877	239	239	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts;apps/wbs/fe-01/e2e/gantt.spec.ts	Real create calls and Chromium chip and count assertions observe several marker identities on one date.	M	M
+13346	11879	11923	241	241	qualified	openspec/changes/gantt-calendar-markers/specs/wbs-domain/spec.md	Preserved original requirement or scenario heading.	X	X
+13346	11925	12031	243	244	qualified	apps/wbs/be-01/src/controller/calendar-marker.controller.db.test.ts;apps/wbs/fe-01/e2e/gantt.spec.ts	Real create calls and Chromium chip and count assertions observe several marker identities on one date.	M	M
+13346	12032	12113	245	245	partial	apps/wbs/fe-01/e2e/gantt.spec.ts	Chrome verifies a real pointer hover and the full list across three rungs. This run did not exercise tap.	M	M

@@ -1,0 +1,49 @@
+{
+  "A": {
+    "sessions": 3,
+    "injectedRootBytes": 6786,
+    "catalogDescriptions": 36,
+    "catalogBytes": 6527,
+    "readCalls": 30,
+    "distinctPathsRead": 12,
+    "distinctMarkdownRead": 9,
+    "globCalls": 5,
+    "refusals": {
+      "absent-from-projection": 1
+    },
+    "markdownPresent": 3516,
+    "markdownNotOpened": 3507,
+    "presentUnopened": 3595
+  },
+  "B": {
+    "sessions": 3,
+    "injectedRootBytes": 138,
+    "catalogDescriptions": 0,
+    "catalogBytes": 0,
+    "readCalls": 20,
+    "distinctPathsRead": 6,
+    "distinctMarkdownRead": 2,
+    "globCalls": 21,
+    "refusals": {
+      "outside-refused": 2,
+      "unavailable-tool": 3
+    },
+    "markdownPresent": 28,
+    "markdownNotOpened": 26,
+    "presentUnopened": 113
+  },
+  "C": {
+    "sessions": 3,
+    "injectedRootBytes": 53,
+    "catalogDescriptions": 0,
+    "catalogBytes": 0,
+    "readCalls": 31,
+    "distinctPathsRead": 5,
+    "distinctMarkdownRead": 2,
+    "globCalls": 20,
+    "refusals": {},
+    "markdownPresent": 4,
+    "markdownNotOpened": 2,
+    "presentUnopened": 90
+  }
+}

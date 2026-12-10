@@ -3,6 +3,7 @@ import {
   PARTICIPANT_POLICY_CASES,
   SOURCE_RESTORATION_CASES,
   type SourceRestorationCase,
+  sourceRestorationTrial,
 } from './participant-source-restoration-cases';
 
 export type RestorationGroup = 'source' | 'policy';
@@ -26,7 +27,7 @@ const trialProfile = Object.freeze({
 });
 const sourceSelector = process.env['PUNI_SOURCE_RESTORATION_PROFILE'];
 // Proof: omitting this refusal crossed actual parent/fixture acquisition; both malformed-selector negatives failed (2026-12-06).
-if (sourceSelector !== undefined && sourceSelector !== 'source-qualification-trial-v1')
+if (sourceSelector !== undefined && sourceSelector !== sourceRestorationTrial)
   throw new Error('source restoration profile selector unknown');
 const sourceProfile = sourceSelector === undefined ? inheritedProfile : trialProfile;
 

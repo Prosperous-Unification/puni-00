@@ -57,6 +57,16 @@ describe('nextWorkday', () => {
 });
 
 describe('addWorkdays', () => {
+  it('projects complete calendar days beyond the four-digit project-date range', () => {
+    expect(addWorkdays('9999-12-31', 1)).toBe('+010000-01-03');
+    expect(isIsoDate('+010000-01-03')).toBe(false);
+    expect(calendarDaysBetween('9999-12-31', '+010000-01-03')).toBe(3);
+    expect(calendarDaysBetween('0000-01-01', '-000001-12-31')).toBe(-1);
+    for (const invalid of ['+010000-02-30', '+002026-01-01', '-000000-01-01', '+275760-09-14']) {
+      expect(() => calendarDaysBetween('9999-12-31', invalid)).toThrow(/not a calendar date/);
+    }
+  });
+
   it('steps over the weekend', () => {
     expect(addWorkdays(THURSDAY, 1)).toBe(FRIDAY);
     // The one that matters: Friday plus one working day is Monday, not Saturday.
@@ -228,6 +238,13 @@ describe('addCalendarDays', () => {
     expect(addCalendarDays('2026-12-31', 1)).toBe('2027-01-01');
   });
 
+  it('keeps calendar arithmetic within four-digit years', () => {
+    expect(addCalendarDays('0000-01-02', -1)).toBe('0000-01-01');
+    expect(addCalendarDays('9999-12-30', 1)).toBe('9999-12-31');
+    expect(() => addCalendarDays('0000-01-01', -1)).toThrow(RangeError);
+    expect(() => addCalendarDays('9999-12-31', 1)).toThrow(RangeError);
+  });
+
   it('inverts calendarDaysBetween', () => {
     for (const days of [0, 1, 7, 33, 400]) {
       expect(calendarDaysBetween(THURSDAY, addCalendarDays(THURSDAY, days))).toBe(days);
@@ -294,12 +311,28 @@ describe('previousWorkday', () => {
     // whole weekend plus a Monday it was never given.
     expect(nextWorkday(SATURDAY)).toBe(MONDAY);
   });
+
+  it('refuses a preceding Friday outside the four-digit calendar', () => {
+    for (const weekend of ['0000-01-01', '0000-01-02']) {
+      expect(() => previousWorkday(weekend)).toThrow(RangeError);
+    }
+    expect(previousWorkday('0000-01-03')).toBe('0000-01-03');
+  });
 });
 
 describe('deadlineOffsetOf', () => {
   // 2026-08-03 is the Monday before THURSDAY, so day zero of a plan starting
   // there is 2026-08-03 itself and Friday the 7th is offset 4.
   const START_MONDAY = '2026-08-03';
+
+  it('models deadlines on the first representable weekend as before project start', () => {
+    for (const weekend of ['0000-01-01', '0000-01-02']) {
+      expect(deadlineOffsetOf('0000-01-01', weekend)).toEqual({
+        kind: 'before-work-package-start',
+      });
+    }
+    expect(deadlineOffsetOf('0000-01-01', '0000-01-03')).toEqual({ kind: 'offset', offset: 0 });
+  });
 
   it('counts from the same day zero addWorkdays counts from', () => {
     expect(deadlineOffsetOf(START_MONDAY, START_MONDAY)).toEqual({ kind: 'offset', offset: 0 });
@@ -316,24 +349,8 @@ describe('deadlineOffsetOf', () => {
     expect(deadlineOffsetOf(SATURDAY, SUNDAY)).toEqual({ kind: 'before-work-package-start' });
   });
 
-  // WATCHED RED W3. Substituting `workdaysBetween` for `deadlineOffsetOf` —
-  // the obvious way to write this, and the function that already exists —
-  // fails both of these together, and neither alone is the red:
-  //
-  //   `grants a weekend deadline …`  expected { kind: 'offset', offset: 4 }
-  //                                  received { kind: 'offset', offset: 5 }
-  //   `refuses to turn a deadline …` expected { kind: 'before-work-package-start' }
-  //                                  received { kind: 'offset', offset: 0 }
-  //
-  // The second is the one that matters and the one a weekend-only test cannot
-  // see: `workdaysBetween` clamps a date before its origin to 0, so a deadline
-  // the user typed in the past would arrive downstream as the STRICTEST
-  // deadline the model can express, indistinguishable from a date somebody
-  // chose. Watched 2026-09-06.
+  // Proof: using workdaysBetween gave weekend offset 5 and silently mapped an earlier deadline to 0.
   it('never grants a weekend deadline the following Monday', () => {
-    // Saturday the 8th is Friday the 7th's offset. `workdaysBetween` rolls it
-    // forward to Monday the 10th and answers 5 — two calendar days of slack
-    // nobody agreed to, on every weekend deadline in the plan.
     expect(deadlineOffsetOf(START_MONDAY, SATURDAY)).toEqual({ kind: 'offset', offset: 4 });
     expect(deadlineOffsetOf(START_MONDAY, SUNDAY)).toEqual({ kind: 'offset', offset: 4 });
     expect(workdaysBetween(START_MONDAY, SATURDAY)).toBe(5);

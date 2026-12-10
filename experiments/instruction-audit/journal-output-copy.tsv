@@ -1,0 +1,5 @@
+span	classification	grade	receipt_file_id	receipt_start_byte	receipt_end_byte
+15308:11232-11246	R	whole	15300	0	14
+15308:11246-11328	R	whole	15300	14	96
+15308:11328-11446	R	whole	15300	96	214
+15308:11446-11568	R	whole	15300	214	336

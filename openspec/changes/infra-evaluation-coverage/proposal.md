@@ -43,7 +43,7 @@ None.
 ## Domain Terms
 
 Evaluation coverage, Coverage subject, Coverage exclusion; recorded in
-[Twilight Structure](../../../docs/twilight-structure/CONTEXT.md).
+[Twilight Structure](/docs/twilight-structure/CONTEXT.md).
 
 ## Decisions Recorded
 

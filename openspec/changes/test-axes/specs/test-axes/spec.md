@@ -88,22 +88,19 @@ The generic review SHALL contain exactly Manual reviewed-empty and Conformance/A
 
 ### Requirement: Every test resolves to exactly one level
 
-Every test file SHALL have exactly one level, selected by the first matching rule of the level-selection table. The table, not any single suffix, SHALL be the statement of the rule.
+Every test file SHALL resolve to the first matching row of the [ordered classifier](/libs/shared/domain/test-levels/src/index.ts). Membership takes precedence in this order:
 
-| Order | The file                                                                                                                                                                                                                                                           | Level        |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
-| 1     | A manual procedure file declared by a scenario's manual disposition                                                                                                                                                                                                | Manual       |
-| 2     | Named by a project's `test:conformance` target                                                                                                                                                                                                                     | Conformance  |
-| 3     | Declared in the policy as a rule's own negative fixture                                                                                                                                                                                                            | Architecture |
-| 4     | A member of a declared Playwright suite, and carrying declared thresholds                                                                                                                                                                                          | Performance  |
-| 5     | A member of a declared Playwright suite: today the three configurations `apps/wbs/fe-01/playwright.config.ts`, `apps/wbs/fe-01/playwright.packaged.config.ts` and `libs/wbs/application/core/playwright.config.ts`, each through its own `testDir` and `testMatch` | Browser      |
-| 6     | Ending `.db.test.ts`                                                                                                                                                                                                                                               | API          |
-| 7     | Listed in the FE-owned `apps/wbs/fe-01/vitest.node-suites.json` manifest backing the `NODE_SUITES` export                                                                                                                                                          | Unit         |
-| 8     | Under `apps/wbs/fe-01/src`, ending `.test.tsx` or `.test.ts` and not in that manifest                                                                                                                                                                              | View         |
-| 9     | Ending `.test.tsx` anywhere else                                                                                                                                                                                                                                   | View         |
-| 10    | Ending `.test.ts` anywhere else                                                                                                                                                                                                                                    | Unit         |
+1. Manual for a procedure declared by a scenario's manual disposition.
+2. Conformance for a file named by its project's `test:conformance` target.
+3. Architecture for a rule's policy-declared negative fixture.
+4. Performance for a declared Playwright suite member with declared thresholds.
+5. Browser for another declared Playwright suite member.
 
-Browser membership SHALL be read from the Playwright configurations, never from a directory name. Classification SHALL rename nothing and repurpose no existing target; a level target SHALL be added alongside the targets that exist. Whether `libs/wbs/adapters/store-memory/src/testing/source-conformance.test.ts` gains a distinguishing suffix SHALL remain an open item owned by rollout Task 5, which names the level targets.
+Determine suite membership from `testDir` and `testMatch` in the ordinary and packaged configurations under `apps/wbs/fe-01` and the portable configuration under `libs/wbs/application/core` (`playwright.config.ts` in each project and `playwright.packaged.config.ts` in the frontend).
+
+For remaining files, the classifier checks the API suffix before frontend Node-suite membership, then applies its View and Unit suffix rules. Supply `apps/wbs/fe-01/src` as the frontend root and the FE-owned `apps/wbs/fe-01/vitest.node-suites.json` as the manifest backing `NODE_SUITES`.
+
+Classification SHALL rename nothing and repurpose no existing target; a level target SHALL be added alongside the targets that exist. Whether `libs/wbs/adapters/store-memory/src/testing/source-conformance.test.ts` gains a distinguishing suffix SHALL remain an open item owned by rollout Task 5, which names the level targets.
 
 #### Scenario: [TEST-AXES-001] A file matches no level
 
@@ -1128,7 +1125,12 @@ The system SHALL provide `inspect-browser-t2 <repository> <full-committed-sha> <
 
 ### Requirement: Shared validation isolated Unit runner
 
-`shared-validation:test:unit:level` SHALL collect exactly shared-validation's Unit test files under `src`, use literal `./` operands, preserve the 10000ms timeout and write `tmp/junit/shared-validation.unit.xml`. It SHALL remove that report before selection and refuse empty or failed selection before invoking Bun. The production collection verifier SHALL audit its registration, complete Unit collection, target inventory and report identity. Existing `test` and `test:unit` commands SHALL remain visible as unreported legacy runners without evidence credit.
+For shared-validation, shared-failures, shared-test-levels and shared-test-evidence,
+`test:unit:level` SHALL collect exactly the Unit files under `src` with literal `./` operands,
+a 10000ms timeout and `tmp/junit/<project>.unit.xml`. Clear the report before selection and
+refuse failed or empty selection before Bun runs. Verify registration, complete collection,
+target inventory and report identity. Keep legacy `test` and `test:unit` unchanged, unreported
+and uncredited.
 
 #### Scenario: [TEST-AXES-148] Shared validation executes its complete isolated Unit collection
 
@@ -1137,8 +1139,8 @@ The system SHALL provide `inspect-browser-t2 <repository> <full-committed-sha> <
 
 #### Scenario: [TEST-AXES-149] Shared validation refuses collection drift and stale evidence
 
-- **WHEN** an isolated target is missing, unknown, omits a new Unit file, admits another level, writes a different report, or selects no files or fails selection
-- **THEN** production verification or execution refuses with a named diagnostic, empty or failed selection leaves no stale report, and unchanged legacy commands remain classified without report credit
+- **WHEN** registration or a target is missing, a target is unknown, selection omits a Unit file or admits another level, the report identity differs, or selection is empty or fails
+- **THEN** the responsible verifier or runner names the refusal, empty or failed selection leaves no stale report, and legacy commands gain no report credit
 
 ### Requirement: Bun report observations bind selected sources without claiming level authority
 
@@ -1164,21 +1166,21 @@ The system SHALL provide `inspect-browser-t2 <repository> <full-committed-sha> <
 
 ### Requirement: Shared failures isolated Unit runner
 
-`shared-failures:test:unit:level` SHALL collect exactly shared-failures Unit test files under `src`, use literal `./` operands, preserve the 10000ms timeout and write `tmp/junit/shared-failures.unit.xml`. It SHALL clear that report before selection and refuse empty or failed selection before Bun runs. Production verification SHALL audit registration, complete Unit collection, target inventory and report identity. Existing `test` and `test:unit` commands SHALL remain classified as unreported legacy runners without evidence credit.
+`shared-failures:test:unit:level` SHALL satisfy the common collection, report, refusal and legacy-runner requirements under **Shared validation isolated Unit runner**.
 
 #### Scenario: [TEST-AXES-153] Shared failures executes complete isolated Unit collection
 
 - **WHEN** the isolated target runs against shared-failures
-- **THEN** only `src/report-failure.test.ts` is collected and a fresh parseable JUnit report records all twenty passing cases, excluding database and TSX files and nested matching decoys
+- **THEN** only `src/report-failure.test.ts` is collected and a fresh parseable JUnit report records every passing case in that file, excluding database and TSX files and nested matching decoys
 
 #### Scenario: [TEST-AXES-154] Shared failures refuses collection drift and stale evidence
 
-- **WHEN** registration or a target is missing, a target is unknown, selection omits a Unit file or admits another level, report identity differs, or selection is empty or fails
-- **THEN** production verification or execution refuses with a named diagnostic, empty or failed selection leaves no stale report and preserved legacy commands gain no report credit
+- **WHEN** `shared-failures` encounters any selection, inventory or report fault in TEST-AXES-149
+- **THEN** it SHALL give the same named refusal, stale-report and legacy-credit outcomes for its own target
 
 ### Requirement: Shared test levels isolated Unit runner
 
-`shared-test-levels:test:unit:level` SHALL collect exactly shared-test-levels Unit test files under `src`, use literal `./` operands, preserve the 10000ms timeout and write `tmp/junit/shared-test-levels.unit.xml`. It SHALL clear that report before selection and refuse empty or failed selection before Bun runs. Production verification SHALL audit registration, complete Unit collection, target inventory and report identity. Existing `test` and `test:unit` commands SHALL remain classified as unreported legacy runners without evidence credit.
+`shared-test-levels:test:unit:level` SHALL satisfy the common collection, report, refusal and legacy-runner requirements under **Shared validation isolated Unit runner**.
 
 #### Scenario: [TEST-AXES-155] Shared test levels executes complete isolated Unit collection
 
@@ -1187,12 +1189,12 @@ The system SHALL provide `inspect-browser-t2 <repository> <full-committed-sha> <
 
 #### Scenario: [TEST-AXES-156] Shared test levels refuses collection drift and stale evidence
 
-- **WHEN** registration or a target is missing, a target is unknown, selection omits a Unit file or admits another level, report identity differs, or selection is empty or fails
-- **THEN** production verification or execution refuses with a named diagnostic, empty or failed selection leaves no stale report and preserved legacy commands gain no report credit
+- **WHEN** `shared-test-levels` encounters any selection, inventory or report fault in TEST-AXES-149
+- **THEN** it SHALL give the same named refusal, stale-report and legacy-credit outcomes for its own target
 
 ### Requirement: Shared test evidence isolated Unit runner
 
-`shared-test-evidence:test:unit:level` SHALL collect exactly shared-test-evidence Unit test files under `src`, use literal `./` operands, preserve the 10000ms timeout and write `tmp/junit/shared-test-evidence.unit.xml`. It SHALL clear that report before selection and refuse empty or failed selection before Bun runs. Production verification SHALL audit registration, complete Unit collection, target inventory and report identity. Existing `test` and `test:unit` commands, parser behavior and the twelve existing test cases SHALL remain unchanged. Legacy runners SHALL remain classified as unreported without evidence credit.
+`shared-test-evidence:test:unit:level` SHALL satisfy the common collection, report, refusal and legacy-runner requirements under **Shared validation isolated Unit runner**. Its parser behavior and existing cases SHALL remain unchanged.
 
 #### Scenario: [TEST-AXES-157] Shared test evidence executes complete isolated Unit collection
 

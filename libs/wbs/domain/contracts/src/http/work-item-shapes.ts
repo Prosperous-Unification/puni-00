@@ -579,7 +579,7 @@ export const getWorkItems = defineEndpointShape({
   document: {
     summary: 'Read the whole work package work-item tree, every field included.',
     description:
-      'Answers every work item with notes, schedule and slices, plus the work package’s steps and settings: hundreds of KB on a large work package. full=true answers the same dump. Use list work-item rows (getApiWorkPackagesByIdWork-item-rows) for paged reads; this tool is for export only. For a page of work items use getApiWorkPackagesByIdWork-item-rows; for one work item in full use getApiWorkPackagesByIdWork-itemsByWorkItemId.',
+      'Use for export. Includes notes, schedule, slices, steps and settings, and can exceed hundreds of KB. full=true returns the same tree. For pages use getApiWorkPackagesByIdWork-item-rows. For one complete item use getApiWorkPackagesByIdWork-itemsByWorkItemId.',
   },
 });
 

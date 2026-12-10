@@ -1,6 +1,6 @@
 # Prepared claim delivery implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development with independent task review and later whole-packet review.
+Each task gets independent review. The full packet gets a later review.
 
 **Goal:** Construct one exact request for the prepared session and deliver/reconcile its coupled WBS claim without resending or silently refreshing local authority.
 

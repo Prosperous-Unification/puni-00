@@ -17,14 +17,7 @@ under `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT`.
 
 ## R5 proofs (fault injected, test observed failing, fault removed)
 
-| Check                                  | Injected fault                                      | Observed                                                                                   |
-| -------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Proposals come only from submissions   | proposal query counts `intake_draft` rows           | `funnel-store.test.ts` per-day test: `manual` Expected 1, Received 2                       |
-| Ceiling-settled means `unknown`        | drop `state = 'unknown'` from `readCeilingSettled`  | `guardrail-store.test.ts` overview test: count 3 and 6000 instead of 2 and 5000            |
-| Operator session on `/operator/funnel` | serve the route without `operatorSession`           | `server.test.ts` "needs an operator session": Expected 401, Received 200                   |
-| Counts only                            | add `intake_draft.description` to the first day row | `server.test.ts` "carries no canary text": body contained `canary-funnel-5d1e description` |
-| Boundary validation of the overview    | default a missing `ceilingSettledToday` to zeros    | `guardrails-panel.test.ts` ceiling-settled test: "Received function did not throw"         |
-| Thirty rows on the operator page       | render `days.slice(1)`                              | `screens.mjs` `operator-funnel`: "expected 30 UTC day rows, found 29" at all four widths   |
+[Recorded fault injections (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/website-funnel-counts/verify.md?plain=1#L20-L27)
 
 ## Layout shift found by the captures
 

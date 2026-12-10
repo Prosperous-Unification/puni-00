@@ -1,13 +1,6 @@
 # Platform reconciliation
 
-**Source staging — 2026-11-08:** Registry lifecycle libraries and manual provisioning
-sources are retained for future coordinated activation. Supported publish, copy,
-Compose and Kubernetes commands keep current-main routing and legacy persisted
-writer versions; they do not select managed adapters. Explicit managed helpers
-require trusted enrollment. Historical installed receipts below do not establish
-current readiness. Managed procedures remain attended future operations; this
-source merge performs no installation, adoption or production action. Full native,
-provider, storage, backup, isolation, recovery and delivery acceptance stays open.
+**Registry staging (2026-11-08).** Managed procedures require trusted enrollment and attended activation. For delivery routing, readiness and outstanding acceptance, see [registry operations](registry.md).
 
 Operator commands and what has been tested: [infrastructure operator guide](README.md).
 

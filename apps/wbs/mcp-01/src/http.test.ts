@@ -1,3 +1,7 @@
+import {
+  JSONRPCResultResponseSchema,
+  ListToolsResultSchema,
+} from '@modelcontextprotocol/sdk/types.js';
 import { describe, expect, it } from 'bun:test';
 
 import type { McpConfig } from './config';
@@ -247,8 +251,16 @@ describe('mcpFetchHandler', () => {
 
     const list = await handle(rpc({ id: 2, method: 'tools/list', params: {} }));
     expect(list.status).toBe(200);
-    const listed = (await list.json()) as { result: { tools: unknown[] } };
-    expect(listed.result.tools).toHaveLength(tools.length);
+    // Proof: a same-length rename of getApiMeasures passed the previous count check. This rejects
+    // that advertised name and separately rejects the claims tool dropping its required id.
+    const reply = JSONRPCResultResponseSchema.parse(await list.json());
+    const listed = ListToolsResultSchema.parse(reply.result).tools;
+    expect(listed.map((tool) => tool.name).sort()).toEqual(tools.map((tool) => tool.name).sort());
+    const advertised = new Map<string, unknown>(
+      listed.map((tool) => [tool.name, tool.inputSchema]),
+    );
+    for (const tool of tools)
+      expect(advertised.get(tool.name), tool.name).toEqual(tool.inputSchema);
   });
 
   // Proof: passing `maxRequestBodySize: 8 * 1024 * 1024` to the transport in

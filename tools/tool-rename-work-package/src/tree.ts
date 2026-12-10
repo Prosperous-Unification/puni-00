@@ -113,7 +113,8 @@ export function applyRename(root: string, scopes: readonly string[]): ApplySumma
   }
   let moved = 0;
   const emptied = new Set<string>();
-  for (const path of trackedPaths(root).filter(inScope)) {
+  const selected = trackedPaths(root).filter(inScope);
+  for (const path of selected) {
     const target = renamePath(path);
     if (target === path) continue;
     if (tracked.has(target)) throw new Error(`cannot move ${path}: ${target} is already tracked`);
@@ -126,8 +127,11 @@ export function applyRename(root: string, scopes: readonly string[]): ApplySumma
     removeEmptyAncestors(root, directory);
   }
   let rewritten = 0;
-  for (const path of trackedPaths(root).filter(inScope)) {
-    if (!isRegularFile(root, path)) continue;
+  // Proof: reselecting by the original scope after git mv skipped the content rewrite in
+  // both CLI cases that select the moved directory or its single file.
+  for (const source of selected) {
+    const path = renamePath(source);
+    if (exclusionOf(path) !== undefined || !isRegularFile(root, path)) continue;
     const bytes = readFileSync(join(root, path));
     if (isBinary(bytes)) continue;
     const before = bytes.toString('utf8');

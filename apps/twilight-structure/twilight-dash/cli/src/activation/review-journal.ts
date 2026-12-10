@@ -179,7 +179,10 @@ function protectedRegistrationBytes(root: string, key: string): string {
     if (count > 65_536) throw new Error('review journal registration too large');
     // Proof: fatal_utf8 omitted fatal decoding and admitted a canonical-looking
     // protected record with an invalid byte inside its journal ID.
-    return new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, count));
+    // With ignoreBOM omitted, a prefixed registration reached the stored-state lookup.
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+      buffer.subarray(0, count),
+    );
   } finally {
     closeSync(descriptor);
   }

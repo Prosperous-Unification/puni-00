@@ -1,7 +1,5 @@
 # Compose + Blue/Green Deploy Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Replace the systemd build-on-server deploy with a Dagger-built, Docker Compose, blue/green pipeline that swaps all three tiers without downtime.
 
 **Architecture:** Dagger builds `linux/amd64` images and publishes them to a self-hosted registry, which is the only contract between build and deploy. On h2puni, every service — including the ingress Caddy and the registry — is a Compose service on one `wbs-net` network, with blue and green containers per tier. A swap starts the idle colour, health-gates it, repoints routing, drains, and stops the old one. The live colour is derived from the rendered Caddy config, never trusted from a state file.
@@ -253,20 +251,8 @@ Expected: PASS, 4 new tests.
 
 - [ ] **Step 5: Route migrations through it**
 
-```typescript
-// apps/be-01/src/repository/migrate.ts
-import { drizzle } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
-
-import { assertPragmas, openDatabase } from './db';
-
-export function runMigrations(dbPath: string, migrationsFolder: string): void {
-  const sqlite = openDatabase(dbPath);
-  assertPragmas(sqlite);
-  const db = drizzle({ client: sqlite });
-  migrate(db, { migrationsFolder });
-  sqlite.close();
-}
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 2026-08-02-compose-blue-green-deploy/258-migrate.ts
 ```
 
 - [ ] **Step 6: Find and convert every other `new Database` call site**
@@ -436,43 +422,8 @@ git commit -m "feat(deploy): dockerfiles for be-01, gw-01, fe-01"
 
 - [ ] **Step 1: Write the failing test for the pure helpers**
 
-```typescript
-// tools/tool-dagger/src/lib/publish.test.ts
-import { describe, expect, it } from 'bun:test';
-
-import { imageRef, parseDigest, type ReleaseRecord, renderRelease } from './publish';
-
-describe('imageRef', () => {
-  it('builds a registry-qualified tagged ref', () => {
-    expect(imageRef('registry.infra.bulletpoints.club', 'be', 'abc1234')).toBe(
-      'registry.infra.bulletpoints.club/wbs-be-01:abc1234',
-    );
-  });
-
-  it('rejects an empty sha rather than publishing a floating tag', () => {
-    expect(() => imageRef('r.example.com', 'be', '')).toThrow(/sha/);
-  });
-});
-
-describe('parseDigest', () => {
-  it('extracts the digest from a publish result', () => {
-    const out = 'registry.infra.bulletpoints.club/wbs-be-01:abc1234@sha256:' + 'a'.repeat(64);
-    expect(parseDigest(out)).toBe('sha256:' + 'a'.repeat(64));
-  });
-
-  it('throws when no digest is present, so a deploy never falls back to a tag', () => {
-    expect(() => parseDigest('registry.example.com/wbs-be-01:abc1234')).toThrow(/digest/);
-  });
-});
-
-describe('renderRelease', () => {
-  it('round-trips through JSON', () => {
-    const rec: ReleaseRecord = {
-      be: { sha: 'abc1234', digest: 'sha256:' + 'b'.repeat(64), ref: 'r/wbs-be-01:abc1234' },
-    };
-    expect(JSON.parse(renderRelease(rec))).toEqual(rec);
-  });
-});
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 2026-08-02-compose-blue-green-deploy/441-publish.test.ts
 ```
 
 - [ ] **Step 2: Run the test to verify it fails**
@@ -482,49 +433,8 @@ Expected: FAIL — `Cannot find module './publish'`.
 
 - [ ] **Step 3: Write the implementation**
 
-```typescript
-// tools/tool-dagger/src/lib/publish.ts
-export type Tier = 'be' | 'gw' | 'fe';
-
-const IMAGE_NAME: Record<Tier, string> = {
-  be: 'wbs-be-01',
-  gw: 'wbs-gw-01',
-  fe: 'wbs-fe-01',
-};
-
-const DIGEST_RE = /@(sha256:[0-9a-f]{64})\b/;
-
-export interface ReleaseEntry {
-  sha: string;
-  digest: string;
-  ref: string;
-}
-
-export type ReleaseRecord = Partial<Record<Tier, ReleaseEntry>>;
-
-export function imageRef(registry: string, tier: Tier, sha: string): string {
-  if (sha.trim() === '') {
-    throw new Error('refusing to build an image ref with an empty sha');
-  }
-  return `${registry}/${IMAGE_NAME[tier]}:${sha}`;
-}
-
-/**
- * Deploys pull by digest, never by tag — a rebuild on a different build host can
- * move a tag but cannot move a digest. A publish that reports no digest is a
- * hard failure rather than a silent downgrade to tag-based deploys.
- */
-export function parseDigest(publishOutput: string): string {
-  const m = DIGEST_RE.exec(publishOutput);
-  if (!m?.[1]) {
-    throw new Error(`no digest found in publish output: ${publishOutput}`);
-  }
-  return m[1];
-}
-
-export function renderRelease(rec: ReleaseRecord): string {
-  return JSON.stringify(rec, null, 2) + '\n';
-}
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 2026-08-02-compose-blue-green-deploy/487-publish.ts
 ```
 
 - [ ] **Step 4: Run the test to verify it passes**
@@ -957,101 +867,8 @@ export function isPhase(v: string): v is Phase {
 
 - [ ] **Step 2: Write the failing test**
 
-```typescript
-// tools/tool-remote-scripts/src/lib/reconcile.test.ts
-import { describe, expect, it } from 'bun:test';
-
-import { type Observed, planSwap, resolveLiveColor } from './reconcile';
-
-const base: Observed = {
-  routedColor: 'blue',
-  runningColors: ['blue'],
-  recordedColor: 'blue',
-  phase: 'committed',
-};
-
-describe('resolveLiveColor', () => {
-  it('trusts the routing layer when it agrees with the state file', () => {
-    expect(resolveLiveColor(base)).toBe('blue');
-  });
-
-  it('prefers the routing layer when the state file disagrees', () => {
-    // The exact split-brain a deploy killed between reload and commit produces.
-    expect(
-      resolveLiveColor({
-        routedColor: 'green',
-        runningColors: ['blue', 'green'],
-        recordedColor: 'blue',
-        phase: 'routed',
-      }),
-    ).toBe('green');
-  });
-
-  it('falls back to the state file when nothing is routed but its container runs', () => {
-    expect(
-      resolveLiveColor({
-        routedColor: null,
-        runningColors: ['blue'],
-        recordedColor: 'blue',
-        phase: 'committed',
-      }),
-    ).toBe('blue');
-  });
-
-  it('returns null when the recorded colour is not actually running', () => {
-    expect(
-      resolveLiveColor({
-        routedColor: null,
-        runningColors: [],
-        recordedColor: 'blue',
-        phase: 'committed',
-      }),
-    ).toBeNull();
-  });
-});
-
-describe('planSwap', () => {
-  it('targets the colour that is not live', () => {
-    const plan = planSwap('be', base);
-    expect(plan.from).toBe('blue');
-    expect(plan.to).toBe('green');
-  });
-
-  it('deploys to blue on a first-ever deploy', () => {
-    const plan = planSwap('be', {
-      routedColor: null,
-      runningColors: [],
-      recordedColor: null,
-      phase: null,
-    });
-    expect(plan.from).toBeNull();
-    expect(plan.to).toBe('blue');
-  });
-
-  it('includes migrate and move-alias for be, in that order, before routing', () => {
-    const plan = planSwap('be', base);
-    expect(plan.steps).toContain('migrate');
-    expect(plan.steps.indexOf('migrate')).toBeLessThan(plan.steps.indexOf('health-gate'));
-    expect(plan.steps.indexOf('move-alias')).toBeLessThan(plan.steps.indexOf('reload'));
-  });
-
-  it('includes drain for gw but not for be or fe', () => {
-    expect(planSwap('gw', base).steps).toContain('drain');
-    expect(planSwap('be', base).steps).not.toContain('drain');
-    expect(planSwap('fe', base).steps).not.toContain('drain');
-  });
-
-  it('never includes migrate or move-alias for gw or fe', () => {
-    for (const tier of ['gw', 'fe'] as const) {
-      expect(planSwap(tier, base).steps).not.toContain('migrate');
-      expect(planSwap(tier, base).steps).not.toContain('move-alias');
-    }
-  });
-
-  it('always ends by committing', () => {
-    expect(planSwap('fe', base).steps.at(-1)).toBe('commit');
-  });
-});
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 2026-08-02-compose-blue-green-deploy/962-reconcile.test.ts
 ```
 
 - [ ] **Step 3: Run the test to verify it fails**
@@ -1061,71 +878,8 @@ Expected: FAIL — `Cannot find module './reconcile'`.
 
 - [ ] **Step 4: Write the implementation**
 
-```typescript
-// tools/tool-remote-scripts/src/lib/reconcile.ts
-import { type Color, flipColor, type Phase, type Tier } from './state';
-
-export interface Observed {
-  /** Colour the live Caddy config actually routes to. The source of truth. */
-  routedColor: Color | null;
-  /** Colours with a running container, from `docker compose ps`. */
-  runningColors: Color[];
-  /** Colour the state file claims. A cache, and possibly stale. */
-  recordedColor: Color | null;
-  phase: Phase | null;
-}
-
-export type SwapStep =
-  | 'start-green'
-  | 'migrate'
-  | 'health-gate'
-  | 'move-alias'
-  | 'render-route'
-  | 'reload'
-  | 'drain'
-  | 'stop-blue'
-  | 'commit';
-
-export interface SwapPlan {
-  tier: Tier;
-  from: Color | null;
-  to: Color;
-  steps: SwapStep[];
-}
-
-/**
- * Routing wins over the state file, always.
- *
- * A deploy killed between `caddy reload` and the state write leaves Caddy
- * serving green while the file still says blue. Believing the file would make
- * the next deploy tear down the container serving production traffic.
- */
-export function resolveLiveColor(o: Observed): Color | null {
-  if (o.routedColor !== null) return o.routedColor;
-  if (o.recordedColor !== null && o.runningColors.includes(o.recordedColor)) {
-    return o.recordedColor;
-  }
-  return null;
-}
-
-export function planSwap(tier: Tier, observed: Observed): SwapPlan {
-  const from = resolveLiveColor(observed);
-  const to = from === null ? 'blue' : flipColor(from);
-
-  const steps: SwapStep[] = ['start-green'];
-  // Migrations run as a discrete step before green takes traffic, so a failure
-  // aborts with the old colour untouched and un-migrated.
-  if (tier === 'be') steps.push('migrate');
-  steps.push('health-gate');
-  // gw-01 reads BE_URL once at startup, so a be swap moves a stable network
-  // alias rather than reconfiguring gw.
-  if (tier === 'be') steps.push('move-alias');
-  steps.push('render-route', 'reload');
-  if (tier === 'gw') steps.push('drain');
-  if (from !== null) steps.push('stop-blue');
-  steps.push('commit');
-  return { tier, from, to, steps };
-}
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 2026-08-02-compose-blue-green-deploy/1066-reconcile.ts
 ```
 
 - [ ] **Step 5: Run the test to verify it passes**
@@ -1244,21 +998,8 @@ Expected: FAIL — cannot find `./atomic`.
 
 - [ ] **Step 3: Implement `atomic.ts`**
 
-```typescript
-// tools/tool-remote-scripts/src/lib/atomic.ts
-import { rename } from 'node:fs/promises';
-
-/**
- * Write-then-rename, because rename is atomic within a filesystem.
- *
- * A partially written Caddyfile is worse than no Caddyfile: a later Caddy
- * restart will load whatever bytes are on disk.
- */
-export async function writeAtomic(path: string, contents: string): Promise<void> {
-  const tmp = `${path}.tmp`;
-  await Bun.write(tmp, contents);
-  await rename(tmp, path);
-}
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 2026-08-02-compose-blue-green-deploy/1249-atomic.ts
 ```
 
 - [ ] **Step 4: Implement `lock.ts`**
@@ -1674,51 +1415,8 @@ git commit -m "feat(remote-scripts): real blue/green swap executor"
 
 - [ ] **Step 1: Write the failing test for the migration gate**
 
-```typescript
-// tools/tool-deploy/src/migrations.test.ts
-import { describe, expect, it } from 'bun:test';
-
-import { assertMigrationFlag, hasNewMigrations } from './migrations';
-
-describe('hasNewMigrations', () => {
-  it('is true when the head tree has a migration the deployed sha lacks', () => {
-    expect(hasNewMigrations(['0001_init'], ['0001_init', '0002_add_col'])).toBe(true);
-  });
-
-  it('is false when the migration sets match', () => {
-    expect(hasNewMigrations(['0001_init'], ['0001_init'])).toBe(false);
-  });
-
-  it('is false on a first-ever deploy with no baseline', () => {
-    expect(hasNewMigrations(null, ['0001_init'])).toBe(false);
-  });
-});
-
-describe('assertMigrationFlag', () => {
-  it('passes when there are no new migrations', () => {
-    expect(() => {
-      assertMigrationFlag(false, false, false);
-    }).not.toThrow();
-  });
-
-  it('throws when migrations exist and neither flag is given', () => {
-    expect(() => {
-      assertMigrationFlag(true, false, false);
-    }).toThrow(/--with-migrations/);
-  });
-
-  it('passes when --with-migrations is given', () => {
-    expect(() => {
-      assertMigrationFlag(true, true, false);
-    }).not.toThrow();
-  });
-
-  it('passes when --stop-the-world is given', () => {
-    expect(() => {
-      assertMigrationFlag(true, false, true);
-    }).not.toThrow();
-  });
-});
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 2026-08-02-compose-blue-green-deploy/1679-migrations.test.ts
 ```
 
 - [ ] **Step 2: Run the test to verify it fails**
@@ -1728,34 +1426,8 @@ Expected: FAIL — cannot find `./migrations`.
 
 - [ ] **Step 3: Implement `migrations.ts`**
 
-```typescript
-// tools/tool-deploy/src/migrations.ts
-/**
- * Blue and green share one SQLite file, so a destructive migration breaks the
- * still-live old colour. This gate turns that from a 3am surprise into a
- * deploy-time prompt.
- */
-export function hasNewMigrations(deployed: string[] | null, head: string[]): boolean {
-  if (deployed === null) return false;
-  const known = new Set(deployed);
-  return head.some((m) => !known.has(m));
-}
-
-export function assertMigrationFlag(
-  newMigrations: boolean,
-  withMigrations: boolean,
-  stopTheWorld: boolean,
-): void {
-  if (!newMigrations) return;
-  if (withMigrations || stopTheWorld) return;
-  throw new Error(
-    'this deploy contains new migrations.\n' +
-      '  Blue and green share one database, so the migration must be backward-compatible\n' +
-      '  with the release still serving traffic (add columns, never drop).\n' +
-      '  Pass --with-migrations once you have confirmed that, or --stop-the-world for a\n' +
-      '  plain restart with a brief outage.',
-  );
-}
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 2026-08-02-compose-blue-green-deploy/1733-migrations.ts
 ```
 
 - [ ] **Step 4: Run the test to verify it passes**

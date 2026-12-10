@@ -168,6 +168,16 @@ test.describe('marking a row done, in a browser', () => {
     // `selectionStart` is null on a control that supports no selection.
     await expect(status).toHaveJSProperty('selectionStart', null);
     const row = page.locator('tbody tr[data-row-id]').first();
+    const titleInput = page.getByLabel('Name of 010');
+    await titleInput.fill('**Signed off**');
+    await titleInput.blur();
+    const title = row.locator('td[data-column="name"] [data-cell-rendered] strong');
+    await expect(title).toHaveText('Signed off');
+    const titleInk = (element: Element) => {
+      const style = getComputedStyle(element);
+      return { color: style.color, weight: style.fontWeight };
+    };
+    const beforeDone = await title.evaluate(titleInk);
     const dragCell = row.locator('td[data-column="drag"]');
     const pinnedCell = row.locator('td[data-column="number"]');
     const unpinnedCell = row.locator('td[data-column="depends"]');
@@ -241,14 +251,21 @@ test.describe('marking a row done, in a browser', () => {
     const nameDecoration = await doneRow
       .locator('td[data-column="name"] [data-cell-rendered]')
       .evaluate((name) => getComputedStyle(name).textDecorationLine);
-    expect(nameDecoration, 'the done row’s name is struck through').toBe('none');
-    const numberDecoration = await doneRow
-      .locator('[data-number]')
-      .first()
-      .evaluate((number) => getComputedStyle(number).textDecorationLine);
-    expect(numberDecoration, 'the done row’s number is not struck through').toContain(
-      'line-through',
-    );
+    expect(nameDecoration, 'the done row’s name keeps its original decoration').toBe('none');
+    // Proof: applying the muted number color to the title changed its measured ink.
+    expect(await title.evaluate(titleInk)).toEqual(beforeDone);
+    const number = doneRow.locator('[data-number]').first();
+    const mutedInk = await number.evaluate((element) => {
+      const reference = document.createElement('span');
+      reference.style.color = 'var(--muted-foreground)';
+      element.insertAdjacentElement('afterend', reference);
+      const color = getComputedStyle(reference).color;
+      reference.remove();
+      return color;
+    });
+    // Proof: a transparent number retained its strike but failed this color check.
+    await expect(number).toHaveCSS('color', mutedInk);
+    await expect(number).toHaveCSS('text-decoration-line', /line-through/);
 
     // One bar for the row, done, stopping earlier than the estimate did …
     const bar = page.locator('[data-gantt-bar][data-done="true"]');
@@ -279,6 +296,44 @@ test.describe('marking a row done, in a browser', () => {
     const shot = testInfo.outputPath('done-row.png');
     await page.screenshot({ path: shot });
     await testInfo.attach('the done row and its bar', { path: shot, contentType: 'image/png' });
+
+    await page.getByText('Columns', { exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Status' }).uncheck();
+    await expect(page.locator('thead th[data-column="status"]')).toHaveCount(0);
+    await page.getByText('Columns', { exact: true }).click();
+    await page.getByRole('button', { name: 'Add work item' }).click();
+    const depends = page.getByLabel('Add a dependency to 020');
+    await depends.click();
+    await depends.fill('010');
+    await depends.press('Enter');
+    await page.getByLabel('Name of 020').click();
+    await page.getByLabel('Name of 020').blur();
+
+    await expect(row).toHaveAttribute('data-row-status', 'done');
+    expect((await paintOf(dragCell)).shadow).toMatch(/3px 0px 0px 0px inset/);
+    const doneTint = (await paintOf(pinnedCell)).layer;
+    expect(doneTint).toMatch(/linear-gradient/);
+    expect(doneTint).not.toMatch(/rgba\(0, 0, 0, 0\)/);
+    await expect(row).not.toHaveAttribute('data-dep-lit', 'true');
+    const restGround = await pinnedCell.evaluate((cell) => getComputedStyle(cell).backgroundColor);
+    const dependencyGround = await row.evaluate((element) => {
+      const cell = element.querySelector('td');
+      if (cell === null) throw new Error('the done row has no cell');
+      const reference = document.createElement('span');
+      reference.style.backgroundColor = 'var(--grid-dep-lit)';
+      cell.append(reference);
+      const color = getComputedStyle(reference).backgroundColor;
+      reference.remove();
+      return color;
+    });
+    expect(dependencyGround).not.toBe(restGround);
+    await page.getByRole('button', { name: 'Stop 020 waiting for 010' }).hover();
+    await expect(row).toHaveAttribute('data-dep-lit', 'true');
+    // Proof: excluding done rows from the dependency background rule left the attribute intact and failed the color assertion.
+    for (const cell of [pinnedCell, unpinnedCell]) {
+      await expect(cell).toHaveCSS('background-color', dependencyGround);
+      await expect(cell).toHaveCSS('background-image', doneTint);
+    }
   });
 });
 

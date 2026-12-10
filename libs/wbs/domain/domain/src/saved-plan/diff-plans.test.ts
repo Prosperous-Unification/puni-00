@@ -320,6 +320,52 @@ describe('diffPlans — 7.2, the presentation categories', () => {
     ).toBe(true);
   });
 
+  it('reports the exact relationship removed when composite row keys share delimiters', () => {
+    const firstDependency = { predecessorId: 'a', successorId: 'b:c' };
+    const otherDependency = { predecessorId: 'a:b', successorId: 'c' };
+    const firstAssignment = { workItemId: 'a', stepId: 'b:c', personId: 'per-1' };
+    const otherAssignment = { workItemId: 'a:b', stepId: 'c', personId: 'per-1' };
+    const captured = {
+      ...planFixtureRows,
+      workItems: [
+        ...planFixtureRows.workItems,
+        ...['a', 'a:b', 'b:c', 'c'].map((id) => ({
+          ...planFixtureRows.workItems[0],
+          id,
+          parentId: null,
+        })),
+      ],
+      steps: [
+        ...planFixtureRows.steps,
+        ...['b:c', 'c'].map((id) => ({ ...planFixtureRows.steps[0], id })),
+      ],
+      dependencies: [firstDependency, otherDependency],
+      assignments: [firstAssignment, otherAssignment],
+    };
+    const before = side(canonicalisePlanInput(captured));
+    const after = side(
+      canonicalisePlanInput({
+        ...captured,
+        dependencies: [otherDependency],
+        assignments: [otherAssignment],
+      }),
+    );
+    const differences = diffPlans(before, after).input;
+    expect(differences).toContainEqual({
+      category: 'dependencies',
+      path: 'dependencies[a:b%3Ac]',
+      left: firstDependency,
+      right: undefined,
+    });
+    expect(differences).toContainEqual({
+      category: 'ownership',
+      path: 'assignments[a:b%3Ac:per-1]',
+      left: firstAssignment,
+      right: undefined,
+    });
+    expect(differences).toHaveLength(2);
+  });
+
   /**
    * The only shape a relationship edit can take. Every field of a
    * `dependencies`, `assignments` or `workItemServices` row is part of its key

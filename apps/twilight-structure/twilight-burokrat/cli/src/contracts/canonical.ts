@@ -16,7 +16,16 @@ export function canonicalJson(value: unknown): string {
     return JSON.stringify(value);
   }
   if (value === undefined) throw new Error('canonical JSON cannot carry undefined');
-  if (Array.isArray(value)) return `[${value.map((element) => canonicalJson(element)).join(',')}]`;
+  if (Array.isArray(value)) {
+    const elements: string[] = [];
+    for (let index = 0; index < value.length; index++) {
+      // Proof: a single hole verified against the digest of an empty task list.
+      if (!Object.hasOwn(value, index))
+        throw new Error('canonical JSON cannot carry a sparse array');
+      elements.push(canonicalJson(value[index]));
+    }
+    return `[${elements.join(',')}]`;
+  }
   if (typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
     const entries = Object.entries(value).sort(([left], [right]) =>
       left < right ? -1 : left > right ? 1 : 0,

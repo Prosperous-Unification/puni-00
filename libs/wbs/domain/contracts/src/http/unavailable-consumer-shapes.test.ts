@@ -1,3 +1,4 @@
+import { WORK_ITEM_STATUSES } from '@wbs/domain/progress';
 import { expect, test } from 'bun:test';
 
 import { readPersonLoad } from './person-load-shapes';
@@ -31,7 +32,10 @@ const rolledUp = {
 };
 
 /** Complete current grouped wire fixture; each negative changes only the child's connected reason. */
-function projectReply(scheduleError: unknown) {
+function projectReply(
+  scheduleError: unknown,
+  status: (typeof WORK_ITEM_STATUSES)[number] = 'ready',
+) {
   return {
     projects: [
       {
@@ -68,13 +72,22 @@ function projectReply(scheduleError: unknown) {
               createdByName: 'Author',
               lastOpenedAt: null,
             },
-            rollUp: { ...rolledUp, scheduleError },
+            rollUp: { ...rolledUp, scheduleError, status },
           },
         ],
       },
     ],
   };
 }
+
+test('reads every work-item status, including a dependency-derived block', async () => {
+  // Proof: narrowing the response enum to writable states rejected blocked_by_proxy here.
+  for (const status of WORK_ITEM_STATUSES) {
+    const reply = projectReply(null, status);
+    const validated: unknown = await validateSchema(readSpaceRollUps.responses[0].schema, reply);
+    expect(validated).toEqual({ value: reply });
+  }
+});
 
 test('space roll-up boundary preserves exact connected reasons and nullable displayed engine', async () => {
   for (const scheduleError of [

@@ -1,7 +1,5 @@
 # Durable Execution History Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox syntax for tracking.
-
 **Goal:** Retain complete preparation, session, exact claim and turn history in both RunStore providers.
 
 **Architecture:** Extract cycle-free portable codec owners first. Then evolve the single attempt

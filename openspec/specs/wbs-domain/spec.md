@@ -360,8 +360,8 @@ report that it has not: the days column, the roll-up, the readiness badge and
 its walk to the next gap, the export, the filter's estimated-steps facet, and
 the anchor-slice reach's choice of first **estimated** slice.
 
-An unestimated slice's bar SHALL continue to be painted as a guess — its dotted
-outline, its translucent fill and its `?` unchanged.
+An unestimated slice's bar SHALL retain its dashed outline and translucent
+fill in both states of the Detail switch.
 
 #### Scenario: an unestimated item still reports no estimate
 
@@ -380,7 +380,7 @@ outline, its translucent fill and its `?` unchanged.
 
 #### Scenario: the bar still says it is a guess
 
-- **GIVEN** an unestimated slice with detail shown
+- **GIVEN** an unestimated slice with detail shown or hidden
 - **WHEN** its bar is drawn
 - **THEN** it SHALL carry the assumed marking it carried before this change
 
@@ -474,33 +474,22 @@ or puts them back together.
 
 ### Requirement: The table shows Status, Fact start and Fact end, and marks a done row
 
-The table SHALL offer three columns — `Status`, `Fact start`, `Fact end` — hidden by default
-and offered in the Columns control in table order after `Deadline`. The Status cell SHALL show
-the row's status in words and offer `Unknown` and `Done` to choose, on a parent as on a leaf;
-`In progress` SHALL be shown but not offered. The two fact cells SHALL be date cells with the
-deadline cell's rest and edit states. A row whose status is `done` SHALL carry `data-row-done`,
-and its number SHALL read struck through. DONE status SHALL add no strike or muted ink to its
-name, which retains its own Markdown formatting, on every stripe and under every row light.
+Status, Fact start and Fact end SHALL be optional columns, hidden by default. Status shows a glyph and names the reading in its fact card. Parents and leaves use the same status action rules. The two fact dates share the Deadline date editor. A done row SHALL carry `data-row-done` and strike its number. Its name retains its Markdown formatting and normal ink on every stripe and under every row light. [Status actions](/apps/wbs/fe-01/src/components/wbs/status-offers.ts)
 
 #### Scenario: the Columns control offers the three in order
 
-- **GIVEN** the Columns control open on a two-step plan
-- **WHEN** its entries are read
-- **THEN** `Status`, `Fact start`, `Fact end` follow `Deadline` in that order, and none of the
-  three is on screen until chosen
+- **WHEN** a reader opens Columns on a fresh two-step plan
+- **THEN** Status appears in its pinned position and the two fact dates follow Deadline. All three are unchecked.
 
 #### Scenario: choosing Done marks the row and fills the fact end
 
-- **GIVEN** a leaf reading `Unknown` with the three columns shown
-- **WHEN** `Done` is chosen in its Status cell
-- **THEN** the row reads `Done`, its number is struck through, DONE status adds no strike to its
-  name, and its Fact end cell reads today
+- **WHEN** the reader confirms Done for an Unknown leaf with an empty Fact end, accepting today's date
+- **THEN** the number is struck, the name keeps its formatting and Fact end shows today
 
 #### Scenario: a partly done row reads In progress and can still be finished
 
-- **GIVEN** a leaf whose `Dev` says `done` and whose `QA` says nothing
-- **WHEN** its Status cell is read and then opened
-- **THEN** it reads `In progress`, and the list offers `Unknown` and `Done` only
+- **WHEN** a reader opens Status on a leaf with Dev done and no QA statement
+- **THEN** the cell reads In progress and offers Done among the applicable actions
 
 ### Requirement: A done work item draws one done bar over its fact span
 
@@ -774,21 +763,14 @@ whole schedule, 0 through the horizon, and the band outside it the marks of
 
 ### Requirement: Leaves draw bars for the work somebody costed, and the rest is behind the switch
 
-A leaf's row SHALL hold one bar per **estimated** slice, in role order, whatever
-the switch says. A bar on the critical path SHALL be tinted so, and a bar off it
-SHALL not.
+A leaf SHALL draw every placed slice in step order with Detail on or off.
+An unestimated slice SHALL keep its translucent, dashed assumed bar, marked
+`data-assumed`, and its label SHALL say `no estimate` when space permits.
+A bar on the critical path SHALL be tinted so, and a bar off it SHALL not.
 
-With the switch off, a parent's row SHALL draw no mark of its own — no bar, no
-bracket, no tick, and no hover surface — and a slice nobody has estimated SHALL
-draw no mark of its own: no bar, no tick, no on-bar label and no hover surface.
-A leaf with some roles estimated draws those roles' bars alone; a leaf with none
-draws an empty track.
-
-With the switch on, a parent's row SHALL draw the translucent ghost of a bar
-across its projection, or a tick where that projection has no days; and an
-unestimated slice SHALL draw a bar two workdays wide,
-translucent and dashed, carrying the `?` that says its width is nobody's
-estimate, findable as `data-assumed`.
+With Detail off, a parent SHALL draw no bracket, tick or hover surface of its
+own. With Detail on, it SHALL draw a translucent bracket across its projection
+or a tick at its day if the projection has zero span.
 
 In **both** states the row SHALL stay on the chart at its own index and the row
 height every other row has, so the chart's row `N` stands beside the plan's row
@@ -796,10 +778,9 @@ height every other row has, so the chart's row `N` stands beside the plan's row
 columns, the axis and the canvas SHALL be identical in the two states — the
 switch decides what is painted and nothing about where anything is.
 
-A not-before caret SHALL be drawn only on a row that draws at least one mark of
-its own: with the switch off, only where a costed bar stands; with it on, on
-every row holding a start date, because every such row now draws something for
-the caret to stand over.
+A leaf with a not-before date and a drawn bar SHALL keep its caret in both
+states. A parent with a not-before date SHALL draw its caret only with its
+summary mark.
 
 #### Scenario: a two-role leaf
 
@@ -810,9 +791,8 @@ the caret to stand over.
 #### Scenario: a leaf half estimated, at rest and asked for
 
 - **WHEN** a leaf holds an estimated Dev slice and an unestimated QA slice
-- **THEN** its row holds the Dev bar alone and no mark carries `data-assumed`;
-  and once the switch is pressed the QA slice's assumed bar is drawn beside it,
-  carrying `data-assumed`, with the Dev bar unmoved
+- **THEN** both states show Dev at the same coordinates and QA beside it
+  carrying `data-assumed`
 
 #### Scenario: a parent over staggered children
 
@@ -824,7 +804,7 @@ the caret to stand over.
 
 #### Scenario: a parent whose projection has no days
 
-- **WHEN** every child of a parent is unestimated
+- **WHEN** a parent’s projection starts and finishes on the same workday
 - **THEN** the parent's row holds no mark at all, and the rows below it are not
   shifted; and once the switch is pressed the row holds the zero-span tick
 
@@ -832,9 +812,8 @@ the caret to stand over.
 
 - **WHEN** a parent and an unestimated leaf each carry a start-no-earlier-than
   date, beside a leaf that carries one and draws a bar
-- **THEN** only the drawn leaf's row holds a not-before caret, and both empty
-  rows stay on the chart at their own index; and once the switch is pressed all
-  three rows hold a caret
+- **THEN** both leaves keep their carets in both states, and the parent gains
+  its caret when Detail is turned on. All three keep their row indices.
 
 #### Scenario: the critical path is visible
 
@@ -863,21 +842,15 @@ offsets. Weekends SHALL NOT appear on the axis.
 
 ### Requirement: One switch draws every mark the chart holds back
 
-The panel SHALL show one labelled switch, `Detail`, that draws **every** mark
-the chart holds back and takes them all away again: the dependency arrows —
-elbows and heads both — a parent row's summary bracket, and an unestimated
-slice's assumed bar with the marks that follow it. There SHALL be no second
-control and no per-family answer: one press is the whole of the reader's say
-over what the chart draws.
+The panel SHALL offer one Detail switch for stored dependency arrows (elbows
+and heads) and parent summary marks. With Detail off, the chart SHALL show
+neither family. Assumed slice bars, their hand-off lines and their not-before
+carets SHALL remain visible in both states.
 
-The switch SHALL open **off**, and a chart nobody has asked detail of SHALL hold
-no `data-gantt-arrow`, no `data-gantt-arrow-head`, no `data-gantt-bracket` and
-no `data-assumed` mark.
-
-Pressed on, the chart SHALL draw each of the three families as it drew them
-before `gantt-declutter`, and the marks that follow from them SHALL follow: a
-hand-off line whose far end is an assumed bar, and a not-before caret on every
-row holding a start date, parents and uncosted leaves among them.
+With no remembered answer, the switch SHALL wait for the first plan read and
+open on if that plan has dependency links, otherwise off. Adding a link later
+SHALL preserve the answer. A project change SHALL decide the default again
+from the next plan's first read. A remembered boolean SHALL take precedence.
 
 The answer SHALL be remembered by the browser under `wbs.ganttDetail` and SHALL
 survive a reload, a work package switch and a remount of the panel. It is one
@@ -886,34 +859,29 @@ about it. A stored answer that is not a boolean SHALL be dropped — the key
 removed and the switch left off — rather than read as anything.
 
 `wbs.ganttArrows`, the key the arrows-only switch wrote, SHALL be removed from
-storage when the panel is opened and SHALL NOT be read as an answer. It answered
-a narrower question, and a stored `true` carried across would draw two families
-of mark nobody asked for.
+storage when the panel is opened and SHALL NOT be read as an answer.
 
-Person links between two drawn bars, ticks on costed zero-day slices, the bars
-of costed work, the row labels and the axis SHALL be untouched by the switch.
+Person links between drawn bars, ticks on costed zero-day slices, leaf bars,
+row labels and the axis SHALL be untouched by the switch.
 
-This supersedes, **by name**, `gantt-declutter`'s requirement "The arrows are
-off until they are asked for" — replaced in full above — and the clauses of its
-"Leaves draw bars for the work somebody costed, and nothing else does" that made
-the two removals unconditional. Confirmed by Dany, 2026-08-12: "what i wanted is
-for arrows toggle to also affect Unestimated QA ghost bars and Parent
-transparent bars. i want to encompass all decluttering into one button."
+#### Scenario: A plan with links opens with the detail
 
-#### Scenario: The chart opens with none of the three
+- **GIVEN** no remembered answer
+- **WHEN** the first plan read supplies dependency links
+- **THEN** the switch reads `aria-pressed="true"` and draws the dependency arrows
 
-- **WHEN** the chart is opened on a plan with stored dependencies, a parent row
-  and an unestimated slice, and nobody has touched the switch
-- **THEN** no `data-gantt-arrow`, `data-gantt-arrow-head`, `data-gantt-bracket`
-  or `data-assumed` mark is in the document, and every costed bar, every on-bar
-  label, every person link between two costed bars and every row label is drawn
+#### Scenario: A plan without links opens with detail off
+
+- **GIVEN** no remembered answer
+- **WHEN** the first plan read supplies no links
+- **THEN** the switch reads `aria-pressed="false"`, parent marks are absent,
+  and estimated and assumed leaf bars are drawn
 
 #### Scenario: Asking for the detail
 
-- **WHEN** the switch is pressed
-- **THEN** every stored dependency's elbow and head, every parent's bracket and
-  every unestimated slice's assumed bar is drawn, and pressing it again takes
-  all three away
+- **WHEN** the reader switches Detail on and then off
+- **THEN** the dependency arrows and parent marks appear and disappear, and
+  assumed leaf bars remain drawn throughout
 
 #### Scenario: The answer outlives the page
 
@@ -931,8 +899,7 @@ transparent bars. i want to encompass all decluttering into one button."
 
 - **GIVEN** `wbs.ganttArrows` holding `true` and no `wbs.ganttDetail` at all
 - **WHEN** the chart is opened
-- **THEN** the switch is off, no arrow is drawn, and `wbs.ganttArrows` is gone
-  from storage
+- **THEN** the retired key is removed and the switch takes the plan default
 
 ### Requirement: A bar explains itself and finds its row
 
@@ -980,87 +947,52 @@ A bar's hover text SHALL open on the same words.
 
 ### Requirement: One pointed row, and each face lights the other's answer
 
-The plan SHALL have at most one **pointed row** at a time. The pointer over any
-**bar**, **row label** or any point on a Gantt row's own line SHALL point that
-row's work item; the pointer over a plan renderer row SHALL point that row's
-work item. Pointing SHALL be immediate — no delay on either face — and the
-pointer leaving all pointable rows SHALL clear its contribution. A focused
-bar SHALL continue to point its row when the pointer contribution clears.
-
-A pointed row SHALL be lit in the Gantt panel, on its **row label** and as a band
-across its row, whichever face pointed it.
-
-A pointed row SHALL be lit in the plan renderer, whichever face pointed it. A row
-the pointer is resting on there SHALL carry the row light like any other, and
-that light SHALL NOT differ by whether the alternating band tints that row.
-
-Every light SHALL be painted in the **row light**, the same tint a hovered Depends
-on cell paints the rows it waits for. There SHALL be no second tint.
-
-A pointed row SHALL move nothing: no face scrolls, and no row is brought into
-view.
-
-Pointing a Gantt row SHALL NOT open the surface a bar opens. A bar's own hover
-SHALL be unchanged: it points its row as it always did, and still opens its
-surface after its wait.
+Pointing SHALL immediately light at most one work item across its table row, Gantt label and band. Both stripes use the Depends on tint. A focused bar supplies the light when the pointer leaves. Table scrolling holds its published pointer until scrolling settles. A bar opens details after the usual delay. [Pointer transitions](/apps/wbs/fe-01/src/components/wbs/pointed-row-store.test.ts) · [Rendered gestures](/apps/wbs/fe-01/e2e/hover-cards.spec.ts)
 
 #### Scenario: hovering a bar lights its row label, its band and its table row
 
-- **WHEN** the pointer rests on a bar on a plan whose rows are all shown
-- **THEN** the row label for that bar's work item carries the row light, a band
-  is drawn across that work item's Gantt row, and that work item's row in the
-  plan renderer carries the row light
+- **WHEN** the pointer rests on a bar with all rows visible
+- **THEN** its table row, Gantt label and band are lit.
 
 #### Scenario: hovering a table row lights its Gantt label and band, and itself
 
-- **WHEN** the pointer rests on a row of the plan renderer
-- **THEN** that work item's row label and Gantt row band carry the row light, and
-  that row of the plan renderer carries it too
+- **WHEN** the pointer rests on a table row
+- **THEN** its table row, Gantt label and band are lit.
 
 #### Scenario: an alternating row lights the same colour as an unbanded one
 
-- **WHEN** the pointer rests on a row of the plan renderer that the alternating
-  band tints, and then on one the band does not
-- **THEN** both rows are painted the same colour while pointed
+- **WHEN** the pointer moves between opposite table stripes
+- **THEN** their pointed colours match.
 
 #### Scenario: the empty part of a Gantt row points that row
 
-- **GIVEN** a Gantt row whose bar ends well short of the chart's right edge
-- **WHEN** the pointer rests on that row's line past the end of its bar
-- **THEN** that work item's row label, Gantt band and plan renderer row all carry
-  the row light, and no bar surface is opened
+- **WHEN** the pointer rests on the line beyond its bar
+- **THEN** all three lights identify that row and the bar details stay closed.
 
 #### Scenario: a row nobody has estimated still points
 
-- **GIVEN** a work item with no estimate whose Gantt row may draw an assumed
-  placeholder bar
-- **WHEN** the pointer rests on that row's line in the chart
-- **THEN** that work item is the pointed row on both faces
+- **WHEN** the pointer rests on an unestimated row’s Gantt line
+- **THEN** both panes light that row, including when the chart draws a placeholder.
 
 #### Scenario: the light moves rather than accumulating
 
-- **WHEN** the pointer moves from one bar to a bar on a different row
-- **THEN** exactly one row is lit, and it is the second bar's
+- **WHEN** the pointer moves between bars on different rows
+- **THEN** only the second row stays lit.
 
 #### Scenario: leaving clears the light
 
-- **GIVEN** no bar holds keyboard focus
-- **WHEN** the pointer leaves all pointable rows without arriving on another
-  Gantt or plan renderer row
-- **THEN** no row on either face is lit
+- **WHEN** the pointer leaves both faces with no bar focused
+- **THEN** both faces clear their lights.
 
 #### Scenario: a bar's other roles are not lit
 
-- **WHEN** a work item is estimated for two roles, so its row draws two bars, and
-  the pointer rests on the first of them
-- **THEN** the row is lit on both faces and the second bar is drawn exactly as it
-  is drawn with nothing pointed
+- **WHEN** the pointer rests on one of two role bars on the same work item
+- **THEN** both faces light the row and the other bar retains its resting appearance.
 
 #### Scenario: pointing scrolls nothing
 
-- **WHEN** the pointer rests on a bar whose work item's plan renderer row is
-  scrolled out of view
-- **THEN** neither face has scrolled, and the row label and band are lit
+- **WHEN** the pointer rests on a bar whose table row is out of view
+- **THEN** both panes retain their scroll positions and its label and band light.
 
 ### Requirement: A bar's focus points its row, and the pointer outranks it
 
@@ -1130,42 +1062,27 @@ its row label.
 
 ### Requirement: Pointing a row never remounts a cell
 
-Pointing a row MAY re-render only the plan renderer rows whose light changes,
-and SHALL NOT remount any of its cells. A pointed row SHALL NOT take the focus
-from, or discard the half-typed value in, a cell being edited. Pointing SHALL
-NOT re-render the Gantt chart's marks — bars, gridlines, dependency links,
-carets, alternating bands or axis. Only the rows gaining or losing the row light, the Gantt
-light layer (the pointed band and label rail), and state-routing shells MAY
-re-render.
+Pointing SHALL preserve mounted cells, editor focus and uncommitted drafts. Only rows gaining or losing the light, the Gantt light layer and state-routing shells may re-render. [Mounted cells and editors](/apps/wbs/fe-01/src/components/wbs/plan-chart-seam.test.tsx) · [Gantt marks](/apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx)
 
 #### Scenario: an open editor survives the pointer crossing the chart
 
-- **WHEN** a cell is being edited with a value typed into it but not committed,
-  and the pointer then crosses several bars on the Gantt panel
-- **THEN** the cell still holds the focus and still holds the typed value
+- **WHEN** the pointer crosses several bars during an uncommitted edit
+- **THEN** the same editor retains focus and the draft.
 
 #### Scenario: pointing a row re-renders no unrelated row
 
-- **WHEN** the chart points a row of a plan whose rows are all shown, and then
-  points a different row
-- **THEN** between the two pointings, plan renderer cells render only for the
-  rows whose light changed — the row lit and the row unlit — and for no other
-  row
+- **WHEN** all rows are visible and the chart points a different row
+- **THEN** only cells in the newly lit or unlit row may render.
 
 #### Scenario: pointing a row re-renders no Gantt mark
 
-- **WHEN** a plan renderer row is pointed, and then a different row is pointed
-- **THEN** between the two pointings no bar, gridline, dependency link, caret,
-  zebra band or axis cell of the Gantt chart renders again — only the pointed
-  band and the label rail answer the change
+- **WHEN** the pointer moves between plan rows
+- **THEN** the pointed band and label rail update. Bars, gridlines, dependency links, carets, zebra bands and axis cells retain their renders.
 
 #### Scenario: the light still lands after the isolation
 
-- **WHEN** the pointer crosses from a plan renderer row onto the Gantt chart's
-  line for a different row
-- **THEN** the table's light moves off the left row, the chart's band and label
-  light the row under the pointer, and the table row of that same work item
-  carries the row light
+- **WHEN** the pointer crosses from a table row to a different Gantt line
+- **THEN** only the destination table row, Gantt band and label are lit.
 
 ### Requirement: A chart that cannot be drawn costs only the chart
 
@@ -1249,9 +1166,7 @@ unstroked — across the projection `placeGantt` computed, carrying
 `data-gantt-bracket`. A projection with no days SHALL be drawn as a tick at the
 branch's own day rather than as a rect of no width, which paints nothing.
 
-The mark SHALL NOT be drawn while the switch is off, which is the state every
-reader starts in. `gantt-declutter` removed this requirement outright; it is
-restored here as one of the three families the `Detail` switch draws.
+The mark SHALL NOT be drawn while the switch is off.
 
 #### Scenario: the ghost of a bar, and only when asked
 

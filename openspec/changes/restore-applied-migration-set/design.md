@@ -9,8 +9,8 @@ Kubernetes `captureFromReport` already records applied names/hashes and pending 
 Its `rollbackSchema` still receives only `capture.baseline`; `BACKEND_TASK_SCRIPT` calls the
 same CLI. `assertRestoredSet` catches leftover names after rollback but cannot undo them.
 
-The [F8/F11 packet](../k3s-wbs-delivery/tasks.md) remains the deployment owner. The
-[070.01 incident](../k3s-wbs-delivery/verify.md#lab-migration-stamp-overtaken-on-main-2026-09-27)
+The [F8/F11 packet](/openspec/changes/k3s-wbs-delivery/tasks.md) remains the deployment owner. The
+[070.01 incident](/openspec/changes/k3s-wbs-delivery/verify.md#lab-migration-stamp-overtaken-on-main-2026-09-27)
 fixed only the synthetic lab stamp and its ordering test. Neither artifact is reopened here.
 
 The combined brainstorming, grilling and domain review uses the user's standing delegation:
@@ -30,7 +30,7 @@ Do not alter the already-correct LAB_MIGRATION ordering check from 070.01.
 
 ## Decisions
 
-The persistence and compatibility choice is in [proposed ADR 0041](../../../docs/adr/0041-deployment-rollback-restores-a-captured-migration-set.md).
+The persistence and compatibility choice is in [proposed ADR 0041](/docs/adr/0041-deployment-rollback-restores-a-captured-migration-set.md).
 
 ### Capture and SQLite boundary
 

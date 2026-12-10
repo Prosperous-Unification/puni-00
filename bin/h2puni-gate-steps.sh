@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Proof: gate-node.test.ts requests the retired scope with layout limits present.
+if [[ -n ${DASH_JOB_REMOTE_SCOPE+set} ]]; then
+  printf 'h2puni gate: full Remote qualification is retired. Use affected smoke and final checks.\n' >&2
+  exit 64
+fi
+
 repo=${1:?repository is required}
 revision=${2:?committed revision is required}
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -15,12 +21,6 @@ if [[ $base == "$head" ]]; then
   exit 64
 fi
 scope=(--base="$base" --head="$head" --parallel=1 --nxBail)
-
-# Proof: without the handoff check, the legacy fixture reached Node tool setup and exited 78.
-if [[ -n ${DASH_JOB_REMOTE_SCOPE+set} && -z ${DASH_JOB_OVERLAP_LIMITS:-} ]]; then
-  printf 'h2puni gate: refresh the launcher for the Remote overlap layout\n' >&2
-  exit 64
-fi
 
 # Every Node process the gate starts (Nx itself, `bunx eslint`, `bunx vitest` and its forks, all
 # `#!/usr/bin/env node`) runs with a 4096 MiB old space (assumption A-NODE-HEAP-1, `dash-host-jobs`
@@ -77,26 +77,7 @@ export NODE_OPTIONS
 # `the missing installer allowed OpenSpec validation`.
 bun install --frozen-lockfile
 
-openspec_report=$(mktemp)
-trap 'rm -f -- "$openspec_report"' EXIT
-# Proof: h2puni-gate.test.sh injects failed=1, passed="0", passed=1.5 and failed-then-passing
-# documents. The loose jq check admitted the latter three and reached Nx; this exact contract
-# refuses every injected fault before Nx while retaining the validator JSON in gate output.
-# Proof: h2puni-gate.test.sh case 22 observed the obsolete 1.3.0 invocation instead
-# of the required 1.12.0 contract; the real gate also rejected three legacy Twilight changes.
-# Proof: on 2026-10-20, 1.14.3 validated a disposable change, then rejected the same
-# change with `#### Scenario` changed to `### Scenario`: exit 1, failed=1, passed=0.
-# Proof: h2puni-gate.test.sh removes the local executable. The earlier bunx
-# invocation reached later work; this path exits 127 before Nx can run.
-./node_modules/.bin/openspec validate --all --json | tee "$openspec_report"
-jq -s -e '
-  length == 1 and
-  (.[0] | type == "object") and
-  (.[0].summary.totals.failed | type == "number" and floor == . and . == 0) and
-  (.[0].summary.totals.passed | type == "number" and floor == . and . > 0)
-' "$openspec_report" >/dev/null
-rm -f -- "$openspec_report"
-trap - EXIT
+bin/validate-openspec.sh
 
 # Proof: removing this probe made h2puni-gate.test.sh admit missing and exit-74 bubblewrap fixtures into later Nx work.
 bwrap --die-with-parent --new-session --unshare-all --uid 1000 --gid 1000 \

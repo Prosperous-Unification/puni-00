@@ -46,8 +46,8 @@ fault receipts show actual forbidden evidence, without asserting error wording.
 The two executable basename checks are a redundant enforcement path; the fault removes both.
 Initial process shape, cgroup containment/directory checks and non-2Gi sample rejection also
 have downstream enforcement in the existing sampler/validator. Their prior watched proofs
-remain in [sampler verification](../f9-local-process-observation/verify.md) and
-[validator verification](../f9-source-memory-evidence/verify.md); no independent necessity of
+remain in [sampler verification](/openspec/changes/f9-local-process-observation/verify.md) and
+[validator verification](/openspec/changes/f9-source-memory-evidence/verify.md); no independent necessity of
 each redundant type/shape check is claimed. Current consuming tests separately distinguish
 ENOENT and EACCES for all required init files. Fixtures include malformed stat/status/membership,
 nonregular and symlink files, non-2Gi samples, invalid UTF-8/JSON, missing executable, secret

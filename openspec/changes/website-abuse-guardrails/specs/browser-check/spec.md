@@ -2,7 +2,7 @@
 
 ### Requirement: Challenge issued with the conversation
 
-While the provider is `openrouter` and the conversation has no admitted operation, `GET /conversation` SHALL include `challenge: { salt, challenge, maxnumber, expiresAt }`, otherwise `challenge: null`. The salt SHALL carry the first 16 hex characters of the claim hash, the minting UTC day, the expiry (30 minutes from minting) and random bytes; `challenge` SHALL be `sha256(salt ‖ n)` for a random `n` in `[0, maxnumber]`; the response SHALL also carry `signature = HMAC-SHA256(key, challenge)` where `key = HMAC-SHA256(day salt, "puni-browser-check-v1")`. `maxnumber` SHALL be 200,000, or 1,000,000 when the site's UTC-day spend is at or above 50% of the site ceiling. Minting SHALL write no row.
+Before the first admitted OpenRouter operation, GET /conversation SHALL mint the [signed challenge](/apps/website/be-01/src/conversation/browser-check.ts) without writing a row. Otherwise it SHALL return `challenge: null`. The [wire contract](/libs/website/domain/contracts/src/browser-check.ts) owns its fields, 30-minute lifetime and normal/elevated difficulty. Elevate at half the site-day ceiling.
 
 #### Scenario: Fresh conversation
 
@@ -21,7 +21,7 @@ While the provider is `openrouter` and the conversation has no admitted operatio
 
 ### Requirement: Verified check gates the first paid operation
 
-The initial `POST /conversation/stream` SHALL carry `check: { salt, challenge, signature, number }`. Before the admission transaction the API SHALL verify shape, unexpired expiry, a minting day of today or yesterday, the claim prefix, the signature (constant-time, under the minting day's key) and `sha256(salt ‖ number) === challenge`; any failure SHALL answer 403 `challenge_invalid` without admitting. The admission transaction SHALL refuse 428 `challenge_required` when it would create the conversation row without a verified check and the pricing is paid. Operations after the first, retries of an `unknown` attempt and replays SHALL NOT require a check. Free (demo) pricing SHALL NOT require a check.
+Before admission, the API SHALL validate the first paid solution against the [challenge verifier](/apps/website/be-01/src/conversation/browser-check.ts). Invalid shape, age, minting day, claim, signature or solution SHALL return 403 `challenge_invalid` without admission. Creating a paid conversation without verification SHALL return 428 `challenge_required` inside the transaction. Later operations, unknown-attempt retries, replays and demo pricing require no check.
 
 #### Scenario: Correct solution
 
@@ -50,7 +50,7 @@ The initial `POST /conversation/stream` SHALL carry `check: { salt, challenge, s
 
 ### Requirement: Invisible, accessible solving in the browser
 
-Build SHALL solve the challenge in a Web Worker with a synchronous SHA-256, starting as soon as a live paid conversation without an operation is loaded, and SHALL send the solution with the initial operation. When the stored solution is expired at Send, Build SHALL re-read the conversation, show `Checking your browser…` in an `aria-live="polite"` status row, solve again, then send. The check SHALL need no interaction, image or audio. When the solver is unsupported or fails, or the API answers `challenge_invalid` or `challenge_required`, Build SHALL show the manual path. The manual brief SHALL remain free of any check. The shared solver SHALL live in `@website/contracts` and SHALL be used by the evaluation CLI and the browser fixture.
+Build SHALL pre-solve a fresh paid challenge in a Web Worker and send it with the initial operation. On expiry at Send, fetch again, announce “Checking your browser…” in a polite live region, solve and send. No interaction, image or audio is required. Unsupported solving, failure or either API check refusal SHALL show the unchecked manual brief. The browser, fixture and evaluation CLI share the [SHA-256 solver](/libs/website/domain/contracts/src/browser-check.ts).
 
 #### Scenario: Pre-solved at Send
 

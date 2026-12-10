@@ -51,14 +51,25 @@ describe('the application’s retirement join', () => {
     expect(seen).toEqual(['joined late', 'settled']);
   });
 
-  it('fails when a joined retirement failed, whenever it failed', async () => {
+  it('reports every joined failure, including one settled before the wait', async () => {
     const join = createRetirementJoin();
     const early = heldRetirement();
+    const late = heldRetirement();
+    const projectFailure = new Error('project retirement failed');
+    const sessionFailure = new Error('session retirement failed');
     join.join(early.retirement);
-    early.refuse(new Error('the session could not be given back'));
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    early.refuse(projectFailure);
+    await Promise.resolve();
 
-    await expect(join.settle()).rejects.toBeInstanceOf(AggregateError);
+    join.join(late.retirement);
+    const settling = join.settle();
+    late.refuse(sessionFailure);
+    await expect(settling).rejects.toBeInstanceOf(AggregateError);
+    await expect(settling).rejects.toHaveProperty(
+      'errors',
+      expect.arrayContaining([projectFailure, sessionFailure]),
+    );
+    await expect(settling).rejects.toHaveProperty('errors.length', 2);
   });
 
   it('refuses a retirement handed to it once it has settled', async () => {

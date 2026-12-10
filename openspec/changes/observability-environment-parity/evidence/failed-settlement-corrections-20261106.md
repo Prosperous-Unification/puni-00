@@ -19,10 +19,6 @@ Verification:
 
 No unrelated/full136 rerun was performed. The original136-pass run remains evidence for its original exact freeze, while these focused tests cover the publication correction. No real debt credit/native authority is claimed. Metadata-bounds timeout status is unchanged: prior local passes did not reproduce CI timeout, and no timeout or fixture scope was changed.
 
-| Frozen file                          | Bytes | SHA256                                                             |
-| ------------------------------------ | ----: | ------------------------------------------------------------------ |
-| lab-repair-worker.py                 | 88773 | `b9c617931b3d4f1b14e8fa78e3010075422b55898e7d47dd6d481179bfc4f049` |
-| lab-failed-settlement.test.ts        | 55366 | `0744993b686340c0fde8000521e66dad30d98714dc1d8dab2fa2e221d3f658a0` |
-| lab-failed-settlement-source.test.ts | 12183 | `a7410871898eff31051343f4fb246bb7fad315b71b0a1448acca17e27f9f0829` |
+The [publication manifest](failed-settlement-publication-manifest-20261106.json) identifies the three corrected files in `changedSinceFrozen136Suite` and records their sizes and SHA-256 digests.
 
 All6captured roles total**407735B<=786432B**, maximum**114265B<=131072B**. Full role/file/log hashes: `/tmp/puni-publication113-freeze.json`.

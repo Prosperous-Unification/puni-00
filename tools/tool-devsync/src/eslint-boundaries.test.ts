@@ -13,6 +13,30 @@ import { createPolicyWorkspace, runLint, writeProject } from './testing/lint-wor
 const workspace = fileURLToPath(new URL('../../..', import.meta.url));
 const lint = new ESLint({ cwd: workspace });
 
+it('rejects an explicitly unobserved proof label in production source', async () => {
+  const path = 'libs/wbs/domain/domain/src/workday.ts';
+  const unobserved = [
+    '// Proof (not yet watched): removing the guard would fail.',
+    '/** Proof (expected but not yet watched): removing the guard would fail. */',
+    '// Proof (injected fault, not yet watched in this change): predicted failure.',
+    '// Proof: upper bound raised to 24; the hour test failed; watched 2026-11-DD.',
+    '/** Proof: removing the guard failed the hour test.\n * Observed YYYY-MM-DD. */',
+  ];
+  const observed = [
+    '// Proof: removing the guard failed the calendar bounds regression.',
+    '// Proof: the invalid YYYY-MM-DD input failed the guard test; watched 2026-11-01.',
+    '// Formatting example: watched YYYY-MM-DD.',
+  ];
+  for (const comment of [...unobserved, ...observed]) {
+    const [report] = await lint.lintText(comment + '\nexport {};', { filePath: path });
+    expect(report.fatalErrorCount).toBe(0);
+    const diagnoses = report.messages.filter(
+      (message) => message.ruleId === 'evidence/observed-proof',
+    );
+    expect(diagnoses).toHaveLength(unobserved.includes(comment) ? 1 : 0);
+  }
+}, 30_000);
+
 it('Dash format4 lifetime preload reaches only the scratch helper', async () => {
   const path =
     'apps/twilight-structure/twilight-dash/cli/src/runs/testing/format4-lifetime-preload.ts';
@@ -1725,6 +1749,8 @@ describe('source-bundled activation leaves', () => {
     }
   }, 30000);
 
+  // Proof: h2puni exceeded 30s. A controlled 32s delay reproduced the timeout
+  // and the 60s allowance let all 90 assertions run with the same delay.
   it('does not grant any activation alias to another importer', async () => {
     const aliases = [...new Set(ACTIVATION_IMPORTS.flatMap(([, aliases]) => [...aliases]))];
     for (const path of [
@@ -1753,7 +1779,7 @@ describe('source-bundled activation leaves', () => {
           '@nx/enforce-module-boundaries',
         );
     }
-  }, 30000);
+  }, 60_000);
 
   it('keeps activation record imports type-only', async () => {
     const path = 'tools/tool-remote-scripts/src/lib/dependency-activation-records.ts';
@@ -2664,3 +2690,41 @@ describe('window report decoder import boundary', () => {
     expect(retained).toEqual(peer);
   }, 30000);
 });
+
+it('F3 keeps Radix UI imports in the SaaS kit', async () => {
+  const feature = 'apps/wbs/fe-01/src/modules/preferences/preferences.feature.ts';
+  const delivery = 'apps/wbs/fe-01/src/app.tsx';
+  const primitive = 'libs/shared/adapters/ui-saas-01/src/modal.tsx';
+  const violations = [
+    "import { Root } from '@radix-ui/react-dialog'; export { Root };",
+    "export { Root } from '@radix-ui/react-dialog';",
+    "export * from '@radix-ui/react-dialog';",
+    "await import('@radix-ui/react-dialog');",
+    'await import(`@radix-ui/react-dialog`);',
+    "await import('radix-ui');",
+    "export type Props = import('@radix-ui/react-dialog').DialogProps;",
+    "import Vendor = require('@radix-ui/react-dialog'); export { Vendor };",
+    "export const loaded = require('@radix-ui/react-dialog');",
+  ];
+  for (const [path, source] of [
+    [feature, violations[0]],
+    ...violations.map((source) => [delivery, source] as const),
+  ]) {
+    const [report] = await lint.lintText(source, { filePath: path });
+    expect(report.fatalErrorCount).toBe(0);
+    const found = report.messages.filter((message) => message.message.includes('F3'));
+    expect(found, source).toHaveLength(1);
+    expect(found[0].line).toBe(1);
+    expect(found[0].message).toContain('@ui/saas-01');
+    expect(report.filePath).toBe(join(workspace, path));
+  }
+
+  for (const [path, source] of [
+    [primitive, await readFile(join(workspace, primitive), 'utf8')],
+    [delivery, "import { Button } from '@ui/saas-01'; export { Button };"],
+  ]) {
+    const [report] = await lint.lintText(source, { filePath: path });
+    expect(report.fatalErrorCount).toBe(0);
+    expect(report.messages.filter((message) => message.message.includes('F3'))).toEqual([]);
+  }
+}, 30_000);

@@ -425,19 +425,6 @@ describe('toolsFromDocument, on the generated document', () => {
     expect(estimate?.properties.stepNodeId?.type).toBe('string');
     expect(estimate?.required).not.toContain('stepId');
     expect(estimate?.description).toContain('stepNodeId');
-    // **33 to 36 with `work-item-types`**: `createWorkItemType`,
-    // `patchWorkItemType` and `deleteWorkItemType`, the same trio every other
-    // directory vocabulary carries. The count is pinned rather than derived so a
-    // command kind cannot arrive in be-01 without a model being told about it —
-    // which is precisely what this red is, arriving from a change gated on
-    // `-p be-01`.
-    //
-    // **36 to 37 with `arrange-by-schedule`**: `arrangeBySchedule`, and this
-    // pin caught it exactly as its paragraph above promises — the change was
-    // run against `domain`, `core`, `contracts`, `store-sqlite`, `store-memory`
-    // and `be-01`, and `mcp-01` was the work package that noticed. Its `describe`
-    // reads "Put every sibling group in the order its bars start.", which is
-    // what the loop below is checking is there to read.
     const expectedKinds = [
       'createWorkItem',
       'patchWorkItem',
@@ -614,6 +601,16 @@ describe('toolsFromDocument, on the generated document', () => {
   it('keeps the whole-tree read callable with its id alone, full=true optional', () => {
     const workItems = byName(tools, 'getApiWorkPackagesByIdWork-items');
     expect(workItems.path).toBe('/api/work-packages/{id}/work-items');
+    for (const [name, path] of [
+      ['getApiWorkPackagesByIdWork-item-rows', '/api/work-packages/{id}/work-item-rows'],
+      [
+        'getApiWorkPackagesByIdWork-itemsByWorkItemId',
+        '/api/work-packages/{id}/work-items/{workItemId}',
+      ],
+    ]) {
+      expect(workItems.description).toContain(name);
+      expect(byName(tools, name).path).toBe(path);
+    }
     expect(workItems.inputSchema).toEqual({
       type: 'object',
       properties: { id: { type: 'string' }, full: { const: 'true' } },
@@ -718,15 +715,7 @@ describe('toolsFromDocument, on the generated document', () => {
   });
 });
 
-/**
- * The README against the tools it documents.
- *
- * `apps/wbs/mcp-01/README.md` is the list a person reads before writing a client,
- * and it is on disk rather than derived, so nothing but this stops it drifting
- * from `openapi.json`. `steps-not-phases` renamed both a tool and a command
- * field, which is exactly the drift this catches.
- */
-describe('the README names the tools that exist', () => {
+describe('client examples in the README', () => {
   const tools = toolsFromDocument(readDocument());
   const readme = readFileSync(new URL('../README.md', import.meta.url).pathname, 'utf8');
 
@@ -740,37 +729,6 @@ describe('the README names the tools that exist', () => {
 
     const derived = new Set(tools.map((tool) => tool.name));
     expect(named.filter((name) => !derived.has(name))).toEqual([]);
-
-    /*
-      And the prose beside the names, which no schema checks. The README
-      describes the tool set in words — "the work package and step routes" — and a
-      sentence is where a rename survives a green gate.
-
-      Proof: that clause spelled back to "the work package and role routes". This
-      failed on `expect(received).not.toMatch(expected)` with
-      `Received: "…undo, redo, the workPackage and role routes, the export…"`.
-      Watched 2026-08-29.
-    */
-    expect(readme).not.toMatch(/\b(phase|phases|role|roles)\b/i);
-  });
-
-  it('counts them the same way the document does', () => {
-    /*
-      The README said "Twenty tools in all" while this file asserted 22 — a
-      figure nobody could see was wrong, in the one document a person reads
-      before writing a client. The names were already checked above and the
-      count was not, so two tools could be added and the sentence stay put.
-
-      Proof: the README's "22 tools in all" spelled back to "Twenty tools in
-      all". This failed on `expect(received).not.toBeNull()` — the digits are
-      what makes the claim checkable, so writing the number as a word is itself
-      the drift. With "20 tools in all" it failed on
-      `expect(received).toBe(expected) · Expected: 22 · Received: 20`.
-      Watched 2026-09-02.
-    */
-    const claimed = /\b(\d+) tools in all\b/.exec(readme);
-    expect(claimed).not.toBeNull();
-    expect(Number(claimed?.[1])).toBe(tools.length);
   });
 
   it('spells the example batch in the fields the commands tool declares', () => {

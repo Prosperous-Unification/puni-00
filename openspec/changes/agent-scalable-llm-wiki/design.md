@@ -1,18 +1,18 @@
 ## Context
 
-This packet operationalizes [Radical Modularity](../../../docs/plans/2026-09-08-agent-scalable-llm-wiki.md)
-and its [review dispositions](../../../docs/plans/2026-09-08-radical-modularity-review.md).
+This packet operationalizes [Radical Modularity](/docs/plans/2026-09-08-agent-scalable-llm-wiki.md)
+and its [review dispositions](/docs/plans/2026-09-08-radical-modularity-review.md).
 Inspection at `339708fa` found the design and glossary, but no `tool-wiki`, admission
 authority, ledger or experiment implementation. Preparation is not baseline collection,
 review certification or scalability evidence.
 
-[Precedents and extraction](../../../docs/plans/2026-09-13-tool-wiki-precedents-and-extraction.md)
+[Precedents and extraction](/docs/plans/2026-09-13-tool-wiki-precedents-and-extraction.md)
 (2026-09-13) amends this design after slices 1.1 to 5.2 landed: range-level evidence and
 sparse reconciliation as a compatible protocol extension (its Part 2), and the measured
 extraction prerequisites and trigger (its Part 3).
 
-[ADR 0020](../../../docs/adr/0020-module-identities-and-finite-evidence.md) governs stable
-identities and finite evidence. [ADR 0021](../../../docs/adr/0021-shared-git-admission-authority.md)
+[ADR 0020](/docs/adr/0020-module-identities-and-finite-evidence.md) governs stable
+identities and finite evidence. [ADR 0021](/docs/adr/0021-shared-git-admission-authority.md)
 governs admission authority and trust. Their rationale is not repeated here.
 
 ## Goals / Non-Goals
@@ -59,11 +59,7 @@ databases or the heavy-work lane.
 
 ### Candidate selection and exact inventory
 
-`CandidateSelection` is a tagged union: committed `{revision}`, staged `{indexTree}`, or
-working `{base, trackedSnapshot, untracked}`. Use `git ls-tree -r -z` for committed/index
-trees and preserve `{path, mode, blob}` exactly. Snapshot the index once and fail if it
-changes during selection. Working mode freezes tracked working bytes in a manifest and
-reports untracked paths separately; it is diagnostic, never an admission attestation.
+The [candidate reader](/apps/twilight-structure/twilight-burokrat/cli/src/inventory/read-candidate.ts) snapshots committed, staged and working selections. The [inventory decoder tests](/apps/twilight-structure/twilight-burokrat/cli/src/contracts/contracts.test.ts) exercise their tracked and untracked membership rules. A working selection serves diagnostics.
 Admission creates its immutable candidate tree from the approved base plus submitted
 patches and inventories that tree, including additions, deletions and both rename sides.
 
@@ -83,14 +79,10 @@ content-addressed external artifact with an explicit retention contract.
 
 ### Finite manifests and record contracts
 
-Use canonical UTF-8 JSON: recursively sorted object keys, ordered arrays where order is
-semantic, otherwise arrays sorted by their specified identity, and one terminal newline.
-Hash these bytes with SHA-256. Do not serialize maps, undefined values or implementation
-class instances. Decoder tests pin representative bytes and reject duplicate identities.
+[Content manifest tests](/apps/twilight-structure/twilight-burokrat/cli/src/evidence/content-manifest.test.ts) pin the canonical bytes and their digest. Record owners order nonsemantic collections by identity before serialization.
 
 | Record              | Required fields                                                                                                                                                                                                     |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Inventory           | protocol, selection, sorted exact entries, untracked set, classification-policy identity                                                                                                                            |
 | Module mapping      | stable opaque module id, mapping version/blob, owned membership declarations, predecessor ids, index path, external-consumer declaration                                                                            |
 | Content manifest    | protocol, content tuples/classifications, relationship inputs, policy/extractor identities; excludes evidence bytes                                                                                                 |
 | Attestation         | source base, subject id/kind, content/selector identities, protocol blob, invocation receipt, actual model/config/context, observed reads, cold/informed judgments, checks, findings, unresolved/external relations |

@@ -1,0 +1,8 @@
+file_id	start_byte	end_byte	class	status	owner	finding
+2984	331	454	M	corrected	tools/dev/setup.ts	MCP generates fresh credentials from the example. The uniform-copy wording was inaccurate.
+2984	455	697	M	enforced	tools/dev/setup.test.ts	A missing committed template rejects. Five regression cases failed against the direct writer, including concurrent replacement, partial credentials and unvalidated winning backend config.
+2984	885	977	R	deleted	apps/wbs/be-01/.env.example	The backend template owns its variables.
+2984	978	1070	R	deleted	apps/wbs/gw-01/.env.example	The gateway template owns its variables.
+2984	1071	1163	R	deleted	apps/wbs/fe-01/.env.example	The frontend template owns its variables.
+2984	1165	1190	M	corrected	tools/dev/setup.ts	All four target paths pass git check-ignore. The previous three-file inventory omitted MCP.
+2984	1774	1900	R	deleted	bin/dev.sh	The actual launcher selects the four namespaced projects. The guide now links it.

@@ -68,4 +68,4 @@ I did **not** independently rerun the mutation sweep, full domain suite, lint, T
 
 ## Retained evidence
 
-Referenced logs, mutation matrix and drivers/probes are retained in [task-7-stage-proofs](task-7-stage-proofs/); driver/probe source is stored as text rather than discovered tests. Only trailing log whitespace was normalized. Failed initial invocations, redundant survivors and diagnostic-only observations remain explicitly distinguished.
+[Retained files and capture conventions](task-7-stage-identity.md#retained-evidence)

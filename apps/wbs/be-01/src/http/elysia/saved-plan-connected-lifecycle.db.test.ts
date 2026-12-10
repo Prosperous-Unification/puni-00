@@ -43,7 +43,7 @@ test.each(['isolated', 'shared'] as const)(
         scheduler: fastScheduler,
         now: () => 12,
         newId: () => `connected-${String(++sequence)}`,
-        captureSharedPlan: read,
+        captureSharedPlan: (_projectId, _access, snapshotOpened) => read(snapshotOpened),
       });
       const save = () =>
         writer.save({

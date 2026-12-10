@@ -1,10 +1,6 @@
 ## Why
 
-Twilight Structure needs a usable shared workflow for its own development and client
-monorepos. Today planning, agent execution, approvals, and evidence have no
-common user-facing authority or durable run identity. More concurrent sessions
-alone do not establish faster accepted delivery. The objective is minimum elapsed
-time to accepted, integrated outcomes within authorized spending and fixed quality.
+Planning, agent execution, approvals and evidence lack a shared authority and durable run identity across Twilight Structure and client monorepos. Optimize elapsed time to accepted, integrated outcomes within authorized spending and fixed quality. Session concurrency alone cannot establish that outcome.
 
 ## What Changes
 
@@ -55,18 +51,18 @@ rollback contract (M4) receive their own deltas.
 
 ## Domain Terms
 
-Use the [Twilight Structure glossary](../../../docs/twilight-structure/CONTEXT.md).
+Use the [Twilight Structure glossary](/docs/twilight-structure/CONTEXT.md).
 
 ## Decisions Recorded
 
 The requirements/wiki authority split is recorded in
-[knowledge maintenance](../../../docs/twilight-structure/knowledge.md);
-the [proposed planning transaction boundary](../../../docs/adr/0027-planning-commits-are-the-transaction-boundary.md)
-and the [accepted K3s worker-pool boundary](../../../docs/adr/0028-k3s-schedules-the-expandable-worker-pool.md)
+[knowledge maintenance](/docs/twilight-structure/knowledge.md);
+the [proposed planning transaction boundary](/docs/adr/0027-planning-commits-are-the-transaction-boundary.md)
+and the [accepted K3s worker-pool boundary](/docs/adr/0028-k3s-schedules-the-expandable-worker-pool.md)
 are ADRs because they are hard to reverse and had real alternatives.
 
 ## Impact
 
 Proposed new Twilight Dash applications/libraries/tooling; shared repo template and
-later WBS adapter. [Assumptions](../../../docs/twilight-structure/assumptions.md)
-and the [Twilight Structure index](../../../docs/twilight-structure/README.md) explain the plan's bounds.
+later WBS adapter. [Assumptions](/docs/twilight-structure/assumptions.md)
+and the [Twilight Structure index](/docs/twilight-structure/README.md) explain the plan's bounds.

@@ -43,16 +43,7 @@ Adjacent Proof comments name the observed fault families. Missing, unreadable an
 
 `producer-budget.json`: six sources446197/786432; request11236/<65536;27 selected metadata roles,26 held evidence files (image excluded),40418 total evidence bytes,7675 maximum individual; ready frame9754; peak42 descriptors including measurement transient, maximum descriptor41, limit64; conditional outside physical allocation618496/167772160. Peak includes the modeled writer pipe descriptors and transient writable reopen; no claim of a native confined launcher observation. Repair124065/124650 planning ceiling (+8415 of9000), headroom585; worker117435/120255 (+23180 of26000), headroom2820. Each captured source remains below131072. Four other captured roles, seed/guest/allocator behavior and Task117 frozen files are untouched.
 
-`final-freeze.json` contains every owned source/test hash plus unchanged role/Task117 hashes:
-
-| File                            |  Bytes | SHA256                                                             |
-| ------------------------------- | -----: | ------------------------------------------------------------------ |
-| lab-raw-repair.py               | 124065 | `2e6257aac4bfbd6e48d69abd94da5e3f7003d84aed0b5a26f542dadb0fd6bf66` |
-| lab-repair-worker.py            | 117435 | `6c8f8d284bd5e1b1c63894e198e6dfbe72633601f9374a4d7bbd9a57a29a158f` |
-| lab-repair-lineage.py           |  18387 | `ee44af6dbfd16f2300bbdb9f38ed82c0b202bd48e7706689ccef6dadf06af428` |
-| lab-raw-repair.ts               |   7118 | `761f1463c626d1f7a038975bdc7c1358b2bf351770119f982bbd1e99c3b55548` |
-| lab-raw-repair-source.test.ts   |  32926 | `f7f311b53b052bf96041e15645780d07c41cb081e765e4d2438625ae36531092` |
-| lab-raw-repair-recovery.test.ts |  51635 | `d865142623bf2c862212ff93c16179699e9bcdc352715c124886f6b5f3b2cbf2` |
+The [source manifest](repair-source-consumption-freeze-20261106.json) records the six owned files (raw repair, worker, lineage, TypeScript interface and two tests) alongside the other six source identities.
 
 Only those six source/test files were written by this dispatch. Root public docs and Task117 changes were preserved. Read-only retained schema inspection was limited to the two authorized metadata JSON files; `metadata-schema.json` records nested key/types and source hashes, `metadata-unchanged.json` freshly confirms byte-identical originals. No actual retained nonce/identity is copied into executable fixtures.
 

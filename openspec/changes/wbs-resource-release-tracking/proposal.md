@@ -37,5 +37,5 @@ scheduling. These belong to the companion `dash-resource-cleanup` implementation
 ## Relation to the design
 
 Implements the usable tracking increment of
-[resource release](../wbs-resource-release/design.md) against merged capabilities.
-The companion [Dash cleanup change](../dash-resource-cleanup/proposal.md) implements runtime settlement and automatic cleanup; this document defines the reported-use increment.
+[resource release](/openspec/changes/wbs-resource-release/design.md) against merged capabilities.
+The companion [Dash cleanup change](/openspec/changes/dash-resource-cleanup/proposal.md) implements runtime settlement and automatic cleanup; this document defines the reported-use increment.

@@ -34,7 +34,12 @@ async function stream(reader: ReadableStreamDefaultReader<Uint8Array>) {
 }
 
 /** Joins the two direct processes, their output, and the owned descendants before reporting success. */
-export async function runOverlap(scope: string, remote: Workload, wbs: Workload): Promise<string> {
+export async function runOverlap(
+  scope: string,
+  remote: Workload,
+  ordinary: Workload,
+  mode: 'storage' | 'independent' = 'storage',
+): Promise<string> {
   const controller = new AbortController();
   const children = new Set<Bun.Subprocess>();
   const failures: unknown[] = [];
@@ -75,17 +80,17 @@ export async function runOverlap(scope: string, remote: Workload, wbs: Workload)
   process.on('SIGTERM', terminate);
   process.on('SIGINT', interrupt);
 
-  async function run(workload: Workload, name: 'Remote' | 'WBS') {
+  async function run(workload: Workload, name: string, input = false) {
     try {
       controller.signal.throwIfAborted();
       const child = Bun.spawn(workload.argv, {
         env: workload.env,
-        stdin: name === 'Remote' ? 'pipe' : 'ignore',
+        stdin: input ? 'pipe' : 'ignore',
         stdout: 'pipe',
         stderr: 'inherit',
       });
       children.add(child);
-      if (name === 'Remote') remoteInput = child.stdin;
+      if (input) remoteInput = child.stdin;
       const reader = child.stdout.getReader();
       let timeout: ReturnType<typeof setTimeout> | undefined;
       let eof = false;
@@ -138,8 +143,10 @@ export async function runOverlap(scope: string, remote: Workload, wbs: Workload)
     }
   }
 
-  async function completeWbs() {
-    await run(wbs, 'WBS');
+  async function completeOrdinary() {
+    await run(ordinary, mode === 'storage' ? 'WBS' : 'Workspace and Twilight');
+    // Proof: using the Storage protocol for the late peers sent an unexpected byte to Remote rest.
+    if (mode === 'independent') return;
     try {
       controller.signal.throwIfAborted();
       // Proof: withholding the completion byte made the native Remote peer reject its input.
@@ -153,7 +160,10 @@ export async function runOverlap(scope: string, remote: Workload, wbs: Workload)
   }
 
   try {
-    const [isolated, ordinary] = await Promise.allSettled([run(remote, 'Remote'), completeWbs()]);
+    const [remoteExit, ordinaryExit] = await Promise.allSettled([
+      run(remote, 'Remote', mode === 'storage'),
+      completeOrdinary(),
+    ]);
     if (!controller.signal.aborted && populated(scope))
       controller.abort(
         new Error('The overlap cgroup remained populated after both workers exited'),
@@ -172,9 +182,9 @@ export async function runOverlap(scope: string, remote: Workload, wbs: Workload)
         'Gate overlap cleanup failed',
       );
     controller.signal.throwIfAborted();
-    if (isolated.status === 'rejected') throw isolated.reason;
-    if (ordinary.status === 'rejected') throw ordinary.reason;
-    return isolated.value;
+    if (remoteExit.status === 'rejected') throw remoteExit.reason;
+    if (ordinaryExit.status === 'rejected') throw ordinaryExit.reason;
+    return remoteExit.value;
   } finally {
     process.off('SIGTERM', terminate);
     process.off('SIGINT', interrupt);

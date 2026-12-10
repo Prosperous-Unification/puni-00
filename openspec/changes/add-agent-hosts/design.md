@@ -1,7 +1,7 @@
 ## Context
 
 This change is the third of four that together are the new setup plan, in one pull
-request with [`separate-node-roles`](../separate-node-roles/design.md), which rebuilds the
+request with [`separate-node-roles`](/openspec/changes/separate-node-roles/design.md), which rebuilds the
 cluster, and the changes `host-postgres` and `run-ci-on-argo-workflows`. On 2026-11-22 the owner asked for the minimal
 setup that can grow (core R45). Offered one host for both roles he first answered "two
 hosts", and later that day chose one for the minimal profile: because of power cuts where
@@ -28,7 +28,7 @@ Read at `origin/main` `b17861f83` on 2026-11-21 and 2026-11-22. What exists toda
 
 **Ids.** This change's own carry the prefix AH: assumptions AH1 to AH4, slice AH-S1,
 attended steps AH-A1 to AH-A3, and decisions 1 to 4 of this file. Every other id is the
-core change's, [`separate-node-roles`](../separate-node-roles/design.md): R1 to R35, R45,
+core change's, [`separate-node-roles`](/openspec/changes/separate-node-roles/design.md): R1 to R35, R45,
 R46, A1 to A25, its slices and guards, and what is written "core decision n".
 
 ## Goals / Non-Goals

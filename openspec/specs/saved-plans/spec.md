@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change add-step-finish-start-dependencies. Update Purpose after archive.
+Preserve the dependency history and schedule captured with a saved plan so later comparisons can distinguish historical and current evidence.
 
 ## Requirements
 

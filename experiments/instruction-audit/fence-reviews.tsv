@@ -1,0 +1,7 @@
+path	open_line	disposition
+docs/runbook-dev-deploy.md	124	retain operator .env recovery inputs; three required settings are pasted together on the dev host
+docs/runbook-tool-wiki-activation.md	78	retain operator verification commands; the workflow is a separate execution context
+openspec/changes/build-ai-chat-harness/design.md	127	replaced whole migration reproduction with local forward and rollback links; preserve database design rationale
+openspec/changes/scaffold-tech-setup/design.md	858	replaced whole formatter config with local file and immutable D21 settings for verbatim bootstrap consumer
+openspec/changes/twilight-agentic-workflows/provider-lifecycle-tasks.md	137	retain worker fixture template; two test implementations match and wrapper-specific cleanup is prescribed
+openspec/changes/twilight-agentic-workflows/provider-lifecycle-tasks.md	248	retain exact preimplementation test draft in parent-linked S0 proof packet anchored to original worktree revision

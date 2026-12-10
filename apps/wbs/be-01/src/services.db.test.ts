@@ -61,6 +61,7 @@ import { optimizerWiring } from './service/optimizer-wiring';
 import { buildServices, type ServicesOptions } from './services';
 import { migrateOrganizationCatalogueFixture } from './testing/organization-catalogue-fixture';
 import { refusingProjectRead } from './testing/project-fixture';
+import { bindProjectFixtureSteps } from './testing/project-steps';
 import { workPackageRow } from './testing/work-package-fixture';
 
 const dirs: string[] = [];
@@ -270,6 +271,37 @@ async function seedWorkPackage(db: ReturnType<typeof openDrizzle>): Promise<{
   if (typeof workPackage === 'string')
     throw new Error(`fixture work package creation refused: ${workPackage}`);
   return { workPackageId: workPackage.id, ownerId };
+}
+
+async function seedOptimizerWork(
+  db: ReturnType<typeof openDrizzle>,
+  services: ReturnType<typeof buildServices>,
+) {
+  const { workPackageId, ownerId } = await seedWorkPackage(db);
+  const stepId = 'dev';
+  await bindProjectFixtureSteps(
+    db,
+    'http-fixture-legacy',
+    PROJECT_ID,
+    [[stepId, 'dev', 'Dev', 10]],
+    {
+      at: 1,
+      by: ownerId,
+    },
+  );
+  const item = await services.workItems.create(workPackageId, ownerId, {
+    parentId: null,
+    afterId: null,
+    name: 'Rewire',
+  });
+  if (!item.ok) throw new Error('optimizer fixture item refused: ' + item.reason);
+  const estimate = await services.workItems.setEstimate(item.value.id, ownerId, stepId, {
+    optimistic: 1,
+    realistic: 1,
+    pessimistic: 1,
+  });
+  if (!estimate.ok) throw new Error('optimizer fixture estimate refused: ' + estimate.reason);
+  return { workPackageId, ownerId };
 }
 
 /**
@@ -7829,12 +7861,7 @@ describe('buildServices', () => {
         });
       },
     });
-    const { workPackageId, ownerId } = await seedWorkPackage(db);
-    await services.workItems.create(workPackageId, ownerId, {
-      parentId: null,
-      afterId: null,
-      name: 'Rewire',
-    });
+    const { workPackageId, ownerId } = await seedOptimizerWork(db, services);
 
     expect(
       await services.workPackages.update(workPackageId, ownerId, {
@@ -7884,12 +7911,7 @@ describe('buildServices', () => {
         });
       },
     });
-    const { workPackageId, ownerId } = await seedWorkPackage(db);
-    await services.workItems.create(workPackageId, ownerId, {
-      parentId: null,
-      afterId: null,
-      name: 'Rewire',
-    });
+    const { workPackageId, ownerId } = await seedOptimizerWork(db, services);
     const input = await services.workItems.scheduleInput(workPackageId);
     if (input === null) throw new Error('seeded work package has no schedule input');
     const inputHash = scheduleInputHash(input);
@@ -7960,12 +7982,7 @@ describe('buildServices', () => {
         };
       },
     });
-    const { workPackageId, ownerId } = await seedWorkPackage(db);
-    await services.workItems.create(workPackageId, ownerId, {
-      parentId: null,
-      afterId: null,
-      name: 'Rewire',
-    });
+    const { workPackageId, ownerId } = await seedOptimizerWork(db, services);
     expect(
       await services.workPackages.update(workPackageId, ownerId, {
         optimizationEnabled: true,

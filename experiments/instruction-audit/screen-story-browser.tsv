@@ -1,0 +1,7 @@
+target	observation
+Browser	Chromium 153.0.8010.12; local network namespace, real static Storybook iframe.
+Ghost and Small	One visible native button each.
+Pressed	Two visible native buttons with aria-pressed=true and false.
+Disabled	One visible, disabled native button.
+Matrix	24 visible native buttons with 24 distinct labels.
+Build fault	MissingCatalogueButton import refused by uncached shared-ui-saas-01:build-storybook, exit 1; log SHA-256 cd8f6c4c07adafb8001ff7a44b75f00c6cc86d27b0a3d5f73c1cf0c1ee379d91.

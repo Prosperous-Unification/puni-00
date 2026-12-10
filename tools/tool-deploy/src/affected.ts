@@ -1,4 +1,4 @@
-import { parseAcceptBreaking, type Tier } from '@tools/deploy-contract';
+import { parseAcceptBreaking, parseExecuteFlag, type Tier } from '@tools/deploy-contract';
 import { type EnvLayout, envLayout } from '@tools/env';
 
 // Re-exported because every module in this project takes `Tier` from here.
@@ -74,7 +74,7 @@ export function parseDeployArgs(argv: string[]): DeployArgs {
     else if (key === 'bundle') result.bundle = val;
     else if (key === 'host') result.host = val;
     else if (key === 'dry-run') result.dryRun = true;
-    else if (key === 'execute') result.dryRun = false;
+    else if (key === 'execute') result.dryRun = !parseExecuteFlag(raw);
     else if (key === 'with-migrations') result.withMigrations = true;
     else if (key === 'stop-the-world') result.stopTheWorld = true;
     else if (key === 'accept-breaking') result.acceptBreaking = parseAcceptBreaking(val);

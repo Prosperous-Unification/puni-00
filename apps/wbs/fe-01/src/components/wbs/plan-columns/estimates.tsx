@@ -315,7 +315,11 @@ export function createEstimatesColumns({
               }}
             >
               {reading.node !== null && (
-                <StepReadingCorner id={readingId} reading={reading.node.reading} />
+                <StepReadingCorner
+                  id={readingId}
+                  reading={reading.node.reading}
+                  blockage={reading.node.blockage}
+                />
               )}
               {shorthand ? (
                 <CellInput
@@ -592,26 +596,7 @@ export function createEstimatesColumns({
             ...POINTS.map((point) =>
               column.display({
                 id: `${step.id}-${point}`,
-                // The step's name is on the group column; repeating it three
-                // times over is how the headers came to set the table's width.
-                //
-                // The word itself in a `title`, because the column is 44px
-                // and the word is not: measured on 2026-08-09, `optimistic`
-                // wants 84px and reads `optimi`, `pessimistic` wants 95px
-                // and reads `pessin`. There is no ellipsis to hint at it
-                // either — the same answer the `Days` header takes, where
-                // the sentence that would not fit moved into the `title`.
-                //
-                // One letter since `spreadsheet-geometry`, which is the
-                // shorthand these cells already teach: the folded column's
-                // box takes `o/r/p` as its placeholder and reads a trio
-                // typed as `2/3/8`. A clipped word said less than its own
-                // first letter does — `optimi` is not a word — and the
-                // letter is what let the column drop to 44px. The word is
-                // still the heading's accessible name, and it is the first
-                // word of the `<th>`'s hint — which is why that one hint
-                // opens with the column's name and the other fourteen open
-                // with the effect (`column-hints.ts`).
+                // One visible letter fits the 44px column. The full word labels the heading and hint.
                 meta: {
                   isEditable: (row) => !row.rolledUp && row.readings.estimateReadings.has(step.id),
                   spokenHeading: point,

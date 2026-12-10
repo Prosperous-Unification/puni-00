@@ -31,18 +31,15 @@ before pushing. [Affected test commands](./docs/local-dev.md#tests--lint--typech
 
 ## Working on this repo
 
-Most of the work here is done by AI agents, and the rules that govern it are
-machine-facing:
-
 | File                                       | Read it when                                         |
 | ------------------------------------------ | ---------------------------------------------------- |
 | **[HUMAN_README.md](./HUMAN_README.md)**   | operating this: deploying, prod triage, from a phone |
-| **[AGENTS.md](./AGENTS.md)**               | always — five rules that govern every change         |
+| **[AGENTS.md](./AGENTS.md)**               | default agent toolchain                              |
 | [LLM_README.md](./LLM_README.md)           | orienting in the codebase: commands, deploy, routing |
 | [docs/findings](./docs/findings/README.md) | landmines and open findings                          |
 | [docs/local-dev.md](./docs/local-dev.md)   | running things locally                               |
 | `openspec/`                                | proposing a change (intent → specs → tasks → verify) |
 
 Changes to observable behavior, contracts, migrations, deploy safety or
-architecture go through OpenSpec (start with `/opsx:new`); docs and mechanical
-refactors do not.
+architecture use OpenSpec. Start with `/opsx:new`. Documentation, mechanical
+refactors and fixes restoring a precise spec can proceed directly.

@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. One placement for every in-cell card
 
 - [x] 1.1 The in-cell branch of `HoverCard` is unconditional: past the cell (`sidewaysPlacement`

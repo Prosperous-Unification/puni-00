@@ -102,14 +102,21 @@ test.describe('step blockage on the production preview path', () => {
     await expect(direct.getByText('Direct step blockage', { exact: true })).toBeVisible();
     await expect(direct.getByText('Progress: In progress', { exact: true })).toBeVisible();
     await expect(direct.getByText(/Cause: 040\.s1-dev · Refund policy · Dev/)).toBeVisible();
-    await expect(
-      direct.getByRole('button', { name: 'Clear step blockage on 040.s1-dev' }),
-    ).toBeVisible();
+    const clear = direct.getByRole('button', { name: 'Clear step blockage on 040.s1-dev' });
+    await expect(clear).toBeVisible();
+    await expect(clear).toHaveAccessibleDescription(
+      'Direct step blockage Progress: In progress Cause: 040.s1-dev · Refund policy · Dev',
+    );
     await page.screenshot({ path: testInfo.outputPath('direct-desktop.png') });
     const proxy = await openCard(page, 'QA estimate for 020');
     await expect(proxy.getByText('Blocked by dependency', { exact: true })).toBeVisible();
     await expect(proxy.getByText(/Cause: 040\.s1-dev · Refund policy · Dev/)).toBeVisible();
     await expect(proxy.getByRole('button', { name: 'Block step 020.s2-qa' })).toBeVisible();
+    const cell = page.getByLabel('QA estimate for 020');
+    await cell.focus();
+    await expect(cell).toHaveAccessibleDescription(
+      /Reading: Blocked by proxy.*Cause: 040\.s1-dev · Refund policy · Dev/,
+    );
   });
   test('keyboard clear and block use one undoable step action', async ({ page }) => {
     await seedBlockages(page);
@@ -147,6 +154,10 @@ test.describe('step blockage on the production preview path', () => {
     await expect(step.last().getByText(/Cause: 040\.s1-dev · Refund policy · Dev/)).toBeVisible();
     await expect(step.last().getByRole('button', { name: 'Block step 020.s2-qa' })).toBeVisible();
     const action = step.last().getByRole('button', { name: 'Block step 020.s2-qa' });
+    await action.focus();
+    await expect(action).toHaveAccessibleDescription(
+      /Blocked by dependency.*Cause: 040\.s1-dev · Refund policy · Dev/,
+    );
     expect((await action.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await page.screenshot({ path: testInfo.outputPath('proxy-phone.png') });
   });
@@ -329,6 +340,27 @@ test.describe('step blockage on the production preview path', () => {
   });
   test('an inactive writer reports its 409 without changing the direct fact', async ({ page }) => {
     const { workPackageId, source, dev } = await seedBlockages(page);
+    const readFact = () =>
+      page.evaluate(
+        async ({ requestHeaders, fixtureInput }) => {
+          const { workPackageId, source, dev } = fixtureInput;
+
+          const response = await fetch(`/api/work-packages/${workPackageId}/work-items`, {
+            headers: requestHeaders.getWorkItems,
+          });
+          if (!response.ok) throw new Error(`Plan read failed: ${String(response.status)}`);
+          const tree = (await response.json()) as {
+            workItems: { id: string; blockages: Record<string, unknown> }[];
+          };
+          return tree.workItems.find((row) => row.id === source)?.blockages[dev];
+        },
+        {
+          requestHeaders: { getWorkItems: createOrdinaryHeaders(getWorkItemsShape) },
+          fixtureInput: { workPackageId, source, dev },
+        },
+      );
+    const original = await readFact();
+    expect(original).toEqual({ blockedAt: expect.any(Number) });
     const database = process.env['E2E_TEST_DATABASE'];
     if (database === undefined) throw new Error('Missing isolated browser database');
     execFileSync(
@@ -351,24 +383,7 @@ test.describe('step blockage on the production preview path', () => {
     await expect(
       page.getByText('Step blockage changes are not enabled on this server.', { exact: true }),
     ).toBeVisible();
-    const retained = await page.evaluate(
-      async ({ requestHeaders, fixtureInput }) => {
-        const { workPackageId, source, dev } = fixtureInput;
-
-        const response = await fetch(`/api/work-packages/${workPackageId}/work-items`, {
-          headers: requestHeaders.getWorkItems,
-        });
-        const tree = (await response.json()) as {
-          workItems: { id: string; blockages: Record<string, unknown> }[];
-        };
-        return tree.workItems.find((row) => row.id === source)?.blockages[dev];
-      },
-      {
-        requestHeaders: { getWorkItems: createOrdinaryHeaders(getWorkItemsShape) },
-        fixtureInput: { workPackageId, source, dev },
-      },
-    );
-    expect(retained).toBeDefined();
+    expect(await readFact()).toEqual(original);
     await expect(page.locator('[data-app-fault]')).toHaveCount(0);
   });
   test('older backend metadata reads unknown and offers no blockage write', async ({ page }) => {

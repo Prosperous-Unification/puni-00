@@ -262,8 +262,7 @@ proved with `cmp`. Every step 0 opens with `base=$(git rev-parse HEAD)` and an e
 every count compared (`K`, `C`, `F`, `E`, `EF`, `D`, `DF`, `M`, `B`, `T`, `TF`, `P`, `Q`, `N`) is
 assigned in the slice that compares it.
 
-A fenced diff from section 10 is applied by copying it verbatim into a file and running, on two
-separate lines under `set -e`, `git apply --check <file>` and then `git apply <file>`. After
+Apply the numbered patch from section 10 under `set -e`, running `git apply --check <file>` and then `git apply <file>`. After
 appending to `verify.md`, run `GSETTINGS_BACKEND=memory bunx prettier --write openspec/changes/adopt-di-composition/verify.md`
 before the format check.
 
@@ -596,1345 +595,133 @@ that file once.
 
 ## 10. Exact content
 
+The [packet input archive](composition-plan-inputs.zip) contains the numbered listings and patches. Read one with `unzip -p composition-plan-inputs.zip 040-6-e6-resource-modules/01.listing`, or extract this packet with the [reader](read-composition-inputs.py).
+
 ### 10.1 `libs/wbs/application/core/src/module/plan-document/module.test.ts` (slice 1 step 1)
 
-```ts
-import { openMemorySource } from '@wbs/store-memory';
-import { describe, expect, it } from 'bun:test';
-import { DiBag } from 'di-bag';
-
-import { servicesOver } from '../../compose';
-import type { CalendarMarkerReader } from '../../ports/calendar-marker-read';
-import type { CalendarMarker } from '../../ports/calendar-marker-store';
-import { clockOf } from '../../ports/clock';
-import { recordingBroadcaster } from '../../testing/broadcast-fixture';
-import { fastScheduler } from '../../testing/scheduler-fixture';
-import { installPlanDocument } from './check';
-import { PLAN_DOCUMENT_LABEL } from './contract';
-import { planDocumentModule } from './module';
-
-const EXPORTED_AT = Date.parse('2026-09-24T09:00:00.000Z');
-
-/**
- * One memory source holding a project, and the requirements that export it:
- * the directory store, a marker read answering one marker, and a fixed clock.
- *
- * The marker read is a stub rather than the Calendar marker resource on
- * purpose: `ports/sideways-type-boundaries.test.ts` refuses any file of this
- * module that reaches `service/calendar-marker.service.ts`, tests included.
- */
-async function seeded() {
-  const source = openMemorySource();
-  let next = 0;
-  const clock = clockOf({ now: () => EXPORTED_AT, newId: () => `id-${String(++next)}` });
-  const services = servicesOver(source.stores, {
-    clock,
-    broadcast: recordingBroadcaster(),
-    scheduler: fastScheduler,
-  });
-  const { project } = await services.projects.create('Plan', 'owner');
-  const tree = await services.workItems.tree(project.id);
-  if (tree === null || 'kind' in tree) throw new Error('the seeded project has no tree');
-  const marker: CalendarMarker = {
-    id: 'marker-1',
-    projectId: project.id,
-    date: '2026-09-30',
-    name: 'Launch',
-    color: null,
-    createdAt: EXPORTED_AT,
-  };
-  const markers: CalendarMarkerReader = {
-    list: (projectId) =>
-      Promise.resolve(
-        projectId === project.id
-          ? { ok: true, value: [marker] }
-          : { ok: false, reason: 'not_found', about: 'project' },
-      ),
-  };
-  return { project, tree, requirements: { directory: source.stores.directory, markers, clock } };
-}
-
-const hostRequirements = () => {
-  const source = openMemorySource();
-  return {
-    directory: DiBag.fromSyncFactory(() => source.stores.directory),
-    markers: DiBag.fromSyncFactory(() => ({
-      list: () => Promise.resolve({ ok: true as const, value: [] }),
-    })),
-  };
-};
-
-/**
- * A complete host graph.
- *
- * Written out rather than shared with the incomplete graph below: a helper
- * returning either registration object gives DI Bag's builder a union it
- * refuses at the type level, the same TS2345 every prior 040.6 module's own
- * `module.test.ts` records for its two graphs.
- */
-const completeHost = () =>
-  DiBag.createBuilder()
-    .installModule(planDocumentModule)
-    .register({ ...hostRequirements(), clock: DiBag.fromSyncFactory(() => ({ now: () => 0 })) })
-    .build();
-
-describe('the Plan document module', () => {
-  it('exports a project with its markers over the graph installPlanDocument wires', async () => {
-    const { project, tree, requirements } = await seeded();
-    const { planDocuments } = installPlanDocument(requirements);
-
-    const exported = await planDocuments.export(project, tree);
-
-    expect(exported.document).toEqual({
-      format: 'wbs-plan',
-      version: 1,
-      exportedAt: '2026-09-24T09:00:00.000Z',
-    });
-    expect(exported.calendarMarkers).toEqual([
-      { id: 'marker-1', date: '2026-09-30', name: 'Launch', color: null },
-    ]);
-  });
-
-  /**
-   * The production installer hands out the contract's exports and nothing
-   * else. Same reasoning as every prior 040.6 module's own installer test: an
-   * object with an extra property still satisfies `PlanDocumentExports`, so
-   * only enumerating the returned surface catches a leak the type checker
-   * would not.
-   */
-  it('exposes only the contract exports from its installer', async () => {
-    const { requirements } = await seeded();
-    const exposed: object = installPlanDocument(requirements);
-
-    expect(Object.keys(exposed)).toEqual(['planDocuments']);
-    expect(
-      Object.values(exposed).every((value) => !(value instanceof Object && 'resolve' in value)),
-    ).toBe(true);
-  });
-
-  /** A host that installs the module cannot name what the module did not export. */
-  it('keeps its private bindings out of a host graph', () => {
-    const host = completeHost();
-
-    expect(() =>
-      (host as unknown as { resolve: (key: string) => unknown }).resolve('planDocumentOptions'),
-    ).toThrow('DI_BAG_MISSING_REGISTRATION: Service "planDocumentOptions" is not registered.');
-  });
-
-  /** The label is what makes a private binding identifiable in any graph report. */
-  it('labels its private bindings with the module name', () => {
-    const host = completeHost();
-
-    expect(host.inspectGraph().bindings.map((binding) => binding.label)).toContain(
-      `${PLAN_DOCUMENT_LABEL}/planDocumentOptions`,
-    );
-  });
-
-  /**
-   * The label reaches a real DI failure message.
-   *
-   * A host that forgets a requirement is refused by the type checker, so the
-   * cast reaches the runtime path an untyped or generated host reaches.
-   */
-  it('names itself when a host omits a requirement', () => {
-    const partial = DiBag.createBuilder()
-      .installModule(planDocumentModule)
-      .register(hostRequirements()) as unknown as {
-      build: () => { resolve: (key: string) => unknown };
-    };
-    const host = partial.build();
-
-    expect(() => host.resolve('planDocuments')).toThrow(
-      `Cannot resolve "${PLAN_DOCUMENT_LABEL}/planDocumentOptions": dependency "clock" is not registered. Resolution path: planDocuments -> ${PLAN_DOCUMENT_LABEL}/planDocumentOptions -> clock.`,
-    );
-  });
-});
-```
+Fixture `01.listing`.
 
 ### 10.2 Import lines of the two moved Plan document files (slice 1 step 2 — applied after the `cp`/`mv`)
 
-```diff
-diff --git a/libs/wbs/application/core/src/module/plan-document/plan-document.resource.ts b/libs/wbs/application/core/src/module/plan-document/plan-document.resource.ts
---- a/libs/wbs/application/core/src/module/plan-document/plan-document.resource.ts
-+++ b/libs/wbs/application/core/src/module/plan-document/plan-document.resource.ts
-@@ -7,11 +7,15 @@
-   type WorkItemTree,
- } from '@wbs/contracts';
-
--import type { CalendarMarkerReader } from '../ports/calendar-marker-read';
--import type { Clock } from '../ports/clock';
--import type { DirectoryStore, PersonWithTeams, TeamWithServices } from '../ports/directory-store';
--import type { Project } from '../ports/project-store';
--import type { ExternalSystem, Service, Tag, WorkItemType } from '../ports/work-item-store';
-+import type { CalendarMarkerReader } from '../../ports/calendar-marker-read';
-+import type { Clock } from '../../ports/clock';
-+import type {
-+  DirectoryStore,
-+  PersonWithTeams,
-+  TeamWithServices,
-+} from '../../ports/directory-store';
-+import type { Project } from '../../ports/project-store';
-+import type { ExternalSystem, Service, Tag, WorkItemType } from '../../ports/work-item-store';
-
- type PlanDirectory = Pick<
-   DirectoryStore,
-diff --git a/libs/wbs/application/core/src/module/plan-document/plan-document.resource.test.ts b/libs/wbs/application/core/src/module/plan-document/plan-document.resource.test.ts
---- a/libs/wbs/application/core/src/module/plan-document/plan-document.resource.test.ts
-+++ b/libs/wbs/application/core/src/module/plan-document/plan-document.resource.test.ts
-@@ -1,8 +1,8 @@
- import { planDocumentResponse, validateSchema, type WorkItemTree } from '@wbs/contracts';
- import { expect, test } from 'bun:test';
-
--import type { CalendarMarker, DirectoryStore, Project } from '../index';
--import { classifyPlanDocument, PlanDocumentService } from './plan-document';
-+import type { CalendarMarker, DirectoryStore, Project } from '../../index';
-+import { classifyPlanDocument, PlanDocumentService } from './plan-document.resource';
-
- const PROJECT: Project = {
-   id: 'project-1',
-```
+Fixture `01.patch`.
 
 ### 10.3 The Plan document compatibility shim (slice 1 step 2 — full replacement content)
 
 `libs/wbs/application/core/src/service/plan-document.ts`:
 
-```ts
-/**
- * Compatibility re-export: Plan document moved into its own sealed module.
- *
- * Kept because `http/import.routes.ts`, `testing/import-service-source-contract.ts`
- * and `ports/sideways-type-boundaries.test.ts`'s fifth row name this path and
- * `@wbs/core`'s barrel still deep-imports it. It goes when every importer names
- * the module.
- */
-export * from '../module/plan-document/plan-document.resource';
-```
+Fixture `02.listing`.
 
 ### 10.4 `contract.ts`, `module.ts`, `check.ts`, `README.md` of Plan document (slice 1 step 3 — no `Proof:` comments)
 
 `contract.ts`:
 
-```ts
-import type { PlanDocumentService, PlanDocumentServiceOptions } from './plan-document.resource';
-
-/**
- * What a host must supply to install {@link planDocumentModule}.
- *
- * Exactly {@link PlanDocumentServiceOptions}, unchanged by the move: the six
- * directory list reads, the owner-neutral marker read and the clock.
- *
- * **No K3 debt; K2 debt disclosed.** Plan document is a resource, so the
- * direction rule that binds it is K4, not K3: it reads the `DirectoryStore`
- * repository port and the neutral `CalendarMarkerReader`, never another
- * resource's file, and `ports/sideways-type-boundaries.test.ts` watches the
- * Calendar marker half. What this extraction does not close is delivery's
- * side: `http/project.routes.ts` still installs the module itself and hands it
- * the Calendar marker and Directory resources, a direct resource dependency
- * of delivery (K2) the backend module map lists under its composition
- * hazards. Tracked under task 7.4 of
- * `openspec/changes/adopt-di-composition/tasks.md`.
- */
-export type PlanDocumentRequirements = PlanDocumentServiceOptions;
-
-/** What installing {@link planDocumentModule} adds to a host graph. */
-export interface PlanDocumentExports {
-  readonly planDocuments: PlanDocumentService;
-}
-
-/**
- * The DI Bag label this module's private bindings are named under.
- *
- * `application` is the ring, matching every earlier core module; the wiki
- * module identifier is `module.application.plan-document` and the label drops
- * the `module.` prefix.
- */
-export const PLAN_DOCUMENT_LABEL = 'application.plan-document';
-```
+Fixture `03.listing`.
 
 `module.ts`:
 
-```ts
-import { DiBag } from 'di-bag';
-
-import type { CalendarMarkerReader } from '../../ports/calendar-marker-read';
-import type { Clock } from '../../ports/clock';
-import { PLAN_DOCUMENT_LABEL } from './contract';
-import { PlanDocumentService, type PlanDocumentServiceOptions } from './plan-document.resource';
-
-/**
- * Plan document as a sealed DI Bag module.
- *
- * Only `planDocuments` is exported. `planDocumentOptions` stays private to each
- * installation, so a host cannot name it — resolving it answers
- * `DI_BAG_MISSING_REGISTRATION` — and a requirement the host forgot is
- * reported against `application.plan-document/planDocumentOptions` rather
- * than against an anonymous binding.
- *
- * The module registers no disposer: `PlanDocumentService` holds borrowed
- * reads and a clock and no timer, socket or handle of its own.
- */
-export const planDocumentModule = DiBag.createBuilder()
-  .register({
-    planDocumentOptions: DiBag.fromSyncFactory(
-      ({
-        directory,
-        markers,
-        clock,
-      }: {
-        directory: PlanDocumentServiceOptions['directory'];
-        markers: CalendarMarkerReader;
-        clock: Pick<Clock, 'now'>;
-      }): PlanDocumentServiceOptions => ({ directory, markers, clock }),
-    ),
-  })
-  .register({
-    planDocuments: DiBag.fromSyncFactory(
-      ({
-        planDocumentOptions,
-      }: {
-        planDocumentOptions: PlanDocumentServiceOptions;
-      }): PlanDocumentService => new PlanDocumentService(planDocumentOptions),
-    ),
-  })
-  .buildModule(['planDocuments'], { label: PLAN_DOCUMENT_LABEL });
-```
+Fixture `04.listing`.
 
 `check.ts`:
 
-```ts
-import { DiBag } from 'di-bag';
-
-import type { PlanDocumentExports, PlanDocumentRequirements } from './contract';
-import { planDocumentModule } from './module';
-
-/**
- * Installs {@link planDocumentModule} over supplied requirements and returns
- * only what the module exports.
- *
- * The graph is built here and nowhere else, so no caller of Plan document can
- * reach a private binding or a host key through it. The type checker does not
- * enforce that on its own: an object with an extra property returned through a
- * variable still satisfies {@link PlanDocumentExports}, so the module's tests
- * enumerate what this function returns.
- */
-export function installPlanDocument(requirements: PlanDocumentRequirements): PlanDocumentExports {
-  const bag = DiBag.createBuilder()
-    .installModule(planDocumentModule)
-    .register({
-      directory: DiBag.fromSyncFactory(() => requirements.directory),
-      markers: DiBag.fromSyncFactory(() => requirements.markers),
-      clock: DiBag.fromSyncFactory(() => requirements.clock),
-    })
-    .build();
-  return { planDocuments: bag.resolve('planDocuments') };
-}
-```
+Fixture `05.listing`.
 
 `README.md` (final; the module is not registered, section 3):
 
-```md
-# Plan document
-
-<!-- module-index {"schemaVersion":1,"moduleId":"module.application.plan-document","memberships":[{"kind":"path","path":"check.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"module.test.ts"},{"kind":"path","path":"module.ts"},{"kind":"path","path":"plan-document.resource.test.ts"},{"kind":"path","path":"plan-document.resource.ts"}],"relationshipSelectors":[],"applicableChecks":["check.core.test"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; Consumers below names every reader this packet verified by reading project.routes.ts, index.ts and the compatibility shim."},{"section":"invariants","reason":"The complete-directory-closure and version-header-first invariants are documented on PlanDocumentService and classifyPlanDocument; neither spans more than one file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"libs/wbs/application/core/src/http/project.routes.ts"},{"kind":"path","path":"libs/wbs/application/core/src/index.ts"},{"kind":"path","path":"libs/wbs/application/core/src/service/plan-document.ts"}],"knowledgeLimit":"Only the one installer call site, the core barrel and the compatibility shim are declared; import.routes.ts, the import source-contract fixture and the be-01 boundary tests reach this module through the shim or the barrel and are not tracked here."}} -->
-
-The first sealed resource module in the core, following the six feature modules' pattern:
-`module.ts` seals the graph, `check.ts` is the only place that builds a bag, and `contract.ts`
-states the directory reads, the owner-neutral marker read and the clock a host must supply.
-
-`plan-document.resource.ts` (the moved `service/plan-document.ts`) builds the versioned archival
-document around a project tree, naming every directory row the tree references, and classifies an
-incoming document by its version header before validating it. Private bindings are named under the
-`application.plan-document` label, so a DI failure says which module asked.
-
-## Checks
-
-The applicable check is the `wbs-core:test` target declared in
-`libs/wbs/application/core/project.json`, recorded above as `check.core.test`.
-
-## Consumers
-
-`libs/wbs/application/core/src/http/project.routes.ts` installs the module once per route set, over
-the Directory and Calendar marker resources it is handed; `libs/wbs/application/core/src/index.ts`
-and `libs/wbs/application/core/src/service/plan-document.ts` keep the former `@wbs/core` deep-import
-names.
-
-## Wiki registration
-
-Not a member of `docs/wiki-policy/modules.json`'s content-review pilot, for the reason Plan import
-is not: every pilot boundary under this namespaced tree binds a predecessor that existed at the
-pilot's frozen `sourceRevision`, and `plan-document.ts` was introduced after it, so no
-`sourceSelector` can yield a baseline entry. This directory still declares the module layout the
-Burokrat rule model requires independently of the pilot: this `module-index` block and
-`contract.ts`.
-```
+Fixture `06.listing`.
 
 ### 10.5 `project.routes.ts`, `index.ts` and `kinds.json` (slice 1 step 5)
 
-```diff
-diff --git a/libs/wbs/application/core/src/http/project.routes.ts b/libs/wbs/application/core/src/http/project.routes.ts
---- a/libs/wbs/application/core/src/http/project.routes.ts
-+++ b/libs/wbs/application/core/src/http/project.routes.ts
-@@ -10,12 +10,12 @@
- import type { SolverObjectiveName } from '@wbs/domain';
- import type { ScheduleInput } from '@wbs/domain/canonical-schedule-input';
-
-+import { installPlanDocument } from '../module/plan-document/check';
- import type { Clock } from '../ports/clock';
- import type { Project } from '../ports/project-store';
- import type { OptimizationVariantState } from '../ports/scheduler';
- import type { CalendarMarkerService } from '../service/calendar-marker.service';
- import type { DirectoryService } from '../service/directory.service';
--import { PlanDocumentService } from '../service/plan-document';
- import { canEdit, type ProjectService } from '../service/project.service';
- import type { WorkItemService } from '../service/work-item.service';
- import { bind, EMPTY, type HttpReply, type RequestFailure } from './endpoint';
-@@ -117,7 +117,7 @@
-   clock: Pick<Clock, 'now'>,
-   optimizer?: OptimizationRetry,
- ) {
--  const planDocuments = new PlanDocumentService({ directory, markers: calendarMarkers, clock });
-+  const { planDocuments } = installPlanDocument({ directory, markers: calendarMarkers, clock });
-   return [
-     bind(
-       createProject,
-diff --git a/libs/wbs/application/core/src/index.ts b/libs/wbs/application/core/src/index.ts
---- a/libs/wbs/application/core/src/index.ts
-+++ b/libs/wbs/application/core/src/index.ts
-@@ -20,6 +20,8 @@
- export * from './module/authentication/module';
- export * from './module/bounded-replay-sweep/contract';
- export * from './module/bounded-replay-sweep/module';
-+export * from './module/plan-document/contract';
-+export * from './module/plan-document/module';
- export * from './module/plan-history/contract';
- export * from './module/plan-history/module';
- export * from './module/plan-import/contract';
-diff --git a/docs/code-organization/kinds.json b/docs/code-organization/kinds.json
---- a/docs/code-organization/kinds.json
-+++ b/docs/code-organization/kinds.json
-@@ -344,9 +344,8 @@
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/plan-document.ts",
--      "kind": "resource",
--      "term": "plan document",
--      "rationale": "project and import routes call it for plan document export and classification rules over DirectoryStore, CalendarMarkerService and Clock-backed document metadata"
-+      "kind": "support",
-+      "disposition": "re-export shim; delete when importers use @wbs/core or the plan-document module directly"
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/prepare-import.ts",
-```
+Fixture `02.patch`.
 
 ### 10.6 The sideways row (slice 1 step 6)
 
-```diff
-diff --git a/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts b/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
---- a/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-+++ b/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-@@ -139,6 +139,13 @@
-  * Proof (2026-09-23): independently prepending `import '../../http/endpoint';` to the same
-  * file failed this suite with exactly one violation, `"module/saved-plans/save-plan.ts:
-  * '../../http/endpoint' reaches http/endpoint.ts"` (0 pass, 1 fail).
-+ *
-+ * The eighteenth row is the fifth row re-scoped to the Plan document module's
-+ * own directory once `plan-document.ts` moved to
-+ * `module/plan-document/plan-document.resource.ts`: the fifth row's
-+ * `path === 'service/plan-document.ts'` now names only the compatibility shim,
-+ * so the moved resource, and every other file of its module, would otherwise
-+ * be free to read markers through the Calendar marker resource again.
-  */
- const routes = [
-   { reaches: 'service/auth.service.ts', from: (path: string) => path.startsWith('use-cases/') },
-@@ -203,6 +210,10 @@
-     reaches: 'http/endpoint.ts',
-     from: (path: string) => path.startsWith('module/saved-plans/'),
-   },
-+  {
-+    reaches: 'service/calendar-marker.service.ts',
-+    from: (path: string) => path.startsWith('module/plan-document/'),
-+  },
- ] as const;
-
- function underSrc(fileName: string): string {
-```
+Fixture `03.patch`.
 
 ### 10.7 Slice 1's Proof comments (slice 1 step 9 — only after rows 5-10 were observed)
 
-```diff
-diff --git a/libs/wbs/application/core/src/module/plan-document/module.ts b/libs/wbs/application/core/src/module/plan-document/module.ts
---- a/libs/wbs/application/core/src/module/plan-document/module.ts
-+++ b/libs/wbs/application/core/src/module/plan-document/module.ts
-@@ -28,6 +28,9 @@
-         directory: PlanDocumentServiceOptions['directory'];
-         markers: CalendarMarkerReader;
-         clock: Pick<Clock, 'now'>;
-+        // Proof (2026-09-24): handing the feature `clock: { now: () => 0 }` instead of the supplied
-+        // clock left `exports a project with its markers over the graph installPlanDocument wires`
-+        // failing (4 pass, 1 fail): `exportedAt` read "1970-01-01T00:00:00.000Z".
-       }): PlanDocumentServiceOptions => ({ directory, markers, clock }),
-     ),
-   })
-@@ -40,4 +43,12 @@
-       }): PlanDocumentService => new PlanDocumentService(planDocumentOptions),
-     ),
-   })
-+  // Proof (2026-09-24): widening the key tuple to `['planDocuments', 'planDocumentOptions']` left
-+  // the private-binding, graph-label and missing-requirement assertions failing (2 pass, 3 fail):
-+  // `resolve('planDocumentOptions')` did not throw, `inspectGraph()` reported bare
-+  // `planDocumentOptions`, and the DI failure named that bare key instead of the module label.
-+  // Proof (2026-09-24): dropping `{ label: PLAN_DOCUMENT_LABEL }` left only the two label
-+  // assertions failing (3 pass, 2 fail): `inspectGraph()` reported `planDocumentOptions`
-+  // unlabelled, and the missing-requirement message named `planDocumentOptions` instead of
-+  // `application.plan-document/planDocumentOptions`.
-   .buildModule(['planDocuments'], { label: PLAN_DOCUMENT_LABEL });
-diff --git a/libs/wbs/application/core/src/module/plan-document/check.ts b/libs/wbs/application/core/src/module/plan-document/check.ts
---- a/libs/wbs/application/core/src/module/plan-document/check.ts
-+++ b/libs/wbs/application/core/src/module/plan-document/check.ts
-@@ -22,5 +22,11 @@
-       clock: DiBag.fromSyncFactory(() => requirements.clock),
-     })
-     .build();
-+  // Proof (2026-09-24): returning a structurally assignable `exposed` object with `bag` left the
-+  // installer-surface assertion failing: the received keys included `bag` (4 pass, 1 fail), with
-+  // `wbs-core:typecheck` at exit 0.
-+  // Proof (2026-09-24): attaching `resolve` to the returned `PlanDocumentService` kept the key
-+  // list correct but made the no-resolver assertion receive false (4 pass, 1 fail), with
-+  // `wbs-core:typecheck` at exit 0.
-   return { planDocuments: bag.resolve('planDocuments') };
- }
-diff --git a/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts b/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
---- a/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-+++ b/libs/wbs/application/core/src/ports/sideways-type-boundaries.test.ts
-@@ -146,6 +146,13 @@
-  * `path === 'service/plan-document.ts'` now names only the compatibility shim,
-  * so the moved resource, and every other file of its module, would otherwise
-  * be free to read markers through the Calendar marker resource again.
-+ *
-+ * Proof (2026-09-24): prepending the bare import
-+ * `import '../../service/calendar-marker.service';` to
-+ * `module/plan-document/plan-document.resource.ts` failed this suite with exactly one
-+ * violation, `"module/plan-document/plan-document.resource.ts:
-+ * '../../service/calendar-marker.service' reaches service/calendar-marker.service.ts"`
-+ * (0 pass, 1 fail); with this row deleted the same import left the suite passing (1 pass).
-  */
- const routes = [
-   { reaches: 'service/auth.service.ts', from: (path: string) => path.startsWith('use-cases/') },
-```
+Fixture `04.patch`.
 
 ### 10.8 `apps/wbs/be-01/src/module/solver-launcher/module.test.ts` (slice 2 step 1)
 
-```ts
-import { describe, expect, it } from 'bun:test';
-import { DiBag } from 'di-bag';
-
-import { installSolverLauncher } from './check';
-import { SOLVER_LAUNCHER_LABEL } from './contract';
-import { solverLauncherModule } from './module';
-import type {
-  SolverLauncherProcess,
-  SolverLauncherSpawnOptions,
-  SolverVersionProbe,
-} from './solver-launcher.repository';
-
-/** A probe that answers one fixed version and records every command it was asked to run. */
-function recordingProbe(version: string): { probe: SolverVersionProbe; commands: string[][] } {
-  const commands: string[][] = [];
-  return {
-    commands,
-    probe: (command) => {
-      commands.push([...command]);
-      return {
-        exitCode: 0,
-        stdout: new TextEncoder().encode(`${version}\n`),
-        stderr: new Uint8Array(),
-      };
-    },
-  };
-}
-
-const fakeProcess: SolverLauncherProcess = {
-  pid: 42,
-  stdin: { write: () => undefined, end: () => undefined },
-  stdout: new ReadableStream<Uint8Array>(),
-  stderr: new ReadableStream<Uint8Array>(),
-  exited: Promise.resolve(0),
-  kill: () => undefined,
-};
-
-const hostRequirements = () => ({
-  probe: DiBag.fromSyncFactory(() => recordingProbe('9.9.9').probe),
-});
-
-/**
- * A complete host graph.
- *
- * Written out rather than shared with the incomplete graph below: a helper
- * returning either registration object gives DI Bag's builder a union it
- * refuses at the type level, the same TS2345 every prior 040.6 module's own
- * `module.test.ts` records for its two graphs.
- */
-const completeHost = () =>
-  DiBag.createBuilder()
-    .installModule(solverLauncherModule)
-    .register({ ...hostRequirements(), spawn: DiBag.fromSyncFactory(() => () => fakeProcess) })
-    .build();
-
-describe('the Solver launcher module', () => {
-  it('reads the installed version through the probe installSolverLauncher wires', () => {
-    const { probe, commands } = recordingProbe('9.9.9');
-    const { solverLauncher } = installSolverLauncher({ probe });
-
-    expect(solverLauncher.readInstalledVersion()).toBe('9.9.9');
-    expect(solverLauncher.readRuntimeVersion('production')).toBe('9.9.9');
-    expect(commands).toEqual([
-      ['wbs-solver-launcher', '--version'],
-      ['wbs-solver-launcher', '--version'],
-    ]);
-  });
-
-  /**
-   * The moved file resolves the solver's source module relative to its own
-   * location, so the move is exactly what could break this read. The probe
-   * throws, so a version can only come from that source module; the expected
-   * value is a shape rather than the literal, because a literal path read here
-   * would be a second outside read `wbs-be-01:test` does not declare.
-   */
-  it('reads the development version from the solver source module', () => {
-    const { solverLauncher } = installSolverLauncher({
-      probe: () => {
-        throw new Error('the installed launcher must not run in source development');
-      },
-    });
-
-    expect(solverLauncher.readRuntimeVersion('development')).toMatch(/^\d+\.\d+\.\d+$/);
-  });
-
-  it('spawns the launcher through the process seam installSolverLauncher wires', () => {
-    const calls: SolverLauncherSpawnOptions[] = [];
-    const { solverLauncher } = installSolverLauncher({
-      spawn: (options) => {
-        calls.push(options);
-        return fakeProcess;
-      },
-    });
-
-    const child = solverLauncher.spawn({
-      attemptToken: 'attempt-1',
-      childDeadlineAt: 12_345,
-      searchWorkers: 2,
-      memoryLimitMb: 512,
-      request: { wireVersion: 1 },
-    });
-
-    expect(child.pid).toBe(42);
-    expect(calls.map((options) => options.cmd[0])).toEqual(['wbs-solver-launcher']);
-  });
-
-  /**
-   * The production installer hands out the contract's exports and nothing
-   * else. Same reasoning as every prior 040.6 module's own installer test: an
-   * object with an extra property still satisfies `SolverLauncherExports`, so
-   * only enumerating the returned surface catches a leak the type checker
-   * would not.
-   */
-  it('exposes only the contract exports from its installer', () => {
-    const exposed: object = installSolverLauncher({});
-
-    expect(Object.keys(exposed)).toEqual(['solverLauncher']);
-    expect(
-      Object.values(exposed).every((value) => !(value instanceof Object && 'resolve' in value)),
-    ).toBe(true);
-  });
-
-  /** A host that installs the module cannot name what the module did not export. */
-  it('keeps its private bindings out of a host graph', () => {
-    const host = completeHost();
-
-    expect(() =>
-      (host as unknown as { resolve: (key: string) => unknown }).resolve('launcherSeams'),
-    ).toThrow('DI_BAG_MISSING_REGISTRATION: Service "launcherSeams" is not registered.');
-  });
-
-  /** The label is what makes a private binding identifiable in any graph report. */
-  it('labels its private bindings with the module name', () => {
-    const host = completeHost();
-
-    expect(host.inspectGraph().bindings.map((binding) => binding.label)).toContain(
-      `${SOLVER_LAUNCHER_LABEL}/launcherSeams`,
-    );
-  });
-
-  /**
-   * The label reaches a real DI failure message.
-   *
-   * A host that forgets a requirement is refused by the type checker, so the
-   * cast reaches the runtime path an untyped or generated host reaches.
-   */
-  it('names itself when a host omits a requirement', () => {
-    const partial = DiBag.createBuilder()
-      .installModule(solverLauncherModule)
-      .register(hostRequirements()) as unknown as {
-      build: () => { resolve: (key: string) => unknown };
-    };
-    const host = partial.build();
-
-    expect(() => host.resolve('solverLauncher')).toThrow(
-      `Cannot resolve "${SOLVER_LAUNCHER_LABEL}/launcherSeams": dependency "spawn" is not registered. Resolution path: solverLauncher -> ${SOLVER_LAUNCHER_LABEL}/launcherSeams -> spawn.`,
-    );
-  });
-});
-```
+Fixture `07.listing`.
 
 ### 10.9 The two moved Solver launcher files (slice 2 step 2 — applied after the `cp`/`mv`)
 
-```diff
-diff --git a/apps/wbs/be-01/src/module/solver-launcher/solver-launcher.repository.ts b/apps/wbs/be-01/src/module/solver-launcher/solver-launcher.repository.ts
---- a/apps/wbs/be-01/src/module/solver-launcher/solver-launcher.repository.ts
-+++ b/apps/wbs/be-01/src/module/solver-launcher/solver-launcher.repository.ts
-@@ -64,7 +64,7 @@
-     sourceModule ??
-     readFileSync(
-       new URL(
--        '../../../../../libs/wbs/adapters/solver-py/src/wbs_solver/__init__.py',
-+        '../../../../../../libs/wbs/adapters/solver-py/src/wbs_solver/__init__.py',
-         import.meta.url,
-       ),
-       'utf8',
-diff --git a/apps/wbs/be-01/src/module/solver-launcher/solver-launcher.repository.test.ts b/apps/wbs/be-01/src/module/solver-launcher/solver-launcher.repository.test.ts
---- a/apps/wbs/be-01/src/module/solver-launcher/solver-launcher.repository.test.ts
-+++ b/apps/wbs/be-01/src/module/solver-launcher/solver-launcher.repository.test.ts
-@@ -6,7 +6,7 @@
-   type SolverLauncherProcess,
-   type SolverLauncherSpawnOptions,
-   spawnSolverLauncher,
--} from './solver-launcher-process';
-+} from './solver-launcher.repository';
-
- interface Harness {
-   readonly calls: SolverLauncherSpawnOptions[];
-```
+Fixture `05.patch`.
 
 ### 10.10 The Solver launcher compatibility shim (slice 2 step 2 — full replacement content)
 
 `apps/wbs/be-01/src/service/solver-launcher-process.ts`:
 
-```ts
-/**
- * Compatibility re-export: the Solver launcher moved into its own sealed module.
- *
- * Kept because `dev/local-solver-spawner.ts`, `services.db.test.ts` and
- * `service/solver-child-lifecycle.db.test.ts` import this path. It goes when
- * every importer names the module.
- */
-export * from '../module/solver-launcher/solver-launcher.repository';
-```
+Fixture `08.listing`.
 
 ### 10.11 `contract.ts`, `module.ts`, `check.ts`, slice-2 `README.md` of the Solver launcher (slice 2 step 3 — no `Proof:` comments)
 
 `contract.ts`:
 
-```ts
-import type {
-  SolverLauncherRequest,
-  SolverLauncherSpawn,
-  SolverVersionProbe,
-  SpawnedSolverLauncher,
-} from './solver-launcher.repository';
-
-/**
- * What a host may supply to install {@link solverLauncherModule}: the two
- * process seams the moved functions already take as parameters.
- *
- * Both are optional, and an absent seam is registered as `undefined`, so the
- * moved functions fall back to their own Bun defaults — `Bun.spawnSync` for the
- * version probe and `Bun.spawn` for the launcher — exactly as their direct
- * callers get today. The source-module read of `readRuntimeSolverVersion` is
- * not a requirement: no caller outside the moved file's own tests supplies it.
- *
- * **No K3 or K5 debt.** This is a repository adapter: it imports `node:fs`,
- * `di-bag` and its own files, nothing above it. be-01 has no type-identity
- * boundary check that would prove it (task 1.6's note), so this is a reading,
- * not a watched rule.
- */
-export interface SolverLauncherRequirements {
-  readonly probe?: SolverVersionProbe;
-  readonly spawn?: SolverLauncherSpawn;
-}
-
-/** The launcher boundary one installation hands out, over that installation's seams. */
-export interface SolverLauncher {
-  /** `readInstalledSolverVersion` over the installed probe. */
-  readonly readInstalledVersion: () => string;
-  /** `readRuntimeSolverVersion` over the installed probe and the real solver source module. */
-  readonly readRuntimeVersion: (nodeEnv: string | undefined) => string;
-  /** `spawnSolverLauncher` over the installed process seam. */
-  readonly spawn: (request: SolverLauncherRequest) => SpawnedSolverLauncher;
-}
-
-/** What installing {@link solverLauncherModule} adds to a host graph. */
-export interface SolverLauncherExports {
-  readonly solverLauncher: SolverLauncher;
-}
-
-/**
- * The DI Bag label this module's private bindings are named under.
- *
- * The module lives under `apps/wbs/be-01`, so its wiki module identifier
- * carries the runtime word, `module.backend.solver-launcher`, and the label
- * drops the `module.` prefix.
- */
-export const SOLVER_LAUNCHER_LABEL = 'backend.solver-launcher';
-```
+Fixture `09.listing`.
 
 `module.ts`:
 
-```ts
-import { DiBag } from 'di-bag';
-
-import {
-  SOLVER_LAUNCHER_LABEL,
-  type SolverLauncher,
-  type SolverLauncherRequirements,
-} from './contract';
-import {
-  readInstalledSolverVersion,
-  readRuntimeSolverVersion,
-  type SolverLauncherSpawn,
-  type SolverVersionProbe,
-  spawnSolverLauncher,
-} from './solver-launcher.repository';
-
-/**
- * The Solver launcher as a sealed DI Bag module.
- *
- * Only `solverLauncher` is exported. `launcherSeams` stays private to each
- * installation, so a host cannot name it — resolving it answers
- * `DI_BAG_MISSING_REGISTRATION` — and a requirement the host forgot is
- * reported against `backend.solver-launcher/launcherSeams` rather than
- * against an anonymous binding. Both seams are registered even when absent,
- * as `undefined`, the way Saved plans registers its optional quota.
- *
- * The module registers no disposer: it holds two borrowed seams and no
- * process. A spawned launcher belongs to its caller, whose lifecycle drains
- * and kills it.
- */
-export const solverLauncherModule = DiBag.createBuilder()
-  .register({
-    launcherSeams: DiBag.fromSyncFactory(
-      ({
-        probe,
-        spawn,
-      }: {
-        probe: SolverVersionProbe | undefined;
-        spawn: SolverLauncherSpawn | undefined;
-      }): SolverLauncherRequirements => ({ probe, spawn }),
-    ),
-  })
-  .register({
-    solverLauncher: DiBag.fromSyncFactory(
-      ({ launcherSeams }: { launcherSeams: SolverLauncherRequirements }): SolverLauncher => ({
-        readInstalledVersion: () => readInstalledSolverVersion(launcherSeams.probe),
-        readRuntimeVersion: (nodeEnv) =>
-          readRuntimeSolverVersion(nodeEnv, undefined, launcherSeams.probe),
-        spawn: (request) => spawnSolverLauncher(request, launcherSeams.spawn),
-      }),
-    ),
-  })
-  .buildModule(['solverLauncher'], { label: SOLVER_LAUNCHER_LABEL });
-```
+Fixture `10.listing`.
 
 `check.ts`:
 
-```ts
-import { DiBag } from 'di-bag';
-
-import type { SolverLauncherExports, SolverLauncherRequirements } from './contract';
-import { solverLauncherModule } from './module';
-
-/**
- * Installs {@link solverLauncherModule} over supplied seams and returns only
- * what the module exports.
- *
- * The graph is built here and nowhere else, so no caller of the Solver
- * launcher can reach a private binding or a host key through it. The type
- * checker does not enforce that on its own: an object with an extra property
- * returned through a variable still satisfies {@link SolverLauncherExports},
- * so the module's tests enumerate what this function returns.
- */
-export function installSolverLauncher(
-  requirements: SolverLauncherRequirements,
-): SolverLauncherExports {
-  const bag = DiBag.createBuilder()
-    .installModule(solverLauncherModule)
-    .register({
-      probe: DiBag.fromSyncFactory(() => requirements.probe),
-      spawn: DiBag.fromSyncFactory(() => requirements.spawn),
-    })
-    .build();
-  return { solverLauncher: bag.resolve('solverLauncher') };
-}
-```
+Fixture `11.listing`.
 
 `README.md`:
 
-```md
-# Solver launcher
-
-The first sealed DI Bag module under `apps/wbs/be-01`, following the core modules' pattern:
-`module.ts` seals the graph, `check.ts` is the only place that builds a bag, and `contract.ts`
-states the two optional process seams a host may supply.
-
-`solver-launcher.repository.ts` (the moved `service/solver-launcher-process.ts`) reads the installed
-`wbs-solver-launcher` version, reads the source module's version in the source-run development
-container, and spawns the launcher child with its one-byte verdict transport. Private bindings are
-named under the `backend.solver-launcher` label, so a DI failure says which module asked.
-
-## Checks
-
-The module's tests run under the `wbs-be-01:test` target declared in `apps/wbs/be-01/project.json`.
-
-## Consumers
-
-`apps/wbs/be-01/src/main.ts` and `apps/wbs/be-01/src/dev/main.ts` install the module to read the
-solver version; `apps/wbs/be-01/src/service/solver-launcher-process.ts` keeps the former path for
-`dev/local-solver-spawner.ts`, `services.db.test.ts` and `solver-child-lifecycle.db.test.ts`.
-```
+Fixture `12.listing`.
 
 ### 10.12 `main.ts`, `dev/main.ts` and `kinds.json` (slice 2 step 5)
 
-```diff
-diff --git a/apps/wbs/be-01/src/main.ts b/apps/wbs/be-01/src/main.ts
---- a/apps/wbs/be-01/src/main.ts
-+++ b/apps/wbs/be-01/src/main.ts
-@@ -3,7 +3,7 @@
- import { bootBe01 } from './boot';
- import { loadConfig } from './config';
- import { oidcRouteOptionsFromEnv } from './controller/oidc-options';
--import { readRuntimeSolverVersion } from './service/solver-launcher-process';
-+import { installSolverLauncher } from './module/solver-launcher/check';
- import { solverSupervisorSpawner } from './service/solver-supervisor-spawner';
-
- const cfg = loadConfig();
-@@ -19,7 +19,8 @@
- // Local dev opts in through `apps/wbs/be-01/.env`.
- let running;
- try {
--  const solverVersion = readRuntimeSolverVersion(process.env.NODE_ENV);
-+  const { solverLauncher } = installSolverLauncher({});
-+  const solverVersion = solverLauncher.readRuntimeVersion(process.env.NODE_ENV);
-   const callerId = process.env['HOSTNAME'];
-   if (callerId === undefined || callerId.length === 0) {
-     throw new Error('HOSTNAME is required for solver supervisor authentication');
-diff --git a/apps/wbs/be-01/src/dev/main.ts b/apps/wbs/be-01/src/dev/main.ts
---- a/apps/wbs/be-01/src/dev/main.ts
-+++ b/apps/wbs/be-01/src/dev/main.ts
-@@ -16,7 +16,7 @@
- import { bootBe01 } from '../boot';
- import { loadConfig } from '../config';
- import { oidcRouteOptionsFromEnv } from '../controller/oidc-options';
--import { readRuntimeSolverVersion } from '../service/solver-launcher-process';
-+import { installSolverLauncher } from '../module/solver-launcher/check';
- import {
-   createLocalSolverSpawner,
-   localSolverCapabilities,
-@@ -61,7 +61,9 @@
-     version: process.env['VERSION'],
-     migrateOnStartup: process.env['MIGRATE_ON_STARTUP'] === 'true',
-     optimizer: {
--      solverVersion: readRuntimeSolverVersion(process.env.NODE_ENV),
-+      solverVersion: installSolverLauncher({}).solverLauncher.readRuntimeVersion(
-+        process.env.NODE_ENV,
-+      ),
-       budgetMs: cfg.SOLVER_BUDGET_MS,
-       spawn: createLocalSolverSpawner({
-         binDirectory,
-diff --git a/docs/code-organization/kinds.json b/docs/code-organization/kinds.json
---- a/docs/code-organization/kinds.json
-+++ b/docs/code-organization/kinds.json
-@@ -193,8 +193,8 @@
-     },
-     {
-       "path": "apps/wbs/be-01/src/service/solver-launcher-process.ts",
--      "kind": "repository",
--      "rationale": "the local solver spawner and backend entrypoints use it to probe the installed solver and spawn the wbs-solver-launcher child process behind injected process boundaries"
-+      "kind": "support",
-+      "disposition": "re-export shim; delete when importers use the solver-launcher module directly"
-     },
-     {
-       "path": "apps/wbs/be-01/src/service/solver-request-pair.ts",
-```
+Fixture `06.patch`.
 
 ### 10.13 Slice 2's Proof comments (slice 2 step 8 — only after rows 18-23 were observed)
 
-```diff
-diff --git a/apps/wbs/be-01/src/module/solver-launcher/module.ts b/apps/wbs/be-01/src/module/solver-launcher/module.ts
---- a/apps/wbs/be-01/src/module/solver-launcher/module.ts
-+++ b/apps/wbs/be-01/src/module/solver-launcher/module.ts
-@@ -42,6 +42,10 @@
-   .register({
-     solverLauncher: DiBag.fromSyncFactory(
-       ({ launcherSeams }: { launcherSeams: SolverLauncherRequirements }): SolverLauncher => ({
-+        // Proof (2026-09-24): calling `readInstalledSolverVersion()` without the installed probe
-+        // left `reads the installed version through the probe installSolverLauncher wires` failing
-+        // (6 pass, 1 fail) on `Executable not found in $PATH: "wbs-solver-launcher"`: the Bun
-+        // default ran instead of the supplied probe.
-         readInstalledVersion: () => readInstalledSolverVersion(launcherSeams.probe),
-         readRuntimeVersion: (nodeEnv) =>
-           readRuntimeSolverVersion(nodeEnv, undefined, launcherSeams.probe),
-@@ -49,4 +53,12 @@
-       }),
-     ),
-   })
-+  // Proof (2026-09-24): widening the key tuple to `['solverLauncher', 'launcherSeams']` left the
-+  // private-binding, graph-label and missing-requirement assertions failing (4 pass, 3 fail):
-+  // `resolve('launcherSeams')` did not throw, `inspectGraph()` reported bare `launcherSeams`, and
-+  // the DI failure named that bare key instead of the module label.
-+  // Proof (2026-09-24): dropping `{ label: SOLVER_LAUNCHER_LABEL }` left only the two label
-+  // assertions failing (5 pass, 2 fail): `inspectGraph()` reported `launcherSeams` unlabelled, and
-+  // the missing-requirement message named `launcherSeams` instead of
-+  // `backend.solver-launcher/launcherSeams`.
-   .buildModule(['solverLauncher'], { label: SOLVER_LAUNCHER_LABEL });
-diff --git a/apps/wbs/be-01/src/module/solver-launcher/check.ts b/apps/wbs/be-01/src/module/solver-launcher/check.ts
---- a/apps/wbs/be-01/src/module/solver-launcher/check.ts
-+++ b/apps/wbs/be-01/src/module/solver-launcher/check.ts
-@@ -23,5 +23,11 @@
-       spawn: DiBag.fromSyncFactory(() => requirements.spawn),
-     })
-     .build();
-+  // Proof (2026-09-24): returning a structurally assignable `exposed` object with `bag` left the
-+  // installer-surface assertion failing: the received keys included `bag` (6 pass, 1 fail), with
-+  // `wbs-be-01:typecheck` at exit 0.
-+  // Proof (2026-09-24): attaching `resolve` to the returned launcher kept the key list correct but
-+  // made the no-resolver assertion receive false (6 pass, 1 fail), with `wbs-be-01:typecheck` at
-+  // exit 0.
-   return { solverLauncher: bag.resolve('solverLauncher') };
- }
-diff --git a/apps/wbs/be-01/src/module/solver-launcher/module.test.ts b/apps/wbs/be-01/src/module/solver-launcher/module.test.ts
---- a/apps/wbs/be-01/src/module/solver-launcher/module.test.ts
-+++ b/apps/wbs/be-01/src/module/solver-launcher/module.test.ts
-@@ -72,6 +72,11 @@
-    * throws, so a version can only come from that source module; the expected
-    * value is a shape rather than the literal, because a literal path read here
-    * would be a second outside read `wbs-be-01:test` does not declare.
-+   *
-+   * Proof (2026-09-24): keeping the moved file's pre-move five-level
-+   * `new URL('../../../../../libs/…/__init__.py', import.meta.url)` failed this
-+   * test (6 pass, 1 fail) on `ENOENT: no such file or directory, open
-+   * '…/apps/libs/wbs/adapters/solver-py/src/wbs_solver/__init__.py'`.
-    */
-   it('reads the development version from the solver source module', () => {
-     const { solverLauncher } = installSolverLauncher({
-```
+Fixture `07.patch`.
 
 ### 10.14 Registration (slice 3 steps 1-4)
 
 10.14a, `modules.json`:
 
-```diff
-diff --git a/docs/wiki-policy/modules.json b/docs/wiki-policy/modules.json
---- a/docs/wiki-policy/modules.json
-+++ b/docs/wiki-policy/modules.json
-@@ -222,6 +222,27 @@
-         ]
-       }
-     },
-+    {
-+      "moduleId": "module.backend.solver-launcher",
-+      "name": "Solver launcher sealed DI Bag module",
-+      "memberships": [
-+        {
-+          "kind": "directory-prefix",
-+          "prefix": "apps/wbs/be-01/src/module/solver-launcher",
-+          "exclusions": []
-+        }
-+      ],
-+      "predecessorModuleIds": [],
-+      "indexPath": "apps/wbs/be-01/src/module/solver-launcher/README.md",
-+      "externalConsumers": {
-+        "kind": "declared",
-+        "memberships": [
-+          { "kind": "path", "path": "apps/wbs/be-01/src/dev/main.ts" },
-+          { "kind": "path", "path": "apps/wbs/be-01/src/main.ts" },
-+          { "kind": "path", "path": "apps/wbs/be-01/src/service/solver-launcher-process.ts" }
-+        ]
-+      }
-+    },
-     {
-       "moduleId": "module.docs.wbs-table-extraction",
-       "name": "Historical WbsTable extraction pilot boundary",
-```
+Fixture `08.patch`.
 
 10.14b, `policy.json`:
 
-```diff
-diff --git a/docs/wiki-policy/policy.json b/docs/wiki-policy/policy.json
---- a/docs/wiki-policy/policy.json
-+++ b/docs/wiki-policy/policy.json
-@@ -973,6 +973,25 @@
-         }
-       ],
-       "obligationIds": []
-+    },
-+    {
-+      "boundaryId": "boundary.backend.solver-launcher",
-+      "selector": {
-+        "kind": "prefix",
-+        "value": "apps/wbs/be-01/src/module/solver-launcher"
-+      },
-+      "sourceSelector": {
-+        "kind": "prefix",
-+        "value": "apps/be-01/src/service/solver-launcher-process.ts"
-+      },
-+      "baselineEntries": [
-+        {
-+          "mode": "100644",
-+          "blob": "cb21f58d1daaa28e7e5159ef038c0a38c4cf190e",
-+          "path": "apps/be-01/src/service/solver-launcher-process.ts"
-+        }
-+      ],
-+      "obligationIds": []
-     }
-   ],
-   "obligations": [],
-```
+Fixture `09.patch`.
 
 10.14c, `relationships.json` (its `expectedConfiguration` is the real `wbs-be-01:test` target as Nx
 resolves it; `committed-target-facts.test.ts` compares the two):
 
-```diff
-diff --git a/docs/wiki-policy/relationships.json b/docs/wiki-policy/relationships.json
---- a/docs/wiki-policy/relationships.json
-+++ b/docs/wiki-policy/relationships.json
-@@ -4,6 +4,34 @@
-   "selectorVersion": 1,
-   "coverage": "selected-facts-only",
-   "facts": [
-+    {
-+      "factId": "check.be-01.test",
-+      "family": "targets",
-+      "at": {
-+        "kind": "current"
-+      },
-+      "kind": "nx-target",
-+      "project": "wbs-be-01",
-+      "target": "test",
-+      "expectedConfiguration": {
-+        "cache": true,
-+        "executor": "nx:run-commands",
-+        "inputs": [
-+          "default",
-+          "^production",
-+          "{workspaceRoot}/libs/wbs/domain/domain/src/schedule.ts",
-+          "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/design.md",
-+          "{workspaceRoot}/tools/tool-remote-scripts/src/fixtures/solver-supervisor-orphan-host.ts"
-+        ],
-+        "options": {
-+          "command": "bun test --coverage --coverage-reporter=lcov",
-+          "cwd": "apps/wbs/be-01"
-+        },
-+        "outputs": ["{projectRoot}/coverage"],
-+        "configurations": {},
-+        "parallelism": true
-+      }
-+    },
-     {
-       "factId": "check.core.test",
-       "family": "targets",
-```
+Fixture `10.patch`.
 
 10.14d, `pilotPaths`:
 
-```diff
-diff --git a/apps/wiki/cli/src/policy/pilot-policy.test.ts b/apps/wiki/cli/src/policy/pilot-policy.test.ts
---- a/apps/wiki/cli/src/policy/pilot-policy.test.ts
-+++ b/apps/wiki/cli/src/policy/pilot-policy.test.ts
-@@ -45,6 +45,7 @@
-   'libs/wbs/adapters/store-memory/src/README.md',
-   'openspec/changes/archive/2026-09-08-bounded-replay-sweep/README.md',
-   'tools/tool-dagger/src/lib/README.md',
-+  'apps/wbs/be-01/src/module/solver-launcher/README.md',
-   'apps/wiki/cli/README.md',
- ] as const;
- const scratch: string[] = [];
-```
+Fixture `11.patch`.
 
 ### 10.15 The final Solver launcher README (slice 3 step 4 — full content)
 
 It names its predecessor by filename only: `tool-devsync`'s `LEGACY_ROOT` scan refuses a current
 README that spells a pre-namespacing path.
 
-```md
-# Solver launcher
-
-<!-- module-index {"schemaVersion":1,"moduleId":"module.backend.solver-launcher","memberships":[{"kind":"path","path":"check.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"module.test.ts"},{"kind":"path","path":"module.ts"},{"kind":"path","path":"solver-launcher.repository.test.ts"},{"kind":"path","path":"solver-launcher.repository.ts"}],"relationshipSelectors":[],"applicableChecks":["check.be-01.test"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; Consumers below names every reader this packet verified by reading main.ts, dev/main.ts and the compatibility shim."},{"section":"invariants","reason":"The verdict-before-request stdin framing and the one-authority version read are documented on spawnSolverLauncher and readRuntimeSolverVersion; neither spans more than one file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"apps/wbs/be-01/src/dev/main.ts"},{"kind":"path","path":"apps/wbs/be-01/src/main.ts"},{"kind":"path","path":"apps/wbs/be-01/src/service/solver-launcher-process.ts"}],"knowledgeLimit":"Only the two entrypoints and the compatibility shim are declared; the local solver spawner and the two database tests reach this module through the shim and are not tracked here."}} -->
-
-The first sealed DI Bag module under `apps/wbs/be-01`, following the core modules' pattern:
-`module.ts` seals the graph, `check.ts` is the only place that builds a bag, and `contract.ts`
-states the two optional process seams a host may supply.
-
-`solver-launcher.repository.ts` (the moved `service/solver-launcher-process.ts`) reads the installed
-`wbs-solver-launcher` version, reads the source module's version in the source-run development
-container, and spawns the launcher child with its one-byte verdict transport. Private bindings are
-named under the `backend.solver-launcher` label, so a DI failure says which module asked.
-
-## Checks
-
-The applicable check is the `wbs-be-01:test` target declared in `apps/wbs/be-01/project.json`,
-recorded above as `check.be-01.test` and declared in `docs/wiki-policy/relationships.json`.
-
-## Consumers
-
-`apps/wbs/be-01/src/main.ts` and `apps/wbs/be-01/src/dev/main.ts` install the module to read the
-solver version; `apps/wbs/be-01/src/service/solver-launcher-process.ts` keeps the former path for
-`dev/local-solver-spawner.ts`, `services.db.test.ts` and `solver-child-lifecycle.db.test.ts`.
-
-## Wiki registration
-
-A full member of `docs/wiki-policy/modules.json`'s content-review pilot, as
-`module.backend.solver-launcher` (`docs/wiki-policy/policy.json`'s
-`boundary.backend.solver-launcher`). The boundary's `sourceSelector` binds this directory to
-`solver-launcher.repository.ts`'s own single pre-namespacing predecessor,
-`solver-launcher-process.ts`, which existed at the pilot's frozen `sourceRevision` — the same
-mechanism `boundary.application.saved-plans` uses for its `saved-plan.service.ts` predecessor. The
-other files here have no separate baseline entry: the registration's guarantee is one predecessor
-per module directory, not one per file it holds.
-```
+Fixture `13.listing`.
 
 ### 10.16 The prose-refusal pin (slice 3 step 5 — only after row 28)
 
-```diff
-diff --git a/apps/wiki/cli/src/policy/pilot-policy.test.ts b/apps/wiki/cli/src/policy/pilot-policy.test.ts
---- a/apps/wiki/cli/src/policy/pilot-policy.test.ts
-+++ b/apps/wiki/cli/src/policy/pilot-policy.test.ts
-@@ -572,10 +572,12 @@
-     expect(invocation.exitCode, observed).toBe(1);
-     // Proof: replacing every executable check with external-consumer prose was refused at
-     // `apps/wiki/cli/README.md: check.wiki-cli.test (external-consumer)`. The refusal names the
--    // first offending index in path order, which moved from `docs/findings/README.md` to this
--    // one when tool-wiki became `apps/wiki/cli` (2026-09-16).
-+    // first offending index in path order, which moved from `docs/findings/README.md` to that
-+    // one when tool-wiki became `apps/wiki/cli` (2026-09-16), and from there to the Solver
-+    // launcher's index when the first backend module registered `check.be-01.test`
-+    // (2026-09-24).
-     expect(observed).toContain(
--      'applicable check has no executable authority in apps/wiki/cli/README.md: check.wiki-cli.test (external-consumer)',
-+      'applicable check has no executable authority in apps/wbs/be-01/src/module/solver-launcher/README.md: check.be-01.test (external-consumer)',
-     );
-   }, 120_000);
-
-```
+Fixture `12.patch`.
 
 ### 10.17 Legacy re-pin (slice 3 step 6 — the numbers only after the red, the Proof after the green)
 
-```diff
-diff --git a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
---- a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-+++ b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-@@ -621,7 +621,7 @@
-       'current recursive selector': 31,
-       'frozen migration evidence': 19,
-       'historical bootstrap policy or mapping': 44,
--      'historical policy selector or baseline': 49,
-+      'historical policy selector or baseline': 51,
-       'production proof or revision transition': 18,
-       'test fixture or proof': 106,
-     },
-@@ -822,8 +822,8 @@
-     // naming the pre-move `libs/core/src/service/saved-plan.service.ts` this module was extracted
-     // from; raised `historical policy selector or baseline` from 47 to 49 and occurrences from 265
-     // to 267, no unclassified entries (2026-09-23).
--    digest: '86721c9c2457e04146bd4db56db16869936be5a012fddc671bf2e39989c23d0f',
--    occurrences: 267,
-+    digest: '113681cd7a2c98566f565cca8176456eb50fb453b6fb94ce5bf3f611a0d576bb',
-+    occurrences: 269,
-     unclassified: [],
-   });
- });
-```
+Fixture `13.patch`.
 
 Then:
 
-```diff
-diff --git a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
---- a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-+++ b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-@@ -822,6 +822,11 @@
-     // naming the pre-move `libs/core/src/service/saved-plan.service.ts` this module was extracted
-     // from; raised `historical policy selector or baseline` from 47 to 49 and occurrences from 265
-     // to 267, no unclassified entries (2026-09-23).
-+    // Proof: registering `module.backend.solver-launcher` added its
-+    // `boundary.backend.solver-launcher`'s `sourceSelector` and one `baselineEntries` path, both
-+    // naming the pre-namespacing `apps/be-01/src/service/solver-launcher-process.ts` this module
-+    // was extracted from; raised `historical policy selector or baseline` from 49 to 51 and
-+    // occurrences from 267 to 269, no unclassified entries (2026-09-24).
-     digest: '113681cd7a2c98566f565cca8176456eb50fb453b6fb94ce5bf3f611a0d576bb',
-     occurrences: 269,
-     unclassified: [],
-```
+Fixture `14.patch`.
 
 ### 10.18 Task records (slice 3 step 7)
 
-```diff
-diff --git a/openspec/changes/adopt-di-composition/tasks.md b/openspec/changes/adopt-di-composition/tasks.md
---- a/openspec/changes/adopt-di-composition/tasks.md
-+++ b/openspec/changes/adopt-di-composition/tasks.md
-@@ -128,9 +128,35 @@
-
- ## 4. Plan document and the adapter-side modules
-
--- [ ] 4.1 Plan document as a resource module over the neutral marker read port from 1.3.
-+- [x] 4.1 Plan document as a resource module over the neutral marker read port from 1.3. Landed
-+      2026-09-24 as `libs/wbs/application/core/src/module/plan-document/`, with
-+      `service/plan-document.ts` kept as a compatibility re-export shim, its `kinds.json` row
-+      rewritten in place (93 entries, unchanged) and `plan-document.test.ts` moved beside it.
-+      `http/project.routes.ts` installs it through `installPlanDocument` where it used to construct
-+      `PlanDocumentService`; moving that construction into composition, the map's delivery
-+      hazard, is K2 debt tracked under 7.4, not done here. `ports/sideways-type-boundaries.test.ts`
-+      carries a module-directory row beside the shim's own. Proof: the module's own tests;
-+      negatives for the installer leaking its bag, its resolver leaking through the returned
-+      `PlanDocumentService`, the private `planDocumentOptions` binding exported, the label
-+      dropped, the supplied clock replaced, and the moved resource importing the Calendar marker
-+      service. Wiki registration (7.5) is not landed for this module; see 7.5's own note below.
- - [ ] 4.2 Local solver launcher as a standalone repository module; Supervisor as a repository
--      module with the request/attempt mapper private to it.
-+      module with the request/attempt mapper private to it. Local solver launcher landed
-+      2026-09-24 as `apps/wbs/be-01/src/module/solver-launcher/`, identified
-+      `module.backend.solver-launcher` rather than `local-solver-launcher` because
-+      `apps/wbs/be-01/src/production-entrypoint.test.ts` refuses any `local-solver` string in the
-+      production bundle and `main.ts` reads the solver version through this module.
-+      `service/solver-launcher-process.ts` is a compatibility re-export shim and its `kinds.json`
-+      row is rewritten in place (93 entries, unchanged). Proof: the module's own tests; negatives
-+      for the installer leaking its bag, its resolver leaking through the returned launcher, the
-+      private `launcherSeams` binding exported, the label dropped, the supplied probe bypassed,
-+      and the moved file keeping its pre-move source-module depth. **Supervisor is not landed, so
-+      not ticked:** `solver-supervisor-spawner.ts`, the mapper that would become its private
-+      support, imports `ReservedSpawner` and `ReservedSolverChild` from
-+      `optimization-coordinator.ts`, the Optimization feature, which a repository module may not
-+      do (K5). Task 1.5 moves those types into the Optimization contract, which does not exist
-+      before 3.6, and they still name `@wbs/store-sqlite`'s `SpawnRequest` and
-+      `SolverSlotAdmission` and Optimization's private `SolverChildProcess`.
-
- ## 5. The per-admission modules
-
-@@ -213,6 +239,16 @@
-       alone — the file `kinds.json` classified as the Saved plans feature before the move.
-       `save-plan.ts`, `saved-plan-integrity.ts` and `saved-plan-schedule.ts` have no separate
-       baseline entry, for the same reason.
-+      Landed again 2026-09-24 for the Solver launcher, the first backend module, as
-+      `apps/wbs/be-01/src/module/solver-launcher/README.md`, `docs/wiki-policy/modules.json`'s
-+      `module.backend.solver-launcher` row and `docs/wiki-policy/policy.json`'s
-+      `boundary.backend.solver-launcher`, using a `sourceSelector` bound to the pre-namespacing
-+      `apps/be-01/src/service/solver-launcher-process.ts` alone. Its index names
-+      `check.be-01.test`, a new `docs/wiki-policy/relationships.json` fact for `wbs-be-01:test`,
-+      because the pilot requires every index to name an applicable check.
-+      **Not landed for Plan document (task 4.1)**, for Plan import's reason below:
-+      `libs/core/src/service/plan-document.ts` was introduced at commit `8c34a33f` and renamed
-+      `R100` at `7c5dee9e`, both after the pilot's frozen `sourceRevision`.
-       **Not landed for Plan import (task 3.4).** Every existing pilot boundary under the
-       namespaced tree is registered through a `sourceSelector` bound to a pre-namespacing
-       predecessor file that existed at the pilot's frozen `sourceRevision`. Both of Plan import's
-```
+Fixture `15.patch`.
 
 ## 11. Global stop conditions
 
@@ -1994,28 +781,17 @@ packet's `legacy-root` entry, committed with the packet itself; no slice touches
 
 ## 15. `git apply --check` verification
 
-Every fenced `diff` block above was extracted from this document by the script below and applied
+The original rehearsal extracted these patches from the packet and applied them
 in slice order to a disposable worktree of `2ae5cfde`, with the filesystem steps each slice
 prescribes in between, and the resulting tree compared with the rehearsed slice commits.
 
-````sh
+```sh
 #!/usr/bin/env bash
 # Usage: extract.sh <repository> <packet.md> <slice1-sha> <slice2-sha> <slice3-sha>
 set -euo pipefail
 repo=$1; packet=$2; s1=$3; s2=$4; s3=$5
 work=$(mktemp -d "${TMPDIR:?}/e6-extract-XXXXXX")
-python3 - "$packet" "$work" <<'PY'
-import re, sys
-text = open(sys.argv[1]).read()
-body = text[text.index('## 10. Exact content'):text.index('## 11. Global stop conditions')]
-diffs = re.findall(r'^```diff\n(.*?)^```$', text, re.S | re.M)
-for number, patch in enumerate(diffs, 1):
-    open(f'{sys.argv[2]}/{number:02d}.patch', 'w').write(patch)
-listings = re.findall(r'^```(?:ts|md)\n(.*?)^```$', body, re.S | re.M)
-for number, listing in enumerate(listings, 1):
-    open(f'{sys.argv[2]}/{number:02d}.listing', 'w').write(listing)
-print(f'diffs={len(diffs)} listings={len(listings)}')
-PY
+python3 "$(dirname "$packet")/read-composition-inputs.py" "$packet" "$work"
 test "$(ls "$work"/*.patch | wc -l)" -eq 15
 test "$(ls "$work"/*.listing | wc -l)" -eq 13
 wt="$work/tree"
@@ -2079,7 +855,7 @@ same_as "$s3"
 cd "$repo"
 git worktree remove --force "$wt"
 echo "all 15 diffs applied in slice order; every slice tree equals its rehearsal commit"
-````
+```
 
 Output:
 
@@ -2115,8 +891,7 @@ trees are compared.
 
 ## 16. Deferred: label agreement
 
-Whether each README's `moduleId` names the label its module seals its bag under is not checked,
-matching packet D's deferral.
+[Packet I](040-6-i-label-agreement.md) later implemented the check.
 
 ## 17. Batch-6 addendum, point by point
 

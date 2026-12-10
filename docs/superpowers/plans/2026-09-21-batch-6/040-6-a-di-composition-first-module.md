@@ -497,353 +497,26 @@ No commit hook enforces this cap — `lefthook.yml:24-26` globs `doc-caps` to `L
 reported `doc-caps (skip) no matching staged files` on the rehearsed slice-1 commit — so the number is
 the executor's to check.
 
-```md
-## Why
-
-The backend core keeps about fifty service files in one directory. Nothing declares what a service
-needs or seals what it hides, and a DI failure names an anonymous binding. The accepted code
-organization design answers this with one sealed DI Bag module per responsibility, and the reviewed
-040.6 map settles which file each owns. DI Bag 0.4.0 is installed and startup uses it, so only the
-composition shape is left.
-
-## What Changes
-
-**Sealed module composition**
-
-- From: `compose.ts` builds every service by hand, and services import siblings for shared rules.
-- To: each 040.6 responsibility is one sealed module with a README, a contract, a labelled
-  `module.ts` and a composition check; sideways rules move to the domain library or a neutral event
-  port; `@wbs/core` keeps every export.
-- Impact: architectural; no wire or table change.
-
-## Non-Goals
-
-No library version bump, no frontend lifetimes, no gateway or MCP composition, and no invented
-capability for the CRUD delivery reaches directly.
-
-## Constraints
-
-Rules R1 to R5 govern. `bootBe01` keeps owning source, retention, optimizer and listener disposal in
-its tested order; modules borrow them without a second disposer. `servicesOver` stays per-admission:
-no singleton may leak staged stores or announcements between transactions. Every changed check ships
-a watched negative.
-
-## Capabilities
-
-### New Capabilities
-
-- `di-composition`: how a responsibility is sealed, what it may require, and what a composition root
-  sees.
-
-### Modified Capabilities
-
-None. Plan history, Plan commands and Saved plans keep `wbs-domain`; Plan import keeps `plan-import`.
-
-## Domain Terms
-
-None new; the map's nine resource terms are in `CONTEXT.md`.
-
-## Module identifiers
-
-A library module is named ring then name, as `module.application.plan-history` is. A module under an
-app carries the runtime word by location: `module.backend.<name>`, `module.frontend.<name>`,
-`module.gateway.<name>`, `module.mcp.<name>`. Optimization, the Local solver launcher and the
-Supervisor are backend modules, so `module.backend.*`. A label drops only the `module.` prefix. The
-nine existing identifiers are untouched.
-
-## Decisions Recorded
-
-- Full K2 closure stays outside this change: CRUD delivery for the seven resources lacks feature
-  owners, and none is invented here.
-- K3 debt is preserved, not fixed: a feature-service reading a repository port keeps doing so,
-  declared rather than implicit. Task 7.4 records it.
-- Wiki registration is separate: `policy.json` needs a boundary per identifier, and
-  `pilot-policy.test.ts` pins the mapping length and identifiers.
-
-## Impact
-
-`libs/wbs/application/core/src`, `libs/wbs/domain/domain/src` and `kinds.json`. `apps/wbs/be-01`
-changes only where a shim path moves.
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py --document f13d8cc68700452f6004508180487b9825df3a8c:openspec/changes/adopt-di-composition/proposal.md
 ```
 
 ### 10.2 `openspec/changes/adopt-di-composition/specs/di-composition/spec.md`
 
-```md
-## ADDED Requirements
-
-### Requirement: One sealed module per service responsibility
-
-Every service responsibility named in the 040.6 backend module map SHALL be one sealed DI Bag
-module whose directory holds a README, a `contract.ts` stating its exports and requirements, a
-`module.ts` sealed with `buildModule`, and a composition check, and SHALL export only the
-contract's services.
-
-#### Scenario: A module exports its service and nothing else
-
-- **GIVEN** a sealed module for one service responsibility
-- **WHEN** a host installs it and names an export the contract does not state
-- **THEN** the graph refuses the name instead of resolving it
-
-#### Scenario: A module names what a host must supply
-
-- **GIVEN** a sealed module whose requirements are repository ports
-- **WHEN** a host omits one of them
-- **THEN** the composition is refused before the service is used
-
-### Requirement: A module's label names its private bindings in failures
-
-Every sealed module SHALL be built with a `label` that is its module identifier with only the
-`module.` prefix dropped, so that its private bindings appear as `<label>/<key>` in DI failure
-messages and in `inspectGraph()`. A module that lives in a library SHALL be identified as
-`module.<ring>.<name>`; a module that lives under an app SHALL be identified as
-`module.<runtime>.<name>`, where the runtime is `backend`, `frontend`, `gateway` or `mcp` by the app
-it lives under. The nine existing identifiers SHALL NOT change.
-
-#### Scenario: A missing requirement names the module that asked
-
-- **GIVEN** a host graph missing one of a module's requirements
-- **WHEN** the module's exported service is resolved
-- **THEN** the refusal names the private binding as `<label>/<key>` and the resolution path through it
-
-#### Scenario: A library module and an app module are identified
-
-- **GIVEN** Plan history in the portable core and Optimization under `apps/wbs/be-01`
-- **WHEN** each module's identifier is read
-- **THEN** Plan history is `module.application.plan-history` and Optimization is
-  `module.backend.optimization`, and each label drops only the `module.` prefix
-
-### Requirement: The bag is reachable only from a composition root
-
-A bag SHALL be built only by a module's own composition function or by a composition root, and the
-value that function returns SHALL carry the contract's exports and nothing else.
-
-#### Scenario: A consumer cannot reach a private binding
-
-- **GIVEN** a module installed in a host graph
-- **WHEN** a private binding key is resolved from that host
-- **THEN** the host answers that the service is not registered
-
-#### Scenario: The installer's returned surface carries no bag
-
-- **GIVEN** a module's composition function
-- **WHEN** the properties of the value it returns are enumerated
-- **THEN** they are exactly the contract's exports and none of them is a bag
-
-### Requirement: No service imports a same-kind sibling
-
-A resource-service SHALL NOT import another module's resource-service and a feature-service SHALL
-NOT import another module's feature-service; a rule two of them share SHALL live in the domain
-library, and sideways work SHALL go through a neutral published event port.
-
-#### Scenario: A shared write gate lives in the domain library
-
-- **GIVEN** two resource-services that gate writes on project ownership
-- **WHEN** each one asks the question
-- **THEN** both call the domain library's rule and neither imports the other
-
-#### Scenario: A publisher does not import Realtime
-
-- **GIVEN** a resource-service that announces a change
-- **WHEN** it publishes
-- **THEN** it depends on the neutral event port and not on the Realtime module
-
-### Requirement: A module records the layering debt it does not close
-
-A module whose contract requires a repository port from a feature-service SHALL state that the
-dependency is preserved K3 debt rather than compliance, and the change SHALL track it.
-
-#### Scenario: A feature module requires a store port
-
-- **GIVEN** a feature-service module that reads a repository port
-- **WHEN** its contract is read
-- **THEN** it names the K3 obligation it leaves open and where that obligation is tracked
-
-### Requirement: Existing core exports keep working through the move
-
-Every symbol `@wbs/core` and its deep service paths export today SHALL keep its name and its single
-definition while a responsibility moves, with the former path retained as a compatibility
-re-export and no second class or type definition created.
-
-#### Scenario: A moved service keeps its former deep path
-
-- **GIVEN** a service file moved into its module directory
-- **WHEN** a caller imports the former `@wbs/core/service/<name>` path
-- **THEN** it receives the same declaration the module exports
-
-### Requirement: Core modules own no process lifetime
-
-A core module SHALL register a disposer only for a resource it creates, and SHALL borrow the
-source, retention timer, optimizer runtime and listener whose disposal `bootBe01` already owns in
-its tested order.
-
-#### Scenario: Installing a core module adds no disposer to boot
-
-- **GIVEN** a core module installed into the composed services
-- **WHEN** the process shuts down
-- **THEN** the shutdown order and the set of closed resources are unchanged
-
-### Requirement: Writing modules are installed per admitted scope
-
-The services built over an admitted transaction's stores SHALL be installed per supplied scope, so
-that no staged store, announcement collector or working plan is shared between two transactions.
-
-#### Scenario: Two command batches do not share staged state
-
-- **GIVEN** two command batches admitted in turn
-- **WHEN** each builds its writing services
-- **THEN** neither sees the other's staged stores or collected announcements
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py --document f13d8cc68700452f6004508180487b9825df3a8c:openspec/changes/adopt-di-composition/specs/di-composition/spec.md
 ```
 
 ### 10.3 `openspec/changes/adopt-di-composition/design.md`
 
-```md
-## Context
-
-`compose.ts` hand-builds the graph; `bootBe01` owns the only bag. The 040.6 map settles ownership
-but leaves the composition shape open, and the shape is not obvious: the core has two lifetimes in
-one function, the process graph and the per-admission graph, and a naive module installation would
-collapse them.
-
-## Composition shape
-
-Three layers, and only the third sees a bag.
-
-1. `contract.ts` — the module's exported service types and the requirements a host supplies. It
-   imports repository ports and domain types, never another module's implementation.
-2. `module.ts` — `DiBag.createBuilder().register(...).buildModule([...exports], { label })`. Every
-   collaborator that is not in the contract's exports stays unselected and therefore private to each
-   installation. The label is the wiki module identifier without its `module.` prefix.
-3. `check.ts` — the one function that installs the module over supplied requirements, builds the
-   bag and returns the contract's exports. Callers receive services; nobody else builds a bag.
-
-The label in step 2 is the module identifier without its `module.` prefix. A library module is
-`module.<ring>.<name>`; a module under an app is `module.<runtime>.<name>` with the runtime taken
-from the app it lives under, so Optimization, the Local solver launcher and the Supervisor are
-`module.backend.*` while Plan history in the portable core is `module.application.plan-history`.
-
-Layer 3 is the one that has to be tested rather than typed. An object carrying an extra property
-still satisfies the exports interface when it is returned through a variable, so the type checker
-does not refuse a returned bag; the module's tests enumerate the returned surface instead.
-
-## Two lifetimes
-
-- **Process modules** (Plan history, Realtime, Bounded replay sweep, Saved plans, Plan import,
-  Authentication, Optimization) are installed once, where `composeServices` runs.
-- **Per-admission modules** (the seven resource responsibilities and Plan commands) are installed
-  by `servicesOver`, once per supplied scope. The map is explicit that a singleton here would leak
-  staged stores and announcement collectors between transactions, so the scope is an input to the
-  installation, never a value resolved from a process bag.
-
-Because `buildServices` closes over the optimizer coordinator, the loud read-before-composition
-error stays; the optimizer is not resolved lazily from a bag inside services.
-
-## Disposal
-
-Core modules register disposers only for resources they create. Today none of the core
-responsibilities creates one: the source, the retention timer, the optimizer runtime and the
-listener are all acquired and released by `bootBe01` in a tested order, and a nested
-`withDisposal` inside a core module would double-close or reorder that shutdown.
-
-## What sealing does not fix
-
-Sealing declares a dependency; it does not relayer one. A feature-service that reads a repository
-port still violates K3 after extraction, and delivery that reaches a resource-service directly
-still violates K2. Both are recorded per module rather than hidden behind a module boundary, and
-closing them needs resource-services and feature owners no accepted change supplies.
-
-## Order of work
-
-The map's eight no-sideways preparations come first, because every one of them removes an import a
-module move would otherwise have to keep. `canEdit` and the `broadcast.ts` split are the two that
-unblock the most modules. Each responsibility then moves with `git mv`, keeping its former path as
-a compatibility re-export; `docs/code-organization/kinds.json` keeps one row per retained unsuffixed
-shim and none for a file whose name declares its kind by suffix, because
-`tools/tool-devsync/src/service-kinds.test.ts` refuses both the missing row and the duplicate one.
-
-## Not decided here
-
-Wiki registration of the new modules, and the K2 feature owners for the resources delivery reaches
-directly. Both are named in the proposal as outside this change's claim.
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py --document f13d8cc68700452f6004508180487b9825df3a8c:openspec/changes/adopt-di-composition/design.md
 ```
 
 ### 10.4 `openspec/changes/adopt-di-composition/tasks.md`
 
-```md
-## 1. No-sideways preparations
-
-- [ ] 1.1 Move the project write gate to the domain library as `canEditProject`, point Calendar
-      marker, Capacity, Priority band, Step, Work item and `savePlan` at it, and keep `canEdit` as a
-      compatibility export of the Project resource. Proof: `libs/wbs/domain/domain/src/project-ownership.test.ts`;
-      negative: `announces nothing for a write it refused` in
-      `libs/wbs/application/core/src/service/broadcast.test.ts` with the rule forced to `true`.
-- [ ] 1.2 Split `broadcast.ts`: `ProjectEvent`, `Broadcaster` and `subscriptionFor` to a neutral
-      application event port; `AnnouncementCollector` and `HeldAnnouncement` into Plan commands.
-      Negative: a resource publishing through the port with the port unregistered.
-- [ ] 1.3 Change Plan document's marker read to an owner-neutral read port and move
-      `CalendarMarkerListOutcome` out of the Calendar marker service file.
-- [ ] 1.4 Move the actor and principal types `runCommandBatch`, `replay`, `savePlan` and
-      `retention-sweep.ts` share to a neutral contract location so none of them imports Authentication.
-- [ ] 1.5 Move the Optimization spawn and child interfaces into the Optimization contract; keep the
-      Supervisor request/attempt mapper private beside the Supervisor client and amend its
-      classification to adapter-private support.
-- [ ] 1.6 Import `SolverObjectiveName` from `@wbs/domain` and replace the repository hash shim with
-      an injected cache-key port backed by SQLite's existing SHA-256.
-- [ ] 1.7 Wire or delete `saved-plan-retry.ts` under the accepted saved-plans obligation.
-- [ ] 1.8 Correct the four `kinds.json` capability values to `wbs-domain` and `plan-import`.
-
-## 2. The first sealed module
-
-- [ ] 2.1 Extract Plan history as the pattern-setter: module directory, contract, labelled
-      `module.ts`, composition check, and the compatibility re-export at the former service path.
-      Proof: the module's own tests; negatives: the installer leaking its bag, the private binding
-      exported, and the label dropped.
-- [ ] 2.2 Install it from `composeServices` and keep every `@wbs/core` export. Proof: the core and
-      be-01 suites unchanged, and `wbs-core:build:portable` still bundling for the browser.
-
-## 3. The remaining process modules
-
-- [ ] 3.1 Bounded replay sweep, borrowing the timer `bootBe01` starts and stops.
-- [ ] 3.2 Realtime, implementing the neutral event port.
-- [ ] 3.3 Saved plans, absorbing project and admission checks and the publication after save,
-      rename and delete.
-- [ ] 3.4 Plan import, with its per-scope factory.
-- [ ] 3.5 Authentication, absorbing the login throttle and covering the password-only and OIDC
-      graphs; the accountless graph exports neither.
-- [ ] 3.6 Optimization, with its repository ports and event projections.
-
-## 4. Plan document and the adapter-side modules
-
-- [ ] 4.1 Plan document as a resource module over the neutral marker read port from 1.3.
-- [ ] 4.2 Local solver launcher as a standalone repository module; Supervisor as a repository
-      module with the request/attempt mapper private to it.
-
-## 5. The per-admission modules
-
-- [ ] 5.1 Install the seven resource responsibilities per supplied scope inside `servicesOver`.
-      Negative: two admitted batches sharing staged stores.
-- [ ] 5.2 Plan commands, with Working plan and the announcement collector private to it.
-
-## 6. Domain moves the map names
-
-- [ ] 6.1 The fourteen portable-core domain moves: `assumed-assignee.ts`, `clean-name.ts`,
-      `command-normalizers.ts`, `compensating.ts`, `dependency.ts`, `directory-usage.ts`,
-      `numbered-work-item.ts`, `plan-command.ts`, `roll-up.ts`, `saved-plan-default-name.ts`,
-      `saved-plan-input.ts`, `saved-plan-quota.ts`, `saved-plan-schedule-body.ts`,
-      `smoke.service.ts`.
-- [ ] 6.2 The two backend domain moves: `solver-exit-outcome.ts`, `solver-request-pair.ts`.
-- [ ] 6.3 Delete `push-client.ts` once callers import `@wbs/runtime-portable` directly.
-
-## 7. Ledger and closure
-
-- [ ] 7.1 Move each test with its owner and delete the re-export shims whose callers are gone.
-      `service-boundaries.test.ts`'s list is what decides when a shim may go.
-- [ ] 7.2 Update `docs/code-organization/kinds.json` for every moved and suffix-declared file: a
-      suffix-declared path carries no entry, and a retained unsuffixed shim keeps one.
-- [ ] 7.3 Give every module a `tsconfig.json` and an Nx `typecheck:module` target, so the isolated
-      type check the design names actually runs. Proof: the target fails on a module that breaks its
-      own contract.
-- [ ] 7.4 Record, per module, which K2 and K3 obligations it does not close and where they are
-      tracked. Full K2 closure and wiki registration stay outside this change.
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py --document f13d8cc68700452f6004508180487b9825df3a8c:openspec/changes/adopt-di-composition/tasks.md
 ```
 
 ### 10.5 `openspec/changes/adopt-di-composition/verify.md`
@@ -880,55 +553,20 @@ directory.)_
 
 `libs/wbs/domain/domain/src/project-ownership.ts`:
 
-```ts
-/** The ownership facts a write gate reads, and nothing else a project carries. */
-export interface ProjectOwnership {
-  readonly ownerId: string;
-  readonly restricted: boolean;
-}
-
-/**
- * Whether `actorId` may write to the project those ownership facts describe.
- *
- * Domain code because every resource and feature that writes a plan asks the
- * same question, and a resource asking a sibling resource for it is the sideways
- * import K6 forbids. Reading is deliberately not gated: an unrestricted project
- * is editable by any authenticated account, and a restricted one is readable by
- * all and writable only by its owner.
- */
-export function canEditProject(project: ProjectOwnership, actorId: string): boolean {
-  return !project.restricted || project.ownerId === actorId;
-}
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-a-di-composition-first-module/884-project-ownership.ts
 ```
 
 `libs/wbs/domain/domain/src/project-ownership.test.ts`:
 
-```ts
-import { describe, expect, it } from 'bun:test';
-
-import { canEditProject } from './project-ownership';
-
-describe('canEditProject', () => {
-  it('lets any account write an unrestricted project', () => {
-    expect(canEditProject({ ownerId: 'ada', restricted: false }, 'grace')).toBe(true);
-  });
-
-  it('lets only the owner write a restricted project', () => {
-    expect(canEditProject({ ownerId: 'ada', restricted: true }, 'ada')).toBe(true);
-    expect(canEditProject({ ownerId: 'ada', restricted: true }, 'grace')).toBe(false);
-  });
-});
-```
+[Rehearsed source](https://github.com/Prosperous-Unification/puni-00/blob/b2281b99cab336cb1d292496c228a1edb9c508f1/libs/wbs/domain/domain/src/project-ownership.test.ts) at Git blob `f3961f83caa9d308b06031b23f96c352662bf861`.
 
 In `libs/wbs/domain/domain/src/index.ts`, insert directly **after** the single line
 `export * from './progress';` and before the `saved-plan` comment block. Do not append at the end:
 `simple-import-sort/exports` refuses it, and `--fix` places it under a comment about `tree-order`.
 
-```ts
-// The one write gate every resource and feature asks: `canEditProject`. Domain
-// code rather than a Project-resource export, because a resource importing a
-// sibling resource for it is the sideways edge K6 forbids.
-export * from './project-ownership';
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-a-di-composition-first-module/928-index.ts
 ```
 
 `libs/wbs/domain/domain/README.md` gets one row in its noun-to-module table naming
@@ -983,16 +621,8 @@ copies of this packet came to show it wrongly.
 In `project.service.ts`, the whole `canEdit` function and its JSDoc become a compatibility export.
 Keep it at the same place in the file, between `ProjectServiceOptions` and `class ProjectService`.
 
-```ts
-/**
- * Compatibility export of the domain rule this resource no longer owns.
- *
- * The rule moved to `canEditProject` in `@wbs/domain` so that Calendar marker,
- * Capacity, Priority band, Step, Work item and `savePlan` stop importing a
- * sibling resource for it, which K6 forbids. Delivery still names it `canEdit`;
- * the alias goes when delivery moves to the domain import.
- */
-export { canEditProject as canEdit };
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-a-di-composition-first-module/987-project.service.ts
 ```
 
 `http/project.routes.ts` is left alone on purpose: it is delivery, it already imports
@@ -1004,55 +634,14 @@ export { canEditProject as canEdit };
 `plan-history.feature.ts` is the moved `history.service.ts`, byte for byte, with its two imports
 rewritten from `../ports/` to `../../ports/`. `service/history.service.ts` becomes:
 
-```ts
-/**
- * Compatibility re-export: Plan history moved into its own sealed module.
- *
- * Kept because `service-boundaries.test.ts` lints this path and delivery still
- * deep-imports it. It goes when every importer names the module.
- */
-export * from '../module/plan-history/plan-history.feature';
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-a-di-composition-first-module/1008-history.service.ts
 ```
 
 `contract.ts`:
 
-```ts
-import type { PlanEventStore } from '../../ports/plan-event-store';
-import type { ProjectStore } from '../../ports/project-store';
-import type { HistoryService } from './plan-history.feature';
-
-/**
- * What a host must supply to install {@link planHistoryModule}.
- *
- * **Both are repository ports, and that is existing K3 debt this extraction
- * preserves rather than fixes.** K3 and the import matrix in
- * `docs/superpowers/specs/2026-09-19-code-organization-design.md` say a
- * feature-service depends on resource-services and the domain library, never on
- * a repository port; `HistoryService` has read both stores directly since it was
- * written. Sealing the module makes that dependency declared instead of
- * implicit, which is the whole of the claim here. Closing it needs a Plan
- * resource-service over `PlanEventStore`, which no accepted change supplies, so
- * `adopt-di-composition` records it as open and this module claims no K3
- * compliance.
- */
-export interface PlanHistoryRequirements {
-  readonly projectStore: ProjectStore;
-  readonly planEventStore: PlanEventStore;
-}
-
-/** What installing {@link planHistoryModule} adds to a host graph. */
-export interface PlanHistoryExports {
-  readonly history: HistoryService;
-}
-
-/**
- * The DI Bag label this module's private bindings are named under.
- *
- * `application` is the ring, matching the six existing `module.<ring>.<name>`
- * identifiers in `docs/wiki-policy/modules.json`; the wiki module identifier is
- * `module.application.plan-history` and the label drops the `module.` prefix.
- */
-export const PLAN_HISTORY_LABEL = 'application.plan-history';
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-a-di-composition-first-module/1020-contract.ts
 ```
 
 `module.ts`. Its single `buildModule` call is where faults 5 and 6 go.
@@ -1135,149 +724,16 @@ at the type level, and the runtime path they reach is the one an untyped or gene
 The complete host graph is written out rather than shared with the incomplete one, because a helper
 returning either registration object gives the builder a union it refuses.
 
-```ts
-import { inMemoryPlanEvents } from '@wbs/store-memory/history-fixture';
-import { inMemoryProjects, projectRow } from '@wbs/store-memory/project-fixture';
-import { describe, expect, it } from 'bun:test';
-import { DiBag } from 'di-bag';
-
-import { installPlanHistory } from './check';
-import { PLAN_HISTORY_LABEL } from './contract';
-import { planHistoryModule } from './module';
-
-const requirements = () => ({
-  projectStore: inMemoryProjects(),
-  planEventStore: inMemoryPlanEvents(),
-});
-
-/**
- * A complete host graph over the same requirements.
- *
- * Written out rather than shared with the incomplete graph below: a helper
- * returning either registration object gives DI Bag's builder a union it refuses
- * at the type level (`TS2345 … is not assignable to parameter of type 'never'`,
- * observed 2026-09-21).
- */
-const completeHost = () =>
-  DiBag.createBuilder()
-    .installModule(planHistoryModule)
-    .register({
-      projectStore: DiBag.fromSyncFactory(() => inMemoryProjects()),
-      planEventStore: DiBag.fromSyncFactory(() => inMemoryPlanEvents()),
-    })
-    .build();
-
-describe('the Plan history module', () => {
-  it('answers not_found for a project nothing holds', async () => {
-    const { history } = installPlanHistory(requirements());
-
-    expect(await history.read('no-such-project', {})).toEqual({
-      ok: false,
-      reason: 'not_found',
-    });
-  });
-
-  it('reads the events of a project that exists', async () => {
-    const projectStore = inMemoryProjects();
-    const project = projectRow({ id: crypto.randomUUID() });
-    await projectStore.create(project, [], { at: 1, by: project.ownerId });
-    const { history } = installPlanHistory({
-      projectStore,
-      planEventStore: inMemoryPlanEvents(),
-    });
-
-    expect(await history.read(project.id, {})).toEqual({ ok: true, value: [] });
-  });
-
-  /**
-   * The production installer hands out the contract's exports and nothing else.
-   *
-   * This is the assertion that makes the bag unreachable: `installPlanHistory`
-   * is what `composeServices` calls, and an extra property on the object it
-   * returns still satisfies `PlanHistoryExports`, so the type checker does not
-   * refuse a returned bag. Enumerating the surface does.
-   */
-  it('exposes only the contract exports from its installer', () => {
-    const exposed: object = installPlanHistory(requirements());
-
-    expect(Object.keys(exposed)).toEqual(['history']);
-    expect(
-      Object.values(exposed).every((value) => !(value instanceof Object && 'resolve' in value)),
-    ).toBe(true);
-  });
-
-  /** A host that installs the module cannot name what the module did not export. */
-  it('keeps its private bindings out of a host graph', () => {
-    const host = completeHost();
-
-    expect(() =>
-      (host as unknown as { resolve: (key: string) => unknown }).resolve('historySettings'),
-    ).toThrow('DI_BAG_MISSING_REGISTRATION: Service "historySettings" is not registered.');
-  });
-
-  /** The label is what makes a private binding identifiable in any graph report. */
-  it('labels its private bindings with the module name', () => {
-    const host = completeHost();
-
-    expect(host.inspectGraph().bindings.map((binding) => binding.label)).toContain(
-      `${PLAN_HISTORY_LABEL}/historySettings`,
-    );
-  });
-
-  /**
-   * The label reaches a real DI failure message.
-   *
-   * A host that forgets a requirement is refused by the type checker, so the cast
-   * reaches the runtime path an untyped or generated host reaches. The message
-   * has to say which module asked, because `planEventStore` alone would not.
-   */
-  it('names itself when a host omits a requirement', () => {
-    const partial = DiBag.createBuilder()
-      .installModule(planHistoryModule)
-      .register({ projectStore: DiBag.fromSyncFactory(() => inMemoryProjects()) }) as unknown as {
-      build: () => { resolve: (key: string) => unknown };
-    };
-    const host = partial.build();
-
-    expect(() => host.resolve('history')).toThrow(
-      `Cannot resolve "${PLAN_HISTORY_LABEL}/historySettings": dependency "planEventStore" is not registered. Resolution path: history -> ${PLAN_HISTORY_LABEL}/historySettings -> planEventStore.`,
-    );
-  });
-});
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py 040-6-a-di-composition-first-module/1139-module.test.ts
 ```
 
 `README.md`. **No** `<!-- module-index -->` block, and no Markdown links: the link checker resolves a
 relative link against the file that carries it, and this listing is quoted inside a plan document at
 another depth.
 
-```md
-# Plan history
-
-This module is not yet registered as a wiki module: `docs/wiki-policy/policy.json` needs a
-trusted boundary for `module.application.plan-history`, and
-`apps/wiki/cli/src/policy/pilot-policy.test.ts` pins both the mapping length and the exact set of
-discovered index identifiers. Adding the `module-index` block before those land fails that suite,
-so registration is its own packet.
-
-The plan's history, read. This is the first sealed DI Bag module in the core: `module.ts` seals
-the graph and exports `history` alone, `check.ts` is the only place that builds a bag, and
-`contract.ts` states the two repository ports a host must supply — preserved K3 debt, not
-compliance. Private bindings are named under the `application.plan-history` label, so a DI failure
-says which module asked.
-
-## Checks
-
-The applicable check is the `wbs-core:test` target declared in
-`libs/wbs/application/core/project.json`.
-
-## Consumers
-
-`libs/wbs/application/core/src/compose.ts` installs the module;
-`libs/wbs/application/core/src/index.ts` and
-`libs/wbs/application/core/src/service/history.service.ts` keep the former
-`@wbs/core/service/history.service` names. Workspace-relative paths rather than Markdown links:
-`tools/tool-devsync/src/repo-namespacing-handoff.test.ts` resolves a relative link against the
-file that carries it, and this listing is quoted inside a plan document at another depth.
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py --document 578b8cc0e72a6a3e7739a4cab1e251154a659f25:libs/wbs/application/core/src/module/plan-history/README.md
 ```
 
 ### 10.9 Slice 5's edits

@@ -8,11 +8,7 @@ fe-01 only. No migration, no dependency, no be-01 or gw-01 change.
 
 Run from the repo root on this branch, 2026-08-10.
 
-| Command                                                      | Result                                                            |
-| ------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `bunx nx format:check --all`                                 | green, exit 0                                                     |
-| `bunx nx run-many -t test lint typecheck build --parallel=2` | green — 21 projects; fe-01: **1071 tests** in 45 files, all green |
-| `bunx @fission-ai/openspec@1.3.0 validate --all --json`      | green — 63 items, 63 passed, 0 failed                             |
+[Recorded command outcomes (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/deep-indent/verify.md?plain=1#L11-L15)
 
 `nx` marked `gw-01:test` flaky on one run of the gate (a `run-many` pass had it
 red, a direct `nx run gw-01:test` and the next full `run-many` green — 43 tests
@@ -45,12 +41,7 @@ sum is what the browser fixture measures (opus 10).
 Every check this change adds, the fault injected into it, and what was
 watched. All watched on 2026-08-10, locally, in the jsdom suites.
 
-| Check                                                                                        | Injected fault                                                                                         | Observed                                                                                                                 |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `keeps the hierarchy indent growing past the Number cap…` (`table-frame.test.ts`)            | **the cap accidentally applied to `hierarchyIndentFor`** — `Math.min(depth, DEEPEST_INDENT)` put on it | `expected +0 to be 12` at the depth-5 step; `3 failed \| 32 passed` — the difference case and the card case fell with it |
-| `hands the Name cell the share of the indent the Number cap withheld` (`wbs-table.test.tsx`) | the Name wrapper's share put back to `paddingLeft: 0` (the shipped state)                              | `expected { number: '48px', name: '0px' } to deeply equal { number: '48px', name: '12px' }`                              |
-| `steps one level at every depth, uncapped` (`gantt-panel.test.tsx`)                          | the rail pointed back at the capped `numberIndentFor`                                                  | `expected '56px' to be '68px'` at depth 5                                                                                |
-| `indents a card one step per level, and stops at the cards' own cap` (`plan-cards.test.tsx`) | the cards pointed at the uncapped `hierarchyIndentFor`                                                 | `expected '84px' to be '72px'` at depth 7                                                                                |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/deep-indent/verify.md?plain=1#L48-L53)
 
 Each restored line carries a `Proof:` comment naming its fault and the figure
 it was watched failing on.

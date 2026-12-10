@@ -5,9 +5,9 @@ stops the backend and nothing fails over. On 2026-11-21 the owner asked for Post
 in the new setup plan and said that every app uses it once it is in place.
 
 This change is the second of four that together are the new setup plan, beside
-[`separate-node-roles`](../separate-node-roles/proposal.md), which rebuilds the cluster and
-delivers it by Argo CD, [`add-agent-hosts`](../add-agent-hosts/proposal.md) and
-[`run-ci-on-argo-workflows`](../run-ci-on-argo-workflows/proposal.md). On
+[`separate-node-roles`](/openspec/changes/separate-node-roles/proposal.md), which rebuilds the cluster and
+delivers it by Argo CD, [`add-agent-hosts`](/openspec/changes/add-agent-hosts/proposal.md) and
+[`run-ci-on-argo-workflows`](/openspec/changes/run-ci-on-argo-workflows/proposal.md). On
 2026-11-22 he asked for the minimal setup that can grow.
 
 ## What Changes

@@ -1,5 +1,3 @@
-<!-- Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase. -->
-
 Every negative below is watched failing **before** the production line is believed, and its
 observed output — never the expected one — goes into the adjacent `Proof:` comment and into
 `verify.md`'s table (`AGENTS.md`, "Write the comment from the failure output"). Group 2 is
@@ -196,11 +194,8 @@ ring.count()).toBe(0)` at 200ms (`toHaveCount(0)` retries — `AGENTS.md`).
 
 ## 8. Gate
 
-- [ ] 8.1 By name first: `bunx nx run-many -t test lint typecheck -p domain contracts be-01
-fe-01 mcp-01`; then the whole gate (`bunx nx format:check --all`, `bunx nx run-many -t
-test lint typecheck build`), `OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.3.0
-validate --all --json`, and `bun run e2e` on shifted ports (1900), the **whole** suite
-      — a change that edits the toolbar and the number rule has no business believing a
-      filtered run.
+- [ ] 8.1 Run `bunx nx run-many -t test lint typecheck -p wbs-domain wbs-contracts wbs-be-01 wbs-fe-01 wbs-mcp-01`,
+      the [repository integration gate](/docs/runbook-release-validation.md#repository-integration),
+      and the entire `bun run e2e` suite on shifted ports (1900).
 - [x] 8.2 `verify.md` filled from the output: commands, the number-drift list from 2.2, both
       toolbar figures, every failure-proof row, the fixed-point result with its seed count.

@@ -11,7 +11,7 @@ graph with sessions as the unit of memory, on LangGraph 1.4.15 and ACP SDK 1.4.0
 current.
 
 Research on 2026-10-20 and 2026-10-21 (recorded in
-[ADR 0057](../../../docs/adr/0057-activities-run-on-the-ai-sdk-and-an-interpreter-coordinates.md))
+[ADR 0057](/docs/adr/0057-activities-run-on-the-ai-sdk-and-an-interpreter-coordinates.md))
 found the Vercel AI SDK 7 to be the one TypeScript layer with first-party adapters for API
 providers, coding-agent CLIs and ACP agents behind one stream shape, and found no durable
 graph engine in it. The website conversation already runs on `ai` with the OpenRouter
@@ -107,40 +107,7 @@ The other adapters remain planned:
 The following complete mapping is illustrative, not a repository default or a claim that
 its model names are available. Validation requires the referenced prompt files.
 
-```yaml
-version: 1
-types:
-  change:
-    plan: { class: plan }
-    impl: { class: impl }
-    review: { class: review }
-    verify: { class: verify }
-    integrate: { class: integrate }
-classes:
-  plan:
-    executor: api-model
-    model: anthropic:claude-opus-5-5
-    prompt: .twilight/prompts/plan.md
-    tools: [wbs-read]
-    limits: { maxSteps: 20, maxOutputTokens: 16000 }
-  impl:
-    executor: cli-harness
-    harness: claude-code
-    permissionMode: allow-edits
-    prompt: .twilight/prompts/impl.md
-  review:
-    executor: api-model
-    model: anthropic:claude-opus-5-5
-    prompt: .twilight/prompts/review.md
-    tools: [wbs-read]
-    limits: { maxSteps: 20, maxOutputTokens: 16000 }
-  verify:
-    executor: tool
-    command: bin/h2puni-gate.sh
-  integrate:
-    executor: human
-    prompt: .twilight/prompts/integrate.md
-```
+[workflow-binding.v1.yaml](/apps/twilight-structure/twilight-burokrat/cli/src/contracts/fixtures/workflow-binding.v1.yaml)
 
 Every declared type mapping must cover exactly the supplied project-step set. A requested
 type with no entry selects the complete `default` mapping if present; an explicit type
@@ -166,11 +133,11 @@ pinned revision (today including `not_startable`, `item_done`, `step_done`, `cla
 `resources_exhausted`; `budget_exhausted` once `wbs-measure-budgets` lands) is a typed outcome
 the interpreter decides on; an unlisted code throws.
 
-Each Dash attempt corresponds one-to-one with a WBS step-node Attempt; this remains a deferred host integration requirement. Runtime attempt IDs and WBS numeric business attempt numbers are distinct; the receiver packet adds no business start/end commands. The retry claim protocol remains [ADR0058](../../../docs/adr/0058-wbs-owns-runtime-fences.md): continuation keeps the exact claim, while a genuinely new execution attempt requires predecessor reconciliation and a new exact claim.
+Each Dash attempt corresponds one-to-one with a WBS step-node Attempt; this remains a deferred host integration requirement. Runtime attempt IDs and WBS numeric business attempt numbers are distinct; the receiver packet adds no business start/end commands. The retry claim protocol remains [ADR0058](/docs/adr/0058-wbs-owns-runtime-fences.md): continuation keeps the exact claim, while a genuinely new execution attempt requires predecessor reconciliation and a new exact claim.
 
 ## Run coordination
 
-The project owner selected durable execution records with receipt-based reconciliation on 2026-10-25 after comparing both recovery models. [ADR 0061](../../../docs/adr/0061-execution-facts-survive-coordinator-restart.md) records G2 and its limits. The owner's subsequent 2026-10-25 instruction authorizes commit, push and merge after required evidence, review and release checks, superseding the earlier architectural publication hold. Implementation, recovery proofs and release gates remain separate acceptance work.
+The project owner selected durable execution records with receipt-based reconciliation on 2026-10-25 after comparing both recovery models. [ADR 0061](/docs/adr/0061-execution-facts-survive-coordinator-restart.md) records G2 and its limits. The owner's subsequent 2026-10-25 instruction authorizes commit, push and merge after required evidence, review and release checks, superseding the earlier architectural publication hold. Implementation, recovery proofs and release gates remain separate acceptance work.
 
 ### Accepted boundaries
 
@@ -283,8 +250,8 @@ follow, but surviving-worker/uncertain-effect safety is mandatory in S7a already
 
 The shared planning project is
 [Agentic workflows — WBS, CTT and portable persistence](https://dev.wbs.bulletpoints.club/?project=eeb8e50a-6ee6-49e4-a533-e10b1e29939d).
-The [native CTT integration](../archive/2026-11-08-ctt-work-session-integration/design.md) pinned published
-CTT 0.12.0, since moved to 0.13.0 (current pin in [ctt-coordination](../../specs/ctt-coordination/spec.md)), and connects complete prepared topology and independent work sessions to actual
+The [native CTT integration](/openspec/changes/archive/2026-11-08-ctt-work-session-integration/design.md) pinned published
+CTT 0.12.0, since moved to 0.13.0 (current pin in [ctt-coordination](/openspec/specs/ctt-coordination/spec.md)), and connects complete prepared topology and independent work sessions to actual
 local RunStore admission. Accepted WBS facts control completion; current eligibility and
 durable attempt state filter readiness. This bounded component does not complete exact
 remote claim, admission/launch intent ordering or coordinator CLI composition; parent
@@ -345,8 +312,8 @@ The bounded [receipt design](runtime-receipt-design.md) shares complete content 
 The owner approved [logical authority and claim recovery](recovery-design.md) on
 2026-10-28 for implementation, tests and review, including preserving populated stores,
 incremental authority/claim-first delivery and documented legacy artifact/clock exceptions.
-[ADR 0066](../../../docs/adr/0066-uncertain-runtime-requests-use-journaled-recovery.md)
-records the alternatives. The user subsequently authorized normal commit, push and merge: “you can commit and push it and than merge”. Normal hooks, independent review, applicable CI and the exact-SHA canonical gate remain required. The exact import-policy scope was approved on 2026-11-02; [execution evidence](../runtime-write-delivery/verify.md) records its verification. Operator-store migration and production remain excluded. Full write and physical
+[ADR 0066](/docs/adr/0066-uncertain-runtime-requests-use-journaled-recovery.md)
+records the alternatives. Operator-store migration and production remain outside this decision. [Approved import-policy work and verification, 2026-11-02](/openspec/changes/runtime-write-delivery/verify.md#approved-import-policy-execution-2026-11-02). Full write and physical
 recovery remain separate requirements of the parent coordinator.
 
 ### Pending renames

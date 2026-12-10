@@ -30,6 +30,8 @@ export const RESTART_PATHS: readonly string[] = [
   'libs/wbs/domain/contracts/src',
   // Proof: c31-integration-b-restart-permission-source; injected remove 'libs/wbs/domain/domain/src/access-role.ts', from restart inputs failed `permission vocabulary edits restart the dev supervisor and rerun MCP preparation`; restoration passed. First RED assertion is absent MCP producer output after real Git reset. Later Docker/artifact assertions are not reached; scheduling only.
   'libs/wbs/domain/domain/src/access-role.ts',
+  // Proof: omitting this path made the work-item status vocabulary sync test skip MCP preparation.
+  'libs/wbs/domain/domain/src/progress.ts',
   // Proof: c31-integration-b-restart-permission-config; injected remove 'libs/wbs/domain/domain/tsconfig.json', from restart inputs failed `permission aliases edits restart the dev supervisor and rerun MCP preparation`; restoration passed. First RED assertion is absent MCP producer output after real Git reset. Later Docker/artifact assertions are not reached; scheduling only.
   'libs/wbs/domain/domain/tsconfig.json',
   'apps/wbs/be-01/src/openapi',

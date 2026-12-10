@@ -10,9 +10,12 @@ interface Phase {
   readonly prepared?: true;
 }
 
-const excluded = ['twilight-burokrat', 'twilight-dash', 'tool-remote-scripts'];
+const twilight = ['twilight-burokrat', 'twilight-dash'];
+const remote = ['tool-remote-scripts'];
+const excluded = [...twilight, ...remote];
 const backend = ['wbs-be-01', 'wbs-store-sqlite', 'wbs-mcp-01'];
 const frontend = ['wbs-fe-01'];
+const solutionChecks = ['wbs-core', 'wbs-store-sqlite', 'wbs-be-01', 'wbs-mcp-01', 'wbs-fe-01'];
 
 export const phases = {
   build: { targets: ['build'], exclude: excluded },
@@ -20,7 +23,18 @@ export const phases = {
   backend: { targets: ['test'], projects: backend, prepared: true },
   frontend: { targets: ['test'], projects: frontend },
   remaining: { targets: ['test'], exclude: [...excluded, ...backend, ...frontend] },
-  checks: { targets: ['lint', 'typecheck'], exclude: excluded },
+  checks: { targets: ['lint'], exclude: excluded },
+  types: { targets: ['typecheck'], exclude: [...excluded, ...solutionChecks] },
+  modules: { targets: ['typecheck:module'], projects: ['wbs-core', 'wbs-be-01', 'wbs-fe-01'] },
+  solutions: { targets: ['typecheck'], projects: solutionChecks, prepared: true },
+} satisfies Record<string, Phase>;
+
+export const latePhases = {
+  caddy: { targets: ['test:caddy'], projects: remote, prepared: true },
+  rest: { targets: ['test:ci:rest'], projects: remote, prepared: true },
+  twilight: { targets: ['test', 'typecheck'], projects: twilight, prepared: true },
+  burokratLint: { targets: ['lint:source'], projects: ['twilight-burokrat'], prepared: true },
+  dashLint: { targets: ['lint'], projects: ['twilight-dash'], prepared: true },
 } satisfies Record<string, Phase>;
 
 /** Builds the Nx invocation whose task graph is checked by {@link verifyGatePlan}. */
@@ -41,7 +55,7 @@ export function workspaceCommand(phase: Phase): string[] {
   ];
 }
 
-function taskGraph(graph: ProjectGraph, phase: Phase) {
+function taskGraph(graph: ProjectGraph, phase: Phase, prepared = phase.prepared === true) {
   const projects = (phase.projects ?? Object.keys(graph.nodes)).filter((project) => {
     if (!Object.hasOwn(graph.nodes, project)) throw new Error('Missing gate project ' + project);
     if (phase.projects) {
@@ -56,15 +70,28 @@ function taskGraph(graph: ProjectGraph, phase: Phase) {
       phase.targets.some((target) => graph.nodes[project].data.targets?.[target] !== undefined)
     );
   });
-  return createTaskGraph(
-    graph,
-    {},
-    projects,
-    phase.targets,
-    undefined,
-    {},
-    phase.prepared === true,
-  );
+  return createTaskGraph(graph, {}, projects, phase.targets, undefined, {}, prepared);
+}
+
+/** Checks the original Nx prerequisites before allowing a late phase to omit dependency dispatch. */
+function requirePreparedPhase(graph: ProjectGraph, phase: Phase, before: ReadonlySet<string>) {
+  const original = taskGraph(graph, phase, false);
+  const scheduled = taskGraph(graph, phase);
+  for (const task of Object.keys(scheduled.tasks)) {
+    // Proof: removing this check let the workspace tests execute Caddy before its own phase repeated it.
+    if (before.has(task)) throw new Error('Repeated late gate task ' + task);
+    for (const prerequisite of original.dependencies[task]) {
+      // Proof: omitting this check accepted both cross-peer edges and a missing preparation task.
+      if (!before.has(prerequisite) && !scheduled.dependencies[task].includes(prerequisite))
+        throw new Error(`Late gate task ${task} requires ${prerequisite} before it runs`);
+    }
+    for (const prerequisite of original.continuousDependencies[task]) {
+      // Proof: omitting the continuous check admitted the injected live Fleet lint prerequisite for Rest.
+      if (!scheduled.continuousDependencies[task].includes(prerequisite))
+        throw new Error(`Late gate task ${task} requires continuous task ${prerequisite}`);
+    }
+  }
+  return new Set([...before, ...Object.keys(scheduled.tasks)]);
 }
 
 /** Proves coverage and dependency order against the existing ordinary workspace invocation. */
@@ -127,7 +154,7 @@ export function verifyGatePlan(
     if (owner === undefined || owner > prepared)
       throw new Error(`Isolated Remote requires ${task} before concurrent tests`);
   }
-  const rest = taskGraph(graph, { targets: ['test:ci:rest'], projects: ['tool-remote-scripts'] });
+  const rest = taskGraph(graph, latePhases.rest, false);
   // Proof: removing the Caddy edge from the actual rest target previously passed validation.
   if (
     !rest.dependencies['tool-remote-scripts:test:ci:rest'].includes(
@@ -135,4 +162,30 @@ export function verifyGatePlan(
     )
   )
     throw new Error('Remote rest does not require Caddy');
+
+  const checks = ordered.indexOf(phases.checks);
+  const beforeChecks = new Set(
+    [...owners].filter(([, index]) => index < checks).map(([task]) => task),
+  );
+  for (const project of twilight) {
+    // Proof: removing this check accepted a graph whose incoming dependencies no longer built Burokrat.
+    if (!beforeChecks.has(project + ':build'))
+      throw new Error('Missing Twilight build before the late gate peers: ' + project);
+  }
+  const caddy = requirePreparedPhase(graph, latePhases.caddy, beforeChecks);
+  const restOwners = requirePreparedPhase(graph, latePhases.rest, caddy);
+  const solutions = ordered.indexOf(phases.solutions);
+  // Proof: counting the solution phase here accepted an injected Twilight test
+  // prerequisite on wbs-core:typecheck before the gate dispatches that target.
+  const checked = new Set(
+    [...owners].filter(([, index]) => index < solutions).map(([task]) => task),
+  );
+  const tested = requirePreparedPhase(graph, latePhases.twilight, checked);
+  const burokratLint = requirePreparedPhase(graph, latePhases.burokratLint, tested);
+  const ordinaryOwners = requirePreparedPhase(graph, latePhases.dashLint, burokratLint);
+  for (const task of ordinaryOwners) {
+    // Proof: a new Fleet lint dependency on Caddy admitted a second Caddy invocation without this check.
+    if (!beforeChecks.has(task) && restOwners.has(task))
+      throw new Error('Repeated late gate task ' + task);
+  }
 }

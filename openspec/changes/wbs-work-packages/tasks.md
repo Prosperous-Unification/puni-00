@@ -598,7 +598,7 @@ window rollback of record. The 2026-11-09 instruction to implement the complete 
 scope authorizes continuing this settled design; actual merge rules remain concrete
 operator inputs with fingerprint and applicability checks.
 
-- [ ] 5.1 Complete every task in [wbs-step-catalogue](../wbs-step-catalogue/tasks.md),
+- [ ] 5.1 Complete every task in [wbs-step-catalogue](/openspec/changes/wbs-step-catalogue/tasks.md),
       including report/apply, catalogue/bindings/resolution, migrations/history readers,
       protected-fact/application invariants, scheduler, routes/commands/documents, UI,
       window rehearsal/activation and all R5 proofs. Verify the combined scope against

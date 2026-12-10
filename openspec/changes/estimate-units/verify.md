@@ -42,12 +42,7 @@ Initial focused tests exit 1 for the missing new exports; after implementation, 
 pass: 45 tests, 123 assertions. Existing workday arithmetic tests remain unchanged except
 mechanical renames of the unit-free helpers and continue to pass.
 
-| Check                        | Fault injected                                 | Test that observed it                                         | Observed                                            |
-| ---------------------------- | ---------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------- |
-| Whole-minute charge          | `Math.ceil` → `Math.round`                     | charges a minute step to the whole minute after its allowance | exit 1, expected 52, received 51                    |
-| Project rounding independent | charge through `roundDays(..., rule.rounding)` | never consults the project rounding for a minute step         | exit 1, expected 52, received 51                    |
-| Whole minute boundary        | remove `Number.isInteger`                      | refuses a fractional minute point                             | exit 1, expected minutes_not_integer, received null |
-| Maximum minute boundary      | remove maximum guard                           | refuses a minute point above MAX_ESTIMATE_MINUTES             | exit 1, expected minutes_above_max, received null   |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/estimate-units/verify.md?plain=1#L45-L50)
 
 Every injected file was restored before the green rerun. No stored units or public minute
 writes exist at this checkpoint. Remaining slices and final host gate are not run yet.
@@ -57,11 +52,7 @@ writes exist at this checkpoint. Remaining slices and final host gate are not ru
 Focused Docker unit probes: 6 pass. Whole swap suite: 98 pass, 242 assertions.
 Rollback CLI usage and unmigrated database test: 1 pass, 7 assertions.
 
-| Check                | Fault injected                                 | Test that observed it                            | Observed                                                       |
-| -------------------- | ---------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------- |
-| Swap unit vocabulary | remove ESTIMATE_UNITS_VOCABULARY from registry | three minute swap cases                          | exit 1; 3 failures, absent refusal/probe and routing continued |
-| Legacy CLI absence   | unconditional workdays answer                  | estimate unit commands: missing source directory | exit 1, expected 74, received 0                                |
-| Rollback usage       | bypass argument guard                          | estimate unit rollback CLI usage                 | exit 1, expected usage, received ENOENT                        |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/estimate-units/verify.md?plain=1#L60-L64)
 
 Save/remove/restore round-trip and its remove-row fault await slice 3's column. No minute
 writes are enabled. Domain lint/typecheck passed at slice 1; canonical saved-plan tests 29 pass.
@@ -74,17 +65,7 @@ confirmed no collision. Storage focused migration tests 4 pass; step repository 
 CLI unit usage + roundtrip 2 pass, 31 assertions. Migration lint exit 0. Store SQLite typecheck
 exit 0 after adding the required field to existing step builders and fixtures.
 
-| Check                     | Fault injected                     | Test that observed it                    | Observed                                                  |
-| ------------------------- | ---------------------------------- | ---------------------------------------- | --------------------------------------------------------- |
-| Rollback minute guard     | remove guard statements            | refuses rollback over a minutes step     | exit 1; rollback returned instead of naming CLI           |
-| SQLite unit vocabulary    | remove CHECK                       | refuses hours through its CHECK          | exit 1; invalid UPDATE did not throw                      |
-| Remove saved minute trios | omit DELETE                        | minute-unit CLI roundtrip                | exit 1; four trios remained after remove                  |
-| Unmigrated column         | bypass assertUnitColumn            | estimate unit CLI usage/unmigrated       | exit 1; raw missing-column stack instead of named refusal |
-| Save version              | widen version schema to number     | minute-unit CLI roundtrip malformed save | exit 1; version refusal absent                            |
-| Stale save                | bypass current comparison          | minute-unit CLI roundtrip stale save     | exit 1; remove succeeded after estimate changed           |
-| Missing restored step     | bypass current-step guard          | minute-unit CLI roundtrip missing step   | exit 1; restore succeeded for missing step                |
-| Occupied restored step    | bypass estimate-count guard        | minute-unit CLI roundtrip occupied step  | exit 1; raw primary-key failure replaced named refusal    |
-| Orphan saved row          | bypass saved-step membership guard | minute-unit CLI roundtrip orphan row     | exit 1; raw foreign-key failure replaced named refusal    |
+[Recorded fault injections (9)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/estimate-units/verify.md?plain=1#L77-L87)
 
 All files restored. Unit patching remains for slice 4, so task 3.2 stays open until that
 store operation is implemented. No public minute writes are enabled at this checkpoint.
@@ -105,12 +86,7 @@ broadcast escapes. The original harness counted rollback without performing one;
 SQLite harness now uses the real SQLite UoW. Whole-minute figures above the workday maximum
 parse structurally; a successful mounted write at that size awaits slice 5's minute placement.
 
-| Check                      | Fault injected              | Test that observed it             | Observed                                         |
-| -------------------------- | --------------------------- | --------------------------------- | ------------------------------------------------ |
-| Unit change with estimates | bypass SQLite count refusal | mounted three-estimate step patch | 200 instead of 409                               |
-| Minute write validation    | skip service unit branch    | mounted fractional minute command | 200 instead of 422                               |
-| Posted vocabulary          | accept every string         | mounted hours step patch          | SQLite CHECK/500 instead of 422                  |
-| Memory count parity        | bypass memory count refusal | step-unit.test.ts                 | conversion succeeds instead of estimates_present |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/estimate-units/verify.md?plain=1#L108-L113)
 
 All mutated files restored. This isolated branch enables minute writes and MUST NOT be
 released until slices 6 and 7 preserve documents/saved plans and validate/render frontend units.
@@ -139,24 +115,7 @@ mapped to workdays. Fast and Quantum corpora each gained a minute case through t
 The actual corpus-version lint refused version 15 with both new cases (exit 1); version 16
 passes (exit 0). All ten previous Fast workday schedules compared unchanged against HEAD.
 
-| Check                  | Injected fault                         | Observed failure                                   |
-| ---------------------- | -------------------------------------- | -------------------------------------------------- |
-| Placement axis         | WORKDAY_MINUTES = 60                   | mounted half-day expected 0.5, got 4               |
-| Native charged read    | omit charged field                     | mounted minute read loses its charge               |
-| Required internal unit | default absent unit to workdays        | missing-unit throw test fails                      |
-| Corpus ownership       | hand-edit generated Fast case          | corpus comparison fails; writer restores           |
-| Tool unit wording      | replace workdays/whole minutes wording | emitted-description assertion fails                |
-| Wire unit preservation | force StepView unit to workdays        | Vitest minute-preservation test fails              |
-| Replay comparison      | bypass current-unit comparison         | mounted stale undo answers 200, not 409            |
-| Restore coverage       | omit restore estimate arrays           | deleted-subtree undo answers 200, not 409          |
-| Nested coverage        | omit nested batch recursion            | mixed batch replays instead of refusing atomically |
-| Delete coverage        | omit delete setEstimates               | recursive coverage test misses handed-up step      |
-| Flip retention         | omit bindings on flip                  | chained minute redo answers 409, not 200           |
-| Legacy units           | interpret absent map as minutes        | historical workday undo answers 409, not 200       |
-| Binding shape          | skip shape guard                       | malformed trusted-state test gets raw TypeError    |
-| Binding vocabulary     | skip unit validation                   | malformed hours map accepted                       |
-| Binding completeness   | skip coverage guard                    | incomplete trusted map answers 200, not 500        |
-| Missing bound step     | skip missing-step guard                | mounted undo answers 500, not 409                  |
+[Recorded fault injections (16)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/estimate-units/verify.md?plain=1#L142-L159)
 
 Every injected fault was watched red (exit 1) and restored; adjacent Proof comments name the
 fault and production-path observation. Replay mounted cases cover both unit directions,

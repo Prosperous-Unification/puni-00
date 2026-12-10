@@ -25,12 +25,12 @@ interface CaptureFixtureOptions {
   readonly seed?: (client: ReturnType<typeof openDatabase>) => void;
   readonly prepare?: (
     path: string,
-    read: () => Promise<Extract<LivePlanRead, { kind: 'connected' }>>,
+    read: (snapshotOpened?: () => void) => Promise<Extract<LivePlanRead, { kind: 'connected' }>>,
   ) => Promise<void>;
   readonly consume?: (
     captured: Extract<LivePlanRead, { kind: 'connected' }>,
     path: string,
-    read: () => Promise<Extract<LivePlanRead, { kind: 'connected' }>>,
+    read: (snapshotOpened?: () => void) => Promise<Extract<LivePlanRead, { kind: 'connected' }>>,
   ) => Promise<void>;
   readonly scheduler?: Scheduler;
   readonly connected?: {
@@ -154,17 +154,21 @@ export async function captureSavedConnectedFixture(
     } finally {
       client.close();
     }
-    const read = async () => {
+    const read = async (snapshotOpened?: () => void) => {
       const observed = await createLivePlanStore({
         kind: 'owned',
         openConnection: () => openReadOnlyConnection(path),
         schedulerOf: () => options.scheduler ?? fastScheduler,
         ...(options.connected === undefined ? {} : { connected: options.connected }),
-      }).read('a1', {
-        principal: { id: 'ada' },
-        kind: 'scoped',
-        scope: { cap: null, organizationId: 'org-a', userId: 'ada' },
-      });
+      }).read(
+        'a1',
+        {
+          principal: { id: 'ada' },
+          kind: 'scoped',
+          scope: { cap: null, organizationId: 'org-a', userId: 'ada' },
+        },
+        snapshotOpened,
+      );
       if (observed.kind !== 'connected')
         throw new Error(`expected connected fixture, received ${observed.kind}`);
       return observed;

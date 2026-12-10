@@ -1,148 +1,37 @@
-# LLM_README — read this, then only the doc your task needs
+# Repository index
 
-**puni-00** — Prosperous Unification's monorepo ([wiki](docs/wiki/README.md)). [Twilight Structure](docs/twilight-structure/README.md) is the tool suite (Navigator plans, Dash executes, Burokrat rules) under the product code-named Vesper Shipyards: [names and boundaries](docs/twilight-structure/names.md).
-WBS: `be-01` (Elysia+Drizzle+bun:sqlite, :3100), `gw-01` (WS, :3200),
-`fe-01` (Vite+React, :80 image/:4200 dev), `mcp-01` (Streamable HTTP MCP over be-01, default :3300). Nx and Bun; never npm.
-`twilight-burokrat` (`apps/twilight-structure/twilight-burokrat/cli`, `product:twilight-burokrat`) is Twilight Burokrat, the separately released rules and module-wiki validator.
-`twilight-dash` (`apps/twilight-structure/twilight-dash/cli`, `product:twilight-dash`) is Twilight Dash: the runtime lease authority, the activation controller, the activation check runner and fleet enrollment planning ([README](apps/twilight-structure/twilight-dash/cli/README.md)).
-`twilight-navigator` (`apps/twilight-structure/twilight-navigator/cli`, `product:twilight-navigator`) is Twilight Navigator; today it turns a WBS plan export into plan reference records ([README](apps/twilight-structure/twilight-navigator/cli/README.md)).
-
-Three facts explain most decisions:
-
-- **The infra is the deliverable**, beyond what one host needs. Two reviews called it
-  over-engineered; considered and rejected. Don't re-argue it.
-- **The product is a working WBS editor, all of it on `main` since 2026-08-06.** Accounts and
-  presence, work packages, a nested table you type into and drag rows around, arrow keys between
-  cells, derived numbers with a freeze, three-point estimates by step that roll up, a branch you
-  duplicate whole, live edits, a Cmd+Z that **refuses out loud** when a row has moved, and a
-  socket that reconnects and replays. Tables: `user`, `work_package`, `step`, `work_item`,
-  `estimate`, `command_journal`, `event_log`, `event_sequencer`.
-- Tool choices bias novel over mainstream (Bun, Elysia, ArkType, Dagger) on purpose.
+Find the product in the [wiki](docs/wiki/README.md). The [platform map](docs/platform-map.md) records workflow coverage. [Twilight Structure](docs/twilight-structure/README.md) covers Dash, Navigator and Burokrat, including their [names and boundaries](docs/twilight-structure/names.md).
 
 ## Commands
 
-```sh
-bun install                                     # first, on a fresh clone
-bun run dev:setup                               # writes the .env files dev needs
-bun run test:smoke                              # affected smoke during development
-bun run test:final                              # complete test targets for affected projects
-bin/with-heavy-lock.sh status                   # who holds the host lock, and who is queued behind it
-bun run dev                                     # be + gw + fe locally; `bun run e2e` for the browser gate
-bunx nx run <project>:lint:fast                 # editing only, ~4s; `lint` is uncached and is the gate
-```
-
-The [local test guide](docs/local-dev.md#tests--lint--typecheck) explains
-baselines and deadlines. The optional pinned host check runs only affected
-projects. [Gate hosts](docs/infra/gate-hosts.md)
-
-Product releases use [Nx product scope and deployment checks](docs/runbook-release-validation.md); a full repository gate is not a release prerequisite.
-
-**Rules: `AGENTS.md`** (symlinked to CLAUDE.md/GEMINI.md) — read it, it governs every change.
-
-`.github/workflows/ci.yml` requires `p10 smoke` on every run. Routine runs fail if Nx selects no smoke targets. Integration checks use the
-validated PR merge or manual `p20` affected range. Scheduled `p30` and main pushes run the full gate.
-See [CI priorities and rollout](docs/runbook-release-validation.md#ci-test-priorities),
-[affected selection](openspec/changes/change-aware-ci/design.md), and [PR merge identity](openspec/changes/ci-pr-merge-base/design.md).
-Full browser coverage runs through `pixels`. Its PR shards apply when the affected scope reaches the
-WBS browser stack. CI formatting for the full gate uses `--all`.
+- Use the workspace scripts in `package.json`. For WBS, start with `bun run dev:setup` and `bun run dev`. Run the browser suite with `bun run e2e`. See [local development](docs/local-dev.md).
+- Use `bun run test:smoke` during development and `bun run test:final` for the complete test targets of affected projects. See the [local test guide](docs/local-dev.md#tests--lint--typecheck).
+- For WBS calendar-date or repository skill-link checker repairs, use the [scoped Claude launcher](bin/claude-repair.sh).
+- Product releases use [release validation](docs/runbook-release-validation.md). For a pinned host check, use the [repository integration procedure](docs/runbook-release-validation.md#repository-integration). See the [operator guide](HUMAN_README.md).
+- CI selects checks by [change scope](openspec/changes/change-aware-ci/design.md) and [PR merge base](openspec/changes/ci-pr-merge-base/design.md). See the [CI priorities and rollout](docs/runbook-release-validation.md#ci-test-priorities). Commands and extra gates live in `.github/workflows/ci.yml`. For test levels and scenario evidence, see the [test axes](openspec/changes/test-axes/tasks.md) and [verification record](openspec/changes/test-axes/verify.md).
 
 ## Deploy
 
-Live: **https://wbs.bulletpoints.club** (prod = `ssh h2puni`). **Build box = h2puni.**
+Choose the [build host](HUMAN_README.md#everyday-work) and the applicable release runbook.
 
-**Never build on h1claw.** Dany's standing rule, 2026-08-04, superseding the earlier "prefer
-h1claw, it is amd64" — h1claw is a 3.7 GB VPS that runs the OpenClaw gateway and holds the
-prod SSH key, registry credentials and the `ghp_` PAT. A `PreToolUse` guard there
-(`~/.openclaw/workspace/bin/block-local-builds.sh`) denies `dagger`, `tool-dagger:*`,
-`tool-deploy:deploy` and `docker build` outright; commands delegated over `ssh … h2puni` pass.
-
-### dev — source-run, no build
-
-**Dev does not use any of the prod machinery below.** Since 2026-08-04:
-
-```sh
-git push && ./bin/dev-deploy.sh     # from h1claw, seconds
-```
-
-One container, `wbs-dev-src`, runs all three tiers from a bind-mounted checkout via
-`bun run dev`. The h2puni poller follows puni-00 `main`, records a commit as deployed only after
-be-01's `/health` `bootCommit` proves it runs that commit, and retries incomplete sync or proof work on later ticks
-until it succeeds. **For application code the watchers are the deploy** — nothing is built or pushed; `tool-devsync` restarts only when be-01's `/health` `bootCommit` (the running code; `commit` is the disk) lags the new HEAD. The
-lockfile, migrations, and config read once at startup trigger a restart; a changed `compose.yml`
-or `Dockerfile` fails the deploy with the command that applies it. Dev has **no edge password**
-since 2026-08-06 — be-01 and gw-01 guard themselves, and account registration is open to the
-internet.
-
-Observability target inventory: [read-only preflight and capacity basis](docs/infra/observability-preflight.md).
-
-Dev observability: [bounded observer, private stores and retained-store rollback](docs/runbook-dev-observability-runtime.md); [existing Grafana views](docs/runbook-dev-observability-grafana.md).
-
-**Which changes reach a running process, and which do not: `docs/runbook-dev-deploy.md`.** Dev no
-longer rehearses the prod swap (runbook, _What dev no longer proves_): run a prod dry-run before any prod deploy.
-
-### prod — image-based, blue/green
-
-**h2puni can build and publish** since 2026-08-05: pinned `dagger` v0.21.9, a build checkout at
-`/home/puni1/wbs-build` (**not** dev's), and the `h2puni` alias resolving to itself. Proven:
-images published, dry run planned the swap. Runbook has the why.
-
-Dagger builds `linux/amd64` → self-hosted registry (the only build/deploy contract) → the swap
-starts the idle colour, health-gates it, repoints Caddy, drains WS, stops the old colour, runs
-smoke. `--dry-run` is the default, refusing on a dirty tree, a stale `release.json` or an
-unbuilt executor bundle — safety gates, not bugs.
-
-A migration is applied by be-01's swap and by nothing else. It must be additive, must ship
-a `down.sql`, and an aborted deploy reverses it (`AGENTS.md`, "Migrations").
-
-**Commands, the PATH trap on h2puni, the Mac tunnel, and the swap's one-tier-list-per-run
-contract: `docs/runbook-prod-deploy.md`.**
+- [Dev deployment and workspace safety](docs/runbook-dev-deploy.md), [production deployment](docs/runbook-prod-deploy.md), [migration compatibility and recovery](docs/runbook-release-validation.md#shared-database-migrations), [Dagger registry DNS](docs/runbook-dagger-engine-registry-dns.md).
+- [Heavy-lock ownership](docs/runbook-h2-heavy-lock-owner.md), [parallel gate audit](docs/2026-08-30-agent-loop-audit.md), [Claire's lanes](docs/lanes-are-claire-v1.md).
+- [Observability preflight](docs/infra/observability-preflight.md), [runtime](docs/runbook-dev-observability-runtime.md), [Grafana](docs/runbook-dev-observability-grafana.md).
+- [Organization DNS](docs/runbook-organization-dns.md), [organization activation](docs/runbook-organization-activation.md), [Tool Wiki activation](docs/runbook-tool-wiki-activation.md).
+- Original Compose blue/green designs and rollout plans are under `docs/superpowers/{plans,specs}/2026-08-02-compose-blue-green-*.md`.
 
 ## Findings
 
-Mutable landmines and open findings are indexed in [docs/findings](docs/findings/README.md#current-findings).
-The historical R5 failures and their observed proof details live in the linked catalogue there.
+[Current findings and incident catalogue](docs/findings/README.md#current-findings).
 
 ## More
 
-Website and private companion workspace: [PUNI website](docs/website/README.md).
-
-| Doc                                                                                                                                                                                                                                                    | When                                                                                                                                                                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `docs/superpowers/{plans,specs}/2026-08-02-compose-blue-green-*.md`                                                                                                                                                                                    | before touching deploy, and why the pipeline is shaped this way                                                                                                                                                                                        |
-| `docs/platform-map.md`                                                                                                                                                                                                                                 | before reconciling or re-planning platform workflows: every surface, capability and workflow with its built/partial/proposed/stale state and the numbered reconciliation list (snapshot 2026-11-03)                                                    |
-| `libs/shared/adapters/ui-core-01/DESIGN.md`                                                                                                                                                                                                            | before generating or reviewing any UI: the vocabulary, the kits and their rules                                                                                                                                                                        |
-| `docs/runbook-dev-deploy.md`                                                                                                                                                                                                                           | deploying dev; what a deploy cannot carry                                                                                                                                                                                                              |
-| `docs/runbook-prod-deploy.md`                                                                                                                                                                                                                          | deploying prod; commands and their refusals                                                                                                                                                                                                            |
-| `docs/runbook-h2-heavy-lock-owner.md`                                                                                                                                                                                                                  | identifying the live h2puni heavy-lock holder, checkout and fleet attribution limits                                                                                                                                                                   |
-| `apps/twilight-structure/twilight-dash/cli/docs/resources.md`                                                                                                                                                                                          | operating the host pool: `run_heavy_job`, `ops job run/status/calibrate/propose/audit`, `ops pool init/switch-mode`; enrollment steps in [gate hosts](docs/infra/gate-hosts.md)                                                                        |
-| `docs/runbook-organization-dns.md`                                                                                                                                                                                                                     | configuring organization DNS discovery, destination policy and bounded cleanup; local proofs do not establish live ownership                                                                                                                           |
-| `docs/runbook-organization-activation.md`                                                                                                                                                                                                              | activating organization isolation on an existing store: backup, dry run, apply, verify; one-way; an organization's limits and its super-admins by CLI                                                                                                  |
-| `docs/runbook-tool-wiki-activation.md`                                                                                                                                                                                                                 | preparing, transporting, selecting, and requiring an externally trusted Tool Wiki activation                                                                                                                                                           |
-| `openspec/changes/dual-optimized-scheduler/supervisor-amendment.md`, `docs/2026-09-08-hosted-optimization-api.md`                                                                                                                                      | before changing solver host authority, installer, image mapping, or runtime-directory mount; the second is the exploratory commercial API note                                                                                                         |
-| `docs/runbook-dagger-engine-registry-dns.md`                                                                                                                                                                                                           | engine can't resolve `registry`                                                                                                                                                                                                                        |
-| `docs/local-dev.md`                                                                                                                                                                                                                                    | running locally                                                                                                                                                                                                                                        |
-| `docs/capacity.md`                                                                                                                                                                                                                                     | why a plan's dates moved; where a team's number is typed                                                                                                                                                                                               |
-| `docs/wbs/measures-and-budgets.md`                                                                                                                                                                                                                     | measures, their estimates, facts and budgets; what plan document version 11 and saved plans carry                                                                                                                                                      |
-| `docs/wbs/testing/README.md`                                                                                                                                                                                                                           | the historical August 2026 manual UI test plan (not the current contract)                                                                                                                                                                              |
-| `libs/wbs/domain/contracts/src/http/document-from-shapes.ts`                                                                                                                                                                                           | generated OpenAPI from shared shapes — `bun apps/wbs/be-01/src/openapi/emit-openapi-cli.ts [output.json]`                                                                                                                                              |
-| `apps/wbs/mcp-01/README.md`                                                                                                                                                                                                                            | the MCP server: the tools derived from that document, two of them the batch writes                                                                                                                                                                     |
-| `libs/shared/domain/validation`; `libs/shared/domain/failures`                                                                                                                                                                                         | framework-free ArkType parse helpers every product and tool may import (`@shared/validation`), plus one shared reporting policy every product and tool may import (`@shared/failures`); infra aliases are `@tools/*`                                   |
-| `libs/shared/domain/delivery/README.md`; `libs/shared/adapters/delivery-github/README.md`                                                                                                                                                              | before touching delivery observations (`@shared/delivery`: provider-neutral model and timing) or the anonymous public GitHub reader (`@shared/delivery-github`); the WBS quota gate is `DeliveryGate` in `@wbs/core`                                   |
-| `apps/wbs/eslint.product.mjs`                                                                                                                                                                                                                          | product lint policy: a function of the shared constraints, discovered by `tools/tool-devsync/product-policies.mjs`; a second product adds its own file, not a root edit                                                                                |
-| `HUMAN_README.md`                                                                                                                                                                                                                                      | operating prod; triage runbook; openclaw path                                                                                                                                                                                                          |
-| `docs/2026-08-30-agent-loop-audit.md`                                                                                                                                                                                                                  | **before gating while other agents are live** — worktree ownership, lock lanes, five false greens; lanes are Claire's v1 mechanism, see `docs/lanes-are-claire-v1.md`                                                                                  |
-| `docs/2026-09-02-refactoring-plan.md`, `docs/2026-09-05-ports-and-adapters-plan.md`, [Radical Modularity](docs/plans/2026-09-08-agent-scalable-llm-wiki.md), [precedents and extraction](docs/plans/2026-09-13-tool-wiki-precedents-and-extraction.md) | before refactoring or designing model-scale work: ports split complete and ADR 0014–0015 accepted; adjustable boundaries and the LLM wiki remain queued. Refactoring `-history.md` is not normative. **Status and queue: `docs/refactoring/tasks.md`** |
-
-Private companions (`puni-fleet` manifests, `puni-pr-00` product): `bun run private:checkout <repo>` clones beside `origin` into the ignored `private/<repo>/`; `bun run private:check` runs its own checks or skips visibly. Nothing under `private/` is ever tracked ([ADR 0036](docs/adr/0036-private-companions-are-nested-ignored-clones.md)).
-
-Harness prototype: `tools/harness-example/src/harness.ts`; `bunx nx run harness-example:run -- --fake x` exercises its ACP session loop.
-
-Delivery planning: [Twilight Burokrat and dynamic k3s fleet](docs/superpowers/plans/2026-09-17-twilight-burokrat-and-fleet.md), building on [the infrastructure proposal](docs/plans/2026-09-15-infra-evolution-plan.md).
-
-Package adoption: [caught-object-report-json, application-exception, and di-bag across all projects](docs/superpowers/plans/2026-09-17-personal-package-adoption.md); read its 2026-09-19 amendment first.
-
-Code organization: [four service kinds, modules, frontend rules and test axes](docs/superpowers/specs/2026-09-19-code-organization-design.md), with its [rollout plan](docs/superpowers/plans/2026-09-19-code-organization-rollout.md) and the [Twilight Burokrat rules design](docs/superpowers/specs/2026-09-19-twilight-burokrat-rules-design.md). Naming: [rename plan](docs/superpowers/plans/2026-09-19-twilight-rename.md).
-
-Test levels, scenario identifiers and coverage evidence: [test-axes tasks](openspec/changes/test-axes/tasks.md) for status and [its verify record](openspec/changes/test-axes/verify.md) for commands, results and proofs.
-
-Conventions: pure planners + thin IO shell; strict types; comments say **why** and what was verified; never print secrets.
+- **WBS** — [UI design system](libs/shared/adapters/ui-core-01/DESIGN.md), [capacity](docs/capacity.md), [measures and budgets](docs/wbs/measures-and-budgets.md), [historical manual UI plan](docs/wbs/testing/README.md), [MCP](apps/wbs/mcp-01/README.md). HTTP contract generation lives in `libs/wbs/domain/contracts/src/http/document-from-shapes.ts`.
+- **Scheduler** — [supervisor amendment](openspec/changes/dual-optimized-scheduler/supervisor-amendment.md) and [hosted optimization design](docs/2026-09-08-hosted-optimization-api.md).
+- **Twilight** — [Dash](apps/twilight-structure/twilight-dash/cli/README.md), [host resource operations](apps/twilight-structure/twilight-dash/cli/docs/resources.md), [Navigator](apps/twilight-structure/twilight-navigator/cli/README.md), [Burokrat rules design](docs/superpowers/specs/2026-09-19-twilight-burokrat-rules-design.md).
+- **Website** — [development and ownership](docs/website/README.md), [private companions](docs/adr/0036-private-companions-are-nested-ignored-clones.md).
+- **Shared libraries** — [delivery observations](libs/shared/domain/delivery/README.md), [GitHub delivery adapter](libs/shared/adapters/delivery-github/README.md), `libs/shared/domain/validation` and `libs/shared/domain/failures`.
+- **Architecture** — [code organization](docs/superpowers/specs/2026-09-19-code-organization-design.md), [rollout](docs/superpowers/plans/2026-09-19-code-organization-rollout.md), [naming](docs/superpowers/plans/2026-09-19-twilight-rename.md), [package adoption](docs/superpowers/plans/2026-09-17-personal-package-adoption.md). WBS lint policy lives in `apps/wbs/eslint.product.mjs`.
+- **Refactoring** — [current queue](docs/refactoring/tasks.md), [original plan](docs/2026-09-02-refactoring-plan.md), [ports and adapters](docs/2026-09-05-ports-and-adapters-plan.md), [Radical Modularity](docs/plans/2026-09-08-agent-scalable-llm-wiki.md), [Tool Wiki precedents](docs/plans/2026-09-13-tool-wiki-precedents-and-extraction.md).
+- **Delivery planning** — [Twilight Burokrat and the k3s fleet](docs/superpowers/plans/2026-09-17-twilight-burokrat-and-fleet.md) and [infrastructure proposal](docs/plans/2026-09-15-infra-evolution-plan.md).
+- **Agent harness** — `tools/harness-example/src/harness.ts`.

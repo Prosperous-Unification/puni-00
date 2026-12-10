@@ -80,6 +80,35 @@ describe('measure definitions in an organization', () => {
     expect(ours.filter((id) => theirs.includes(id))).toEqual([]);
   });
 
+  it('refuses an implicit measure order beyond the last slot and rolls back the batch', async () => {
+    expect(
+      await directory('ada', [
+        { ...GPU, order: 1_000_000 },
+        { ...GPU, key: 'gpu_hours' },
+      ]),
+    ).toEqual({
+      status: 400,
+      body: {
+        at: 1,
+        kind: 'createMeasure',
+        error: 'order_must_be_a_whole_number_from_0_to_1000000',
+      },
+    });
+    expect((await listed('ada')).map(({ key }) => key)).toEqual(SEEDED_KEYS);
+    expect(
+      (
+        await directory('ada', [
+          { ...GPU, order: 999_999 },
+          { ...GPU, key: 'gpu_hours' },
+          { ...GPU, key: 'gpu_count', order: 0 },
+        ])
+      ).status,
+    ).toBe(200);
+    const measures = await listed('ada');
+    expect(measures.find(({ key }) => key === 'gpu_hours')?.order).toBe(1_000_000);
+    expect(measures[0]?.key).toBe('gpu_count');
+  });
+
   it('defines, patches and removes a measure, all or none and with no undo', async () => {
     const created = await directory('ada', [
       { ...GPU, ref: 'gpu' },

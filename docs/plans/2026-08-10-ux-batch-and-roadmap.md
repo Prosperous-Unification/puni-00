@@ -118,190 +118,41 @@ seam.
 
 ### U1 `name-column-drag` (~1.5d)
 
-Name is the table's one **flexible** column: `FLEXIBLE_COLUMNS = {'name'}`
-(`table-frame.ts`), `defaultWidthFor`/`floorFor`/`widthFor` all **throw**
-for it, `frameLayout` counts it at `FLEXIBLE_FLOOR = 200` in `minWidth`,
-and `resizeHandleFor` suppresses its handle because `resolved?.width` is
-`undefined`. The columns to its left are exactly `drag` (24) and `number`
-(93) — both pinned, and `PINNED_COLUMN_IDS` requires Name pinned **last**
-(`pinnedGeometryFor` throws on a pinned column behind a flexible one).
-
-1. **Decision, recorded here as superseding `column-widths-drag`'s "Name
-   stays flexible" requirement (codex 7):** a dragged Name gets a stored
-   override like any other column — entering `widthOverrides`, same
-   storage key, same claim-reading rules — and the flexible role passes to
-   the remaining viewport space. "Columns to the left resize evenly" is
-   read as satisfied by Name owning its width: the left neighbours are a
-   24px drag handle (cannot absorb travel) and Number (envelope-bound,
-   e2e-measured), so shrinking them is not useful travel. The delta spec
-   states the supersession; Dany can override at the interview (open
-   question 1), before implementation, not after.
-2. Give `name` a resolvable dragged width without corrupting the pinned
-   sums: **`frameLayout` resolves flexible-with-override before consulting
-   `FLEXIBLE_COLUMNS`; `widthFor` keeps throwing for a flexible column
-   with no override** — its recorded reason ("a sentinel would let the
-   pinned-offset arithmetic add a number the browser never uses") stands
-   (opus 2). `pinnedGeometryFor` and `flexibleCellStyle` learn the
-   override state; `minWidth` accumulation counts the override instead of
-   `FLEXIBLE_FLOOR`; `foldedTableMinWidth` moves with it. Risk centre —
-   every consumer of "Name has no width" is enumerated in `table-frame.ts`
-   and each gets its case in `table-frame.test.ts`.
-3. **Name's floor is an explicit flexible arm in `floorFor` returning
-   `FLEXIBLE_FLOOR`** — not the `min(defaultWidthFor, NARROWEST_COLUMN)`
-   path, which would yield 36 and put `flexibleCellStyle`'s
-   `minWidth: FLEXIBLE_FLOOR` in disagreement with it, the two-width-
-   systems fault this module exists to prevent (opus 2). This deliberately
-   retires the shipped negative "refuses the flexible column a width and a
-   floor alike" (`column-widths-drag/verify.md`, injected fault: exactly
-   this arm): the delta spec strikes that requirement **by name**, and the
-   test flips from proving refusal to proving the resolved floor.
-4. The full gate list (codex 6): `resizeHandleFor`'s undefined-width
-   suppression; `ColumnResizeHandle`'s `fromWidth` (captured once from the
-   resolved layout — for Name with no override, captured from the
-   **rendered** width via the header cell, the one measurement in the
-   gesture); `sizableColumn` (currently rejects Name via the
-   `UnknownColumnError` catch); `rememberedWidthOverrides`' per-entry
-   claim rules (a stored `name` entry must survive the `sizableColumn`
-   filter and the floor/ceiling check with Name's own bounds); and
-   `clampColumnWidth` (currently throws for Name). Floor
-   `FLEXIBLE_FLOOR`, ceiling `WIDEST_COLUMN`; drag clamp and storage check
-   keep reading the same constants.
-5. **Excess-width design, not assertion** (opus 3): with every `<col>`
-   sized, `table-layout: fixed` distributes extra viewport across **all**
-   columns — moving Number off its 93px envelope and the dates off 114,
-   which breaks the existing header-matrix e2e, not just the new case. So
-   the design is: **`<col name>` stays unsized even with an override; the
-   dragged width is expressed as `width` + `minWidth` on the Name cells**
-   (fixed layout honours the first row's cell width), keeping Name the
-   sole absorber of excess exactly as today. If Chromium shows fixed
-   layout not honouring the cell width against an unsized `<col>`, the
-   fallback is the table's own width set to the resolved sum; the e2e
-   measurement decides between the two, and the losing branch is deleted,
-   not left as dead config.
-6. Reset stays `forgetWidthOverrides` — one reset returns the whole
-   layout, Name included.
-7. Proofs: jsdom width-table cases incl. the four-consumer override case
-   extended to Name; the storage sanitizer negatives re-run with a `name`
-   entry; Chromium drag in `e2e/layout.spec.ts` (jsdom performs no
-   default action for pointer events — R5 #14/#15/#16 fault class),
-   watched red with the gate left in place; the excess-width measurement
-   from task 5 at the widest header-matrix viewport, with the existing
-   Number/date envelope assertions staying green.
+Dany approved giving Name its own dragged width while preserving Number’s space.
+The [width contract](../../openspec/changes/name-column-drag/specs/wbs-domain/spec.md)
+covers the saved override and reset. The [layout browser suite](../../apps/wbs/fe-01/e2e/layout.spec.ts)
+drags the actual header and measures both limits.
 
 ### U2 `deep-indent` (~0.5d)
 
-`indentFor(depth) = min(depth, 4) * 12` (`table-frame.ts`) — every level
-past 4 renders identically, which is exactly the screenshot's complaint
-(`030.1.1.1.1.1` at depth 5, invisible under its depth-4 parent).
-
-1. The one function splits into two named concepts (codex 8):
-   **`numberIndentFor`** — capped as today, guarding the Number column's
-   envelope — and **`hierarchyIndentFor`** — uncapped. The Number cell
-   keeps the capped one; the **Name cell additionally carries
-   `hierarchyIndentFor(depth) − numberIndentFor(depth)`** (zero until the
-   cap, growing past it — Name is flexible, no envelope to blow); the
-   Gantt row rail and the mobile cards take `hierarchyIndentFor` outright
-   (their labels are not width-capped by a 93px column). Each consumer's
-   choice is stated in its JSDoc.
-2. **The measured quantity is the sum** (opus 10): no single element's
-   edge increases at every level — Number's padding is flat past the cap,
-   Name's overflow share is zero below it. The Chromium assertion is the
-   **Name text's left edge relative to the row's left edge** (capped
-   Number indent + overflow share), strictly increasing to depth 6; the
-   Gantt rail asserts its own uncapped edge. The mobile card gets a
-   stated cap of its own (a 390px card cannot spend 72px on depth-6
-   margin): `min(depth, 6)` at the card's step, recorded in its JSDoc
-   rather than discovered at a viewport.
-3. Proofs: `table-frame.test.ts` cases for both functions to depth 6 and
-   their difference; the `NUMBER_ENVELOPE` e2e proof unchanged and still
-   green; `e2e/layout.spec.ts`'s deep-plan fixture grows to depth 6 with
-   the sum measurement above; a mobile-card jsdom case for the capped
-   margin.
+Keep successive levels distinguishable without losing the printed row number.
+The [depth contract](../../openspec/changes/deep-indent/specs/wbs-domain/spec.md)
+defines the measurements for the table, Gantt rail and phone cards. Whether a deep
+card leaves enough room for its label still needs a visual review.
 
 ### U3 `deps-single-line` (~0.5d)
 
-The wrap is one declaration — `whiteSpace: 'normal'` on the deps wrapper
-(`wbs-table.tsx`), with a recorded rationale ("a dependency nobody can see
-is not [a cost worth paying]"). This change reverses that decision by
-name, and the hover card becomes the guarantee:
-
-1. At rest the cell clamps to one line: `nowrap` + `overflow: hidden` on
-   an **inner** box (the wrapper stays the positioned ancestor for the
-   listbox and the hover card; the `<td>`'s popover clip exemption is
-   untouched; precedent: `CellInput.restShowsFirstLineOnly`). **No `+N`
-   marker** (codex 9 — counting hidden variable-width pills means real
-   layout measurement for marginal information): the truncation cue is an
-   **unconditional** CSS edge fade (opus 8 — "fade only when clipped"
-   would need the `scrollWidth` measurement the marker was deleted for;
-   a fade over an unclipped short row is invisible against the row
-   background by construction, so unconditional costs nothing). The full
-   list lives where it already lives — the `DependsCard` hover hint
-   (which U4 improves) and the sr-only `Waiting for …` line. No
-   measurement, no resize listener, nothing to count, no conditional
-   claim to prove.
-2. This reverses a second recorded requirement besides the wrapper
-   comment: `table-geometry-and-tab-order`'s "wraps its chips onto a
-   second line rather than clipping them" (opus 11). Both supersessions
-   are named in the delta spec, and Lane B drives that change's sign-off
-   first.
-3. Proofs: Chromium measures the row height with the deep-plan fixture's
-   7 chips equal to a chipless row's, and a clipped chip actually
-   invisible at rest (the assertion R5's fifteenth/sixteenth checks
-   demand be made in a browser, against a row with real area); jsdom only
-   for "the inner box exists and the wrapper still positions the
-   listbox".
+Keep the resting row one line high and every dependency available to keyboard and
+screen-reader users. The original fade was superseded in October. The [chip display
+contract](../../openspec/changes/ui-review-table-chips/specs/wbs-domain/spec.md)
+and its [browser tests](../../apps/wbs/fe-01/e2e/plan-table-review.spec.ts) cover
+whole chips, the overflow count and its title.
 
 ### U4 `dep-hover-highlights` (~1d) — after U3, by dependency
 
-Hover state is table-level already: `hoveredCell` / `openCard`, read by
-cells through the `live` ref so the `columns` memo keeps its
-`[roles, unfoldedRoles]` deps (the remount landmine). Rows have **no DOM
-handle** today; pills carry no hover handler. **U3→U4 is an ordered
-dependency, not a preference** (opus 11): both restructure the same deps
-wrapper, and after U3 a chip can be clipped out of sight — U4's pill
-hover then has no target for it, which is fine (the cell-level hover
-still lights every dependency's row), but the case is named and tested
-rather than discovered.
-
-1. `<tr>` gains `data-row-id={row.original.id}` (precedent: `data-armed`,
-   `data-drop`); the highlight tint lands on the `<td>`s via the
-   `--cell-bg` join, not the `<tr>` — pinned cells paint opaque
-   backgrounds.
-2. New table-level state `depHover: { rowId: string; pillId: string |
-null } | null` (codex 10 — a single id list cannot distinguish "the
-   cell" from "the cell's only pill"): entering the deps cell's input
-   area sets `{rowId, pillId: null}`; entering one pill sets its id;
-   **leaving a pill while still in the cell restores `pillId: null`**;
-   leaving the cell clears. The lit set derives per render: all of
-   `waitingFor` when `pillId` is null, the one pill otherwise. Exposed
-   through `live`; setters are plain state — a hover **re-renders** the
-   body (that is how React works and is cheap here) but must not
-   **remount** cells, which is what the 2-dep `columns` memo guarantees
-   and what the existing focus tests already pin (codex 10's wording
-   fix).
-3. Rows read it as `data-dep-lit` on the `<tr>`, CSS re-points
-   `--cell-bg` (the `tr:hover` precedent). A dependency whose row is
-   collapsed or filtered out has no row to light (`shownRows`); the hint
-   still names it.
-4. `DependsCard` gains an `emphasisedId: string | null` prop fed from
-   `depHover.pillId`; the emphasised entry renders with the **same tint
-   the table rows use** (background swatch, not bold — matches the
-   in-table highlight, the treatment Dany asked to consider).
-5. Proofs: jsdom for the state machine (pill → cell → out) and the card
-   emphasis; Chromium for the actual tint on a real row and the
-   pill-hover emphasis (`e2e/hover-cards.spec.ts`, hover being a browser
-   behaviour).
+Implement after U3 because both changes touch the dependency strip. A dependency
+whose chip is hidden still needs its row highlighted from the cell. The
+[interaction contract](../../openspec/changes/dep-hover-highlights/specs/wbs-domain/spec.md)
+covers pointer and keyboard behavior. [Browser checks](../../apps/wbs/fe-01/e2e/hover-cards.spec.ts)
+exercise the transitions and compare the painted row colors.
 
 ### U5 `estimate-original-input` (~2.5d)
 
-Today `parseTrioShorthand` accepts `o/r/p` or one number, splitting on
-`/` only — `2 3 8` is a _recorded refusal_ (`combined-trio-entry`
-non-goals, `estimate-draft.test.ts` asserts it). `splitMention` splits on
-the first `@`, so a leading `@` yields an empty estimate half and the
-commit refuses. Nothing anywhere stores what was typed:
-`commitCombinedEstimate` sends `entry.days` and forgets, and
-`combinedValue` falls back to `showFinal(finalDays)` at rest. This change
-reverses the non-goal by name and adds the persistence.
+This section proposes a change to folded leaf estimates. The [parser
+tests](../../apps/wbs/fe-01/src/components/wbs/estimate-draft.test.ts) and
+[mention tests](../../apps/wbs/fe-01/src/components/wbs/mention.test.ts) define
+the shipped input grammar. The two-number and space-separated forms below
+are acceptance criteria for the proposal.
 
 1. **Grammar** (`estimate-draft.ts`): **split on `/` first; whitespace
    splits within the resulting parts** (opus 9 — a single whitespace
@@ -378,31 +229,12 @@ reverses the non-goal by name and adds the persistence.
 
 ### U6 `assignee-legibility` (~1d)
 
-The folded cell is 96px (`ROLE_FINAL_WIDTH`); the assignee span is
-`flex:none; maxWidth:60%` with ellipsis, rendering `· dany…` / `· (Kat)`
-— the screenshot's unreadable tail. The full name lives only in the
-`FoldedRoleCard` hover.
-
-1. In the **folded table cell only** (codex 11): replace the truncated
-   tail with an **initials chip** — the first grapheme cluster of the
-   first two words (grapheme-aware, so non-Latin names take their first
-   two characters), `--muted` background pill; the assumed state renders
-   as an outlined chip instead of parentheses. Collisions are tolerated
-   in the cell — the `FoldedRoleCard` (the cell's one hint, deliberately
-   no native `title`) and the unfolded `by` column resolve them; both
-   keep full names.
-2. **Mobile cards are untouched**: they render full names with a `title`
-   today and their documented interaction avoids hover-only affordances —
-   initials there would lose information on exactly the surface that
-   cannot hover. The unfolded assumed-span keeps its full name + `title`
-   too.
-3. `data-folded-assignee`/`data-assumed` anchors kept — but three
-   existing `wbs-table.test.tsx` cases assert the **text content** behind
-   them (the `· name` / `(name)` forms) and are rewritten to the chip's
-   initials as named U6 tasks, not discovered failures (opus 12).
-4. This is a taste call: U6's verify step is a dev deploy Dany looks at,
-   with the chip and two alternatives (first-name-only; dot + hover)
-   shown on one screen before the survivor ships (open question 4).
+The August review considered initials, a forename and a hover-only indicator.
+Dany’s choice at the time is recorded in the answers below. The later
+[claim-display contract](../../openspec/changes/wbs-claim-display/specs/claim-display/spec.md)
+governs the marks shared by the folded assignee and claim chips. Its
+[mounted test](../../apps/wbs/fe-01/src/components/wbs/plan-claims.test.tsx)
+checks that two agents with the same initials remain distinguishable.
 
 ### S1′ `teams-services-people` (~3d) — supersedes S1 `teams-and-services`
 

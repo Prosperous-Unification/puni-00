@@ -1,0 +1,53 @@
+{
+  "base": "646f8bdd175eeb6d70ae7931bf122c8c55404ec1",
+  "preservedMachineInputsAndAliases": [
+    ".agents/skills/.openspec-target",
+    ".agents/skills/domain-modeling/agents/openai.yaml",
+    ".agents/skills/grill-with-docs/agents/openai.yaml",
+    ".agents/skills/grilling/agents/openai.yaml",
+    ".agents/skills/wayfinder/agents/openai.yaml",
+    ".claude/settings.json",
+    ".claude/skills/domain-modeling",
+    ".claude/skills/grill-me",
+    ".claude/skills/grill-with-docs",
+    ".claude/skills/grilling",
+    ".claude/skills/improve-codebase-architecture",
+    ".claude/skills/wayfinder",
+    "CLAUDE.md",
+    "GEMINI.md",
+    "openspec/config.yaml",
+    "openspec/schemas/sdd-lean/schema.yaml",
+    "openspec/schemas/sdd-plus-superpowers/schema.yaml",
+    "openspec/schemas/twilight-v1/execution.yaml",
+    "openspec/schemas/twilight-v1/schema.yaml",
+    "skills-lock.json"
+  ],
+  "sharedPaths": 15405,
+  "sharedTreeRowsSha256": "df74351bae61c2509f805e097fe63e64bd547a8f13d9ee55062d2d65406d347d",
+  "receipts": [
+    {
+      "arm": "A",
+      "commit": "144efd72b63a696c46194e65e3ab590732c2134c",
+      "tree": "e614694160ca7297ac6f832b9de610095cfc8d9f",
+      "files": 18944,
+      "guidancePaths": 3539,
+      "guidanceRowsSha256": "c79ffc1cbc6f85a15d7b43c4f968f6f07a06a7da84eb5d6e6b425a5dc4a92d3c"
+    },
+    {
+      "arm": "B",
+      "commit": "121068ece866e5d30cd04ee54c941e5c434f03ad",
+      "tree": "0c005d40cc78546cf94baec02a4f138c431f2c12",
+      "files": 15430,
+      "guidancePaths": 25,
+      "guidanceRowsSha256": "cab67bb1a406347451d79c61220ceccfb0720c12199dae7119f6d0c41a7108dc"
+    },
+    {
+      "arm": "C",
+      "commit": "bf8762e9fa611657e09e38ab3e101e6252b2bb90",
+      "tree": "3e7cacd6abb80fa064210221371c261329869e86",
+      "files": 15406,
+      "guidancePaths": 1,
+      "guidanceRowsSha256": "a2d79f54cf8bd5163837f041278d03a8bdc28bd3a010890176e11df35d96dacc"
+    }
+  ]
+}

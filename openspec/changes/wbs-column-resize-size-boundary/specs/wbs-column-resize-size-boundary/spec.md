@@ -2,7 +2,7 @@
 
 ### Requirement: Column resizing has a bounded source owner
 
-Column resize arithmetic, callback contract, component and existing column callback factory SHALL live in `column-resize.tsx`, preserving their documentation and existing exports from `use-plan-layout.tsx`. Both files SHALL contain fewer than 800 physical lines.
+The documented resize API and callback factory SHALL live in `column-resize.tsx` and remain available through `use-plan-layout.tsx`. WBS lint limits both files.
 
 #### Scenario: Existing callers use the extracted component
 
@@ -11,12 +11,12 @@ Column resize arithmetic, callback contract, component and existing column callb
 
 ### Requirement: Extraction preserves the pointer gesture
 
-The extracted component SHALL capture the pointer, measure unresolved Name width once, clamp from initial width, ignore foreign moves and releases, commit only on matching release and abandon on cancellation. A missing header SHALL throw. Callback storage behavior and hook state ownership SHALL remain unchanged.
+The handle SHALL capture its pointer, measure an unresolved Name width once and clamp from that initial width. A missing header throws. Hook state and callback storage stay with their original owners.
 
 #### Scenario: Matching and foreign pointer events
 
 - **WHEN** a captured pointer moves several times with foreign moves and releases interleaved
-- **THEN** width SHALL follow travel from initial width and commit once on matching release
+- **THEN** only matching moves SHALL change width, and only the matching release SHALL commit once
 
 #### Scenario: Gesture cancellation
 

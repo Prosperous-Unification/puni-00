@@ -1,6 +1,6 @@
 # S0 RunStore and ArtifactStore implementation plan
 
-> **For agentic workers:** Use `subagent-driven-development` or `executing-plans` to execute one independently reviewed task at a time. Root owns dispatch, WBS updates and commits. Do not spawn additional workers without root's instruction.
+Review one task independently before taking the next. Root owns dispatch, WBS updates and commits. Do not spawn additional workers without root's instruction.
 
 **Goal:** Establish portable persistence contracts, a memory test provider and the first durable SQLite provider for the safe coordinator.
 

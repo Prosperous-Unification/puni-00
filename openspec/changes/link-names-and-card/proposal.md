@@ -1,7 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
--->
-
 ## Why
 
 Dany, 2026-09-09: **"let's fix the links cell … i want hovering on links cell to

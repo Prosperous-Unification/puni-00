@@ -804,6 +804,44 @@ describe('rollbackTo, against a real database', () => {
     closeHistory?.();
   });
 
+  // Proof: changing either runner's marker separately failed the marked script's
+  // foreign-key setting check, once during apply and once during rollback.
+  it('honors the rebuild marker in both directions and keeps ordinary scripts enforced', () => {
+    const db = tempDb();
+    const migrations = mkdtempSync(join(tmpdir(), 'wbs-rebuild-markers-'));
+    const rebuild = '20260101000000_rebuild';
+    const ordinary = '20260102000000_ordinary';
+    try {
+      for (const [name, tableName, setting] of [
+        [rebuild, 'rebuild_probe', 0],
+        [ordinary, 'ordinary_probe', 1],
+      ] as const) {
+        const dir = join(migrations, name);
+        mkdirSync(dir);
+        const marker = setting === 0 ? '-- foreign-keys-off-rebuild\n' : '';
+        const check = `INSERT INTO ${tableName} SELECT foreign_keys FROM pragma_foreign_keys;`;
+        const table = `CREATE TABLE ${tableName} (enabled INTEGER CHECK (enabled = ${String(setting)}));`;
+        writeFileSync(
+          join(dir, 'migration.sql'),
+          `${marker}${table}\n--> statement-breakpoint\n${check}`,
+        );
+        writeFileSync(
+          join(dir, 'down.sql'),
+          `${marker}${check}\n--> statement-breakpoint\nDROP TABLE ${tableName};`,
+        );
+      }
+
+      runMigrations(db.path, migrations);
+      expect(tables(db.path)).toContain('rebuild_probe');
+      expect(tables(db.path)).toContain('ordinary_probe');
+      expect(rollbackTo(db.path, migrations, ROLLBACK_ALL)).toEqual([ordinary, rebuild]);
+      expect(tables(db.path)).not.toContain('rebuild_probe');
+      expect(tables(db.path)).not.toContain('ordinary_probe');
+    } finally {
+      db.cleanup();
+      rmSync(migrations, { recursive: true, force: true });
+    }
+  });
   it('exact set restores an older newly introduced migration after a newer baseline', () => {
     const db = tempDb();
     const candidateFolder = mkdtempSync(join(tmpdir(), 'wbs-older-candidate-'));

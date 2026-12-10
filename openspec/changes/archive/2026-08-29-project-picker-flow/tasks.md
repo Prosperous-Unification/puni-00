@@ -1,14 +1,3 @@
-<!--
-Ordered TDD slices. There is no separate plan.md in this schema — this file
-absorbed it.
-
-Any slice that adds a safety check must also name the negative test proving the
-check fails when the guarded thing is broken. See AGENTS.md, "Non-vacuous
-checks". A check with no negative test is not done.
-
-Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The card opens beside the list
 
 - [x] 1.1 `ProjectOptionCard` takes the listbox's rect as well as the option's and places the card at `list.right` on the option's `top` — test: `project-page.test.tsx` `the open card leaves every option visible`, asserting the card's `left` is `>= list.right`; negative: the anchor put back to the option's own rect, watched failing on the overlap.

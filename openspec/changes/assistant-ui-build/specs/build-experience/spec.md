@@ -11,7 +11,7 @@ The API SHALL expose a non-cacheable request availability response only to the e
 
 #### Scenario: Request owner
 
-- **WHEN** the API confirms a browser-owned draft or account-owned request
+- **WHEN** the API confirms a draft owned by the browser claim
 - **THEN** Build opens the configured app and loads that request
 
 #### Scenario: Foreign origin
@@ -19,18 +19,9 @@ The API SHALL expose a non-cacheable request availability response only to the e
 - **WHEN** an unconfigured origin requests entry status
 - **THEN** the API refuses access
 
-### Requirement: Google sign-in
-
-The app SHALL offer Google sign-in, preserve the request through OIDC, and require authentication before paid inference. OIDC SHALL retain state, nonce, PKCE, issuer/audience and verified-email checks. Preview SHALL support the exact configured callback under /api. Missing credentials SHALL produce an honest unavailable state with manual continuation.
-
-#### Scenario: Sign-in round trip
-
-- **WHEN** a visitor signs in after Home submission
-- **THEN** their request is attached to their account and Build resumes it
-
 ### Requirement: Customer conversation
 
-The Build app SHALL use assistant-ui and stream server-authorized replies through AI SDK. It SHALL show saved conversation, send/pending/error states, remaining allowance, and working cancellation and retry. After sign-in, Build SHALL show the saved Home request and wait for the customer to press Send before making its initial inference request. That deliberate action SHALL make the Home request the first user turn exactly once. A stable server-owned operation identity SHALL prevent duplicate provider calls on retry, reload or simultaneous submission. Unknown usage SHALL retain its reservation and prevent further paid admission until reconciled.
+Build SHALL stream server-authorized replies. It SHALL show saved conversation, send/pending/error states, remaining allowance, and working cancellation and retry. On opening the claim-bound conversation, Build SHALL show the saved Home request and wait for the customer to press Send before making its initial inference request. That deliberate action SHALL make the Home request the first user turn exactly once. A stable server-owned operation identity SHALL prevent duplicate provider calls on retry, reload or simultaneous submission. Unknown usage SHALL settle at the ceiling under [ADR 0039](/docs/adr/0039-anonymous-paid-chat-bound-to-the-browser-claim.md).
 
 #### Scenario: Opening request waits for Send
 
@@ -49,11 +40,11 @@ The Build app SHALL use assistant-ui and stream server-authorized replies throug
 #### Scenario: Interrupted generation
 
 - **WHEN** the user stops a reply or the provider stream fails
-- **THEN** the request is cancelled, its outcome is recorded and unconfirmed usage remains reserved
+- **THEN** the request is cancelled, its outcome is recorded and unconfirmed usage settles at the ceiling
 
-### Requirement: Brief, preview and conversion
+### Requirement: Brief and human follow-up
 
-The app SHALL show the request brief and constrained concept preview beside chat on desktop and in accessible selectable panels on mobile. A customer SHALL be able to request human follow-up without exhausting AI allowance. Unconfigured providers SHALL never produce responses labeled as live AI.
+The app SHALL make the request brief accessible beside chat on desktop and in a selectable panel on mobile. A customer SHALL be able to request human follow-up without exhausting AI allowance. Unconfigured providers SHALL never produce responses labeled as live AI.
 
 #### Scenario: Human follow-up
 

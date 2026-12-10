@@ -1,0 +1,26 @@
+{
+  "compiler": "Version 5.9.3",
+  "snapshot": "3346bb15fb65a5f9336476f08238b3d43d11f056",
+  "emptyProjects": [
+    "config",
+    "contracts",
+    "domain",
+    "observability",
+    "realtime",
+    "scripts",
+    "validation",
+    "tool-bootstrap",
+    "tool-compose",
+    "tool-dagger",
+    "tool-deploy",
+    "tool-devsync",
+    "tool-git-hooks",
+    "tool-observability-stack",
+    "tool-remote-scripts",
+    "tool-secrets",
+    "tool-smoke"
+  ],
+  "domainProductionFiles": 15,
+  "domainProductionExit": 0,
+  "requestedVersion": "^5.4.0"
+}

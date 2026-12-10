@@ -52,10 +52,7 @@ export function createRetirementJoin(): OwnedRetirementJoin {
         },
         (failure: unknown) => {
           pending.delete(tracked);
-          // Proof: on 2026-09-27, dropping a joined failure here (j2) failed `fails when a joined
-          // retirement failed, whenever it failed` on `promise resolved "undefined" instead of
-          // rejecting`; the bootstrap's model failed after 44 tests: `a session that failed left
-          // the slot empty`.
+          // Proof: returning only the first cause passed the old type check and failed the two-retirement case.
           failures.push(failure);
         },
       );

@@ -4,8 +4,7 @@ import { join } from 'node:path';
 
 import { assertDependencyRollbackAdmitted } from './cross-work-package-dependency-rollback';
 import { openDatabase } from './db';
-
-const FOREIGN_KEYS_OFF_MARKER = '-- foreign-keys-off-rebuild';
+import { needsForeignKeysOff } from './migration-pragmas';
 
 /**
  * A row of drizzle's `__drizzle_migrations` bookkeeping table. `name` is the
@@ -229,7 +228,7 @@ export function rollbackAppliedRows(
   );
   const reversed: string[] = [];
   for (const { row, folder, name } of selected) {
-    const rebuild = folder.downSql.includes(FOREIGN_KEYS_OFF_MARKER);
+    const rebuild = needsForeignKeysOff(folder.downSql);
     if (rebuild) db.run('PRAGMA foreign_keys = OFF;');
     // Proof: committing the first down statement before this per-migration transaction
     // ended made the failed-down CLI test retain its inserted marker while the ledger row remained.

@@ -29,24 +29,8 @@ optimistic, and nothing here opens a socket.
 
 ## Relationships
 
-The exported types are in `contract.ts`; the service is `directory.resource.ts`. It has no
-`module.ts` of its own: the directory-management module registers it as its private `directory`
-binding, in `apps/wbs/fe-01/src/modules/directory-management/module.ts`. The plan pickers are
-expected to share this resource, which is why it is a module of its own rather than a private
-member of the feature.
+The [directory-management module](../directory-management/module.ts) registers this resource as private.
 
 ## Checks
 
-The applicable target is `test:unit` in `apps/wbs/fe-01/project.json`; the module's own suite is
-`directory.resource.test.ts`. The behaviour this extraction preserves is proved by
-`apps/wbs/fe-01/src/components/directory/directory-page.test.tsx`, which runs in the `test` target
-of the same work package.
-
-Its isolated type check is the `typecheck:module` target of the same work package, which `typecheck`
-depends on, recorded in the index above as `check.fe-01.typecheck-module`: `tsconfig.json` here
-extends `../tsconfig.module.json` and names what this module reaches beyond the shared list there.
-
-Its graph check is `tools/tool-devsync/src/frontend-module-graph.test.ts`, run by the `test`
-target of `tool-devsync`: the production files outside this directory that import it must equal
-`externalConsumers` in the index above, so a new importer or a dropped one fails under this
-module's name.
+[Resource cases](directory.resource.test.ts) cover competing reads and mutations. The [mounted page](../../components/directory/directory-page.test.tsx) exercises the user workflow.

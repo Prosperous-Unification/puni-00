@@ -15,6 +15,7 @@ import {
   kindOfPermission,
   may,
   type Permission,
+  type PermissionKind,
   PERMISSIONS,
   permissionsOnTarget,
   type ReachingGrant,
@@ -26,27 +27,6 @@ import { parsePermissionMatrix } from './permission-matrix';
 
 const CHANGE = new URL('../../../../../openspec/changes/wbs-permissions/', import.meta.url);
 const MATRIX = parsePermissionMatrix(readFileSync(new URL('permission-matrix.md', CHANGE), 'utf8'));
-
-/**
- * The "Kind" column of design.md's "Permission vocabulary" table, the metadata
- * {@link PERMISSIONS} carries (CP16). Throws on a row it cannot read.
- */
-function kindsOfDesign(): ReadonlyMap<string, string> {
-  const design = readFileSync(new URL('design.md', CHANGE), 'utf8').split('\n');
-  const heading = design.indexOf('## Permission vocabulary');
-  const header = design.findIndex(
-    (line, index) => index > heading && line.startsWith('| Permission'),
-  );
-  if (heading === -1 || header === -1) throw new Error('design.md has no vocabulary table');
-  const kinds = new Map<string, string>();
-  for (const line of design.slice(header + 2)) {
-    if (!line.startsWith('|')) break;
-    const match = /^\| `([^`]+)`[^|]*\| (\S+)\s+\|/.exec(line);
-    if (match === null) throw new Error(`unreadable vocabulary row ${line}`);
-    kinds.set(match[1], match[2]);
-  }
-  return kinds;
-}
 
 const PERMISSION_IDS: readonly Permission[] = PERMISSIONS.map(({ id }) => id);
 const role = (id: string) => {
@@ -94,13 +74,37 @@ describe('the catalogue against permission-matrix.md', () => {
         }).toEqual({ roleId, permission, held: held.has(permission) });
   });
 
-  it('carries the kind of design.md’s vocabulary table for every permission', () => {
-    const kinds = kindsOfDesign();
-    expect([...kinds.keys()].sort()).toEqual([...PERMISSION_IDS].sort());
+  // Proof: assigning organization.manage_settings to the project scope failed its public kind assertion.
+  it('evaluates each published permission at its specified scope', () => {
+    const evaluationKinds = {
+      'organization.navigate': 'any',
+      'organization.read': 'organization',
+      'organization.manage_members': 'organization',
+      'organization.manage_directory': 'organization',
+      'organization.manage_spaces': 'organization',
+      'organization.create_project': 'organization',
+      'organization.manage_access': 'organization',
+      'organization.manage_organization_roles': 'organization',
+      'organization.manage_security': 'organization',
+      'organization.manage_capacity_mode': 'organization',
+      'organization.recover_restricted': 'organization',
+      'project.read': 'project',
+      'project.manage_settings': 'project',
+      'project.manage_budgets': 'project',
+      'project.manage_dependencies': 'project',
+      'project.manage_packages': 'project',
+      'project.grant': 'project',
+      'package.read': 'work_package',
+      'package.write': 'work_package',
+      'package.manage_settings': 'work_package',
+      'package.claim_for_others': 'work_package',
+      'organization.manage_settings': 'organization',
+    } satisfies Record<Permission, PermissionKind>;
     for (const permission of PERMISSION_IDS)
-      expect(`${permission}: ${kinds.get(permission) ?? 'missing'}`).toBe(
-        `${permission}: ${kindOfPermission(permission)}`,
-      );
+      expect({ permission, kind: kindOfPermission(permission) }).toEqual({
+        permission,
+        kind: evaluationKinds[permission],
+      });
   });
 
   // One case per permission: the roles holding it, read from the matrix.

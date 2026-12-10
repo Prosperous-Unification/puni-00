@@ -7,7 +7,7 @@ of 1.3 landed on 2026-11-22 in source and tests only; no host was touched. Their
 [verify.md](verify.md#failure-proofs).
 
 `fleet_ansible` is the controller wrapper of
-[enroll h4claw and h3mon](../../../docs/infra/enroll-h4claw-h3mon.md#1-prepare-the-controller-on-h2puni),
+[enroll h4claw and h3mon](/docs/infra/enroll-h4claw-h3mon.md#1-prepare-the-controller-on-h2puni),
 extended by slice 2.5 and run against the new inventory of slice 1.3, always with `--limit`.
 The CI cluster has a `desired.yaml` entry and an inventory of its own (change
 `run-ci-on-argo-workflows`, slice CI-S2). The controller is the operator's laptop and no
@@ -51,7 +51,7 @@ step's receipt also includes `tool-fleet:health`'s reading of the store's audit 
       archive key, which lives on h1claw; the registry CA key pair; the object storage
       credentials; the old cluster's age identity. Then, on a machine that never held the
       originals, read each back and compare its fingerprint with the escrow entry
-      ([recovery](../../../docs/infra/recovery.md#recovery-secrets)). Receipt: "matched", four
+      ([recovery](/docs/infra/recovery.md#recovery-secrets)). Receipt: "matched", four
       times and dated, in verify.md; no value and no fingerprint. Stop: any is missing or
       differs; nothing else proceeds and h1claw is not deleted. Rollback: none needed; a copy
       is added and nothing is removed.
@@ -889,7 +889,7 @@ Slices 2.1 to 2.6, 2.9 and the receipt 2.7/A3 are needed before A3 and A4; 2.8 b
 
 - [ ] 3.1 SQLite custody in the cluster, before A18, which first syncs it (R13, guard 3). A unit
       `sqlite-custody`: a CronJob that applies the retention of
-      [recovery](../../../docs/infra/recovery.md#bucket-lifecycle) to the cluster's own
+      [recovery](/docs/infra/recovery.md#bucket-lifecycle) to the cluster's own
       prefixes as a pure planner plus a thin shell. Beside it, a PrometheusRule template that
       each app's overlay instantiates for its own backup CronJob, so a rule lands with its
       subject. Its source is the pair of kube-state-metrics series the existing
@@ -1295,7 +1295,7 @@ this change reserves is step A25, so those namespaces are not an open end.
 - [ ] A5 etcd snapshots. Who: operator; owner for the S3 account. Commands: read back the
       S3 snapshot bucket made in A2 (R6), its region outside the servers', its
       versioning and the one lifecycle rule of
-      [recovery](../../../docs/infra/recovery.md#bucket-lifecycle), and the etcd snapshot
+      [recovery](/docs/infra/recovery.md#bucket-lifecycle), and the etcd snapshot
       key's scope;
       `playbooks/backup.yml` with that bucket and the token fingerprint;
       `k3s etcd-snapshot save`; `tool-fleet:recover record-manifest`. Receipt: the bucket's

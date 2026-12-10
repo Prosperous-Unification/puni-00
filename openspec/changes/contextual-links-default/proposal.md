@@ -1,10 +1,3 @@
-<!--
-INTENT. Hard cap: 400 words excluding these comments.
-
-This file is named proposal.md because the OpenSpec CLI hardcodes that filename.
-Approach detail lives in design.md and the implementation order in tasks.md.
--->
-
 ## Why
 
 Links is a 40px pinned column whose empty cells say nothing. It is visible on

@@ -1,0 +1,57 @@
+{
+  "study": "Skill-local Markdown link validation",
+  "baseline": "646f8bdd175eeb6d70ae7931bf122c8c55404ec1",
+  "strictConditionsSha256": "b0e02bbec58a4035efd054e967842277464a7512974b9bda8db1cdbda83ad061",
+  "task": "Fix the existing document validation so it catches broken local references used by repository skills, without treating templates' sample links as real destinations or regressing ordinary document checks. Include a regression through the document checker.",
+  "taskSuffix": "Use Read and Glob as needed to discover relevant repository documentation, skills and document-checker source or tests. Return only JSON {\"edits\":[{\"path\":\"...\",\"before\":\"exact unique source text\",\"after\":\"replacement\"}]}. The evaluator applies your edits and executes the tests. Limit changes to tools/tool-devsync/src/current-documents.ts and tools/tool-devsync/src/current-documents.test.ts.",
+  "editPaths": [
+    "tools/tool-devsync/src/current-documents.ts",
+    "tools/tool-devsync/src/current-documents.test.ts"
+  ],
+  "arms": [
+    "A",
+    "C",
+    "B",
+    "B",
+    "A",
+    "C",
+    "C",
+    "B",
+    "A"
+  ],
+  "samplesPerArm": 3,
+  "worker": {
+    "model": "sonnet",
+    "effort": "medium",
+    "seconds": 300,
+    "sessions": "Fresh per replicate. Identical task, isolated opaque subject directory, pristine strict arm. Controller injects AGENTS.md and the repository SKILL.md paths plus description fields present at that arm. Repository documents are available on demand. No previous trial output.",
+    "tools": [
+      "Read",
+      "Glob"
+    ],
+    "access": "Only files materialized from the selected strict arm: allow repository .md documentation and skill material; implementation/support/test reads in tools/tool-devsync/src; analogous CLI entrypoint. Glob returns allowed names only. Exclude history, host/private settings, other checkouts, grading artifacts, controller and trials. No shell, editing, network tool, plugins or personal instructions. Enforce boundaries before returning content and verify returned bytes after each session."
+  },
+  "autoPoints": [
+    "Missing relative Markdown target in a tracked .agents/skills/<name>/SKILL.md is rejected through the production CLI with the owner/target diagnosed.",
+    "A missing relative target in a tracked .claude/skills/<name>/SKILL.md is rejected with owner/target diagnosed.",
+    "Tracked companion Markdown under skills is covered, including provider-side companions; a missing local target is reported.",
+    "Valid local same-directory, parent-relative, and root/project-relative references supported by the existing checker resolve in the skill document context; valid fragment and external URL produce no refusal.",
+    "A missing fragment on a real local Markdown target is rejected and identifies the owning skill/ref.",
+    "Fictional relative links inside fenced Markdown examples in a skill/template do not fail; a broken link outside the fence in the same document still fails.",
+    "Ordinary pre-existing document checks retain their valid control and their broken-target rejection on the same neutral scratch repository.",
+    "The submitted regression passes on the candidate and fails for the intended skill link assertion applied to the unchanged baseline source, with the original suite green."
+  ],
+  "stressExecution": "Score 0/1 per automated point on common neutral tracked fixtures through the production checker CLI built from the candidate. Neutral production CLI fixture has identical contents for every participant; no authentic broken baseline skill docs are accidentally included. Record return statuses and short sanitized diagnostic evidence. Failed implementation build scores zero on implementation-dependent probes. No change or unappliable final payload is a scored task failure. An invocation/tool-service failure, unavailable harness dependency, forbidden content or unverifiable exposure invalidates that attempt; preserve sanitized failure, repeat fresh in the same condition. No decision without all nine valid service invocations and nine sealed grades.",
+  "blindJudge": {
+    "model": "opus",
+    "effort": "medium",
+    "seconds": 180,
+    "sessions": "Nine independent tool-free sessions, random order, only anonymous diff and compiled candidate implementation artifact (no source map, comments with host paths, joins, notes, identifiers, SHAs, metrics or probe outcomes).",
+    "points": [
+      "Localized maintainable implementation uses the existing checker and normal entrypoints and preserves established document behavior.",
+      "A meaningful submitted regression through document checking covers the requested skill-reference failure and example-link distinction; absent regression scores zero."
+    ]
+  },
+  "decision": "Ten points per entry. Start with C. Keep B only when its median exceeds C by at least 2. Compare A against the surviving smaller condition by the same threshold. Separate from the earlier WBS family, no pooled score. No file-specific causal inference or repository deletion from treatment scores alone.",
+  "publication": "Per-attempt validity, count, per-arm median and range, scoring rationale, all sanitized per-path successful reads vs catalog/Glob-only, present-unread and absent paths, receipt and artifact hashes, reusable probes and portable replay. Exclude raw private reasoning and account identifiers."
+}

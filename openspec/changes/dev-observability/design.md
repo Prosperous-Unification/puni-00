@@ -1,6 +1,6 @@
 ## Context
 
-This implements the dev stack foundation selected in [delivery observation](../measure-delivery-waiting/design.md), informed by the separate [future production rollout](../production-observability/design.md). User authorization covers autonomous implementation and reversible dev-only work; final merge, secret changes and production operations remain separate.
+This implements the dev stack foundation selected in [delivery observation](/openspec/changes/measure-delivery-waiting/design.md), informed by the separate [future production rollout](/openspec/changes/production-observability/design.md). User authorization covers autonomous implementation and reversible dev-only work; final merge, secret changes and production operations remain separate.
 
 Read-only inspection on 2026-10-25 found h3mon with 15,602 MiB total / 13,965 MiB available memory and 129 GiB free disk. Docker runs Victoria, collector-contrib 0.159.0, Grafana 13.0.7 and MLflow. The collector receives agentic-SDLC telemetry from h1claw, not application logs. Application logs on h2puni use Vector; the dev application is `wbs-dev-src` on `wbs-dev-net`. Its `/metrics` returned HTTP 200 with `unknown_service:bun` metadata and no registered measurements. A host-loopback :3100 request failed; the container-local endpoint worked. These facts rule out assuming an already usable Elastic stack or scraping the host port.
 

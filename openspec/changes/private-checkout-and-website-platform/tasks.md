@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. Platform prerequisites
 
 - [x] 1.1 `website-dev` namespace (`restricted` enforced) and `default-deny` in

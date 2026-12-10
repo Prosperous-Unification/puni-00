@@ -313,8 +313,11 @@ it('keeps held work in the authored cycle decision', async () => {
   const scope = observation();
   const held = state('a');
   scope.facts.set('a', { ...held, rows: held.rows.map((row) => ({ ...row, hold: 'on_hold' })) });
-  scope.relationships.push(link('ab', 'a', 'b'), link('ba', 'b', 'a'));
-  expect((await scope.reader.findCycle(['a']))?.kind).toBe('cycle');
+  scope.relationships.push(link('ab', 'a', 'b'));
+  expect(await scope.reader.findCycle(['a'])).toBeNull();
+  const proposed = [{ workPackageId: 'a', typed: [link('ba', 'b', 'a')] }];
+  expect((await scope.reader.findCycle(['a'], proposed))?.kind).toBe('cycle');
+  expect(await scope.reader.findCycle(['a'])).toBeNull();
 });
 
 it('rejects each proposed ownership mismatch independently', async () => {

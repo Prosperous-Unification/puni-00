@@ -76,7 +76,7 @@ does not establish that semantic exhaustiveness.
 Dany explicitly approved an exact Claude Fable 5.1 review of commit `a6a1753d` and
 its correction passes. The read-only reviews returned actionable findings and
 **not PASS**. The
-[review receipt and dispositions](../../../docs/twilight-structure/evidence/claude-wayfinder-review.md)
+[review receipt and dispositions](/docs/twilight-structure/evidence/claude-wayfinder-review.md)
 record the floor-versioning, publication ownership, browser-report, knowledge-stage,
 GWT enforcement, dev-sweep, secretary-capacity, terminal-outcome, coverage and
 retention corrections now in the working tree. The fresh local checks above cover

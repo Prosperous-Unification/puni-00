@@ -10,7 +10,7 @@ At this base, `validate-navigator-progress-receipts` already supplies the standa
 Burokrat validator, and `read-current-plan-exports-in-navigator` admits strict v9.
 Navigator's README still correctly says Dash emits no progress receipt. Dash's
 existing nine commands do not execute planning tasks or own a mapping from
-CheckRun outcomes to WBS task completion. The [names and boundaries](../../../docs/twilight-structure/names.md)
+CheckRun outcomes to WBS task completion. The [names and boundaries](/docs/twilight-structure/names.md)
 place record production in Dash and static consistency in Burokrat.
 
 The scoped outcome is a usable local artifact chain:
@@ -53,7 +53,7 @@ Serialize with existing `canonicalJson(receipt)` plus newline. The same semantic
 inputs therefore produce the same bytes regardless of input key ordering.
 Preserve array order, repeated entries, optional measures, timestamps and evidence.
 No timestamp is synthesized and no evidence path is resolved. The existing
-receipt format carries no producer authentication; [ADR 0052](../../../docs/adr/0052-dash-runs-activation-checks-and-burokrat-judges-their-receipts.md)
+receipt format carries no producer authentication; [ADR 0052](/docs/adr/0052-dash-runs-activation-checks-and-burokrat-judges-their-receipts.md)
 records the related operator-evidence trust boundary.
 
 ### Exact dependency and publication boundaries

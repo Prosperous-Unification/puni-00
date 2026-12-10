@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. Hover preview reads as one document
 
 - [x] 1.1 Rename `NotesPreview` / `notes-preview.tsx` to `HoverPreview` /

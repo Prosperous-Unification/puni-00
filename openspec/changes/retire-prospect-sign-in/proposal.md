@@ -12,13 +12,8 @@ rule) close with this change.
 
 ## What Changes
 
-- **API**: `GET /session`, `DELETE /session`, `GET /session/oidc/start`,
-  `GET /session/oidc/callback` (and its `/api` form), `POST /session/demo`, `GET /chat`,
-  `POST /chat`, `POST /chat/stream`, `POST /chat/cancel`, `POST /concept` and
-  `POST /concept/revision` answer `404 not_found` and write nothing. `/draft`, `/entry`, `/brief`,
-  `/intakes` and `/proposals` lose their signed-in branches and authorize only by the draft claim.
-- **Startup**: any `OIDC_*` environment setting, even an empty one, stops the API with
-  `prospect sign-in was retired on 2026-10-11 (ADR 0039); remove OIDC_<NAME>`.
+- **API**: Retired session, chat and concept routes return 404 without writes. See the exact [route and startup contracts](specs/funnel-scope/spec.md). The draft claim alone authorizes `/draft`, `/entry`, `/brief`, `/intakes` and `/proposals`.
+- **Startup**: Reject every `OIDC_*` setting, including empty values, and name the settings to remove.
 - **Code**: one stream pump with one caller; the store loses every account writer
   (`submitAccount`, the account chat, concept, session, OIDC and `provider_call` writers and the
   account reservation); the inference pause trips only inside `admitConversationOperation`; the
@@ -47,13 +42,9 @@ route answers exactly like an unknown route. Each new or changed check has a wat
 
 ### Modified Capabilities
 
-None in `openspec/specs/`. Retired unarchived deltas: `website-abuse-guardrails` capability
-`prospect-sign-out` (its spec file is marked retired), the `website-abuse-guardrails`
-`request-windows` requirement "Per-path windows include the OIDC routes" only (marked retired in
-place; its other requirements stand) and the sign-in lines of `assistant-ui-build`
-`build-experience` ("Google sign-in", "After sign-in, Build SHALL show the saved Home request",
-"Unknown usage SHALL retain its reservation ... until reconciled"), which archiving this change
-supersedes. The `puni-website-funnel` lines were rewritten in place by the scope slice (S1).
+The active guardrail and Build deltas now omit prospect sign-out, OIDC windows and Google sign-in.
+The claim-bound conversation settles unknown usage at the ceiling. The scope slice (S1)
+updated the `puni-website-funnel` delta.
 
 ## Domain Terms
 

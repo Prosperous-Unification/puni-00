@@ -34,18 +34,18 @@ already started.
 
 ## Technical milestones and ordering
 
-| Milestone                               | Tasks                                          | Observable exit                                                                                                                                                                                                                                                              | Dependency                              |
-| --------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| M0 — repository SDLC trial              | [Pilot tasks](../twilight-sdlc-pilot/tasks.md) | Canonical docs, real CLI counterexamples and attributed plan review; delivered by this request                                                                                                                                                                               | None                                    |
-| M1 — usable factory core                | 1–8                                            | Operator starts in FE or MCP under a delivery profile, approves a revision with its budget, executes through a real multi-host K3s worker pool, restarts the service, pipelines deliverables through integration, proves fixed-quality scaling, inspects evidence and ledger | M0; tasks below specify internal edges  |
-| M2 — client planning backend            | 9–10                                           | WBS reads/writes complete plans through per-repo Backlog.md with atomic batches, undo and lossless migration                                                                                                                                                                 | WBS refactor closure + M1 planning port |
-| M3 — full workflow operations           | 11–12                                          | Multiple agent roles, hooks, capacity, schedules, escalation ladders and wiki operations are configurable and inspectable through all clients                                                                                                                                | M1; M2 for accepting WBS-origin plans   |
-| M4 — personal operation and portability | 13–16                                          | Assistant entry, visible/searchable work, branch-dev and staging acceptance, controlled release, tested client upgrades, and factory self-change use the same workflow                                                                                                       | Per-task edges below                    |
+| Milestone                               | Tasks                                                         | Observable exit                                                                                                                                                                                                                                                              | Dependency                              |
+| --------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| M0 — repository SDLC trial              | [Pilot tasks](/openspec/changes/twilight-sdlc-pilot/tasks.md) | Canonical docs, real CLI counterexamples and attributed plan review; delivered by this request                                                                                                                                                                               | None                                    |
+| M1 — usable factory core                | 1–8                                                           | Operator starts in FE or MCP under a delivery profile, approves a revision with its budget, executes through a real multi-host K3s worker pool, restarts the service, pipelines deliverables through integration, proves fixed-quality scaling, inspects evidence and ledger | M0; tasks below specify internal edges  |
+| M2 — client planning backend            | 9–10                                                          | WBS reads/writes complete plans through per-repo Backlog.md with atomic batches, undo and lossless migration                                                                                                                                                                 | WBS refactor closure + M1 planning port |
+| M3 — full workflow operations           | 11–12                                                         | Multiple agent roles, hooks, capacity, schedules, escalation ladders and wiki operations are configurable and inspectable through all clients                                                                                                                                | M1; M2 for accepting WBS-origin plans   |
+| M4 — personal operation and portability | 13–16                                                         | Assistant entry, visible/searchable work, branch-dev and staging acceptance, controlled release, tested client upgrades, and factory self-change use the same workflow                                                                                                       | Per-task edges below                    |
 
 M1 and the WBS refactor can proceed independently. M2 must not alter WBS storage
 before its entry criteria hold. Tasks 9–16 are bounded follow-on increments: create
 their own OpenSpec deltas from the contracts recorded in the design and the
-[client repository document](../../../docs/twilight-structure/client-repositories.md)
+[client repository document](/docs/twilight-structure/client-repositories.md)
 when their dependencies land, so post-refactor file paths and provider facts are
 verified at the correct revision. They are not permission to begin a migration now.
 
@@ -54,7 +54,7 @@ verified at the correct revision. They are not permission to begin a migration n
 One implementation owner per slice and an independent review at its end. Use
 separate worktrees for concurrent slices and isolate ports, databases, caches and
 credentials. Slices use the `balanced` quality settings and an explicitly approved execution
-envelope. The [execution profile](../../../openspec/schemas/twilight-v1/execution.yaml)
+envelope. The [execution profile](/openspec/schemas/twilight-v1/execution.yaml)
 owns defaults and acceptance budgets; provision supporting pools within grants
 when increasing fan-out. One writer owns each workspace lineage. Exhausted rework
 pauses affected unresolved work with evidence; verdicts never average into a pass.
@@ -1128,13 +1128,13 @@ processes cannot satisfy multi-host acceptance.
 ## Task 9: Prove the Backlog/WBS storage adapter after refactors
 
 Adopts the M2 delta's requirements from
-[client repositories](../../../docs/twilight-structure/client-repositories.md#contract-for-the-m2-storage-delta)
+[client repositories](/docs/twilight-structure/client-repositories.md#contract-for-the-m2-storage-delta)
 (A31, A33, A44).
 
 - [ ] 9.1 Run the storage spike at the client's declared scale and record the go/no-go on ADR 0027.
 - [ ] 9.2 Specify and prove a lossless revisioned planning adapter against the landed WBS repository contract.
 
-**Entry:** the concrete [refactor closure checklist](../../../docs/twilight-structure/client-repositories.md#cutover-after-the-refactors-land),
+**Entry:** the concrete [refactor closure checklist](/docs/twilight-structure/client-repositories.md#cutover-after-the-refactors-land),
 including a recorded landing revision, dispositions of the remaining W4-3/W4-4/
 W2-1 work and associated deferred slices, verified source/spec typecheck coverage,
 the full WBS gate and explicit table/field/history inventory. Much of the refactor
@@ -1145,15 +1145,15 @@ checklist is WBS work; Task 9 cannot start until the WBS owner records it. **Own
 next increment:** proposed `libs/wbs-backlog/` codecs, broker, fixtures, tests;
 exact WBS integration paths are selected from that landing revision.
 
-9.1 is the spike: run the [storage acceptance profile](../../../docs/twilight-structure/client-repositories.md#storage-workload-acceptance-budget)
+9.1 is the spike: run the [storage acceptance profile](/docs/twilight-structure/client-repositories.md#storage-workload-acceptance-budget)
 at the repository's declared scale through actual broker/native adapter/WBS paths,
 retaining timing samples and conflict counts. Inject receiver delay above the
 single-edit budget and watch acceptance refuse; a full-field round trip cannot
 compensate for an exceeded latency or restart budget. ADR 0027 becomes accepted
 only after this proof.
 
-9.2: use the [client planning design](../../../docs/twilight-structure/client-repositories.md)
-and [Backlog source findings](../../../docs/twilight-structure/research/backlog-patterns.md).
+9.2: use the [client planning design](/docs/twilight-structure/client-repositories.md)
+and [Backlog source findings](/docs/twilight-structure/research/backlog-patterns.md).
 Pin the upstream release and test native create/edit/archive/restore/ID allocation
 and MCP behavior under the required Backlog configuration baseline. Preserve
 unsupported WBS fields, including the resource units of Task 2, in a versioned
@@ -1238,7 +1238,7 @@ expansion, automation admission and queue views, including
 Task 11 supplies the generic versioned trigger-envelope record, decision binding,
 allowance-to-occurrence-account copy, declared-profile resolution, activity
 benchmark registry and authorized tool catalog. Use the
-[product matrix](../../../docs/twilight-structure/product-experience.md) as the
+[product matrix](/docs/twilight-structure/product-experience.md) as the
 coverage ledger: each control needs schema/form/API/MCP/runtime/test entries and,
 where it is a lever, ledger and outcome fields.
 
@@ -1329,7 +1329,7 @@ trace content or exceed its declared analysis allowance.
 `twilight-burokrat:verify-knowledge`. Read-only index
 navigation from M0 remains sufficient until this increment exists.
 
-Use [knowledge operations](../../../docs/twilight-structure/knowledge.md). Require
+Use [knowledge operations](/docs/twilight-structure/knowledge.md). Require
 source/status/revision records; maintain contradiction dispositions and stale
 dependencies. A wiki editor can propose deltas but cannot edit policy or promote
 requirements. Compare the profile's benchmark question set against cited answers
@@ -1578,25 +1578,9 @@ Spec requirement to task:
 | Assistant: personal home keeps work actionable                 | 16              |
 | Delivery environments: layered reports and scheduled sweeps    | 1.0, 7, 13.4    |
 
-User requirement to delivery location:
+### User requirement to delivery location
 
-| User requirements                                                             | Delivery location                                                     |
-| ----------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| TS-01–04, 19: FE/BE, LangGraph, ACP, MCP and integrations                     | Tasks 1, 3, 5–6, 11                                                   |
-| TS-05, 07–08, 15–18, 22: discovery/spec/plan, wiki, SDLC trial, focus         | M0; Tasks 1–2, 5, 10, 12                                              |
-| TS-06, 10: independent review, cross-review, tests and docs                   | Tasks 7–8                                                             |
-| TS-09, 20: tokens/time/capacity, hooks/approvals/roles                        | Tasks 2–4, 7, 11                                                      |
-| TS-14: observability and improvement                                          | Tasks 7–8, 12, 14                                                     |
-| TS-11–12: cloud browser, development and explicit production                  | Task 13                                                               |
-| TS-13, 21: Claire/OpenHands/OpenClaw/Dahl/LangChain research                  | M0 source notes; adopted boundaries in design and Tasks 4, 6–7, 11–12 |
-| TS-23–25: client Nx repos, Backlog-backed WBS, same self-growth               | Tasks 2, 8–10, 14                                                     |
-| TS-26: autonomous assumptions and Claude Fable 5.1 review                     | M0 assumption ledger and review/evidence record                       |
-| TS-27: cost, model, review-depth and parallelism levers with quality tracking | Execution profile; Tasks 4, 6–8, 11                                   |
-| TS-28: money buys shorter accepted delivery at fixed quality                  | Tasks 1–8; Task 9 for planning contention                             |
-| TS-29–30: operated client installations and expandable K3s worker pool        | Discovery/ADR 0028; Tasks 4, 6, 8                                     |
-| TS-31: personal assistant-to-production loop, then customer discovery         | Personal phase route; Tasks 13, 15–16                                 |
-| TS-32–35: exhaustive scenarios, layered tests, publication and reports        | Every implementation slice; Tasks 13.2–13.4                           |
-| TS-36–37: branch devs, dev-main and production-like staging                   | Task 13                                                               |
+The [requirement routes](requirement-routes.json) map every product requirement to its tasks or source documents. Resolve one or more IDs with `bun tools/tool-devsync/src/twilight-requirement-routes.ts TS-37`.
 
 All future failure experiments above are planned tests. None is an observed R5
 proof until implementation runs the test with its fault and records actual output.

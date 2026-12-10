@@ -1,8 +1,10 @@
 import type { HistoryStores, TransactionalStores } from '@wbs/core';
 
 /** Writer authority is a source lifetime capability, outside CRUD store conformance. */
-export type PortName =
-  Exclude<keyof TransactionalStores, 'externalDependencyAuthoring'> | keyof HistoryStores;
+export type TransactionalPortName<Transactional extends TransactionalStores = TransactionalStores> =
+  Exclude<keyof Transactional, 'externalDependencyAuthoring'>;
+
+export type PortName = TransactionalPortName | keyof HistoryStores;
 
 export const PORT_NAMES = [
   'workPackages',
@@ -353,7 +355,7 @@ export interface CaseRegistration {
 export function defineCaseManifest<
   Transactional extends TransactionalStores,
   History extends HistoryStores,
->(manifest: Record<keyof Transactional | keyof History, readonly string[]>) {
+>(manifest: Record<TransactionalPortName<Transactional> | keyof History, readonly string[]>) {
   return manifest;
 }
 

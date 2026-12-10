@@ -35,38 +35,14 @@ import {
  */
 export const SERVER_VERSION = '0.1.0';
 
-/**
- * D9, as a sentence a caller can act on.
- *
- * A write returns what be-01 returned, and be-01 returns the row it touched —
- * not the plan. Numbers, dates, floats and slices are recomputed from the tree
- * on every read, so one patch can move dates the response never mentions.
- */
 const REREAD_AFTER_WRITE =
-  'Numbers, dates, floats and slices are derived from the tree and re-derived on every read, so this result is not the new state of the plan — one write can move dates it does not mention. Re-read the work package’s work items afterwards.';
+  'Re-read the work package’s work items for current numbers, dates, floats and slices.';
 
-/**
- * Does the operation's own prose already say numbers are derived and re-read?
- *
- * Four of be-01's write operations do (the hand-written bodies on `POST
- * /api/work-packages/{id}/work-items`, `PATCH /api/work-items/{id}`, `POST
- * /api/work-items/{id}/move` and `PUT …/progress/{stepId}`). Appending D9's
- * sentence to those would print the same warning twice in the same description,
- * in two different wordings — which reads as two different rules.
- */
-const SAYS_IT_ALREADY = /re-?read|re-?derive|derived from the tree|recomput/i;
-
-/**
- * The description a client sees: the document's prose, plus D9's warning on a
- * write that does not already carry one.
- *
- * Sourced rather than appended (task 4.3). Where be-01 says it, be-01's wording
- * wins — it is the API's own documentation, and mcp-01 paraphrasing it is how
- * the two drift.
- */
+/** Publish the action on writes while retaining an existing instruction to read the same resource. */
 export function describeTool(tool: DerivedTool): string {
-  if (tool.method === 'get') return tool.description;
-  if (SAYS_IT_ALREADY.test(tool.description)) return tool.description;
+  // Proof: "Recompute the allocation" suppressed the work-item instruction in the mounted list.
+  const rereadsWorkItems = /(?:^|[.!?]\s+|\n)re-?read the work package['’]s work items\b/i;
+  if (tool.method === 'get' || rereadsWorkItems.test(tool.description)) return tool.description;
   return `${tool.description}\n\n${REREAD_AFTER_WRITE}`;
 }
 

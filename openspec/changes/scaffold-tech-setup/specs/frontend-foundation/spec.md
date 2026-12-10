@@ -51,22 +51,6 @@
 - **THEN** the build succeeds with the TanStack Table and d3 smoke examples present
 - **AND** the production bundle includes both libraries
 
-### Requirement: TanStack DB configured for local/server dual-mode operation
-
-`fe-01` MUST configure TanStack DB with two modes selectable at runtime: `local` (browser-persisted only) and `server` (sync enabled). Server mode MUST use the reconnecting WebSocket client from `@wbs/realtime` pointed at `gw-01`, with HTTP requests against `be-01`. In this change, no feature-level collections are wired; only the seam is in place and switchable via a config flag.
-
-#### Scenario: Local mode keeps data in the browser only
-
-- **WHEN** TanStack DB is initialized with `mode: 'local'`
-- **THEN** no WebSocket connection to `gw-01` is opened
-- **AND** no HTTP requests to `be-01` originate from the TanStack DB sync layer
-
-#### Scenario: Server mode opens a WebSocket via `@wbs/realtime`
-
-- **WHEN** TanStack DB is initialized with `mode: 'server'`
-- **THEN** an authenticated WebSocket to `gw-01`'s `/ws` path is opened via the `ReconnectingWsClient` from `@wbs/realtime`
-- **AND** subsequent `ping`/`pong` exchanges succeed end-to-end
-
 ### Requirement: `fe-01` ships as static assets served by Caddy, not a long-running process
 
 The production deploy of `fe-01` MUST be a static asset directory served directly by Caddy. No Node/Bun runtime process for `fe-01` MAY run on the deploy host.

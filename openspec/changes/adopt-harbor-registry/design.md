@@ -2,27 +2,27 @@
 
 The platform registry is Distribution 2.8.3 at `registry.puni.internal:5000` on h4claw, with TLS,
 htpasswd and one 50 GiB local-path PVC on the host root disk
-([registry operation](../../../docs/infra/registry.md)). The PVC request is not a limit. The only
+([registry operation](/docs/infra/registry.md)). The PVC request is not a limit. The only
 image in it is the activation proof. Website images are on GHCR and WBS keeps its own registry.
 
 Bounded storage, retention and maintenance were designed as a hand-built lifecycle in
-[bound-registry-storage](../bound-registry-storage/proposal.md). That change has six open tasks
+[bound-registry-storage](/openspec/changes/bound-registry-storage/proposal.md). That change has six open tasks
 and nothing activated. On 2026-11-17 the owner decided to replace Distribution with Harbor and
 to keep bespoke lifecycle code to a minimum. Zot was the considered alternative. This design
 does not reopen that choice. It states what Harbor costs.
 
 Facts this design rests on, with their source:
 
-| Fact                                                                                                                                                                                 | Source                                                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| h4claw: 8 cores, 15,602 MiB RAM, no swap. During a gate: 3,741 MiB available, one `tsc` process at 5.8 GiB, load about 10.6. Root disk 150 G, 78 G free                              | Read-only measurement on 2026-11-17, supplied to this plan. Not re-run by the author                           |
-| h4claw is the k3s server (`control-plane`, `product`, `ingress`) and a gate host. `puni_swap_file_mib: 0`                                                                            | `infra/ansible/inventory/production-existing-hosts.yml`, [gate hosts](../../../docs/infra/gate-hosts.md)       |
-| Kubelet on h4claw: `system-reserved` 1536Mi, `kube-reserved` 512Mi, hard eviction at `memory.available<256Mi`, `nodefs.available<10%`, `imagefs.available<15%`                       | the same inventory, `infra/ansible/roles/k3s_server/templates/config.yaml.j2`                                  |
-| Host pool on h4claw: budget is `nproc` and MemTotal in whole GiB; headroom pinned at 1 core and 5 GiB; a changed pinned field needs the ledger retired and the host re-enrolled      | [gate hosts](../../../docs/infra/gate-hosts.md), step 7                                                        |
-| `gate` envelope: 6 GiB, estimated. The first h4claw gate reached `memory.peak` 6.93 GiB under that bound and was throttled. `gate` is not calibrated there                           | `infra/jobs/catalogue.json`, [gate hosts](../../../docs/infra/gate-hosts.md#launch-a-gate-on-h4claw)           |
-| h3mon: agent with `observability` only, 15,602 MiB, 4 GiB swap for host services. Its planned observability graph requests 12,198 MiB at steady state and is not admitted in overlap | `infra/platform/observability/base/coexistence.json`, [enrollment](../../../docs/infra/enroll-h4claw-h3mon.md) |
-| Production follows a pinned platform revision. The `observability`, `alerts` and `backup` stages are held                                                                            | [registry operation](../../../docs/infra/registry.md), "Identity and Flux ownership"                           |
-| Pods never swap; host services may                                                                                                                                                   | `infra/ansible/roles/k3s_server/templates/config.yaml.j2`                                                      |
+| Fact                                                                                                                                                                                 | Source                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| h4claw: 8 cores, 15,602 MiB RAM, no swap. During a gate: 3,741 MiB available, one `tsc` process at 5.8 GiB, load about 10.6. Root disk 150 G, 78 G free                              | Read-only measurement on 2026-11-17, supplied to this plan. Not re-run by the author                   |
+| h4claw is the k3s server (`control-plane`, `product`, `ingress`) and a gate host. `puni_swap_file_mib: 0`                                                                            | `infra/ansible/inventory/production-existing-hosts.yml`, [gate hosts](/docs/infra/gate-hosts.md)       |
+| Kubelet on h4claw: `system-reserved` 1536Mi, `kube-reserved` 512Mi, hard eviction at `memory.available<256Mi`, `nodefs.available<10%`, `imagefs.available<15%`                       | the same inventory, `infra/ansible/roles/k3s_server/templates/config.yaml.j2`                          |
+| Host pool on h4claw: budget is `nproc` and MemTotal in whole GiB; headroom pinned at 1 core and 5 GiB; a changed pinned field needs the ledger retired and the host re-enrolled      | [gate hosts](/docs/infra/gate-hosts.md), step 7                                                        |
+| `gate` envelope: 6 GiB, estimated. The first h4claw gate reached `memory.peak` 6.93 GiB under that bound and was throttled. `gate` is not calibrated there                           | `infra/jobs/catalogue.json`, [gate hosts](/docs/infra/gate-hosts.md#launch-a-gate-on-h4claw)           |
+| h3mon: agent with `observability` only, 15,602 MiB, 4 GiB swap for host services. Its planned observability graph requests 12,198 MiB at steady state and is not admitted in overlap | `infra/platform/observability/base/coexistence.json`, [enrollment](/docs/infra/enroll-h4claw-h3mon.md) |
+| Production follows a pinned platform revision. The `observability`, `alerts` and `backup` stages are held                                                                            | [registry operation](/docs/infra/registry.md), "Identity and Flux ownership"                           |
+| Pods never swap; host services may                                                                                                                                                   | `infra/ansible/roles/k3s_server/templates/config.yaml.j2`                                              |
 
 ## Goals / Non-Goals
 
@@ -215,7 +215,7 @@ what the pool's headroom must cover, with Harbor and a backup added, near 7.5 to
 the 5 GiB that is pinned.
 
 The first measurement (slice 1, on the local k3d `platform` profile; profile admission is
-16 GiB RAM and 40 GiB disk per [local](../../../docs/infra/local.md)):
+16 GiB RAM and 40 GiB disk per [local](/docs/infra/local.md)):
 
 1. Bring the lab up with `bunx nx run tool-fleet:lab -- up --profile platform ...`.
 2. Download chart 1.19.4, record its SHA-256, render it with the locked `helm` and the values
@@ -240,7 +240,7 @@ The numbers read on h4claw, read-only and attended (task A1):
 - **A**: the lowest MemAvailable, sampled every 10 seconds, across the cold calibration run of
   `gate` (`ops job calibrate`). A calibration runs through the pool without the memory bound. An
   observe-mode gate is throttled at the 6 GiB estimate, so its reading would flatter the result,
-  and [gate hosts](../../../docs/infra/gate-hosts.md) step 6 forbids further observe-mode gates
+  and [gate hosts](/docs/infra/gate-hosts.md) step 6 forbids further observe-mode gates
   on h4claw until `gate` is calibrated. This change starts no gate on h4claw. A exists only
   after the host-pool work runs that calibration, and every attended step after A1 waits on it.
 
@@ -255,7 +255,7 @@ Decision rule:
 The rule is evaluated again whenever the `gate` envelope in `infra/jobs/catalogue.json` changes.
 
 Re-pinning means retiring the ledger and re-enrolling the host
-([gate hosts](../../../docs/infra/gate-hosts.md), step 7). Task A2a is that step, and task A4
+([gate hosts](/docs/infra/gate-hosts.md), step 7). Task A2a is that step, and task A4
 does not start without its receipt when the third row applies. Whether re-enrollment discards
 calibration samples is not verified. Headroom of 8 or 9 GiB leaves the
 pool 7 or 6 GiB for jobs. The first h4claw gate already peaked at 6.93 GiB while throttled. On
@@ -310,7 +310,7 @@ kubelet figure is the binding one.
 
 The host pool has a claim on the same disk. Its enrollment pins a disk budget in GiB and requires
 10 GiB free beyond that budget whenever a calibration runs
-([gate hosts](../../../docs/infra/gate-hosts.md), steps 2 and 7). The budget's value on h4claw
+([gate hosts](/docs/infra/gate-hosts.md), steps 2 and 7). The budget's value on h4claw
 is not in this repository. Task A1 reads it. Task A3 refuses unless free space after allocation
 is at least that budget plus 10 GiB plus the 22.5 G kubelet threshold. If 40 GiB does not pass,
 the image filesystem shrinks. This plan does not change the pool's pinned disk input.
@@ -441,7 +441,7 @@ infra/platform/registry/harbor/production/     static volumes and claims, node s
   32 for the XSRF key; an inner registry password with its bcrypt htpasswd line; the database
   and admin passwords. The token signing pair is a cert-manager Certificate from `registry-ca`.
   The runbook holds the exact commands. Encryption to the cluster's age recipient follows
-  [platform](../../../docs/infra/platform.md#secrets).
+  [platform](/docs/infra/platform.md#secrets).
 - **Pod security.** `puni-registry` enforces `restricted`. The chart's
   `containerSecurityContext` drops all capabilities, forbids privilege escalation, sets the
   runtime-default seccomp profile and non-root. Admission of every rendered pod is not verified
@@ -547,15 +547,15 @@ slice 6:
 
 **A Bun reconciler in `tool-fleet`: a pure planner and a thin IO shell.**
 
-| Criterion       | Terraform provider                                                                                                                                                      | Bun reconciler                                                                                     |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Version support | 3.12.5, tested on Harbor 2.13 to 2.15 and Terraform 1.12 to 1.14 (<https://github.com/goharbor/terraform-provider-harbor>). The repository locks Terraform 1.16.3       | Written against the 2.15.4 API file; re-run against a real Harbor in the lab at every version bump |
-| Coverage        | Projects, robots, retention, immutability, garbage collection, system config, webhooks all exist as resources                                                           | The same kinds, hand-written                                                                       |
-| State           | Needs a state backend. The remote backend has never run live ([operator guide](../../../docs/infra/README.md), "That does not certify"). State would hold robot secrets | None. Harbor is read each run                                                                      |
-| Secrets         | In state and in plan output unless every attribute is marked sensitive                                                                                                  | Read from owner-only files, never returned in a plan                                               |
-| Drift           | `terraform plan`                                                                                                                                                        | The planner's output is the drift report                                                           |
-| Toolchain rule  | Terraform is locked and wrapped by `tool-fleet`, so the rule allows it; a second provider and backend would be new                                                      | Bun and Nx, the house pattern                                                                      |
-| Cost            | An unproven backend becomes a dependency of every credential rotation                                                                                                   | About one module of bespoke code and an API client that must follow Harbor                         |
+| Criterion       | Terraform provider                                                                                                                                                | Bun reconciler                                                                                     |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Version support | 3.12.5, tested on Harbor 2.13 to 2.15 and Terraform 1.12 to 1.14 (<https://github.com/goharbor/terraform-provider-harbor>). The repository locks Terraform 1.16.3 | Written against the 2.15.4 API file; re-run against a real Harbor in the lab at every version bump |
+| Coverage        | Projects, robots, retention, immutability, garbage collection, system config, webhooks all exist as resources                                                     | The same kinds, hand-written                                                                       |
+| State           | Needs a state backend. The remote backend has never run live ([operator guide](/docs/infra/README.md), "That does not certify"). State would hold robot secrets   | None. Harbor is read each run                                                                      |
+| Secrets         | In state and in plan output unless every attribute is marked sensitive                                                                                            | Read from owner-only files, never returned in a plan                                               |
+| Drift           | `terraform plan`                                                                                                                                                  | The planner's output is the drift report                                                           |
+| Toolchain rule  | Terraform is locked and wrapped by `tool-fleet`, so the rule allows it; a second provider and backend would be new                                                | Bun and Nx, the house pattern                                                                      |
+| Cost            | An unproven backend becomes a dependency of every credential rotation                                                                                             | About one module of bespoke code and an API client that must follow Harbor                         |
 
 The reconciler is bespoke code. It is configuration, not lifecycle: it holds no journal, takes
 no locks on images and deletes nothing in the store.
@@ -905,7 +905,7 @@ its source stays in the tree unchanged until the removal change.
 How "superseded" is recorded without claiming completion:
 
 - This pull request does not edit those changes. It adds one sentence to
-  [registry operation](../../../docs/infra/registry.md).
+  [registry operation](/docs/infra/registry.md).
 - After the owner accepts this plan, task 0.3 adds a dated `Superseded` note at the top of each
   superseded change's `proposal.md` and `tasks.md`: superseded by `adopt-harbor-registry`; open
   tasks will not be done; checked tasks record merged source, not activation.

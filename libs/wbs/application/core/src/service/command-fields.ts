@@ -342,6 +342,8 @@ export function parseAttemptNumber(body: CommandInput<'removeAttempt'>): number 
 
 export function parseStatus(body: CommandInput<'setStatus'>) {
   const status = body.status;
+  // Proof: refusing in_progress left the former status route tests green but failed the
+  // HTTP round trip at 400 in work-item.controller.test.ts.
   if (!isSettableStatus(status)) throw new CommandNormalizationError('invalid_status');
   return status;
 }

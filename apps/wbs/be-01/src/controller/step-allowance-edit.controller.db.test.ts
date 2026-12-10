@@ -86,6 +86,45 @@ describe('an allowance that would push the plan past the calendar', () => {
     );
     expect(await qaNow()).toEqual({ name: 'QA', allowancePercent: 0 });
   });
+
+  it('rolls back a created work item and its overflowing estimate together', async () => {
+    const started = await h.call('ada', 'PATCH', `/api/work-packages/${workPackage}`, {
+      startDate: '2026-01-05',
+    });
+    expect(started.status).toBe(200);
+    expect((await patchQa({ allowanceBps: 100_000 })).status).toBe(200);
+    const create = {
+      kind: 'createWorkItem',
+      ref: 'leaf',
+      parentId: null,
+      afterId: null,
+      name: 'Glacier',
+    };
+    const estimate = (days: number) => ({
+      kind: 'setEstimate',
+      workItemRef: 'leaf',
+      stepId: qa,
+      days: { optimistic: days, realistic: days, pessimistic: days },
+    });
+    const read = () => h.call('ada', 'GET', `/api/work-packages/${workPackage}/work-items`);
+
+    expect(await batch([create, estimate(30_000_000)])).toEqual({
+      status: 422,
+      body: { error: 'calendar_range', at: 1, kind: 'setEstimate' },
+    });
+    expect(await read()).toMatchObject({
+      status: 200,
+      body: { scheduleError: null, workItems: [] },
+    });
+    expect((await batch([create, estimate(1)])).status).toBe(200);
+    expect(await read()).toMatchObject({
+      status: 200,
+      body: {
+        scheduleError: null,
+        workItems: [{ name: 'Glacier', dates: { startsOn: '2026-01-05', endsOn: '2026-01-19' } }],
+      },
+    });
+  });
 });
 
 describe('catalogue definitions and package allowances', () => {

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test';
 import {
   decodeSupervisorReplyFrame,
   decodeSupervisorStartFrame,
+  SOLVER_REQUEST_WIRE_VERSIONS,
   SUPERVISOR_PROTOCOL_VERSION,
   type SupervisorReplyBudget,
   type SupervisorStartFrame,
@@ -96,6 +97,19 @@ describe('decodeSupervisorStartFrame', () => {
     expect(() => decode(frame({ workPackageId: 'work package one' }))).toThrow(/workPackageId/);
     expect(() => decode(frame({ attemptToken: 'guessable' }))).toThrow(/attemptToken/);
     expect(() => decode(frame({ childDeadlineAt: 10_000 }))).toThrow(/deadline/);
+  });
+
+  it('has a solver schema for every admitted request version', async () => {
+    for (const wireVersion of SOLVER_REQUEST_WIRE_VERSIONS) {
+      const request = { wireVersion, objective: 'pri' };
+      expect(decode(frame({ request })).request).toEqual(request);
+      const path = new URL(
+        `../../../domain/contracts/solver/solver-wire.v${String(wireVersion)}.json`,
+        import.meta.url,
+      );
+      const schema: unknown = await Bun.file(path).json();
+      expect(schema).toHaveProperty('$defs.wireVersion.const', wireVersion);
+    }
   });
 
   it('accepts all solver wire versions a rolling deploy can send and refuses any other', () => {

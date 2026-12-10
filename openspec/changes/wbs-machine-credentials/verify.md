@@ -73,10 +73,10 @@ migrates `external_identity` for credentials.
 
 Commands and fresh results, each run in the worktree with `CLAUDECODE` unset:
 
+[Recorded command run (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-machine-credentials/verify.md?plain=1#L78-L79)
+
 | Command                                                                                                                                        | Result                                                                                                         |
 | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `bun run tools/tool-git-hooks/src/hooks/migration-lint.ts apps/wbs/be-01/drizzle/20261022100000_add_machine_credential/migration.sql`          | exit 0                                                                                                         |
-| `bunx nx run wbs-be-01:typecheck --skip-nx-cache`                                                                                              | exit 0                                                                                                         |
 | `bunx nx run wbs-be-01:lint --skip-nx-cache`; `bunx eslint` and `prettier --check` on every changed file                                       | exit 0                                                                                                         |
 | `bunx nx run wbs-be-01:test --skip-nx-cache`                                                                                                   | 3102 pass, 3 skip, 0 fail across 213 files (840 s)                                                             |
 | `bunx tsc --build --force` of `@wbs/domain`, `@wbs/contracts`, `@wbs/core`, `@wbs/store-sqlite`, `@wbs/store-memory`, `tool-git-hooks`         | exit 0 each                                                                                                    |
@@ -688,12 +688,7 @@ Fable review of PR #634: MERGE AFTER FIXES. Fixed on the same branch, base uncha
 
 New proofs (injected, named test run alone, restored):
 
-| Guard                                  | Injected fault                 | Observed failure                                                             |
-| -------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------- |
-| Retry keeps the key (`refresh` `keep`) | clear on `keep` too            | `retry after a failed reread keeps the key`: key not found                   |
-| Refresh discards the key               | clearing removed               | `create shows the key once, then refresh discards it`: key input still there |
-| `mutate` catch                         | `throw cause` instead          | `a thrown write reaches the error boundary`: no fault boundary               |
-| `oidc` `invalid_body` copy             | `create-oidc` falls to API key | `renders invalid_body on an oidc create as name, subject or audience`        |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-machine-credentials/verify.md?plain=1#L691-L696)
 
 All 17 earlier proofs reran on the fixed tree and each failed under its fault.
 
@@ -908,11 +903,7 @@ Each fault was restored from a copy and the file's diff checked before moving on
 - **S3-7** The h2puni/h4claw gate was not run by this slice's worker; CI on the PR is the
   check of record until the coordinator runs the gate.
 
-| Guard (file)                                      | Injected fault           | Observed failure                                                                                                           |
-| ------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `authentication.feature.ts` `sessionUser` groups  | check removed            | `refuses a link start under a groups-less cookie whose pair is linked`: 1 of 80 failed                                     |
-| `auth-oidc-endpoints.ts` refresh groups           | check removed            | `refuses a refreshed access token without groups, leaving the lifecycle alone`: 1 of 80 failed                             |
-| `organization-credential.ts` groups-less evidence | throw replaced by `null` | `throws for groups-less upstream evidence behind an admitted principal` (`organization-credential.test.ts`): 1 of 4 failed |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-machine-credentials/verify.md?plain=1#L911-L915)
 
 Fresh runs after the fixes (`env -u CLAUDECODE bun test`): fleet-credential,
 oidc-identity, organization-credential, machine-credential, organization-credential-rules,

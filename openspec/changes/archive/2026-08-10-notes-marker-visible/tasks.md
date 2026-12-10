@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. A marker the eye lands on
 
 - [x] 1.1 The marker sized and coloured as ink (15px, 700, foreground, padded

@@ -1,5 +1,3 @@
-<!-- Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase. -->
-
 ## 1. The switch's scope
 
 - [x] 1.1 `drawnBars` stops filtering by `bar.estimated`; the hint text and

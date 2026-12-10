@@ -16,16 +16,11 @@ Every dependency command batch SHALL stay within one successor-owning project an
 
 #### Scenario: Typed edit and undo
 
-- **GIVEN** an FS typed relationship between selected steps
-- **WHEN** it is edited to another valid endpoint and then undone
-- **THEN** one undo restores the prior endpoints, type and ID
-- **AND** a concurrent conflicting change causes a visible stale-undo refusal
+Change an FS step endpoint and undo once. Recover its original endpoints, type and ID. A conflicting concurrent edit causes a visible stale-undo refusal.
 
 #### Scenario: Batch closes a slice cycle
 
-- **GIVEN** one typed dependency was added earlier in a command batch
-- **WHEN** a later command would close an expanded slice cycle
-- **THEN** the batch is refused atomically with the offending command identified
+After a typed dependency addition, a later command closing an expanded slice cycle refuses the whole batch and identifies the offending command.
 
 #### Scenario: A batch creates a work item and depends on its step
 

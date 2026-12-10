@@ -1,6 +1,6 @@
 ## Context
 
-The public website store keeps request content in `intake_draft`, `software_request`, `chat_turn`, `chat_operation`, `request_concept_preview` and `proposal_submission`; older `account_request` and `concept_preview` tables can still hold copies. An anonymous manual proposal has `intake_draft`, `proposal_submission` and `submission_replay` rows but no `software_request`. `prospect_account` holds a shared email; `provider_call` holds spending reservations, including unknown usage. Existing claim and replay expiry checks deny access but do not remove those rows. The private recovery command creates a checked SQLite snapshot and can restore it while the API is stopped. It has no retention record that survives restoration of an older snapshot. The [funnel operations delta](../puni-website-funnel/specs/website-operations/spec.md) approves 12 months for non-client content and 24 hours for anonymous claims, leaving the operating details open.
+The public website store keeps request content in `intake_draft`, `software_request`, `chat_turn`, `chat_operation`, `request_concept_preview` and `proposal_submission`; older `account_request` and `concept_preview` tables can still hold copies. An anonymous manual proposal has `intake_draft`, `proposal_submission` and `submission_replay` rows but no `software_request`. `prospect_account` holds a shared email; `provider_call` holds spending reservations, including unknown usage. Existing claim and replay expiry checks deny access but do not remove those rows. The private recovery command creates a checked SQLite snapshot and can restore it while the API is stopped. It has no retention record that survives restoration of an older snapshot. The [funnel operations delta](/openspec/changes/puni-website-funnel/specs/website-operations/spec.md) approves 12 months for non-client content and 24 hours for anonymous claims, leaving the operating details open.
 
 ## Goals / Non-Goals
 
@@ -22,7 +22,7 @@ At a due non-client subject, fence all writes and any running stream before remo
 
 ### Recovery journal and ordering
 
-[ADR 0038](../../../docs/adr/0038-retention-journal-survives-website-database-restore.md) owns the decision to keep a separate recovery record, and [ADR 0047](../../../docs/adr/0047-retention-journal-is-a-hash-chain-in-the-versioned-backup-bucket.md) owns its shape.
+[ADR 0038](/docs/adr/0038-retention-journal-survives-website-database-restore.md) owns the decision to keep a separate recovery record, and [ADR 0047](/docs/adr/0047-retention-journal-is-a-hash-chain-in-the-versioned-backup-bucket.md) owns its shape.
 
 **Record.** The journal lives under `retention-journal/<environment>/` in the existing versioned backup bucket. It has three kinds of object:
 

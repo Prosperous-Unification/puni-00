@@ -30,7 +30,7 @@ The evaluator SHALL retain its byte-for-byte unchanged normalized forty-characte
 
 ### Requirement: Explicit v11 identity preserves history
 
-New operations and receipts SHALL record `puni-scoping-v11`; exactly v11 SHALL join existing acknowledgement-omission identities. Schema version SHALL remain 1. Historical v1–v10 and opaque identities SHALL retain their saved presentation and replay with no additional provider call. Missing and wrong identity fences SHALL remain intact.
+This release introduced `puni-scoping-v11` for operations and receipts. The [presentation contract](/libs/website/domain/contracts/src/scoping.ts) SHALL recognize this exact identity. Schema version 1, historical presentation and checks for missing or wrong identities SHALL remain compatible.
 
 #### Scenario: Current presentation
 
@@ -40,4 +40,4 @@ New operations and receipts SHALL record `puni-scoping-v11`; exactly v11 SHALL j
 #### Scenario: Historical presentation
 
 - **WHEN** historical v1–v10 or opaque operations replay
-- **THEN** the recorded identities, raw reply and saved presentation remain unchanged without a new provider call, and subsequent operations record v11
+- **THEN** the recorded identities, raw reply and saved presentation remain unchanged without a new provider call, and subsequent operations record the prompt they used

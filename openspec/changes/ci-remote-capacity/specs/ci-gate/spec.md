@@ -31,7 +31,7 @@ After immutable plan/head validation, CI SHALL partition canonical remote discov
 #### Scenario: Execution contract or child is invalid
 
 - **WHEN** configuration or overrides are unsupported, either required owner is absent, unreadable or aliased, or the actual child is empty or unsuccessful
-- **THEN** every leaf refuses without a fresh successful execution receipt
+- **THEN** every leaf refuses without a fresh successful execution receipt from the outer test run
 
 ### Requirement: All remote leaves retain gate obligations
 
@@ -67,7 +67,7 @@ policy8 then inherited23, without prefix or caller-selected partitioning.
 
 - **WHEN** a group is empty, duplicated, overlapping, incomplete, cross-assigned or renamed
 - **THEN** actual registration refuses before peer/child launch
-- **AND** a final outer receipt requires exactly23 or8 passes AND tests, one file and zero failures/skips/todos/outer filtering for its assigned singleton
+- **AND** each singleton must execute every assigned case in its one file. The [leaf tests](/tools/tool-git-hooks/src/hooks/ci-remote-tests.test.ts) exercise incomplete outer receipts and nested selection.
 - **AND** nested exact-one child selection may filter the other30 cases without supplying the outer receipt
 
 #### Scenario: Policy matrix membership or execution is omitted
@@ -83,7 +83,7 @@ The complete-activation leaf SHALL own only the unchanged root-relative complete
 
 #### Scenario: Complete owner or receipt is invalid
 
-- **WHEN** its required owner/target is absent, unreadable, aliased or malformed, or its fresh final outer receipt lacks exactly39 passes AND tests in one file with zero failures/skips/todos/outer filtering
+- **WHEN** its required owner/target is absent, unreadable, aliased or malformed, or its outer receipt omits any assigned case, includes another file or records an unsuccessful case or outer selection
 - **THEN** the actual consumer refuses, with owner/target admission failures before child launch
 - **AND** nested summaries or a similarly named test outside the exact root path cannot supply complete39 ownership
 
@@ -100,7 +100,7 @@ The storage leaf SHALL own only root-relative `src/lib/dependency-activation-sto
 
 #### Scenario: Storage owner, target or complete receipt is invalid
 
-- **WHEN** the required owner or target is absent, unreadable, aliased or malformed, or the fresh final outer receipt lacks exactly69 passes AND69 tests across one file with zero failures/skips/todos/outer filters
+- **WHEN** the required owner or target is absent, unreadable, aliased or malformed, or the fresh outer receipt fails the same singleton completeness check
 - **THEN** the actual consumer refuses, with required owner/target refusal before child launch
 - **AND** nested summaries, 42 syntactic callback sites, or same-basename/nested-path collisions cannot supply the storage receipt
 - **AND** original child exit0 and both output stream settlements remain required

@@ -200,7 +200,8 @@ function savedService(chain: SharedPeopleReader) {
       plans: new SavedPlanRepository({ openConnection: () => openConnection(path) }),
     }),
     scheduler: fast,
-    captureSharedPlan: async (workPackageId) => {
+    captureSharedPlan: async (workPackageId, _access, snapshotOpened) => {
+      snapshotOpened?.();
       const answer = await chain.read(workPackageId, principal);
       if (!answer.ok) throw new Error(answer.refusal);
       return answer.value;

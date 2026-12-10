@@ -17,7 +17,13 @@ afterEach(async () => {
   await harness?.closeComposed();
 });
 
-async function openFixture(mode: 'isolated' | 'shared' = 'isolated') {
+async function openFixture(
+  mode: 'isolated' | 'shared' = 'isolated',
+  {
+    now,
+    withOptimizer = true,
+  }: { readonly now?: () => number; readonly withOptimizer?: boolean } = {},
+) {
   const probe = Object.assign(trackReadObservations(), {
     armed: false,
     afterRelease: (): void => undefined,
@@ -29,7 +35,8 @@ async function openFixture(mode: 'isolated' | 'shared' = 'isolated') {
   };
   const readConnections = probe.readConnections;
   const mounted = OrganizationHarness.openComposedWith({
-    withOptimizer: true,
+    ...(now === undefined ? {} : { now }),
+    withOptimizer,
     openReadOnlyConnection: probe.openConnection,
     pushFetch: (_url, init) => {
       probe.pushes += 1;
@@ -109,6 +116,40 @@ async function openFixture(mode: 'isolated' | 'shared' = 'isolated') {
   );
   return { mounted, alpha, beta, probe, readConnections };
 }
+
+test.each(['connected', 'shared'] as const)(
+  'mounted %s save retains its pre-acquisition stamp through read release',
+  async (kind) => {
+    const requestTime = Date.UTC(2026, 9, 5);
+    const readTime = requestTime + 1_000;
+    const releasedTime = readTime + 1_000;
+    let now = requestTime;
+    const { mounted, beta, probe } = await openFixture('shared', {
+      now: () => now,
+      withOptimizer: false,
+    });
+    if (kind === 'shared') mounted.sqlite.run("DELETE FROM external_dependency WHERE id='ab'");
+    const before = probe.observations;
+    probe.beforeRead = () => {
+      expect(now).toBe(requestTime);
+      now = readTime;
+    };
+    probe.armed = true;
+    probe.afterRelease = () => {
+      expect(now).toBe(readTime);
+      now = releasedTime;
+    };
+    const saved = await mounted.call('ada', 'POST', `/api/work-packages/${beta}/saved-plans`, {
+      name: 'Before observation',
+    });
+    expect(saved.status).toBe(201);
+    expect(probe.observations - before).toBe(1);
+    expect(mounted.sqlite.query('SELECT created_at FROM saved_plan').all()).toEqual([
+      { created_at: requestTime / 1_000 },
+    ]);
+    expect(now).toBe(releasedTime);
+  },
+);
 
 // Proof: the initial test returned 500 at compose's connected guard; duplicate publication later failed the once-only assertion (slice-d-fault-announcement-repeat.log).
 test('mounted connected save persists input13 schedule4 and equals one current observation', async () => {

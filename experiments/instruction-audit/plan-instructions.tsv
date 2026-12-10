@@ -1,0 +1,29 @@
+file_id	from_byte	to_byte	first_line	last_line	disposition	reading	baseline_source
+2985	60	286	3	5	retained reviewed plan	The author identifies the two original reviews and the issues incorporated into v2.	docs/plans/2026-08-07-table-ui-cleanup.md:7
+3000	775	1627	5	5	retained external evidence locator	The reviewer cited a workstation backup note. No equivalent source or portable target was established in this repository.	docs/plans/2026-09-15-infra-evolution-plan-review-codex.md:5
+3038	51	273	3	3	retained delivery history	The signed-off handover reports the 12 implementation tasks and separates the production cutover.	docs/superpowers/plans/2026-08-02-compose-blue-green-HANDOVER.md:26
+3040	49	271	3	3	retained historical plan	The login flag and the enabled and disabled cases are implemented. The original handoff adds no current authority.	apps/wbs/gw-01/src/config.test.ts:90
+3041	40	613	3	3	retained mixed historical handoff	The generic method precedes distinct W1–W7 scope and ownership. The W7 verification refers to the output of this handoff.	openspec/changes/wiki-release/verify.md:142
+3042	41	220	3	3	shortened routed instruction	Keep dependency order and the distinction between a local rehearsal and real-host acceptance.	docs/superpowers/plans/2026-09-17-twilight-burokrat-and-fleet.md:49
+3043	49	278	3	3	removed routed boilerplate	The current orientation routes this proposed plan. Scope, pending work and the user amendment are already stated in its status.	LLM_README.md:32
+3043	63994	64048	491	491	corrected executable	Use the frozen workspace CLI for the future validation command.	package.json:78
+3044	55	271	3	3	removed routed boilerplate	The execution disciplines and the separately usable worker handoff retain real task order, authority and evidence constraints.	LLM_README.md:34
+3044	6251	7355	64	81	replaced obsolete steps	All five change directories exist. Route to their task lists and the production validation gate. The task and evidence headings remain addressable.	openspec/changes/twilight-burokrat-package/tasks.md:3
+3045	59	183	3	3	shortened routed instruction	Keep the commit and observed verification per task. Package tasks link back to the track.	openspec/changes/twilight-burokrat-package/tasks.md:3
+3059	49	237	3	3	removed routed boilerplate	The index routes the plan. Repo workflow owns skill choice and caller/test inspection.	LLM_README.md:32
+3059	1125	1181	13	13	dated starting state	The subsequent structural verification contradicts the unqualified statement that nothing has begun.	openspec/changes/service-taxonomy/verify.md:9
+3059	3528	5446	47	74	replaced obsolete steps	The proposed ADR, both changes and the selected identifier convention exist. Its formal acceptance remains pending.	docs/adr/0029-services-have-a-kind-and-one-direction.md:2
+3059	22520	22574	351	351	corrected executable	The future verification matrix now uses the installed executable.	bin/h2puni-gate-steps.sh:34
+3060	39	208	3	3	removed routed boilerplate	The index routes the plan. Preserve task order, rename boundaries and stored identity constraints.	LLM_README.md:32
+3060	941	1058	13	13	dated starting state	The same plan records finished September 20 steps after its original September 19 snapshot.	docs/superpowers/plans/2026-09-19-twilight-rename.md:128
+3060	12419	12628	129	135	replaced gate copy	The pending task now points to the gate that checks the report shape, passing count and exit status.	bin/h2puni-gate-steps.sh:34
+3060	17758	17812	213	213	corrected executable	The final verification matrix now uses the same installed executable as the repository gate.	bin/h2puni-gate-steps.sh:34
+3082	58	280	3	3	retained concluded packet	Batch 4 records the backend outcomes from the original bounded assignment.	docs/superpowers/plans/2026-09-21-batch-4/RESULTS.md:7
+3083	61	275	3	5	retained concluded packet	The handoff also specifies byte restoration between faults. The results record how MCP diagnostics were verified.	docs/superpowers/plans/2026-09-21-batch-4/RESULTS.md:16
+3084	60	282	3	3	retained concluded packet	Gateway review records the stricter identity check and its injected failure.	docs/superpowers/plans/2026-09-21-batch-4/RESULTS.md:14
+3088	57	283	3	5	retained concluded packet	The results identify the ambient-import mutation that the original attempts missed.	docs/superpowers/plans/2026-09-21-batch-4/RESULTS.md:18
+3089	58	223	3	3	retained attempted packet	The verification record identifies the dated JSON omission worker attempt by packet and task.	openspec/changes/twilight-burokrat-kind-rules/verify.md:199
+3126	58	349	3	3	retained rehearsal protocol	The packet points to the batch execution contract and pins two slice rehearsal commits.	docs/superpowers/plans/2026-09-26-batch-8/di-bag-051-labels.md:9
+3129	57	406	3	3	shortened routed instruction	Assessment links the authorized packet roadmap. Keep the OpenSpec prerequisite and the distinction between planned and completed work.	docs/findings/puni-assessment-2026-10-21/report.md:16
+3132	46	275	3	3	retained authorization record	The assignment carries a bounded authorization. The contrast verification records the observed screenshots.	openspec/changes/restore-manual-editor-contrast/verify.md:5
+3133	55	277	3	3	removed routed boilerplate	The platform map routes this proposed WBS work. The change task list owns current progress.	docs/platform-map.md:77

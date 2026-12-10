@@ -174,9 +174,5 @@ export interface SourceReaders {
   readonly savedPlans: Pick<Stores['savedPlans'], 'readOf' | 'listOf' | 'principalsOf'>;
 }
 
-/** Writer authority is a source lifetime capability, outside CRUD store conformance. */
-export type TransactionalPortName = Exclude<
-  keyof TransactionalStores,
-  'externalDependencyAuthoring'
->;
+export type { TransactionalPortName } from './case-manifest';
 export type HistoryPortName = keyof HistoryStores;

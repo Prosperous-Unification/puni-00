@@ -2,7 +2,7 @@
 
 ### Requirement: General request window over every route
 
-The API SHALL count every request except `GET /health` against a general fixed one-minute window keyed by the hashed source, admitting at most 120 requests per source per minute and 3,000 requests per minute across all sources, before any store read and before the per-path windows. A request refused by any window SHALL count against no window. The refusal SHALL be 429 `rate_limited` with a `Retry-After` header holding the whole seconds until the window ends. A request whose client address cannot be determined SHALL be refused 400 `source_unavailable` and never attributed to a shared key.
+Before store reads or per-path checks, the API SHALL apply fixed one-minute windows to every route except GET /health: 120 requests per hashed source and 3,000 globally. A refusal by any window charges none and returns 429 `rate_limited` with whole seconds remaining in Retry-After. An unknown client address SHALL return 400 `source_unavailable` without using a shared key.
 
 #### Scenario: Windowless route is bounded
 
@@ -18,22 +18,6 @@ The API SHALL count every request except `GET /health` against a general fixed o
 
 - **WHEN** the gateway's health probe calls `GET /health` without `X-Forwarded-For` while `TRUSTED_PROXY_HOPS=1`
 - **THEN** it answers 200 and no window counts it
-
-Retired 2026-10-11 by `retire-prospect-sign-in`; the routes no longer exist.
-
-### Requirement: Per-path windows include the OIDC routes
-
-The existing per-path windows (30 per source and 300 global per minute) SHALL also apply to `GET /session/oidc/start` and `GET /session/oidc/callback`, and every per-path 429 SHALL carry `Retry-After`. `createOidcLogin` SHALL delete expired `oidc_login` rows in the same transaction as its insert.
-
-#### Scenario: OIDC start loop
-
-- **WHEN** one source requests `/session/oidc/start` 31 times in a minute
-- **THEN** the 31st answers 429 with `Retry-After` and no `oidc_login` row is written for it
-
-#### Scenario: Expired logins are swept
-
-- **WHEN** eleven minutes have passed since a login row was created and a new start is admitted
-- **THEN** the old row is gone and exactly one live row remains
 
 ### Requirement: Minute windows live in memory, longer counts in rows
 

@@ -1,10 +1,10 @@
 # Intent
 
-## Problem
+## Why
 
 Infrastructure operations are tied to named hosts and scripts. They do not model desired cluster membership, fresh provider/Kubernetes observations, node identity changes, serialized mutations, or safe retirement.
 
-## Desired outcome
+## What Changes
 
 Provide a typed fleet planner and journaled apply path for provisioning, enrollment, retirement, replacement, and upgrades across platform and worker k3s clusters. Arbitrary hosts join through desired inventory; errors, partial observations, identity drift, lost leases, and capability loss stop mutation.
 

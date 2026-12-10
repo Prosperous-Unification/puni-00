@@ -1,0 +1,17 @@
+{
+  "client": "2.1.339 (Claude Code)",
+  "rootSha256": "5afebc7ad25723ad12022b7a1afd7801b275dd2d386d50fea737823fb7c66dbf",
+  "beforeRevision": "7915338b03b3d8d98393aab33ec703186d2b4fc4",
+  "observations": {
+    "before": {
+      "projectInputSha256": "531b1d31496160c0fae9b0bdabb7d301bca449091b322d44fa46844b93016ff1",
+      "ordinaryCatalogBytes": 1362,
+      "explicitBodyBytes": 3683
+    },
+    "after": {
+      "projectInputSha256": "af0b8ba07c373820aeb845f6684a451a838f118aa66f211eadd0efadc7fa9196",
+      "ordinaryCatalogBytes": 1189,
+      "explicitBodyBytes": 1737
+    }
+  }
+}

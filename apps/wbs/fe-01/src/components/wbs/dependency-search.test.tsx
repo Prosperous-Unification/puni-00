@@ -140,20 +140,28 @@ describe('mounted dependency lookup', () => {
     expect(screen.queryByText('Stale work package')).toBeNull();
     expect(screen.queryByRole('option', { name: /Work package PUNI/ })).toBeNull();
   });
-  it('failed lookup renders retry instead of an empty result', async () => {
+  it('distinguishes loading, empty results and retryable failure', async () => {
     vi.useFakeTimers();
     const service = lookup();
-    vi.mocked(service.discoverWorkPackages).mockResolvedValueOnce({
-      kind: 'failure',
-      failure: { code: 'transport', cause: 'offline' },
-    });
+    vi.mocked(service.discoverWorkPackages)
+      .mockResolvedValueOnce({ kind: 'success', body: { workPackages: [], nextCursor: null } })
+      .mockResolvedValueOnce({ kind: 'failure', failure: { code: 'transport', cause: 'offline' } });
     render(<Field service={service} />);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'MISSING' } });
+    expect(screen.getByRole('status').textContent).toBe('Loading dependency choices…');
+    await tick();
+    expect(screen.getByRole('status').textContent).toBe('No matching dependency choices.');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry lookup' })).toBeNull();
+
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'PUNI' } });
     await tick();
-    expect(screen.getByRole('button', { name: 'Retry lookup' })).toBeDefined();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('alert').textContent).toContain('Could not load dependency choices.');
     fireEvent.click(screen.getByRole('button', { name: 'Retry lookup' }));
     await tick();
     expect(screen.getByRole('option', { name: /Work package PUNI/ })).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
   it('unmount cancels lookup', async () => {
     vi.useFakeTimers();

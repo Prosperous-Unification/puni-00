@@ -126,16 +126,9 @@ let unreportedFailures = 0;
  * Report one caught value to both audiences under this repository's limits and the caller's
  * policy, without ever throwing.
  *
- * One `makeReportPair` call resolves the occurrence id once and shares it, so the operator's record
- * and the answer given to a user or an agent correlate even for a thrown primitive. The same policy
- * and the same inspection limits go to both bags, so the public report is redacted too; the byte
- * budget is the diagnostic report's alone. No caught value is known to make the library throw any
- * more — a revoked `Proxy` as a cause did until caught-object-report-json 14.0.0 fixed its issue
- * 217 — but a boundary that is already handling a failure must not be handed a second one if a
- * library version or an invalid `redact` throws, so that outcome comes back as `reported: false`
- * with a local handle and a fixed reason. The reporter is not called again, and nothing is read
- * off the caught value afterwards: reading it may be what threw. Tests reach this branch with
- * `runWhileReportingThrows` from `@shared/failures/testing`.
+ * The shared occurrence ID correlates the operator's record with the user's report.
+ * A library or policy failure returns a local handle and a fixed reason. The handler avoids
+ * inspecting the original value again because inspection may have caused the failure.
  *
  * @param caught The value that was thrown. Any value, including primitives, `null` and hostile
  *   objects.
@@ -149,8 +142,9 @@ export function reportFailure(
   caught: unknown,
   options: { readonly redact: RedactionPolicy; readonly context?: unknown },
 ): FailureReporting {
-  const bag = { redact: options.redact, corj: FAILURE_REPORT_LIMITS };
   try {
+    // Proof: assembling this bag before the try let the throwing policy accessor escape the loss result.
+    const bag = { redact: options.redact, corj: FAILURE_REPORT_LIMITS };
     return {
       reported: true,
       // Proof: removing `redact` from the public bag disclosed `alice@example.com`

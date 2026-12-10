@@ -1,0 +1,58 @@
+file_id	start_byte	end_byte	first_line	last_line	scope	owner	observation	class	initial
+3674	0	31	1	1	qualified	libs/shared/adapters/delivery-github/README.md	Reader navigation.	X	X
+3674	33	182	3	4	qualified	libs/shared/adapters/delivery-github/src/reader.ts:65	The factory returns a DeliveryReader, and canonical URL parsing selects GitHub pull requests.	R	U
+3674	183	238	4	5	qualified	libs/shared/adapters/delivery-github/src/reader.ts:76	Unsupported URLs return before opening the transport. URL fixtures assert zero requests.	R	U
+3674	239	361	5	6	qualified	libs/shared/adapters/delivery-github/src/transport.ts:35	The request builder fixes method, origin, version and redirect policy. The anonymous request fixture inspects the options.	R	U
+3674	363	441	8	8	qualified	libs/shared/adapters/delivery-github/src/transport.ts:14	Transport owns the numeric limits. Boundary tests exercise the 33rd request, individual and aggregate bytes and whole-read deadline.	R	U
+3674	442	541	8	10	qualified	libs/shared/adapters/delivery-github/src/reader.ts:304	The reader conditionally resolves a merged revision and reads current checks and workflow runs for the change.	R	U
+3674	542	670	10	11	qualified	libs/shared/adapters/delivery-github/src/reader.ts:298	Optional attempt and job page scans reserve the closing request. Budget exhaustion leaves a partial inventory.	R	U
+3674	671	767	11	12	qualified	libs/shared/adapters/delivery-github/src/reader.ts:110	The reader maps modeled transport and record failures to unavailable. Its refusal fixtures supply malformed or exhausted reads.	R	U
+3674	768	814	12	13	qualified	libs/shared/adapters/delivery-github/src/reader.test.ts:954	Caller cancellation settles before the provider and bypasses provider-failure recovery.	R	M
+3674	815	841	13	13	qualified	libs/shared/adapters/delivery-github/src/reader.test.ts:981	The exported reader rejects unexpected internal faults.	R	U
+3674	843	1041	15	17	qualified	apps/wbs/be-01/src/app.ts:781	Composition installs the gate around the reader. The gate owns its per-payer bucket, cache and process concurrency.	R	U
+3674	1043	1221	19	21	qualified	libs/shared/adapters/delivery-github/project.json	The four named Nx targets exist here. Their definitions own the commands.	R	U
+3745	0	30	1	1	qualified	libs/shared/domain/delivery/README.md	Package navigation.	X	X
+3745	32	132	3	4	qualified	libs/shared/domain/delivery/src/observation.ts:67	The versioned observation schema and read-only reader interface define the wire contract.	R	U
+3745	133	239	4	5	qualified	libs/shared/domain/delivery/src/observation.test.ts:12	Another provider’s opaque labels survive validation. Source, revisions and resources are fields of observations.	R	U
+3745	240	273	5	5	qualified	libs/shared/domain/delivery/src/index.ts	The exports are provider-neutral observation validation and timing. The provider transport lives in the separate adapter.	R	U
+3745	275	397	7	8	qualified	libs/shared/domain/delivery/src/observation.test.ts:16	The contract regression inspects the exported inline schema for transforms and predicates.	R	U
+3745	398	617	8	11	qualified	libs/shared/domain/delivery/src/observation.test.ts:78	Production validator tests reject impossible instants, bad chronology, stale revisions and repeated performed identity. Consumers still choose the validator entry point.	M	M
+3745	619	677	13	13	qualified	libs/shared/domain/delivery/src/timing.ts:32	The symbol documents validated input. Its argument type alone does not attest a previous runtime validation.	R	U
+3745	678	744	13	14	qualified	libs/shared/domain/delivery/src/timing.test.ts:20	Performed durations are counted once across reruns and copied or skipped outcomes.	R	U
+3745	745	808	14	15	qualified	libs/shared/domain/delivery/src/timing.test.ts:93	Partial inventories propagate reasons, and unknown attribution does not contribute duration.	R	U
+3745	809	916	15	16	qualified	libs/shared/domain/delivery/src/timing.ts:16	Elapsed uses extremal observed endpoints across all attempts and includes gaps.	R	U
+3745	917	989	16	17	qualified	libs/shared/domain/delivery/src/timing.ts:99	The waiting measure names the attempt-start basis and uses the earliest performed start.	R	U
+3745	990	1048	17	18	qualified	libs/shared/domain/delivery/src/timing.ts:20	How to explain concurrent work is a consumer decision. The calculations and their shared intervals establish why adding measures double-counts.	J	U
+3745	1049	1088	18	18	qualified	libs/shared/domain/delivery/src/timing.test.ts:105	An empty inventory supplies neither elapsed time nor evidence of acceptance.	R	U
+3745	1090	1240	20	21	qualified	libs/shared/domain/delivery/project.json	These four targets are defined on the shared-delivery project.	R	U
+8659	0	11	1	1	qualified	openspec/changes/ci-pr-merge-base/design.md	Document structure and navigation.	X	X
+8659	13	85	3	3	qualified	tools/tool-git-hooks/src/hooks/pr-merge-base.ts:34	The callable accepts an environment and resolves local Git objects.	R	U
+8659	86	242	3	3	qualified	tools/tool-git-hooks/src/hooks/pr-merge-base.ts:35	The five identity checks and ref/number binding are exercised by the CLI refusal table.	R	M
+8659	243	287	3	3	qualified	tools/tool-git-hooks/src/hooks/pr-merge-base.ts:43	The checkout must equal the event SHA.	R	M
+8659	288	344	3	3	qualified	tools/tool-git-hooks/src/hooks/pr-merge-base.ts:47	Raw commit headers expose stored parents even at a shallow boundary.	R	U
+8659	345	382	3	3	qualified	tools/tool-git-hooks/src/hooks/pr-merge-base.ts:14	Every resolver Git invocation disables replacement objects. A replacement-object fixture verifies the distinction.	R	U
+8659	383	499	3	3	qualified	tools/tool-git-hooks/src/hooks/pr-merge-base.ts:56	Both parent commit objects must exist and the second must match the payload head.	R	U
+8659	500	583	3	3	qualified	tools/tool-git-hooks/src/hooks/pr-merge-base.ts:69	The CLI prints the base returned by the validating callable.	R	M
+8659	585	710	5	5	qualified	tools/tool-git-hooks/src/hooks/pr-merge-base.test.ts:63	The reason for choosing the immutable first parent is a stale payload base. A history fixture distinguishes the alternatives.	J	U
+8659	711	804	5	5	qualified	tools/tool-git-hooks/src/hooks/pr-merge-base.test.ts:63	Moving origin/main repeatedly cannot change the resolved first parent.	R	U
+8659	806	818	7	7	qualified	openspec/changes/ci-pr-merge-base/design.md	Document structure and navigation.	X	X
+8659	820	822	9	9	qualified	openspec/changes/ci-pr-merge-base/design.md	Document structure and navigation.	X	U
+8659	823	911	9	9	qualified	tools/tool-git-hooks/src/hooks/pr-merge-base.test.ts:282	The extracted gate script propagates failure before scope selection.	R	U
+8659	912	1088	9	9	qualified	tools/tool-git-hooks/src/hooks/pr-merge-base.test.ts:333	Runtime jobs validate the received base against their own checkout before work.	R	M
+8659	1089	1091	10	10	qualified	openspec/changes/ci-pr-merge-base/design.md	Document structure and navigation.	X	U
+8659	1092	1166	10	10	qualified	tools/tool-git-hooks/src/hooks/pr-merge-base.test.ts:282	The extracted pixels mode step checks the base before the browser scope decision.	R	U
+8659	1167	1234	10	10	qualified	.github/workflows/ci.yml:1779	The pixels aggregate consumes scope and shard outcomes. Its workflow regression exercises the required result.	R	U
+8659	1235	1237	11	11	qualified	openspec/changes/ci-pr-merge-base/design.md	Document structure and navigation.	X	U
+8659	1238	1282	11	11	qualified	tools/tool-git-hooks/src/hooks/corpus-version-base.ts:64	The corpus pull-request branch invokes the common resolver.	R	U
+8659	1283	1370	11	11	qualified	tools/tool-git-hooks/src/hooks/corpus-version-base.test.ts:66	Push, merge-group and dispatch retain their separately exercised Git comparison rules.	R	U
+8659	1372	1434	13	13	fixture-only	tools/tool-git-hooks/src/hooks/pr-merge-base.ts:35	Hosted injection on every runner is outside this local evidence. Required run identity is enforced at entry and refusal cases run locally.	M	U
+8659	1435	1504	13	13	qualified	.github/workflows/ci.yml:260	The workflow passes the payload head and number as environment fields.	R	U
+8659	1505	1565	13	13	qualified	.github/workflows/ci.yml:263	Production scope scripts stop on a failing resolver subprocess.	R	U
+8659	1566	1648	13	13	qualified	.github/workflows/ci.yml:421	The runtime consumer checks the immutable base before target-status capture.	R	U
+8659	1650	1667	15	15	qualified	openspec/changes/ci-pr-merge-base/design.md	Document structure and navigation.	X	X
+8659	1669	1759	17	17	qualified	tools/tool-git-hooks/src/hooks/pr-merge-base.test.ts:63	Fixture history distinguishes stale payload and moving ref from the actual merge.	R	U
+8659	1760	1840	17	17	qualified	tools/tool-git-hooks/src/hooks/pr-merge-base.test.ts:251	The suite drives real Git, the resolver, corpus selection and extracted workflow shell.	R	U
+8659	1841	1910	17	17	qualified	tools/tool-git-hooks/src/hooks/pr-merge-base.test.ts:206	runStep records caller arguments and simulates downstream plan and runtime outcomes. Its fixtures now cover more than the original Nx stub.	R	U
+8659	1911	1956	17	17	qualified	tools/tool-git-hooks/src/hooks/pr-merge-base.test.ts:219	Annotation command substitution is controlled by the runtime-step fixture. Its use is visible in the helper.	R	U
+8659	1957	2108	17	17	qualified	tools/tool-git-hooks/src/hooks/pr-merge-base.test.ts:72	The suite exercises missing identity, object corruption and consumer refusal. Historical mutation details stay in verify.md.	M	U
+8659	2109	2187	17	17	qualified	tools/tool-git-hooks/src/hooks/pixels-workflow.test.ts:342	Aggregate results and non-PR selection have separate tests, linked from the design.	R	U

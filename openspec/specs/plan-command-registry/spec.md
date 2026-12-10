@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change add-step-finish-start-dependencies. Update Purpose after archive.
+Define the undoable commands for editing typed dependencies and their relationship to the existing project-level dependency commands.
 
 ## Requirements
 

@@ -1,0 +1,110 @@
+{
+  "checkout": "6ae4877194f5c62664574a651ff301d6bb493f65",
+  "cases": [
+    {
+      "test": "apps/wbs/be-01/src/app.routes.test.ts",
+      "owner": "apps/wbs/be-01/src/controller/infrastructure-endpoints.ts",
+      "sourceSha256": "4f7ac2338b94529e638bca6e72113bab6997f6831356b61a962a44de6bbd0a8c",
+      "testSha256": "a9519fc53fd875c4f40a23377971c76711cb46bd6703ab1595d794289ed34686",
+      "replace": [
+        "    bind(dependencyCapability, () =>\n      Promise.resolve({ ok: true, status: 200, body: BACKEND_DEPENDENCY_CAPABILITY }),\n    ),\n",
+        ""
+      ],
+      "command": [
+        "bun",
+        "test",
+        "./apps/wbs/be-01/src/app.routes.test.ts",
+        "-t",
+        "shared HTTP shape reachability through the production app",
+        "--timeout=30000"
+      ],
+      "observation": "Omitting the dependency capability mount while preserving the shared shape made both local and OIDC app.handle probes report getDependencyCapability 404 instead of 400.",
+      "observations": [
+        {
+          "mode": "original",
+          "exit": 0,
+          "sha256": "bd4706f8a17363ef3a4f47c52a0292b424a8a9089c4c78566c248f36b2682f4b"
+        },
+        {
+          "mode": "fault",
+          "exit": 1,
+          "sha256": "9c64f40e0a1408437d7940a9212387f0cea488dada581d32157f560b4b6f354d"
+        },
+        {
+          "mode": "restored",
+          "exit": 0,
+          "sha256": "a05aaa3821bc862876d5ae9fcdae4f422002738ca160b9403a55b9d72e334c95"
+        }
+      ]
+    },
+    {
+      "test": "apps/wbs/gw-01/src/ws-ingress.integration.test.ts",
+      "owner": "libs/wbs/domain/contracts/src/ws.ts",
+      "sourceSha256": "8d3dc78c11d3655692a346045046b9c3f08496bb1172ff03d2595942becc36bd",
+      "testSha256": "ff607ba8b108a3a3e7376a4b0f7386b1f362e19c9b81d42a70bb7daa10040493",
+      "replace": ["'-1 <= number.integer", "'-2 <= number.integer"],
+      "command": [
+        "bun",
+        "test",
+        "./apps/wbs/gw-01/src/ws-ingress.integration.test.ts",
+        "-t",
+        "replays event zero from the covered empty-history cursor on a real socket"
+      ],
+      "observation": "Allowing cursor -2 made the real socket return event zero and resume_ack. Restoring the bound returned invalid_payload then pong on the same socket.",
+      "observations": [
+        {
+          "mode": "original",
+          "exit": 0,
+          "sha256": "d0e73a7dfcf2b5019d73d1332137be127cdcf8e317861b13a814223a634ff4ec"
+        },
+        {
+          "mode": "fault",
+          "exit": 1,
+          "sha256": "d5e308d34cef958b3133a005a31bcb0c50f87092c1c224744d22ef503448d94f"
+        },
+        {
+          "mode": "restored",
+          "exit": 0,
+          "sha256": "b0c0f9c6b05f79f704021ea33edc3c0a67c1e597077cadbe4cd4bd90e394ec8e"
+        }
+      ]
+    },
+    {
+      "test": "apps/wbs/fe-01/src/components/wbs/plan-dependencies.test.tsx",
+      "owner": "apps/wbs/fe-01/src/components/wbs/plan-columns/depends.tsx",
+      "sourceSha256": "be371e267bedf4c0984cc7c60b4c0d58d6e0b431178d7009dbd932579d4ba23c",
+      "testSha256": "b035b6fdd225aa6f9fcd68626d02a9711531578681f1a6e9e6983f493a754a31",
+      "replace": ["preferredStepId={picker?.stepId}", "preferredStepId={undefined}"],
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--root",
+        "apps/wbs/fe-01",
+        "--config",
+        "vitest.view.config.ts",
+        "src/components/wbs/plan-dependencies.test.tsx",
+        "-t",
+        "starts from the QA cell with the same step id on both endpoints"
+      ],
+      "observation": "The mounted QA cell opens Customize without writing and commits two exact step-node identities on Add. Dropping the initial step ID changed step-qa to whole.",
+      "observations": [
+        {
+          "mode": "original",
+          "exit": 0,
+          "sha256": "7e3b2e73175cd1a98b26fd7ac677683cb3b89457b4b0d2e696836c04c12e6271"
+        },
+        {
+          "mode": "fault",
+          "exit": 1,
+          "sha256": "2e4e0977f887005f253e44b0d86a25d61f73a4e496f12676a233d01bc5559402"
+        },
+        {
+          "mode": "restored",
+          "exit": 0,
+          "sha256": "69ef3aa0c21ffabd3d46cc64f9bfa9b6fd1e42b35638725928fd2ce5bbbcdb86"
+        }
+      ]
+    }
+  ]
+}

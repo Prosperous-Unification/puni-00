@@ -1,7 +1,5 @@
 # WBS Questions: Core and Storage Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Ship sections 1 and 2 of `openspec/changes/wbs-questions/tasks.md`: the pure question core in `@wbs/domain` and the storage layer (migrations, schema, ports, SQLite and memory adapters, conformance cases), with no behaviour reachable from a route yet.
 
 **Architecture:** Section 1 is pure functions and parsers in `libs/wbs/domain/domain/src` with no I/O: vocabularies, the policy and basis parsers, `disposeQuestion`, reach, priority and counts. Section 2 adds six additive SQLite migrations with guarded `down.sql`, mirrors them in `schema.ts`, declares four new store ports in `@wbs/core`, implements them twice (store-sqlite, store-memory) and certifies both through the conformance case manifest. Section 3 (submit, guards, review, resolve) is a later plan and waits on the permission catalogue PR #736.
@@ -16,7 +14,7 @@
 - Run tests with `env -u CLAUDECODE bun test …`: thirteen output tests fail only under `CLAUDECODE=1`.
 - No `any`, unchecked casts, `!` or eslint-disable outside tests without an adjacent comment naming the boundary.
 - Missing, unreadable or malformed trusted state throws. Never default it. Parsers of stored JSON throw naming the row (`design.md` D11).
-- Every new safety check (parser refusal, CHECK, guard) needs a production-path negative. Watch it fail with the check removed, then add an adjacent `// Proof:` comment naming the injected fault, the observed failing test and the date. Form: `// Proof: <fault>; <test name> failed on <what>; watched 2026-11-DD.`
+- Record each observed production-path failure and the result after restoration in `verify.md`.
 - Forward migrations are additive (`tools/tool-git-hooks/src/hooks/migration-lint.ts`): no `DROP TABLE`, `DROP COLUMN`, `RENAME COLUMN`, `TRUNCATE`, or `ADD COLUMN … NOT NULL` without `DEFAULT`. A table rebuild needs both markers `-- foreign-keys-off-rebuild` and `-- migration-lint: compatible-table-rebuild` and the `_new` / `DROP` / `RENAME` / `pragma_foreign_key_check` shape. Every `migration.sql` ships beside `down.sql`.
 - Migration folders live in `apps/wbs/be-01/drizzle/<YYYYMMDDHHMMSS>_<snake_name>/`. The runner sorts by folder name; statements are separated by `--> statement-breakpoint`. Every database, test databases included, is built by `runMigrations()`; `schema.ts` only types queries, and `schema-indexes.db.test.ts` asserts that its index names equal the migrated database's. CHECK names in `schema.ts` are kept in step with the SQL by hand.
 - About fifty tests pin the ordered migration list by name. Find them with `grep -rl 20261101100100_add_resource_directory_capacity --include=*.ts apps libs` and extend each one (Task 5, Step 9).
@@ -30,11 +28,9 @@
 
 Section 1, all under `libs/wbs/domain/domain/src/` (package `@wbs/domain`, re-exported from `index.ts`):
 
-- `question.ts`: vocabularies (`RISK_FACTS`, `HARD_GATES`, kinds, causes, dispositions, verdicts, phases, modes, submitter kinds), `FactCondition`, `PhaseProfile`, `QuestionTopic`, `QuestionPolicy`, `DEFAULT_QUESTION_POLICY`, `QuestionPolicyError`, `parseQuestionPolicy`, `parseWrongFacts`, the `Question` and `QuestionReview` record types.
-- `question-basis.ts`: `Basis`, `PolicySourceRef`, `parseBasis`, `basisOf`, `disposeQuestion`.
-- `question-priority.ts`: `downstreamReach`, `QuestionPriority`, `compareQuestionPriority`, `QuestionCountInput`, `QuestionCounts`, `QuestionCountsReading`, `foldQuestionCounts`.
-- `notice.ts`: `NoticePayload`, `parseNoticePayload`, `NoticeReport`, `parseNoticeReports`, the `Notice` and `ProjectReviewer` record types and their vocabularies.
-- One `*.test.ts` beside each.
+Copy [question](wbs-questions-core/question.ts), [question-basis](wbs-questions-core/question-basis.ts),
+[question-priority](wbs-questions-core/question-priority.ts), [notice](wbs-questions-core/notice.ts) and their adjacent tests into this package.
+Export the public domain types and functions from its index.
 
 Section 2:
 
@@ -50,6 +46,8 @@ Section 2:
 
 ## Section 1: the pure core
 
+Run the proposed domain examples with `bun test ./docs/superpowers/plans/wbs-questions-core`. The implementation tasks below still require integration into the WBS domain.
+
 ### Task 1: Question vocabularies, policy parser and record types
 
 **Files:**
@@ -58,129 +56,9 @@ Section 2:
 - Create: `libs/wbs/domain/domain/src/question.test.ts`
 - Modify: `libs/wbs/domain/domain/src/index.ts` (add `export * from './question';` beside line 162 `export * from './step-blockage';`)
 
-**Interfaces:**
-
-- Consumes: nothing from this plan.
-- Produces: `RISK_FACTS`, `RiskFact`, `RiskFacts`, `HARD_GATES`, `QUESTION_KINDS`, `QuestionKind`, `BLOCKER_CAUSES`, `BlockerCause`, `DISPOSITIONS`, `Disposition`, `VERDICTS`, `Verdict`, `STEP_PHASES`, `StepPhase`, `POLICY_MODES`, `PolicyMode`, `SUBMITTER_KINDS`, `SubmitterKind`, `FactCondition`, `PhaseProfile`, `QuestionTopic`, `QuestionPolicy`, `DEFAULT_QUESTION_POLICY`, `QuestionPolicyRefusal`, `QuestionPolicyError`, `parseQuestionPolicy(raw: unknown, where: string): QuestionPolicy`, `parseWrongFacts(raw: unknown, where: string): readonly RiskFact[]`, `isRiskFact`, `isStepPhase`, `isDisposition`, `isVerdict`, `isSubmitterKind`, `Question`, `QuestionReview`.
-
 - [ ] **Step 1: Write the failing tests**
 
-```ts
-// libs/wbs/domain/domain/src/question.test.ts
-import { describe, expect, it } from 'bun:test';
-
-import {
-  DEFAULT_QUESTION_POLICY,
-  HARD_GATES,
-  parseQuestionPolicy,
-  parseWrongFacts,
-  QuestionPolicyError,
-} from './question';
-
-const where = 'question_policy project/p1';
-
-describe('question policy parser', () => {
-  it('round-trips the deployment default', () => {
-    expect(parseQuestionPolicy(DEFAULT_QUESTION_POLICY, where)).toEqual(DEFAULT_QUESTION_POLICY);
-  });
-
-  it('hard gates cannot be written', () => {
-    for (const gate of HARD_GATES) {
-      const profiles = {
-        ...DEFAULT_QUESTION_POLICY.profiles,
-        planning: { blocks: [{ fact: gate, value: true }], notifies: [] },
-      };
-      let caught: unknown;
-      try {
-        parseQuestionPolicy({ ...DEFAULT_QUESTION_POLICY, profiles }, where);
-      } catch (error) {
-        caught = error;
-      }
-      expect(caught).toBeInstanceOf(QuestionPolicyError);
-      expect((caught as QuestionPolicyError).reason).toBe('hard_gate_not_writable');
-      expect((caught as QuestionPolicyError).message).toContain(where);
-    }
-  });
-
-  it('refuses a hard gate under notifies too', () => {
-    const profiles = {
-      ...DEFAULT_QUESTION_POLICY.profiles,
-      implementation: { blocks: [], notifies: [{ fact: 'spends', value: true }] },
-    };
-    expect(() => parseQuestionPolicy({ ...DEFAULT_QUESTION_POLICY, profiles }, where)).toThrow(
-      'hard_gate_not_writable',
-    );
-  });
-
-  it.each([
-    [
-      'an unknown fact',
-      {
-        profiles: {
-          ...DEFAULT_QUESTION_POLICY.profiles,
-          planning: { blocks: [{ fact: 'cheap', value: true }], notifies: [] },
-        },
-      },
-      'unknown_fact',
-    ],
-    [
-      'a missing profile',
-      { profiles: { planning: DEFAULT_QUESTION_POLICY.profiles.planning } },
-      'missing_profile',
-    ],
-    [
-      'an unknown phase',
-      { profiles: { ...DEFAULT_QUESTION_POLICY.profiles, review: { blocks: [], notifies: [] } } },
-      'unknown_phase',
-    ],
-    ['a digest hour of 24', { digestHour: 24 }, 'digest_hour_out_of_range'],
-    ['a zero unanswered age', { unansweredMinutes: 0 }, 'age_not_positive'],
-    ['a negative unnoticed age', { unnoticedMinutes: -1 }, 'age_not_positive'],
-    ['an unknown mode', { mode: 'loose' }, 'malformed'],
-    [
-      'a duplicate topic',
-      {
-        topics: [
-          { name: 'product', push: { planning: true, implementation: false } },
-          { name: 'product', push: { planning: false, implementation: false } },
-        ],
-      },
-      'duplicate_topic',
-    ],
-    [
-      'a topic without a push flag',
-      { topics: [{ name: 'product', push: { planning: true } }] },
-      'malformed',
-    ],
-  ])('refuses %s', (_, patch, reason) => {
-    let caught: unknown;
-    try {
-      parseQuestionPolicy({ ...DEFAULT_QUESTION_POLICY, ...patch }, where);
-    } catch (error) {
-      caught = error;
-    }
-    expect(caught).toBeInstanceOf(QuestionPolicyError);
-    expect((caught as QuestionPolicyError).reason).toBe(reason);
-  });
-
-  it('refuses text that is not a policy, naming the row', () => {
-    expect(() => parseQuestionPolicy('not a profile', where)).toThrow(where);
-    expect(() => parseQuestionPolicy(null, where)).toThrow(where);
-  });
-});
-
-describe('wrong facts parser', () => {
-  it('reads an empty list and a list of facts', () => {
-    expect(parseWrongFacts([], 'question q1')).toEqual([]);
-    expect(parseWrongFacts(['outward', 'spends'], 'question q1')).toEqual(['outward', 'spends']);
-  });
-
-  it('throws on a fact outside the six, naming the row', () => {
-    expect(() => parseWrongFacts(['cheap'], 'question q1')).toThrow('question q1');
-    expect(() => parseWrongFacts('outward', 'question q1')).toThrow('question q1');
-  });
-});
-```
+[question.test.ts](wbs-questions-core/question.test.ts)
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
@@ -189,316 +67,16 @@ Expected: FAIL, "Cannot find module './question'".
 
 - [ ] **Step 3: Write the module**
 
-```ts
-// libs/wbs/domain/domain/src/question.ts
-
-/** The six declared risk facts of a question, in the order the glossary lists them. */
-export const RISK_FACTS = [
-  'reversible',
-  'outward',
-  'spends',
-  'touchesProduction',
-  'destructive',
-  'changesAccess',
-] as const;
-export type RiskFact = (typeof RISK_FACTS)[number];
-/** Every fact declared, none defaulted (design D2: `risk_fact_missing`). */
-export type RiskFacts = Readonly<Record<RiskFact, boolean>>;
-
-/**
- * The facts that block in every mode and profile and that no policy may name
- * (design D1, D3). Frozen: a deployment changes it only by a release, and a
- * stored basis carries the set that was in force (D10).
- */
-export const HARD_GATES: readonly RiskFact[] = Object.freeze([
-  'spends',
-  'touchesProduction',
-  'destructive',
-  'changesAccess',
-]);
-
-export const QUESTION_KINDS = ['decision', 'blocker'] as const;
-export type QuestionKind = (typeof QUESTION_KINDS)[number];
-export const BLOCKER_CAUSES = ['authorization', 'external', 'missing_input'] as const;
-export type BlockerCause = (typeof BLOCKER_CAUSES)[number];
-export const DISPOSITIONS = ['queued', 'notified', 'blocked'] as const;
-export type Disposition = (typeof DISPOSITIONS)[number];
-export const VERDICTS = ['accepted', 'overturned', 'resolved'] as const;
-export type Verdict = (typeof VERDICTS)[number];
-export const STEP_PHASES = ['planning', 'implementation'] as const;
-export type StepPhase = (typeof STEP_PHASES)[number];
-export const POLICY_MODES = ['by_step', 'offline'] as const;
-export type PolicyMode = (typeof POLICY_MODES)[number];
-export const SUBMITTER_KINDS = ['user', 'machine', 'consent'] as const;
-export type SubmitterKind = (typeof SUBMITTER_KINDS)[number];
-
-const oneOf =
-  <T extends string>(words: readonly T[]) =>
-  (value: unknown): value is T =>
-    typeof value === 'string' && (words as readonly string[]).includes(value);
-export const isRiskFact = oneOf(RISK_FACTS);
-export const isStepPhase = oneOf(STEP_PHASES);
-export const isDisposition = oneOf(DISPOSITIONS);
-export const isVerdict = oneOf(VERDICTS);
-export const isSubmitterKind = oneOf(SUBMITTER_KINDS);
-export const isQuestionKind = oneOf(QUESTION_KINDS);
-export const isBlockerCause = oneOf(BLOCKER_CAUSES);
-const isPolicyMode = oneOf(POLICY_MODES);
-
-/** One line of a phase profile: the fact and the value that matches. */
-export interface FactCondition {
-  readonly fact: RiskFact;
-  readonly value: boolean;
-}
-
-/** What one phase blocks on and what it notifies about (design D3). */
-export interface PhaseProfile {
-  readonly blocks: readonly FactCondition[];
-  readonly notifies: readonly FactCondition[];
-}
-
-/** A named topic and the phases in which naming it pushes a notice. */
-export interface QuestionTopic {
-  readonly name: string;
-  readonly push: Readonly<Record<StepPhase, boolean>>;
-}
-
-/** A question policy as written by a project or organization, or the deployment default. */
-export interface QuestionPolicy {
-  readonly mode: PolicyMode;
-  readonly profiles: Readonly<Record<StepPhase, PhaseProfile>>;
-  readonly topics: readonly QuestionTopic[];
-  readonly unansweredMinutes: number;
-  readonly unnoticedMinutes: number;
-  readonly digestOn: boolean;
-  readonly digestHour: number;
-}
-
-/** The deployment default (design D3): planning blocks what implementation only notifies. */
-export const DEFAULT_QUESTION_POLICY: QuestionPolicy = Object.freeze({
-  mode: 'by_step',
-  profiles: {
-    planning: {
-      blocks: [
-        { fact: 'outward', value: true },
-        { fact: 'reversible', value: false },
-      ],
-      notifies: [],
-    },
-    implementation: {
-      blocks: [],
-      notifies: [
-        { fact: 'outward', value: true },
-        { fact: 'reversible', value: false },
-      ],
-    },
-  },
-  topics: [],
-  unansweredMinutes: 240,
-  unnoticedMinutes: 7 * 24 * 60,
-  digestOn: true,
-  digestHour: 8,
-});
-
-export type QuestionPolicyRefusal =
-  | 'malformed'
-  | 'unknown_fact'
-  | 'unknown_phase'
-  | 'missing_profile'
-  | 'hard_gate_not_writable'
-  | 'duplicate_topic'
-  | 'digest_hour_out_of_range'
-  | 'age_not_positive';
-
-/**
- * Why a value is not a question policy. `reason` is the word a route answers
- * (section 4) and `where` names the row or request so a stored-row failure
- * reads as malformed trusted state (design D11).
- */
-export class QuestionPolicyError extends Error {
-  constructor(
-    readonly reason: QuestionPolicyRefusal,
-    readonly where: string,
-    detail: string,
-  ) {
-    super(`${where}: ${reason}: ${detail}`);
-    this.name = 'QuestionPolicyError';
-  }
-}
-
-function asRecord(value: unknown, where: string, what: string): Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new QuestionPolicyError('malformed', where, `${what} is not an object`);
-  }
-  return value as Record<string, unknown>;
-}
-
-function parseCondition(value: unknown, where: string, list: string): FactCondition {
-  const condition = asRecord(value, where, `a condition under ${list}`);
-  const { fact, value: match } = condition;
-  if (!isRiskFact(fact)) {
-    throw new QuestionPolicyError('unknown_fact', where, `${String(fact)} under ${list}`);
-  }
-  // Proof: this guard removed; `hard gates cannot be written` failed on `spends`; watched 2026-11-DD.
-  if (HARD_GATES.includes(fact)) {
-    throw new QuestionPolicyError('hard_gate_not_writable', where, `${fact} under ${list}`);
-  }
-  if (typeof match !== 'boolean') {
-    throw new QuestionPolicyError('malformed', where, `${fact} under ${list} has no boolean value`);
-  }
-  return { fact, value: match };
-}
-
-function parseConditions(value: unknown, where: string, list: string): readonly FactCondition[] {
-  if (!Array.isArray(value)) {
-    throw new QuestionPolicyError('malformed', where, `${list} is not a list`);
-  }
-  return value.map((condition) => parseCondition(condition, where, list));
-}
-
-function parseProfiles(value: unknown, where: string): Readonly<Record<StepPhase, PhaseProfile>> {
-  const profiles = asRecord(value, where, 'profiles');
-  for (const phase of Object.keys(profiles)) {
-    if (!isStepPhase(phase)) throw new QuestionPolicyError('unknown_phase', where, phase);
-  }
-  const parsed = {} as Record<StepPhase, PhaseProfile>;
-  for (const phase of STEP_PHASES) {
-    const profile = profiles[phase];
-    if (profile === undefined) throw new QuestionPolicyError('missing_profile', where, phase);
-    const { blocks, notifies } = asRecord(profile, where, `the ${phase} profile`);
-    parsed[phase] = {
-      blocks: parseConditions(blocks, where, `${phase}.blocks`),
-      notifies: parseConditions(notifies, where, `${phase}.notifies`),
-    };
-  }
-  return parsed;
-}
-
-function parseTopics(value: unknown, where: string): readonly QuestionTopic[] {
-  if (!Array.isArray(value))
-    throw new QuestionPolicyError('malformed', where, 'topics is not a list');
-  const names = new Set<string>();
-  return value.map((entry) => {
-    const topic = asRecord(entry, where, 'a topic');
-    if (typeof topic['name'] !== 'string' || topic['name'].length === 0) {
-      throw new QuestionPolicyError('malformed', where, 'a topic has no name');
-    }
-    const name = topic['name'];
-    if (names.has(name)) throw new QuestionPolicyError('duplicate_topic', where, name);
-    names.add(name);
-    const push = asRecord(topic['push'], where, `the push flags of ${name}`);
-    const flags = {} as Record<StepPhase, boolean>;
-    for (const phase of STEP_PHASES) {
-      const flag = push[phase];
-      if (typeof flag !== 'boolean') {
-        throw new QuestionPolicyError('malformed', where, `${name} has no ${phase} push flag`);
-      }
-      flags[phase] = flag;
-    }
-    return { name, push: flags };
-  });
-}
-
-function parseAge(value: unknown, where: string, what: string): number {
-  if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
-    throw new QuestionPolicyError('malformed', where, `${what} is not an integer`);
-  }
-  // Proof: `<= 0` relaxed to `< 0`; `refuses a zero unanswered age` failed; watched 2026-11-DD.
-  if (value <= 0) throw new QuestionPolicyError('age_not_positive', where, what);
-  return value;
-}
-
-/**
- * Reads a policy off a request body or a stored row (design D3, D11).
- *
- * @throws {QuestionPolicyError} naming `where` and the refusal: a hard gate
- * under either list, an unknown fact or phase, a missing profile, a duplicate
- * topic, a digest hour outside 0 to 23, a non-positive age, or any other shape.
- */
-export function parseQuestionPolicy(raw: unknown, where: string): QuestionPolicy {
-  const policy = asRecord(raw, where, 'the policy');
-  const mode = policy['mode'];
-  if (!isPolicyMode(mode)) throw new QuestionPolicyError('malformed', where, 'mode');
-  const digestOn = policy['digestOn'];
-  if (typeof digestOn !== 'boolean') throw new QuestionPolicyError('malformed', where, 'digestOn');
-  const digestHour = policy['digestHour'];
-  if (typeof digestHour !== 'number' || !Number.isSafeInteger(digestHour)) {
-    throw new QuestionPolicyError('malformed', where, 'digestHour');
-  }
-  // Proof: upper bound raised to 24; `refuses a digest hour of 24` failed; watched 2026-11-DD.
-  if (digestHour < 0 || digestHour > 23) {
-    throw new QuestionPolicyError('digest_hour_out_of_range', where, String(digestHour));
-  }
-  return {
-    mode,
-    profiles: parseProfiles(policy['profiles'], where),
-    topics: parseTopics(policy['topics'], where),
-    unansweredMinutes: parseAge(policy['unansweredMinutes'], where, 'unansweredMinutes'),
-    unnoticedMinutes: parseAge(policy['unnoticedMinutes'], where, 'unnoticedMinutes'),
-    digestOn,
-    digestHour,
-  };
-}
-
-/**
- * Reads the `wrong_facts` column (design D11).
- *
- * @throws naming `where` when the value is not a list of risk facts.
- */
-export function parseWrongFacts(raw: unknown, where: string): readonly RiskFact[] {
-  // Proof: `isRiskFact` replaced by `typeof === 'string'`; `throws on a fact outside the six` failed; watched 2026-11-DD.
-  if (!Array.isArray(raw) || !raw.every(isRiskFact)) {
-    throw new Error(`${where}: wrong_facts is not a list of risk facts`);
-  }
-  return raw;
-}
-
-/** A reviewer's verdict on a question, with what it found wrong (design D1). */
-export interface QuestionReview {
-  readonly verdict: Verdict;
-  readonly answer: string | null;
-  readonly reviewedByUserId: string;
-  readonly reviewedAt: number;
-  readonly wrongFacts: readonly RiskFact[];
-  /** A plain id: whether the work item still exists is derived on read. */
-  readonly followUpWorkItemId: string | null;
-}
-
-/** One stored question: the satellite fact beside a step node and its attempt (ADR 0062). */
-export interface Question {
-  readonly id: string;
-  readonly workItemId: string;
-  readonly stepId: string;
-  readonly attemptNumber: number;
-  readonly projectId: string;
-  readonly submittedByKind: SubmitterKind;
-  readonly submittedById: string;
-  readonly executorPersonId: string;
-  readonly kind: QuestionKind;
-  readonly cause: BlockerCause | null;
-  readonly text: string;
-  readonly proposedAnswer: string;
-  readonly facts: RiskFacts;
-  readonly topics: readonly string[];
-  readonly disposition: Disposition;
-  /** The snapshot the disposition replays from; typed in `question-basis.ts`. */
-  readonly basis: unknown;
-  readonly submittedAt: number;
-  readonly blockedAt: number | null;
-  readonly review: QuestionReview | null;
-}
-```
-
-Then narrow `basis` once Task 3 exists: change `readonly basis: unknown;` to `readonly basis: Basis;` with `import type { Basis } from './question-basis';` (Task 3, Step 5 does this).
+[question.ts](wbs-questions-core/question.ts)
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
 Run: `cd libs/wbs/domain/domain && env -u CLAUDECODE bun test src/question.test.ts`
-Expected: PASS, 14 tests.
+Expected: PASS.
 
 - [ ] **Step 5: Watch each proof negative fail, then restore it**
 
-For each `// Proof:` in `question.ts`: apply the named fault, rerun the file, confirm the named test fails on the named value, revert the fault, fill in the date. Record the four in `openspec/changes/wbs-questions/verify.md`.
+Exercise four faults independently: allow a hard gate, accept zero unanswered age, accept digest hour 24, and admit an unknown fact. Record the failing and restored domain test for each in `verify.md`.
 
 - [ ] **Step 6: Typecheck and commit**
 
@@ -526,72 +104,9 @@ EOF
 - Create: `libs/wbs/domain/domain/src/notice.test.ts`
 - Modify: `libs/wbs/domain/domain/src/index.ts` (add `export * from './notice';`)
 
-**Interfaces:**
-
-- Consumes: nothing.
-- Produces: `NOTICE_REASONS`, `NoticeReason`, `NOTICE_STATES`, `NoticeState`, `NOTICE_CHANNELS`, `NoticeChannel`, `UNDELIVERABLE_REASONS`, `UndeliverableReason`, `REPORT_OUTCOMES`, `NoticePayload`, `parseNoticePayload(raw: unknown, where: string): NoticePayload`, `NoticeReport`, `parseNoticeReports(raw: unknown, where: string): readonly NoticeReport[]`, `Notice`, `ProjectReviewer`.
-
 - [ ] **Step 1: Write the failing tests**
 
-```ts
-// libs/wbs/domain/domain/src/notice.test.ts
-import { describe, expect, it } from 'bun:test';
-
-import { parseNoticePayload, parseNoticeReports } from './notice';
-
-const where = 'notice n1';
-
-describe('notice payload parser', () => {
-  it('reads a digest payload', () => {
-    const payload = {
-      count: 4,
-      oldestAgeMinutes: 90,
-      top: [
-        { questionId: 'q1', number: '1.2' },
-        { questionId: 'q2', number: '1.3' },
-      ],
-    };
-    expect(parseNoticePayload(payload, where)).toEqual(payload);
-  });
-
-  it('throws on more than three top entries, naming the row', () => {
-    const top = ['a', 'b', 'c', 'd'].map((questionId) => ({ questionId, number: '1' }));
-    expect(() => parseNoticePayload({ count: 4, oldestAgeMinutes: 1, top }, where)).toThrow(where);
-  });
-
-  it('throws on a count that is not an integer', () => {
-    expect(() => parseNoticePayload({ count: '4', oldestAgeMinutes: 1, top: [] }, where)).toThrow(
-      where,
-    );
-  });
-});
-
-describe('notice reports parser', () => {
-  it('reads an empty list and recorded attempts', () => {
-    const reports = [
-      { number: 1, token: 't1', at: 1000, outcome: 'error', error: 'gateway down' },
-      { number: 2, token: 't2', at: 2000, outcome: 'lost' },
-      { number: 3, token: 't3', at: 3000, outcome: 'ok' },
-    ];
-    expect(parseNoticeReports([], where)).toEqual([]);
-    expect(parseNoticeReports(reports, where)).toEqual(reports);
-  });
-
-  it('throws on an outcome outside ok, error and lost, naming the row', () => {
-    expect(() =>
-      parseNoticeReports([{ number: 1, token: 't', at: 1, outcome: 'retry' }], where),
-    ).toThrow(where);
-  });
-
-  it('throws on a repeated attempt number', () => {
-    const twice = [
-      { number: 1, token: 'a', at: 1, outcome: 'ok' },
-      { number: 1, token: 'b', at: 2, outcome: 'ok' },
-    ];
-    expect(() => parseNoticeReports(twice, where)).toThrow('attempt 1 recorded twice');
-  });
-});
-```
+[notice.test.ts](wbs-questions-core/notice.test.ts)
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
@@ -600,152 +115,14 @@ Expected: FAIL, "Cannot find module './notice'".
 
 - [ ] **Step 3: Write the module**
 
-```ts
-// libs/wbs/domain/domain/src/notice.ts
-
-export const NOTICE_REASONS = ['opened', 'aged', 'digest'] as const;
-export type NoticeReason = (typeof NOTICE_REASONS)[number];
-export const NOTICE_STATES = ['queued', 'leased', 'delivered', 'failed', 'undeliverable'] as const;
-export type NoticeState = (typeof NOTICE_STATES)[number];
-export const NOTICE_CHANNELS = ['openclaw'] as const;
-export type NoticeChannel = (typeof NOTICE_CHANNELS)[number];
-export const UNDELIVERABLE_REASONS = ['no_address', 'no_access'] as const;
-export type UndeliverableReason = (typeof UNDELIVERABLE_REASONS)[number];
-export const REPORT_OUTCOMES = ['ok', 'error', 'lost'] as const;
-export type ReportOutcome = (typeof REPORT_OUTCOMES)[number];
-/** The notice retry cap (design D8): the fifth failure or expiry ends retries. */
-export const NOTICE_ATTEMPT_CAP = 5;
-
-const isWord =
-  <T extends string>(words: readonly T[]) =>
-  (value: unknown): value is T =>
-    typeof value === 'string' && (words as readonly string[]).includes(value);
-export const isNoticeReason = isWord(NOTICE_REASONS);
-export const isNoticeState = isWord(NOTICE_STATES);
-export const isNoticeChannel = isWord(NOTICE_CHANNELS);
-export const isUndeliverableReason = isWord(UNDELIVERABLE_REASONS);
-const isReportOutcome = isWord(REPORT_OUTCOMES);
-
-function asRecord(value: unknown, where: string, what: string): Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new Error(`${where}: ${what} is not an object`);
-  }
-  return value as Record<string, unknown>;
-}
-
-function asInteger(value: unknown, where: string, what: string): number {
-  if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
-    throw new Error(`${where}: ${what} is not an integer`);
-  }
-  return value;
-}
-
-/** What a digest notice says: how many, how old the oldest is, the top three by priority. */
-export interface NoticePayload {
-  readonly count: number;
-  readonly oldestAgeMinutes: number;
-  readonly top: readonly { readonly questionId: string; readonly number: string }[];
-}
-
-/**
- * Reads the `payload` column of a digest notice (design D11).
- *
- * @throws naming `where` on any shape but a payload with at most three top entries.
- */
-export function parseNoticePayload(raw: unknown, where: string): NoticePayload {
-  const payload = asRecord(raw, where, 'payload');
-  const top = payload['top'];
-  // Proof: the length bound removed; `throws on more than three top entries` failed; watched 2026-11-DD.
-  if (!Array.isArray(top) || top.length > 3) {
-    throw new Error(`${where}: payload.top is not a list of at most three`);
-  }
-  return {
-    count: asInteger(payload['count'], where, 'payload.count'),
-    oldestAgeMinutes: asInteger(payload['oldestAgeMinutes'], where, 'payload.oldestAgeMinutes'),
-    top: top.map((entry) => {
-      const { questionId, number } = asRecord(entry, where, 'a top entry');
-      if (typeof questionId !== 'string' || typeof number !== 'string') {
-        throw new Error(`${where}: a top entry lacks questionId or number`);
-      }
-      return { questionId, number };
-    }),
-  };
-}
-
-/** One delivery attempt's record (design D8): the token proves which lease reported it. */
-export interface NoticeReport {
-  readonly number: number;
-  readonly token: string;
-  readonly at: number;
-  readonly outcome: ReportOutcome;
-  readonly error?: string;
-}
-
-/**
- * Reads the `reports` column (design D11).
- *
- * @throws naming `where` on any entry outside the record shape, and on an
- * attempt number recorded twice: each number is consumed exactly once (D8).
- */
-export function parseNoticeReports(raw: unknown, where: string): readonly NoticeReport[] {
-  if (!Array.isArray(raw)) throw new Error(`${where}: reports is not a list`);
-  const numbers = new Set<number>();
-  return raw.map((entry) => {
-    const report = asRecord(entry, where, 'a report');
-    const number = asInteger(report['number'], where, 'report.number');
-    // Proof: the set check removed; `throws on a repeated attempt number` failed; watched 2026-11-DD.
-    if (numbers.has(number)) throw new Error(`${where}: attempt ${String(number)} recorded twice`);
-    numbers.add(number);
-    const { token, outcome, error } = report;
-    if (typeof token !== 'string') throw new Error(`${where}: report.token is not a string`);
-    // Proof: `isReportOutcome` replaced by a string check; `throws on an outcome outside` failed; watched 2026-11-DD.
-    if (!isReportOutcome(outcome)) throw new Error(`${where}: report.outcome ${String(outcome)}`);
-    if (error !== undefined && typeof error !== 'string') {
-      throw new Error(`${where}: report.error is not a string`);
-    }
-    const at = asInteger(report['at'], where, 'report.at');
-    return error === undefined
-      ? { number, token, at, outcome }
-      : { number, token, at, outcome, error };
-  });
-}
-
-/** One queued message to one reviewer about one question or one day's digest (design D1, D8). */
-export interface Notice {
-  readonly id: string;
-  readonly projectId: string;
-  readonly userId: string;
-  readonly reason: NoticeReason;
-  readonly questionId: string | null;
-  readonly digestDay: string | null;
-  readonly payload: NoticePayload | null;
-  readonly channel: NoticeChannel;
-  readonly address: string | null;
-  readonly state: NoticeState;
-  readonly undeliverableReason: UndeliverableReason | null;
-  readonly attemptCount: number;
-  readonly dueAt: number;
-  readonly leaseUntil: number | null;
-  readonly leaseToken: string | null;
-  readonly reports: readonly NoticeReport[];
-  readonly createdAt: number;
-}
-
-/** An account a project lists to receive its notices, with where to send them (design D6). */
-export interface ProjectReviewer {
-  readonly projectId: string;
-  readonly userId: string;
-  readonly channel: NoticeChannel;
-  readonly address: string | null;
-}
-```
+[notice.ts](wbs-questions-core/notice.ts)
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
 Run: `cd libs/wbs/domain/domain && env -u CLAUDECODE bun test src/notice.test.ts`
 Expected: PASS, 6 tests.
 
-- [ ] **Step 5: Watch the three proof negatives fail, restore, date them, record in verify.md**
+- [ ] **Step 5: Exercise the digest limit, duplicate attempt number and unknown outcome independently. Record the failed and restored checks in verify.md**
 
 - [ ] **Step 6: Typecheck and commit**
 
@@ -772,138 +149,11 @@ EOF
 - Modify: `libs/wbs/domain/domain/src/question.ts` (`basis: Basis`)
 - Modify: `libs/wbs/domain/domain/src/index.ts` (add `export * from './question-basis';`)
 
-**Interfaces:**
-
-- Consumes: `QuestionPolicy`, `PhaseProfile`, `RiskFact`, `RiskFacts`, `StepPhase`, `PolicyMode`, `Disposition`, `HARD_GATES`, `isRiskFact`, `isStepPhase`, `DEFAULT_QUESTION_POLICY` from Task 1.
-- Produces: `PolicySource`, `PolicySourceRef`, `Basis`, `parseBasis(raw: unknown, where: string): Basis`, `basisOf(policy: QuestionPolicy, source: PolicySourceRef, phase: StepPhase, hardGates?: readonly RiskFact[]): Basis`, `disposeQuestion(basis: Basis, facts: RiskFacts, topics: readonly string[]): Disposition`, `factsNamed(named: Partial<RiskFacts>): RiskFacts` (test helper exported for the fixture rule "the rest are false, except reversible").
-
 - [ ] **Step 1: Write the failing tests**
 
 The five witnesses carry the spec's scenario titles, one per precedence boundary (design D14). The fixture rule: a scenario that names some facts means the rest are `false`, except `reversible`, which is `true` unless named.
 
-```ts
-// libs/wbs/domain/domain/src/question-basis.test.ts
-import { describe, expect, it } from 'bun:test';
-
-import { DEFAULT_QUESTION_POLICY, HARD_GATES, type QuestionPolicy } from './question';
-import { basisOf, disposeQuestion, factsNamed, parseBasis } from './question-basis';
-
-const withTopic = (
-  policy: QuestionPolicy,
-  planning: boolean,
-  implementation: boolean,
-): QuestionPolicy => ({
-  ...policy,
-  topics: [{ name: 'product', push: { planning, implementation } }],
-});
-const offline = (policy: QuestionPolicy): QuestionPolicy => ({ ...policy, mode: 'offline' });
-const project = { source: 'project', scopeId: 'p1', version: 3 } as const;
-
-describe('disposition follows hard gates, then offline, then the phase profile, then topics', () => {
-  it('a hard gate blocks before offline', () => {
-    const basis = basisOf(offline(DEFAULT_QUESTION_POLICY), project, 'implementation');
-    expect(disposeQuestion(basis, factsNamed({ destructive: true }), [])).toBe('blocked');
-  });
-
-  it('offline queues before the profile', () => {
-    const basis = basisOf(
-      offline(withTopic(DEFAULT_QUESTION_POLICY, true, true)),
-      project,
-      'planning',
-    );
-    expect(disposeQuestion(basis, factsNamed({ outward: true }), ['product'])).toBe('queued');
-  });
-
-  it('a blocking condition wins over a pushed topic', () => {
-    const basis = basisOf(withTopic(DEFAULT_QUESTION_POLICY, true, false), project, 'planning');
-    expect(disposeQuestion(basis, factsNamed({ outward: true }), ['product'])).toBe('blocked');
-  });
-
-  it('a notifying condition wins over queued', () => {
-    const basis = basisOf(DEFAULT_QUESTION_POLICY, project, 'implementation');
-    expect(disposeQuestion(basis, factsNamed({ reversible: false }), [])).toBe('notified');
-  });
-
-  it('a pushed topic notifies with no condition matched', () => {
-    const basis = basisOf(
-      withTopic(DEFAULT_QUESTION_POLICY, false, true),
-      project,
-      'implementation',
-    );
-    expect(disposeQuestion(basis, factsNamed({ reversible: true }), ['product'])).toBe('notified');
-  });
-
-  it('planning blocks what implementation only notifies', () => {
-    const facts = factsNamed({ outward: true });
-    expect(disposeQuestion(basisOf(DEFAULT_QUESTION_POLICY, project, 'planning'), facts, [])).toBe(
-      'blocked',
-    );
-    expect(
-      disposeQuestion(basisOf(DEFAULT_QUESTION_POLICY, project, 'implementation'), facts, []),
-    ).toBe('notified');
-  });
-
-  it('a topic the policy does not push changes nothing', () => {
-    const basis = basisOf(DEFAULT_QUESTION_POLICY, project, 'implementation');
-    expect(disposeQuestion(basis, factsNamed({}), ['product'])).toBe('queued');
-  });
-
-  it('a topic never blocks', () => {
-    const basis = basisOf(withTopic(DEFAULT_QUESTION_POLICY, true, true), project, 'planning');
-    expect(disposeQuestion(basis, factsNamed({}), ['product'])).toBe('notified');
-  });
-});
-
-describe('the basis replays by itself', () => {
-  it('a hard-gate change leaves the basis replayable', () => {
-    const stored = basisOf(DEFAULT_QUESTION_POLICY, project, 'implementation');
-    const facts = factsNamed({ spends: true });
-    expect(disposeQuestion(stored, facts, [])).toBe('blocked');
-    const withoutSpends = HARD_GATES.filter((gate) => gate !== 'spends');
-    const later = basisOf(DEFAULT_QUESTION_POLICY, project, 'implementation', withoutSpends);
-    expect(disposeQuestion(later, facts, [])).toBe('queued');
-    expect(disposeQuestion(stored, facts, [])).toBe('blocked');
-  });
-
-  it('records the source, version, phase, mode, profile and pushed topics', () => {
-    const basis = basisOf(withTopic(DEFAULT_QUESTION_POLICY, true, false), project, 'planning');
-    expect(basis).toEqual({
-      source: 'project',
-      scopeId: 'p1',
-      policyVersion: 3,
-      hardGates: [...HARD_GATES],
-      phase: 'planning',
-      mode: 'by_step',
-      profile: DEFAULT_QUESTION_POLICY.profiles.planning,
-      pushedTopics: ['product'],
-    });
-    expect(basisOf(DEFAULT_QUESTION_POLICY, { source: 'default' }, 'planning')).toMatchObject({
-      source: 'default',
-      scopeId: null,
-      policyVersion: null,
-    });
-  });
-
-  it('round-trips through the parser', () => {
-    const basis = basisOf(
-      withTopic(DEFAULT_QUESTION_POLICY, true, true),
-      project,
-      'implementation',
-    );
-    expect(parseBasis(JSON.parse(JSON.stringify(basis)), 'question q1')).toEqual(basis);
-  });
-
-  it('throws on a basis whose phase is unknown, naming the row', () => {
-    const basis = basisOf(DEFAULT_QUESTION_POLICY, project, 'planning');
-    expect(() => parseBasis({ ...basis, phase: 'review' }, 'question q1')).toThrow('question q1');
-  });
-
-  it('throws on a basis without a hard-gate list', () => {
-    const { hardGates: _, ...rest } = basisOf(DEFAULT_QUESTION_POLICY, project, 'planning');
-    expect(() => parseBasis(rest, 'question q1')).toThrow('hardGates');
-  });
-});
-```
+[question-basis.test.ts](wbs-questions-core/question-basis.test.ts)
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
@@ -912,165 +162,7 @@ Expected: FAIL, "Cannot find module './question-basis'".
 
 - [ ] **Step 3: Write the module**
 
-```ts
-// libs/wbs/domain/domain/src/question-basis.ts
-import {
-  HARD_GATES,
-  isRiskFact,
-  isStepPhase,
-  POLICY_MODES,
-  RISK_FACTS,
-  type Disposition,
-  type FactCondition,
-  type PhaseProfile,
-  type PolicyMode,
-  type QuestionPolicy,
-  type RiskFact,
-  type RiskFacts,
-  type StepPhase,
-} from './question';
-
-/** Where an effective policy came from (design D3). */
-export type PolicySource = 'project' | 'organization' | 'default';
-
-/** The row an effective policy was read from, or the default. */
-export type PolicySourceRef =
-  | { readonly source: 'default' }
-  | {
-      readonly source: 'project' | 'organization';
-      readonly scopeId: string;
-      readonly version: number;
-    };
-
-/**
- * Everything `disposeQuestion` reads, snapshotted at submit (design D10), so
- * a replay after any policy, default or hard-gate change gives the stored
- * disposition.
- */
-export interface Basis {
-  readonly source: PolicySource;
-  readonly scopeId: string | null;
-  readonly policyVersion: number | null;
-  readonly hardGates: readonly RiskFact[];
-  readonly phase: StepPhase;
-  readonly mode: PolicyMode;
-  readonly profile: PhaseProfile;
-  readonly pushedTopics: readonly string[];
-}
-
-/** The basis of a question submitted on `phase` under `policy` read from `source`. */
-export function basisOf(
-  policy: QuestionPolicy,
-  source: PolicySourceRef,
-  phase: StepPhase,
-  hardGates: readonly RiskFact[] = HARD_GATES,
-): Basis {
-  return {
-    source: source.source,
-    scopeId: source.source === 'default' ? null : source.scopeId,
-    policyVersion: source.source === 'default' ? null : source.version,
-    hardGates: [...hardGates],
-    phase,
-    mode: policy.mode,
-    profile: policy.profiles[phase],
-    pushedTopics: policy.topics.filter((topic) => topic.push[phase]).map((topic) => topic.name),
-  };
-}
-
-/**
- * The disposition of a question with `facts` naming `topics`, judged by its
- * basis alone: a hard gate blocks; else `offline` queues; else the profile's
- * `blocks`, then its `notifies`, then a pushed topic; else queued (D2, D14).
- */
-export function disposeQuestion(
-  basis: Basis,
-  facts: RiskFacts,
-  topics: readonly string[],
-): Disposition {
-  const matches = (condition: FactCondition): boolean => facts[condition.fact] === condition.value;
-  // Proof: gate and offline swapped; `a hard gate blocks before offline` read queued; watched 2026-11-DD.
-  if (basis.hardGates.some((gate) => facts[gate])) return 'blocked';
-  // Proof: offline and profile swapped; `offline queues before the profile` read blocked; watched 2026-11-DD.
-  if (basis.mode === 'offline') return 'queued';
-  // Proof: blocks and topics swapped; `a blocking condition wins over a pushed topic` read notified; watched 2026-11-DD.
-  if (basis.profile.blocks.some(matches)) return 'blocked';
-  // Proof: notifies and queued swapped; `a notifying condition wins over queued` read queued; watched 2026-11-DD.
-  if (basis.profile.notifies.some(matches)) return 'notified';
-  // Proof: topic push removed; `a pushed topic notifies with no condition matched` read queued; watched 2026-11-DD.
-  if (topics.some((topic) => basis.pushedTopics.includes(topic))) return 'notified';
-  return 'queued';
-}
-
-function asRecord(value: unknown, where: string, what: string): Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new Error(`${where}: ${what} is not an object`);
-  }
-  return value as Record<string, unknown>;
-}
-
-function parseConditions(value: unknown, where: string, list: string): readonly FactCondition[] {
-  if (!Array.isArray(value)) throw new Error(`${where}: basis.profile.${list} is not a list`);
-  return value.map((entry) => {
-    const { fact, value: match } = asRecord(entry, where, `a ${list} condition`);
-    if (!isRiskFact(fact) || typeof match !== 'boolean') {
-      throw new Error(`${where}: basis.profile.${list} holds a malformed condition`);
-    }
-    return { fact, value: match };
-  });
-}
-
-/**
- * Reads the `basis` column (design D11).
- *
- * @throws naming `where` on any shape `basisOf` could not have written.
- */
-export function parseBasis(raw: unknown, where: string): Basis {
-  const basis = asRecord(raw, where, 'basis');
-  const { source, scopeId, policyVersion, hardGates, phase, mode, pushedTopics } = basis;
-  if (source !== 'project' && source !== 'organization' && source !== 'default') {
-    throw new Error(`${where}: basis.source ${String(source)}`);
-  }
-  if (scopeId !== null && typeof scopeId !== 'string') throw new Error(`${where}: basis.scopeId`);
-  if (policyVersion !== null && !Number.isSafeInteger(policyVersion)) {
-    throw new Error(`${where}: basis.policyVersion`);
-  }
-  // Proof: this guard removed; `throws on a basis without a hard-gate list` passed a basis with none; watched 2026-11-DD.
-  if (!Array.isArray(hardGates) || !hardGates.every(isRiskFact)) {
-    throw new Error(`${where}: basis.hardGates is not a list of risk facts`);
-  }
-  // Proof: `isStepPhase` replaced by a string check; `throws on a basis whose phase is unknown` failed; watched 2026-11-DD.
-  if (!isStepPhase(phase)) throw new Error(`${where}: basis.phase ${String(phase)}`);
-  if (typeof mode !== 'string' || !(POLICY_MODES as readonly string[]).includes(mode)) {
-    throw new Error(`${where}: basis.mode ${String(mode)}`);
-  }
-  const profile = asRecord(basis['profile'], where, 'basis.profile');
-  if (!Array.isArray(pushedTopics) || !pushedTopics.every((topic) => typeof topic === 'string')) {
-    throw new Error(`${where}: basis.pushedTopics is not a list of names`);
-  }
-  return {
-    source,
-    scopeId: scopeId as string | null,
-    policyVersion: policyVersion as number | null,
-    hardGates,
-    phase,
-    mode: mode as PolicyMode,
-    profile: {
-      blocks: parseConditions(profile['blocks'], where, 'blocks'),
-      notifies: parseConditions(profile['notifies'], where, 'notifies'),
-    },
-    pushedTopics,
-  };
-}
-
-/** The spec fixture's rule: unnamed facts are false, except `reversible`, which is true. */
-export function factsNamed(named: Partial<RiskFacts>): RiskFacts {
-  const facts = {} as Record<RiskFact, boolean>;
-  for (const fact of RISK_FACTS) facts[fact] = named[fact] ?? fact === 'reversible';
-  return facts;
-}
-```
-
-The two `as` casts after the guards are narrowed by the lines above them; add the comment `// narrowed by the guard above; TypeScript loses the union through the destructure` beside each, or restructure into `typeof` checks that narrow in place.
+[question-basis.ts](wbs-questions-core/question-basis.ts)
 
 - [ ] **Step 4: Narrow `Question.basis`**
 
@@ -1079,11 +171,11 @@ In `question.ts` change `readonly basis: unknown;` to `readonly basis: Basis;` w
 - [ ] **Step 5: Run the tests to verify they pass**
 
 Run: `cd libs/wbs/domain/domain && env -u CLAUDECODE bun test src/question-basis.test.ts src/question.test.ts`
-Expected: PASS, 13 + 14 tests.
+Expected: PASS.
 
 - [ ] **Step 6: Watch each precedence negative fail**
 
-For each adjacent pair in `disposeQuestion`, swap the two `if` lines (or remove the topic line), run the file, confirm exactly the named witness fails with the named reading, revert. Do the same for the two parser guards. Fill in the dates and record all seven in `verify.md`.
+Reorder hard gate and offline, offline and blocking profile, and blocking profile and pushed topic. Disable each notification path separately. Remove validation for the hard-gate list and the phase in separate runs. Record each observed result in `verify.md`.
 
 - [ ] **Step 7: Typecheck and commit**
 
@@ -1109,166 +201,11 @@ EOF
 - Create: `libs/wbs/domain/domain/src/question-priority.test.ts`
 - Modify: `libs/wbs/domain/domain/src/index.ts` (add `export * from './question-priority';`)
 
-**Interfaces:**
-
-- Consumes: `NodeReading` from `./node-reading`; `Disposition`, `Verdict`, `SubmitterKind` from Task 1.
-- Produces: `downstreamReach(start: string, successorsOf: (node: string) => Iterable<string>, readingOf: (node: string) => NodeReading | undefined): number`, `QuestionPriority`, `compareQuestionPriority(a, b): number`, `QuestionCountInput`, `QuestionCounts`, `QuestionCountsReading`, `submitterKey(kind, id): string`, `foldQuestionCounts(questions, now, unnoticedMinutes): QuestionCountsReading`.
-
 The graph is abstract on purpose: section 3 feeds it step-node keys from `resolveStepNodeGraph` (`slice-edges.ts`) and readings from the live fold, so this module never re-derives step order (design D5, D13).
 
 - [ ] **Step 1: Write the failing tests**
 
-```ts
-// libs/wbs/domain/domain/src/question-priority.test.ts
-import { describe, expect, it } from 'bun:test';
-
-import type { NodeReading } from './node-reading';
-import {
-  compareQuestionPriority,
-  downstreamReach,
-  foldQuestionCounts,
-  type QuestionCountInput,
-  submitterKey,
-} from './question-priority';
-
-const graph = (edges: Record<string, readonly string[]>) => (node: string) => edges[node] ?? [];
-const readings = (map: Record<string, NodeReading>) => (node: string) => map[node];
-const waiting = (...nodes: string[]): Record<string, NodeReading> =>
-  Object.fromEntries(nodes.map((node) => [node, 'waiting']));
-
-describe('downstream reach', () => {
-  it('a diamond counts each node once', () => {
-    const successors = graph({ a: ['b', 'c'], b: ['d'], c: ['d'] });
-    expect(downstreamReach('a', successors, readings(waiting('a', 'b', 'c', 'd')))).toBe(3);
-  });
-
-  it('done successors do not count', () => {
-    const successors = graph({ a: ['b', 'c'] });
-    expect(downstreamReach('a', successors, readings({ ...waiting('a', 'b'), c: 'done' }))).toBe(1);
-  });
-
-  it('skipped nodes do not count but are traversed', () => {
-    const successors = graph({ a: ['b'], b: ['c'] });
-    expect(downstreamReach('a', successors, readings({ ...waiting('a', 'c'), b: 'skipped' }))).toBe(
-      1,
-    );
-  });
-
-  it('a cycle back to the start neither loops nor counts the start', () => {
-    const successors = graph({ a: ['b'], b: ['a'] });
-    expect(downstreamReach('a', successors, readings(waiting('a', 'b')))).toBe(1);
-  });
-
-  it('a node with no reading throws rather than counting', () => {
-    expect(() => downstreamReach('a', graph({ a: ['b'] }), readings(waiting('a')))).toThrow('b');
-  });
-});
-
-describe('question priority', () => {
-  const at = (leafPriority: number | null, reach: number, submittedAt: number) => ({
-    leafPriority,
-    reach,
-    submittedAt,
-  });
-
-  it('the bigger reach sorts first among equals', () => {
-    const sorted = [at(1, 0, 10), at(1, 3, 20)].sort(compareQuestionPriority);
-    expect(sorted.map((entry) => entry.reach)).toEqual([3, 0]);
-  });
-
-  it('a lower leaf priority sorts first and an absent one last', () => {
-    const sorted = [at(null, 9, 1), at(2, 0, 1), at(1, 0, 1)].sort(compareQuestionPriority);
-    expect(sorted.map((entry) => entry.leafPriority)).toEqual([1, 2, null]);
-  });
-
-  it('the earlier submission sorts first when priority and reach tie', () => {
-    const sorted = [at(1, 2, 30), at(1, 2, 10)].sort(compareQuestionPriority);
-    expect(sorted.map((entry) => entry.submittedAt)).toEqual([10, 30]);
-  });
-});
-
-describe('question counts', () => {
-  const DAY = 24 * 60 * 60 * 1000;
-  const now = 100 * DAY;
-  const question = (patch: Partial<QuestionCountInput>): QuestionCountInput => ({
-    submittedByKind: 'machine',
-    submittedById: 'cred-1',
-    disposition: 'queued',
-    verdict: null,
-    submittedAt: now - DAY,
-    reviewedAt: null,
-    wrongFactCount: 0,
-    ...patch,
-  });
-
-  it('unnoticed counts age, not verdict, and not blocked', () => {
-    const counts = foldQuestionCounts(
-      [
-        question({ submittedAt: now - 8 * DAY }),
-        question({ submittedAt: now - 2 * DAY }),
-        question({ submittedAt: now - 30 * DAY, verdict: 'accepted', reviewedAt: now - DAY }),
-        question({ submittedAt: now - 10 * DAY, disposition: 'blocked' }),
-      ],
-      now,
-      7 * 24 * 60,
-    );
-    expect(counts.overall.unnoticed).toBe(1);
-  });
-
-  it('rates are absent before any verdict', () => {
-    const counts = foldQuestionCounts([question({}), question({})], now, 7 * 24 * 60);
-    expect(counts.overall.overturnRate).toBeNull();
-    expect(counts.overall.wrongFactRate).toBeNull();
-  });
-
-  it('rates divide verdicts, resolved counting for wrong facts only', () => {
-    const counts = foldQuestionCounts(
-      [
-        question({ verdict: 'accepted', reviewedAt: now, wrongFactCount: 1 }),
-        question({ verdict: 'overturned', reviewedAt: now }),
-        question({ disposition: 'blocked', verdict: 'resolved', reviewedAt: now }),
-      ],
-      now,
-      7 * 24 * 60,
-    );
-    expect(counts.overall.overturnRate).toBe(0.5);
-    expect(counts.overall.wrongFactRate).toBeCloseTo(1 / 3);
-  });
-
-  it('blocked time sums resolve-or-now minus submit, in minutes', () => {
-    const counts = foldQuestionCounts(
-      [
-        question({ disposition: 'blocked', submittedAt: now - 2 * DAY }),
-        question({
-          disposition: 'blocked',
-          submittedAt: now - 4 * DAY,
-          verdict: 'resolved',
-          reviewedAt: now - 3 * DAY,
-        }),
-      ],
-      now,
-      7 * 24 * 60,
-    );
-    expect(counts.overall.blockedMinutes).toBe(3 * 24 * 60);
-  });
-
-  it('folds per submitter under one key', () => {
-    const counts = foldQuestionCounts(
-      [
-        question({ submittedById: 'cred-1', submittedAt: now - 8 * DAY }),
-        question({ submittedByKind: 'user', submittedById: 'u1', submittedAt: now - 8 * DAY }),
-        question({ submittedById: 'cred-1' }),
-      ],
-      now,
-      7 * 24 * 60,
-    );
-    expect(counts.overall.unnoticed).toBe(2);
-    expect(counts.bySubmitter.get(submitterKey('machine', 'cred-1'))?.unnoticed).toBe(1);
-    expect(counts.bySubmitter.get(submitterKey('user', 'u1'))?.unnoticed).toBe(1);
-    expect(counts.bySubmitter.size).toBe(2);
-  });
-});
-```
+[question-priority.test.ts](wbs-questions-core/question-priority.test.ts)
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
@@ -1277,164 +214,7 @@ Expected: FAIL, "Cannot find module './question-priority'".
 
 - [ ] **Step 3: Write the module**
 
-```ts
-// libs/wbs/domain/domain/src/question-priority.ts
-import type { NodeReading } from './node-reading';
-import type { Disposition, SubmitterKind, Verdict } from './question';
-
-const MINUTE = 60_000;
-
-/**
- * How many distinct nodes `start` reaches over `successorsOf`, transitively,
- * whose reading is neither `done` nor `skipped` (design D5). Diamonds count
- * once; the start never counts itself; done and skipped nodes are traversed
- * but not counted.
- *
- * @throws when a reached node has no reading: a graph and a fold that
- * disagree are malformed trusted state, not a zero.
- */
-export function downstreamReach(
-  start: string,
-  successorsOf: (node: string) => Iterable<string>,
-  readingOf: (node: string) => NodeReading | undefined,
-): number {
-  const seen = new Set<string>([start]);
-  const queue = [start];
-  let reach = 0;
-  for (let head = 0; head < queue.length; head += 1) {
-    const node = queue[head] as string;
-    for (const next of successorsOf(node)) {
-      // Proof: `seen` check removed; `a diamond counts each node once` read 4; watched 2026-11-DD.
-      if (seen.has(next)) continue;
-      seen.add(next);
-      queue.push(next);
-      const reading = readingOf(next);
-      if (reading === undefined) throw new Error(`step node ${next} has no reading`);
-      if (reading !== 'done' && reading !== 'skipped') reach += 1;
-    }
-  }
-  return reach;
-}
-
-/** The tuple the review queue sorts by (design D5); nothing of it is stored. */
-export interface QuestionPriority {
-  /** The leaf's priority; `null` is absent and sorts last. */
-  readonly leafPriority: number | null;
-  readonly reach: number;
-  readonly submittedAt: number;
-}
-
-/** Leaf priority ascending with absent last, reach descending, then submitted ascending. */
-export function compareQuestionPriority(a: QuestionPriority, b: QuestionPriority): number {
-  if (a.leafPriority !== b.leafPriority) {
-    if (a.leafPriority === null) return 1;
-    if (b.leafPriority === null) return -1;
-    return a.leafPriority - b.leafPriority;
-  }
-  if (a.reach !== b.reach) return b.reach - a.reach;
-  return a.submittedAt - b.submittedAt;
-}
-
-/** What the counts fold reads of each question. */
-export interface QuestionCountInput {
-  readonly submittedByKind: SubmitterKind;
-  readonly submittedById: string;
-  readonly disposition: Disposition;
-  readonly verdict: Verdict | null;
-  readonly submittedAt: number;
-  readonly reviewedAt: number | null;
-  readonly wrongFactCount: number;
-}
-
-/** The four figures of design D5; a rate is `null` when nothing divides it. */
-export interface QuestionCounts {
-  readonly unnoticed: number;
-  readonly overturnRate: number | null;
-  readonly wrongFactRate: number | null;
-  readonly blockedMinutes: number;
-}
-
-export interface QuestionCountsReading {
-  readonly overall: QuestionCounts;
-  readonly bySubmitter: ReadonlyMap<string, QuestionCounts>;
-}
-
-/** The key `bySubmitter` uses for one credential or account. */
-export function submitterKey(kind: SubmitterKind, id: string): string {
-  return `${kind}:${id}`;
-}
-
-interface Tally {
-  unnoticed: number;
-  accepted: number;
-  overturned: number;
-  resolved: number;
-  withWrongFacts: number;
-  blockedMinutes: number;
-}
-
-const tally = (): Tally => ({
-  unnoticed: 0,
-  accepted: 0,
-  overturned: 0,
-  resolved: 0,
-  withWrongFacts: 0,
-  blockedMinutes: 0,
-});
-
-function countsOf(t: Tally): QuestionCounts {
-  const judged = t.accepted + t.overturned;
-  const all = judged + t.resolved;
-  return {
-    unnoticed: t.unnoticed,
-    // Proof: `judged === 0` branch removed; `rates are absent before any verdict` read NaN; watched 2026-11-DD.
-    overturnRate: judged === 0 ? null : t.overturned / judged,
-    wrongFactRate: all === 0 ? null : t.withWrongFacts / all,
-    blockedMinutes: t.blockedMinutes,
-  };
-}
-
-/**
- * Folds the readable questions of a project into the counts (design D5):
- * unnoticed is `queued` or `notified`, unreviewed and older than
- * `unnoticedMinutes`; blocked questions are excluded from it and contribute
- * their open time instead.
- */
-export function foldQuestionCounts(
-  questions: readonly QuestionCountInput[],
-  now: number,
-  unnoticedMinutes: number,
-): QuestionCountsReading {
-  const overall = tally();
-  const perSubmitter = new Map<string, Tally>();
-  for (const question of questions) {
-    const key = submitterKey(question.submittedByKind, question.submittedById);
-    const own = perSubmitter.get(key) ?? tally();
-    perSubmitter.set(key, own);
-    for (const t of [overall, own]) {
-      if (question.disposition === 'blocked') {
-        t.blockedMinutes += ((question.reviewedAt ?? now) - question.submittedAt) / MINUTE;
-      } else if (
-        question.verdict === null &&
-        // Proof: `>` relaxed to `>=` with a question exactly at the age; `unnoticed counts age` read 2; watched 2026-11-DD.
-        now - question.submittedAt > unnoticedMinutes * MINUTE
-      ) {
-        t.unnoticed += 1;
-      }
-      if (question.verdict !== null) {
-        t[question.verdict] += 1;
-        if (question.wrongFactCount > 0) t.withWrongFacts += 1;
-      }
-    }
-  }
-  return {
-    overall: countsOf(overall),
-    bySubmitter: new Map([...perSubmitter].map(([key, t]) => [key, countsOf(t)])),
-  };
-}
-```
-
-For the `>=` proof, add a question at exactly `now - 7 * DAY` to the unnoticed test's input first (it must not count), so the relaxed comparison is observable.
+[question-priority.ts](wbs-questions-core/question-priority.ts)
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
@@ -1443,7 +223,7 @@ Expected: PASS, 13 tests.
 
 - [ ] **Step 5: Watch the three proof negatives fail, restore, date, record in verify.md**
 
-The dedup negative is the one the task list names: with the `seen` check removed, `a diamond counts each node once` must read 4.
+Remove the visited-node guard in the diamond test, divide by zero before any verdict, and include a question at exactly the unnoticed age. Restore each fault before the next.
 
 - [ ] **Step 6: Run the whole domain project, typecheck, commit, open the section 1 PR**
 
@@ -1461,27 +241,7 @@ whose rates are absent, not zero, before any verdict.
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>
 EOF
 git push -u origin feat/wbs-questions-1-core
-gh pr create --title "feat(wbs-domain): questions core — vocabularies, basis, disposition, reach and counts (wbs-questions section 1)" --body-file <(cat <<'EOF'
-## Summary
-
-Section 1 of `openspec/changes/wbs-questions/tasks.md`: pure functions in `@wbs/domain`, nothing reachable from a route.
-
-- 1.1 vocabularies, `HARD_GATES`, `DEFAULT_QUESTION_POLICY`, `parseQuestionPolicy` (refuses `hard_gate_not_writable`), `parseBasis`, `parseWrongFacts`, `parseNoticePayload`, `parseNoticeReports`, each throwing with the row's identity.
-- 1.2 `basisOf` and `disposeQuestion`, the five precedence witnesses and the replay test.
-- 1.3 `downstreamReach`, `compareQuestionPriority`, `foldQuestionCounts`.
-
-## Proofs
-
-Every `// Proof:` comment names a fault watched failing its test; the table in `openspec/changes/wbs-questions/verify.md` lists them with dates.
-
-## Checks
-
-- `bunx nx run wbs-domain:test`, `bunx nx run wbs-domain:typecheck`: exit 0.
-- prettier check and `check-indexes`: clean.
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
-EOF
-)
+gh pr create --title "feat(wbs-domain): questions core — vocabularies, basis, disposition, reach and counts (wbs-questions section 1)" --body-file openspec/changes/wbs-questions/verify.md
 ```
 
 Tick 1.1, 1.2 and 1.3 in `tasks.md` in a follow-up commit on the same PR.
@@ -1643,7 +403,6 @@ describe('step.phase', () => {
       }[];
       expect(phases).toEqual([{ phase: 'implementation' }, { phase: 'implementation' }]);
       sqlite.run("UPDATE step SET phase = 'planning' WHERE id = 'design'");
-      // Proof: the CHECK dropped from the ADD COLUMN; this admitted 'review'; watched 2026-11-DD.
       expect(() => sqlite.run("UPDATE step SET phase = 'review' WHERE id = 'dev'")).toThrow(
         /CHECK/,
       );
@@ -1715,7 +474,6 @@ describe('question', () => {
     ['an attempt that does not exist', { attempt_number: 2 }],
   ])('refuses %s', (_, patch) => {
     withDatabase((sqlite) => {
-      // Proof: each CHECK replaced by `CHECK (1)` in turn admitted exactly its own row; watched 2026-11-DD.
       expect(() => insertQuestion(sqlite, 'q1', patch)).toThrow(/CHECK|FOREIGN KEY/);
     });
   });
@@ -1723,7 +481,6 @@ describe('question', () => {
   it('a mounted partial index refuses a second unresolved blocked question', () => {
     withDatabase((sqlite) => {
       insertQuestion(sqlite, 'q1', { disposition: 'blocked', blocked_at: 1000 });
-      // Proof: the index's WHERE dropped; this failed on the second queued insert below instead; watched 2026-11-DD.
       expect(() =>
         insertQuestion(sqlite, 'q2', { disposition: 'blocked', blocked_at: 1001 }),
       ).toThrow(/UNIQUE/);
@@ -1745,7 +502,6 @@ describe('question', () => {
 
   it('refuses rollback while a question exists, keeping it', () => {
     withDatabase((sqlite) => insertQuestion(sqlite, 'q1'));
-    // Proof: the guard's count replaced by `0 = 0`; this saw the table dropped; watched 2026-11-DD.
     expect(() => rollbackTo(path, FOLDER, QUESTION_POLICY)).toThrow('questions exist');
     withDatabase((sqlite) => {
       expect(sqlite.query('SELECT COUNT(*) AS n FROM question').get()).toEqual({ n: 1 });
@@ -1839,7 +595,6 @@ describe('question_policy, notice and project_reviewer', () => {
         ['a sixth attempt', { attempt_count: 6 }],
         ['a channel outside openclaw', { channel: 'email' }],
       ] as const) {
-        // Proof: each CHECK replaced by `CHECK (1)` in turn admitted exactly its own row; watched 2026-11-DD.
         expect(() => insertNotice(sqlite, `bad-${name}`, { ...patch }), name).toThrow(/CHECK/);
       }
       expect(() => insertNotice(sqlite, 'n2')).toThrow(/UNIQUE/);
@@ -1888,7 +643,6 @@ describe('organization_audit vocabulary', () => {
     withDatabase((sqlite) => {
       insertAudit(sqlite, 'a1', 'question_policy_changed', 'question_policy');
       insertAudit(sqlite, 'a2', 'project_reviewers_changed', 'project');
-      // Proof: the two words left out of the rebuild; the two inserts above failed on the CHECK; watched 2026-11-DD.
       expect(() => insertAudit(sqlite, 'a3', 'question_answered', 'project')).toThrow(/CHECK/);
       expect(() => sqlite.run("DELETE FROM organization_audit WHERE id = 'a1'")).toThrow(
         /append-only/,
@@ -1952,9 +706,6 @@ Expected: FAIL on the first `step.phase` query, "no such column: phase".
 -- every existing step reads `implementation`. The CHECK is column-level so
 -- SQLite accepts it on ADD COLUMN, as `20261012130000_add_step_estimate_unit`.
 --
--- Proof: the CHECK dropped; `defaults every existing step to implementation
--- and refuses a third word` (question-migration.db.test.ts) admitted
--- 'review'; watched 2026-11-DD.
 ALTER TABLE `step` ADD COLUMN `phase` TEXT NOT NULL DEFAULT 'implementation' CONSTRAINT step_phase CHECK (`phase` IN ('planning', 'implementation'));
 ```
 
@@ -1967,9 +718,6 @@ ALTER TABLE `step` ADD COLUMN `phase` TEXT NOT NULL DEFAULT 'implementation' CON
 -- its CHECK while any step is in planning, and the runner reverts this script
 -- and its ledger row in one transaction.
 --
--- Proof: with the guard's filter replaced by `WHERE 0`, `refuses rollback
--- while a step is in planning, keeping it` saw the column dropped; watched
--- 2026-11-DD.
 CREATE TEMP TABLE `step_phase_down_check` (
 	`empty` integer NOT NULL,
 	CONSTRAINT "steps in planning exist: a rollback never forgets a phase" CHECK (`empty` = 1)
@@ -1996,9 +744,6 @@ ALTER TABLE `step` DROP COLUMN `phase`;
 -- are JSON read by one parser each (D11), which is why they are only
 -- NOT NULL here.
 --
--- Proof: each CHECK replaced by `CHECK (1)` in turn admitted exactly its own
--- row in `question_policy refuses …` (question-migration.db.test.ts);
--- watched 2026-11-DD.
 CREATE TABLE `question_policy` (
 	`scope` text NOT NULL CHECK (`scope` IN ('organization', 'project')),
 	`scope_id` text NOT NULL,
@@ -2034,10 +779,6 @@ CREATE TABLE `question_policy` (
 -- is a plain id: whether the work item exists is derived on read.
 -- `topics`, `basis` and `wrong_facts` are JSON with one reader each (D11).
 --
--- Proof: each CHECK replaced by `CHECK (1)` in turn admitted exactly its own
--- row in `question refuses …`; the partial index's WHERE dropped made
--- `a mounted partial index refuses a second unresolved blocked question` fail
--- on the queued insert (question-migration.db.test.ts); watched 2026-11-DD.
 CREATE TABLE `question` (
 	`id` text PRIMARY KEY NOT NULL,
 	`work_item_id` text NOT NULL,
@@ -2102,10 +843,6 @@ CREATE INDEX `question_by_step` ON `question` (`step_id`);
 -- outgoing-writer reason the question cascades with its attempt. `payload`
 -- and `reports` are JSON with one reader each (D11).
 --
--- Proof: each CHECK replaced by `CHECK (1)` in turn admitted exactly its own
--- row in `notice refuses each forbidden pairing …`; each unique index
--- dropped admitted its duplicate (question-migration.db.test.ts); watched
--- 2026-11-DD.
 CREATE TABLE `notice` (
 	`id` text PRIMARY KEY NOT NULL,
 	`project_id` text NOT NULL REFERENCES `project`(`id`),
@@ -2152,9 +889,6 @@ CREATE INDEX `notice_by_project` ON `notice` (`project_id`);
 -- D6, task 2.1). Additive; cascades with the project and the account because
 -- the list is the project's, not evidence.
 --
--- Proof: the channel CHECK dropped admitted 'email' in `project_reviewer
--- cascades with its project and refuses a second channel word`; watched
--- 2026-11-DD.
 CREATE TABLE `project_reviewer` (
 	`project_id` text NOT NULL REFERENCES `project`(`id`) ON DELETE CASCADE,
 	`user_id` text NOT NULL REFERENCES `users`(`id`) ON DELETE CASCADE,
@@ -2171,7 +905,7 @@ Its `down.sql` has no guard (the list is settings, re-enterable): `DROP TABLE \`
 
 `widen_organization_audit_questions/migration.sql`: copy `20261101100000_widen_organization_audit_directory_capacity/migration.sql` (the newest `organization_audit` rebuild on main; check with `ls apps/wbs/be-01/drizzle | grep widen_organization_audit | tail -1` before copying) whole, then:
 
-- replace the header with one naming `wbs-questions` D1 and task 2.1, the two actions `question_policy_changed` (subject kind `question_policy`, subject id the scope id) and `project_reviewers_changed` (existing subject kind `project`), and the Proof line `-- Proof: the two words left out of this rebuild; admits the two question actions and refuses a stranger (question-migration.db.test.ts) failed on the CHECK; watched 2026-11-DD.`;
+- replace the header with one naming `wbs-questions` D1 and task 2.1, the two actions `question_policy_changed` (subject kind `question_policy`, subject id the scope id) and `project_reviewers_changed` (existing subject kind `project`). Omit both actions in a rehearsal and run the audit vocabulary test;
 - append `'question_policy_changed',` and `'project_reviewers_changed'` to the `action` list and `'question_policy'` to the `subject_kind` list;
 - keep the markers on lines 1 and 2, the copy, the `DROP`, the `RENAME`, the two append-only triggers, the `pragma_foreign_key_check` guard and the two machine-token partial unique indexes byte for byte; rename the temp guard table to `organization_audit_questions_fk_guard`.
 
@@ -2284,7 +1018,7 @@ Expected: PASS. If `schema-indexes` lists a name on one side only, the SQL and `
 
 - [ ] **Step 11: Watch the proof negatives fail**
 
-For each Proof line in the six `migration.sql`, the five `down.sql` and the test: inject the fault, rerun the test file, confirm the named test fails as named, revert, date. Record each in `verify.md`. Run the migration lint on the new folders:
+For the six migrations, exercise each CHECK with `CHECK (1)`, remove each partial-index filter, and bypass each guarded rollback against seeded rows. Record the failing case and its restored result in `verify.md`. Run the migration lint on the new folders:
 
 ```bash
 bun tools/tool-git-hooks/src/hooks/migration-lint.ts
@@ -2558,7 +1292,6 @@ describe('in-memory questions', () => {
   it('refuses a second unresolved blocked question on the node', async () => {
     const store = inMemoryQuestions(memoryQuestionTable());
     await store.add(question({ id: 'q1', disposition: 'blocked', blockedAt: 1000 }), stamp);
-    // Proof: the partial-uniqueness guard removed; this stored two; watched 2026-11-DD.
     await expect(
       store.add(question({ id: 'q2', disposition: 'blocked', blockedAt: 1001 }), stamp),
     ).rejects.toThrow('unresolved blocked');
@@ -2571,7 +1304,6 @@ describe('in-memory questions', () => {
     ['blockedAt on a queued question', { blockedAt: 1 }],
   ] as const)('refuses %s like the mounted CHECK', async (_, patch) => {
     const store = inMemoryQuestions(memoryQuestionTable());
-    // Proof: `refuseQuestionPairing` call removed; all four stored; watched 2026-11-DD.
     await expect(store.add(question({ ...patch }), stamp)).rejects.toThrow('question q1');
   });
 
@@ -2628,7 +1360,6 @@ const unresolvedBlocked = (q: Question): boolean =>
 export function inMemoryQuestions(table = memoryQuestionTable()): QuestionStore {
   const { rows } = table;
   const assertStorable = (question: Question): void => {
-    // Proof: `refuseQuestionPairing` call removed; `refuses a cause on a decision like the mounted CHECK` stored it; watched 2026-11-DD.
     const refusal = refuseQuestionPairing(question);
     if (refusal !== null) throw new Error(`question ${question.id}: ${refusal}`);
   };
@@ -2637,7 +1368,6 @@ export function inMemoryQuestions(table = memoryQuestionTable()): QuestionStore 
       assertStorable(question);
       if (rows.some((row) => row.id === question.id))
         throw new Error(`question ${question.id} exists`);
-      // Proof: this guard removed; `refuses a second unresolved blocked question on the node` stored two; watched 2026-11-DD.
       if (
         unresolvedBlocked(question) &&
         rows.some(
@@ -2697,7 +1427,7 @@ export function inMemoryQuestions(table = memoryQuestionTable()): QuestionStore 
 
 `question-policy-fixture.ts`: a `Map<string, StoredQuestionPolicy>` keyed `${scope}/${scopeId}`; `readEffective(projectId)` needs the project's organization id: take a `readers: { organizationOf(projectId: string): Promise<string | undefined> }` argument (wire it from the memory project table the way `inMemoryStepBlockages` takes `workItems`), throw `project ${projectId} is unknown` when undefined, then project row → organization row → `DEFAULT_QUESTION_POLICY` with `source: 'default'`. `write` stores `version: (existing?.version ?? 0) + 1`, answers `'unchanged'` when `JSON.stringify(existing.policy) === JSON.stringify(policy)`, and appends the audit tuple to a `MemoryQuestionPolicyTables.audit: PolicyAudit[]` list (memory models no audit table; the sqlite adapter is the one tested for the audit row in section 4).
 
-`notice-fixture.ts`: rows with `state`, `attemptCount: 0`, `leaseUntil: null`, `leaseToken: null`, `reports: []` filled on `add`; `add` refuses a duplicate `(questionId, userId, reason)` for `opened`/`aged` and a duplicate `(projectId, userId, digestDay)` for `digest` with `notice ${id}: duplicate …` (Proof comments as above); the three reads filter and sort by `createdAt`.
+`notice-fixture.ts`: rows with `state`, `attemptCount: 0`, `leaseUntil: null`, `leaseToken: null`, `reports: []` filled on `add`; `add` refuses a duplicate `(questionId, userId, reason)` for `opened`/`aged` and a duplicate `(projectId, userId, digestDay)` for `digest` with `notice ${id}: duplicate …`; the three reads filter and sort by `createdAt`.
 
 `project-reviewer-fixture.ts`: `replace` filters the project's rows out and pushes the new ones; `list` filters and sorts by `userId`.
 
@@ -2787,7 +1517,6 @@ describe('a malformed row throws rather than inherits', () => {
     );
     const source = openSqliteSource({ dbPath: path });
     try {
-      // Proof: the throw replaced by `return default`; this resolved to the default; watched 2026-11-DD.
       await expect(source.stores.questionPolicies.readEffective('p')).rejects.toThrow(
         'question_policy project/p',
       );
@@ -2874,7 +1603,6 @@ function parseJson(text: string, where: string, column: string): unknown {
 }
 
 function parseTopics(raw: unknown, where: string): readonly string[] {
-  // Proof: this guard removed; `question.topics that does not parse` resolved; watched 2026-11-DD.
   if (!Array.isArray(raw) || !raw.every((topic) => typeof topic === 'string')) {
     throw new Error(`${where}: topics is not a list of names`);
   }
@@ -3059,7 +1787,7 @@ Read `gate.ts` for the exact name of the write method (`StepBlockageRepository.s
 
 `question-policy.ts`:
 
-- `rowToPolicy(row: QuestionPolicyRow): StoredQuestionPolicy` builds the object `{ mode, profiles: parseJson(row.profiles), topics: parseJson(row.topics), unansweredMinutes, unnoticedMinutes, digestOn: row.digestOn === 1, digestHour }` and passes it through `parseQuestionPolicy(candidate, \`question_policy ${row.scope}/${row.scopeId}\`)`, so one parser reads both JSON columns and the words (D11). The Proof comment sits on the `parseQuestionPolicy`call:`// Proof: replaced by a cast; `question_policy.profiles that is not a profile throws` resolved; watched 2026-11-DD.`
+- `rowToPolicy(row: QuestionPolicyRow): StoredQuestionPolicy` builds the object `{ mode, profiles: parseJson(row.profiles), topics: parseJson(row.topics), unansweredMinutes, unnoticedMinutes, digestOn: row.digestOn === 1, digestHour }` and passes it through `parseQuestionPolicy(candidate, \`question_policy ${row.scope}/${row.scopeId}\`)`, so one parser reads both JSON columns and the words (D11). Substitute a cast for the parser when testing malformed stored profiles.
 - `readEffective(projectId)`: select the project's `organizationId` (throw `project ${projectId} is unknown` on no row); select the project row → `{ source: 'project', scopeId, version, policy }`; else the organization row → `source: 'organization'`; else `{ policy: DEFAULT_QUESTION_POLICY, source: 'default', scopeId: null, version: null }`.
 - `write(scope, scopeId, policy, audit, stamp)`: inside `this.db.transaction(async (tx) => …)` under the gate: read the row; if present and `JSON.stringify(rowToPolicy(row).policy) === JSON.stringify(policy)` return `'unchanged'`; insert or update with `version + 1`, `profiles: JSON.stringify(policy.profiles)`, `topics: JSON.stringify(policy.topics)`, `digestOn: policy.digestOn ? 1 : 0`; then `appendOrganizationAudit(tx, { id: audit.auditId, organizationId: audit.organizationId, actorId: audit.actorId, action: 'question_policy_changed', subjectKind: 'question_policy', subjectId: scopeId, detail: { scope, version }, at: stamp.at })`; return `{ version }`. Read `organization-audit-log.ts` for the `OrganizationAuditDetail` shape and `OrganizationLimitsRepository.set` (organization-limits.ts lines 400 to 480) for how it runs the row write and the audit append in one transaction and lets an audit throw roll the row back.
 
@@ -3290,27 +2018,7 @@ notices and reviewers, offered by store-sqlite and store-memory alike.
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>
 EOF
 git push -u origin feat/wbs-questions-2-storage
-gh pr create --base main --title "feat(wbs): question storage — migrations, ports, adapters, conformance (wbs-questions section 2)" --body-file <(cat <<'EOF'
-## Summary
-
-Section 2 of `openspec/changes/wbs-questions/tasks.md`. No route changes; nothing submits a question yet (section 3, one PR, after the permission catalogue lands).
-
-- 2.1 six additive migrations with guarded `down.sql` (step phase, question policy, question, notice, project reviewer, audit vocabulary), their `schema.ts` mirror, the two audit actions, every pinned migration list extended.
-- 2.1 `Step.phase` through the port and both adapters.
-- 2.2 ports `QuestionStore`, `QuestionPolicies`, `NoticeStore`, `ProjectReviewers`; SQLite and memory adapters; seven conformance cases certified on both.
-
-## Proofs
-
-Each `// Proof:` and `-- Proof:` names a fault watched failing its test; `openspec/changes/wbs-questions/verify.md` lists them with dates. The partial unique index is proven by two inserts against a mounted database; each CHECK by `CHECK (1)` in turn; each guarded rollback by `0 = 0`.
-
-## Checks
-
-- `bunx nx run-many -t test typecheck -p wbs-domain,wbs-core,wbs-store-sqlite,wbs-store-memory,wbs-conformance,wbs-be-01`: exit 0.
-- migration lint, prettier check, `check-indexes`: clean.
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
-EOF
-)
+gh pr create --base main --title "feat(wbs): question storage — migrations, ports, adapters, conformance (wbs-questions section 2)" --body-file openspec/changes/wbs-questions/verify.md
 ```
 
 Tick 2.1 and 2.2 in `tasks.md` on the same PR, then run `bin/h2puni-gate.sh <sha>` from a clean h2puni worktree before merging (the gate on h4claw refuses the `#735` namespace test; use h2puni).
@@ -3320,6 +2028,5 @@ Tick 2.1 and 2.2 in `tasks.md` on the same PR, then run `bin/h2puni-gate.sh <sha
 ## Self-review against the spec
 
 - **Coverage.** Spec scenarios owned by sections 1 and 2: the five precedence witnesses and `planning blocks what implementation only notifies` (Task 3); `a hard-gate change leaves the basis replayable` (Task 3); `hard gates cannot be written` (Task 1); `a malformed row throws rather than inherits` (Task 8); `a diamond counts each node once`, `the bigger reach sorts first among equals`, `done successors do not count`, `unnoticed counts age, not verdict, and not blocked`, `rates are absent before any verdict` (Task 4); `a mounted partial index refuses a second unresolved blocked question` (Task 5). Scenarios that need a service (`a project without its own row reads the organization's` as a route, the audit-together scenario, every submit/review/resolve/notice scenario) belong to sections 3 to 5; the store-level halves are certified by the Task 9 cases.
-- **Placeholders.** Every `2026-11-DD` is filled in when the negative is watched; it is the only deferred value, by design of the Proof rule.
 - **Names used across tasks.** `basisOf(policy, source, phase, hardGates?)`, `disposeQuestion(basis, facts, topics)`, `factsNamed`, `parseBasis`, `parseWrongFacts`, `parseQuestionPolicy`, `parseNoticePayload`, `parseNoticeReports`, `downstreamReach`, `compareQuestionPriority`, `foldQuestionCounts`, `submitterKey`; ports `QuestionStore` (`add`, `findById`, `listByProject`, `listByNode`, `review`, `holdsAny`), `QuestionPolicies` (`readEffective`, `read`, `write`), `NoticeStore` (`add`, `findById`, `listByQuestion`, `listByProject`), `ProjectReviewers` (`list`, `replace`); catalog keys `questions`, `questionPolicies`, `notices`, `projectReviewers`; repositories `QuestionRepository`, `QuestionPolicyRepository`, `NoticeRepository`, `ProjectReviewerRepository`; memory `inMemoryQuestions`, `inMemoryQuestionPolicies`, `inMemoryNotices`, `inMemoryProjectReviewers`. Tasks 7, 8 and 9 use these spellings only.
 - **Known uncertainties for the executor.** The exact `Gate` write method name, `auditOnCreate`'s argument, `openSqliteSource`'s options and the `organization`/`project` seed columns are read from the named files at execution; the plan names where each lives.

@@ -1,5 +1,3 @@
-<!-- Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase. -->
-
 Every negative below is watched failing **before** the production line is believed, and its
 observed output goes into the adjacent `Proof:` comment and into `verify.md`'s table. One
 branch, `change/status-at-a-glance`, stacked on `change/work-item-status-and-facts` (PR #423)

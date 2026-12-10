@@ -2,13 +2,13 @@
 
 ### Requirement: Padded ordinal step-reference aliases resolve
 
-The step-reference resolver SHALL accept an ordinal alias with one or more leading zeroes when its positive ordinal and immutable step code name the same step in the current project address space. It SHALL continue accepting the unpadded alias and code-only reference, and SHALL return the existing code-only canonical reference. Zero, out-of-range ordinals, unsafe integers and mismatched ordinal/code pairs SHALL remain refused. The address revision requirement SHALL remain in force.
+At the current address revision the resolver SHALL accept code-only references and matching positive ordinals, padded or unpadded. Refuse zero, unsafe, out-of-range and mismatched ordinals. This release returned code-only output until the [successor](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/sortable-step-references/specs/wbs-domain/spec.md) changed its spelling.
 
 #### Scenario: A padded alias resolves to the same node
 
 - **GIVEN** a leaf numbered `010` and the second project step has code `impl`
 - **WHEN** `010.s02-impl` is resolved at the current address revision
-- **THEN** it returns that step node ID and canonical reference `010.impl`
+- **THEN** it returns the same step node ID as `010.impl` and `010.s2-impl`
 
 #### Scenario: A padded ordinal cannot hide a mismatch
 

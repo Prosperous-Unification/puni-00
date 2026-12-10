@@ -134,7 +134,7 @@ describe('reading a saved plan back', () => {
   });
 
   /** The service under test, with a scheduler that records every call. */
-  const service = (id = 'sp-1') =>
+  const service = (id = 'sp-1', now = () => OPENED_AT, openCapture = () => openConnection(path)) =>
     new SavedPlanService({
       scheduler: capturedSchedulerFixture(
         (ask) => {
@@ -145,10 +145,10 @@ describe('reading a saved plan back', () => {
         (engine) => fastScheduler.supports(engine),
       ),
       digest: nodeDigest,
-      capture: new SavedPlanCaptureRepository({ openConnection: () => openConnection(path) }),
+      capture: new SavedPlanCaptureRepository({ openConnection: openCapture }),
       plans: new SavedPlanRepository({ openConnection: () => openConnection(path) }),
       newId: () => id,
-      now: () => OPENED_AT,
+      now,
     });
 
   it('compares frozen connected SQL bodies with capture and scheduling capabilities poisoned', async () => {
@@ -258,6 +258,28 @@ describe('reading a saved plan back', () => {
       },
     };
   };
+
+  it('stamps the SQLite snapshot that supplies the saved input', async () => {
+    let captureOpened = false;
+    const saved = await service(
+      'sp-1',
+      () => {
+        if (!captureOpened) return OPENED_AT - 1;
+        reader.db.run("DELETE FROM work_item WHERE id = 'wi-2'");
+        return OPENED_AT;
+      },
+      () => {
+        const connection = openConnection(path);
+        captureOpened = true;
+        return connection;
+      },
+    ).save({ workPackageId: 'p1', createdBy: 'Ada Lovelace', createdById: null });
+    if (saved.outcome !== 'saved') throw new Error(`expected a save, got ${saved.outcome}`);
+
+    expect(saved.record.createdAt).toBe(OPENED_AT);
+    expect(saved.record.input.bytes).toContain('"wi-2"');
+    expect(reader.db.all("SELECT id FROM work_item WHERE id = 'wi-2'")).toEqual([]);
+  });
 
   it('returns the stored bytes without calling the scheduler', async () => {
     const record = await saveRetiredAlgorithmPlan();

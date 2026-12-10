@@ -66,7 +66,7 @@
       the patch succeeds; the generated OpenAPI document carries the field);
       `work-item.resource.test.ts` mounted `setEstimate` on a `minutes` node (whole minutes
       stored; `1.5` → `422 minutes_not_integer` at its index, earlier commands rolled back;
-      above-max → `422 minutes_above_max`); `plan-command-shapes.test.ts` kind count unchanged;
+      above-max → `422 minutes_above_max`);
       `document-from-shapes.test.ts` tool descriptions name the unit.
 - [x] 4.2 Green: `step-shapes.ts` `estimateUnit?` on create and patch, optional `estimateUnit` on
       reads for old-backend compatibility; new writes always emit it; `StepService.addWithin`/`patchUnitWithin` with the count in the same transaction;

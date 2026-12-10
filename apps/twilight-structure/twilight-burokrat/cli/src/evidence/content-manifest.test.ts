@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import { serializeCanonical } from './content-manifest';
+import { hashCanonical, serializeCanonical } from './content-manifest';
 
 const repositories: string[] = [];
 const cliPath = join(import.meta.dir, '..', 'cli.ts');
@@ -261,6 +261,12 @@ describe('content manifest production CLI', () => {
 });
 
 describe('canonical JSON', () => {
+  test('hashes the UTF-8 key order and terminal newline', () => {
+    const fields = { '\ue000': 2, '\u{10000}': 1, rows: [1, 2] };
+    expect(hashCanonical(fields)).toBe(
+      'dfdc711f90a85a1873b8fd5158e2d8ecf8b5bd91ed853d434e6bee07bdcc9c69',
+    );
+  });
   test('sorts recursive object keys, preserves semantic array order and writes one newline', () => {
     expect(
       serializeCanonical({

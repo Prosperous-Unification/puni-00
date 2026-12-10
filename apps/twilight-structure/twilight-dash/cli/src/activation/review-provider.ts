@@ -180,8 +180,8 @@ export function readReviewProviderDescriptor(
     const parsed: unknown = JSON.parse(bytes);
     descriptor = parseOrThrow(ReviewProviderRecord, parsed);
     assertImmutableModelId(descriptor.model.modelId);
-    // Proof: omitting canonical equality accepted pretty-printed, independently pinned bytes.
-    if (serializeCanonical(descriptor) !== bytes)
+    // Proof: decoded-text comparison admitted a BOM-prefixed descriptor under its exact pin.
+    if (!Buffer.from(serializeCanonical(descriptor), 'utf8').equals(source))
       throw new Error('review provider descriptor not canonical');
     // Proof: dot-traversal omissions admitted a pinned executable or trust-root path outside its literal directory.
     assertCanonicalPath(descriptor.attestation.verifierExecutablePath);
@@ -238,8 +238,9 @@ export function readReviewProviderAuthority(
   // Proof: replacing the protected bootstrap read with readFileSync held the mounted FIFO
   // child until its two-second timeout; the restored path refused before pin evaluation.
   const bootstrapBytes = readProtectedBytes(bootstrapPath, 'bootstrap configuration');
+  // Proof: dropping ignoreBOM admitted a BOM-prefixed bootstrap under the canonical pin.
   const bootstrap = decodeBootstrapConfiguration(
-    new TextDecoder('utf-8', { fatal: true }).decode(bootstrapBytes),
+    new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bootstrapBytes),
     pin,
   );
   const descriptor = readReviewProviderDescriptor(descriptorPath, descriptorPin);

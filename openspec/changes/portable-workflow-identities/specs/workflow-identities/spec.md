@@ -6,74 +6,56 @@ Stable workflow-run construction and exact private persistence.
 
 ### Requirement: New workflow runs have stable generated identities
 
-Workflow-run construction SHALL generate one random UUID and one revision-zero Run
-record from project, work-item, manifest and retry-budget inputs. Retrying persistence
-or recovering that same run MUST reuse its retained ID. Existing store ports SHALL
-continue to accept the complete currently admitted opaque-ID domain.
+Construction from project, work item, manifest and retry budget SHALL assign one random UUID to a revision-zero run. Persistence retries and recovery SHALL reuse the retained ID. Store ports SHALL continue to accept previously admitted opaque IDs.
 
 #### Scenario: Persist the same generated run twice
 
-- **WHEN** a generated Run is submitted twice with identical content under current ownership
-- **THEN** the second call identifies the same retained run without generating another ID
-- **AND** a reopened store returns that exact ID and content
+- **WHEN** the current owner submits the same generated run twice
+- **THEN** the second call returns the retained run. Reopening preserves its ID and content.
 
 ### Requirement: Private persistence preserves every admitted identity
 
-SQLite SHALL encode raw identity keys as canonical JSON strings and decode before
-domain comparisons. All key producers, lookups, readers and foreign-key counterparts
-MUST agree. Digest keys, existing JSON tuple keys, serialized records and artifacts
-SHALL retain their present representations. Semantic ordering MUST remain unchanged.
+SQLite SHALL preserve each admitted ID as its exact sequence of UTF-16 code units and preserve domain ordering. Raw identity keys use canonical JSON strings. Digests, tuple keys, records and artifacts retain their encodings.
 
 #### Scenario: Unicode and literal escape identities remain distinct
 
-- **WHEN** IDs containing lone surrogates, literal replacement characters, literal escape
-  text, NUL and astral characters are created, read, retried and reopened
-- **THEN** every successful operation preserves the exact original UTF-16 code units
-- **AND** distinct IDs retain independent records and references
+- **WHEN** a store creates, retries and reopens IDs containing lone surrogates, replacement characters, literal escape text, NUL or astral characters
+- **THEN** each retains its own record and references.
 
 #### Scenario: Noncanonical or mismatched trusted keys refuse
 
-- **WHEN** a persisted physical key uses a noncanonical JSON spelling or disagrees with
-  its independently validated logical record
-- **THEN** the actual public read or open refuses the trusted state as corrupt
+- **WHEN** a physical key has a noncanonical spelling or disagrees with its logical record
+- **THEN** Public read or open refuses corrupt state.
 
 ### Requirement: Format transition preserves genuine predecessor state
 
-An explicit format4-to-format5 transition SHALL fully validate the predecessor, populate
-an additive parallel keyed family and publish the complete successor identity atomically.
-It MUST retain every prior migration byte and payload byte, preserve all key relationships,
-and fence already-open old writers. Ordinary open SHALL never perform this transition.
+Explicit format4-to-format5 upgrade SHALL validate the predecessor and atomically publish a parallel keyed family. Preserve relationships, payloads, predecessor tables and migration bytes. Fence existing format4 writers. Ordinary open SHALL never upgrade.
 
 #### Scenario: Populated predecessor upgrades atomically
 
-- **WHEN** a genuine populated format4 store is explicitly upgraded
-- **THEN** all public records, ordering and constraints remain equivalent after reopening
-- **AND** old tables remain intact and old-format semantic writers refuse
+- **WHEN** a populated format4 store is upgraded and reopened
+- **THEN** records, order, constraints and predecessor tables survive. Previously opened format4 writers refuse.
 
 #### Scenario: Corrupt predecessor or late transition failure
 
-- **WHEN** predecessor validation fails or a fault interrupts successor population
-- **THEN** the transition refuses with the original predecessor contents and identity intact
+- **WHEN** predecessor validation or successor population fails
+- **THEN** the original contents and format identity survive.
 
 ### Requirement: Downgrade refuses to discard new-format work
 
-Unused format5 downgrade SHALL restore the validated format4 identity and remove only
-new structures. After any new-format semantic mutation, both API downgrade and direct
-transactional down SQL MUST refuse. Missing or corrupt use markers MUST refuse.
+Unused format5 downgrade SHALL restore format4 and remove only successor structures. Both the API and transactional down SQL SHALL refuse after semantic use or with an absent or corrupt usage marker.
 
 #### Scenario: Unused transition round trip
 
-- **WHEN** a genuine format4 store is upgraded and downgraded before new-format semantic use
-- **THEN** its predecessor execution/history ledger, payloads and identity remain exact
+- **WHEN** an upgraded store is downgraded before its first format5 semantic write
+- **THEN** Format4 history, payloads and identity match the predecessor.
 
 #### Scenario: Unused downgrade preserves a later observed clock
 
-- **WHEN** an upgraded store has only duplicate or refused operations that advance its
-  observed clock, without a new semantic mutation
-- **THEN** unused downgrade preserves the greatest observed clock
-- **AND** its predecessor execution/history ledger and payloads remain exact
+- **WHEN** duplicate or refused operations advance the clock before unused downgrade
+- **THEN** downgrade retains the greatest observation and preserves the execution ledger, history and payloads.
 
 #### Scenario: New-format use prevents destructive downgrade
 
-- **WHEN** an upgraded store commits a new semantic mutation
-- **THEN** API downgrade and direct down SQL refuse without losing that work
+- **WHEN** a format5 store commits a semantic mutation
+- **THEN** API and direct SQL downgrade both refuse and preserve the work.

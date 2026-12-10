@@ -803,19 +803,7 @@ h2puni gate's six store-sqlite failures on fb4442286.
 
 All with `env -u CLAUDECODE`, explicit `./` paths; no full suites and no h2puni gate.
 
-| Command                                                                                                                                                                                                                                                                         | Result                      |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `bun test ./libs/wbs/adapters/store-sqlite/src/resource-occupancy.db.test.ts` (memory and SQLite), five runs                                                                                                                                                                    | 60 pass, 0 fail each        |
-| `bun test` over 13 store-sqlite files (resource-occupancy, the three scope files, claim, both races, directory, resource, organization-bridge, organization-ownership, work-item, step-parallel-conformance)                                                                    | 237 pass, 0 fail            |
-| `bun test` over the 11 store-memory test files                                                                                                                                                                                                                                  | 112 pass, 0 fail            |
-| `bun test` over core `module/work-item`, `module/plan-commands`, `module/plan-document`, `module/directory`, `service`, `testing`                                                                                                                                               | 912 pass, 0 fail (60 files) |
-| `bun test ./libs/wbs/application/conformance`                                                                                                                                                                                                                                   | 35 pass, 0 fail             |
-| `bun test` over domain `claim.test.ts`, `claim-occupancy.test.ts`                                                                                                                                                                                                               | 74 pass, 0 fail             |
-| `bun test` over 12 be-01 controller files (resource-organization, claim-identity, command-organization, directory-command-organization, import-export-organization, move/delete-step-parallel, person-work-organization, resource-schedule, startable-organization, step, undo) | 236 pass, 0 fail            |
-| `bun test ./tools/tool-devsync/src/repo-namespacing-handoff.test.ts`                                                                                                                                                                                                            | 15 pass, 0 fail             |
-| `bunx tsc -p <lib and spec> --noEmit` for core, store-memory, store-sqlite, conformance, be-01, domain                                                                                                                                                                          | exit 0 (12 configs)         |
-| `bunx nx run wbs-solver-py:setup-local-solver`, then `PATH=.venv-solver/bin:$PATH bunx nx run wbs-solver-py:test` on this head                                                                                                                                                  | Ran 259 tests, OK           |
-| `bunx @fission-ai/openspec@1.12.0 validate wbs-resources --json`                                                                                                                                                                                                                | 1 passed, 0 failed          |
+[Recorded command outcomes (11)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-resources/verify.md?plain=1#L806-L818)
 
 ### Proofs (each fault injected alone, the named test watched failing, restored)
 
@@ -1322,11 +1310,7 @@ was changed.` and closes the confirm.
 
 ### Proofs (each fault injected alone, the named test watched failing, restored)
 
-| Fault injected (watched 2026-10-25)                  | Observed failing test                                                                                                                                   |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| the role refusal in `removeResourceWithin` skipped   | `refuses a member removing a resource on either route, an admin and a super-admin allowed`: the member's cascade answered 200 `results: [{ index: 0 }]` |
-| `mayRemoveResources` answering true                  | `offers a member Edit but no Remove`, `offers a viewer Edit but no Remove`, `offers no Remove while the providers read failed and the role is unknown`  |
-| the `forbidden` arm of the removal's refusal skipped | `says a refused removal in place and closes its confirm`: `Unable to find an element with the text: Only an organization admin can remove…`             |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-resources/verify.md?plain=1#L1325-L1329)
 
 ### Eye review (Playwright Chromium, local activated organization per docs/local-dev.md)
 
@@ -1385,14 +1369,7 @@ resource; define measures (R8a, D70)`: admin and super-admin.
 
 #### Proofs (each fault injected alone, the named test watched failing, restored)
 
-| Fault injected (watched 2026-10-25)               | Observed failing test                                                                                                                                                                                 |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| role check moved after the `ownEntry` lookup      | `refuses a member removing a resource on either route, …`: 404 `not_found` for the foreign id, not 403                                                                                                |
-| role refusal in `removeResourceWithin` skipped    | `refuses an agent key of a super-admin removing a resource, as a member`: the agent got 200                                                                                                           |
-| `RemovalRight` always `granted`                   | `offers a member no Remove…`, `offers a viewer no Remove…`, `offers no Remove while the role read failed…`, `offers no Remove when the active organization is another one`, `says a refused removal…` |
-| the reread in `sayForbiddenRemoval` dropped       | `says a refused removal in place, closes its confirm and takes Remove away`                                                                                                                           |
-| `sayForbiddenRemoval` not passed to the cascade   | `says a refused cascade in place and closes its confirm`                                                                                                                                              |
-| `sayForbiddenRemoval` skipped on the plain delete | `says a refused removal in place, …`: `Unable to find … Your role no longer allows removing a resource.`                                                                                              |
+[Recorded fault injections (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-resources/verify.md?plain=1#L1388-L1395)
 
 #### Eye review (same stack and seed, plus an `admin` account `adm`)
 
@@ -1472,19 +1449,7 @@ of 400 or more on any of them (no compute-providers 403 for `mem` or `view`):
   what was typed.
 - Add refusals: the spec now says they stand above the Add form.
 
-| Fault injected (watched 2026-10-25)                  | Observed failing test                                                                                      |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| no reread after a `forbidden` write                  | `rereads the role after a forbidden capacity and takes the box away`, `says a refused removal in place, …` |
-| a skipped capacity answered `sent`                   | `keeps a typed capacity that another write kept from being sent`                                           |
-| Adopt keyed on the providers list again              | `names the instance on the row for a member, …, and offers a member Adopt`, `renders a failed instances…`  |
-| lost access drawn as `reader`                        | `says the organization changed…`, both `says why nothing can change…` cases                                |
-| failed read drawn as `writer`                        | `offers nothing to change while the role read failed…`, `says so when reading…`, `offers no reread…`       |
-| `resourceStanding`: member as admin                  | `offers a member every write but Remove…` and 4 more                                                       |
-| `resourceStanding`: viewer as writer                 | `offers a viewer nothing to change…` and 2 more                                                            |
-| `readRoleReply`: captured-organization check dropped | `says the organization changed…`; `gives the page up when the active organization is another one`          |
-| a failed reread reset to idle                        | `says so when reading the role again fails again`                                                          |
-| reread offered whatever the failure                  | `offers no reread when the role read is refused for a reason rereading cannot fix`                         |
-| standing sentence drawn below the list               | `offers a viewer nothing to change, and says so` (document order)                                          |
+[Recorded fault injections (11)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-resources/verify.md?plain=1#L1475-L1487)
 
 Eye review, round 2 (same stack and seed, shots in `swarm-polish-shots/r2/`, overflow 0 px, no
 page error, no response of 400 or more but the deliberate 409): `view` at 375 reads "Your role

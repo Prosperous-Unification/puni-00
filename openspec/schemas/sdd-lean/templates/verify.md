@@ -1,98 +1,36 @@
-# Verification Report
+# Verification
 
-> Produced by `openspec-verify-change` AFTER apply completes. Failed checks go
-> back to the artifact that caused them; then re-run verify.
+**Change, revision, verifier and date**:
 
-**Change**: `<change-name>`
-**Verified at**: `YYYY-MM-DD HH:mm`
-**Verifier**: `<who / which agent>`
+## Structural validation
 
----
+| Command | Outcome | Issues |
+| ------- | ------- | ------ |
 
-## 1. Structural Validation
+## Task completion
 
-- [ ] `openspec validate --all --json` — all items `"valid": true`
+**Tracking availability, total and remaining**:
 
-```
-<paste the summary>
-```
+| Unfinished task | Reason | Blocks archive? |
+| --------------- | ------ | --------------- |
 
-| Item | Type | Issues |
-| ---- | ---- | ------ |
-| —    | —    | —      |
+## Delta spec sync
 
----
+| Capability | Sync status | Note |
+| ---------- | ----------- | ---- |
 
-## 2. Task Completion
+## Failure proofs
 
-- [ ] Every `- [ ]` in tasks.md is now `- [x]`
+| Check | Fault injected | Test observing failure | Restored outcome |
+| ----- | -------------- | ---------------------- | ---------------- |
 
-| Task | Reason incomplete | Blocks archive? |
-| ---- | ----------------- | --------------- |
-| —    | —                 | —               |
+## Gate output
 
----
+| Scope and revision | Command | Outcome or reason skipped |
+| ------------------ | ------- | ------------------------- |
 
-## 3. Delta Spec Sync
+## Implementation and decision
 
-| Capability | Sync status                | Note |
-| ---------- | -------------------------- | ---- |
-| —          | ✓ synced / ✗ pending / N/A | —    |
+**Commit range and unstaged changes** (check `git diff --exit-code`):
 
----
-
-## 4. Failure Proofs
-
-> REQUIRED. Every new or changed safety check gets a row. A check with no proof
-> is not done. Checks that cannot fail have shipped in this repo six times —
-> `assertPragmas` with no runtime caller, the migration lint's unreachable
-> RENAME COLUMN branch, `readRemoteState` reading an unreadable file as
-> never-deployed, `shellcheck … || echo`. This table is why it stops.
->
-> "Reasoned about it" is not a proof. You must have watched it fail.
-
-| Check (file:line) | Fault injected | Test that observed the failure | Result |
-| ----------------- | -------------- | ------------------------------ | ------ |
-| —                 | —              | —                              | —      |
-
-- [ ] Every check in this change has a row
-- [ ] Each negative test reaches the production call path, not a copy of it
-- [ ] Where code distinguishes filesystem state, both absence AND unreadability
-      were tested
-- [ ] No row relies on an exit code unless the tool's contract guarantees the
-      effect (`caddy reload` exits 0 having done nothing)
-
----
-
-## 5. Gate Output
-
-> CI runs these checks. On h2puni, invoke `bin/h2puni-gate.sh` so the
-> host-wide lock controls the full gate; record its output here.
-
-- [ ] `bunx nx run-many -t test lint typecheck build`
-- [ ] `bunx nx format:check --all`
-
-```
-<paste the actual output — not a summary of it>
-```
-
----
-
-## 6. Implementation Signal
-
-- [ ] No unstaged files in the worktree
-- [ ] Relevant commits pushed
-
-**Commit range**: `<from-sha>..<to-sha>`
-
----
-
-## Decision
-
-- [ ] ✅ PASS — proceed to finishing-a-development-branch and archive
-- [ ] ⚠️ PASS WITH WARNINGS — `<what, and why it does not block>`
-- [ ] ❌ FAIL — `<which artifact to return to>`
-
-**Next step**:
-
-<what happens now>
+**Decision, blockers and next step**:

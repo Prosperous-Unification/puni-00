@@ -40,20 +40,7 @@ pinned lists; whichever lands second adds the other's name beside its own.
 
 Each fault was injected into the production file, the named test run, and the file restored.
 
-| Check                                  | Fault injected                                         | Test that observed it                                                           | Observed                                                                    |
-| -------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| project composite reference            | its `FOREIGN KEY` line removed from `migration.sql`    | `refuses a membership joining a space and a project of different organizations` | `Received function did not throw`                                           |
-| space composite reference              | its `FOREIGN KEY` line removed from `migration.sql`    | same                                                                            | `Received function did not throw`                                           |
-| project delete cascades                | `ON DELETE CASCADE` removed from the project reference | `removes a deleted project from every space, past the ownership freeze`         | `SQLiteError: FOREIGN KEY constraint failed`                                |
-| `down.sql` guard                       | the guard's `INSERT` replaced by `SELECT 1`            | `refuses while a space exists, keeping both tables and the ledger`              | `Received function did not throw`, value `["20260929100000_add_spaces"]`    |
-| store ownership read (SQLite)          | `owned === undefined` → `owned === null`               | `refuses a project another organization owns, storing nothing`                  | `DrizzleQueryError … FOREIGN KEY constraint failed` thrown, not `not_found` |
-| store ownership check (memory)         | owner comparison dropped                               | same, `inMemorySpaces`                                                          | `Expected - 2 / Received + 2` (a stored `b1`)                               |
-| stale save refused                     | comparison reduced to the number of spaces             | `refuses to remove a save that no longer matches, deleting nothing`             | `Received function did not throw`, value `2`                                |
-| restore names the project              | ownership check skipped                                | `refuses the whole restore when a saved project is gone or changed owner`       | message was drizzle's `Failed query: insert into "space_project" …`         |
-| CLI usage guard                        | command check replaced by `false`                      | `saves, removes and restores spaces through the rollback CLI`                   | `Expected to contain: "usage:"`; `erase` ran as a restore                   |
-| member compared field-wise (review M5) | `isSameMember` answering true                          | `refuses to remove a save whose one field differs, deleting nothing`            | `Received function did not throw`, value `2`                                |
-| restore names a name clash (M6)        | clash read skipped                                     | `refuses the whole restore, naming it, over a name now taken`                   | drizzle's `Failed query: insert into "space"`                               |
-| restore names a missing author (M6)    | `isUser` answering true                                | `refuses the whole restore, naming it, when an author is no longer a user`      | drizzle's `Failed query: insert into "space"`                               |
+[Recorded fault injections (12)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/add-spaces/verify.md?plain=1#L43-L56)
 
 ## Slice 2 — routes and the leak rule
 
@@ -72,17 +59,7 @@ failed `tool-devsync:test` (the new file in `service/` was unclassified; renamed
 while the host disk was full; the suite passes alone, 32 of 32). The rerun at `12d6c682`:
 `Successfully ran targets typecheck, test, lint for 19 projects`.
 
-| Check                           | Fault injected                                       | Test that observed it                                                      | Observed                                       |
-| ------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------- |
-| viewer refused writes           | `writableOwner`'s role check skipped                 | `refuses a viewer every space write and lets the viewer read` (controller) | `status: 201` for the viewer's create, not 403 |
-| same, service level             | same                                                 | `refuses a viewer every write and lets the viewer read`                    | `Expected - 2 / Received + 10`                 |
-| foreign space is absent         | organization condition dropped from `inOrganization` | `answers another organization's space as absent to every route`            | `status: 200`, not 404                         |
-| leak rule: rows and count       | readable filter removed in `read`                    | `omits a project the caller cannot open from the rows and the count`       | a third row                                    |
-| leak rule: add                  | `readWithin` gate bypassed in `addProject`           | `answers a project the caller cannot open as not_found, adding nothing`    | the store's position instead of `not_found`    |
-| leak rule: add anchor (review)  | `afterProjectId` left out of the `addProject` gate   | `refuses to place a project after it, as if it were not a member`          | `{ ok: true, value: 25 }`                      |
-| leak rule: move member (review) | `projectId` left out of the `moveProject` gate       | `refuses to move it, or to move another after it`                          | `{ ok: true, value: 5 }`                       |
-| leak rule: move anchor (review) | `afterProjectId` left out of the `moveProject` gate  | same                                                                       | `{ ok: true, value: 30 }`                      |
-| leak rule: remove (review)      | the `removeProject` gate removed                     | `refuses to remove it`                                                     | `{ ok: true, value: null }`                    |
+[Recorded fault injections (9)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/add-spaces/verify.md?plain=1#L75-L85)
 
 ## Slice 3 — roll-ups
 
@@ -102,14 +79,7 @@ the cold path's work instead: 20 tree reads cold, none warm (cache hits ignored 
 reads), and no gate table scan (`#235`'s parent arm restored → `SCAN w`, 4,115 ms). The time is
 printed.
 
-| Check                                     | Fault injected                                            | Test that observed it                                                                        | Observed                                   |
-| ----------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| cache keyed by sequence                   | the sequence left out of `RollUpCache.keyOf`              | `answers a command's new total on the next read, and serves an unchanged one from the cache` | `Expected: 5`, `Received: 3`               |
-| cache expires                             | the TTL check skipped                                     | `expires a roll-up after the TTL even at the same sequence`                                  | `Expected: 5`, `Received: 3`               |
-| status is the parent fold                 | `foldStatuses` swapped for an `agree` fold seeded unknown | `folds the roots, so a project whose roots are all on hold reads on_hold`                    | `Received: "in_progress"`                  |
-| leak rule: roll-ups                       | the readable check removed from `rollUps`                 | `answers no roll-up for a project the caller cannot open`                                    | `ok: true` with the hidden roll-up         |
-| at most 50 ids                            | the limit removed from `projectIdsOf`                     | `refuses 51 project ids with 400 and computes nothing`                                       | `status: 404`, not 400                     |
-| cache keyed by revision (capacity review) | the revision left out of `RollUpCache.keyOf`              | `answers new dates after a start date change that publishes no event` (mounted)              | `Received: "2026-10-05"`, not `2026-11-02` |
+[Recorded fault injections (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/add-spaces/verify.md?plain=1#L105-L112)
 
 ## Slice 4 — in progress now
 
@@ -117,14 +87,7 @@ Written on `batch-9/010-4-15-spaces-in-progress`, stacked on the roll-ups branch
 `in-progress-now.test.ts` 3 pass; `space.resource.test.ts` 21 pass;
 `space-organization.controller.db.test.ts` 12 pass; `app.routes.test.ts` 6 pass.
 
-| Check                                 | Fault injected                                  | Test that observed it                                                               | Observed                                  |
-| ------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------- |
-| the fold decides                      | status check replaced by "any step in progress" | `never lists a held leaf, whatever its step says`                                   | the held `h` and blocked `b` listed       |
-| the list is cut                       | `slice(0, limit)` removed                       | `cuts the list at the limit and says it was cut`                                    | `Received length: 1001`                   |
-| leak rule: in progress                | the readable filter removed                     | `takes nothing from a member the caller cannot open, and names unavailable engines` | threw `placed project a2 is not readable` |
-| the limit is bounded                  | the maximum check removed from `limitOf`        | `lists work in progress across the space and refuses a limit above 1000 with 400`   | `status: 200` for `limit=1001`            |
-| cache keyed by reader access (review) | the access left out of `RollUpCache.keyOf`      | `keeps a legacy read's assignee names from a scoped reader`                         | `Received: "Root Kat"`, not `Kat`         |
-| last sort key (review)                | the project id tie-break removed                | `orders by end date with undated last, then space position, then number`            | `tie-q` before `tie-a`                    |
+[Recorded fault injections (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/add-spaces/verify.md?plain=1#L120-L127)
 
 ## Slice 5 — fe rows
 
@@ -138,17 +101,7 @@ success toast across the table remount` at 5.4 s and passed alone and on a full 
 After the second review: `space-page.test.tsx` 9 pass and `single-flight.test.ts` 3 pass (node
 config); the mount, the polls and each write's re-read share one read through `singleFlight`.
 
-| Check                           | Fault injected                                         | Test that observed it                                          | Observed                                         |
-| ------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------- | ------------------------------------------------ |
-| viewer sees no handles          | handles drawn whatever `writable` says                 | `shows a viewer no handle, and a member the handles`           | the `Remove p1 from this space` button present   |
-| viewer sees no create           | create form drawn whatever `writable` says             | `offers a viewer no create, rename or delete`                  | the `New space` input present                    |
-| `writable` follows the role     | the read route answering `writable` without `mayWrite` | `refuses a viewer every space write and lets the viewer read`  | the viewer's read `writable: true`               |
-| unknown deep link opens nothing | the broken-link branch removed                         | `shows the empty state for a link to a project it cannot open` | `expected 'Rewire the shed' to be ''`            |
-| rows keep figures (review)      | every row reset to loading on refresh                  | `keeps the old figures until the new chunk answers`            | `expected 'p1Loading…' to contain 'In progress'` |
-| add picker failure (review)     | the project-list failure ignored                       | `says when the projects to add could not be read`              | no alert                                         |
-| one read in flight (review)     | the in-flight check removed                            | `starts no second read while one is in flight`                 | two reads                                        |
-| every read joins (review 2)     | `join` starting a read whatever is in flight           | `joins the read in flight`                                     | `expected 2 to be 1`                             |
-| a write reads fresh (review 2)  | `fresh` joining the read in flight                     | `queues one fresh read behind the read in flight`              | `expected 1 to be 2`                             |
+[Recorded fault injections (9)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/add-spaces/verify.md?plain=1#L141-L151)
 
 ## Slice 6 — fe in progress now and Gantt
 
@@ -160,11 +113,7 @@ loaded. Vitest, one file at a time: `space-gantt.test.ts` 3 pass (node config),
 `in-progress-list.test.tsx` 3 pass, `space-page.test.tsx` 10 pass (timeline: one bar for the dated
 row, the blank `p2: schedule unavailable` for the unavailable one).
 
-| Check                             | Fault injected                                            | Test that observed it                                                               | Observed                                                             |
-| --------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| a lane without dates draws no bar | the dated filter in `spaceGanttLanesOf` removed           | `labels each undated, loading, unavailable and failed project, and draws it no bar` | crashed with `not an ISO date: undefined` (a crash, not a drawn bar) |
-| in progress follows writes        | the in-progress read made mount-only                      | `refreshes in progress now after a remove`                                          | `Nothing is in progress in this space.` never appeared               |
-| rows keep figures (re-observed)   | every row reset to loading on refresh, on the merged page | `keeps the old figures until the new chunk answers`                                 | `expected 'p1Loading…' to contain 'In progress'`                     |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/add-spaces/verify.md?plain=1#L163-L167)
 
 ## Delivery preparation — 2026-10-10
 
@@ -206,11 +155,7 @@ apps/wbs/fe-01/playwright.config.ts apps/wbs/fe-01/e2e/spaces-timeline.spec.ts
 fixed layout passed 1/1. Each following fault was separately injected in the
 production component, observed, and restored:
 
-| Fault                                        | Observed failure                                                                                                                               |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Blank label restored to absolute positioning | Text bottom 711 > allowed lane bottom 378.                                                                                                     |
-| `break-words` removed                        | Text right 308.71875 > allowed track right 289.                                                                                                |
-| `min-w-0` removed                            | Track right 1165.21875 > viewport 320. The first draft only bounded the lane element and passed this fault; a direct track bound now fails it. |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/add-spaces/verify.md?plain=1#L209-L213)
 
 The first merge commit attempt ran all mandatory hooks; lint over 972 main-forward
 files exhausted Node's default 4 GB heap. The retry raises only that process's

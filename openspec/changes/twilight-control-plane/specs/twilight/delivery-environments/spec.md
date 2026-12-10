@@ -1,6 +1,8 @@
-## ADDED Requirements
+## Purpose
 
-Twilight Dash owns the delivery-environments boundary described here.
+Twilight Dash owns the delivery-environments capability.
+
+## ADDED Requirements
 
 ### Requirement: Environments have explicit identity, assignment and lifecycle
 

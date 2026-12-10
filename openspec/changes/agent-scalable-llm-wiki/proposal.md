@@ -4,7 +4,7 @@ The refactoring programme lacks executable machinery for locating boundaries, re
 
 ## What Changes
 
-Implement the [Radical Modularity delivery sequence](../../../docs/plans/2026-09-08-agent-scalable-llm-wiki.md): pin baseline outcomes and usage, add recursive indexes and finite review evidence, enforce work-packet admission through one shared Git authority, complete the exhaustive review/correction sweep, and run controlled one/two/four/eight-session experiments before selecting an enforce policy.
+Implement the [Radical Modularity delivery sequence](/docs/plans/2026-09-08-agent-scalable-llm-wiki.md): pin baseline outcomes and usage, add recursive indexes and finite review evidence, enforce work-packet admission through one shared Git authority, complete the exhaustive review/correction sweep, and run controlled one/two/four/eight-session experiments before selecting an enforce policy.
 
 Tooling reports inventory coverage, required review debt, unresolved findings and measurement completeness separately. Candidate admission validates the exact combined candidate and its trusted policy. Experiment results retain failed trials and full cost; supported scaling claims require measured outcomes.
 
@@ -36,8 +36,8 @@ Use the existing architecture glossary; new distinctions are recorded there by t
 
 ## Decisions Recorded
 
-[ADR 0020](../../../docs/adr/0020-module-identities-and-finite-evidence.md) and
-[ADR 0021](../../../docs/adr/0021-shared-git-admission-authority.md).
+[ADR 0020](/docs/adr/0020-module-identities-and-finite-evidence.md) and
+[ADR 0021](/docs/adr/0021-shared-git-admission-authority.md).
 
 ## Impact
 

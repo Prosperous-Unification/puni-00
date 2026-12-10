@@ -13,5 +13,8 @@ export type {
 
 /** A coherent source snapshot of one work package's saved-plan input. */
 export interface SavedPlanCaptureStore {
-  readPlanInput(workPackageId: string): Promise<ResolvedPlanInputReads | null>;
+  readPlanInput(
+    workPackageId: string,
+    snapshotOpened?: () => void,
+  ): Promise<ResolvedPlanInputReads | null>;
 }

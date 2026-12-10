@@ -2,7 +2,7 @@
 
 ### Requirement: Alerts are rows first, then an optional webhook
 
-Every alert SHALL be inserted into `guardrail_alert` with a unique `dedupe_key` before any delivery attempt; a duplicate key SHALL write and send nothing. When `GUARDRAIL_WEBHOOK_URL` is set, the API SHALL make one `POST` with a `text/plain` body and a `Title` header within a 10-second deadline and record `delivery` as `sent` or `failed` with `delivered_at`; when unset it SHALL record `recorded`. Delivery failure SHALL NOT fail the request that raised the alert. A non-`https` URL SHALL throw at startup. Startup SHALL print whether the webhook is set, never the URL.
+The API SHALL insert the unique `dedupe_key` before delivery. A duplicate does nothing. With no webhook, record `recorded`. With one, POST text/plain with a Title header once within 10 seconds and record `sent` or `failed` and the delivery time. Failure SHALL leave the triggering request intact. At startup refuse non-HTTPS URLs and disclose only whether delivery is configured.
 
 #### Scenario: Webhook unset
 
@@ -21,7 +21,7 @@ Every alert SHALL be inserted into `guardrail_alert` with a unique `dedupe_key` 
 
 ### Requirement: Thresholds and in-memory flood counters
 
-The API SHALL raise: `site_spend_half` when the site's UTC-day spend crosses 50% of the ceiling; `inference_paused` when a pause opens; `operator_locked` when the account lock opens; `draft_cap_half` and `draft_cap_full` at 1,000 and 2,000 site drafts; `proposal_cap_half` and `proposal_cap_full` at 100 and 200 site proposals; `provider_failures` when 5 provider failures (5xx, timeout, non-refusal stream error) occur within 10 minutes, deduplicated per UTC hour; `refusals` when 10 declined completions occur in a UTC day; `rate_limited` when 500 window or lock refusals occur within 60 minutes, deduplicated per UTC hour. Flood counts (`provider_failures`, `rate_limited`) SHALL be held in memory and SHALL write a row only on crossing the threshold.
+The API SHALL alert on half the site-day spend, opened pauses, operator locks and half/full site draft and proposal caps. Alert on 10 declined completions per UTC day. Count provider failures (5xx, timeout or non-refusal stream error) and window or lock refusals in memory. On reaching 5 failures in 10 minutes or 500 refusals in 60 minutes, write once per UTC hour for that kind. [Alert kinds](/apps/website/be-01/src/guardrail-alerts.ts)
 
 #### Scenario: Provider failures
 

@@ -77,7 +77,8 @@ export interface PointedRows {
 /** One {@link PointedRows} for one mounted plan. */
 export function createPointedRows(): PointedRows {
   let tablePointed: string | null = null;
-  let tablePointingSuspended = false;
+  // Undefined follows the live table pointer. Null holds an empty table contribution during scroll.
+  let heldTable: string | null | undefined;
   let chartPointed: string | null = null;
   let chartFocused: string | null = null;
   let shownRows: ReadonlySet<string> = new Set();
@@ -85,7 +86,8 @@ export function createPointedRows(): PointedRows {
   const listeners = new Set<() => void>();
 
   const resolve = (): void => {
-    const tableShown = tablePointed !== null && shownRows.has(tablePointed) ? tablePointed : null;
+    const table = heldTable === undefined ? tablePointed : heldTable;
+    const tableShown = table !== null && shownRows.has(table) ? table : null;
     const now = tableShown ?? chartPointed ?? chartFocused;
     if (now === resolved) return;
     resolved = now;
@@ -102,20 +104,23 @@ export function createPointedRows(): PointedRows {
     pointedAt: () => resolved,
     pointTable: (rowId) => {
       tablePointed = rowId;
-      if (!tablePointingSuspended) resolve();
+      if (heldTable === undefined) resolve();
     },
     suspendTablePointing: () => {
-      tablePointingSuspended = true;
+      // Proof: reading the pending row on chart focus published it before the scroll settled.
+      if (heldTable === undefined) {
+        heldTable = tablePointed !== null && shownRows.has(tablePointed) ? tablePointed : null;
+      }
     },
     resumeTablePointing: () => {
-      if (!tablePointingSuspended) return;
-      tablePointingSuspended = false;
+      if (heldTable === undefined) return;
+      heldTable = undefined;
       resolve();
     },
     leaveTable: (rowId) => {
       if (tablePointed !== rowId) return;
       tablePointed = null;
-      if (!tablePointingSuspended) resolve();
+      if (heldTable === undefined) resolve();
     },
     pointChart: (rowId, from) => {
       if (from === 'pointer') chartPointed = rowId;
@@ -124,7 +129,7 @@ export function createPointedRows(): PointedRows {
     },
     setShownRows: (shown) => {
       shownRows = shown;
-      if (!tablePointingSuspended) resolve();
+      if (heldTable === undefined) resolve();
     },
   };
 }

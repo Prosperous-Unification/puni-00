@@ -1,7 +1,5 @@
 # Code Organization Rollout Implementation Plan
 
-> **For agentic workers:** Use `executing-plans` to implement this plan one task at a time. Steps use checkbox syntax. Read the spec and the task's files, callers and tests before editing.
-
 **Goal:** Roll out the four-kind service taxonomy, the module layout, the frontend rules and the three-axis test system across the monorepo, in observe, then ratchet, then enforce mode.
 
 **Architecture:** Decide and record first, then classify what exists without moving it, then add checks that can fail, then extract and move code one module at a time with existing tests as the oracle. ESLint gives fast feedback inside a file; Twilight Burokrat's import graph is the authoritative check, because a barrel import hides a file suffix from a lint pattern.
@@ -10,12 +8,12 @@
 
 **Spec:** [Code organization design](../specs/2026-09-19-code-organization-design.md). Names follow [names and boundaries](../../twilight-structure/names.md).
 
-**Status:** Proposed on 2026-09-19. Nothing has started.
+**Planning baseline:** Proposed on 2026-09-19. The records under Task 1 document subsequent work.
 
 ## Global constraints
 
 - Rules K1 to K9, F1 to F8, T1 and T2 are defined in the spec; this plan never restates them differently.
-- Enforced from the start: F1, F2, F3, F7. Recommended practice first: F4, F5, F6, F8.
+- Rollout priority: F1, F2, F3, F7. Recommended practice first: F4, F5, F6, F8.
 - No behaviour changes in an extraction task. An extraction that needs a behaviour change stops and opens its own OpenSpec change.
 - Every new or changed check gets a production-path negative: watch it fail with the check removed or the fault injected, then add the adjacent `Proof:` comment naming the fault and the observed test.
 - Dany declared WBS detached from its former upstream repository on 2026-09-19. Every task in this plan, including the ones that touch WBS application and library source, is authored in this repository.
@@ -31,10 +29,8 @@ docs/adr/<next>-services-have-a-kind-and-one-direction.md   the decision and its
 openspec/changes/service-taxonomy/                          architectural capability: rules K1-K9, F1-F3, F7
 openspec/changes/test-axes/                                 architectural capability: levels, T1, T2, identifiers
 docs/code-organization/kinds.json                           observe-mode classification of existing services
-docs/code-organization/size-ceilings.json                   F7 ratchet: files above the ceiling and their pinned size
 tools/tool-devsync/src/service-kinds.ts                     reads kinds.json and the tree; pure planner
 tools/tool-devsync/src/service-kinds.test.ts                inventory completeness and negatives
-tools/tool-devsync/src/size-ceilings.test.ts                F7 ratchet test
 tools/tool-devsync/src/kind-direction.test.ts               lint negatives for F1 and K2-K5
 ```
 
@@ -44,34 +40,7 @@ The classification and ceilings live under a documents directory because they ar
 
 ### Task 1: Record the decision
 
-**Files:** create the ADR with the next free number in the decisions directory; create the two OpenSpec changes named in the file structure, each with `proposal.md`, delta specs, `design.md`, `tasks.md` and `verify.md`.
-
-- [ ] Allocate the ADR number from the live tree at the moment of writing:
-
-```sh
-ls docs/adr | tail -1
-```
-
-- [ ] Write the ADR in the format at `.agents/skills/domain-modeling/ADR-FORMAT.md`. Decision: services have one of four kinds and depend in one direction, with strict layering. Alternatives with reasons for rejection: relaxed layering, where a feature may reach a repository; vertical slices with no uniform layers; package by layer. Consequence to state plainly: three hops for plain create and rename operations.
-- [ ] Create the first change and read the real instructions before writing each artifact:
-
-```sh
-bunx @fission-ai/openspec@1.12.0 new change service-taxonomy
-bunx @fission-ai/openspec@1.12.0 instructions intent --change service-taxonomy --json
-```
-
-- [ ] Write its delta spec as an ADDED architectural capability. Model it on the ring requirements of the core extraction capability, whose first requirement is that every project declares its ring. One requirement per rule, each with a normal scenario, a failure scenario and the inapplicable cases named. Intent stays within 400 words.
-- [ ] Repeat for the second change, `test-axes`.
-- [ ] Settle open item 1 of the spec inside `test-axes`: add an identifier comment to one scenario of a scratch capability and validate.
-
-```sh
-bunx @fission-ai/openspec@1.12.0 validate --all --json |
-  jq -e '.summary.totals.failed == 0 and .summary.totals.passed > 0'
-```
-
-- [ ] Record the observed result in the change's `verify.md`. If validation refuses the comment, record the refusal text and adopt the ledger fallback from the spec in the same change.
-
-**Deliverable:** one accepted ADR and two reviewable changes. No code yet.
+[ADR 0029](../../adr/0029-services-have-a-kind-and-one-direction.md) records the proposed decision and alternatives. Formal acceptance remains open. The [service taxonomy](../../../openspec/changes/service-taxonomy/tasks.md) and [test axes](../../../openspec/changes/test-axes/tasks.md) changes own the implementation tasks. The [identifier convention](../../../openspec/changes/test-axes/proposal.md) and [validation evidence](../../../openspec/changes/test-axes/verify.md) record how scenario identifiers are written and checked.
 
 ### Task 2: Classify every existing service, observe mode
 
@@ -235,20 +204,7 @@ bunx nx run wbs-fe-01:lint:fast
 
 ### Task 4: Ratchet file size
 
-**Files:** create `docs/code-organization/size-ceilings.json`, `tools/tool-devsync/src/size-ceilings.test.ts`.
-
-- [ ] Measure before choosing, and record the distribution in the change's `verify.md`:
-
-```sh
-git ls-files apps libs | grep -E '\.tsx?$' |
-  grep -v -E '\.(test|spec)\.' | xargs wc -l | sort -rn | head -40
-```
-
-- [ ] Choose the ceiling from the measured distribution and write it into the JSON file with the date and the reason. Every file above it is listed with its current line count as its pinned maximum.
-- [ ] Write the test: a production source file not listed may not exceed the ceiling; a listed file may not exceed its pinned maximum; a listed file that has dropped under the ceiling must be removed from the list, so the list only shrinks.
-- [ ] Negatives: append lines to a scratch copy of a listed file through the test's own fixture path; add an unlisted file over the ceiling; remove the comparison and watch the fault pass.
-
-**Deliverable:** no file grows past the ceiling and the large files can only shrink. The 6,422-line Gantt panel is pinned, not yet split.
+Choose repository ceilings from measured source sizes. The [rule policy](/docs/code-organization/rule-policy.json) currently supplies no ceilings. [F7 tests](/apps/twilight-structure/twilight-burokrat/cli/src/rules/rules.test.ts) exercise the [configured ceiling and pin checks](/openspec/changes/twilight-burokrat-kind-rules/specs/burokrat-rules/spec.md#requirement-source-file-size-is-ratcheted).
 
 ### Task 5: Give tests their three axes
 
@@ -310,7 +266,7 @@ Owned by the [package adoption plan](2026-09-17-personal-package-adoption.md), w
 
 Its design is the [Twilight Burokrat rules design](../specs/2026-09-19-twilight-burokrat-rules-design.md). This plan fixes only what it must take over.
 
-- [ ] The kind inventory and the size ceilings move from the devsync tests into the Burokrat's policy, in ratchet mode.
+- [ ] Adopt the kind inventory and measured size policy before switching these rules to ratchet mode.
 - [ ] Rules K2 to K6 are checked on the file-level import graph the Burokrat already extracts, which sees through barrels and aliases.
 - [ ] Rule K8 is checked from the migration table facts it already extracts.
 - [ ] Rule K9 and the scenario join need an OpenSpec requirement selector, which does not exist yet.
@@ -348,11 +304,10 @@ Commands for the eventual implementation, not commands claimed to have passed du
 bunx nx run tool-devsync:test --skip-nx-cache
 bunx nx run wbs-fe-01:test:unit
 bunx nx run wbs-core:test --skip-nx-cache
-bunx @fission-ai/openspec@1.12.0 validate --all --json
+./node_modules/.bin/openspec validate --all --json
 ```
 
 ## Self-review
 
 - Spec coverage: kinds and direction are Tasks 1 to 3; modules are Tasks 6 to 8; frontend rules F1 and F3 are Task 3, F2 is Task 6's contract step, F7 is Task 4, and F4, F5, F6 and F8 stay recommended practice with no task by design; tests are Task 5; wiki and OpenSpec alignment and the tool handover are Task 9.
-- Rule F3 has no lint negative in Task 3 yet, because the primitives layer's import path is decided in Task 6. Task 6's first service adds that negative in the same style.
 - No task enforces a rule before a negative for it has been watched failing.

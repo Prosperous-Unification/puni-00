@@ -2567,6 +2567,10 @@ describe('the shapes a real schedule makes', () => {
  * unchanged on the axis this replaces and so proves nothing.
  */
 describe('the calendar scale', () => {
+  it('places the first workday of year 10000 three cells after Friday', () => {
+    expect(calendarScale('9999-12-31').startOf(1)).toBe(3);
+  });
+
   /** The Monday every fixture in here begins on. */
   const MONDAY = '2026-08-10';
 

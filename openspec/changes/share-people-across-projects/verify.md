@@ -1,5 +1,7 @@
 # verify — share-people-across-projects
 
+Read a linked command block offline with `bun tools/tool-devsync/src/read-journal-command.ts share-people-across-projects FIRST:LAST`, using the line numbers in the link.
+
 ## Stacked hosted CI repair: approval migration fixtures (2026-10-14)
 
 The earliest affected head is PR #425 `46b712a183790b701c1cd9c6302c5e361cdb9257`.
@@ -136,11 +138,7 @@ On `batch-9/010-4-16-capacity-rank`, stacked on the load-page branch. Migration
 `20260929180000_add_project_rank`, stamped after `20260929100000_add_spaces` (main) and every open
 branch's migrations at the time of writing (none after it).
 
-| Command                                                                                                                                               | Result          |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| `bun test src/project-rank.db.test.ts` (in store-sqlite)                                                                                              | 13 pass, 0 fail |
-| `bun test src/migration-cli.db.test.ts` (in be-01)                                                                                                    | 9 pass, 0 fail  |
-| `bun test src/controller/project-rank.controller.db.test.ts src/controller/person-load.controller.db.test.ts` plus core `person-load.feature.test.ts` | 25 pass, 0 fail |
+[Recorded command outcomes (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L139-L143)
 
 | Check (file)                                          | Fault injected                                          | Test that observed the failure                                       | Result                                              |
 | ----------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------- |
@@ -411,15 +409,7 @@ Commands ran locally with Bun 1.4.2, `NX_DAEMON=false`, `NX_ISOLATE_PLUGINS=fals
 and uncached scoped targets. The six-file focused command below is one command; paths are
 listed on separate lines here for readability:
 
-```sh
-bun test \
-  libs/wbs/application/core/src/service/shared-people.test.ts \
-  libs/wbs/application/core/src/service/saved-plan-input.test.ts \
-  libs/wbs/adapters/store-sqlite/src/chain-snapshot.db.test.ts \
-  libs/wbs/adapters/store-sqlite/src/saved-plan-capture.db.test.ts \
-  libs/wbs/adapters/store-sqlite/src/captured-optimization-reader.db.test.ts \
-  apps/wbs/be-01/src/service/saved-plan.service.db.test.ts
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L414-L422)
 
 | Command                                                                                                 | Observed outcome                                                   |
 | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -519,17 +509,7 @@ bytes remain historical display evidence; replay provenance remains outside this
 
 Follow-up focused command:
 
-```sh
-bun test \
-  libs/wbs/application/core/src/service/shared-people.test.ts \
-  libs/wbs/application/core/src/service/saved-plan-input.test.ts \
-  libs/wbs/adapters/store-sqlite/src/chain-snapshot.db.test.ts \
-  libs/wbs/adapters/store-sqlite/src/saved-plan-capture.db.test.ts \
-  libs/wbs/adapters/store-sqlite/src/captured-optimization-reader.db.test.ts \
-  apps/wbs/be-01/src/service/saved-plan.service.db.test.ts \
-  apps/wbs/be-01/src/service/saved-plan-current.db.test.ts \
-  apps/wbs/be-01/src/service/saved-plan-schedule.db.test.ts
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L522-L532)
 
 | Check                                                                                                                                            | Observed outcome                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
@@ -650,14 +630,7 @@ remain outside this bounded release and unperformed.
 
 Final scoped commands (fresh, cache bypassed):
 
-| Command                                                                                                                                                                                             | Observed outcome                                                               |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `bun test` with mode, combined recovery, rank, Docker and swap files                                                                                                                                | 227 pass / 0 fail; 636 assertions across five files, exit 0 (14.48s)           |
-| `bun test libs/wbs/adapters/store-sqlite/src/migrate-down.db.test.ts libs/wbs/adapters/store-sqlite/src/migrate.db.test.ts`                                                                         | 90 pass / 0 fail; 414 assertions, exit 0 (11.40s)                              |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -t lint,typecheck,build -p wbs-store-sqlite,wbs-domain,tool-remote-scripts,wbs-be-01 --parallel=2 --skip-nx-cache --output-style=static` | All targets for four projects and four dependency tasks passed; exit 0 (38.4s) |
-| `bun run tools/tool-git-hooks/src/hooks/migration-lint.ts apps/wbs/be-01/drizzle/20261005110000_add_shared_people/migration.sql`                                                                    | exit 0                                                                         |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                                                                                                            | 146 passed / 0 failed, exit 0                                                  |
-| `git diff --check`                                                                                                                                                                                  | exit 0                                                                         |
+[Recorded command outcomes (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L653-L660)
 
 The broader root path-filter command was discarded because Bun also discovered generated
 `dist/out-tsc` test files. A correct adapter-cwd run then identified the partial recovery audit
@@ -1261,17 +1234,7 @@ weakened to make direct construction pass.
 
 After the fixture corrections, this nine-file production-path command passed:
 
-```sh
-bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts \
-  apps/wbs/be-01/src/controller/saved-plan-organization.controller.db.test.ts \
-  apps/wbs/be-01/src/controller/saved-plan.controller.db.test.ts \
-  apps/wbs/be-01/src/service/saved-plan-current.db.test.ts \
-  apps/wbs/be-01/src/service/saved-plan.service.db.test.ts \
-  apps/wbs/be-01/src/service/saved-plan-schedule.db.test.ts \
-  libs/wbs/application/core/src/module/saved-plans/module.test.ts \
-  libs/wbs/adapters/store-sqlite/src/saved-plan-capture.db.test.ts \
-  libs/wbs/adapters/store-sqlite/src/chain-snapshot.db.test.ts
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L1264-L1274)
 
 The run passed
 **216/216**, **804 assertions**, zero failures, in 40.86 seconds
@@ -1682,27 +1645,7 @@ back to Fast leaves A's input hash unchanged, shifts two-day B from start 2 to 1
 incoming basis and returns `(B,A)`. The generation, cache, slot and queue rows remain equal
 before and after both reads; the test's live scheduler throws if invoked.
 
-| Watched production fault                                 | RED log and decisive observation                                                                                                                                                                                                                                  |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Omit fresh bare step authority                           | `/tmp/shared-people-fanout-6h-r5-bare-authority.log`: stale-role bare removal succeeds instead of forbidden; restored focused log `-bare-authority-restored.log`.                                                                                                 |
-| Omit project service before-write binding                | `/tmp/shared-people-fanout-6h-r5-project-binding.log`: expected four recipient rows become three.                                                                                                                                                                 |
-| Omit bare step binding                                   | `/tmp/shared-people-fanout-6h-r5-bare-step-binding.log`: expected three rows become two.                                                                                                                                                                          |
-| Omit scoped recovery binding                             | `/tmp/shared-people-fanout-6h-r5-scoped-step-binding.log`: injected event failure expected 500 becomes 204.                                                                                                                                                       |
-| Bypass project read-only authority                       | `/tmp/shared-people-fanout-6h-r5-project-authority.log`: queued demotion reaches broken capture and returns 500 instead of typed 403.                                                                                                                             |
-| Add second auditing admission in recovery                | `/tmp/shared-people-fanout-6h-r5-second-recovery-audit.log`: two audit rows instead of one.                                                                                                                                                                       |
-| Remove committed optimizer reaction                      | `/tmp/shared-people-fanout-6h-r5-committed-reaction.log`: recipient notification is absent.                                                                                                                                                                       |
-| Remove `elsewhere_changed` scheduling predicate          | `/tmp/shared-people-fanout-6h-r5-elsewhere-predicate.log`: recipient notification is absent.                                                                                                                                                                      |
-| Publish instead of push recorded envelope                | `/tmp/shared-people-fanout-6h-r5-publish-instead-of-push.log`: sequence/payload witness fails.                                                                                                                                                                    |
-| Record command event after UoW return                    | `/tmp/shared-people-fanout-6h-r5-record-after-uow.log`: second-event failure leaves mutation, journal, first event and sequence committed; restored test `-record-after-uow-restored.log`.                                                                        |
-| Omit core PlanCommand installer delivery provider        | `/tmp/shared-people-fanout-6h-r5-core-installer-delivery.log`: scoped admitted run refuses missing delivery. An earlier legacy-only fixture stayed green and was corrected; it is not counted as proof.                                                           |
-| Omit mounted app delivery binding                        | `/tmp/shared-people-fanout-6h-r5-mounted-app-delivery.log`: cold admitted command returns 500 instead of 200.                                                                                                                                                     |
-| Omit SQLite borrowed capture binding                     | `/tmp/shared-people-fanout-6h-r5-sqlite-source-capture.log`: cold admitted command returns 500 instead of 200.                                                                                                                                                    |
-| Drop captured optimizer binding                          | `/tmp/shared-people-fanout-6h-r5-drop-captured-optimizer.log`: ready selected A becomes engine-unavailable; restored seven-file suite passes.                                                                                                                     |
-| Keep only first directory cause                          | `/tmp/shared-people-fanout-6h-r5-directory-second-cause.log`: `(C,B)` is absent; restored seven-file suite passes.                                                                                                                                                |
-| Omit boot-to-app delivery forwarding                     | `/tmp/shared-people-fanout-6h-r5-boot-delivery.log`: cold command through `bootBe01`'s mounted app returns 500 instead of 200; restored durable-row test `/tmp/shared-people-fanout-6h-boot-restored.log` passes.                                                 |
-| Push committed envelope inside command UoW               | `/tmp/shared-people-fanout-6h-r5-push-before-commit.log`: held gateway push keeps writer lock; independent SQLite write fails `SQLITE_BUSY`. Restored `/tmp/shared-people-fanout-6h-push-release-restored.log` passes while push is held.                         |
-| Force live scheduling in borrowed capture                | `/tmp/shared-people-fanout-6h-r5-live-admission.log`: enabled optimized fixture invokes its throwing `readLive` dependency instead of capture-only read.                                                                                                          |
-| Detach SQLite capture to a separate read-only connection | `/tmp/shared-people-fanout-6h-r5-detached-snapshot.log`: cold mounted command records zero downstream rows because after-capture misses staged mutation. Restored capture/mounted suite `/tmp/shared-people-fanout-6h-capture-faults-restored.log` passes 3/3,33. |
+[Recorded fault injections (19)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L1685-L1705)
 
 The optimized fixture first used a one-day B, which could fit before selected A and made an
 expected start-2 assertion fail. A two-day B creates the required overlap. A preliminary
@@ -2367,25 +2310,7 @@ escaping the newly Promise-typed repository API. Moving synchronous SQLite work 
 settlement. Its existing `settle()` boundary now precedes that assertion. These failing logs
 remain failures, not part of the final pass count.
 
-| Fault injected into production path                                                                                                                 | Watched RED                                                                                                                                                                                                                                                                                                                                       | Same assertion restored GREEN                                                                                                    |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Omit each public gate: allocation, reserve, heartbeat, outcome, enqueue, release, bind, dequeue, reconciliation                                     | `/tmp/shared-people-6jb-{allocation,reserve,heartbeat,outcome,enqueue,release,bind,dequeue,reconcile}-gate-omission-red.log`; held-writer rollback lost durable state or settled early                                                                                                                                                            | `/tmp/shared-people-6jb-repository-all-restored-green.log` (17/17, 61 assertions)                                                |
-| Omit coherent observation gate; omit live-variant observation gate                                                                                  | `/tmp/shared-people-6jb-observation-gate-omission-red.log` returned uncommitted generation 2; `/tmp/shared-people-6jb-live-observation-gate-omission-red-try2.log` settled inside owner                                                                                                                                                           | matching `-restored-green.log`                                                                                                   |
-| Reenter public gate inside observation                                                                                                              | `/tmp/shared-people-6jb-nested-public-turn-deadlock-red-try3.log` reached bounded 1-second timeout                                                                                                                                                                                                                                                | `/tmp/shared-people-6jb-nested-public-turn-restored-green.log`                                                                   |
-| Broaden miss-only policy to both objectives                                                                                                         | `/tmp/shared-people-6jb-hit-policy-widen-omission-red.log` launched ready PRI and missing TIME                                                                                                                                                                                                                                                    | `/tmp/shared-people-6jb-hit-policy-restored-green.log`; cold two-request case `/tmp/shared-people-6jb-cold-miss-exact-green.log` |
-| Reread pair after preflight marker                                                                                                                  | `/tmp/shared-people-6jb-snapshot-reread-omission-red.log` replaced original idle display with later failure                                                                                                                                                                                                                                       | `/tmp/shared-people-6jb-snapshot-restored-green.log`                                                                             |
-| Omit final reservation generation, enabled, open/drain fences separately                                                                            | `/tmp/shared-people-6jb-{superseded,disabled,draining}-reservation-fence-omission-red.log`; each launched stale child                                                                                                                                                                                                                             | matching `-reservation-fence-restored-green.log`                                                                                 |
-| Remove await from heartbeat, normal release, cancellation release, dequeue, reconciliation tracking, stop drain, unlaunched pump release separately | `/tmp/shared-people-6jb-lifecycle-{heartbeat,release}-await-omission-red.log`, `/tmp/shared-people-6jb-cancel-release-await-omission-red.log`, `/tmp/shared-people-6jb-{dequeue,stop-drain}-await-omission-red.log`, `/tmp/shared-people-6jb-reconcile-await-omission-red-try2.log`, `/tmp/shared-people-6jb-pump-release-await-omission-red.log` | matching `-restored-green.log`; cancellation `/tmp/shared-people-6jb-cancel-release-await-restored-green.log`                    |
-| Split generation allocation and cache-pair retrieval across source turns                                                                            | `/tmp/shared-people-6jb-split-pair-identity-omission-red.log`: G1 was returned with G3's failed PRI pair, suppressing its request                                                                                                                                                                                                                 | `/tmp/shared-people-6jb-split-pair-identity-restored-green.log`: G1 idle pair with both requests                                 |
-| Remove live ready-schedule validation                                                                                                               | `/tmp/shared-people-6jb-live-ready-guard-omission-red.log`: malformed ready PRI with null schedule was accepted                                                                                                                                                                                                                                   | `/tmp/shared-people-6jb-live-ready-guard-restored-green.log`                                                                     |
-| Omit await for PID bind before the child verdict                                                                                                    | `/tmp/shared-people-6jb-bind-before-verdict-await-omission-red.log`: bound verdicts were sent while both durable seats remained starting                                                                                                                                                                                                          | `/tmp/shared-people-6jb-bind-before-verdict-await-restored-green.log`                                                            |
-| Omit terminal outcome await before lifecycle slot release                                                                                           | `/tmp/shared-people-6jb-terminal-outcome-await-omission-red.log`: release began before held outcome persistence                                                                                                                                                                                                                                   | `/tmp/shared-people-6jb-terminal-outcome-await-restored-green.log`                                                               |
-| Omit initial, queued and Retry preflight outcome awaits independently                                                                               | `/tmp/shared-people-6jb-{initial,queued,retry}-preflight-store-await-omission-red.log`: each released its reserved seat before the held failed outcome was stored                                                                                                                                                                                 | matching `-restored-green.log`                                                                                                   |
-| Omit stale queued seat release await before replacement enablement read                                                                             | `/tmp/shared-people-6jb-stale-release-before-enabled-await-omission-red.log`: enabled read ran while stale seat release remained held                                                                                                                                                                                                             | `/tmp/shared-people-6jb-stale-release-before-enabled-await-restored-green.log`                                                   |
-| Omit initial and Retry preflight release awaits before requesting another dequeue                                                                   | `/tmp/shared-people-6jb-{initial,retry}-release-before-pump-await-omission-red.log`: a new dequeue started with the prior seat's release held                                                                                                                                                                                                     | matching `-restored-green.log`                                                                                                   |
-| Remove reconciliation coalescing guard                                                                                                              | `/tmp/shared-people-6jb-reconcile-coalesce-guard-omission-red.log` started overlapping ticks                                                                                                                                                                                                                                                      | `/tmp/shared-people-6jb-reconcile-coalesce-restored-green.log`                                                                   |
-| Omit captured mode at composition, module and installer independently                                                                               | `/tmp/shared-people-6jb-command-{mode,module,installer}-omission-red.log`; mounted command entered throwing live reader                                                                                                                                                                                                                           | each `-restored-green.log` (2/2, 6 assertions)                                                                                   |
-| Force Fast despite ready selected schedule                                                                                                          | `/tmp/shared-people-6jb-command-selected-forced-fast-red.log` reversed actual mounted arrange/freeze order                                                                                                                                                                                                                                        | `/tmp/shared-people-6jb-command-selected-restored-green.log` (2/2)                                                               |
+[Recorded fault injections (17)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L2370-L2388)
 
 Each fault changed production bytes, ran its focused assertion, then restored source and
 observed GREEN. The first live-observation and reconciliation-await fault runs were falsely
@@ -2420,9 +2345,7 @@ the same 20-file affected `bun test` command passed **418/418, 20,257 assertions
 The exact final rerun used this command (exit 0, same 418/418 and 20,257 assertions at
 `/tmp/shared-people-6jb-inner-final-tests.log`):
 
-```sh
-bun test apps/wbs/be-01/src/service/saved-plan-read.db.test.ts apps/wbs/be-01/src/service/deadline-plan-read.test.ts apps/wbs/be-01/src/service/solver-child-lifecycle.db.test.ts apps/wbs/be-01/src/service/optimization-restart.db.test.ts apps/wbs/be-01/src/service/saved-plan.service.db.test.ts apps/wbs/be-01/src/service/optimization-coordinator.model.db.test.ts apps/wbs/be-01/src/service/saved-plan-current.db.test.ts apps/wbs/be-01/src/service/optimizer-availability.test.ts apps/wbs/be-01/src/service/optimized-plan-read-annotations.test.ts apps/wbs/be-01/src/service/optimization-coordinator.db.test.ts apps/wbs/be-01/src/service/optimization-events.db.test.ts apps/wbs/be-01/src/service/optimized-plan-read.test.ts apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts apps/wbs/be-01/src/controller/work-item.controller.test.ts apps/wbs/be-01/src/repository/optimization.db.test.ts libs/wbs/adapters/runtime-portable/src/scheduler.test.ts libs/wbs/adapters/store-sqlite/src/chain-snapshot.db.test.ts apps/wbs/be-01/src/module/optimization/module.test.ts libs/wbs/application/core/src/service/shared-people.test.ts libs/wbs/application/core/src/module/work-item/module.test.ts
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L2423-L2425)
 
 The four declared project
 ESLint paths passed at `/tmp/shared-people-6jb-followup-{core,runtime,store}-lint.log`
@@ -3399,12 +3322,7 @@ pre-write refusal. Both sources were restored and their exact single-case comman
 
 The exact current four cross-layer commands were:
 
-```sh
-bun test apps/wbs/be-01/src/services.db.test.ts apps/wbs/be-01/src/repository/optimization.db.test.ts apps/wbs/be-01/src/service/optimization-coordinator.db.test.ts apps/wbs/be-01/src/service/optimization-coordinator.model.db.test.ts apps/wbs/be-01/src/service/optimization-restart.db.test.ts apps/wbs/be-01/src/service/optimization-events.db.test.ts apps/wbs/be-01/src/service/optimization-cancel.two-coordinator.db.test.ts apps/wbs/be-01/src/service/solver-child-lifecycle.db.test.ts apps/wbs/be-01/src/module/optimization/module.test.ts apps/wbs/be-01/src/module/optimization/optimized-schedule-reader.test.ts --timeout=30000
-bun test libs/wbs/adapters/store-sqlite/src/optimization-drain.db.test.ts libs/wbs/adapters/store-sqlite/src/optimization-admission-global.db.test.ts libs/wbs/adapters/store-sqlite/src/optimization-admission.db.test.ts libs/wbs/adapters/store-sqlite/src/optimization-queue.db.test.ts libs/wbs/adapters/store-sqlite/src/optimization-generation.db.test.ts libs/wbs/adapters/store-sqlite/src/chain-snapshot.db.test.ts libs/wbs/adapters/store-sqlite/src/captured-optimization-reader.db.test.ts libs/wbs/adapters/store-sqlite/src/shared-people-rollback.db.test.ts libs/wbs/adapters/store-sqlite/src/space.db.test.ts libs/wbs/adapters/store-sqlite/src/import.service.db.test.ts --timeout=30000
-bun test apps/wbs/be-01/src/controller/import-export-organization.controller.db.test.ts apps/wbs/be-01/src/controller/fanout-command.controller.db.test.ts apps/wbs/be-01/src/controller/directory-command-organization.controller.db.test.ts apps/wbs/be-01/src/controller/space-organization.controller.db.test.ts apps/wbs/be-01/src/service/plan-commands.db.test.ts libs/wbs/adapters/store-memory/src/import.service.test.ts libs/wbs/application/core/src/module/plan-import/module.test.ts libs/wbs/application/core/src/service/shared-people-fanout.test.ts libs/wbs/application/core/src/module/plan-commands/working-plan.test.ts libs/wbs/application/core/src/module/plan-commands/working-plan-directory.test.ts libs/wbs/application/core/src/module/plan-commands/plan-commands.test.ts --timeout=30000
-bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts apps/wbs/be-01/src/capacity-modes-cli.test.ts libs/wbs/adapters/store-sqlite/src/optimized-cache.db.test.ts libs/wbs/adapters/store-sqlite/src/optimized-outcome.db.test.ts libs/wbs/adapters/store-sqlite/src/optimized-schedule-cache.db.test.ts libs/wbs/application/core/src/service/shared-people.test.ts libs/wbs/domain/domain/src/schedule-elsewhere.test.ts libs/wbs/domain/contracts/solver/src/elsewhere-wire.test.ts --timeout=30000
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L3402-L3407)
 
 All exited 0: **215/215, 19,678 assertions** (`/tmp/shared-people-6jf-installed-optimizer-ten.log`),
 **186/186, 724 assertions** (`/tmp/shared-people-6jf-store-ten.log`), **219/219, 958
@@ -3421,12 +3339,7 @@ command, run locally outside that sandbox, passed 1/1, 13 assertions, exit 0
 (`/tmp/shared-people-6jf-spawn-handshake-unsandboxed.log`). Orphan-image behavior is unverified.
 The release-boundary and process commands were:
 
-```sh
-bun test apps/wbs/be-01/src/capacity-modes-cli.test.ts
-bun test libs/wbs/adapters/store-sqlite/src/shared-people-rollback.db.test.ts --test-name-pattern 'rejects shared restoration before the first write'
-bun test apps/wbs/be-01/src/service/optimization-spawn-handshake.proc.db.test.ts apps/wbs/be-01/src/service/optimization-orphan.proc.db.test.ts --timeout=30000
-bun test apps/wbs/be-01/src/service/optimization-spawn-handshake.proc.db.test.ts --timeout=30000
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L3424-L3429)
 
 The first local frozen Bun install was unavailable because restricted DNS and cache misses
 prevented fetching locked tarballs; dependencies were reused by symlinking `node_modules` from
@@ -3451,11 +3364,7 @@ explicit Promise; direct file ESLint and its focused SQLite test passed
 `/tmp/shared-people-6jf-space-populated-project-delete-restored-green.log`).
 The no-cache declared commands were:
 
-```sh
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -t lint typecheck -p wbs-be-01 wbs-core wbs-store-sqlite wbs-store-memory --skip-nx-cache --output-style=static
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-core:build:portable --skip-nx-cache --output-style=static
-NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -t lint typecheck build -p wbs-be-01 --skip-nx-cache --output-style=static
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L3454-L3458)
 
 Each exited 0 with an explicit Nx success summary: four projects plus two typecheck
 dependencies (`/tmp/shared-people-6jf-nx-four-lint-type.log`), core portable build
@@ -3500,12 +3409,7 @@ design review, not a new availability state or removal of the required test.
 
 Planning validation commands (run from this isolated worktree):
 
-```sh
-BUN_TMPDIR=/tmp bunx @fission-ai/openspec@1.12.0 validate share-people-across-projects --strict --json
-BUN_TMPDIR=/tmp bunx @fission-ai/openspec@1.12.0 validate --all --json
-bunx prettier --check openspec/changes/share-people-across-projects/6k-architecture.md openspec/changes/share-people-across-projects/design.md openspec/changes/share-people-across-projects/tasks.md openspec/changes/share-people-across-projects/specs/shared-people-mode/spec.md openspec/changes/share-people-across-projects/verify.md
-git diff --check
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L3503-L3508)
 
 Initial pinned strict validation passed 1/1 and all validation passed 149/149, exit 0
 (`/tmp/shared-people-6k-strict.json`, `/tmp/shared-people-6k-all.json`), before this ledger append.
@@ -3864,15 +3768,7 @@ is disqualified, not recovery proof.
 
 Final current-byte commands and results for this local checkpoint:
 
-```sh
-bun test apps/wbs/be-01/src/services.db.test.ts apps/wbs/be-01/src/repository/optimization.db.test.ts --timeout=30000
-bun test apps/wbs/be-01/src/module/optimization/module.test.ts apps/wbs/be-01/src/repository/optimization.db.test.ts apps/wbs/be-01/src/service/optimization-coordinator.db.test.ts apps/wbs/be-01/src/service/optimization-coordinator.model.db.test.ts apps/wbs/be-01/src/service/optimization-events.db.test.ts apps/wbs/be-01/src/service/optimization-cancel.two-coordinator.db.test.ts apps/wbs/be-01/src/service/optimization-restart.db.test.ts apps/wbs/be-01/src/service/optimization-spawn-handshake.proc.db.test.ts libs/wbs/application/core/src/compose.test.ts --timeout=30000
-NX_DAEMON=false NX_SOCKET_DIR=/tmp/shared-people-6kc-nx bunx nx run wbs-be-01:lint --skip-nx-cache
-NX_DAEMON=false NX_SOCKET_DIR=/tmp/shared-people-6kc-nx bunx nx run wbs-be-01:typecheck --skip-nx-cache
-NX_DAEMON=false NX_SOCKET_DIR=/tmp/shared-people-6kc-nx bunx nx run wbs-be-01:build --skip-nx-cache
-OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate share-people-across-projects --strict --json
-OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate --all --json
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L3867-L3875)
 
 The two-file suite passed 131/131, 849 assertions
 (`/tmp/shared-people-6kc-final-two-file.log`); the nine-file suite passed
@@ -3923,23 +3819,7 @@ missing-capture proof remains independently installed: the test-only
 observation returns `kind: 'observed'`, so reservation itself refuses before
 reclaim. Its original error and full-state assertion pass.
 
-| Watched production fault                                    | RED log and actual failed assertion                                                                                                | Restored GREEN log                                           |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Omit installed observation binding                          | `/tmp/shared-people-6kd-installer-red.log`: B event absent                                                                         | `/tmp/shared-people-6kd-installer-restored-green.log`        |
-| Omit addressed A cause                                      | `/tmp/shared-people-6kd-cause-red.log`: B event absent                                                                             | `/tmp/shared-people-6kd-cause-restored-green.log`            |
-| Omit transactional event recording                          | `/tmp/shared-people-6kd-record-red.log`: B event absent                                                                            | `/tmp/shared-people-6kd-record-restored-green.log`           |
-| Omit observation capability refusal                         | `/tmp/shared-people-6kd-capability-guard-red.log`: modeled refusal becomes incidental property error                               | `/tmp/shared-people-6kd-capability-guard-restored-green.log` |
-| Omit reservation capability refusal after valid observation | `/tmp/shared-people-6kd-reserve-guard-red.log`: modeled reservation refusal becomes `capture.resolveLifecycleOwner` property error | `/tmp/shared-people-6kd-reserve-guard-restored-green.log`    |
-| Move raw observation before source serialization            | `/tmp/shared-people-6kd-serialization-red.log`: returned staged g2 after writer rollback to g1                                     | `/tmp/shared-people-6kd-serialization-restored-green.log`    |
-| Reuse before-capture as after                               | `/tmp/shared-people-6kd-reused-capture-red.log`: B event absent despite committed eviction                                         | `/tmp/shared-people-6kd-reused-capture-restored-green.log`   |
-| Detach after-capture to a read-only connection              | `/tmp/shared-people-6kd-detached-capture-red.log`: B event absent despite committed eviction                                       | `/tmp/shared-people-6kd-detached-capture-restored-green.log` |
-| Substitute Fast projection for selected                     | `/tmp/shared-people-6kd-fast-red.log`: A booking displacement false rather than true                                               | `/tmp/shared-people-6kd-fast-restored-green.log`             |
-| Split commit after allocation before event insertion        | `/tmp/shared-people-6kd-split-commit-red.log`: full graph/generation/cache/queue/slot snapshot differs after second insert failure | `/tmp/shared-people-6kd-split-commit-restored-green.log`     |
-| Drop committed observation envelopes at readPlan            | `/tmp/shared-people-6kd-envelope-red.log`: durable B row remains, B push absent                                                    | `/tmp/shared-people-6kd-envelope-restored-green.log`         |
-| Await transport before consuming decision                   | `/tmp/shared-people-6kd-await-transport-red.log`: bounded readPlan timeout under held B push                                       | `/tmp/shared-people-6kd-await-transport-restored-green.log`  |
-| Reread pair after preflight                                 | `/tmp/shared-people-6kd-reread-red.log`: returned failed marker instead of the original idle pair                                  | `/tmp/shared-people-6kd-reread-restored-green.log`           |
-| Omit coordinator delivery error report                      | `/tmp/shared-people-6kd-observation-report-red.log`: modeled sync/rejected error absent from sink                                  | `/tmp/shared-people-6kd-composed-error-restored-green.log`   |
-| Rethrow reported delivery failure                           | `/tmp/shared-people-6kd-observation-rethrow-red.log`: previously committed observation produces rejected/unhandled drain           | `/tmp/shared-people-6kd-composed-error-restored-green.log`   |
+[Recorded fault injections (15)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L3926-L3942)
 
 The earlier source-turn-count fixture was replaced by the observation-completion
 hook; it was test isolation, not a production state. The initial equal-hash
@@ -3955,15 +3835,7 @@ held-writer cases. No 6k.e or activation behavior is claimed here.
 
 Final formatted-byte regression commands for this local candidate:
 
-```sh
-bun test apps/wbs/be-01/src/services.db.test.ts apps/wbs/be-01/src/repository/optimization.db.test.ts apps/wbs/be-01/src/module/optimization/module.test.ts apps/wbs/be-01/src/service/optimization-coordinator.db.test.ts apps/wbs/be-01/src/service/optimization-coordinator.model.db.test.ts apps/wbs/be-01/src/service/optimization-events.db.test.ts apps/wbs/be-01/src/service/optimization-cancel.two-coordinator.db.test.ts apps/wbs/be-01/src/service/optimization-restart.db.test.ts libs/wbs/application/core/src/compose.test.ts libs/wbs/adapters/store-sqlite/src/optimization-generation.db.test.ts libs/wbs/adapters/store-sqlite/src/optimized-cache.db.test.ts --timeout=30000
-bun test apps/wbs/be-01/src/service/optimization-spawn-handshake.proc.db.test.ts --timeout=30000
-NX_DAEMON=false NX_SOCKET_DIR=/tmp/shared-people-6kd-nx bunx nx run wbs-be-01:lint --skip-nx-cache
-NX_DAEMON=false NX_SOCKET_DIR=/tmp/shared-people-6kd-nx bunx nx run wbs-be-01:typecheck --skip-nx-cache
-NX_DAEMON=false NX_SOCKET_DIR=/tmp/shared-people-6kd-nx bunx nx run wbs-be-01:build --skip-nx-cache
-OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate share-people-across-projects --strict --json
-OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate --all --json
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L3958-L3966)
 
 The eleven-file regression passed 340/340, 20,262 assertions, exit 0
 (`/tmp/shared-people-6kd-eleven-file-final.log`). The separate real-child
@@ -4045,9 +3917,7 @@ The seven focused mounted status/display controls passed 7/7, 64 assertions
 (`/tmp/shared-people-6ke-status-controls-green.log`). The final formatted-byte
 fourteen-file command was:
 
-```sh
-bun test apps/wbs/be-01/src/services.db.test.ts apps/wbs/be-01/src/repository/optimization.db.test.ts apps/wbs/be-01/src/module/optimization/module.test.ts apps/wbs/be-01/src/service/optimization-coordinator.db.test.ts apps/wbs/be-01/src/service/optimization-coordinator.model.db.test.ts apps/wbs/be-01/src/service/optimization-events.db.test.ts apps/wbs/be-01/src/service/optimization-cancel.two-coordinator.db.test.ts apps/wbs/be-01/src/service/optimization-restart.db.test.ts libs/wbs/application/core/src/compose.test.ts libs/wbs/adapters/store-sqlite/src/optimization-generation.db.test.ts libs/wbs/adapters/store-sqlite/src/optimized-cache.db.test.ts libs/wbs/adapters/store-sqlite/src/optimization-admission.db.test.ts libs/wbs/adapters/store-sqlite/src/optimization-queue.db.test.ts libs/wbs/adapters/store-sqlite/src/optimization-drain.db.test.ts --timeout=30000
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L4048-L4050)
 
 It passed 411/411, 20,553 assertions, exit 0
 (`/tmp/shared-people-6ke-fourteen-file-final.log`). The mounted services file
@@ -4292,13 +4162,7 @@ reach the tree through `projectSharedTree`. Labels cover the holders a target Fa
 Proofs, each fault injected into production code, observed, then restored and rerun green
 (`env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT`; fe through `TZ=UTC bunx vitest run`), 2026-10-11:
 
-| Fault                                                         | Observed                                                                                                                      |
-| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `holdersOf` refusal replaced by `continue`                    | `shared-people.test.ts` 15/16: `throws when a target slice names a holder the chain read no label for` failed                 |
-| tree projection without `elsewhereHolders`                    | `schedule-organization.controller.db.test.ts -t 'names whom'` 0/1: `names whom a slice waits for in the project above` failed |
-| gantt holder lookup given an "another project" fallback label | `gantt-geometry.test.ts` 171/172: `throws when a bar held elsewhere names no holder the read labels` failed                   |
-| `elsewhere_changed` line removed from `resourcesFor`          | `plan-refresh.test.ts` 15/16: `refetches only the tree when bookings above move` failed                                       |
-| `chartReadOf` holders forced to `[]`                          | `plan-chart-input.test.ts` 12/13: `carries each label from the read to the bar that waits for it` failed                      |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L4295-L4301)
 
 Restored: `shared-people.test.ts` 16/16; `schedule-organization.controller.db.test.ts` 67/67;
 the three fe files 201/201; `nx run-many -t test -p wbs-core wbs-contracts` 457 and 774 pass, 0 fail; mcp-01 331/331;
@@ -4320,18 +4184,7 @@ nothing. The cases that switch build the same composition with the release seam 
 Proofs, each fault injected into production code or migration SQL, observed, then restored
 (`env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT bun test`), 2026-10-11:
 
-| Fault                                                        | Observed                                                                                                                                                       |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| role check widened to admins                                 | `capacity-mode.controller.db.test.ts` 7/8: `refuses an admin the switch, keeping the organization isolated` failed                                             |
-| supported-mode check disabled                                | 7/8: `refuses shared people this release cannot run` failed                                                                                                    |
-| delegation guard disabled                                    | `delegation.controller.db.test.ts -t 'capacity mode'` 0/1: the delegated request reached the switch owner (500 from the uncomposed harness) instead of 403     |
-| writer authority ignored                                     | 7/8: `refuses a super-admin demoted after route admission, storing nothing` failed                                                                             |
-| services bind the raw repository setter instead of the owner | 6/8: the demoted case and `tells every project when the organization switches, and nothing for no switch` failed                                               |
-| owner's event loop emptied                                   | 7/8: `tells every project …` failed                                                                                                                            |
-| audit insert skipped                                         | `shared-people-audit.db.test.ts` 2/5: `records each switch …`, `refuses to roll back over a recorded switch …` and `refuses the shared-people remove …` failed |
-| migration `CHECK (shared_people IN (0, 1))` dropped          | 4/5: `refuses a record of a third mode or of no organization` failed                                                                                           |
-| `down.sql` count replaced by `1`                             | 4/5: `refuses to roll back over a recorded switch, keeping schema and ledger` failed                                                                           |
-| remove refusal disabled                                      | 4/5: `refuses the shared-people remove once a switch is recorded, changing nothing` failed (also RED before the refusal existed)                               |
+[Recorded fault injections (10)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L4323-L4334)
 
 TDD order slipped for the route, resource and owner: they were written before
 `capacity-mode.controller.db.test.ts` first ran, and every check was then proved by the faults
@@ -4349,11 +4202,7 @@ whether the release lists `shared`, so fe-01's `SharingPanel` says "Sharing peop
 projects is not available in this release yet." instead of offering a switch the route refuses.
 Proofs (`TZ=UTC bunx vitest run`, 2026-10-11):
 
-| Fault                               | Observed                                                                                        |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------- |
-| confirm sends the mode already held | `sharing-panel.test.tsx` 8/9: `shares people after a confirmation and re-reads the mode` failed |
-| availability gate disabled          | 8/9: `offers no switch a release without shared people would refuse` failed                     |
-| panel left off the page             | `organization-page.test.tsx` 15/16: `shows whether the organization shares its people` failed   |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L4352-L4356)
 
 Restored: `src/components/organization/` 62/62 (the page gained one case).
 
@@ -4368,11 +4217,7 @@ Restored: `src/components/organization/` 62/62 (the page gained one case).
   does not list it". Runbook: the recovery switch is made by an in-person super-admin of the
   organization, with how an operator is granted that role.
 
-| Fault                                                     | Observed                                                                                                   |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `canSwitch` role clause widened to every in-person member | `capacity-mode.controller.db.test.ts -t 'acting in person'` 0/1                                            |
-| `canSwitch` delegation clause dropped                     | `delegation.controller.db.test.ts -t 'capacity mode'` 0/1 (delegated read answered `canSwitch: true`)      |
-| panel ignores `canSwitch`                                 | `sharing-panel.test.tsx` 10/11: `explains, without a switch, that only a super-admin may change it` failed |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L4371-L4375)
 
 Restored: organization fe tests 64/64; capacity-mode and delegation controllers 28/28.
 
@@ -4437,15 +4282,7 @@ Fresh checks:
 
 Observed production-path negative proofs, all temporary faults restored:
 
-| Injected fault                                               | Observed failure                                                              |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| Empty the switch's recipient loop                            | Round trip: `SwitchMode(isolated): durable A rows`                            |
-| Substitute A for the switch's null cause                     | Round trip: `SwitchMode(isolated): durable A rows`                            |
-| Remove both repository and owner same-mode suppression       | Round trip: received changed true for the initial same-mode switch            |
-| Bypass the writer's fresh membership refusal                 | Queued demotion: received successful switch instead of forbidden              |
-| Defer borrowed event recording until after mode/audit commit | Rollback: `FailSwitchEvent: durable A rows` after B's injected insert failure |
-| Deliver inside the switch writer                             | Held delivery: `display capture waited for a held writer`                     |
-| Stop awaiting post-commit switch delivery                    | Held delivery: `switch answered before held delivery settled`                 |
+[Recorded fault injections (7)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L4440-L4448)
 
 The restored held-delivery trace also passed after the final delivery-await fault. Adjacent
 `Proof:` comments identify these observations in the fixed tests.
@@ -4492,14 +4329,7 @@ Focused results: `solver-image-scenario.test.ts` 2/2, fake-Docker
 `wbs-be-01:typecheck` exit 0. The first sandboxed fake-Docker run could not create its Unix
 socket (`EPERM`); the rerun with local socket permission passed 11/11 across both files.
 
-| Injected fault                                                                                       | Observed negative                                                                                                          |
-| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Replace Ana's fixed calendar with an empty one                                                       | Scenario tests 0/2: missing `[0, 49)` and overlapping feasible answer accepted.                                            |
-| Drop the target slice's Ana assignment                                                               | Scenario tests 0/2: lost person id and overlapping feasible answer accepted.                                               |
-| Remove the image client's feasible-status refusal                                                    | Response test failed: unknown/infeasible no longer got the required status diagnosis.                                      |
-| Replace revalidation with an unconditional published verdict                                         | Response test failed: the unit-0 overlapping feasible answer passed.                                                       |
-| Omit the shared authenticated Docker invocation                                                      | Fake-Docker smoke failed two cases: expected two clients and shared-client failure.                                        |
-| Remove Python's fixed booking insertion from its person constraint and rebuild the real digest image | Baseline call passed; shared call failed with `assignee-double-booked` at unit 0; smoke exit 1. Source restored afterward. |
+[Recorded fault injections (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L4495-L4502)
 
 The exact-head h2puni gate and OpenSpec validation remain the integration gate; no shared-mode
 activation, binding installation, deployment, or push was performed by this prerequisite.
@@ -4555,29 +4385,7 @@ with `bun test <file> -t <test> --timeout=30000`, and the original source was re
 Every mutant exited 1 with an assertion failure; none survived. Adjacent `Proof:` comments name
 the observed fault. The tests exercise actual Elysia admission, source gate and SQLite writes.
 
-| Fault                                          | Observed production-path negative                                                                                                    |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Drop delegation guard                          | `refuses delegated restore approval even for a super-admin`: 200 instead of 403                                                      |
-| Drop legacy guard                              | `requires authentication and an activated organization`: 500 instead of 409                                                          |
-| Bypass super-admin role                        | `refuses an admin without storing an operation`: approval admitted                                                                   |
-| Bypass activation read                         | `refuses issuance before organization activation on the writer`: approval admitted                                                   |
-| Drop operation digest comparison               | `refuses a different backup or actor for existing evidence`: changed backup admitted                                                 |
-| Drop approval actor comparison                 | Same mounted binding case: another person's retry admitted                                                                           |
-| Force approval lookup to org-a                 | `binds one operation digest across organizations without leaking a foreign approval`: second organization's valid consent refused    |
-| Replace principal actor with asserted operator | `persists the authenticated actor and active organization, retrying without new evidence`: refused instead of authenticated approval |
-| Drop membership organization predicate         | `requires super-admin membership in the active organization`: foreign super-admin admitted as local viewer                           |
-| Drop membership actor predicate                | Admin-refusal case: another member's super-admin role used                                                                           |
-| Bypass source gate                             | `waits for the composed writer and refuses membership removed while queued`: evidence appeared under held writer                     |
-| Run transaction body directly on db            | `rolls back the operation when approval insertion fails`: operation survived the late trigger fault                                  |
-| Change immediate to deferred                   | `holds the immediate SQLite writer before reading current membership`: rival demotion succeeded instead of locked                    |
-| Replace down-script counts with SELECT 1       | Both `preserves evidence and ledger on rollback` cases failed (operation-only and approval evidence discarded)                       |
-| Remove stored digest CHECK                     | `rejects malformed operation bindings at durable storage`: malformed digest stored                                                   |
-| Remove nonempty operation CHECK                | Same durable-binding case: empty operation stored                                                                                    |
-| Replace UNIQUE with a plain index              | `rejects duplicate consent and foreign or absent parents`: second consent stored                                                     |
-| Remove organization FK                         | Same parent negative: absent organization admitted                                                                                   |
-| Remove operation FK                            | Same parent negative: absent operation admitted                                                                                      |
-| Widen digest request regex                     | `rejects malformed digests and asserted authority at the request boundary`: storage error 500 instead of boundary 400                |
-| Delete undeclared request fields               | Same boundary case: asserted actorId accepted instead of 400                                                                         |
+[Recorded fault injections (21)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L4558-L4580)
 
 ## Approval checkpoint restack onto merged main (2026-10-14)
 
@@ -4768,23 +4576,7 @@ Each mutation below was injected into the real production parser/CLI dependency 
 `bun test <file> -t <named case> --timeout=30000`; source was restored in `finally`. All **20**
 focused fault runs exited 1 with failed assertions, followed by the green regression run above.
 
-| Fault                                                                                                           | Observed negative                                                                              |
-| --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Reorder canonical root fields                                                                                   | Fixed-byte SHA-256 golden failed                                                               |
-| Reorder canonical organization fields                                                                           | Same golden failed                                                                             |
-| Reorder canonical rank fields                                                                                   | Same golden failed                                                                             |
-| Reverse organization sorting                                                                                    | Same golden failed                                                                             |
-| Reverse rank sorting                                                                                            | Ordinal-ID test failed                                                                         |
-| Use localeCompare                                                                                               | Ordinal-ID test failed for Z/a/ä                                                               |
-| Bypass rank-to-saved-organization relation                                                                      | Real digest CLI emitted a forbidden digest instead of refusing                                 |
-| Bypass the same relation for restore                                                                            | Real SQLite recovery accepted an incomplete organization set instead of refusing before writes |
-| Accept version 2                                                                                                | v1-validation negative admitted it                                                             |
-| Bypass organization uniqueness                                                                                  | v1-validation negative admitted duplicate organization                                         |
-| Bypass rank uniqueness                                                                                          | v1-validation negative admitted duplicate project                                              |
-| Use SHA-1 instead of SHA-256                                                                                    | Fixed-byte golden failed                                                                       |
-| Open DB_PATH in digest branch                                                                                   | Poisoned-database process case failed                                                          |
-| Require DB_PATH in digest branch                                                                                | No-database process case failed                                                                |
-| Omit projectId, organizationId, position, createdAt, updatedAt or createdBy from rank normalization, separately | Six independent fixed-byte golden failures                                                     |
+[Recorded fault injections (15)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L4771-L4787)
 
 ## Host shared-restore preflight checkpoint (10.2b, 2026-10-14)
 
@@ -5211,13 +5003,7 @@ Final combined recovery regression: **153 passed, zero failed/skipped, 918 asser
 files, 123.80 seconds. Log: `/tmp/shared-process-regression.log`. Exact command (brace expansion
 selects the thirteen files, including both real Docker cases):
 
-```sh
-WBS_HOST_RESTORE_REAL_DOCKER=1 WBS_HOST_RESTORE_PROOF_IMAGE=alpine:3 bun test \
-  apps/wbs/be-01/src/{shared-people-host-restore-process.db,shared-people-host-restore,shared-people-backup-cli,app}.test.ts \
-  apps/wbs/be-01/src/controller/shared-people-restore-approval.controller.db.test.ts \
-  libs/wbs/adapters/store-sqlite/src/{shared-people-restore,shared-people-restore-approval,shared-people-rollback,shared-people-audit,shared-people-mode,project-rank,migrate-down}.db.test.ts \
-  libs/wbs/adapters/store-sqlite/src/shared-people-backup.test.ts --timeout=30000
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L5214-L5220)
 
 Normal lefthook hooks were installed in this isolated clone for the review commit. Final scoped
 format/lint, strict change validation, all-spec validation and whitespace checks are rerun after
@@ -5236,13 +5022,7 @@ Fresh combined regression, with authorized access to the local Docker daemon, pa
 zero failures/skips, 918 assertions across thirteen files**, in 35.16 seconds. Log:
 `/tmp/shared-process-restack-regression.log`.
 
-```sh
-WBS_HOST_RESTORE_REAL_DOCKER=1 WBS_HOST_RESTORE_PROOF_IMAGE=alpine:3 bun test \
-  apps/wbs/be-01/src/{shared-people-host-restore-process.db,shared-people-host-restore.db,shared-people-backup-cli,app}.test.ts \
-  apps/wbs/be-01/src/controller/shared-people-restore-approval.controller.db.test.ts \
-  libs/wbs/adapters/store-sqlite/src/{shared-people-restore,shared-people-restore-approval,shared-people-rollback,shared-people-audit,shared-people-mode,project-rank,migrate-down}.db.test.ts \
-  libs/wbs/adapters/store-sqlite/src/shared-people-backup.test.ts --timeout=30000
-```
+[Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L5239-L5245)
 
 `NX_DAEMON=false bunx nx run wbs-be-01:typecheck` exited 0 with both tasks uncached;
 `/tmp/shared-process-restack-typecheck.log`. Scoped ESLint and Prettier checks exited 0;
@@ -5433,20 +5213,7 @@ No external credentials or persistent host configuration were used.
 Each mutation changed only the real shell entrypoint, ran its focused fake-Docker negative, and
 was restored before the next final check. Logs are local `/tmp/digest-mutation-<fault>.log`.
 
-| Injected fault                                        | Observed negative                                                     |
-| ----------------------------------------------------- | --------------------------------------------------------------------- |
-| Permit a tag through argument validation              | Tag refusal failed because Docker was called before refusal.          |
-| Substitute a different digest for the supplied one    | Exact host/client digest test failed.                                 |
-| Continue after missing-image inspection               | Missing-digest test failed; the clients ran without a local artifact. |
-| Skip the pre-runtime image inspection                 | Exact-inventory test failed: the first Docker call was a client run.  |
-| Omit the authenticated shared-person invocation       | Client-count and shared-client-failure tests failed.                  |
-| Remove the supplied artifact during cleanup           | Preservation test failed: supplied image disappeared.                 |
-| Ignore owned-container cleanup failures               | Caller/solver removal and inspect-refusal tests exited 0 and failed.  |
-| Treat a container inspect permission error as absence | Inspect-refusal test exited 0 and failed.                             |
-| Remove an unrelated production container              | Invocation-owned cleanup inventory test failed.                       |
-| Ignore temporary supervisor shutdown failure          | Supervisor-stop-failure test exited 0 and failed.                     |
-| Ignore socket-directory cleanup refusal               | Socket-cleanup-failure test exited 0 and failed.                      |
-| Skip container absence readback after removal         | Ignored-removal test exited 0 and failed.                             |
+[Recorded fault injections (12)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L5436-L5449)
 
 ### Explicit registry correction after exact review (2026-10-16)
 

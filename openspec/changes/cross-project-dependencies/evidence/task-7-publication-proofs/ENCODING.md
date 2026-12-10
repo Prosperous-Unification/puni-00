@@ -1,9 +1,9 @@
-# Binary evidence presentation
+# Evidence files
 
-CI run 39699842555 refused undeclared binary content in the original logs.
-The readable logs now escape NUL characters; no assertion text was removed.
-Decode the companion Base64 files to recover byte-identical originals.
-SHA256SUMS describes the current stored files, while original hashes follow.
+Run `sha256sum -c SHA256SUMS` in this directory to verify the listed files.
 
-- `filter.log`: original SHA256 `1a9ed854dd4c8ec6870771c1dc2840884663e927aa467099fdb7da5fceb98b2e`; NUL bytes displayed as literal `\u0000`; original bytes retained in `filter.log.raw.base64.txt`.
-- `unpinned.log`: original SHA256 `c616dff6ccdf8363ef510b3c81a822ba8ef09f73b26cfb03c24fd3e84dd61737`; NUL bytes displayed as literal `\u0000`; original bytes retained in `unpinned.log.raw.base64.txt`.
+The [original capture](https://github.com/Prosperous-Unification/puni-00/tree/16d66bb243f9b97b0591535cfc994a94fcc0aef1/openspec/changes/cross-project-dependencies/evidence/task-7-publication-proofs) preserves the source inventory and files as first recorded.
+
+Decode a `.raw.base64.txt` companion with `base64 --decode` to recover the original bytes.
+
+[CI run 39699842555](https://github.com/Prosperous-Unification/puni-00/actions/runs/39699842555) required a text representation of the two binary logs.

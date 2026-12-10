@@ -118,11 +118,7 @@ Checkpoint tests first failed collection on the absent implementation, then pass
 
 Correctness runs used the canonical heavy lock, CI=1, E2E_PORT_SHIFT=2400 and `apps/fe-01/e2e/rendering-fixture.spec.ts`. Initial3/3 passed7.1s. All three guards were removed together:3/3 failed, exit1. The identity fault initially also intercepted later malformed estimate commands, producing an incidental route assertion; interception was narrowed to createWorkItem batches and this guard was removed alone for a clean repeated proof. Restored3/3 passed6.9s, exit0. Proof comments were written from the observed output. No performance samples were accepted during these runs; parent checks were active.
 
-| Guard                     | Injected fault                                                               | Observed failure                                                                                                                                          |
-| ------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| HTTP setup refusal        | Remove response.ok rejection                                                 | `rendering setup reports an actual backend refusal`: promise resolved to actual API `{error:"not_found",at:0,kind:"createWorkItem"}` instead of rejecting |
-| Batch row identity        | Remove index/ref/id guard; actual successful create response has IDs removed | `rendering setup refuses a successful batch without its row identity`: expected missing row identity0, received downstream real setEstimate400 missing_id |
-| Nonzero measurement frame | Remove positive area guard; actual frame display:none                        | `rendering measurement refuses a frame with no layout area`: promise resolved with width0/height0 instead of rejecting                                    |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/measured-rendering/verify.md?plain=1#L121-L125)
 
 Scoped ESLint of all three rendering fixture/spec files passed. `bunx tsc --build --force apps/fe-01/tsconfig.json` passed, including the latest geometry and fixture regression changes. An earlier attempt named a nonexistent tsconfig.root.json and exited TS5058; it compiled nothing and is not accepted type evidence. Correctness logs: `/private/tmp/r10-fixture-green.log`, `/private/tmp/r10-fixture-fault.log`, `/private/tmp/r10-fixture-identity-fault.log`, `/private/tmp/r10-fixture-restored.log`. Logs are local execution evidence, not portable artifacts; the observed failure table above is retained in the change.
 
@@ -170,12 +166,7 @@ after page closure were the only warnings.
 
 ### Failure proof table
 
-| Check                                          | Injected fault                                          | Observed failure                                                |
-| ---------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------- |
-| Active row survives vertical eviction          | Remove the focused cell from pinned cells               | `Expected: "Row 0000 half-typed" · Error: element(s) not found` |
-| Active column preserves node identity          | Remove the focused cell from pinned cells               | `Expected: true · Received: false`                              |
-| Command movement crosses an unmounted boundary | Return false when the logical target is absent from DOM | `Expected: focused · Error: element(s) not found`               |
-| A pinned column is not also omitted space      | Count a pinned offscreen column in the omitted width    | `afterPx: expected 100, received 200`                           |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/measured-rendering/verify.md?plain=1#L173-L178)
 
 All faults were removed before the restored browser and unit runs.
 
@@ -196,11 +187,7 @@ Task5 work; read-only dconf and page-close WebSocket EPIPE diagnostics were the 
 
 ### Failure proof table
 
-| Check                                                 | Injected fault                           | Observed failure                                  |
-| ----------------------------------------------------- | ---------------------------------------- | ------------------------------------------------- |
-| Height growth above the viewport preserves its anchor | Remove the post-commit scroll adjustment | `Expected: > 2046 · Received: 2046`               |
-| Edge dragging reaches a previously unmounted target   | Remove the frame dragover scroll path    | `Expected: visible · Error: element(s) not found` |
-| ARIA position and parity use logical order            | Pass mounted sequence index to the row   | `aria-rowindex Expected: "101" · Received: "36"`  |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/measured-rendering/verify.md?plain=1#L199-L203)
 
 The first drag-test attempt used a guessed `Reorder 0001` label and timed out before reaching the
 behavior; the fixture actually numbers its first row0010. The selector now identifies the first real
@@ -264,9 +251,7 @@ is one cold and one warm development-stack checkpoint, not a variance or product
 
 ### Failure proof table
 
-| Check                                                          | Injected fault                                                                       | Observed failure                             |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------- |
-| Broad unchanged rows render no more than two filter cells each | Put `filtering` and `matched` back into the parent-wide `PlanRowReadings` projection | Chromium: `Expected: <= 200, Received: 3000` |
+[Recorded fault injections (1)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/measured-rendering/verify.md?plain=1#L267-L269)
 
 The fault was removed before the10.1s restored run. The host-specific heavy-lock wrapper was
 unavailable because `/home/puni1/.cache` does not exist on this machine; all browser runs instead
@@ -316,10 +301,7 @@ filtered-row production case, `the arrows walk the rows a search left on screen`
 
 ### Failure proof table
 
-| Check                                               | Injected fault                                                | Observed failure                                                                        |
-| --------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| A parent omits its non-rendered People-at-once cell | Declare that column editable for every row                    | `Shift+Tab steps over a parent’s read-only estimate boxes`: `expected true to be false` |
-| DOM cannot extend logical navigation order          | Restore Tab's destination list from `editableGrid(container)` | `a stray committed input cannot extend the logical grid`: `expected false to be true`   |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/measured-rendering/verify.md?plain=1#L319-L322)
 
 Both faults were restored. The focused parent case and the complete keyboard suite were rerun
 green. The warnings were the repository's existing read-only dconf and React `act` diagnostics;
@@ -449,10 +431,7 @@ staffs a step **no row lists by id** — a set of named steps alone would answer
 
 ### Failure proof table
 
-| Check                                                               | Injected fault                                                       | Observed failure      |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------- |
-| `rebuilds no index over the plan for a gesture that changes no row` | `indexRowsById`'s `useMemo` dropped, rebuilt inside `dependenciesOf` | `expected 1 to be +0` |
-| the same case                                                       | `assignedSteps`' `useMemo` dropped, rebuilt inside `anyAssigneeOn`   | `expected 8 to be +0` |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/measured-rendering/verify.md?plain=1#L452-L455)
 
 Two things the case had to be given before either fault could reach it, and both were watched
 failing at the **wired-check** rather than at the assertion first:
@@ -562,11 +541,7 @@ than returning to `PlanLive`. Each Start row now asks for the sentence once, not
 
 ### Failure proof table
 
-| Check                                                                   | Injected fault                                               | Observed failure                                                |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------- |
-| `keeps explicit unchanged cells behind their stable component boundary` | replace memoised `PlanCellContent` with its view             | `expected 4 to be +0`                                           |
-| unchanged row projection rebuilds no spans                              | add toolbar-only `freezeMenuOpen` to projection dependencies | `expected 3 to be +0`                                           |
-| Start cannot render without its explicit late Gantt reading             | omit `StartSentenceProvider` at the production cell boundary | `Start cell rendered without its sentence`; Name 010 was absent |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/measured-rendering/verify.md?plain=1#L565-L569)
 
 Fresh focused verification:
 
@@ -623,10 +598,7 @@ passing assertions.
 
 ### Failure proof table
 
-| Check                                            | Injected fault                       | Observed failure                    |
-| ------------------------------------------------ | ------------------------------------ | ----------------------------------- |
-| folded cells stay within the independent budget  | render all100 shown rows             | `Expected: <= 1200, Received: 1500` |
-| an offscreen unfolded column is initially absent | mount every leaf column in every row | `Expected: 0, Received: 43`         |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/measured-rendering/verify.md?plain=1#L626-L629)
 
 ## 4.5 — optimized Chromium matrix, 2026-09-08
 
@@ -662,10 +634,7 @@ fixture hash `14ecabb8…`: the harness had to stop treating complete logical ro
 
 ### Failure proof table
 
-| Check                      | Injected fault                                       | Observed failure                         |
-| -------------------------- | ---------------------------------------------------- | ---------------------------------------- |
-| fixed-viewport cell budget | restore all100 shown rows                            | `Expected: <= 1200, Received: 1500`      |
-| logical readiness observer | wait for `rows + 2` instead of the grid's `rows + 1` | `table readiness paint was not observed` |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/measured-rendering/verify.md?plain=1#L665-L668)
 
 The full-mount fault is the same production browser run recorded under4.1: it was performed after
 windowing landed and is the deliberate negative4.5 asks for, so it was not repeated merely to
@@ -722,11 +691,7 @@ named 'ortools'` and `ModuleNotFoundError: No module named 'jsonschema'`. This i
 
 ### Integration failure proof table
 
-| Check                                                    | Injected fault                                                                     | Observed failure                             |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------- |
-| chart input survives reading-only wrapper changes        | return the freshly projected row array instead of retaining structural source rows | `expected 1 to be +0`                        |
-| toolbar-only commits do not recalculate Start sentences  | add a fresh object to the Start-sentence memo dependencies                         | `expected 6 to be +0`                        |
-| the folded toolbar stays inside its shipped width budget | restore `Expand all` and `Collapse all` text labels                                | `Expected: <= 1268.5 · Received: 1427.21875` |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/measured-rendering/verify.md?plain=1#L725-L729)
 
 All three faults were removed before the focused, complete frontend and complete Chromium runs.
 The exact first two outputs are retained in adjacent `Proof:` comments on their production-path

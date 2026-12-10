@@ -15,25 +15,9 @@ import {
 /** Somebody's today, in 2026. */
 const IN_2026 = new Date(2026, 6, 15);
 
-/**
- * A zone behind UTC, which is where the parsing fault this module exists to
- * avoid actually shows up.
- *
- * It cannot be entered from inside this suite: vitest hands each worker a
- * `process.env` proxy, and assigning `TZ` on it never reaches the Date engine
- * — watched, `Intl.DateTimeFormat().resolvedOptions().timeZone` unchanged and
- * `new Date('2026-06-01').getDate()` still 1. So the case is run where a zone
- * really can be set: a `bun` of its own, with `TZ` in its environment.
- */
 const BEHIND_UTC = 'America/Los_Angeles';
 
-/**
- * Runs `script` in a fresh bun with `TZ` set, and hands back what it printed.
- *
- * A subprocess rather than a stub, because the thing under test is how a real
- * date engine behaves in a real zone — a fake `Date` would be this file's
- * opinion about timezones standing in for a platform's.
- */
+// A fresh process sets the Date engine's zone before any module is loaded.
 function inZone(zone: string, script: string): string {
   return execFileSync('bun', ['-e', script], {
     encoding: 'utf8',
@@ -41,20 +25,17 @@ function inZone(zone: string, script: string): string {
   }).trim();
 }
 
-/**
- * This module, by a path a subprocess can import.
- *
- * From the working directory rather than from `import.meta.url`, which vite
- * rewrites to a URL with no file scheme. Asserted rather than assumed: a
- * missing file would make the subprocess fail for a reason that has nothing to
- * do with timezones, and the failure would name the wrong thing.
- */
 const MODULE = resolve(process.cwd(), 'src/components/wbs/short-date.ts');
 if (!existsSync(MODULE)) {
   throw new Error(`short-date.ts is not at ${MODULE}; this suite runs from apps/wbs/fe-01.`);
 }
 
 describe('a calendar day, printed as somebody reads one', () => {
+  it('prints the complete projected day beyond the four-digit input range', () => {
+    expect(shortIsoDate('+010000-01-03', IN_2026)).toBe("3 Jan '00");
+    expect(longIsoDate('+010000-01-03')).toBe('3 Jan +010000');
+  });
+
   it('drops the year while it is the reader’s own', () => {
     expect(shortIsoDate('2026-06-01', IN_2026)).toBe('1 Jun');
     expect(shortIsoDate('2026-11-24', IN_2026)).toBe('24 Nov');
@@ -77,19 +58,7 @@ describe('a calendar day, printed as somebody reads one', () => {
   });
 
   it('prints the day the string says, for a reader west of UTC', () => {
-    // The fault this function exists to avoid, run in the zone that produces
-    // it. `new Date('2026-06-01')` is midnight **UTC** and `getDate()` answers
-    // locally, so a formatter that parsed its input would print the day before
-    // for everybody west of Greenwich. A work package's dates are calendar days —
-    // no time, no zone, nothing to convert.
-    //
-    // The first half of the answer is the precondition: without it this is a
-    // check that cannot fail, because a subprocess whose `TZ` did not take
-    // would agree with the assertion for the wrong reason.
-    //
-    // Proof: `shortIsoDate` reimplemented as `new Date(iso)` read through
-    // `getDate()`/`getMonth()`/`getFullYear()`, this failed on `expected '31|31
-    // May' to be '31|1 Jun'`. Watched, 2026-08-09.
+    // Proof: reading a parsed calendar day in local time produced '31|31 May'.
     const printed = inZone(
       BEHIND_UTC,
       `const { shortIsoDate } = await import(${JSON.stringify(MODULE)});` +
@@ -128,6 +97,24 @@ describe('a calendar day named on its own, with its year', () => {
   });
 });
 
+describe('calendar dates at the display boundary', () => {
+  it.each(['2026-02-29', '1900-02-29', '2026-04-31'])(
+    'refuses nonexistent %s in both forms',
+    (iso) => {
+      expect.soft(() => shortIsoDate(iso, IN_2026)).toThrow(MalformedDayError);
+      expect.soft(() => longIsoDate(iso)).toThrow(MalformedDayError);
+    },
+  );
+
+  it.each(['0000-02-29', '0096-02-29', '2000-02-29', '2024-02-29'])(
+    'preserves leap day %s',
+    (iso) => {
+      expect(shortIsoDate(iso, IN_2026)).toBe(`29 Feb '${iso.slice(2, 4)}`);
+      expect(longIsoDate(iso)).toBe(`29 Feb ${iso.slice(0, 4)}`);
+    },
+  );
+});
+
 describe('an instant, printed in the browser’s own zone', () => {
   it('prints the day, dropping the year while it is the reader’s own', () => {
     expect(shortInstant(new Date(2026, 5, 1, 9, 30).getTime(), IN_2026)).toBe('1 Jun');
@@ -156,6 +143,22 @@ describe('an instant, printed in the browser’s own zone', () => {
     // And the calendar-day formatter, handed the same day as a string, does
     // not move it — which is the whole reason there are two of these.
     expect(shortIsoDate('2026-06-01', IN_2026)).toBe('1 Jun');
+  });
+
+  it('keeps a work package start on New Year’s Day when both picker instants still read New Year’s Eve', () => {
+    const picker = resolve(process.cwd(), 'src/components/wbs/work-package-picker.ts');
+    const card = inZone(
+      BEHIND_UTC,
+      `const { workPackageCardMeta } = await import(${JSON.stringify(picker)});
+       const now = new Date('2027-01-01T00:30:00Z');
+       const entry = { createdByName: 'kat', createdAt: +now, startDate: '2027-01-01', lastOpenedAt: +now };
+       process.stdout.write(JSON.stringify(workPackageCardMeta(entry, now)));`,
+    );
+    expect(JSON.parse(card)).toEqual({
+      creation: '(31 Dec · kat)',
+      start: "Start 1 Jan '27",
+      lastOpened: 'Last opened 31 Dec',
+    });
   });
 
   it('refuses an epoch that is not a time', () => {

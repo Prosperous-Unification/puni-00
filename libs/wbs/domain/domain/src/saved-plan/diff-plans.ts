@@ -310,8 +310,8 @@ function diffCollection(
   out: PlanDifference[],
 ): void {
   const keyFields = ROW_KEYS[collection];
-  const leftById = indexRows(collection, left, keyFields);
-  const rightById = indexRows(collection, right, keyFields);
+  const leftById = indexRows(left, keyFields);
+  const rightById = indexRows(right, keyFields);
   for (const id of unionKeys(leftById, rightById)) {
     const l = leftById[id];
     const r = rightById[id];
@@ -477,34 +477,25 @@ function presenceCategory(collection: string, generic: 'added' | 'removed'): Pla
  * every difference, just less legibly.
  */
 function indexRows(
-  collection: string,
   rows: readonly unknown[],
   keyFields: readonly string[] | undefined,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   rows.forEach((row, index) => {
-    out[rowKey(collection, row, keyFields, index)] = row;
+    out[rowKey(row, keyFields, index)] = row;
   });
   return out;
 }
 
-/** Builds collection keys; sparse parallel pairs escape separators and escape characters without changing ordinary ID paths. */
-function rowKey(
-  collection: string,
-  row: unknown,
-  keyFields: readonly string[] | undefined,
-  index: number,
-): string {
+/** Escape composite key components so distinct rows retain distinct comparison paths. */
+function rowKey(row: unknown, keyFields: readonly string[] | undefined, index: number): string {
   if (keyFields && isRecord(row)) {
     const parts = keyFields.map((f) => row[f]);
     if (parts.every((p) => p !== undefined)) {
-      // Proof: reverting to colon-joined tuple keys hid a captured override change (tuple-key.txt), 2026-10-17.
-      if (collection === 'stepParallels')
-        return parts
-          .map(String)
-          .map((part) => part.replaceAll('%', '%25').replaceAll(':', '%3A'))
-          .join(':');
-      return parts.map(String).join(':');
+      const components = parts.map(String);
+      if (components.length === 1) return components[0];
+      // Proof: joining raw parts hid a blocked-time edit, a removed dependency and an unassignment.
+      return components.map((part) => part.replaceAll('%', '%25').replaceAll(':', '%3A')).join(':');
     }
   }
   if (isRecord(row) || Array.isArray(row)) return `#${String(index)}`;

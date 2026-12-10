@@ -66,12 +66,13 @@ export function inMemoryStepParallels(
   return {
     listByWorkPackage: (workPackageId) => readParallels(workPackageId),
     listByWorkItems: (workPackageId, ids) => readParallels(workPackageId, ids),
-    async set(parallel, _stamp) {
+    async set({ workItemId, stepId, maxParallel }, _stamp) {
+      const parallel = { workItemId, stepId, maxParallel };
       await validateNode(parallel);
       const kept = table.rows.filter(
-        (row) => row.workItemId !== parallel.workItemId || row.stepId !== parallel.stepId,
+        (row) => row.workItemId !== workItemId || row.stepId !== stepId,
       );
-      table.rows.splice(0, table.rows.length, ...kept, { ...parallel });
+      table.rows.splice(0, table.rows.length, ...kept, parallel);
     },
     remove(workItemId, stepId, _stamp) {
       const kept = table.rows.filter(

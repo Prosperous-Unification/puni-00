@@ -165,11 +165,7 @@ Focused implementation checks:
 
 Watched production negatives, all restored byte for byte with `cmp` and followed by a full-file run of 6 pass, 0 fail:
 
-| Proof                    | Fault                                                  | Named failing test                                                                | Observed failure                                                         | Evidence                                                                                                                       |
-| ------------------------ | ------------------------------------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| D3 `keys-removed`        | Replaced `keys: SENSITIVE_KEY_PATTERNS` with `[]`      | `skips a sensitive property whatever its capitalisation`                          | Diff exposed `Authorization: "Bearer live-token"`                        | `keys-removed.patch` in the attempt's evidence directory; `keys-removed.out` in the attempt's evidence directory               |
-| D4 `keys-case-sensitive` | Replaced the regex key list with plain strings         | `skips a sensitive property whatever its capitalisation`                          | `Received  + 1`; capitalised `Authorization` exposed `Bearer live-token` | `keys-case-sensitive.patch` in the attempt's evidence directory; `keys-case-sensitive.out` in the attempt's evidence directory |
-| D5 `patterns-removed`    | Replaced the caller-owned pattern expression with `[]` | `scrubs a caller-owned secret from message and stack, not only from its property` | `Received: "Error: token was hunter2"`                                   | `patterns-removed.patch` in the attempt's evidence directory; `patterns-removed.out` in the attempt's evidence directory       |
+[D3–D5 fault records](#5-failure-proofs)
 
 Planner, after slice D, 2026-09-20: replayed `patterns-removed` outside the sandbox: `scrubs a caller-owned secret from message and stack, not only from its property` failed with `Received: "Error: token was hunter2"`, and `treats a secret as literal text, not as a pattern` failed with it (recorded, not a stop); restored byte for byte. Whole `shared-failures` and `tool-devsync` test, typecheck and lint pass; format check clean. Evidence paths in this record are relative to each attempt's evidence directory, which is kept beside the planning files and not in this repository.
 
@@ -177,17 +173,7 @@ Planner, after slice D, 2026-09-20: replayed `patterns-removed` outside the sand
 
 Baseline before the wrapper was added:
 
-```text
-workspace-projects: 17 pass, 0 fail
-sync: 48 pass, 0 fail
-workspace-inventory: 4 pass, 0 fail
-namespace-layout: 19 pass, 0 fail
-workspace-targets: 19 pass, 0 fail
-current-document link case: 1 pass, 13 filtered out, 0 fail
-OpenSpec: 104 passed, 0 failed
-inventory pins: 167 rows, 84 distinct files
-README pin absent; digest pin present
-```
+[Same results as the slice D baseline.](#slice-d--redaction-policy)
 
 The four wrapper tests were written before `reportFailure`. The red run exited 1 with:
 
@@ -208,10 +194,7 @@ Focused implementation checks:
 
 Watched production negatives, both restored byte for byte with `cmp` and followed by a full-file run of 10 pass, 0 fail:
 
-| Proof                      | Fault                                        | Named failing test                                                               | Observed failure                                                             | Evidence                                                                                                                           |
-| -------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| E4 `wrapper-removed`       | Replaced the `try`/`catch` with a bare block | `a cause that cannot be inspected is reported as reporting loss, not as a throw` | `TypeError: Array.isArray cannot be called on a Proxy that has been revoked` | `wrapper-removed.patch` in the attempt's evidence directory; `wrapper-removed.out` in the attempt's evidence directory             |
-| E5 `public-redact-removed` | Removed `redact` from the public options bag | `redacts a secret the disclosure policy selected into the public report`         | Public `as_json` diff disclosed `"user": "alice@example.com"`                | `public-redact-removed.patch` in the attempt's evidence directory; `public-redact-removed.out` in the attempt's evidence directory |
+[E4–E5 fault records](#5-failure-proofs)
 
 Planner, after slice E, 2026-09-20: replayed `public-redact-removed` outside the sandbox (the public bag given the limits and no redaction policy): `redacts a secret the disclosure policy selected into the public report` failed showing `alice@example.com` in the public report; restored byte for byte. Whole `shared-failures` and `tool-devsync` test, typecheck and lint pass; format check clean.
 
@@ -219,17 +202,7 @@ Planner, after slice E, 2026-09-20: replayed `public-redact-removed` outside the
 
 Baseline before the coverage was added:
 
-```text
-workspace-projects: 17 pass, 0 fail
-sync: 48 pass, 0 fail
-workspace-inventory: 4 pass, 0 fail
-namespace-layout: 19 pass, 0 fail
-workspace-targets: 19 pass, 0 fail
-current-document link case: 1 pass, 13 filtered out, 0 fail
-OpenSpec: 104 passed, 0 failed
-inventory pins: 167 rows, 84 distinct files
-README pin absent; digest pin present
-```
+[Same results as the slice D baseline.](#slice-d--redaction-policy)
 
 Focused coverage checks:
 
@@ -250,17 +223,7 @@ production-path negatives.
 
 Baseline before the five fault injections:
 
-```text
-workspace-projects: 17 pass, 0 fail
-sync: 48 pass, 0 fail
-workspace-inventory: 4 pass, 0 fail
-namespace-layout: 19 pass, 0 fail
-workspace-targets: 19 pass, 0 fail
-current-document link case: 1 pass, 13 filtered out, 0 fail
-OpenSpec: 104 passed, 0 failed
-inventory pins: 167 rows, 84 distinct files
-README pin absent; digest pin present
-```
+[Same results as the slice D baseline.](#slice-d--redaction-policy)
 
 Focused implementation checks completed before formatting:
 
@@ -276,13 +239,7 @@ Focused implementation checks completed before formatting:
 Watched production negatives, all restored byte for byte with `cmp` and followed by a full-file
 run of 20 pass, 0 fail:
 
-| Proof                   | Fault                                        | Named failing test                                                         | Observed failure                                                                   | Evidence                                                                                                                   |
-| ----------------------- | -------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| G1 `shared-call-split`  | Replaced one `toReports` call with two calls | `correlates a primitive failure without publishing its contents`           | `toBe` compared two different `AE_…` occurrence ids                                | `shared-call-split.patch` and `shared-call-split.out` in the attempt's evidence directory                                  |
-| G2 `inspection-default` | Removed `inspection: 'no-invoke'`            | `does not run a throwing getter while reporting`                           | `reporting_errors` contained `error: "Error: ran"`; the constants test also failed | `inspection-default.patch`, `inspection-default.out` and `inspection-default-full.out` in the attempt's evidence directory |
-| G3 `budget-removed`     | Removed `maxReportSize`                      | `bounds a very long Unicode message and marks it truncated`                | `truncated` was `undefined`; the constants test also failed                        | `budget-removed.patch`, `budget-removed.out` and `budget-removed-full.out` in the attempt's evidence directory             |
-| G4 `depth-removed`      | Removed `maxDepth`                           | `stops the cause walk at the depth limit and says so on the deepest child` | Expected `"max_depth"`, received `undefined`; the constants test also failed       | `depth-removed.patch`, `depth-removed.out` and `depth-removed-full.out` in the attempt's evidence directory                |
-| G5 `children-removed`   | Removed `maxChildren`                        | `stops at the child limit and says so on the root`                         | Expected `"max_children"`, received `undefined`; the constants test also failed    | `children-removed.patch`, `children-removed.out` and `children-removed-full.out` in the attempt's evidence directory       |
+[G1–G5 fault records](#5-failure-proofs)
 
 Planner, after slice G, 2026-09-20: slice G changed only `Proof:` comments in `report-failure.ts`. Replayed `depth-removed` outside the sandbox (`maxDepth` taken out of the shared limits): `stops the cause walk at the depth limit and says so on the deepest child` failed with `Expected: "max_depth"`, and the constants test failed with it (recorded, not a stop); restored byte for byte. Project test, typecheck and lint pass.
 

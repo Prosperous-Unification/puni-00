@@ -1,0 +1,175 @@
+file_id	start_byte	end_byte	first_line	last_line	coverage	owner	reading	class	initial_class
+13340	0	21	1	1	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	23	109	3	3	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	U
+13340	111	257	5	6	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	Geometry tests exercise both readings, dates normalized to Monday, fractional offsets and the negative band. The formula lives in calendarScale.	M	M
+13340	259	469	8	10	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	Geometry tests exercise both readings, dates normalized to Monday, fractional offsets and the negative band. The formula lives in calendarScale.	M	M
+13340	470	513	10	11	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	Geometry tests exercise both readings, dates normalized to Monday, fractional offsets and the negative band. The formula lives in calendarScale.	M	M
+13340	514	529	11	11	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	Geometry tests exercise both readings, dates normalized to Monday, fractional offsets and the negative band. The formula lives in calendarScale.	M	U
+13340	531	817	13	16	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	Geometry tests exercise both readings, dates normalized to Monday, fractional offsets and the negative band. The formula lives in calendarScale.	M	M
+13340	819	1123	18	21	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	Geometry tests exercise both readings, dates normalized to Monday, fractional offsets and the negative band. The formula lives in calendarScale.	M	M
+13340	1124	1311	22	24	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	Geometry tests exercise both readings, dates normalized to Monday, fractional offsets and the negative band. The formula lives in calendarScale.	M	M
+13340	1313	1516	26	28	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	Geometry tests exercise both readings, dates normalized to Monday, fractional offsets and the negative band. The formula lives in calendarScale.	M	M
+13340	1518	1568	30	30	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	1570	1645	32	32	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	Scale tests assert the fractional offsets 3.5 and 4.75.	M	M
+13340	1646	1771	33	34	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	Scale tests assert the fractional offsets 3.5 and 4.75.	M	M
+13340	1773	1809	36	36	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	1811	1871	38	38	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	Scale jumps from the Friday to the Monday and keeps 5.25 within Monday.	M	M
+13340	1872	1952	39	39	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	Scale jumps from the Friday to the Monday and keeps 5.25 within Monday.	M	M
+13340	1954	2003	41	41	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	2005	2068	43	43	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	The Friday-ending span uses x=5 and its successor starts at x=7.	M	M
+13340	2069	2124	44	44	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	The Friday-ending span uses x=5 and its successor starts at x=7.	M	M
+13340	2126	2173	46	46	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	2175	2225	48	48	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	The span crossing a weekend ends at x=8.	M	M
+13340	2226	2318	49	50	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	The span crossing a weekend ends at x=8.	M	M
+13340	2320	2370	52	52	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	2372	2430	54	54	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	The Saturday-start scale matches the first two Monday readings and the Friday finish.	M	M
+13340	2431	2582	55	56	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	The Saturday-start scale matches the first two Monday readings and the Friday finish.	M	M
+13340	2584	2628	58	58	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	2630	2671	60	60	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	Both scale readings retain a negative offset for the routing band.	M	M
+13340	2672	2782	61	62	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts	Both scale readings retain a negative offset for the routing band.	M	M
+13340	2784	2849	64	64	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	2851	3061	66	68	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The tests pin individual mark coordinates, label and tick placement, and the shared horizon. The typed geometry owns the mapping.	M	M
+13340	3062	3327	68	72	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The tests pin individual mark coordinates, label and tick placement, and the shared horizon. The typed geometry owns the mapping.	M	U
+13340	3328	3447	72	73	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The tests pin individual mark coordinates, label and tick placement, and the shared horizon. The typed geometry owns the mapping.	M	U
+13340	3449	3676	75	77	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The tests pin individual mark coordinates, label and tick placement, and the shared horizon. The typed geometry owns the mapping.	M	M
+13340	3678	3745	79	79	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	3747	3880	81	82	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted mark checks assert the bar, flag, overlay and zero-day tick after the first weekend.	M	M
+13340	3881	4080	83	85	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted mark checks assert the bar, flag, overlay and zero-day tick after the first weekend.	M	M
+13340	4082	4124	87	87	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	4126	4225	89	90	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Geometry and mounted assertions place the predecessor finish at five and successor start at seven.	M	M
+13340	4226	4331	91	92	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Geometry and mounted assertions place the predecessor finish at five and successor start at seven.	M	M
+13340	4333	4390	94	94	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	4392	4421	96	96	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted viewBox and axis cell checks use the placed horizon independently.	M	M
+13340	4422	4573	97	98	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted viewBox and axis cell checks use the placed horizon independently.	M	M
+13340	4575	4656	100	100	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	4658	4872	102	104	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Separate mounted cases verify numeric gridlines and axis cells, and the same mounted schedule restores the calendar on clearing and setting startDate.	M	M
+13340	4873	5095	104	107	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Separate mounted cases verify numeric gridlines and axis cells, and the same mounted schedule restores the calendar on clearing and setting startDate.	M	U
+13340	5097	5140	109	109	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	5142	5211	111	111	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The new test asserts x=5 and eight undated cells after clearing; the independent axis check covers numeric headings.	M	M
+13340	5212	5326	112	113	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The new test asserts x=5 and eight undated cells after clearing; the independent axis check covers numeric headings.	M	M
+13340	5328	5362	115	115	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	5364	5422	117	117	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The undated mount asserts a count of eight, no weekend paint and heavy lines at 0 and 5.	M	M
+13340	5423	5530	118	119	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The undated mount asserts a count of eight, no weekend paint and heavy lines at 0 and 5.	M	M
+13340	5532	5556	121	121	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	5558	5607	123	123	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	5609	5816	125	127	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Bar placement and canvas tests distinguish workday data, drawn units, assumed width and zero-day tick.	M	M
+13340	5817	6204	127	132	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Bar placement and canvas tests distinguish workday data, drawn units, assumed width and zero-day tick.	M	M
+13340	6206	6416	134	136	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Bar placement and canvas tests distinguish workday data, drawn units, assumed width and zero-day tick.	M	M
+13340	6417	6585	136	138	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Bar placement and canvas tests distinguish workday data, drawn units, assumed width and zero-day tick.	M	U
+13340	6586	6641	138	139	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Bar placement and canvas tests distinguish workday data, drawn units, assumed width and zero-day tick.	M	U
+13340	6642	6673	139	139	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Bar placement and canvas tests distinguish workday data, drawn units, assumed width and zero-day tick.	M	U
+13340	6675	6930	141	144	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Bar placement and canvas tests distinguish workday data, drawn units, assumed width and zero-day tick.	M	M
+13340	6931	7105	144	146	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Bar placement and canvas tests distinguish workday data, drawn units, assumed width and zero-day tick.	M	M
+13340	7107	7172	148	148	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Bar placement and canvas tests distinguish workday data, drawn units, assumed width and zero-day tick.	M	M
+13340	7173	7250	148	149	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Bar placement and canvas tests distinguish workday data, drawn units, assumed width and zero-day tick.	M	U
+13340	7252	7293	151	151	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	7295	7366	153	153	partial	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Calendar geometry and mounted cases check fractions, viewBox and preserved data attributes.	M	M
+13340	7367	7512	154	155	partial	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Calendar geometry and mounted cases check fractions, viewBox and preserved data attributes.	M	M
+13340	7514	7561	157	157	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	7563	7627	159	159	partial	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Workday geometry and mounted axes are checked. The exact 3.5 to 6 example stays in the spec.	M	M
+13340	7628	7769	160	161	partial	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Workday geometry and mounted axes are checked. The exact 3.5 to 6 example stays in the spec.	M	M
+13340	7771	7837	163	163	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	7839	7907	165	165	partial	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted and geometry cases cover a dated zero-day tick and its zero width; fixture literals differ.	M	M
+13340	7908	8061	166	167	partial	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted and geometry cases cover a dated zero-day tick and its zero width; fixture literals differ.	M	M
+13340	8063	8121	169	169	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	8123	8230	171	172	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted width and Detail cases check an assumed two-workday span with unchanged workday offsets.	M	M
+13340	8231	8416	173	175	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted width and Detail cases check an assumed two-workday span with unchanged workday offsets.	M	M
+13340	8417	8460	175	175	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted width and Detail cases check an assumed two-workday span with unchanged workday offsets.	M	U
+13340	8462	8513	177	177	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	8515	8566	179	179	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Geometry places workday 5 at x=7 and retains the underlying start. Mounted layout asserts both attributes.	M	M
+13340	8567	8616	180	180	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Geometry places workday 5 at x=7 and retains the underlying start. Mounted layout asserts both attributes.	M	M
+13340	8618	8683	182	182	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	8685	8754	184	184	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Clearing the date leaves x=5 and no calendar cells. The workday placement function has no calendar input.	M	M
+13340	8755	8834	185	185	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Clearing the date leaves x=5 and no calendar cells. The workday placement function has no calendar input.	M	M
+13340	8836	8933	187	187	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	U
+13340	8935	9032	189	190	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Current mounted tests and the retained rollout correction establish that assumed bars and leaf carets survive either Detail state. Baseline statements about estimates are partly historical.	H	M
+13340	9033	9107	190	191	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Current mounted tests and the retained rollout correction establish that assumed bars and leaf carets survive either Detail state. Baseline statements about estimates are partly historical.	H	M
+13340	9109	9351	193	195	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Current mounted tests and the retained rollout correction establish that assumed bars and leaf carets survive either Detail state. Baseline statements about estimates are partly historical.	H	M
+13340	9352	9415	196	196	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Current mounted tests and the retained rollout correction establish that assumed bars and leaf carets survive either Detail state. Baseline statements about estimates are partly historical.	H	U
+13340	9416	9454	196	197	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Current mounted tests and the retained rollout correction establish that assumed bars and leaf carets survive either Detail state. Baseline statements about estimates are partly historical.	H	U
+13340	9456	9600	199	200	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Current mounted tests and the retained rollout correction establish that assumed bars and leaf carets survive either Detail state. Baseline statements about estimates are partly historical.	H	M
+13340	9601	9772	200	203	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Current mounted tests and the retained rollout correction establish that assumed bars and leaf carets survive either Detail state. Baseline statements about estimates are partly historical.	H	M
+13340	9774	9980	205	207	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Current mounted tests and the retained rollout correction establish that assumed bars and leaf carets survive either Detail state. Baseline statements about estimates are partly historical.	H	M
+13340	9981	10157	207	209	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Current mounted tests and the retained rollout correction establish that assumed bars and leaf carets survive either Detail state. Baseline statements about estimates are partly historical.	H	M
+13340	10159	10300	211	212	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Current mounted tests and the retained rollout correction establish that assumed bars and leaf carets survive either Detail state. Baseline statements about estimates are partly historical.	H	M
+13340	10301	10419	212	214	partial	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Current mounted tests and the retained rollout correction establish that assumed bars and leaf carets survive either Detail state. Baseline statements about estimates are partly historical.	H	U
+13340	10421	10451	216	216	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	10453	10515	218	218	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Unit ordering and mounted Detail states establish multiple estimated slices.	M	M
+13340	10516	10625	219	220	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Unit ordering and mounted Detail states establish multiple estimated slices.	M	M
+13340	10627	10686	222	222	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	10688	10762	224	224	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The baseline expected Detail to hide the assumed slice. Current mounted checks keep it visible in both states.	H	M
+13340	10763	10841	225	225	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The baseline expected Detail to hide the assumed slice. Current mounted checks keep it visible in both states.	H	M
+13340	10844	10973	226	227	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The baseline expected Detail to hide the assumed slice. Current mounted checks keep it visible in both states.	H	U
+13340	10975	11022	229	229	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	11024	11074	231	231	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Bracket span and mounted Detail tests check the parent without moving the leafs.	M	M
+13340	11075	11218	232	233	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Bracket span and mounted Detail tests check the parent without moving the leafs.	M	M
+13340	11219	11335	233	235	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Bracket span and mounted Detail tests check the parent without moving the leafs.	M	U
+13340	11337	11389	237	237	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	11391	11440	239	239	partial	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The current zero-projection case asserts a hidden summary at rest and a tick with Detail. Original child estimation input is historical or narrower.	M	M
+13340	11441	11531	240	241	partial	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The current zero-projection case asserts a hidden summary at rest and a tick with Detail. Original child estimation input is historical or narrower.	M	M
+13340	11532	11595	241	241	partial	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The current zero-projection case asserts a hidden summary at rest and a tick with Detail. Original child estimation input is historical or narrower.	M	U
+13340	11597	11657	243	243	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	11659	11792	245	246	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The baseline hid the unestimated leaf caret. Mounted cases now check leaf marks in both states and parent marks under Detail.	H	M
+13340	11793	11915	247	248	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The baseline hid the unestimated leaf caret. Mounted cases now check leaf marks in both states and parent marks under Detail.	H	M
+13340	11916	11976	248	249	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The baseline hid the unestimated leaf caret. Mounted cases now check leaf marks in both states and parent marks under Detail.	H	U
+13340	11978	12021	251	251	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	12023	12074	253	253	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The critical and noncritical rectangle cases check distinct strokes. Later clauses repeat the calendar geometry contract.	M	M
+13340	12075	12159	254	255	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The critical and noncritical rectangle cases check distinct strokes. Later clauses repeat the calendar geometry contract.	M	M
+13340	12161	12332	257	259	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The critical and noncritical rectangle cases check distinct strokes. Later clauses repeat the calendar geometry contract.	M	M
+13340	12333	12437	259	260	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The critical and noncritical rectangle cases check distinct strokes. Later clauses repeat the calendar geometry contract.	M	U
+13340	12439	12474	262	262	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	12476	12593	264	265	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The baseline hid the assumed bar at rest and used a question mark. Mounted tests now check the visible assumed style, width and both Detail states.	H	M
+13340	12594	12645	266	266	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The baseline hid the assumed bar at rest and used a question mark. Mounted tests now check the visible assumed style, width and both Detail states.	H	M
+13340	12646	12825	266	268	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The baseline hid the assumed bar at rest and used a question mark. Mounted tests now check the visible assumed style, width and both Detail states.	H	U
+13340	12827	12876	270	270	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	12878	12957	272	272	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Assumed horizon and Detail tests hold the canvas across both states. Baseline references to an invisible bar describe the previous behavior.	H	M
+13340	12958	13104	273	274	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Assumed horizon and Detail tests hold the canvas across both states. Baseline references to an invisible bar describe the previous behavior.	H	M
+13340	13106	13166	276	276	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	13168	13298	278	279	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted cells and date labels verify weekend flags, Monday emphasis, and the Start/End workday reading.	M	M
+13340	13299	13426	279	281	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted cells and date labels verify weekend flags, Monday emphasis, and the Start/End workday reading.	M	M
+13340	13427	13673	281	284	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted cells and date labels verify weekend flags, Monday emphasis, and the Start/End workday reading.	M	M
+13340	13675	13875	286	288	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted cells and date labels verify weekend flags, Monday emphasis, and the Start/End workday reading.	M	M
+13340	13876	14022	288	290	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted cells and date labels verify weekend flags, Monday emphasis, and the Start/End workday reading.	M	M
+13340	14024	14070	292	292	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	14072	14144	294	294	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted August dates for the 3 to 5 span match the Start and End cells.	M	M
+13340	14145	14273	295	296	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted August dates for the 3 to 5 span match the Start and End cells.	M	M
+13340	14275	14316	298	298	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	14318	14411	300	301	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted assertions pin the first Saturday, Sunday, Monday and their grid lines.	M	M
+13340	14412	14588	302	304	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted assertions pin the first Saturday, Sunday, Monday and their grid lines.	M	M
+13340	14590	14618	306	306	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	14620	14660	308	308	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted workday mode checks no date attributes or weekend cells.	M	M
+13340	14661	14725	309	309	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Mounted workday mode checks no date attributes or weekend cells.	M	M
+13340	14727	14783	311	311	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	14785	14922	313	314	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted tests check floor names and the not-before date and coordinates. Browser cases cover both navigation faces and the printed tooltip.	M	M
+13340	14923	15065	314	316	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted tests check floor names and the not-before date and coordinates. Browser cases cover both navigation faces and the printed tooltip.	M	M
+13340	15066	15328	316	319	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted tests check floor names and the not-before date and coordinates. Browser cases cover both navigation faces and the printed tooltip.	M	M
+13340	15329	15398	319	320	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted tests check floor names and the not-before date and coordinates. Browser cases cover both navigation faces and the printed tooltip.	M	M
+13340	15400	15716	322	326	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted tests check floor names and the not-before date and coordinates. Browser cases cover both navigation faces and the printed tooltip.	M	M
+13340	15717	16022	326	330	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted tests check floor names and the not-before date and coordinates. Browser cases cover both navigation faces and the printed tooltip.	M	U
+13340	16023	16063	330	330	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted tests check floor names and the not-before date and coordinates. Browser cases cover both navigation faces and the printed tooltip.	M	U
+13340	16064	16097	330	330	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted tests check floor names and the not-before date and coordinates. Browser cases cover both navigation faces and the printed tooltip.	M	U
+13340	16099	16138	332	332	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	16140	16201	334	334	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Floor wording tests read the person and the predecessor slice.	M	M
+13340	16202	16255	335	335	qualified	apps/wbs/fe-01/src/components/wbs/gantt-geometry.test.ts;apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	Floor wording tests read the person and the predecessor slice.	M	M
+13340	16257	16294	337	337	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	16296	16337	339	339	qualified	apps/wbs/fe-01/e2e/gantt.spec.ts	Chromium selects the bar and verifies focus and placement of the Name cell.	M	M
+13340	16338	16401	340	340	qualified	apps/wbs/fe-01/e2e/gantt.spec.ts	Chromium selects the bar and verifies focus and placement of the Name cell.	M	M
+13340	16403	16441	342	342	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	16443	16540	344	345	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted calendar case checks the caret coordinate and its stored date title.	M	M
+13340	16541	16687	346	347	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted calendar case checks the caret coordinate and its stored date title.	M	M
+13340	16689	16730	349	349	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	16732	16809	351	351	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted workday oracle compares the bar facts and Start/End cells across a weekend.	M	M
+13340	16810	17068	352	355	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx	The mounted workday oracle compares the bar facts and Start/End cells across a weekend.	M	M
+13340	17070	17114	357	357	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	17116	17312	359	361	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted viewBox geometry and browser paint cases check negative and past-horizon routes. Workday attributes remain independent.	M	M
+13340	17313	17565	361	364	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted viewBox geometry and browser paint cases check negative and past-horizon routes. Workday attributes remain independent.	M	M
+13340	17566	17751	364	367	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted viewBox geometry and browser paint cases check negative and past-horizon routes. Workday attributes remain independent.	M	M
+13340	17753	17791	369	369	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	17793	17862	371	371	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted and browser cases check an arrow left of the schedule inside the canvas.	M	M
+13340	17863	17970	372	373	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted and browser cases check an arrow left of the schedule inside the canvas.	M	M
+13340	17972	18012	375	375	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	18014	18062	377	377	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted and browser cases check a right-side route extending beyond the schedule inside the canvas.	M	M
+13340	18063	18176	378	379	qualified	apps/wbs/fe-01/src/components/wbs/gantt-panel.test.tsx;apps/wbs/fe-01/e2e/gantt.spec.ts	Mounted and browser cases check a right-side route extending beyond the schedule inside the canvas.	M	M
+13340	18178	18201	381	381	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	Original heading retained.	X	X
+13340	18203	18257	383	383	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	The original rename operation and both source titles remain present.	X	U
+13340	18258	18315	384	384	qualified	openspec/changes/gantt-calendar-axis/specs/wbs-domain/spec.md	The original rename operation and both source titles remain present.	X	U

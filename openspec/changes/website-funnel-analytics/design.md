@@ -1,8 +1,8 @@
 ## Context
 
-The user requested traffic and funnel analytics and suggested Google Analytics. GA4 is the recommended initial provider, not an already configured account. The [acquisition plan](../../../docs/website/acquisition-experiments.md) defines commercial outcomes. `funnel-store.ts` and the operator panel already count persisted requests and spend, but not page visits or acquisition sources.
+The user requested traffic and funnel analytics and suggested Google Analytics. GA4 is the recommended initial provider, not an already configured account. The [acquisition plan](/docs/website/acquisition-experiments.md) defines commercial outcomes. `funnel-store.ts` and the operator panel already count persisted requests and spend, but not page visits or acquisition sources.
 
-This work is separately reviewable from [conversion scoping](../conversion-scoping/design.md). It deliberately supersedes the no-analytics-script clause in [website operations](../puni-website-funnel/specs/website-operations/spec.md) and the corresponding statement in the [runtime runbook](../../../docs/website/build-runtime.md) only when this change activates. Do not silently edit that historical/current policy before implementation.
+This work is separately reviewable from [conversion scoping](/openspec/changes/conversion-scoping/design.md). It deliberately supersedes the no-analytics-script clause in [website operations](/openspec/changes/puni-website-funnel/specs/website-operations/spec.md) and the corresponding statement in the [runtime runbook](/docs/website/build-runtime.md) only when this change activates. Do not silently edit that historical/current policy before implementation.
 
 ## Goals / Non-Goals
 
@@ -12,7 +12,7 @@ This work is separately reviewable from [conversion scoping](../conversion-scopi
 
 ## Decisions
 
-The boundary and alternatives are in [proposed ADR 0065](../../../docs/adr/0065-consented-traffic-analytics-stays-separate-from-request-content.md).
+The boundary and alternatives are in [proposed ADR 0065](/docs/adr/0065-consented-traffic-analytics-stays-separate-from-request-content.md).
 
 ### Consent and integration
 
@@ -79,7 +79,7 @@ The initial intercepted development tag emitted automatic search/form payloads c
 
 ### Reports and privacy
 
-The concrete account configuration and saved-analysis definitions are in [analytics setup](../../../docs/website/analytics-setup.md); they are not yet configured-account evidence. Create three saved reports: acquisition by source/medium/campaign and landing page; a funnel exploration from page view through start/question/brief/email/lead; and content/service engagement by starting choice and device. Allow direct entrants and early/manual requests as branches rather than requiring every question stage. Report completion among consenting measured journeys separately from total operational submissions. Analytics blocking, late consent and retention create differences; never divide all server leads by only GA4 visitors and call that the site conversion rate.
+The concrete account configuration and saved-analysis definitions are in [analytics setup](/docs/website/analytics-setup.md); they are not yet configured-account evidence. Create three saved reports: acquisition by source/medium/campaign and landing page; a funnel exploration from page view through start/question/brief/email/lead; and content/service engagement by starting choice and device. Allow direct entrants and early/manual requests as branches rather than requiring every question stage. Report completion among consenting measured journeys separately from total operational submissions. Analytics blocking, late consent and retention create differences; never divide all server leads by only GA4 visitors and call that the site conversion rate.
 
 Initial proposed GA4 event retention: two months, reviewed after the pilot. Record the actual account setting, access owner, production/dev IDs, consent implementation and disabled advertising features. The privacy notice must describe Google processing independently of OpenRouter and PUNI storage. Changing the notice alone does not enable analytics.
 

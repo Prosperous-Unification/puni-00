@@ -1,6 +1,6 @@
 ## Context
 
-The [code organization design](../../../docs/superpowers/specs/2026-09-19-code-organization-design.md) defines one taxonomy for frontend and backend services. [ADR 0029](../../../docs/adr/0029-services-have-a-kind-and-one-direction.md) records the strict dependency direction and its trade-offs.
+The [code organization design](/docs/superpowers/specs/2026-09-19-code-organization-design.md) defines one taxonomy for frontend and backend services. [ADR 0029](/docs/adr/0029-services-have-a-kind-and-one-direction.md) records the strict dependency direction and its trade-offs.
 
 ## Goals / Non-Goals
 
@@ -16,7 +16,7 @@ Each taxonomy rule's mode lives in the consumer's trusted policy: observe report
 
 ## Risks / Trade-offs
 
-Fast lint and the graph can temporarily differ until the authoritative checks land. Review remains the stated check for K7 until a sound static check exists.
+Fast lint and the graph can temporarily differ until the authoritative checks land.
 
 ## Migration Plan
 

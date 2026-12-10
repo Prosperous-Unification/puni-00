@@ -1,6 +1,6 @@
 # Conditional Runtime Receiver Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task, with independent task review and final whole-branch review. Steps use checkbox (`- [ ]`) syntax for tracking.
+Review each task independently and the branch as a whole.
 
 **Goal:** Deliver receiver-owned exact conditional WBS writes with coherent compact preconditions and permanent payload-bound acceptance under S0.05–S0.07.
 **Architecture:** Six slices build real application/store boundaries before mounting the complete runtime API. Reuse the existing command UoW and current authorization; ledger continuity is explicit and independent of local RunStore epochs.

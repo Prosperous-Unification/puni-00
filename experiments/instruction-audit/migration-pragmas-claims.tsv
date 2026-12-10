@@ -1,0 +1,25 @@
+file_id	start_byte	end_byte	first_line	last_line	scope	owner	observation	class	initial
+2829	32967	32995	584	584	qualified	libs/wbs/adapters/store-sqlite/src/	Historical navigation anchor retained.	X	X
+2829	32997	33112	586	587	qualified	libs/wbs/adapters/store-sqlite/src/	The forward runner and its tests show both transaction groups and recovery. Deleted the role summary.	R	U
+2829	33114	33282	589	590	qualified	libs/wbs/adapters/store-sqlite/src/	Replaced duplicate runtime literals with needsForeignKeysOff and added a round-trip probe.	M	M
+2829	33283	33413	590	592	qualified	libs/wbs/adapters/store-sqlite/src/	Independent marker mutations failed the SQLite pragma assertion in each direction. The original rollback corruption prediction exceeded that evidence and was removed.	M	U
+2829	33415	33584	594	596	qualified	libs/wbs/adapters/store-sqlite/src/	applyOnly shows directory staging and finally cleanup. Deleted the implementation summary.	R	U
+2829	33585	33739	596	597	qualified	libs/wbs/adapters/store-sqlite/src/	runMigrations calls restoreDowngradedOidcIdentities, which queries the recovery table. Deleted the unmeasured startup frequency claim.	R	U
+2829	33740	33763	597	598	qualified	libs/wbs/adapters/store-sqlite/src/	The call path is migration execution. Deleted the broader process-level restatement.	R	U
+2829	33764	33827	598	598	partial	libs/wbs/adapters/store-sqlite/src/	runMigrations opens a connection. Whether a separate connection is open depends on the caller and was not established for every launch. Deleted the blanket claim.	U	U
+2829	33829	34076	600	602	qualified	libs/wbs/adapters/store-sqlite/src/	The historical restoreDowngradedOidcIdentities function owns this SQL. Deleted the line count and code summary.	R	U
+2829	34077	34219	602	604	qualified	libs/wbs/adapters/store-sqlite/src/	Kept the colocated-repair design suggestion and made retry safety explicit.	J	U
+2829	34221	34224	606	606	qualified	libs/wbs/adapters/store-sqlite/src/	Section separator.	X	X
+2829	34226	34259	608	608	qualified	libs/wbs/adapters/store-sqlite/src/	Historical navigation anchor retained.	X	X
+2829	34261	34365	610	611	qualified	libs/wbs/adapters/store-sqlite/src/	rollbackTo and rollbackAppliedRows show ledger selection and per-script transactions. Deleted the summary.	R	U
+2829	34366	34528	611	613	qualified	libs/wbs/adapters/store-sqlite/src/	The named exports are visible in source. readMigrationFolders performs file I/O, so the purity claim was deleted.	R	U
+2829	34530	34577	615	615	qualified	libs/wbs/adapters/store-sqlite/src/	The shared predicate and independent rollback marker mutation replace the duplicated literal.	M	U
+2829	34578	34746	615	617	qualified	libs/wbs/adapters/store-sqlite/src/	The exports and their imports establish ownership directly. Deleted the barrel commentary.	R	U
+2829	34748	34962	619	621	qualified	libs/wbs/adapters/store-sqlite/src/	rollbackAppliedRows shows the per-script transaction and pragma changes. Deleted the line count and inaccurate two-error-path tally.	R	U
+2829	34963	35098	621	622	qualified	libs/wbs/adapters/store-sqlite/src/	readMigrationFolders hashes both SQL scripts in the current code. Deleted the implementation inventory.	R	U
+2829	35099	35112	622	623	qualified	libs/wbs/adapters/store-sqlite/src/	The current deployment entry points call rollback on explicit invocation. Deleted the time-cost commentary.	R	U
+2829	35113	35135	623	623	qualified	libs/wbs/adapters/store-sqlite/src/	Deleted a review opinion without measured production evidence.	J	U
+2829	35137	35294	625	626	qualified	libs/wbs/adapters/store-sqlite/src/	Current code delegates rollback execution to rollbackAppliedRows. Deleted the historical line count and function outline.	R	U
+2829	35295	35357	626	627	qualified	libs/wbs/adapters/store-sqlite/src/	Retained the narrower historical suggestion to consolidate cleanup.	J	U
+2829	35358	35561	627	629	partial	libs/wbs/adapters/store-sqlite/src/	Both historical and current rollbackTo close the connection in finally. The new probe verifies pragma selection for normal transactions. It does not inject a failed BEGIN.	M	M
+2829	35563	35566	631	631	qualified	libs/wbs/adapters/store-sqlite/src/	Section separator.	X	X

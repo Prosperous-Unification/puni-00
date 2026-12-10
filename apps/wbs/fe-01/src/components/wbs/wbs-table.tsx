@@ -215,41 +215,10 @@ function dropLineOf(
 }
 
 /**
- * One plan row's `<tr>` shell: the row-level attributes, the pointer's
- * enter and leave, and the **row light** from its own subscription.
- *
- * A component of its own so the light can move without the table rendering.
- * Before explicit row readings, cells relied on every parent render reaching
- * them through `live`; holding the pointed row there cost a render of all ~500
- * cells and the whole chart per row the pointer crossed (75–120ms each,
- * measured in Chromium, `pointed-row-render-cost`). The shell subscribes to
- * {@link PointedRows} for the one boolean it draws; when only that changes,
- * React re-renders this `<tr>` and **bails on the unchanged cell elements**
- * handed in as `children`, so moving the light renders two shells and not one
- * cell. Cell content has its own explicit memo boundary one level down.
- *
- * `data-row-lit` says this is the **pointed row**, whichever face pointed it:
- * a bar or a row's line on the chart, a bar's focus, or the pointer resting on
- * this row here. Writing it on the hovered row itself makes
- * `tr:not([data-row-lit])…[data-row-parity='even']:hover` unmatchable — deliberately,
- * since `pointed-row-one-ink`: one ink for the row you are asking about, and
- * the alternating stripe left to say only which row is which at rest (Dany,
- * 2026-09-01: "highlighted row is colored independently of which odd or even
- * row this is"). A **second attribute** beside `data-dep-lit` rather than a
- * reuse of it: the two share the tint and not the meaning, and `data-dep-lit`
- * is read by tests and by a reader as "some Depends on cell waits for this
- * row", which a bar's hover would make untrue.
- *
- * Enter and leave, not over and out: a pointer moving from one `<td>` of this
- * row to the next fires `pointerout` on the first, and reading that as a
- * departure would clear the light halfway across the row it is meant to be
- * on. React synthesizes these two from over/out and decides "left" from where
- * the pointer went, which is the question being asked.
- *
- * Proof of the address: the store's writes routed back through a `WbsTable`
- * `useState`, and `pointing a row from the chart re-renders no unrelated row`
- * failed on `expected 7 to be less than or equal to 4` — every row's cells
- * rendered for a light that touched two. Watched 2026-09-01.
+ * Subscribes to this row’s light so pointer movement preserves mounted cell children.
+ * `data-row-lit` identifies the pointed row. `data-dep-lit` identifies a dependency.
+ * Proof: remounting row 030’s children when the pointer crossed from 010 to 020
+ * exposed its cell keys in the mounted render-isolation test.
  */
 function PlanRow({
   rowId,
@@ -1994,6 +1963,7 @@ export function WbsTable({
     // Proof: adding workItems here failed plan-read-and-write.test.tsx’s
     // `does not take the focus or the half-typed value` at the focus assertion:
     // activeElement was body instead of the Name cell (2026-09-06).
+    // Proof: adding the chart's flat-tree input here replaced the focused Name textarea in plan-chart-seam.test.tsx.
     [steps, unfoldedSteps, hiddenColumnIds, rule, shownMeasures],
   );
 

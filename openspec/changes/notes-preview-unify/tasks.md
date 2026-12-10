@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. One card
 
 - [x] 1.1 `WrittenNotesPanel` renders `HoverPreview` (the marker's own card) from the box's live

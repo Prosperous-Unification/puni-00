@@ -293,6 +293,7 @@ function buildDocument(
     workItems: documentWorkItems(tree, closure.people),
     // Proof: omitting this collection failed `v9 exports detached direct blockage facts` (2026-10-14).
     stepBlockages: documentBlockages(tree),
+    // Proof: coalescing FS links by work-item pair lost the second step link on both storage adapters.
     typedDependencies: tree.typedDependencies.map(({ id, predecessor, successor, type }) => {
       // Proof (2026-09-28): omitting this guard let the unknown-type tree
       // export succeed; its trusted-relationship test failed.
@@ -644,6 +645,7 @@ function spellStepNodes(tree: {
           id: formatStepNodeId({ workItemId, stepId }),
           workItemId,
           stepId,
+          // Proof: a fixed width passed the single-step export test and failed the twelve-step mounted round trip.
           reference: formatStepReference(number, code, stepAt + 1, ordered.length),
         })),
   );

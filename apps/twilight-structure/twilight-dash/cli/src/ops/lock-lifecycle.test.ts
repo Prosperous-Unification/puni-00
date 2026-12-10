@@ -7,7 +7,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { constants, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterAll, expect, it } from 'bun:test';
@@ -183,6 +183,52 @@ it('inherits external process-group signals while retaining native ownership unt
     await settle(child, f);
   }
 });
+
+function processState(pid: number) {
+  const stat = readFileSync(join('/proc', String(pid), 'stat'), 'utf8');
+  const end = stat.lastIndexOf(')');
+  if (end === -1) throw new Error('native process identity is malformed');
+  const [state, parent, group] = stat.slice(end + 2).split(' ');
+  return { state, parent: Number(parent), group: Number(group) };
+}
+
+it.skipIf(process.platform !== 'linux')(
+  'returns a pending group interruption when the payload has already exited',
+  async () => {
+    const f = createFixture();
+    writePayload(f);
+    const child = launch(f, 0, true);
+    let stopped = false;
+    try {
+      await until(() => existsSync(f.ready) && readFileSync(f.ready, 'utf8').length > 0);
+      const payload = Number(readFileSync(f.ready, 'utf8'));
+      expect(Number.isSafeInteger(payload) && payload > 1).toBe(true);
+      expect(processState(payload)).toMatchObject({ parent: child.pid, group: child.pid });
+      expect(processState(child.pid).group).toBe(child.pid);
+      child.kill('SIGSTOP');
+      stopped = true;
+      await until(() => processState(child.pid).state === 'T');
+      process.kill(-child.pid, 'SIGTERM');
+      await until(() => existsSync(f.signals) && readFileSync(f.signals, 'utf8') === 'SIGTERM\n');
+      expect((await holdLock(f.path, () => Promise.resolve())).kind).toBe('busy');
+      writeFileSync(f.release, 'release');
+      await until(() => processState(payload).state === 'Z');
+      const status = readFileSync(join('/proc', String(child.pid), 'status'), 'utf8');
+      const pending = /^ShdPnd:\s+([0-9a-f]+)$/m.exec(status)?.[1];
+      if (pending === undefined) throw new Error('native pending signal field is missing');
+      const mask = 1n << BigInt(constants.signals.SIGTERM - 1);
+      expect(BigInt('0x' + pending) & mask).toBe(mask);
+      child.kill('SIGCONT');
+      stopped = false;
+      await until(() => child.exitCode !== null || child.signalCode !== null);
+      expect(await child.exited).toBe(143);
+      expect((await holdLock(f.path, () => Promise.resolve())).kind).toBe('owned');
+    } finally {
+      if (stopped) child.kill('SIGCONT');
+      await settle(child, f);
+    }
+  },
+);
 
 for (const mode of ['absent', 'not-executable'] as const)
   it('classifies an actual ' + mode + ' payload without holding the mutex afterward', () => {

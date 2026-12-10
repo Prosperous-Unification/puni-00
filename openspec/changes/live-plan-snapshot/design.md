@@ -1,6 +1,6 @@
 ## Context
 
-W2-3's remaining item is repeated whole-plan reads inside command batches. Existing `servicesOver`, `UnitOfWork.run(scope)` and per-batch `AnnouncementCollector` are the seam. A saved-plan capture opens another connection and returns immutable detached input; it cannot read a batch's uncommitted writes. [ADR 0019](../../../docs/adr/0019-a-working-plan-belongs-to-one-admitted-batch.md) defines ownership.
+W2-3's remaining item is repeated whole-plan reads inside command batches. Existing `servicesOver`, `UnitOfWork.run(scope)` and per-batch `AnnouncementCollector` are the seam. A saved-plan capture opens another connection and returns immutable detached input; it cannot read a batch's uncommitted writes. [ADR 0019](/docs/adr/0019-a-working-plan-belongs-to-one-admitted-batch.md) defines ownership.
 
 ## Goals / Non-Goals
 

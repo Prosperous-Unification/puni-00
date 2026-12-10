@@ -1,7 +1,5 @@
 # Twilight Burokrat and k3s Fleet Implementation Plan
 
-> **For agentic workers:** Use `executing-plans` to execute one numbered task at a time. Steps use checkboxes. This is a handoff for a medium-effort Sol model; read the contract and the selected track before editing.
-
 **Goal:** Publish `twilight-burokrat` as an independently installable npm package, consume it in CI/CD, and deliver Ansible-managed k3s infrastructure that supports nodes joining, leaving and being replaced.
 
 **Architecture:** The package owns reusable validation and activation machinery; each consumer owns policy and evidence. Ansible manages hosts and cluster membership, Flux manages long-lived platform resources, and a release coordinator owns WBS's stateful deployment sequence. Fleet operations reconcile desired capabilities against fresh provider and cluster observations.
@@ -61,24 +59,7 @@ Start P0 and F0, then finish P1–P4 and F1–F8. P5 must precede the final prod
 
 ## OpenSpec packets
 
-P0 creates `twilight-burokrat-package` and `twilight-burokrat-consumer`.
-F0 creates `k3s-fleet`, `k3s-platform`, and `k3s-wbs-delivery`.
-Each uses the repo's `sdd-lean` schema: intent in `proposal.md` (at most 400 words), testable delta specs, ordered TDD `tasks.md`, and factual `verify.md`; these changes also need `design.md` for their non-trivial shape.
-The contract's numbered requirements map directly to those packets. The track plans contain the task details; OpenSpec tasks link to them instead of duplicating instructions.
-
-```sh
-bunx @fission-ai/openspec@1.12.0 new change twilight-burokrat-package
-bunx @fission-ai/openspec@1.12.0 status --change twilight-burokrat-package --json
-bunx @fission-ai/openspec@1.12.0 instructions intent --change twilight-burokrat-package --json
-```
-
-Repeat for each named packet, using `instructions` for the schema's remaining artifact IDs. Validate the structured report, not just the command's exit code:
-
-```sh
-set -euo pipefail
-bunx @fission-ai/openspec@1.12.0 validate --all --json |
-  jq -e '.summary.totals.failed == 0 and .summary.totals.passed > 0'
-```
+The [package](../../../openspec/changes/twilight-burokrat-package/tasks.md) and [consumer](../../../openspec/changes/twilight-burokrat-consumer/tasks.md) packets track P0–P5. The [fleet](../../../openspec/changes/k3s-fleet/tasks.md), [platform](../../../openspec/changes/k3s-platform/tasks.md) and [WBS delivery](../../../openspec/changes/k3s-wbs-delivery/tasks.md) packets track F0–F12. Resume from their task lists. They link back to the detailed steps in each track. Use the gate's [OpenSpec report check](../../../bin/h2puni-gate-steps.sh) for validation.
 
 ## Completion evidence
 

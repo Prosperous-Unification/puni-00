@@ -1,18 +1,3 @@
-<!--
-Ordered TDD slices. There is no separate plan.md in this schema — this file
-absorbed it.
-
-A slice is a coherent unit of behavior with a test that proves it, not a
-two-minute keystroke. "Add a failing test for X, then make it pass" is ONE
-slice.
-
-Any slice that adds a safety check must also name the negative test proving the
-check fails when the guarded thing is broken. See AGENTS.md, "Non-vacuous
-checks". A check with no negative test is not done.
-
-Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The standalone document
 
 - [x] 1.1 `buildStandaloneGanttSvg` + `svgRect`/`svgLine`/`svgText` helpers in `gantt-panel.tsx`: background, month caption, row labels (own `<text>`, not in the live `<svg>`), the calendar axis (own `<text>` + weekend shading), a nested clone of the live `<svg>`, and the bar overlay text. Test: "downloads a well-formed, self-contained .svg carrying the chart's own marks" — parses with `DOMParser`, carries the row label and the axis month as text nothing but this build could have put there, and the bar's own literal `fill` (never a class) travels untouched.

@@ -2,14 +2,9 @@
 
 ### Requirement: Kubernetes verifies the candidate migration protocol before capture
 
-Before opening SQLite or creating a capture snapshot, the Kubernetes capture Job SHALL execute
-the pinned candidate image's database-free migration capability CLI. It SHALL require a
-successful exit and one strict JSON object with protocol `wbs-migration`, version `1`, and
-exactly the unique capabilities `capture-v1` and `restore-v1-sha256`, in either order.
-Missing, unreadable, failing, malformed, legacy, unsupported or incomplete responses SHALL
-refuse capture before any snapshot or forward migration, without a timestamp fallback.
-The capability CLI SHALL require neither DB_PATH nor a database or migration directory and
-SHALL NOT open SQLite. Existing capture format and deployment identities SHALL remain unchanged.
+Before opening SQLite or creating a snapshot, the capture Job SHALL run the pinned candidate's capability CLI.
+It must exit zero with only the JSON object `{"protocol":"wbs-migration","version":1,"capabilities":["capture-v1","restore-v1-sha256"]}`. Array order may vary.
+Failure stops capture and migration without timestamp fallback. The CLI never opens SQLite and needs no DB_PATH, database or migration directory. Capture format and deployment identities stay unchanged.
 
 #### Scenario: Candidate exposes only legacy migration commands
 
@@ -36,8 +31,8 @@ SHALL NOT open SQLite. Existing capture format and deployment identities SHALL r
 - **WHEN** a backend advertises `capture-v1` and `restore-v1-sha256`
 - **THEN** its actual capture and down CLIs complete the older-candidate/newer-baseline round
   trip and reject altered capture bytes before any ledger or schema mutation
-- **AND** the generated Kubernetes script still takes its single existing database observation
-  for capture and snapshot after the successful capability check
+- **AND** after admission and preflights, the capture Job reads the applied ledger and creates
+  its snapshot using one connection to the source database
 
 ### Requirement: Capture identifies the complete rollback boundary
 

@@ -1,8 +1,8 @@
 ## Context
 
 Preparation inspected tracked source at `339708fa` on 2026-09-08. No build, runtime,
-network or gate observation was made. The [ports plan](../../../docs/2026-09-05-ports-and-adapters-plan.md)
-D18/D19 and [ADR 0014](../../../docs/adr/0014-ports-live-in-a-framework-free-core-lib.md)
+network or gate observation was made. The [ports plan](/docs/2026-09-05-ports-and-adapters-plan.md)
+D18/D19 and [ADR 0014](/docs/adr/0014-ports-live-in-a-framework-free-core-lib.md)
 govern this change. The queue's claim that Wave 3 has not started is stale:
 `core-lib-extraction` already holds the ring rules, `libs/core` and runtime port types.
 Its remaining extraction must finish before this move starts.

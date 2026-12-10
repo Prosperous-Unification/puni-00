@@ -147,6 +147,7 @@ export const READING_GLYPH_PX: Readonly<Record<NodeReadingView, number>> = {
 function ReadingMark({
   id,
   reading,
+  blockage,
   relative = false,
 }: {
   id?: string;
@@ -165,6 +166,7 @@ function ReadingMark({
       </span>
       <span id={id} className="sr-only">
         {readingWords(reading)}
+        {blockage?.causes.map((cause) => ` Cause: ${cause}.`)}
       </span>
     </>
   );
@@ -182,7 +184,11 @@ function ReadingMark({
  * {@link READING_CORNER_PX} tall whatever the glyph's size, so a larger ring
  * is centred where a 10px glyph sits instead of pushing the corner down.
  */
-export function StepReadingCorner({ id, reading }: { id: string; reading: NodeReadingView }) {
+export function StepReadingCorner({
+  id,
+  reading,
+  blockage,
+}: Pick<StepNodeReadings, 'reading' | 'blockage'> & { id: string }) {
   return (
     <span
       data-node-reading={reading}
@@ -197,7 +203,7 @@ export function StepReadingCorner({ id, reading }: { id: string; reading: NodeRe
         color: NODE_READING_TOKEN[reading] ?? 'var(--muted-foreground)',
       }}
     >
-      <ReadingMark id={id} reading={reading} />
+      <ReadingMark id={id} reading={reading} blockage={blockage} />
     </span>
   );
 }

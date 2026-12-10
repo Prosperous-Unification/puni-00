@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The link, followable
 
 - [x] 1.1 `LinkAsText` becomes `LinkInGrid`: an anchor with `target="_blank"`,

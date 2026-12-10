@@ -2,8 +2,6 @@
 #
 # Build from the repo root:
 #   docker build -f apps/wbs/gw-01/Dockerfile -t wbs-gw-01:local .
-#
-# See apps/wbs/be-01/Dockerfile for the Bun tag (`.bun-version`) and --production.
 FROM oven/bun:1.4.4-alpine AS deps
 WORKDIR /app
 COPY package.json bun.lock ./

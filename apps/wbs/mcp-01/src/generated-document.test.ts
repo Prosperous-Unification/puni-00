@@ -312,13 +312,7 @@ test('offers the capacity report as a tool', () => {
   expect(report?.locations).toMatchObject({ providerId: 'path', resourceId: 'path' });
 });
 
-/**
- * The covered set of `wbs-mcp-agent-surface` M8, pinned here rather than read off the tags, so
- * an untagged shape reddens this test: machine credentials, trusted issuers, provisioning
- * tokens, memberships and members, invitations, join requests, domains, SSO connections, the
- * session policy, the limits read, the capacity-mode switch, restore approvals, onboarding, and
- * compute provider administration, and agent pools (slice 8).
- */
+/** Independent operation IDs catch accidental changes to the human-only tags. */
 const HUMAN_ONLY = [
   'deleteApiOrganizationAgent-poolsById',
   'deleteApiOrganizationCompute-providersById',

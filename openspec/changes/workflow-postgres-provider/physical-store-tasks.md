@@ -1,6 +1,6 @@
 # PostgreSQL physical-store implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. This plan is proposed for owner review; do not treat publication as acceptance of a new physical format.
+Owner review and acceptance of the proposed physical format remain open.
 
 **Goal:** Build the physical prerequisite for the complete26+2 PostgreSQL provider without changing public ports or admitting a partial provider.
 

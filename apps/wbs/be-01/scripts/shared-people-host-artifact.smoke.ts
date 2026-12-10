@@ -1,11 +1,11 @@
-import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { expect, it } from 'bun:test';
 
 // Proof: omitting/externalizing the bundle fails outside the checkout before the usage refusal.
-it('runs the host restore artifact outside its checkout and refuses missing arguments', async () => {
+it('runs the host restore artifact outside its checkout through argument and backup validation', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'wbs-host-artifact-'));
   try {
     const artifact = join(directory, 'shared-people-host-restore.js');
@@ -19,6 +19,27 @@ it('runs the host restore artifact outside its checkout and refuses missing argu
     expect(await child.exited).not.toBe(0);
     expect(stderr).toContain('usage: shared-people-host-restore');
     expect(stderr).not.toContain('Cannot find');
+
+    expect(Bun.version).toBe((await Bun.file(resolve('.bun-version')).text()).trim());
+    const preload = join(directory, 'route-lock.ts');
+    copyFileSync(join(import.meta.dir, 'testing/host-restore-lock.preload.ts'), preload);
+    await Bun.write(join(directory, 'invalid.json'), '{}');
+    const restore = Bun.spawn([process.execPath, '--preload', preload, artifact, 'invalid.json'], {
+      cwd: directory,
+      env: { PATH: directory },
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    const [exit, output, diagnostic] = await Promise.all([
+      restore.exited,
+      new Response(restore.stdout).text(),
+      new Response(restore.stderr).text(),
+    ]);
+    // Proof: a usage-only replacement passed the no-argument probe and failed the decoder diagnostic.
+    expect(exit).not.toBe(0);
+    expect(output).toBe('');
+    expect(diagnostic).toMatch(/^error: invalid shared people save$/m);
+    expect(statSync(join(directory, 'fixture.lock')).isFile()).toBe(true);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

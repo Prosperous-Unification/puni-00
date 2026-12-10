@@ -67,23 +67,7 @@ wide**. One more control on this bar closes it.
 
 Every row was watched failing with the fault in and green with it out.
 
-| Check (file)                           | Fault injected                                              | Test that observed the failure                           | Result                                                                                    |
-| -------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `derive-numbers.ts` label shortage     | `labelsFor` returns `labels.slice(1)`                       | `numbers roots in tens`                                  | `error: a sibling group of 3 ran out of labels` (11 fail)                                 |
-| `derive-numbers.ts` skips held labels  | the `.filter((label) => !held.has(label))` dropped          | `never gives two siblings the same label`                | `run 1: 010, 050, 020, 030, 040, 050, 060 · Expected: 7 · Received: 6`                    |
-| `tree-order.ts` id tie-break           | the `id` comparison deleted from `siblingGroupsOf`          | `answers the same order however the rows are handed`     | `Expected: [ "abe", "zed" ] · Received: [ "zed", "abe" ]`                                 |
-| `tree-order.ts` `byTreeOrder` throw    | the throw replaced by `?? 0`                                | `refuses a row the order does not hold`                  | `Received function did not throw · [ { id: "stranger", … } ]`                             |
-| `arrange-siblings.ts` stable tie       | `\|\| left.id.localeCompare(right.id)` appended             | `keeps the order two work items already read in`         | `Expected: [] · Received: [ { "id": "a", … } ]`                                           |
-| `arrange-siblings.ts` `moved`          | `moved` filled from every placement                         | `names as moved only the work items whose place changed` | `Expected: [ 'last', 'middle' ] · Received: [ 'held', … ]`                                |
-| `arrange-siblings.ts` missing start    | the throw replaced by `?? Infinity`                         | `refuses a work item the schedule has no start for`      | `did not throw · { placements: [], moved: [] }` — a silent no-op                          |
-| `schedule.ts` `goesFirst` tree order   | `places` rebuilt by sorting `deriveNumbers` byte-wise       | `gives the person to the work item that reads first`     | `Expected - 2 · Received + 18`, `earliestStart: 2, boundBy: "person"` (629 pass / 2 fail) |
-| `work-item.service.ts` no-op return    | `placements.length === 0` early return deleted              | `writes nothing at all when the plan already reads…`     | `Expected: 2 · Received: 3`                                                               |
-| `work-item.ts` (sqlite) revision split | `bumping.has(…) ? … : {}` → unconditional bump              | `bumps the revision of moved rows only`                  | `Expected: 0 · Received: 1` (652 pass / 1 fail)                                           |
-| `wbs-table.tsx` handler                | wired to `api.freezeProject`                                | e2e `puts the row whose bar starts first at the top`     | `Expected: ["Idle","First","Waits"] · Received: ["Waits","Idle","First"]`                 |
-| `work-item.service.ts` read order      | `byTreeOrder(treeOrder(rows))` → the number-string sort     | e2e `moves a frozen row and leaves the number alone`     | fails in `arrangeAndSettle` — the rows never settle into arranged order                   |
-| `project-settings.spec.ts` width pin   | one extra labelled toolbar button                           | `the toolbar keeps its 1280 budget`                      | `Expected: <= 1305.5 · Received: 1369.96875`                                              |
-| `optimization-cue.spec.ts` width pin   | the cue's width widened to `44rem`                          | `lays the 1280 toolbar out inside its budget`            | `Expected: <= 1603 · Received: 2120.671875`                                               |
-| `gantt.spec.ts` wrap viewport          | none needed — the case's own guard fired on the shipped bar | `re-measures the room when the toolbar wraps`            | `Expected: > 104 · Received: 104`                                                         |
+[Recorded fault injections (15)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/arrange-by-schedule/verify.md?plain=1#L70-L86)
 
 - [x] Every check in this change has a row
 - [x] Each negative test reaches the production call path

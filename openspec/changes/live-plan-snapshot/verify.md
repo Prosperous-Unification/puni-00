@@ -17,12 +17,7 @@
 
 ## R5 fault observations
 
-| Check                            | Injected fault                                                                                                         | Observed failure                                                                                                                                                       |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Targeted labelled work-item read | Returned `tagIds: []` from memory `listByIds`.                                                                         | Memory terminal certification failed `workItems.listByIds:labels-scope`; expected `tag-a`, received an empty tag set.                                                  |
-| Incident dependency read         | Removed the endpoint predicate from memory `listByWorkItems`.                                                          | Memory terminal certification failed `dependencies.listByWorkItems:incident-scope`; the missing-id read returned `edge-targeted`.                                      |
-| Project isolation                | Removed the project predicate from memory `listByIds`.                                                                 | Memory terminal certification failed with `work-b-one` returned for project A; dependency endpoint validation also stopped rejecting the malformed cross-project edge. |
-| Malformed SQLite values          | Replaced an estimate step reference and stored invalid actual, progress, and measure values with constraints disabled. | The targeted readers rejected the broken step, day value, state, and measure value. The test passed only when all four throws occurred.                                |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/live-plan-snapshot/verify.md?plain=1#L20-L25)
 
 The source-level negatives above established the targeted-reader contracts. The production-path
 label, edge and project-predicate variants are recorded below now that the patch slice can advance
@@ -52,9 +47,7 @@ post-commit announcements therefore retain their established nonworking graphs.
 
 ### Task 2.1 R5 fault observation
 
-| Check                       | Injected fault                                                                       | Observed failure                                                                                          |
-| --------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| Closed batch-owned callback | Disabled the `isClosed` branch in the retained read guard, then invoked the callback | `throws after its batch closes` failed: the promise resolved with the committed row instead of rejecting. |
+[Recorded fault injections (1)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/live-plan-snapshot/verify.md?plain=1#L55-L57)
 
 ## Task 2.2 detached before-images
 
@@ -76,9 +69,7 @@ reference, then verifies a second answer remains detached.
 
 ### Task 2.2 R5 fault observation
 
-| Check                   | Injected fault                                           | Observed failure                                                                                                                             |
-| ----------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Detached cached answers | Returned retained cache records directly without cloning | `two patches undo to the value before the batch` failed: undo restored `Mutated cached name` and the second tag instead of the original row. |
+[Recorded fault injections (1)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/live-plan-snapshot/verify.md?plain=1#L79-L81)
 
 ## Tasks 1.2 and 1.3 production refresh integration
 
@@ -104,15 +95,7 @@ affected-ID rules.
 
 ### Tasks 1.2 and 1.3 R5 fault observations
 
-| Check                          | Injected fault                                                               | Observed failure                                                                                                     |
-| ------------------------------ | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Labelled targeted refresh      | Returned `tagIds: []` from the memory source's targeted `listByIds`.         | Production runner expected the first and second exact tag IDs between patches and received `[[], []]`.               |
-| Incident dependency validation | Removed the refresh boundary's requested-endpoint predicate.                 | The unrelated-edge phase resolved instead of rejecting.                                                              |
-| Project validation             | Removed the refresh boundary's work-item project predicate.                  | The cross-project-work-item phase resolved instead of rejecting.                                                     |
-| Requested work-item identity   | Removed the refresh boundary's requested-ID predicate.                       | The unrequested-row phase resolved instead of rejecting.                                                             |
-| Satellite identity             | Replaced the shared unrequested-satellite throw with a return.               | The unrequested-estimate phase resolved instead of rejecting.                                                        |
-| Dependency project             | Removed the refresh boundary's dependency project predicate.                 | The cross-project-edge phase resolved instead of rejecting.                                                          |
-| Lazy mutation-port selection   | Passed `scope.stores.workItems` eagerly while constructing the working plan. | The absent-account admission test threw `something asked it for workItems` instead of returning modeled `forbidden`. |
+[Recorded fault injections (7)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/live-plan-snapshot/verify.md?plain=1#L107-L115)
 
 ## Publication checkpoint integration
 
@@ -157,13 +140,7 @@ before ordering.
 
 ### Astra P2 R5 fault observations
 
-| Check                             | Injected fault                                                                | Observed failure                                                                                                               |
-| --------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Authoritative targeted order      | Kept the memory reader's old ID sort.                                         | Memory certification failed: targeted `a,b,c,z` differed from the full reader's filtered `z,a,b,c`.                            |
-| Retained work-item order          | Kept the old group-and-sort replacement.                                      | The production WorkingPlan regression received `a,b,c,z` instead of admitted `z,a,b,c`.                                        |
-| Unrelated dependency interleaving | Kept the old remove-all-and-splice-at-first-incident replacement.             | The production WorkingPlan regression received `e1,e3,e2` instead of admitted `e1,e2,e3`.                                      |
-| Memory satellite reference checks | Kept the old `listByIds` membership filter and absent-step position fallback. | All four regressions failed: missing/cross-project work items and cross-project steps resolved instead of rejecting.           |
-| Memory satellite value checks     | Kept the old unvalidated stored rows.                                         | The estimate, actual, progress and measure regression failed because malformed values/times resolved instead of named rejects. |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/live-plan-snapshot/verify.md?plain=1#L160-L166)
 
 ## Astra P2 foreign-project parity repair
 
@@ -227,10 +204,7 @@ compares every retained collection with its current full source read.
 
 ### SQLite targeted-order R5 fault observations
 
-| Check                      | Injected fault                            | Observed failure                                                                                                                                                  |
-| -------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mixed-case owner parity    | Kept the four `localeCompare` post-sorts. | SQLite certification failed estimate, actual, progress and measure scope-order cases because targeted `work-a,work-A` disagreed with full-reader `work-A,work-a`. |
-| WorkingPlan retained order | Kept the four `localeCompare` post-sorts. | The SQLite WorkingPlan regression failed first on estimates: retained `step-a,step-A` disagreed with the current full source's `step-A,step-a`.                   |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/live-plan-snapshot/verify.md?plain=1#L230-L233)
 
 ## Task 2.3 work-item row refreshes
 
@@ -255,10 +229,7 @@ reader's order, rather than id order.
 
 ### Task 2.3 R5 fault observations
 
-| Check                     | Injected fault                                            | Observed failure                                                                                          |
-| ------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Dense sibling advancement | Omitted only insert's `respaced` ids from `refreshRows`.  | The later runner command placed Y from stale positions and moved X behind B.                              |
-| Refused patch stability   | Called `refreshRows([id])` after a modeled patch refusal. | The instrumented next read inside the runner batch returned the targeted reader's invented advanced name. |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/live-plan-snapshot/verify.md?plain=1#L258-L261)
 
 ## Astra Task 2.3 bounded authoritative placement repair
 
@@ -281,11 +252,7 @@ map. Existing rows keep their retained slot, so ordinary patches issue no placem
 
 ### Bounded row refresh R5 fault observations
 
-| Check                          | Injected fault                                                                     | Observed failure                                                                                                                  |
-| ------------------------------ | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Affected hydration cardinality | Kept `replaceAllInSourceOrder`, which expanded one patched id to all retained ids. | The 200-row production WorkingPlan patch recorded `{ requested: 200, returned: 200 }` instead of `{ requested: 1, returned: 1 }`. |
-| Dense sibling advancement      | Omitted only insert's `respaced` ids from affected hydration.                      | The later runner command produced `A@10,Y@20,B@30,X@40` instead of `A@10,Y@15,X@20,B@30`.                                         |
-| Refused patch stability        | Forced affected hydration after `{ ok: false }`.                                   | The next production-path read returned `Invented after refusal` instead of `Authoritative before refusal`.                        |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/live-plan-snapshot/verify.md?plain=1#L284-L288)
 
 ### Superseded: Astra Task 2.3 inserted-row order repair
 
@@ -324,17 +291,7 @@ the admitted unit of work so its preceding write rolls back.
 
 ### Final row-refresh R5 fault observations
 
-| Check                                  | Injected fault                                 | Observed failure                                                                                                             |
-| -------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Bounded SQLite predecessor             | Restored the production self-join/`MAX` query. | The 10,000-row regression found `AggStep` plus `Next`, proving the aggregate prefix scan.                                    |
-| Zero placement calls for patches       | Kept the unconditional `loadPlacements([])`.   | Three ordinary patches over 200 retained rows made three placement-source calls instead of zero.                             |
-| Omitted placement                      | Removed the omitted-placement guard.           | Durable IDs were `[anchor, generated-id]` instead of `[anchor]`.                                                             |
-| Unexpected placement identity          | Removed the expected-identity guard.           | The production runner reported the later `omitted work item unexpected` error instead of rejecting at the violated boundary. |
-| Duplicate placement identity           | Removed the duplicate-identity guard.          | Durable IDs were `[anchor, generated-id]` instead of `[anchor]`.                                                             |
-| Missing predecessor                    | Removed the predecessor-presence guard.        | Durable IDs were `[anchor, generated-id]` instead of `[anchor]`.                                                             |
-| Malformed predecessor                  | Removed the runtime predecessor-shape guard.   | Numeric predecessor `42` reached the later missing-predecessor branch.                                                       |
-| Self predecessor                       | Removed the self-predecessor guard.            | The row reached the later missing-predecessor branch with its own identity.                                                  |
-| New identity without authorized insert | Removed the authorized-insertion guard.        | The moved row's durable `parentId` became `null` instead of rolling back to `old-parent`.                                    |
+[Recorded fault injections (9)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/live-plan-snapshot/verify.md?plain=1#L327-L337)
 
 Every placement-validation case runs through `PlanCommandRunner`, injects its broken source inside
 the supplied `UnitOfWork` scope, and checks the durable source after rejection. Simultaneous
@@ -364,13 +321,7 @@ for these four satellite tables, so its successful remove boundary cannot expose
 
 ### Task 2.4 R5 fault observations
 
-| Check                     | Injected fault                                                                               | Observed failure                                                                                                                                               |
-| ------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Same-command move source  | Refreshed only `moveAll`'s destination (`refreshRows([toWorkItemId])`), omitting its source. | The production runner's same-command post-`moveAll` read returned `staleSources = ["estimates", "actuals", "progress", "measures"]` before another store call. |
-| Successful remove         | Delegated `remove` without refreshing its work item.                                         | The production runner's same-method reads retained estimates, actuals, progress and each of the three measure keys.                                            |
-| Modeled refusal stability | Refreshed an estimate after the source returned `unknown_step`.                              | The retained optimistic value became the targeted reader's injected `99` instead of remaining `1`.                                                             |
-| Thrown write stability    | Refreshed an actual before its source removal, which then threw.                             | The retained actual became the targeted reader's injected `99` instead of remaining `2`.                                                                       |
-| Memory remove parity      | Omitted the memory source's four satellite cascades.                                         | The production runner's delete-last-child hand-up rejected at the next targeted read with `targeted estimate has an invalid work-item reference`.              |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/live-plan-snapshot/verify.md?plain=1#L367-L373)
 
 The be-01 suite was not run because Task 2.4 touched no be-01 file or composition boundary. The
 h2puni gate was explicitly out of scope for this slice.
@@ -397,11 +348,7 @@ instead of borrowing its insertion-ordered work-item reader.
 
 ### Astra Task 2.4 R5 fault observations
 
-| Check                         | Injected fault                                                                                                      | Observed failure                                                                                                                                                                                                                  |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Exact source endpoint refresh | Changed only `moveAll` refresh to `refreshRows([toWorkItemId])`, retaining destination refresh and omitting source. | The production same-command assertion received `staleSources = ["estimates", "actuals", "progress", "measures"]` instead of `[]`; no later command or barrier ran first.                                                          |
-| Omitted value placement       | Removed the shared omitted-placement guard while the estimate adapter returned `[]` for a newly populated group.    | The production runner promise resolved instead of rejecting; its rollback assertion could no longer run. Restoring the guard makes all four adapter-specific omitted-placement cases reject and retain only `z-existing` durably. |
-| Bounded SQLite predecessor    | Used the first join-shaped predecessor query over 10,000 populated groups.                                          | `EXPLAIN` lacked `SeekLT` and contained prefix-loop `Next` plus `Sort`; the correlated `EXISTS` form now has `SeekLT` and `DecrJumpZero`, with no `AggStep`.                                                                      |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/live-plan-snapshot/verify.md?plain=1#L400-L404)
 
 The memory set regression observes new-group insertion and empty-group reinsertion across all four
 families, while its move regression observes a destination before one unaffected populated group.
@@ -432,10 +379,7 @@ group sequence.
 
 ### Final Task 2.4 R5 fault observations
 
-| Check                              | Injected fault                                             | Observed failure                                                                                                                         |
-| ---------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Mixed-case memory group placement  | Restored the binary string comparator in memory placement. | The production runner retained `A,a` while every authoritative full reader returned `a,A`, including all three measures for each group.  |
-| SQLite moveAll destination placing | Appended new value groups instead of applying placement.   | All four retained collections returned `m-unaffected,a-inserted`; the exact authoritative comparison required `a-inserted,m-unaffected`. |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/live-plan-snapshot/verify.md?plain=1#L435-L438)
 
 The be-01 suite and full workspace test, lint, typecheck, build, browser, deploy, and h2puni gates
 were not run: this final repair is limited to the four owning libraries, and the task explicitly
@@ -465,14 +409,7 @@ cycle refusal and thrown source writes do not advance retained state.
 
 ### Task 2.5 R5 fault observations
 
-| Check                    | Injected fault                                                               | Observed failure                                                                                                                            |
-| ------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mounted cycle refusal    | Omitted the newly added edge from retained reads.                            | The second reversed dependency was admitted and the batch returned `ok: true` instead of refusing `cycle`.                                  |
-| Exact survivor revision  | Refreshed only doomed ids after `removeAllFor`, omitting captured survivors. | Before the next command, the production runner retained revision `1` while SQLite stored `2`; restored code journals expected revision `3`. |
-| Authoritative edge order | Inserted a new incident edge beside the last retained incident edge.         | Memory retained `edge-a-b,edge-a-e,edge-c-d` instead of source order; the SQLite parity case now returns the same source sequence.          |
-| Successful remove        | Delegated `remove` without refreshing either endpoint.                       | The deleted edge remained in the retained dependency collection.                                                                            |
-| Successful remove-all    | Delegated `removeAllFor` without refreshing captured endpoints.              | The deleted external edge remained in the retained dependency collection.                                                                   |
-| Thrown write stability   | Moved add/remove/removeAllFor refresh before injected source throws.         | The retained edge id became `invented-before-success` instead of remaining `stored-edge`.                                                   |
+[Recorded fault injections (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/live-plan-snapshot/verify.md?plain=1#L468-L475)
 
 The SQLite runner witness records exact journal preconditions
 `{expected:{survivor:3},from:{survivor:1}}`, then successfully undoes the batch and restores the
@@ -503,13 +440,7 @@ source and keep every borrowed pre-write answer detached.
 
 ### Task 2.6 R5 fault observations
 
-| Check                              | Injected fault                                                                                                                                     | Observed failure                                                                                                             |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Mounted duplicate descendant       | Delegated `insertSubtree` without refreshing copied identities.                                                                                    | The second actual runner command refused the copied descendant as `not_found` and the batch rolled back.                     |
-| Exact removed-estimate visibility  | Omitted only `removedEstimates` work-item IDs from the subtree refresh.                                                                            | The prior parent retained its removed estimate immediately after insertion, before another write could conceal it.           |
-| Multi-new omitted placement        | The adapter omitted the copied child's placement from a two-row duplicate answer.                                                                  | The production runner rejected the trusted response and rolled both copied rows back.                                        |
-| Multi-new malformed placement      | The adapter returned numeric predecessor `42` for the copied child.                                                                                | The production runner rejected the malformed predecessor and rolled both copied rows back.                                   |
-| SQLite authoritative subtree order | Bypassed the work-item adapter's `listPlacements` response and synthesized multi-new placements from `insertSubtree`'s parent-first `insertedIds`. | The parity assertion failed: retained work items began `b-new-root,a-new-child` while SQLite began `a-new-child,b-new-root`. |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/live-plan-snapshot/verify.md?plain=1#L506-L512)
 
 The be-01 suite was not run because Task 2.6 touched no application composition boundary. Full
 workspace build, browser, deploy and h2puni gates were explicitly outside this slice.
@@ -540,12 +471,7 @@ the SQLite unit of work rolls back both the directory write and its row cascade.
 
 ### Task 2.7 R5 fault observations
 
-| Check                             | Injected fault                                                                                                                          | Observed failure                                                                                                                                  |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Exact assignment revision         | Omitted only the successful assignment's target-row refresh.                                                                            | At the next patch boundary, retained/stored revisions diverged as `1/2` and then `2/3`; restored code journals `{expected:{row:4},from:{row:2}}`. |
-| Exact deleted labels and revision | Delegated `removeTeam` without the global reload barrier.                                                                               | Before the following patch, the retained row still had the removed team and revision `6`, while SQLite had cleared both labels at revision `7`.   |
-| Reload failure rollback           | Threw from the authoritative work-item reload after SQLite accepted `removeTeam`.                                                       | The command rejected, and a fresh SQLite read found the team and the exact pre-write labelled row restored.                                       |
-| Refusal and throw stability       | Exercised one false outcome for every refusing global method, both assignment refusals, and throws from only `removeTeam` and `assign`. | Neither global reload nor target refresh ran; successful assignment refreshed one affected row with zero placement calls and no global reload.    |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/live-plan-snapshot/verify.md?plain=1#L543-L548)
 
 The be-01 suite was not run because Task 2.7 touched no application composition boundary. Full
 workspace build, browser, deploy and h2puni gates were explicitly outside this slice.

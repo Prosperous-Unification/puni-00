@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 Every width below is picked by a browser and then written into `table-frame.ts`;
 none of them is read off the markup. The browser is a local chromium against
 this worktree's own stack on ports 3171/3271/4271 — see `verify.md` for why the

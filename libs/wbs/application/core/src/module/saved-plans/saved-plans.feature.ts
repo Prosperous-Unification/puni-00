@@ -200,6 +200,7 @@ export interface SavedPlanServiceOptions {
   readonly captureSharedPlan?: (
     workPackageId: string,
     access: ResourceAccess,
+    snapshotOpened?: () => void,
   ) => Promise<
     | SharedPeopleRead
     | AccessRefused
@@ -584,14 +585,12 @@ export class SavedPlanService {
   }
 
   async save(request: SavedPlanSaveRequest): Promise<SavedPlanSaveOutcome> {
-    // Stamped **before** the capture opens, never after it commits. The spec's
-    // rule is that `created_at` labels when the plan was looked at, and a
-    // capture is slow enough for the two to differ; taking it here can only be
-    // earlier than the snapshot, never later, so the label never claims to
-    // cover a write that happened after it.
-    const createdAt = this.opts.now();
-    const captured = await this.captureSchedulePlan(request.workPackageId, request.access);
+    const timing: { openedAt?: number } = {};
+    const captured = await this.captureSchedulePlan(request.workPackageId, request.access, timing);
     if (captured === null) return { outcome: 'no_work_package' };
+    const createdAt = timing.openedAt;
+    // Proof: removing this refusal resolved the save when the capture omitted its timestamp.
+    if (createdAt === undefined) throw new Error('saved-plan capture did not report its snapshot');
     return this.persistCapturedPlan(request, captured, createdAt);
   }
 
@@ -734,8 +733,9 @@ export class SavedPlanService {
   private async captureSchedulePlan(
     workPackageId: string,
     access?: ResourceAccess,
+    timing?: { openedAt?: number },
   ): Promise<SerializedSchedulePlan | null> {
-    const attempt = await this.captureAndAttempt(workPackageId, access);
+    const attempt = await this.captureAndAttempt(workPackageId, access, timing);
     if (attempt === null) return null;
     return this.serializeCapturedAttempt(attempt);
   }
@@ -815,11 +815,18 @@ export class SavedPlanService {
   private async captureAndAttempt(
     workPackageId: string,
     access?: ResourceAccess,
+    timing?: { openedAt?: number },
   ): Promise<
     | ScheduleAttempt
     | { readonly kind: 'connected'; readonly history: ConnectedHistoryCapture }
     | null
   > {
+    const snapshotOpened =
+      timing === undefined
+        ? undefined
+        : () => {
+            timing.openedAt = this.opts.now();
+          };
     // Proof: ignoring shared capture stored start 2 instead of 3 in the upstream-edit/delete negative.
     let observed:
       Awaited<ReturnType<NonNullable<SavedPlanServiceOptions['captureSharedPlan']>>> | undefined;
@@ -828,7 +835,7 @@ export class SavedPlanService {
       // current test invoke the shared callback twice before any authorization.
       if (access === undefined)
         throw new Error('installed shared saved-plan capture requires admitted human access');
-      observed = await this.opts.captureSharedPlan(workPackageId, access);
+      observed = await this.opts.captureSharedPlan(workPackageId, access, snapshotOpened);
     }
     // Proof: a second callback failed installed cache-replacement equality; forcing live scheduler mode wrote a generation in the mounted no-admission test (2026-10-22).
     if (observed?.kind === 'connected')
@@ -836,8 +843,12 @@ export class SavedPlanService {
     if (observed?.kind === 'access_refused') throw new SavedPlanCaptureRefusal(observed.refusal);
     const shared = observed?.kind === 'isolated' ? undefined : observed;
     if (shared?.kind === 'not_found') return null;
+    // Proof: retaining the mode observation's timestamp let an unstamped isolated capture save.
+    if (shared === undefined && timing !== undefined) delete timing.openedAt;
     const reads =
-      shared === undefined ? await this.opts.resource.capturePlan(workPackageId) : shared.reads;
+      shared === undefined
+        ? await this.opts.resource.capturePlan(workPackageId, snapshotOpened)
+        : shared.reads;
     if (reads === null) return null;
     if (shared?.kind === 'engine_unavailable')
       return { reads, schedule: { present: false, absentReason: 'unavailable' } };

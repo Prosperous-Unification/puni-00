@@ -249,8 +249,7 @@ failing output beside it. Every step 0 opens with `base=$(git rev-parse HEAD)` a
 check; every count compared (`K`, `C`, `F`, `E`, `EF`, `M`, `B`, `T`, `TF`, `P`, `N`) is assigned
 in the slice that compares it, and the same names mean the same commands in every slice.
 
-A fenced diff from section 10 is applied by copying it verbatim into a file and running, on two
-separate lines under `set -e`, `git apply --check <file>` and then `git apply <file>`. After
+Apply the numbered patch from section 10 under `set -e`, running `git apply --check <file>` and then `git apply <file>`. After
 appending to `verify.md`, run `GSETTINGS_BACKEND=memory bunx prettier --write openspec/changes/adopt-di-composition/verify.md`
 before the format check.
 
@@ -528,995 +527,87 @@ that file once.
 
 ## 10. Exact content
 
+The [packet input archive](composition-plan-inputs.zip) contains the numbered listings and patches. Read one with `unzip -p composition-plan-inputs.zip 040-6-e8-work-item/01.listing`, or extract this packet with the [reader](read-composition-inputs.py).
+
 `c` below is `libs/wbs/application/core/src`. Listings are complete file contents; diffs apply with
 `git apply` from the repository root.
 
 ### 10.1 `c/module/work-item/module.test.ts` (slice 1 step 1)
 
-```ts
-import { openMemorySource } from '@wbs/store-memory';
-import { projectRow } from '@wbs/store-memory/project-fixture';
-import { describe, expect, it } from 'bun:test';
-import { DiBag } from 'di-bag';
-
-import { clockOf } from '../../ports/clock';
-import { recordingBroadcaster } from '../../testing/broadcast-fixture';
-import { fastScheduler } from '../../testing/scheduler-fixture';
-import { installWorkItem } from './check';
-import { WORK_ITEM_LABEL } from './contract';
-import { workItemModule } from './module';
-
-const PROJECT = 'project-1';
-const OWNER = 'owner';
-
-/** One memory source holding one project, and the fifteen requirements a work item write needs. */
-async function seeded() {
-  const source = openMemorySource();
-  await source.stores.projects.create(projectRow({ id: PROJECT, ownerId: OWNER }), [], {
-    at: 1,
-    by: OWNER,
-  });
-  const { stores } = source;
-  let next = 0;
-  const broadcast = recordingBroadcaster();
-  return {
-    broadcast,
-    requirements: {
-      workItems: stores.workItems,
-      projects: stores.projects,
-      estimates: stores.estimates,
-      actuals: stores.actuals,
-      measures: stores.measures,
-      progress: stores.progress,
-      directory: stores.directory,
-      capacity: stores.capacity,
-      priorityBands: stores.priorityBands,
-      dependencies: stores.dependencies,
-      subtrees: stores.subtrees,
-      journal: stores.journal,
-      broadcast,
-      scheduler: fastScheduler,
-      clock: clockOf({ now: () => 2, newId: () => `item-${String(++next)}` }),
-    },
-  };
-}
-
-const hostRequirements = () => {
-  const { stores } = openMemorySource();
-  return {
-    workItemStore: DiBag.fromSyncFactory(() => stores.workItems),
-    projectStore: DiBag.fromSyncFactory(() => stores.projects),
-    estimateStore: DiBag.fromSyncFactory(() => stores.estimates),
-    actualStore: DiBag.fromSyncFactory(() => stores.actuals),
-    measureStore: DiBag.fromSyncFactory(() => stores.measures),
-    progressStore: DiBag.fromSyncFactory(() => stores.progress),
-    directoryStore: DiBag.fromSyncFactory(() => stores.directory),
-    capacityStore: DiBag.fromSyncFactory(() => stores.capacity),
-    priorityBandStore: DiBag.fromSyncFactory(() => stores.priorityBands),
-    dependencyStore: DiBag.fromSyncFactory(() => stores.dependencies),
-    subtreeStore: DiBag.fromSyncFactory(() => stores.subtrees),
-    journalStore: DiBag.fromSyncFactory(() => stores.journal),
-    broadcast: DiBag.fromSyncFactory(() => recordingBroadcaster()),
-    scheduler: DiBag.fromSyncFactory(() => fastScheduler),
-  };
-};
-
-/**
- * A complete host graph.
- *
- * Written out rather than shared with the incomplete graph below: a helper
- * returning either registration object gives DI Bag's builder a union it
- * refuses at the type level, the same TS2345 every prior 040.6 module's own
- * `module.test.ts` records for its two graphs.
- */
-const completeHost = () =>
-  DiBag.createBuilder()
-    .installModule(workItemModule)
-    .register({
-      ...hostRequirements(),
-      clock: DiBag.fromSyncFactory(() => clockOf({ now: () => 0, newId: () => 'unused' })),
-    })
-    .build();
-
-describe('the Work item module', () => {
-  it('announces a created work item through the broadcaster installWorkItem wires', async () => {
-    const { broadcast, requirements } = await seeded();
-    const { workItems } = installWorkItem(requirements);
-
-    const created = await workItems.create(PROJECT, OWNER, {
-      parentId: null,
-      afterId: null,
-      name: 'Scope',
-    });
-
-    expect(created).toMatchObject({ ok: true, value: { id: 'item-1', name: 'Scope' } });
-    expect(
-      broadcast.published.map(({ event }) =>
-        event.type === 'tree_replaced' ? event.workItems.map((row) => row.name) : event.type,
-      ),
-    ).toEqual([['Scope']]);
-  });
-
-  /**
-   * The production installer hands out the contract's exports and nothing
-   * else. Same reasoning as every prior 040.6 module's own installer test: an
-   * object with an extra property still satisfies `WorkItemExports`, so only
-   * enumerating the returned surface catches a leak the type checker would not.
-   */
-  it('exposes only the contract exports from its installer', async () => {
-    const { requirements } = await seeded();
-    const exposed: object = installWorkItem(requirements);
-
-    expect(Object.keys(exposed)).toEqual(['workItems']);
-    expect(
-      Object.values(exposed).every((value) => !(value instanceof Object && 'resolve' in value)),
-    ).toBe(true);
-  });
-
-  /** A host that installs the module cannot name what the module did not export. */
-  it('keeps its private bindings out of a host graph', () => {
-    const host = completeHost();
-
-    expect(() =>
-      (host as unknown as { resolve: (key: string) => unknown }).resolve('workItemOptions'),
-    ).toThrow('DI_BAG_MISSING_REGISTRATION: Service "workItemOptions" is not registered.');
-  });
-
-  /** The label is what makes a private binding identifiable in any graph report. */
-  it('labels its private bindings with the module name', () => {
-    const host = completeHost();
-
-    expect(host.inspectGraph().bindings.map((binding) => binding.label)).toContain(
-      `${WORK_ITEM_LABEL}/workItemOptions`,
-    );
-  });
-
-  /**
-   * The label reaches a real DI failure message.
-   *
-   * A host that forgets a requirement is refused by the type checker, so the
-   * cast reaches the runtime path an untyped or generated host reaches.
-   */
-  it('names itself when a host omits a requirement', () => {
-    const partial = DiBag.createBuilder()
-      .installModule(workItemModule)
-      .register(hostRequirements()) as unknown as {
-      build: () => { resolve: (key: string) => unknown };
-    };
-    const host = partial.build();
-
-    expect(() => host.resolve('workItems')).toThrow(
-      `Cannot resolve "${WORK_ITEM_LABEL}/workItemOptions": dependency "clock" is not registered. Resolution path: workItems -> ${WORK_ITEM_LABEL}/workItemOptions -> clock.`,
-    );
-  });
-});
-```
+Fixture `01.listing`.
 
 ### 10.2 Import lines of the two moved files (slice 1 step 2 — applied after the `cp`/`mv`)
 
-```diff
-diff --git a/libs/wbs/application/core/src/module/work-item/work-item.resource.test.ts b/libs/wbs/application/core/src/module/work-item/work-item.resource.test.ts
-index dafc8ed8..b7958559 100644
---- a/libs/wbs/application/core/src/module/work-item/work-item.resource.test.ts
-+++ b/libs/wbs/application/core/src/module/work-item/work-item.resource.test.ts
-@@ -12,13 +12,13 @@ import type {
-   ProjectStore,
-   WorkItemStore,
-   WriteStamp,
--} from '../index';
--import { AvailableWorkItemService as WorkItemService } from '../testing/available-work-item-service';
--import { type RecordingBroadcaster } from '../testing/broadcast-fixture';
--import { testClock } from '../testing/clock-fixture';
--import { inMemoryServices } from '../testing/harness';
--import { workItemRow } from '../testing/work-item-fixture';
--import { poolsFor, type WorkItemServiceOptions } from './work-item.service';
-+} from '../../index';
-+import { AvailableWorkItemService as WorkItemService } from '../../testing/available-work-item-service';
-+import { type RecordingBroadcaster } from '../../testing/broadcast-fixture';
-+import { testClock } from '../../testing/clock-fixture';
-+import { inMemoryServices } from '../../testing/harness';
-+import { workItemRow } from '../../testing/work-item-fixture';
-+import { poolsFor, type WorkItemServiceOptions } from './work-item.resource';
-
- const OWNER = 'owner-account';
- const STRANGER = 'stranger-account';
-diff --git a/libs/wbs/application/core/src/module/work-item/work-item.resource.ts b/libs/wbs/application/core/src/module/work-item/work-item.resource.ts
-index e7cf79f6..bbd42c27 100644
---- a/libs/wbs/application/core/src/module/work-item/work-item.resource.ts
-+++ b/libs/wbs/application/core/src/module/work-item/work-item.resource.ts
-@@ -48,35 +48,39 @@ import {
- import { arrangeBySchedule as arrangeSiblingsBySchedule } from '@wbs/domain/arrange-siblings';
- import type { ScheduleInput } from '@wbs/domain/canonical-schedule-input';
-
--import type { ActualStore, StoredActual } from '../ports/actual-store';
--import type { CapacityStore, TeamCapacity } from '../ports/capacity-store';
--import type { Clock } from '../ports/clock';
--import type { CommandJournalStore, JournalEntry, UndoState } from '../ports/command-journal-store';
--import type { DependencyStore, StoredDependency } from '../ports/dependency-store';
--import type { Assignment, DirectoryStore } from '../ports/directory-store';
--import type { EstimateStore, StoredEstimate } from '../ports/estimate-store';
--import type { MeasureStore, StoredMeasure } from '../ports/measure-store';
--import type { PriorityBandStore } from '../ports/priority-band-store';
--import type { StepProgressStore, StoredProgress } from '../ports/progress-store';
--import type { Broadcaster } from '../ports/project-event';
--import type { Project, ProjectStore } from '../ports/project-store';
-+import type { ActualStore, StoredActual } from '../../ports/actual-store';
-+import type { CapacityStore, TeamCapacity } from '../../ports/capacity-store';
-+import type { Clock } from '../../ports/clock';
-+import type {
-+  CommandJournalStore,
-+  JournalEntry,
-+  UndoState,
-+} from '../../ports/command-journal-store';
-+import type { DependencyStore, StoredDependency } from '../../ports/dependency-store';
-+import type { Assignment, DirectoryStore } from '../../ports/directory-store';
-+import type { EstimateStore, StoredEstimate } from '../../ports/estimate-store';
-+import type { MeasureStore, StoredMeasure } from '../../ports/measure-store';
-+import type { PriorityBandStore } from '../../ports/priority-band-store';
-+import type { StepProgressStore, StoredProgress } from '../../ports/progress-store';
-+import type { Broadcaster } from '../../ports/project-event';
-+import type { Project, ProjectStore } from '../../ports/project-store';
- import type {
-   EngineUnavailable,
-   OptimizationVariantState,
-   OptimizedScheduleRead,
-   Scheduler,
--} from '../ports/scheduler';
--import type { Step } from '../ports/step-store';
--import type { SubtreeStore } from '../ports/subtree-store';
-+} from '../../ports/scheduler';
-+import type { Step } from '../../ports/step-store';
-+import type { SubtreeStore } from '../../ports/subtree-store';
- import type {
-   LabelledWorkItem,
-   Reparented,
-   WorkItem,
-   WorkItemPatch,
-   WorkItemStore,
--} from '../ports/work-item-store';
--import type { WriteStamp } from '../ports/write-stamp';
--import { assumedAssignee } from './assumed-assignee';
-+} from '../../ports/work-item-store';
-+import type { WriteStamp } from '../../ports/write-stamp';
-+import { assumedAssignee } from '../../service/assumed-assignee';
- import {
-   type CompensatingCommand,
-   quoteName,
-@@ -86,9 +90,9 @@ import {
-   type Revisions,
-   subjectOf,
-   touchedBy,
--} from './compensating';
--import { canDepend } from './dependency';
--import type { NumberedWorkItem } from './numbered-work-item';
-+} from '../../service/compensating';
-+import { canDepend } from '../../service/dependency';
-+import type { NumberedWorkItem } from '../../service/numbered-work-item';
- import {
-   type Days,
-   rollUp,
-@@ -98,7 +102,7 @@ import {
-   rollUpProgress,
-   rollUpWorkItemStatuses,
-   workedStepsOf,
--} from './roll-up';
-+} from '../../service/roll-up';
-
- /**
-  * What a work item shows before any schedule could be computed for it.
-@@ -4595,4 +4599,4 @@ export class WorkItemService {
-     return { ok: true, value: { workItem, project, rows } };
-   }
- }
--export type { NumberedWorkItem } from './numbered-work-item';
-+export type { NumberedWorkItem } from '../../service/numbered-work-item';
-```
+Fixture `01.patch`.
 
 ### 10.3 The compatibility shim (slice 1 step 2 — full replacement content of `c/service/work-item.service.ts`)
 
-```ts
-/**
- * Compatibility re-export: Work item moved into its own sealed module.
- *
- * Kept because delivery (`http/project.routes.ts`, `http/work-item.routes.ts`),
- * Plan commands, Plan import, Saved plans' `saved-plan-schedule.ts`, the test
- * harness and `testing/available-work-item-service.ts`, `@wbs/core`'s barrel and
- * be-01's own deep-import shim name this path. It goes when every importer names
- * the module.
- */
-export * from '../module/work-item/work-item.resource';
-```
+Fixture `02.listing`.
 
 ### 10.4 Work item's `contract.ts`, `module.ts`, `check.ts`, `README.md` (slice 1 step 3 — no `Proof:` comments)
 
 `contract.ts`:
 
-```ts
-import type { WorkItemService, WorkItemServiceOptions } from './work-item.resource';
-
-/**
- * What a host must supply to install {@link workItemModule}.
- *
- * Exactly {@link WorkItemServiceOptions}, unchanged by the move: the twelve
- * stores of the one scope being installed over, the broadcaster, the
- * scheduler and the clock. `servicesOver` supplies the stores of each admitted
- * scope, so one installation never outlives the scope it was built over.
- *
- * **No K6 debt; K4 support and K2 debt disclosed.** Work item is a resource:
- * it imports the domain library, twelve repository ports — `WorkItemStore`,
- * `ProjectStore`, `EstimateStore`, `ActualStore`, `MeasureStore`,
- * `StepProgressStore`, `DirectoryStore`, `CapacityStore`, `PriorityBandStore`,
- * `DependencyStore`, `SubtreeStore` and `CommandJournalStore` — and no other
- * resource. It still imports five support files from `service/`,
- * `assumed-assignee.ts`, `compensating.ts`, `dependency.ts`,
- * `numbered-work-item.ts` and `roll-up.ts`, which the backend module map moves
- * to the domain library (task 6.1); until then that is a resource reading
- * application-ring support rather than the domain. Its consumers' side is not
- * closed either: `http/project.routes.ts` and `http/work-item.routes.ts` accept
- * `WorkItemService` directly, Plan commands and Plan import name it, and Saved
- * plans' `saved-plan-schedule.ts` imports its `NO_DEADLINES` and `slicesOf`
- * values — the direct resource dependency (K2) the map lists under its
- * composition hazards. Tracked under task 7.4 of
- * `openspec/changes/adopt-di-composition/tasks.md`.
- */
-export type WorkItemRequirements = WorkItemServiceOptions;
-
-/** What installing {@link workItemModule} adds to a host graph. */
-export interface WorkItemExports {
-  readonly workItems: WorkItemService;
-}
-
-/**
- * The DI Bag label this module's private bindings are named under.
- *
- * `application` is the ring, matching every earlier core module; the wiki
- * module identifier is `module.application.work-item` and the label drops the
- * `module.` prefix.
- */
-export const WORK_ITEM_LABEL = 'application.work-item';
-```
+Fixture `03.listing`.
 
 `module.ts`:
 
-```ts
-import { DiBag } from 'di-bag';
-
-import type { ActualStore } from '../../ports/actual-store';
-import type { CapacityStore } from '../../ports/capacity-store';
-import type { Clock } from '../../ports/clock';
-import type { CommandJournalStore } from '../../ports/command-journal-store';
-import type { DependencyStore } from '../../ports/dependency-store';
-import type { DirectoryStore } from '../../ports/directory-store';
-import type { EstimateStore } from '../../ports/estimate-store';
-import type { MeasureStore } from '../../ports/measure-store';
-import type { PriorityBandStore } from '../../ports/priority-band-store';
-import type { StepProgressStore } from '../../ports/progress-store';
-import type { Broadcaster } from '../../ports/project-event';
-import type { ProjectStore } from '../../ports/project-store';
-import type { Scheduler } from '../../ports/scheduler';
-import type { SubtreeStore } from '../../ports/subtree-store';
-import type { WorkItemStore } from '../../ports/work-item-store';
-import { WORK_ITEM_LABEL } from './contract';
-import { WorkItemService, type WorkItemServiceOptions } from './work-item.resource';
-
-/**
- * Work item as a sealed DI Bag module.
- *
- * Only `workItems` is exported. `workItemOptions` stays private to each
- * installation, so a host cannot name it — resolving it answers
- * `DI_BAG_MISSING_REGISTRATION` — and a requirement the host forgot is
- * reported against `application.work-item/workItemOptions` rather than against
- * an anonymous binding. Every store is required under a `<name>Store` host key
- * because five of them (`workItems`, `projects`, `directory`, `capacity`,
- * `priorityBands`) share their `servicesOver` name with a writing service, and
- * one host graph cannot hold a store and a service under one key.
- *
- * The module registers no disposer: `WorkItemService` holds the borrowed
- * stores of one scope, a broadcaster, a scheduler and a clock, and no handle
- * of its own.
- */
-export const workItemModule = DiBag.createBuilder()
-  .register({
-    workItemOptions: DiBag.fromSyncFactory(
-      ({
-        workItemStore,
-        projectStore,
-        estimateStore,
-        actualStore,
-        measureStore,
-        progressStore,
-        directoryStore,
-        capacityStore,
-        priorityBandStore,
-        dependencyStore,
-        subtreeStore,
-        journalStore,
-        broadcast,
-        scheduler,
-        clock,
-      }: {
-        workItemStore: WorkItemStore;
-        projectStore: ProjectStore;
-        estimateStore: EstimateStore;
-        actualStore: ActualStore;
-        measureStore: MeasureStore;
-        progressStore: StepProgressStore;
-        directoryStore: DirectoryStore;
-        capacityStore: CapacityStore;
-        priorityBandStore: PriorityBandStore;
-        dependencyStore: DependencyStore;
-        subtreeStore: SubtreeStore;
-        journalStore: CommandJournalStore;
-        broadcast: Broadcaster;
-        scheduler: Scheduler;
-        clock: Clock;
-      }): WorkItemServiceOptions => ({
-        workItems: workItemStore,
-        projects: projectStore,
-        estimates: estimateStore,
-        actuals: actualStore,
-        measures: measureStore,
-        progress: progressStore,
-        directory: directoryStore,
-        capacity: capacityStore,
-        priorityBands: priorityBandStore,
-        dependencies: dependencyStore,
-        subtrees: subtreeStore,
-        journal: journalStore,
-        broadcast,
-        scheduler,
-        clock,
-      }),
-    ),
-  })
-  .register({
-    workItems: DiBag.fromSyncFactory(
-      ({ workItemOptions }: { workItemOptions: WorkItemServiceOptions }): WorkItemService =>
-        new WorkItemService(workItemOptions),
-    ),
-  })
-  .buildModule(['workItems'], { label: WORK_ITEM_LABEL });
-```
+Fixture `04.listing`.
 
 `check.ts`:
 
-```ts
-import { DiBag } from 'di-bag';
-
-import type { WorkItemExports, WorkItemRequirements } from './contract';
-import { workItemModule } from './module';
-
-/**
- * Installs {@link workItemModule} over supplied requirements and returns only
- * what the module exports.
- *
- * The graph is built here and nowhere else, so no caller of Work item can
- * reach a private binding or a host key through it. The type checker does not
- * enforce that on its own: an object with an extra property returned through a
- * variable still satisfies {@link WorkItemExports}, so the module's tests
- * enumerate what this function returns.
- */
-export function installWorkItem(requirements: WorkItemRequirements): WorkItemExports {
-  const bag = DiBag.createBuilder()
-    .installModule(workItemModule)
-    .register({
-      workItemStore: DiBag.fromSyncFactory(() => requirements.workItems),
-      projectStore: DiBag.fromSyncFactory(() => requirements.projects),
-      estimateStore: DiBag.fromSyncFactory(() => requirements.estimates),
-      actualStore: DiBag.fromSyncFactory(() => requirements.actuals),
-      measureStore: DiBag.fromSyncFactory(() => requirements.measures),
-      progressStore: DiBag.fromSyncFactory(() => requirements.progress),
-      directoryStore: DiBag.fromSyncFactory(() => requirements.directory),
-      capacityStore: DiBag.fromSyncFactory(() => requirements.capacity),
-      priorityBandStore: DiBag.fromSyncFactory(() => requirements.priorityBands),
-      dependencyStore: DiBag.fromSyncFactory(() => requirements.dependencies),
-      subtreeStore: DiBag.fromSyncFactory(() => requirements.subtrees),
-      journalStore: DiBag.fromSyncFactory(() => requirements.journal),
-      broadcast: DiBag.fromSyncFactory(() => requirements.broadcast),
-      scheduler: DiBag.fromSyncFactory(() => requirements.scheduler),
-      clock: DiBag.fromSyncFactory(() => requirements.clock),
-    })
-    .build();
-  return { workItems: bag.resolve('workItems') };
-}
-```
+Fixture `05.listing`.
 
 `README.md` (slice 3 adds the index block and "Wiki registration"):
 
-```md
-# Work item
-
-A sealed resource module installed per admitted scope: `servicesOver` in
-`libs/wbs/application/core/src/compose.ts` installs it once for the public graph and once for every
-admitted batch, over that scope's own stores. `module.ts` seals the graph, `check.ts` is the only
-place that builds a bag, and `contract.ts` states the twelve stores, the broadcaster, the scheduler
-and the clock a host must supply.
-
-`work-item.resource.ts` (the moved `service/work-item.service.ts`) reads a project's numbered,
-scheduled tree, gates its writes on `canEditProject`, journals the reversible ones for undo and
-redo, and announces the rebuilt tree after a write. Private bindings are named under the
-`application.work-item` label, so a DI failure says which module asked.
-
-## Checks
-
-The module's tests run under the `wbs-core:test` target declared in
-`libs/wbs/application/core/project.json`.
-
-## Consumers
-
-`libs/wbs/application/core/src/compose.ts` installs the module per supplied scope;
-`libs/wbs/application/core/src/service/work-item.service.ts` keeps the former path for delivery,
-Plan commands, Plan import, Saved plans, the test harness, `@wbs/core`'s barrel and be-01's
-deep-import shim.
-```
+Fixture `06.listing`.
 
 ### 10.5 `index.ts`, `kinds.json` and `clock.test.ts` (slice 1 step 4)
 
-```diff
-diff --git a/apps/wbs/be-01/src/service/clock.test.ts b/apps/wbs/be-01/src/service/clock.test.ts
-index 4a10ea12..e32bf1d6 100644
---- a/apps/wbs/be-01/src/service/clock.test.ts
-+++ b/apps/wbs/be-01/src/service/clock.test.ts
-@@ -112,7 +112,8 @@ describe('one clock', () => {
-       (file) => file.path === 'libs/wbs/application/core/src/module/capacity/capacity.resource.ts',
-     );
-     const coreWorkItems = sources.find(
--      (file) => file.path === 'libs/wbs/application/core/src/service/work-item.service.ts',
-+      (file) =>
-+        file.path === 'libs/wbs/application/core/src/module/work-item/work-item.resource.ts',
-     );
-     const beWorkItems = sources.find(
-       (file) => file.path === 'apps/wbs/be-01/src/service/work-item.service.ts',
-diff --git a/docs/code-organization/kinds.json b/docs/code-organization/kinds.json
-index 510da0e2..71d23a46 100644
---- a/docs/code-organization/kinds.json
-+++ b/docs/code-organization/kinds.json
-@@ -437,9 +437,8 @@
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/work-item.service.ts",
--      "kind": "resource",
--      "term": "work item",
--      "rationale": "project and work-item routes, ImportService and PlanCommandRunner call it for the work item aggregate's tree, estimate, assignment, dependency, scheduling and revision rules over its admitted stores and ports"
-+      "kind": "support",
-+      "disposition": "re-export shim; delete when importers use @wbs/core or the work-item module directly"
-     },
-     {
-       "path": "libs/wbs/application/core/src/service/working-plan-directory.ts",
-diff --git a/libs/wbs/application/core/src/index.ts b/libs/wbs/application/core/src/index.ts
-index 0e413efd..1a0ada33 100644
---- a/libs/wbs/application/core/src/index.ts
-+++ b/libs/wbs/application/core/src/index.ts
-@@ -42,6 +42,8 @@ export * from './module/saved-plans/contract';
- export * from './module/saved-plans/module';
- export * from './module/step/contract';
- export * from './module/step/module';
-+export * from './module/work-item/contract';
-+export * from './module/work-item/module';
- export * from './ports/actual-store';
- // The owner-neutral marker read: `CalendarMarkerReader` and the list outcome it answers with.
- export * from './ports/calendar-marker-read';
-```
+Fixture `02.patch`.
 
 ### 10.6 Slice 1's Proof comments (slice 1 step 7 — only after rows 6-11 were observed)
 
-```diff
-diff --git a/apps/wbs/be-01/src/service/clock.test.ts b/apps/wbs/be-01/src/service/clock.test.ts
-index e32bf1d6..e48eb554 100644
---- a/apps/wbs/be-01/src/service/clock.test.ts
-+++ b/apps/wbs/be-01/src/service/clock.test.ts
-@@ -111,6 +111,12 @@ describe('one clock', () => {
-     const coreCapacity = sources.find(
-       (file) => file.path === 'libs/wbs/application/core/src/module/capacity/capacity.resource.ts',
-     );
-+    // Proof (2026-09-24): with Work item moved into `module/work-item/` and this path still
-+    // naming the `service/work-item.service.ts` shim, the `export class WorkItemService`
-+    // assertion below failed on the shim's re-export text (3 pass, 1 fail); adding
-+    // `now?: () => number;` to the moved `WorkItemServiceOptions` failed
-+    // `is the only clock a service that stamps a write reads` on received
-+    // ["libs/wbs/application/core/src/module/work-item/work-item.resource.ts"] (3 pass, 1 fail).
-     const coreWorkItems = sources.find(
-       (file) =>
-         file.path === 'libs/wbs/application/core/src/module/work-item/work-item.resource.ts',
-diff --git a/libs/wbs/application/core/src/module/work-item/check.ts b/libs/wbs/application/core/src/module/work-item/check.ts
-index 38e93917..b98d55f1 100644
---- a/libs/wbs/application/core/src/module/work-item/check.ts
-+++ b/libs/wbs/application/core/src/module/work-item/check.ts
-@@ -34,5 +34,11 @@ export function installWorkItem(requirements: WorkItemRequirements): WorkItemExp
-       clock: DiBag.fromSyncFactory(() => requirements.clock),
-     })
-     .build();
-+  // Proof (2026-09-24): returning a structurally assignable `exposed` object with `bag` left the
-+  // installer-surface assertion failing: the received keys included `bag` (4 pass, 1 fail), with
-+  // `wbs-core:typecheck` at exit 0.
-+  // Proof (2026-09-24): attaching `resolve` to the returned `WorkItemService` kept the key list
-+  // correct but made the no-resolver assertion receive false (4 pass, 1 fail), with
-+  // `wbs-core:typecheck` at exit 0.
-   return { workItems: bag.resolve('workItems') };
- }
-diff --git a/libs/wbs/application/core/src/module/work-item/module.ts b/libs/wbs/application/core/src/module/work-item/module.ts
-index bd90491b..9224a5d1 100644
---- a/libs/wbs/application/core/src/module/work-item/module.ts
-+++ b/libs/wbs/application/core/src/module/work-item/module.ts
-@@ -82,6 +82,10 @@ export const workItemModule = DiBag.createBuilder()
-         dependencies: dependencyStore,
-         subtrees: subtreeStore,
-         journal: journalStore,
-+        // Proof (2026-09-24): handing the resource
-+        // `{ ...broadcast, publish: () => Promise.resolve() }` instead of the supplied
-+        // broadcaster left `announces a created work item through the broadcaster installWorkItem
-+        // wires` failing (4 pass, 1 fail): it received `[]`.
-         broadcast,
-         scheduler,
-         clock,
-@@ -94,4 +98,12 @@ export const workItemModule = DiBag.createBuilder()
-         new WorkItemService(workItemOptions),
-     ),
-   })
-+  // Proof (2026-09-24): widening the key tuple to `['workItems', 'workItemOptions']` left the
-+  // private-binding, graph-label and missing-requirement assertions failing (2 pass, 3 fail):
-+  // `resolve('workItemOptions')` did not throw, `inspectGraph()` reported bare `workItemOptions`,
-+  // and the DI failure named that bare key instead of the module label.
-+  // Proof (2026-09-24): dropping `{ label: WORK_ITEM_LABEL }` left only the two label assertions
-+  // failing (3 pass, 2 fail): `inspectGraph()` reported `workItemOptions` unlabelled, and the
-+  // missing-requirement message named `workItemOptions` instead of
-+  // `application.work-item/workItemOptions`.
-   .buildModule(['workItems'], { label: WORK_ITEM_LABEL });
-```
+Fixture `03.patch`.
 
 ### 10.7 `compose.ts` (slice 2 step 2)
 
-```diff
-diff --git a/libs/wbs/application/core/src/compose.ts b/libs/wbs/application/core/src/compose.ts
-index e8350d8f..6aa58d0e 100644
---- a/libs/wbs/application/core/src/compose.ts
-+++ b/libs/wbs/application/core/src/compose.ts
-@@ -21,6 +21,7 @@ import type { ReplayOrchestrator } from './module/realtime/replay-orchestrator';
- import { installSavedPlans } from './module/saved-plans/check';
- import type { SavedPlanService } from './module/saved-plans/saved-plans.feature';
- import { installStep } from './module/step/check';
-+import { installWorkItem } from './module/work-item/check';
- import type { Clock } from './ports/clock';
- import type { OidcVerifier } from './ports/oidc-verifier';
- import type { Broadcaster } from './ports/project-event';
-@@ -32,7 +33,6 @@ import type { PlanTransactionalStores, TransactionalStores } from './ports/store
- import type { Intervals, Timers } from './ports/timers';
- import type { Scope } from './ports/unit-of-work';
- import { OptimizerTriggerBroadcaster } from './service/optimizer-trigger-broadcaster';
--import { WorkItemService } from './service/work-item.service';
-
- /** Runtime capabilities required by every service composition. */
- export interface RuntimePorts {
-@@ -117,7 +117,7 @@ export function servicesOver(stores: PlanTransactionalStores, shared: ServicesOv
-       broadcast,
-     }).steps,
-     directory: installDirectory({ clock, directory: stores.directory, broadcast }).directory,
--    workItems: new WorkItemService({
-+    workItems: installWorkItem({
-       clock,
-       workItems: stores.workItems,
-       projects: stores.projects,
-@@ -133,7 +133,7 @@ export function servicesOver(stores: PlanTransactionalStores, shared: ServicesOv
-       journal: stores.journal,
-       broadcast,
-       scheduler,
--    }),
-+    }).workItems,
-   };
- }
-
-```
+Fixture `04.patch`.
 
 ### 10.8 The Work item per-scope case and the identity assertion (slice 2 step 3)
 
-```diff
-diff --git a/libs/wbs/application/core/src/compose.test.ts b/libs/wbs/application/core/src/compose.test.ts
---- a/libs/wbs/application/core/src/compose.test.ts
-+++ b/libs/wbs/application/core/src/compose.test.ts
-@@ -359,10 +359,13 @@ describe('composeServices', () => {
-     expect(graphs[0]).not.toBe(graphs[1]);
-     expect(graph.clock).toBe(clock);
-     expect(graph.scheduler).toBe(runtime.scheduler);
--    expect(graphs.map(runtimeOf)).toEqual([
--      { clock, scheduler: runtime.scheduler, broadcast: broadcasts[0] },
--      { clock, scheduler: runtime.scheduler, broadcast: broadcasts[1] },
--    ]);
-+    expect(graphs).toHaveLength(2);
-+    for (const [index, services] of graphs.entries()) {
-+      const seen = runtimeOf(services);
-+      expect(seen.clock).toBe(clock);
-+      expect(seen.scheduler).toBe(runtime.scheduler);
-+      expect(seen.broadcast).toBe(broadcasts[index]);
-+    }
-   });
-
-   test('discards a stale journal entry through the fresh repair scope', async () => {
-@@ -491,4 +494,17 @@ describe('servicesOver', () => {
-     // with `-t`): the second scope listed the first scope's `Operations` team.
-     expect((await second.directory.listTeams()).map((team) => team.name)).toEqual(['Platform']);
-   });
-+
-+  test("installs Work item per supplied scope, over that scope's own stores", async () => {
-+    const { first, second } = await twoScopes();
-+
-+    expect(
-+      await first.workItems.create(PROJECT, OWNER, {
-+        parentId: null,
-+        afterId: null,
-+        name: 'Scope',
-+      }),
-+    ).toMatchObject({ ok: true });
-+    expect(await second.workItems.tree(PROJECT)).toMatchObject({ workItems: [] });
-+  });
- });
-```
+Fixture `05.patch`.
 
 ### 10.9 Slice 2's Proof comments (slice 2 step 6 — only after rows 14 and 15 were observed)
 
-```diff
-diff --git a/libs/wbs/application/core/src/compose.test.ts b/libs/wbs/application/core/src/compose.test.ts
---- a/libs/wbs/application/core/src/compose.test.ts
-+++ b/libs/wbs/application/core/src/compose.test.ts
-@@ -359,6 +359,10 @@ describe('composeServices', () => {
-     expect(graphs[0]).not.toBe(graphs[1]);
-     expect(graph.clock).toBe(clock);
-     expect(graph.scheduler).toBe(runtime.scheduler);
-+    // Proof (2026-09-24): handing Work item `{ ...scheduler }` from its module's options factory
-+    // left this test failing on `toBe` with "Received: serializes to the same string" (0 pass,
-+    // 1 fail, run alone with `-t`); the `toEqual` over `graphs.map(runtimeOf)` it replaces had
-+    // passed the same copy.
-     expect(graphs).toHaveLength(2);
-     for (const [index, services] of graphs.entries()) {
-       const seen = runtimeOf(services);
-@@ -505,6 +509,9 @@ describe('servicesOver', () => {
-         name: 'Scope',
-       }),
-     ).toMatchObject({ ok: true });
-+    // Proof (2026-09-24): memoizing one `installWorkItem(...)` result in a module-level `let` and
-+    // handing it to every `servicesOver` call left this case failing (0 pass, 1 fail, run alone
-+    // with `-t`): the second scope's tree listed the first scope's `Scope` work item.
-     expect(await second.workItems.tree(PROJECT)).toMatchObject({ workItems: [] });
-   });
- });
-```
+Fixture `06.patch`.
 
 ### 10.10 Registration: the `modules.json` row (slice 3 step 1)
 
-```diff
-diff --git a/docs/wiki-policy/modules.json b/docs/wiki-policy/modules.json
-index d22baae8..4e2902e3 100644
---- a/docs/wiki-policy/modules.json
-+++ b/docs/wiki-policy/modules.json
-@@ -381,6 +381,36 @@
-         ]
-       }
-     },
-+    {
-+      "moduleId": "module.application.work-item",
-+      "name": "Work item sealed DI Bag module",
-+      "memberships": [
-+        {
-+          "kind": "directory-prefix",
-+          "prefix": "libs/wbs/application/core/src/module/work-item",
-+          "exclusions": []
-+        }
-+      ],
-+      "predecessorModuleIds": [],
-+      "indexPath": "libs/wbs/application/core/src/module/work-item/README.md",
-+      "externalConsumers": {
-+        "kind": "declared",
-+        "memberships": [
-+          {
-+            "kind": "path",
-+            "path": "libs/wbs/application/core/src/compose.ts"
-+          },
-+          {
-+            "kind": "path",
-+            "path": "libs/wbs/application/core/src/index.ts"
-+          },
-+          {
-+            "kind": "path",
-+            "path": "libs/wbs/application/core/src/service/work-item.service.ts"
-+          }
-+        ]
-+      }
-+    },
-     {
-       "moduleId": "module.archive.bounded-replay-sweep",
-       "name": "Frozen bounded replay sweep pilot boundary",
-```
+Fixture `07.patch`.
 
 ### 10.11 Registration: the `policy.json` boundary (slice 3 step 2)
 
-```diff
-diff --git a/docs/wiki-policy/policy.json b/docs/wiki-policy/policy.json
-index faba8b5a..06d05c12 100644
---- a/docs/wiki-policy/policy.json
-+++ b/docs/wiki-policy/policy.json
-@@ -1106,6 +1106,25 @@
-         }
-       ],
-       "obligationIds": []
-+    },
-+    {
-+      "boundaryId": "boundary.application.work-item",
-+      "selector": {
-+        "kind": "prefix",
-+        "value": "libs/wbs/application/core/src/module/work-item"
-+      },
-+      "sourceSelector": {
-+        "kind": "prefix",
-+        "value": "libs/core/src/service/work-item.service.ts"
-+      },
-+      "baselineEntries": [
-+        {
-+          "mode": "100644",
-+          "blob": "29ab341f9befec90944900d13f9c9c823d06de95",
-+          "path": "libs/core/src/service/work-item.service.ts"
-+        }
-+      ],
-+      "obligationIds": []
-     }
-   ],
-   "obligations": [],
-```
+Fixture `08.patch`.
 
 ### 10.12 Registration: `pilotPaths` and the README index (slice 3 step 3)
 
 The README diff names its predecessor by filename only: `tool-devsync`'s `LEGACY_ROOT` scan refuses
 a current README that spells a pre-namespacing path.
 
-```diff
-diff --git a/apps/wiki/cli/src/policy/pilot-policy.test.ts b/apps/wiki/cli/src/policy/pilot-policy.test.ts
-index a2da4c4d..ece8e107 100644
---- a/apps/wiki/cli/src/policy/pilot-policy.test.ts
-+++ b/apps/wiki/cli/src/policy/pilot-policy.test.ts
-@@ -46,6 +46,7 @@ const pilotPaths = [
-   'libs/wbs/application/core/src/module/realtime/README.md',
-   'libs/wbs/application/core/src/module/saved-plans/README.md',
-   'libs/wbs/application/core/src/module/step/README.md',
-+  'libs/wbs/application/core/src/module/work-item/README.md',
-   'libs/wbs/application/core/src/use-cases/README.md',
-   'libs/wbs/domain/domain/src/saved-plan/README.md',
-   'libs/wbs/adapters/store-memory/src/README.md',
-diff --git a/libs/wbs/application/core/src/module/work-item/README.md b/libs/wbs/application/core/src/module/work-item/README.md
-index 0e3b8b09..be5a9c75 100644
---- a/libs/wbs/application/core/src/module/work-item/README.md
-+++ b/libs/wbs/application/core/src/module/work-item/README.md
-@@ -1,5 +1,7 @@
- # Work item
-
-+<!-- module-index {"schemaVersion":1,"moduleId":"module.application.work-item","memberships":[{"kind":"path","path":"check.ts"},{"kind":"path","path":"contract.ts"},{"kind":"path","path":"module.test.ts"},{"kind":"path","path":"module.ts"},{"kind":"path","path":"work-item.resource.test.ts"},{"kind":"path","path":"work-item.resource.ts"}],"relationshipSelectors":[],"applicableChecks":["check.core.test"],"inapplicableSections":[{"section":"relationships","reason":"No committed relationship extractor is pointed at this directory yet; Consumers below names every reader this packet verified by reading compose.ts, index.ts and the compatibility shim."},{"section":"invariants","reason":"The one-stamp-per-act and stale-undo rules are documented on WorkItemService; neither spans more than one file of this module."}],"externalConsumers":{"kind":"declared","memberships":[{"kind":"path","path":"libs/wbs/application/core/src/compose.ts"},{"kind":"path","path":"libs/wbs/application/core/src/index.ts"},{"kind":"path","path":"libs/wbs/application/core/src/service/work-item.service.ts"}],"knowledgeLimit":"Only the composition root, the core barrel and the compatibility shim are declared; the project and work-item routes, Plan commands, Plan import, Saved plans, the core test harness and the be-01 shim, controller and database tests reach this module through the shim or the barrel and are not tracked here."}} -->
-+
- A sealed resource module installed per admitted scope: `servicesOver` in
- `libs/wbs/application/core/src/compose.ts` installs it once for the public graph and once for every
- admitted batch, over that scope's own stores. `module.ts` seals the graph, `check.ts` is the only
-@@ -13,8 +15,8 @@ redo, and announces the rebuilt tree after a write. Private bindings are named u
-
- ## Checks
-
--The module's tests run under the `wbs-core:test` target declared in
--`libs/wbs/application/core/project.json`.
-+The applicable check is the `wbs-core:test` target declared in
-+`libs/wbs/application/core/project.json`, recorded above as `check.core.test`.
-
- ## Consumers
-
-@@ -22,3 +24,15 @@ The module's tests run under the `wbs-core:test` target declared in
- `libs/wbs/application/core/src/service/work-item.service.ts` keeps the former path for delivery,
- Plan commands, Plan import, Saved plans, the test harness, `@wbs/core`'s barrel and be-01's
- deep-import shim.
-+
-+## Wiki registration
-+
-+A full member of `docs/wiki-policy/modules.json`'s content-review pilot, as
-+`module.application.work-item` (`docs/wiki-policy/policy.json`'s `boundary.application.work-item`).
-+The boundary's `sourceSelector` binds this directory to `work-item.resource.ts`'s own single
-+pre-namespacing predecessor, `work-item.service.ts`, which existed at the pilot's frozen
-+`sourceRevision` — the same mechanism `boundary.application.saved-plans` uses for its
-+`saved-plan.service.ts` predecessor. The other files here have no separate baseline entry: the
-+registration's guarantee is one predecessor per module directory, not one per file it holds. The
-+moved `work-item.resource.test.ts` has no baseline entry either, although its own predecessor
-+existed then too.
-```
+Fixture `09.patch`.
 
 ### 10.13 Legacy re-pin, the numbers (slice 3 step 5 — only after row 22 was observed)
 
-```diff
-diff --git a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-index ead89cc1..3a00ffce 100644
---- a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-+++ b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-@@ -621,7 +621,7 @@ test('every legacy source occurrence and relevant text family is pinned', async
-       'current recursive selector': 31,
-       'frozen migration evidence': 19,
-       'historical bootstrap policy or mapping': 44,
--      'historical policy selector or baseline': 63,
-+      'historical policy selector or baseline': 65,
-       'production proof or revision transition': 18,
-       'test fixture or proof': 106,
-     },
-@@ -833,8 +833,8 @@ test('every legacy source occurrence and relevant text family is pinned', async
-     // `libs/core/src/service/<name>.service.ts` each module was extracted from; raised
-     // `historical policy selector or baseline` from 51 to 63 and occurrences from 269 to 281, no
-     // unclassified entries (2026-09-24).
--    digest: '5864733ccd1d50e0a81c9c0f71b3bb20a46565ed4200f417ed0b9b1d56f9a5e2',
--    occurrences: 281,
-+    digest: '0d78b5794663e2bd708b6d307ba2643d33a414d717771b682392445958fe4e07',
-+    occurrences: 283,
-     unclassified: [],
-   });
- });
-```
+Fixture `10.patch`.
 
 ### 10.14 Legacy re-pin, the Proof (slice 3 step 5 — after row 23)
 
-```diff
-diff --git a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
---- a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-+++ b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-@@ -833,6 +833,11 @@ test('every legacy source occurrence and relevant text family is pinned', async
-     // `libs/core/src/service/<name>.service.ts` each module was extracted from; raised
-     // `historical policy selector or baseline` from 51 to 63 and occurrences from 269 to 281, no
-     // unclassified entries (2026-09-24).
-+    // Proof: registering Work item, the seventh per-admission resource module, added
-+    // `boundary.application.work-item`'s `sourceSelector` and one `baselineEntries` path, both
-+    // naming the pre-namespacing `libs/core/src/service/work-item.service.ts` it was extracted
-+    // from; raised `historical policy selector or baseline` from 63 to 65 and occurrences from
-+    // 281 to 283, no unclassified entries (2026-09-24).
-     digest: '0d78b5794663e2bd708b6d307ba2643d33a414d717771b682392445958fe4e07',
-     occurrences: 283,
-     unclassified: [],
-```
+Fixture `11.patch`.
 
 ### 10.15 Task records (slice 3 step 6)
 
-```diff
-diff --git a/openspec/changes/adopt-di-composition/tasks.md b/openspec/changes/adopt-di-composition/tasks.md
-index 83515e34..83a7ad2b 100644
---- a/openspec/changes/adopt-di-composition/tasks.md
-+++ b/openspec/changes/adopt-di-composition/tasks.md
-@@ -160,7 +160,7 @@
-
- ## 5. The per-admission modules
-
--- [ ] 5.1 Install the seven resource responsibilities per supplied scope inside `servicesOver`.
-+- [x] 5.1 Install the seven resource responsibilities per supplied scope inside `servicesOver`.
-       Negative: two admitted batches sharing staged stores. Six of the seven landed 2026-09-24 as
-       the `calendar-marker`, `capacity`, `directory`, `priority-band`, `project` and `step`
-       directories under `libs/wbs/application/core/src/module/`, each a sealed resource module
-@@ -174,9 +174,16 @@
-       options binding exported, the label dropped and one real provider edge replaced. The same
-       slices extend `apps/wbs/be-01/src/service/clock.test.ts`'s scan to every sealed core
-       module's directory and add a Calendar marker row to `ports/sideways-type-boundaries.test.ts`,
--      both watched failing. **Not ticked:** Work item (`service/work-item.service.ts`, 4598
--      lines, fifteen requirements) is still constructed with `new` inside `servicesOver`; packet
--      E8 seals and installs it and ticks this task.
-+      both watched failing. The seventh, Work item, landed 2026-09-24 as
-+      `libs/wbs/application/core/src/module/work-item/`: the moved `work-item.resource.ts` and its
-+      98-test `work-item.resource.test.ts`, a module over fifteen requirements (twelve stores under
-+      `<name>Store` host keys, the broadcaster, the scheduler and the clock), and
-+      `servicesOver` installing it through `installWorkItem` on every call; the former path is a
-+      compatibility re-export shim and its `kinds.json` row is rewritten in place (93 entries).
-+      Proof: the same memo fault failed its own `compose.test.ts` case, and the module has the same
-+      five negatives, its provider edge being the broadcaster. `clock.test.ts`'s `coreWorkItems`
-+      now names the moved file, watched failing on the shim first. No `servicesOver` resource is
-+      constructed with `new` any more.
- - [ ] 5.2 Plan commands, with Working plan and the announcement collector private to it.
-
- ## 6. Domain moves the map names
-@@ -267,6 +274,10 @@
-       `docs/wiki-policy/policy.json` boundary `boundary.application.<name>`, each using a
-       `sourceSelector` bound to that module's own pre-namespacing `<name>.service.ts` predecessor
-       alone; the moved `calendar-marker.resource.test.ts` has no separate baseline entry.
-+      Landed again 2026-09-24 for Work item, the seventh resource of task 5.1, as
-+      `module.application.work-item` and `boundary.application.work-item`, bound to the
-+      pre-namespacing `work-item.service.ts` alone; the moved `work-item.resource.test.ts` has no
-+      separate baseline entry.
-       **Not landed for Plan document (task 4.1)**, for Plan import's reason below:
-       `libs/core/src/service/plan-document.ts` was introduced at commit `8c34a33f` and renamed
-       `R100` at `7c5dee9e`, both after the pilot's frozen `sourceRevision`.
-```
+Fixture `12.patch`.
 
 ## 11. Global stop conditions
 
@@ -1575,28 +666,17 @@ committed with the packet itself; no slice touches that file.
 
 ## 15. `git apply --check` verification
 
-Every fenced `diff` block above was extracted from this document by the script below and applied
+The original rehearsal extracted these patches from the packet and applied them
 in slice order to a disposable worktree of `57557dcc`, with the filesystem steps each slice
 prescribes in between, and the resulting tree compared with the rehearsed slice commits.
 
-````sh
+```sh
 #!/usr/bin/env bash
 # Usage: extract.sh <repository> <packet.md> <slice1-sha> <slice2-sha> <slice3-sha>
 set -euo pipefail
 repo=$1; packet=$2; s1=$3; s2=$4; s3=$5
 work=$(mktemp -d "${TMPDIR:?}/e8-extract-XXXXXX")
-python3 - "$packet" "$work" <<'PY'
-import re, sys
-text = open(sys.argv[1]).read()
-body = text[text.index('## 10. Exact content'):text.index('## 11. Global stop conditions')]
-diffs = re.findall(r'^```diff\n(.*?)^```$', text, re.S | re.M)
-for number, patch in enumerate(diffs, 1):
-    open(f'{sys.argv[2]}/{number:02d}.patch', 'w').write(patch)
-listings = re.findall(r'^```(?:ts|md)\n(.*?)^```$', body, re.S | re.M)
-for number, listing in enumerate(listings, 1):
-    open(f'{sys.argv[2]}/{number:02d}.listing', 'w').write(listing)
-print(f'diffs={len(diffs)} listings={len(listings)}')
-PY
+python3 "$(dirname "$packet")/read-composition-inputs.py" "$packet" "$work"
 test "$(ls "$work"/*.patch | wc -l)" -eq 12
 test "$(ls "$work"/*.listing | wc -l)" -eq 6
 wt="$work/tree"
@@ -1638,7 +718,7 @@ same_as "$s3"
 cd "$repo"
 git worktree remove --force "$wt"
 echo "all 12 diffs applied in slice order; every slice tree equals its rehearsal commit"
-````
+```
 
 Output:
 
@@ -1670,8 +750,7 @@ only the trees are compared. Lefthook ran on all three.
 
 ## 16. Deferred: label agreement
 
-Whether the README's `moduleId` names the label the module seals its bag under is not checked,
-matching packet D's deferral.
+[Packet I](040-6-i-label-agreement.md) later implemented the check.
 
 ## 17. Batch-6 addendum, point by point
 

@@ -1,8 +1,6 @@
 ## Why
 
-A planner can say only unknown or done about a work item; in progress is reachable only through
-one step's statement. WBS 010.4.14 asks for the rest of its life: drafted or ready, parked,
-blocked, and a successor of parked or blocked work showing that without being told twice.
+Today a planner records unknown or done. In-progress work requires a step statement. WBS 010.4.14 also needs readiness, holds, blockers and their effect on successors.
 
 ## What Changes
 
@@ -52,7 +50,7 @@ Status (widened), Readiness, Hold, Held, Blocked by proxy.
 
 ## Decisions Recorded
 
-[ADR 0032: A hold leaves the plan; blocked is a reading](../../../docs/adr/0032-a-hold-leaves-the-plan-blocked-is-a-reading.md).
+[ADR 0032: A hold leaves the plan; blocked is a reading](/docs/adr/0032-a-hold-leaves-the-plan-blocked-is-a-reading.md).
 
 ## Impact
 

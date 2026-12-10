@@ -88,6 +88,7 @@ prepare_gate_steps_path() {
   chmod +x "$fixture_root/bin/bwrap"
   ln -s "$(type -P mktemp)" "$fixture_root/bin/mktemp"
   ln -s "$(type -P rm)" "$fixture_root/bin/rm"
+  ln -s "$repo_root/bin/validate-openspec.sh" "$fixture_root/bin/validate-openspec.sh"
   if [[ $include_jq == yes ]]; then
     ln -s "$(type -P jq)" "$fixture_root/bin/jq"
   fi
@@ -106,22 +107,25 @@ prepare_gate_steps_path() {
       >"$fixture_root/bin/bun"
     chmod +x "$fixture_root/bin/bun"
   fi
-  # shellcheck disable=SC2016 # These variables belong to the generated fake, not this process.
-  printf '%s\n' \
-    '#!/bin/bash' \
-    'printf '\''./node_modules/.bin/openspec %s\n'\'' "$*" >>"$GATE_CALL_LOG"' \
-    '  case $GATE_OPEN_SPEC_MODE in' \
-    '    failed) printf '\''%s\n'\'' '\''{"summary":{"totals":{"passed":7,"failed":1}}}'\'' ;;' \
-    '    empty) printf '\''%s\n'\'' '\''{"summary":{"totals":{"passed":0,"failed":0}}}'\'' ;;' \
-    '    string) printf '\''%s\n'\'' '\''{"summary":{"totals":{"passed":"0","failed":0}}}'\'' ;;' \
-    '    fractional) printf '\''%s\n'\'' '\''{"summary":{"totals":{"passed":1.5,"failed":0}}}'\'' ;;' \
-    '    multiple) printf '\''%s\n'\'' '\''{"summary":{"totals":{"passed":7,"failed":1}}}'\'' '\''{"summary":{"totals":{"passed":8,"failed":0}}}'\'' ;;' \
-    '    missing) exit 127 ;;' \
-    '    passed) printf '\''%s\n'\'' '\''{"summary":{"totals":{"passed":8,"failed":0}}}'\'' ;;' \
-    '    *) exit 64 ;;' \
-    '  esac' \
-    '  exit 0' \
-    >"$fixture_root/node_modules/.bin/openspec"
+  cat >"$fixture_root/node_modules/.bin/openspec" <<'VALIDATOR'
+#!/bin/bash
+printf './node_modules/.bin/openspec %s\n' "$*" >>"$GATE_CALL_LOG"
+report() {
+  printf '{"items":[{"type":"change","id":"fixture","valid":%s}],"summary":{"totals":{"items":1,"passed":%s,"failed":%s},"byType":{"change":{"items":1,"passed":%s,"failed":%s},"spec":{"items":0,"passed":0,"failed":0}}}}\n' "$1" "$2" "$3" "$2" "$3"
+}
+case $GATE_OPEN_SPEC_MODE in
+  failed) report false 0 1 ;;
+  empty) printf '%s\n' '{"items":[],"summary":{"totals":{"items":0,"passed":0,"failed":0}}}' ;;
+  string) report true '"1"' 0 ;;
+  fractional) report true 1.5 0 ;;
+  multiple) report false 0 1; report true 1 0 ;;
+  contradictory) report false 1 0 ;;
+  supplied) printf '%s\n' "$(<validation-input.json)" ;;
+  missing) exit 127 ;;
+  passed) report true 1 0 ;;
+  *) exit 64 ;;
+esac
+VALIDATOR
   chmod +x "$fixture_root/node_modules/.bin/openspec"
   # shellcheck disable=SC2016 # These variables belong to the generated fake, not this process.
   printf '%s\n' \
@@ -538,6 +542,17 @@ else
   pass 'the failed OpenSpec report cleans its temporary file'
 fi
 
+contradictory_fixture="$scratch/contradictory-spec"
+prepare_gate_steps_path "$contradictory_fixture" yes
+status=0
+run_gate_steps_fixture "$contradictory_fixture" contradictory || status=$?
+expect_status 1 "$status" 'a passing summary cannot override a failed OpenSpec item'
+if [[ -e $contradictory_fixture/later ]]; then
+  fail 'the failed OpenSpec item reached later Nx work'
+else
+  pass 'the failed OpenSpec item stops before later Nx work'
+fi
+
 # 23. Zero failures is insufficient when no spec was validated.
 empty_spec_fixture="$scratch/empty-spec"
 prepare_gate_steps_path "$empty_spec_fixture" yes
@@ -629,7 +644,7 @@ prepare_gate_steps_path "$passed_spec_fixture" yes
 status=0
 run_gate_steps_fixture "$passed_spec_fixture" passed || status=$?
 expect_status 0 "$status" 'a passing OpenSpec report admits the remaining gate steps'
-expect_equal '{"summary":{"totals":{"passed":8,"failed":0}}}' \
+expect_equal '{"items":[{"type":"change","id":"fixture","valid":true}],"summary":{"totals":{"items":1,"passed":1,"failed":0},"byType":{"change":{"items":1,"passed":1,"failed":0},"spec":{"items":0,"passed":0,"failed":0}}}}' \
   "$(sed '/^Total:/d' "$passed_spec_fixture/stdout")" 'the passing OpenSpec JSON remains in gate output'
 if [[ -e $passed_spec_fixture/later ]]; then
   pass 'the passing OpenSpec report reaches later Nx work'
@@ -685,6 +700,33 @@ for fault in missing unusable; do
     fail "the $fault bubblewrap allowed later Nx work"
   else
     pass "the $fault bubblewrap stops before later Nx work"
+  fi
+done
+
+# One change and one spec may have the same name. A repeated (type, id) within one report is ambiguous.
+report_fixture="$scratch/report-identities"
+prepare_gate_steps_path "$report_fixture" yes
+jq '.items += [.items[0] + {type: "spec"}] |
+    .summary.byType.spec = .summary.byType.change |
+    .summary.totals = {items:2,passed:2,failed:0}' "$passed_spec_fixture/stdout" >"$scratch/valid-pair.json"
+cp "$scratch/valid-pair.json" "$report_fixture/validation-input.json"
+status=0
+run_gate_steps_fixture "$report_fixture" supplied || status=$?
+expect_status 0 "$status" 'a spec and change with the same ID both count'
+
+for fault in duplicate missing-id wrong-subtotal; do
+  case $fault in
+    duplicate) edit='.items[1] = .items[0] | .summary.byType.change = .summary.totals | .summary.byType.spec = {items:0,passed:0,failed:0}' ;;
+    missing-id) edit='del(.items[0].id)' ;;
+    wrong-subtotal) edit='.summary.byType.change = .summary.totals | .summary.byType.spec = {items:0,passed:0,failed:0}' ;;
+  esac
+  jq "$edit" "$scratch/valid-pair.json" >"$report_fixture/validation-input.json"
+  rm -f "$report_fixture/later"
+  status=0
+  run_gate_steps_fixture "$report_fixture" supplied || status=$?
+  expect_status 1 "$status" "OpenSpec rejects $fault"
+  if [[ -e $report_fixture/later ]]; then
+    fail "OpenSpec $fault reached Nx"
   fi
 done
 

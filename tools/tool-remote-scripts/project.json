@@ -12,6 +12,8 @@
       "inputs": [
         "default",
         "smokeSelection",
+        "{workspaceRoot}/bin/h2puni-gate-steps.sh",
+        "{workspaceRoot}/infra/versions/toolchain.json",
         "{workspaceRoot}/tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts",
         "{workspaceRoot}/libs/shared/domain/test-evidence/**/*"
       ],

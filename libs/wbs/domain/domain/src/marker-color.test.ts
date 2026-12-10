@@ -35,11 +35,8 @@ const THEME = new URL('../../../../shared/adapters/ui-saas-01/src/theme.css', im
 const STYLES = new URL('../../../../../apps/wbs/fe-01/src/styles.css', import.meta.url);
 
 /**
- * `sky-500` is the fourth fill and it is **not** in the theme — it is a
- * built-in Tailwind palette colour, used directly by `fill-sky-500/15`
- * (`gantt-panel.tsx:2955`) and appearing zero times in the theme files. So it is
- * pinned here as a literal and recorded in `verify.md`, and the other three are
- * read.
+ * The domain model’s pinned sRGB value for the today tint. The Gantt browser
+ * contrast cases check the palette against the band's resolved CSS paint.
  */
 const SKY_500 = '#0ea5e9';
 
@@ -204,8 +201,8 @@ describe('automaticColor', () => {
    * against the landed palette. Recorded, not recomputed: a vector the code
    * under test derives at run time is the code agreeing with itself.
    *
-   * `Proof:` computed once from `PALETTE` and `fnv1a32` and written down here
-   * and in `verify.md`. Four distinct colours, so a constant implementation
+   * `Proof:` computed once from `PALETTE` and `fnv1a32` and pinned here.
+   * Four distinct colours, so a constant implementation
    * fails on the first row rather than on the fourth.
    */
   const VECTORS: readonly [string, number, string][] = [
@@ -257,25 +254,17 @@ describe('labelInk', () => {
     expect(labelInk('#ffffff')).toBe('#000000');
   });
 
-  it('is total at the crossover, where the two contrasts are equal', () => {
-    // The two ratios multiply to exactly 21 for every fill luminance, so they
-    // are equal at L = sqrt(0.0525) - 0.05 and one is strictly larger
-    // everywhere else. That equality is the only input at which a chooser
-    // written as a strict inequality can fall through both arms — so this is a
-    // totality check, not the discrimination, and either answer passes.
-    //
-    // **The crossover is not representable as a fill.** `labelInk` takes
-    // `#rrggbb`, so the tightest approach to it is one 8-bit step: #757575 sits
-    // 0.0012 below and #767676 above, and the plan's "within 1e-6" could not be
-    // written at this resolution. Bracketing is the honest form of the same
-    // check — both neighbours are asserted, so whichever side a strict
-    // inequality falls through is covered.
+  it('chooses the higher-contrast ink on either side of the crossover within 1e-6', () => {
     const crossover = Math.sqrt(0.0525) - 0.05;
-    expect(relativeLuminance(parseHex('#757575'))).toBeLessThan(crossover);
-    expect(relativeLuminance(parseHex('#767676'))).toBeGreaterThan(crossover);
-    for (const fill of ['#757575', '#767676']) {
+    for (const [fill, expectedInk, side] of [
+      ['#766cb5', '#ffffff', -1],
+      ['#cf0dcc', '#000000', 1],
+    ] as const) {
+      const distance = (relativeLuminance(parseHex(fill)) - crossover) * side;
+      expect(distance).toBeGreaterThan(0);
+      expect(distance).toBeLessThan(1e-6);
       const ink = labelInk(fill);
-      expect(['#000000', '#ffffff']).toContain(ink);
+      expect(ink).toBe(expectedInk);
       expect(contrastRatio(parseHex(fill), parseHex(ink))).toBeGreaterThanOrEqual(MARKER_LABEL_BAR);
     }
   });
@@ -319,17 +308,18 @@ describe('validateCustomColor', () => {
     expect(verdict.message).toContain('dark:base+weekend+today');
   });
 
-  it('measures all twenty, not the two the cases above name', () => {
-    // The observer for the loop rather than for the table. The deep-equality
-    // case up in "the backdrop set" proves MARKER_BACKDROPS holds 20 entries,
-    // and a validator that imported that table and then measured only the two
-    // surfaces the two cases above exercise would pass every one of them.
-    //
-    // #ff0000 fails exactly one backdrop out of twenty — the light theme's
-    // pointed-row light under the today tint, which is the only surface the
-    // pointed light contributes that neither case above touches, and the one a
-    // validator that composites the three tints over --background and stops
-    // there never builds at all.
+  it.each([
+    ['#ffffff', 'light'],
+    ['#000000', 'dark'],
+  ])('reports every failing backdrop for %s', (fill, theme) => {
+    const expected = deriveBackdrops()
+      .filter((backdrop) => backdrop.name.startsWith(theme + ':'))
+      .map((backdrop) => backdrop.name);
+    // Proof: skipping light:pointed passed every previous case. Its name disappeared from the white-fill verdict.
+    expect(validateCustomColor(fill).failures.map((failure) => failure.backdrop)).toEqual(expected);
+  });
+
+  it('refuses a fill that fails only over the pointed light under today', () => {
     const verdict = validateCustomColor('#ff0000');
     expect(verdict.ok).toBe(false);
     expect(verdict.failures).toEqual([{ backdrop: 'light:pointed+today', ratio: 2.943 }]);

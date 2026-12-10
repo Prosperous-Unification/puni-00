@@ -2,13 +2,11 @@
 
 ### Requirement: Claims are a resource of their own
 
-The coordinator SHALL track claims as a fifth resource beside tree, steps, grouped directory and
-calendar markers, with its own installation authority, failure state and installed `readAt`.
-`tree_replaced` SHALL invalidate tree and claims; `claims_changed` SHALL invalidate claims
-only; `plan_unavailable` SHALL invalidate the tree only; an unknown event SHALL invalidate
-every resource, claims included. Claims SHALL NOT gate the baseline, and a claims obligation
-SHALL NOT hold the stream acknowledgment. Claims SHALL be readable whether or not the coordinator
-holds an anchor, and a claims-only invalidation SHALL NOT start a resynchronisation.
+Claims SHALL have independent installation, freshness and server `readAt`. The
+[refresh mapping](/apps/wbs/fe-01/src/lib/plan-refresh.ts) selects affected resources.
+`plan_unavailable` refreshes only the tree; unknown events refresh every resource.
+Claims reads can run without an anchor and never gate baseline, start resynchronisation on
+their own or hold stream acknowledgment.
 
 #### Scenario: A heartbeat refreshes claims alone
 
@@ -47,14 +45,10 @@ holds an anchor, and a claims-only invalidation SHALL NOT start a resynchronisat
 
 ### Requirement: Claims announcements are transient
 
-`claims_changed` is a live announcement that the durable event log does not hold and a resume
-does not replay; it may carry no sequence. fe-01 SHALL deliver it only to a stream subscriber
-that opts in (the plan feed), SHALL treat it there as a claims-only invalidation whatever
-sequence it carries, and it SHALL neither move, hold nor open a gap in the stream
-acknowledgment. A subscriber that does not opt in (the saved-plan shelf) SHALL hear nothing of
-it. Every time the stream synchronises, on an accepted resume and on a refused one
-alike, fe-01 SHALL reread claims. A change whose sequence is not a whole number SHALL NOT enter
-the sequence bookkeeping.
+The plan feed SHALL opt into transient claims notifications. Handle them as claims-only
+invalidations regardless of sequence and leave acknowledgment and gap detection unchanged.
+Other subscribers ignore them. Both accepted and refused resumes reread claims. Drop
+malformed durable sequences before invalidation.
 
 #### Scenario: An unsequenced heartbeat
 

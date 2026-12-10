@@ -17,6 +17,14 @@
  * this same project.
  */
 
+/** Parse an execution choice before constructing a deploy or install plan. */
+export function parseExecuteFlag(flag: string): boolean {
+  if (flag === '--execute' || flag === '--execute=true') return true;
+  // Proof: both planner tests treated --execute=false as approval when only the option name was read.
+  if (flag === '--execute=false') return false;
+  throw new Error('Expected --execute, --execute=true or --execute=false');
+}
+
 /** One of the three services a release moves. */
 export type Tier = 'be' | 'gw' | 'fe';
 

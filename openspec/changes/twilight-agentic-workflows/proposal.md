@@ -54,9 +54,9 @@ Canonical runtime request.
 
 ## Decisions Recorded
 
-[ADR 0061](../../../docs/adr/0061-execution-facts-survive-coordinator-restart.md) selects durable
+[ADR 0061](/docs/adr/0061-execution-facts-survive-coordinator-restart.md) selects durable
 execution facts and receipt reconciliation, superseding the earlier WBS-only G2 direction.
-[ADR 0057](../../../docs/adr/0057-activities-run-on-the-ai-sdk-and-an-interpreter-coordinates.md)
+[ADR 0057](/docs/adr/0057-activities-run-on-the-ai-sdk-and-an-interpreter-coordinates.md)
 remains proposed as a whole; design.md records the accepted integration refinements and
 separate implementation gates.
 

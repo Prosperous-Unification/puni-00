@@ -166,7 +166,7 @@ export function acceptWorkflowPrompts(
   prompts: readonly PromptSource[],
 ): readonly PromptSnapshot[] {
   // Proof: bypassing this set check accepted duplicate/extra sources and omitted unused
-  // prompts in the source-refusal and unused-class prompt tests.
+  // prompts; membership catches an undeclared path even when the count is correct.
   if (
     prompts.length !== paths.length ||
     new Set(prompts.map((source) => source.path)).size !== paths.length ||

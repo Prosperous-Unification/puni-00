@@ -1,0 +1,12 @@
+slice	anchor_commit	preimage	git_apply_check	passed
+1	0ba59e0df5ff246358f6fc27467c14a3c557175e	slice-start	--check	1
+2	6ef4a8688bb1d33cec34321679ac61a5774153e6	reconstructed-33-old-ids-32-of-33-new-ids	--check	1
+2	6ef4a8688bb1d33cec34321679ac61a5774153e6	reconstructed-no-index-ids-2-of-25-start-blobs	--check	1
+2	cc142fda225d2f48ec8c6436e82fbc1bb90f7471	slice-start	--check	1
+3	6ef4a8688bb1d33cec34321679ac61a5774153e6	section-8.1-slice-start	--unidiff-zero --check	10
+3	6ef4a8688bb1d33cec34321679ac61a5774153e6	section-8.4-slice-start	--unidiff-zero --check	4
+3	6ef4a8688bb1d33cec34321679ac61a5774153e6	slice-start	--check	1
+4	1f3abc82587aad6315374eb0e1c108b91e5af3df	section-8.2-slice-start	--unidiff-zero --check	81
+4	1f3abc82587aad6315374eb0e1c108b91e5af3df	slice-start	--check	1
+5	8a8e0118231ff51d0eaedd5fdf14db001610da40	section-8.3-slice-start	--unidiff-zero --check	74
+5	8a8e0118231ff51d0eaedd5fdf14db001610da40	slice-start	--check	1

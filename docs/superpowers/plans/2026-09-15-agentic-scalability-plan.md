@@ -1,6 +1,6 @@
 # Agentic Scalability Improvement Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Workstreams W2, W3, W5 and W7 change observable behavior and each opens its own OpenSpec change (`opsx:new`) whose `tasks.md` is derived from the tasks below; W1, W4 and W6 are refactors, docs and spec-restoring fixes and need none. W1, W6 and W7 are written for a medium-effort worker: every step names its file, command, expected output and commit.
+Workstreams W2, W3, W5 and W7 change observable behavior and each opens its own OpenSpec change (`opsx:new`) whose `tasks.md` is derived from the tasks below; W1, W4 and W6 are refactors, docs and spec-restoring fixes and need none. W1, W6 and W7 are written for a medium-effort worker: every step names its file, command, expected output and commit.
 
 **Goal:** After PR #457, make the repository accept a second product and more concurrent agents without hand-edited lists, without a lottery lock, and without a full gate per PR.
 
@@ -231,54 +231,8 @@ The three copied tsconfigs need no edits: they use `../../../../` relative paths
 
 Write `libs/shared/domain/validation/project.json`:
 
-```json
-{
-  "name": "shared-validation",
-  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "libs/shared/domain/validation/src",
-  "projectType": "library",
-  "tags": [
-    "scope:shared",
-    "type:validation",
-    "runtime:isomorphic",
-    "ring:domain",
-    "product:shared"
-  ],
-  "targets": {
-    "lint": {
-      "executor": "nx:run-commands",
-      "options": { "command": "bunx eslint libs/shared/domain/validation/src" }
-    },
-    "lint:fast": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "bunx eslint libs/shared/domain/validation/src --cache --cache-location .nx/eslintcache-shared-validation"
-      }
-    },
-    "test": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "bun test --coverage --coverage-reporter=lcov",
-        "cwd": "libs/shared/domain/validation"
-      },
-      "outputs": ["{projectRoot}/coverage"]
-    },
-    "test:unit": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "bun test --coverage --coverage-reporter=lcov",
-        "cwd": "libs/shared/domain/validation"
-      },
-      "outputs": ["{projectRoot}/coverage"]
-    },
-    "typecheck": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "bunx tsc --build --force libs/shared/domain/validation/tsconfig.json"
-      }
-    }
-  }
-}
+```sh
+python3 docs/superpowers/plans/read-rehearsal.py --document 2f55ef41daa7f61a1ce8dcba02c6e89976c2539d:libs/shared/domain/validation/project.json
 ```
 
 Write `libs/shared/domain/validation/src/index.ts`:

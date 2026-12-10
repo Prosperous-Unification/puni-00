@@ -1,0 +1,7 @@
+file_id	start_byte	end_byte	first_line	last_line	scope	owner	observation
+12926	941	1154	19	19	partial	libs/shared/adapters/ui-saas-01/src/stories.test.ts	The SaaS cards exercised each declared button variant and size and native pressed/disabled attributes. No all-kit palette or per-primitive state completeness follows.
+12926	1155	1215	19	19	qualified	libs/shared/adapters/ui-saas-01/project.json	The real build target declares build-storybook in dependsOn.
+12926	1251	1331	23	23	qualified	libs/shared/adapters/ui-saas-01/src/stories.test.ts	The test obtains actual exported primitives and the variant/size tuples, then composes Storybook exports.
+12926	1332	1457	24	24	qualified	libs/shared/adapters/ui-saas-01/src/stories.test.ts	Archived missing Label evidence and fresh missing ghost and sm faults identify the missing primitive or key. New checks also detect ignored story arguments.
+12926	1502	1569	28	28	qualified	libs/shared/adapters/ui-saas-01/src/button.stories.tsx	Injected MissingCatalogueButton from the real public export in a read-only mount over the isolated checkout.
+12926	1570	1648	29	29	partial	libs/shared/adapters/ui-saas-01/project.json	The real build-storybook target exited 1 with MISSING_EXPORT. The kit build declares its dependency; this run did not invoke the parent target with the fault.

@@ -53,28 +53,12 @@ export interface GanttHeightResize {
 }
 
 /**
- * The grab handle on the Gantt panel's top edge: dragging it up gives the
- * chart more of the screen, dragging it down gives it back to the plan.
+ * Captures the panel height and available column space together at pointerdown. A CSS cap
+ * can make the rendered panel smaller than its saved height. Zero layout measurements use
+ * the saved height or the floor. A matching release commits the height.
  *
- * {@link ColumnResizeHandle}'s shape turned on its side — pointer capture, the
- * from-height taken **once** at `pointerdown`, the write held back to the
- * release — and rendered by the shell **outside** {@link GanttFaultBoundary}
- * on purpose: a chart that cannot be drawn costs the reader the chart, and
- * must not cost them the edge that gives it its screen back.
- *
- * The height a new gesture counts from is the panel as the browser really laid
- * it out — the override may be CSS-capped on a smaller screen than it was
- * dragged on, and counting from the stored number would open every such
- * gesture with a jump. jsdom lays nothing out and measures every box at 0, so
- * a zero falls back to the override, then to the floor; the real from-height
- * is provable only in Chromium (`e2e/gantt.spec.ts`).
- *
- * **The room the gesture may spend is measured the same way and at the same
- * moment** ({@link ganttRoomInColumn}), from the column this handle is a child
- * of. Once per gesture rather than per move, for the from-height's reason: both
- * ends of the sum are read off one layout, so a drag cannot be clamped against
- * a column measured mid-flight against a panel that is already following the
- * pointer.
+ * The shell mounts this handle outside the chart's fault boundary so it stays usable
+ * when the chart fails.
  */
 export function GanttHeightHandle({
   heightPx,

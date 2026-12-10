@@ -51,7 +51,7 @@ Status (rewritten), Participation.
 
 ## Decisions Recorded
 
-[ADR 0046](../../../docs/adr/0046-a-leaf-folds-over-its-included-step-nodes.md).
+[ADR 0046](/docs/adr/0046-a-leaf-folds-over-its-included-step-nodes.md).
 
 ## Impact
 

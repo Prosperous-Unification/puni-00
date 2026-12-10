@@ -761,10 +761,12 @@ function openSqliteSourceWithSeams(
         lateWrite,
       ),
       savedPlanCapture: {
-        async readPlanInput(workPackageId) {
+        async readPlanInput(workPackageId, snapshotOpened) {
           // Proof: removing admission opened actual connections after Source close even though
           // later layers refused; the known/absent-package connection counter failed (2026-11-20).
           assertSourceOpen();
+          // Proof: dropping the observer here notified zero times and refused both
+          // mounted SQLite saves. The repository pins the snapshot before notifying.
           const captured = await new SavedPlanCaptureRepository(
             { openConnection: () => connect(options.dbPath) },
             {
@@ -775,7 +777,7 @@ function openSqliteSourceWithSeams(
                 assertSourceOpen();
               },
             },
-          ).readPlanInput(workPackageId);
+          ).readPlanInput(workPackageId, snapshotOpened);
           // Proof: removing this final check answered after Source close during the actual
           // final resource-directory query; the last-read control failed (2026-11-20).
           assertSourceOpen();

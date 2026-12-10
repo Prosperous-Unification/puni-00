@@ -129,6 +129,22 @@ function fakeDeps(overrides: Partial<DeployPlanDeps> = {}): DeployPlanDeps {
 }
 
 describe('buildDeployPlan', () => {
+  it('keeps an explicit negative execution selection in dry-run through plan construction', async () => {
+    const negative = await buildDeployPlan(['be', '--execute=false'], [], HEAD, fakeDeps());
+    expect(negative.dryRun).toBe(true);
+    expect(negative.commands.some((command) => command.includes(' --execute'))).toBe(false);
+    const positive = await buildDeployPlan(['be', '--execute=true'], [], HEAD, fakeDeps());
+    expect(positive.dryRun).toBe(false);
+    expect(positive.commands.some((command) => command.includes(' --execute'))).toBe(true);
+    for (const raw of ['--execute=', '--execute=no', '--execute=0']) {
+      const refusal: unknown = await buildDeployPlan(['be', raw], [], HEAD, fakeDeps()).catch(
+        (error: unknown) => error,
+      );
+      expect(refusal).toBeInstanceOf(Error);
+      expect(String(refusal)).toContain('--execute');
+    }
+  });
+
   it('emits a per-tier plan with --all, defaulting to the h2puni host', async () => {
     const p = await buildDeployPlan(['--all'], [], HEAD, fakeDeps());
     expect(p.tiers).toEqual(['be', 'gw', 'fe']);

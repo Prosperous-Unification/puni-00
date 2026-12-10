@@ -1053,8 +1053,8 @@ function capacityProfile(sizes: ProfileSizes) {
       // `width` is the claim's units: a team's slots or a resource's units,
       // counted by one rule.
       const { poolId, units: width } = claim;
-      // Reserves nothing and waits for nothing: a slice of no length is not
-      // work. The twin of the existing person rule and of its watched proof.
+      // Proof: removing the zero-duration guard moved both a null-day slice and a stated
+      // zero from day 3 to day 5 inside a full booking in schedule-leveling.test.ts.
       if (duration === 0 || width === 0) return { start: floor, blocking: [] };
       const pool = poolFor(claim);
       // Refused here rather than found out at the end of the scan: this is the

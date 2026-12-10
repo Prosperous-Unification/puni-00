@@ -1,5 +1,3 @@
-<!-- INTENT. Hard cap: 400 words excluding these comments. -->
-
 ## Why
 
 `work-item-status-and-facts` gave status a face, but the face is a word in a column hidden by

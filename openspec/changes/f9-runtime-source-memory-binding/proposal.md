@@ -26,7 +26,7 @@ None. Existing `forge-source-memory-evidence` and `forge-source-memory-observati
 
 ## Domain Terms
 
-Source memory observation; source observation authority; authenticated source memory evidence. Definitions are in the existing Forge section of [CONTEXT.md](../../../CONTEXT.md).
+Source memory observation; source observation authority; authenticated source memory evidence. Definitions are in the existing Forge section of [CONTEXT.md](/CONTEXT.md).
 
 ## Decisions Recorded
 

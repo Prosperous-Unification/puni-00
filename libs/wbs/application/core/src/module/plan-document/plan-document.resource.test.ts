@@ -2267,7 +2267,7 @@ test('v14 export requires captured evidence while import discards untrusted read
   expect((await classifyPlanDocument({ ...next, document: ordinary.document })).ok).toBe(true);
 });
 
-test('frozen v10 strict consumers refuse the newer embedded work package factor', async () => {
+async function frozenLegacyVersion10() {
   const document = JSON.parse(
     await Bun.file(
       new URL(
@@ -2285,6 +2285,27 @@ test('frozen v10 strict consumers refuse the newer embedded work package factor'
   Reflect.deleteProperty(document.settings, 'budgetFactor');
   for (const key of ['measureDefinitions', 'measureFacts', 'measureEstimates', 'budgets'])
     Reflect.deleteProperty(document, key);
+  return document;
+}
+
+test('frozen v10 permits omitted project abbreviations and validates captured ones', async () => {
+  const historical = await frozenLegacyVersion10();
+  const { abbreviation: _abbreviation, ...project } = historical.project as {
+    abbreviation?: string;
+  };
+  const reply = (data: object) => ({ ...historical, project: data });
+  const validator = requestSchema(createPlanDocumentV10());
+  expect((await validateSchema(validator, reply(project))).issues).toBeUndefined();
+  expect(
+    (await validateSchema(validator, reply({ ...project, abbreviation: 'HIST_2' }))).issues,
+  ).toBeUndefined();
+  expect(
+    (await validateSchema(validator, reply({ ...project, abbreviation: 'bad.code' }))).issues,
+  ).toBeDefined();
+});
+
+test('frozen v10 strict consumers refuse the newer embedded work package factor', async () => {
+  const document = await frozenLegacyVersion10();
   const strict = requestSchema(createPlanDocumentV10());
   expect((await validateSchema(strict, document)).issues).toBeUndefined();
   const workPackage: unknown = document.project;

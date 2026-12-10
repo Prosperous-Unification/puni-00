@@ -1,0 +1,27 @@
+file_id	start_byte	end_byte	start_line	end_line	class	status	baseline_owners	rationale
+3234	0	31	1	1	X	navigation	docs/wbs/testing/README.md:1	Heading for published archival material.
+3234	33	162	3	4	X	publication-record	docs/wbs/testing/README.md:3	Commits 0119a4c28 and dfeff7f48 contain the public copies. The private decision and full review are historical attributions.
+3234	163	253	4	5	U	private-comparison	docs/wbs/testing/README.md:5	Date and reviewer are attributed in this record. The private review was unavailable for independent comparison.
+3234	254	348	5	6	X	external-citation	docs/wbs/testing/README.md:6	The named review belongs to a separate private repository.
+3234	349	406	7	7	J	historical-scope	docs/wbs/testing/2026-08-11-manual-ui-testing-plan.md:3	Readers need the boundary between the dated manual plan and the live product.
+3234	408	544	9	10	M	case-inventory	docs/wbs/testing/2026-08-11-manual-ui-testing-plan.md:7	Executable extraction checks 49 ordered case headings against A1–A18, B1–B10, C1–C6 and D1–D15. The original file is unavailable.
+3234	545	604	10	11	U	original-filename	docs/wbs/testing/README.md:11	The public note records the original basename. The private original was unavailable.
+3234	605	742	12	13	X	historical-asset	docs/twilight-structure/research/unit-economics/README.md:5	The published self-contained calculator and estimate explicitly carry the original date and assumptions.
+3234	743	858	13	14	X	navigation	docs/twilight-structure/research/unit-economics/README.md:5	The linked note qualifies the calculator as a historical estimate.
+3234	860	1183	16	19	U	private-sanitization	docs/wbs/testing/README.md:16	Some synthetic labels are visible, but the full before/after sanitization list requires the private source.
+3234	1184	1283	20	21	U	private-provenance	docs/wbs/testing/README.md:20	Attribution and identity of all possible original content cannot be verified from only the publication.
+3234	1285	1317	23	23	X	navigation	docs/wbs/testing/README.md:23	Labels the historical verification record.
+3234	1319	1371	25	25	M	public-order-only	docs/wbs/testing/2026-08-11-manual-ui-testing-plan.md:7	The public sequence matches the listed groups exactly. The original sequence was unavailable.
+3234	1372	1702	26	30	U	private-script-identity	docs/wbs/testing/README.md:26	Git preserves the reported hash and command. Independent private/public byte equality with the historical Bun was unavailable.
+3234	1703	1717	30	30	X	navigation	docs/wbs/testing/README.md:30	Introduces the archived command.
+3234	1719	1727	32	32	X	fence	docs/wbs/testing/README.md:32	Opens the command example.
+3234	1727	1823	33	33	X	archived-command	docs/wbs/testing/README.md:33	Records the exact historical extraction command used on each artifact.
+3234	1823	1893	34	34	X	archived-command	docs/wbs/testing/README.md:34	Records the exact historical normalization and hash command.
+3234	1893	1899	35	35	X	fence	docs/wbs/testing/README.md:35	Closes the command example.
+3234	1900	1992	37	38	X	historical-tool-error	docs/wbs/testing/README.md:37	Records an unavailable historical jsdom execution.
+3234	1993	2049	38	38	J	evidence-limit	docs/wbs/testing/README.md:38	A comparison of two empty command outputs cannot establish application behavior.
+3234	2050	2229	39	41	U	public-replay-only	docs/wbs/testing/README.md:39	Fresh browser replay checks 15 public choices and six responsive sliders. The private original and historical 22 paired outputs were unavailable.
+3234	2230	2275	41	41	M	browser-render	docs/twilight-structure/research/unit-economics/factory-unit-economics.html:1665	Chromium opened the actual disclosure and displayed the reported $15.53 default with external page requests blocked.
+3234	2276	2322	42	42	X	publication-scope	docs/wbs/testing/2026-08-11-manual-ui-testing-plan.md:6	The publication and the current artifact check do not execute the historical product workflows.
+3234	2324	2454	44	45	R	removed-policy-copy	AGENTS.md:59	Repeats the root documentation exemption. Removed.
+3234	2455	2535	45	46	X	removed-publication-scope	docs/wbs/testing/README.md:45	The initial publication touches four documentation paths in 0119a4c28. Removed with the duplicate process note.

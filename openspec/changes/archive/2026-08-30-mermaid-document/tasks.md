@@ -1,18 +1,3 @@
-<!--
-Ordered TDD slices. There is no separate plan.md in this schema — this file
-absorbed it.
-
-A slice is a coherent unit of behavior with a test that proves it, not a
-two-minute keystroke. "Add a failing test for X, then make it pass" is ONE
-slice.
-
-Any slice that adds a safety check must also name the negative test proving the
-check fails when the guarded thing is broken. See AGENTS.md, "Non-vacuous
-checks".
-
-Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The table stops being locked inside planToMarkdown
 
 - [x] 1.1 `plan-export.ts`: `planToMarkdown` splits into two exported pieces —

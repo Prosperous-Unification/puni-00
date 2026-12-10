@@ -6,41 +6,27 @@ Typed dependencies SHALL name predecessor and successor endpoints with shapes `{
 
 #### Scenario: Dev handoff overlaps QA
 
-- **GIVEN** A and B each have Dev then QA, with A.Dev estimated and A.QA still running
-- **WHEN** an FS dependency from node `A.dev` to node `B.dev` is scheduled
-- **THEN** B.Dev may start when A.Dev finishes, subject to other real constraints
-- **AND** it does not wait for A.QA solely because of this dependency
+With Dev then QA on A and B, node FS from A.Dev to B.Dev permits B.Dev once estimated A.Dev finishes, even while A.QA runs, subject to other constraints.
 
 #### Scenario: A node predecessor and a whole successor
 
-- **GIVEN** A and B each have Dev then QA
-- **WHEN** node `A.dev` → whole B FS is scheduled
-- **THEN** B.Dev waits for A.Dev's finish and B.QA follows B.Dev through its workflow edge
+With Dev then QA on A and B, node A.Dev → Whole B FS makes B.Dev wait for A.Dev’s finish. B.QA follows B.Dev.
 
 #### Scenario: A whole predecessor and a node successor
 
-- **GIVEN** A and B each have Dev then QA
-- **WHEN** whole A → node `B.qa` FS is scheduled
-- **THEN** B.QA waits for A.QA's finish and B.Dev may start earlier
+With Dev then QA on A and B, Whole A → node B.QA FS makes B.QA wait for A.QA’s finish. B.Dev may start earlier.
 
 #### Scenario: A parent endpoint selects every leaf
 
-- **GIVEN** parent A has two leaf descendants and B has one
-- **WHEN** Whole A to Whole B FS is added
-- **THEN** B's first step node waits for both A leaves' last step nodes
-- **AND** the picker explains “All descendant work items” with the affected count
+For Whole A → Whole B FS with two A leaves and one B leaf, B’s first node waits for both A leaves’ last nodes. The picker shows “All descendant work items” and the count.
 
 #### Scenario: A descendant-step endpoint selects one step in every leaf
 
-- **GIVEN** parent A has two leaves, each with Dev then QA
-- **WHEN** descendant-step A Dev → node `B.dev` FS is added
-- **THEN** B.Dev waits for both leaves' Dev nodes and not for their QA nodes
+With Dev then QA in two A leaves, descendant-step A.Dev → node B.Dev FS makes B.Dev wait for both Dev nodes only.
 
 #### Scenario: Legacy anchor remains dynamic
 
-- **GIVEN** an existing dependency under `anchor-slice` reach
-- **WHEN** the project's steps or estimates change without editing that dependency
-- **THEN** it follows the current anchor rule, rather than a pinned explicit endpoint
+After a project step or estimate changes, an existing `anchor-slice` relationship follows the current anchor rule without an edit.
 
 #### Scenario: Start-to-start permits later start
 
@@ -66,23 +52,15 @@ The Depends on picker SHALL add Whole→Whole FS by clicking a search result aft
 
 #### Scenario: One-click default and separate customization
 
-- **GIVEN** the dependency picker is open on B's row
-- **WHEN** A's search result is clicked
-- **THEN** one Whole A → Whole B FS dependency is committed
-- **AND** activating A's `›` instead opens endpoint fields without a write
+On B’s row, selecting A commits one Whole A → Whole B FS link. A’s `›` opens endpoint fields without a write.
 
 #### Scenario: Opening from a step cell preselects the same step
 
-- **GIVEN** the dependency picker is opened from B's QA cell
-- **WHEN** A is chosen in Customize
-- **THEN** node `A.qa` → node `B.qa` FS is proposed and nothing is written until Save
+From B’s QA cell, choosing A in Customize proposes node `A.qa` → node `B.qa` FS. Save performs the first write.
 
 #### Scenario: Unknown step node arrow uses scheduled time
 
-- **GIVEN** an unestimated predecessor node with a two-day visual placeholder
-- **WHEN** its FS arrow is drawn
-- **THEN** the arrow starts at its zero-time scheduled finish tick
-- **AND** the placeholder's right edge does not delay or anchor the relationship
+The FS arrow leaves an unestimated predecessor at its zero-time finish, independent of its two-day placeholder’s right edge.
 
 #### Scenario: Collapsed relationships remain explainable
 

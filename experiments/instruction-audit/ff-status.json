@@ -1,0 +1,17 @@
+{
+  "base": "646f8bdd175eeb6d70ae7931bf122c8c55404ec1",
+  "helperSha256": "89665e26ef2cd18ee8566df250cf6431dcb2c1ae1c1fe4c344a671ae3c467b33",
+  "bun": "1.4.4",
+  "openspec": "1.14.3",
+  "changes": 323,
+  "schemas": { "sdd-lean": 318, "sdd-plus-superpowers": 1, "spec-driven": 2, "twilight-v1": 2 },
+  "included": { "done": 971, "ready": 3, "skipped": 1 },
+  "excluded": { "ready": 152, "done": 487, "blocked": 1 },
+  "pendingByChange": {
+    "space-tree-port-boundary": ["design"],
+    "wbs-burokrat-evaluation": ["intent", "tasks"]
+  },
+  "skipped": [{ "name": "wbs-burokrat-evaluation", "id": "specs", "inClosure": true }],
+  "holes": [{ "name": "space-tree-port-boundary", "id": "tasks", "missing": ["design"] }],
+  "nativeSha256": "46b95ac70c3042ad35f4a21e13a9fbfdaec51841a8b522b5ae5b6684593dc3c7"
+}

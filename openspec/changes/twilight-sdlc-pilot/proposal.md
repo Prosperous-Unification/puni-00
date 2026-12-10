@@ -42,11 +42,11 @@ None.
 
 Workflow definition, workflow run, stage, activity, assumption, approval,
 finding, verdict, evidence, capacity pool, budget, knowledge claim, focus brief.
-Definitions: [Twilight Structure glossary](../../../docs/twilight-structure/CONTEXT.md).
+Definitions: [Twilight Structure glossary](/docs/twilight-structure/CONTEXT.md).
 
 ## Decisions Recorded
 
-See [requirements and the wiki](../../../docs/twilight-structure/knowledge.md#requirements-and-the-wiki-the-boundary).
+See [requirements and the wiki](/docs/twilight-structure/knowledge.md#requirements-and-the-wiki-the-boundary).
 
 ## Impact
 

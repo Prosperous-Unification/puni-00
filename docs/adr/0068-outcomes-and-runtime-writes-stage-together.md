@@ -8,8 +8,8 @@ Retain a caller-validated business outcome, its exact canonical WBS write reques
 write obligation in one local transaction. Retain verified receiver acceptance, terminal
 acknowledgement and obligation closure in one later transaction. This connects the durable
 sender and uncertain-reply recovery path without deciding autonomous business policy in the
-same packet. The owner directed continuation after this recommendation on 2026-11-01;
-The user subsequently authorized normal commit, push and merge: “you can commit and push it and than merge”. Normal hooks, independent review, applicable CI and the exact-SHA canonical gate remain required. The exact import-policy scope was approved on 2026-11-02; [execution evidence](../../openspec/changes/runtime-write-delivery/verify.md) records its verification. Operator-store migration and production remain excluded.
+same packet. The owner directed continuation after this recommendation on 2026-11-01.
+Operator-store migration and production remain outside this decision. [Approved import-policy work and verification, 2026-11-02](../../openspec/changes/runtime-write-delivery/verify.md#approved-import-policy-execution-2026-11-02).
 
 ## Considered options
 

@@ -15,7 +15,7 @@ import { clockOf } from '@wbs/core';
 import { CalendarMarkerService } from '@wbs/core/module/calendar-marker/calendar-marker.resource';
 import { WorkPackageService } from '@wbs/core/module/work-package/work-package.resource';
 import { AuthService } from '@wbs/core/service/auth.service';
-import { automaticColor, MARKER_NAME_MAX } from '@wbs/domain';
+import { automaticColor } from '@wbs/domain';
 import { testStepParallels } from '@wbs/store-memory/testing/service-fixtures';
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
 
@@ -85,23 +85,10 @@ const TIED = ['f1000000-0000-4000-8000-000000000002', 'b1000000-0000-4000-8000-0
  */
 const MINTED = '01000000-0000-4000-8000-0000000000ff';
 
-/**
- * U+1D11E, a **surrogate pair**: one code point, two UTF-16 units.
- *
- * The two name-boundary fixtures are built from it and nothing else, and that
- * is what makes them boundary fixtures at all. `MARKER_NAME_MAX` is counted in
- * code points so an emoji costs one, and 120 ASCII characters are 120 units
- * too — an ASCII fixture is accepted and refused in exactly the same places by
- * a correct implementation and by one counting `name.length`, so both boundary
- * cases pass over the fault (round-7 Sol review).
- */
+// Each musical symbol is one code point and two UTF-16 units.
 const ASTRAL = '𝄞';
-
-/** 120 code points, and `name.length` 240. Accepted: the cap is tested *at* its value. */
-const NAME_AT_CAP = ASTRAL.repeat(MARKER_NAME_MAX);
-
-/** 121 code points, and `name.length` 242. Refused by the same row an empty name is. */
-const NAME_OVER_CAP = ASTRAL.repeat(MARKER_NAME_MAX + 1);
+const NAME_AT_CAP = ASTRAL.repeat(120);
+const NAME_OVER_CAP = NAME_AT_CAP + ASTRAL;
 
 /**
  * The custom fill every case that is **not** about colour sends — `azure` from
@@ -483,6 +470,28 @@ describe('the calendar-marker routes', () => {
     expect(await list('owner')).toEqual([]);
   });
 
+  it('preserves each remaining automatic colour when a same-date marker is deleted', async () => {
+    const ids = [
+      'a41b8e62-9d07-4c5b-b3f8-71e2d04a9c6e',
+      'd7e30f45-6a8b-49c1-95d2-08f3b7c61ae9',
+      '88c1e0f7-42ab-4d59-9376-1be5c80f2a34',
+    ];
+    for (const markerId of ids) {
+      const created = await create('owner', { markerId, date: '2026-09-14', name: 'Review' });
+      expect(created.status).toBe(201);
+    }
+    const colours = async () =>
+      Object.fromEntries((await list('owner')).map((marker) => [marker.id, marker.color]));
+    const before = await colours();
+    expect(before).toEqual(Object.fromEntries(ids.map((id) => [id, automaticColor(id)])));
+    expect(new Set(Object.values(before)).size).toBe(3);
+
+    const [first, second, third] = ids;
+    const removed = await removeIn(workPackageId, 'owner', first);
+    expect(removed.status).toBe(204);
+    expect(await colours()).toEqual({ [second]: before[second], [third]: before[third] });
+  });
+
   /**
    * TASK-279 AC #6: `spec.md` — "Storage MAY hold no colour, meaning automatic,
    * but the API SHALL NOT return one: every marker in every response SHALL
@@ -751,18 +760,15 @@ describe('the calendar-marker routes', () => {
       name: 'Not mine to add',
     });
     expect(created.status).toBe(403);
-    // Task 4.5's `forbidden` row, and `toEqual` rather than a field read is the
-    // assertion: it is the one row whose `field` is **absent**, and that
-    // absence is part of the contract — the refusal is about the caller, not
-    // about a member of the body. Only an exact-shape assertion can fail when
-    // a field appears.
     expect(await created.json()).toEqual({ error: 'forbidden' });
 
     const renamed = await patch('mallory', SEEDED, { name: 'Not mine to rename' });
     expect(renamed.status).toBe(403);
+    expect(await renamed.json()).toEqual({ error: 'forbidden' });
 
     const recoloured = await patch('mallory', SEEDED, { color: CUSTOM_FILL });
     expect(recoloured.status).toBe(403);
+    expect(await recoloured.json()).toEqual({ error: 'forbidden' });
 
     const removed = await as(
       tokens['mallory'],
@@ -770,6 +776,7 @@ describe('the calendar-marker routes', () => {
       { method: 'DELETE' },
     );
     expect(removed.status).toBe(403);
+    expect(await removed.json()).toEqual({ error: 'forbidden' });
 
     // Read back through the owner, because `mallory` may still *read* a
     // restricted work package — the assertion is about the rows, not about her.
@@ -946,15 +953,17 @@ describe('the calendar-marker routes', () => {
    * backdrops would be refused by a validator that measured two.
    */
   it('refuses a fill under the 3:1 bar with `contrast`, and writes nothing', async () => {
-    const refused = await create('owner', {
-      markerId: 'e1000000-0000-4000-8000-000000000005',
-      date: '2026-09-14',
-      name: 'Site visit',
-      color: '#ff0000',
-    });
-    expect(refused.status).toBe(422);
-    expect(await refused.json()).toEqual({ error: 'contrast', field: 'color' });
-    expect(await list('owner')).toEqual([]);
+    for (const color of ['#ff0000', '#7a3400']) {
+      const refused = await create('owner', {
+        markerId: 'e1000000-0000-4000-8000-000000000005',
+        date: '2026-09-14',
+        name: 'Site visit',
+        color,
+      });
+      expect(refused.status).toBe(422);
+      expect(await refused.json()).toEqual({ error: 'contrast', field: 'color' });
+      expect(await list('owner')).toEqual([]);
+    }
   });
 
   /**
@@ -1002,19 +1011,9 @@ describe('the calendar-marker routes', () => {
     expect(await list('owner')).toEqual(before);
   });
 
-  /**
-   * Task 4.5: the `name` row, at both ends of one bound.
-   *
-   * Empty and over-cap are the same row of the table and the same refusal: the
-   * bound is 1 to `MARKER_NAME_MAX` code points, so "unnamed" is not a state a
-   * stored marker can be in either.
-   *
-   * Negative for the pair, and it is watched by the **acceptance** case below
-   * rather than by these: code-point counting replaced with `name.length`.
-   */
   for (const [label, name] of [
     ['an empty name', ''],
-    [`a name of ${String(MARKER_NAME_MAX + 1)} code points`, NAME_OVER_CAP],
+    ['a name of 121 code points', NAME_OVER_CAP],
   ] as const) {
     it(`refuses ${label}, naming the field, and writes nothing`, async () => {
       const refused = await create('owner', {
@@ -1028,37 +1027,14 @@ describe('the calendar-marker routes', () => {
     });
   }
 
-  /**
-   * Task 4.5: a name of exactly `MARKER_NAME_MAX` **code points** is accepted
-   * and stored whole.
-   *
-   * This is the case the astral fixtures exist for, and the direction that
-   * matters: a user refused a name the spec allows. `NAME_AT_CAP` is 120 code
-   * points and 240 UTF-16 units, so an implementation counting `name.length`
-   * refuses it — and refuses it while every rejection case above stays green,
-   * because those are wrong at both counts.
-   *
-   * Negative: `[...name].length` in `isMarkerName` replaced with `name.length`.
-   * Watched failing **only** this case, `422` where `201` was owed and no row
-   * written, with both refusal cases above and the refused-rename case below
-   * still green. Watched 2026-09-05.
-   */
-  it('accepts a name of exactly MARKER_NAME_MAX code points', async () => {
+  it('stores an entire 120-code-point marker name', async () => {
     const made = await create('owner', {
       markerId: 'e1000000-0000-4000-8000-000000000005',
       date: '2026-09-14',
       name: NAME_AT_CAP,
     });
     expect(made.status).toBe(201);
-    // Read back through the list rather than only from the create's answer:
-    // the assertion is that the whole name was *stored*, and a column that
-    // truncated it would answer the create with what it was handed.
     expect(await list('owner')).toMatchObject([{ name: NAME_AT_CAP }]);
-    // The fixture's own invariant, asserted rather than trusted: 120 code
-    // points and 240 UTF-16 units, which is what makes the negative reachable.
-    // eslint-disable-next-line @typescript-eslint/no-misused-spread -- code points are the unit under test
-    expect([...NAME_AT_CAP].length).toBe(MARKER_NAME_MAX);
-    expect(NAME_AT_CAP.length).toBe(MARKER_NAME_MAX * 2);
   });
 
   /**

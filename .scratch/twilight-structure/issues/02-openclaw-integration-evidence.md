@@ -26,11 +26,7 @@ Which current OpenClaw capabilities can provide the secretary, direct worker
 conversations, searchable history and visible work, and where does Twilight still
 need to own delivery controls, quality and durable execution?
 
-Inspect current upstream primary sources and the local Claire setup. Compare
-them with the existing Twilight runtime/worker/knowledge research. Record
-capability and version boundaries, integration seams, conflicts and the live
-proofs needed before adopting them. The result is evidence for a decision, not
-an automatic replacement of LangGraph, ACP or accepted K3s scope.
+The [research report](../../../docs/twilight-structure/research/assistant-runtime-boundary.md) records the inspected revisions, integration limits and outstanding live proofs.
 
 Sources: [runtime research](../../../docs/twilight-structure/research/runtime-patterns.md),
 [worker-pool research](../../../docs/twilight-structure/research/worker-pools.md),

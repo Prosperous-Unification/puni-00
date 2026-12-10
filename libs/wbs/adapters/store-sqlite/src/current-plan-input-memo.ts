@@ -1,4 +1,4 @@
-import { serialize } from 'node:v8';
+import { deserialize, serialize } from 'node:v8';
 
 import type { ChainAccess, ResolvedPlanInputReads } from '@wbs/core';
 
@@ -9,9 +9,8 @@ type AvailableEpoch = Extract<ReadEpoch, { readonly kind: 'available' }>;
 type CapturedRows = Omit<ResolvedPlanInputReads, 'workPackage'>;
 
 interface RetainedRows {
-  readonly rows: CapturedRows;
+  readonly bytes: Buffer;
   readonly fingerprint: string;
-  readonly bytes: number;
 }
 
 interface RetainedEpoch {
@@ -31,7 +30,7 @@ export interface CurrentInputTurn {
  * Settings/package DTOs are supplied freshly and excluded from retained rows. Main/TEMP
  * evidence belongs to the physical owner, never the pool wrapper, revision or event cursor.
  * Each owner retains at most32 packages and8MiB of serialized input; actual heap size may differ.
- * Insertion/read clones isolate both callers.
+ * The memo retains private serialized rows and restores an independent value per read.
  * Historical/connected readers do not use this optional cache. Weak identities retain no client.
  */
 export class CurrentPlanInputMemo {
@@ -63,8 +62,11 @@ export class CurrentPlanInputMemo {
         if (entry === undefined) return undefined;
         removeEntry(selected.entries, address);
         selected.entries.set(address, entry);
-        // Proof: read-clone omission let the second capture's888 overwrite the next estimate12 (V114).
-        const reads = { ...structuredClone(entry.rows), workPackage };
+        // Proof: sharing restored rows returned a caller's edited estimate 888 instead of 12
+        // in the mounted retained-current-rows mutation test.
+        // Boundary: only serialized CapturedRows from this memo enter its private buffers.
+        const rows = deserialize(entry.bytes) as CapturedRows;
+        const reads = { ...rows, workPackage };
         // Proof: omitting fresh workPackage from both fingerprint payloads hid a changed startDate (V114 settings-fingerprint).
         this.fingerprints.set(reads, fingerprintEvidence({ workPackage, rows: entry.fingerprint }));
         return reads;
@@ -80,20 +82,18 @@ export class CurrentPlanInputMemo {
         const fingerprint = fingerprintEvidence(rows);
         this.fingerprints.set(reads, fingerprintEvidence({ workPackage, rows: fingerprint }));
         const preceding = selected.entries.get(address);
-        if (preceding !== undefined) selected.bytes -= preceding.bytes;
+        if (preceding !== undefined) selected.bytes -= preceding.bytes.length;
         removeEntry(selected.entries, address);
         selected.entries.set(address, {
-          // Proof: insert-clone omission let the initial capture's999 overwrite the retained estimate12 (V114).
-          rows: structuredClone(rows),
+          bytes: encoded,
           fingerprint,
-          bytes: encoded.length,
         });
         selected.bytes += encoded.length;
         for (const [oldest, entry] of selected.entries) {
           // Proof: package-bound retained33 packages; byte-bound retained9MiB despite the count limit (V114 finite consumer omissions).
           if (selected.entries.size <= 32 && selected.bytes <= 8 * 1024 * 1024) break;
           removeEntry(selected.entries, oldest);
-          selected.bytes -= entry.bytes;
+          selected.bytes -= entry.bytes.length;
         }
       },
     };

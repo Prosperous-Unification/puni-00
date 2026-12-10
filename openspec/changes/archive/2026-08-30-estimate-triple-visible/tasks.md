@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The printer, beside the parser
 
 - [x] 1.1 `estimate-draft.ts`: `showTrio(days)` prints a stored estimate as the shorthand that would type it — `2/3/8`, `5` where all three agree, `''` where there is none — test: `estimate-draft.test.ts` `prints a trio as the shorthand that types it`, `collapses three equal points to the one number that stores them`, `says nothing about an estimate that does not exist`.

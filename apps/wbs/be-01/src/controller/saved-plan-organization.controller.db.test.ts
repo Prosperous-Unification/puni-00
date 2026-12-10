@@ -276,9 +276,21 @@ describe('after activation', () => {
 
   it('lets a member save, rename and delete a plan of the own work package', async () => {
     const mine = await save('ada', own, 'Mine');
+    const header = h.sqlite.query<Record<string, string | number | null>, [string]>(
+      'SELECT * FROM saved_plan WHERE id = ?',
+    );
+    const bodies = h.sqlite.query(
+      'SELECT * FROM saved_plan_body WHERE saved_plan_id = ? ORDER BY kind',
+    );
+    const before = header.get(mine);
+    const storedBodies = bodies.all(mine);
+    expect(before).toMatchObject({ name: 'Mine' });
+    expect(storedBodies.length).toBeGreaterThan(0);
     expect(
       (await h.call('ada', 'PATCH', `/api/saved-plans/${mine}`, { name: 'Renamed' })).status,
     ).toBe(200);
+    expect(header.get(mine)).toEqual({ ...before, name: 'Renamed' });
+    expect(bodies.all(mine)).toEqual(storedBodies);
     expect((await h.call('ada', 'DELETE', `/api/saved-plans/${mine}`)).status).toBe(204);
   });
 

@@ -39,19 +39,19 @@ Validation SHALL include every affected project's authored, legacy and workflow 
 
 ### Requirement: Dependencies remain hard constraints before priority
 
-After the existing hold reduction, the scheduler SHALL honor dependency eligibility and each remaining FS, SS or FF inequality before project or work-item priority. A lower-ranked project or lower-priority work item SHALL remain a valid predecessor. Both engines and every displayed projection SHALL satisfy the same reduced connected constraints; authored graph validation SHALL remain unreduced.
+After the existing hold reduction, the scheduler SHALL honor dependency eligibility and each remaining FS, SS or FF inequality before project or work-item priority. A lower-ranked project or lower-priority work item SHALL remain a valid predecessor. Both engines and every displayed projection SHALL satisfy the same reduced connected constraints.
 
 #### Scenario: Higher-priority task waits locally
 
 - **GIVEN** a low-priority work item precedes a high-priority work item in one project
 - **WHEN** their FS schedule is calculated
-- **THEN** the low-priority predecessor finishes before the successor starts
+- **THEN** the successor starts no earlier than the low-priority predecessor finishes
 
 #### Scenario: Higher-ranked project waits remotely
 
 - **GIVEN** a high-ranked project's task has a low-ranked project's task as its FS predecessor
 - **WHEN** dates are calculated with shared people enabled or disabled
-- **THEN** the predecessor finishes before the successor starts without requiring a project-rank edit
+- **THEN** the successor starts no earlier than the predecessor finishes without requiring a project-rank edit
 
 ### Requirement: Held external work retains existing scheduling semantics
 
@@ -259,7 +259,10 @@ completion enforcement or introduce a new execution runner.
 
 ### Requirement: Alphabetic tokens enable bounded project autocomplete
 
-An empty current token or a token beginning with a digit SHALL offer only current-project candidates and SHALL NOT initiate external-project discovery. A token beginning with a letter SHALL enable bounded case-insensitive project autocomplete while retaining local title matches. Choosing a project SHALL establish an explicit search scope rather than create a relationship. Selecting an endpoint SHALL retain existing one-click and Customize semantics.
+Empty and digit-first tokens SHALL stay local. A letter-first token SHALL offer bounded,
+case-insensitive project matches alongside local title matches. Choosing a project SHALL only
+scope endpoint search. Choosing an endpoint retains one-click and Customize actions.
+[Mounted interaction checks](/apps/wbs/fe-01/src/components/wbs/dependency-search.test.tsx) exercise scoping and debounce.
 
 #### Scenario: Local default has no external projects
 
@@ -279,7 +282,10 @@ An empty current token or a token beginning with a digit SHALL offer only curren
 
 ### Requirement: Autocomplete races and failures remain visible and bounded
 
-Remote discovery SHALL debounce input, bound response size and expose loading, no-match and failure states separately. Superseded query or project responses SHALL be cancelled or ignored. Returning to empty or numeric input SHALL remove external suggestions and invalidate pending external answers.
+Remote discovery SHALL debounce input and page responses. It SHALL expose separate loading,
+empty and retryable failure states. Superseded answers SHALL never populate the picker.
+[Mounted checks](/apps/wbs/fe-01/src/components/wbs/dependency-search.test.tsx) exercise stale answers and rendered outcomes.
+[HTTP checks](/apps/wbs/be-01/src/controller/work-package-address-search.controller.db.test.ts) exercise response bounds.
 
 #### Scenario: Late alphabetic response cannot pollute numeric query
 
@@ -294,7 +300,11 @@ Remote discovery SHALL debounce input, bound response size and expose loading, n
 
 ### Requirement: Qualified input preserves batches and remote editing
 
-The table SHALL accept mixed local and qualified references separated by commas or whitespace, preserve successful resolutions and report unresolved or ambiguous tokens explicitly. Selection SHALL replace only the current token. Table, card and folded-step editors SHALL use each endpoint's own project steps; no cross-project same-step assumption SHALL silently substitute a different step.
+The table SHALL retain successful resolutions from mixed local and qualified references, report
+unresolved and ambiguous tokens, and replace only the active token on selection. Table, card and folded-step editors SHALL
+use the selected endpoint's own project steps. The
+[draft tests](/apps/wbs/fe-01/src/components/wbs/dependency-draft.test.ts) exercise comma and whitespace
+separation, partial resolution and endpoint deduplication.
 
 #### Scenario: Mixed references retain the earlier tokens
 
@@ -310,7 +320,10 @@ The table SHALL accept mixed local and qualified references separated by commas 
 
 ### Requirement: External relationships have complete readable labels and stable navigation
 
-External dependency chips, accessible labels and details SHALL include their project abbreviation and full qualified address. Navigation SHALL use stable project and endpoint identities. Local chips SHALL remain compact, and external endpoints SHALL not be treated as rows in the local table for highlighting or misleading chart arrows.
+External chips, accessible names and details SHALL show qualified addresses. Their links SHALL
+use stable project and endpoint identities. Local chips stay compact. Only local endpoints take
+part in table highlighting and local chart arrows. The
+[browser cases](/apps/wbs/fe-01/e2e/cross-work-package-refresh.real.spec.ts) exercise renaming and navigation.
 
 #### Scenario: Abbreviation and numbering change
 
@@ -435,14 +448,7 @@ The backend SHALL advertise immutable binary dependency support through a DB-fre
 
 ### Requirement: Compose observes both exact backend binary capabilities before stopping
 
-Compose SHALL independently invoke the candidate and nonnull retained rollback
-backend image's dependency capability executable before durable writer stop intent
-and through shared backend recovery admission. Each image SHALL be pinned by digest.
-The pair SHALL share a finite deadline and execute without a database mount,
-DB_PATH injection, network access or application startup. The coordinator SHALL
-require the exact backend protocol/version/role/key set and known unique semantics.
-Explicit empty support SHALL be accepted only as a binary observation; this SHALL
-NOT prove store admission, participant exclusion or activation permission.
+Compose SHALL apply the [binary capability prerequisite](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/design.md#bounded-compose-binary-capability-prerequisite) before durable writer stop intent and in shared recovery admission. It SHALL independently invoke the digest-pinned candidate and any retained rollback backend under one finite deadline and validate the closed DB-free wire response. Empty support records only the observed binary capability.
 
 #### Scenario: Either image cannot supply an observation
 
@@ -478,9 +484,7 @@ After proving all known writers stopped, Compose shared backend recovery admissi
 
 ### Requirement: Kubernetes dependency observations retain execution attribution
 
-Kubernetes dependency capability and store observation transport SHALL create a fresh nonce-named Job for every invocation, refuse an existing name, pin the backend image digest and coordinator command, and return Job UID, Pod UID, namespace, image and command hash with the observation. It SHALL validate the Job and exactly one owned Pod before and after reading that Pod's task-container logs, reject injected security-relevant workload fields and require successful task termination. Candidate and previous capability executables SHALL run independently even when their image references are equal. Capability Jobs SHALL have no volumes, mounts, injected database configuration or application startup command.
-
-Store observation transport SHALL execute the coordinator-generated inventory against a private scratch copy of the source main/WAL/journal family, excluding source SHM. Its only source PVC access SHALL be read-only with recursive-readonly required in both the requested manifest and runtime-reported container mount status. Unsupported or missing effective mount evidence SHALL refuse. It SHALL omit mount ownership mutation requests and preserve source bytes and directory entries. A stopped-storage interval remains a caller prerequisite; transport observations alone SHALL NOT authorize migration, application exposure, rollback or activation.
+Each Kubernetes observation SHALL use the [Job and Pod transport](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/design.md#kubernetes-dependency-observation-transport-task-102-b1). It SHALL refuse an existing nonce name, bind the namespace, Job/Pod UIDs, pinned image and command hash, and verify the Job and its sole owned Pod around the terminated task’s log read. Capability observations SHALL execute independently without storage or database configuration, including for equal images. Store observations SHALL run the coordinator inventory on private main/WAL/journal copies excluding source SHM. They SHALL require recursive read-only PVC access in both manifest and runtime status, omit ownership mutation, and preserve source bytes and entries. The caller SHALL establish the stopped-storage interval. Observation grants no release or activation permission.
 
 #### Scenario: Equal backend images are observed independently
 
@@ -518,9 +522,7 @@ Before creating an observation Job, the transport SHALL derive the pinned image'
 
 ### Requirement: Kubernetes release observes both backend binaries before protected effects
 
-Every release coordinator execution SHALL independently invoke the candidate and retained previous backend images' DB-free dependency capability executable after current F6 image admission and before Flux suspension, write closure, writer stop or controller effects. Resumed forward and rollback executions SHALL refresh F6 admission and obtain fresh observations before their first protected effect, including schema work, tier restoration, writer reopening and Lease cleanup. Any heartbeat loss observed during the prerequisite SHALL remain a refusal even if a later renewal succeeds; the coordinator SHALL check that sticky loss before journal normalization or protected effects. Previously recorded history SHALL NOT substitute for either invocation. Equal digests SHALL still cause two separately attributed invocations through the exact Job/Pod/image/command observation transport.
-
-Missing, unreadable, failed, stalled or malformed capability output from either image SHALL refuse without entering generic rollback, schema work, tier restoration, controller cleanup or Lease release. Refusal SHALL preserve the existing serving state and durable journal position; acquiring or renewing the existing release Lease and refreshing F6 admission remain required coordination effects. Successful explicit empty semantics SHALL count only as an observation, granting no store, semantic compatibility, activation, exclusion or recovery permission. The coordinator SHALL NOT invoke dependency store inspection as part of this binary prerequisite.
+Every forward, resumed or rollback coordinator SHALL refresh F6 image admission and run the [release binary prerequisite](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/design.md#kubernetes-release-binary-prerequisite-bounded-task-102) before journal normalization or any protected effect. It SHALL obtain fresh, independently attributed DB-free candidate and retained previous image observations even for equal images. Either failed or malformed observation, timeout or sticky heartbeat loss SHALL preserve serving state and journal position without automatic recovery or Lease cleanup. Lease coordination and F6 refresh remain required. An explicit empty capability is a valid binary observation. No store inspection or semantic permission follows.
 
 #### Scenario: Retained binary fails while current release serves
 
@@ -536,7 +538,7 @@ Missing, unreadable, failed, stalled or malformed capability output from either 
 
 ### Requirement: Kubernetes storage prerequisite readbacks are observational
 
-The Kubernetes adapter SHALL provide a bounded read-only storage inspection that binds `wbs-data` PVC UID, bound volume name, PV UID and the PV claim reference to `/data/wbs.sqlite`; reads back the fenced writer policy, stopped backend Deployment and configured suspended Flux unit; inventories Pod PVC references without writer labels; and classifies standard source-owning controller templates. It SHALL refuse live or terminating source consumers, including readers without runtime mount proof, unsuspended backup CronJobs and unknown source controllers. It SHALL retain controller identities and template hashes for comparison across inspections and re-read storage identities before returning. These readbacks SHALL NOT authorize a scan, migration, rollout, controller restoration or rollback, and SHALL NOT be interpreted as a continuously enforced interval or durable controller ownership.
+The Kubernetes adapter SHALL implement the bounded [storage readback](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/design.md#kubernetes-storage-readback-prerequisite-task-102-b2a) for `wbs-data` at `/data/wbs.sqlite`. It SHALL recheck the PVC/PV binding, writer fence, stopped backend and configured suspended Flux; compare controller UIDs and template hashes; and inventory all Pod PVC references. It SHALL refuse live or terminating consumers, unsuspended backups and unknown source controllers. Readback grants neither a continuous interval, controller ownership nor release authority.
 
 #### Scenario: Unlabeled backup consumer refuses inspection
 
@@ -550,9 +552,7 @@ The Kubernetes adapter SHALL provide a bounded read-only storage inspection that
 
 ### Requirement: Kubernetes prepared ownership preserves original controller history
 
-The Kubernetes ownership preparation primitive SHALL seal only prepared history, binding the transaction and cluster to the exact storage identity, configured Flux topology and UID, required backup CronJob UID and resourceVersion, template hash, fresh ownership token and distinct absent/false/true original suspension. Loaded history SHALL refuse unsupported stages, malformed or extra fields, altered canonical bytes/hash, inconsistent disposition and foreign identities before a cluster call. A configured Flux unit SHALL be suspended; an explicit validated local topology SHALL record null Flux.
-
-Preparation SHALL re-read stable identities and templates, permit resourceVersion progress alone, assert current Lease before observation and before checkpoint, and await the caller's durable enclosing-record checkpoint before returning. Missing, unreadable, malformed, deleting or already-tokened controllers SHALL refuse. Restart validation SHALL compare fresh original controller state under current Lease without resealing or replacing history. These primitives SHALL NOT suspend or drain controllers, establish a stopped-storage interval, persist release state, invoke scans or authorize migration, rollout, restoration or rollback.
+Ownership preparation SHALL bind the original controller and storage state under the [prepared-history contract](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/design.md#kubernetes-ownership-preparation-primitive-task-102-bounded-b2b), preserving distinct absent/false/true suspension and the original token. It SHALL validate history before cluster calls, check the Lease before observation and durable enclosing checkpoint, and await that checkpoint. Only resourceVersion may advance across otherwise stable observations. Deleting or already-tokened controllers refuse. Restart SHALL revalidate the same history under current Lease. Preparation grants no controller mutation, exclusive interval or release permission.
 
 #### Scenario: Original suspension survives durable preparation
 
@@ -609,28 +609,9 @@ SHALL NOT authorize external authoring or deployment recovery.
 
 ### Requirement: Kubernetes release owns bounded backup controller intervals
 
-The production release coordinator SHALL retain separate forward and rollback
-controller histories in its authoritative versioned file journal. After backend
-shutdown and before source replay, capture or migration, it SHALL checkpoint the
-exact original backup UID/resourceVersion/template, token and absent/false/true
-suspension; conditionally suspend with UID/resourceVersion/spec/annotation guards;
-read back and durably acknowledge suspension; and drain only actual CronJob→Job→Pod
-UID-owned descendants with UID-preconditioned deletes and bounded convergence. Before any owned Job mutation, the coordinator SHALL validate complete unfiltered Job and Pod inventories and refuse foreign source consumers. Before deleting descendants, the coordinator SHALL suspend each UID-owned Job with atomic UID/resourceVersion/owner-reference/spec tests, read back the exact suspended identity and spec, and revalidate it before deletion. Pod inventory SHALL follow Job suspension. Already terminating Pods SHALL retain ordinary termination grace; deletion SHALL use orphan propagation without force or zero grace. Two fresh consecutive inventories SHALL contain no owned Jobs or Pods before success. Exhausting the bound SHALL report attempt count and bounded surviving owned resource names, UIDs, Pod phases, deletion timestamps and finalizers, and retain the authoritative journal and Lease. Unclassified API failures, including NotFound without a typed status boundary, SHALL refuse rather than imply disappearance.
-Repeated unfiltered inventories SHALL refuse unrelated live or deleting source consumers, including
-readers, without deleting them. Strictly terminal retained Job/Pod history SHALL
-remain readable without granting ownership or deletion authority; active or
-terminating workers and missing/false completion conditions SHALL refuse. The exact
-recorded backup UID, template, token and suspension SHALL be revalidated after
-fence observations and before any source replay or capture. Missing acknowledgment SHALL prevent source work.
+The release coordinator SHALL own separate forward and rollback controller histories in its [authoritative file journal](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/design.md#kubernetes-journal-owned-backup-lifecycle-prerequisite-bounded-task-102). After backend shutdown it SHALL durably record the original backup identity, template, token and suspension, conditionally suspend and acknowledge that exact controller, and drain only its UID-owned descendants under the [bounded drain protocol](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify-k8s-job-drain.md). Before Job mutation it SHALL preflight unfiltered Jobs and Pods, suspend/revalidate each owned Job with atomic identity/spec guards, then inventory Pods. Deletion SHALL preserve ordinary grace and use UID preconditions and orphan propagation. Two consecutive fresh inventories must clear. Unknown API failures, unrelated source consumers and unproved terminal history SHALL refuse. Exhaustion SHALL report bounded surviving identities, phases, deletion timestamps, finalizers and attempt count, retaining journal and Lease.
 
-The coordinator SHALL conditionally restore the exact original suspension and
-acknowledge it durably before backend rollout. An eligible dormant abort SHALL reuse
-an active forward interval or, after its completed restoration, retain a new rollback
-interval before schema reversal or rollback replay, restoring it before old-tier
-rollout. Completed forward history SHALL survive authorized image-template changes;
-active history SHALL never weaken its original template guards. Uncertain controller
-history SHALL retain the release barrier and print pinned manual inspection facts
-instead of invoking generic schema reversal or writer restart.
+Source work SHALL require fresh acknowledgment of the original controller guards after fence observations. The coordinator SHALL durably restore exact original suspension before backend rollout. Eligible abort SHALL reuse an active forward interval or establish a separate rollback interval after forward restoration. Completed history survives authorized image changes. Uncertain history SHALL retain the barrier and give pinned manual inspection facts.
 
 #### Scenario: Active backup Job reconciles while Pods terminate
 
@@ -885,14 +866,14 @@ Gateway push, presence, replay and control frames SHALL share one awaitable per-
 The shared HTTP client SHALL decode exact protected-resource 409 dependency
 admission envelopes into typed compatibility failures retaining required semantics.
 The plan UI SHALL display compatibility guidance for refused reads. This SHALL NOT
-send semantic claims, enable authoring or advertise capability.
+enable authoring or determine whether a transport claims support.
 
 #### Scenario: Browser retained across activation sees a compatibility instruction
 
 - **WHEN** a resource read returns 409 with exactly `error: "client_dependency_incompatible"` and `required: "cross-project-dependencies-v1"`
 - **THEN** the shared client returns `dependency_incompatible` with that required semantic
 - **AND** the mounted plan read displays a compatible-client instruction and no successful plan export
-- **AND** browser requests still omit the dependency semantics claim
+- **AND** the original decoder-only browser sent no claim. The v1 browser declares support on protected requests and omits the claim on exempt operations.
 
 #### Scenario: Compatibility decoding preserves other boundaries
 
@@ -1179,14 +1160,7 @@ all required local captured writer artifacts and SHALL always block activation.
 
 ### Requirement: Solver command local inherited edge descriptor prerequisite
 
-The solver command runner SHALL offer an explicit local mode that validates
-canonical state readability, nonsymlink state/lock kinds, inherited descriptor
-identity and flock before launch. It SHALL refuse retained owner markers and
-map the verified open description to child FD3, preserving exclusion. The state
-path SHALL be absolute and normalized before filesystem inspection, rejecting
-trailing slashes, dot or parent segments and duplicate slashes. The child SHALL
-receive the exact validated state path. Existing remote installer calls SHALL remain unchanged until a shared install operation
-is admitted.
+The solver runner’s [local descriptor handoff](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/design.md#bounded-solver-local-descriptor-handoff-prerequisite-2026-10-23) SHALL reject noncanonical absolute paths before inspection, including trailing or duplicate separators and dot segments. Before launch it SHALL verify readable nonsymlink state/lock, inherited descriptor identity, flock and absence of retained markers. The child receives the exact validated path and the same open description at FD3. Remote installers retain their existing admission.
 
 #### Scenario: Local child inherits the held description
 
@@ -1414,17 +1388,7 @@ ownership, current files and uncertainty without automatic restoration.
 
 ### Requirement: Live owner source-dev and solver audit recognition
 
-The explicit source-inclusive callable SHALL exclude the whole fixed source dev
-container under the same joint prod/dev owner and continuous solver runtime lock.
-It SHALL inhibit restart, stop the exact captured full ID, and freshly require a
-coherent terminal private PID namespace with PID zero before protected work.
-Native omitted Init and typed null/false/true Init SHALL remain supported for this whole-container exclusion. Omission SHALL remain absent in the bound host snapshot; own undefined or malformed present values SHALL refuse. Managed namespace admission SHALL continue to require explicit init:true.
-Retained evidence SHALL contain hashes rather than container environment bytes.
-
-Only live opaque source and solver tokens SHALL recognize their exact raw members
-of the complete backend audit inventory. Owner/layout/SHA/lifetime, immutable
-image, configuration/mount/network/process identity, retained bytes and independent
-current exclusion SHALL be checked. Ordinary audits SHALL remain strict.
+The [source-inclusive owner](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/design.md#owner-bound-whole-source-dev-exclusion) SHALL retain joint prod/dev ownership and the continuous solver lock, inhibit restart, stop the exact captured container ID and freshly prove a terminal private PID namespace with PID zero before effects. It SHALL distinguish omitted Init from typed null/false/true and reject malformed own values. Managed namespace admission still requires explicit true. Only live opaque tokens may recognize their exact inventory members after independent current exclusion and full identity checks. Retained evidence contains hashes instead of environment bytes. Ordinary audits remain strict.
 
 #### Scenario: Awaited protected work remains within all exclusion intervals
 
@@ -1851,7 +1815,7 @@ Source restart-input capture SHALL select the frontend response profile only fro
 
 ### Requirement: Settled frontend fixture cleanup preserves private failure accounting
 
-After its existing settled boundary, the private frontend capture fixture SHALL await its consumer and required removal exactly once, returning the original value only when both succeed. Settled provenance cleanup SHALL attempt and join its required provenance root followed by its optional retained producer root even when the first removal rejects. These fixture failures SHALL retain original identities privately without serialized payloads or new readiness/cleanup authority. Pre-settlement retention, actual producer close contracts and public observer redaction remain unchanged.
+After capture settles, the fixture SHALL await the consumer and then each required removal once. Provenance cleanup SHALL attempt its root and then the optional producer root even after a failure. Failures retain their original identities privately. The consumer value returns only after successful cleanup.
 
 #### Scenario: Settled capture consumer and removal fail independently
 
@@ -1929,9 +1893,7 @@ The private continuation SHALL start only the original source after its original
 
 ### Requirement: Opt-in initialization exports under-lock origin evidence
 
-`initializeOrdinaryEdgePolicy` SHALL preserve its existing default behavior and return type while optionally accepting only an attempt correlation UUID and an absolute receipt destination. The optional request SHALL produce bounded observation evidence while the ORIGINAL initializer canonical lock remains held. It SHALL grant no admission, policy replacement, pristine-host detection, reader publication, active transition or successor authority. The existing default API and no-argument or exact `--execute` CLI behavior and stdout SHALL remain unchanged.
-
-The closed receipt SHALL identify format `edge-policy-origin-receipt`, version1, the attempt UUID and canonical state path; the original open/named parent and lock identities; and the CREATED policy identity, exact independently verified UTF-8 bytes, byte length and SHA-256. Device/inode values SHALL be canonical decimal strings; mode, uid, gid and byte length SHALL be checked integers. Policy bytes SHALL retain the4096-byte bound and the serialized receipt SHALL be at most16384 UTF-8 bytes. Stable identities SHALL include type/mode/owner and SHALL exclude mutable lock-holder contents, lock size/hash, directory contents and timestamps.
+The [initializer’s optional origin receipt](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/design.md#initializer-origin-receipt-prerequisite) SHALL accept only an attempt UUID and absolute destination under the original canonical lock. Default API, CLI forms and stdout remain unchanged. The v1 receipt SHALL bind attempt, canonical path, original named/open parent and lock identities, created policy identity and independently verified exact UTF-8 bytes, length and SHA-256. The 4,096-byte policy and 16,384-byte receipt bounds, decimal device/inode strings, checked integer mode/owner/length and stable type checks apply. Mutable lock and directory contents and timestamps convey no continuity. The receipt grants no execution, policy replacement or successor authority.
 
 #### Scenario: Evidence is captured before original lock release
 
@@ -2165,7 +2127,7 @@ caller overrides or substring-based selection.
 
 ### Requirement: Initial active runtime consumption is an incomplete private prerequisite
 
-The initial active graph reader and actual solver admission consumers SHALL implement the [closed initial runtime contract](../../active-runtime-graph.md). Their private implementation order MAY precede full policy proof acceptance only under this explicit amendment. They SHALL NOT publish handoff state, reconstruct a live owner, retire fences, expose ingress, admit controllers or claim full handoff/native acceptance.
+The initial active graph reader and actual solver admission consumers SHALL implement the [closed initial runtime contract](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/active-runtime-graph.md). Their private implementation order MAY precede full policy proof acceptance only under this explicit amendment. They SHALL NOT publish handoff state, reconstruct a live owner, retire fences, expose ingress, admit controllers or claim full handoff/native acceptance.
 
 #### Scenario: Stored graph cannot mint a handoff continuation
 
@@ -2441,7 +2403,7 @@ An unprepared host SHALL receive an explicit prerequisite refusal. Genuinely fre
 
 ### Requirement: Explicit pre-controller reader transition
 
-An existing ordinary installation SHALL acquire new controller-reader capability only through the independently selected explicit file-only transition described in joint-controller-admission-design.md and reader-controller-transition.md, or an already independently qualified installed artifact. The transition SHALL retain the exact installed Bun, use the old fixed inherited ordinary-policy check before any new candidate execution or protected publication, replace only the selected reader and independently qualify the installed new singleton checks inside the same original edge interval. It SHALL NOT update/qualify a running solver, invoke first-reader as fallback, delete policy, or restart a service.
+An existing ordinary installation SHALL use the [explicit file-only transition](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/reader-controller-transition.md) or an independently qualified installed artifact. Under one original edge interval it SHALL retain installed Bun, pass the old inherited ordinary-policy check before candidate execution or publication, replace only the selected reader and independently qualify its installed singleton checks. Running solver updates, fallback first-reader, policy removal and service restart remain outside the transition.
 
 #### Scenario: Old reader capability handoff
 
@@ -2496,8 +2458,6 @@ The explicit preparation order in docs/runbook-controller-reader-prerequisites.m
 
 ## ADDED Requirements
 
-Original-context initial handoff (proposal).
-
 ### Requirement: Original closing authority
 
 The full handoff SHALL be driven by one original activation invocation and absolute deadline. Only actual successful participant-policy record publication AND final complete closing observations SHALL mint the private one-use continuation. Stored records, summaries, copied objects and caller callbacks SHALL NOT mint or repair authority.
@@ -2548,15 +2508,11 @@ Known failure at each real boundary preserves current policy/pointer/fences/arch
 
 ## V2 coupled corrections
 
-All three activation rosters remain valid. The full producer creates receipts only for selected stores; successor consumers preserve ENABLED/exact receipt or DISABLED/null plus actual preservation and full ledgers for both. Unknown/missing authority never becomes DISABLED. Real compiled operations must support source/image changes in single-enabled as well as both-enabled states without semantic activation.
-
-Original whole terminal observers MUST reach the actual fixed metadata/source inner probes through nonreconstructable original-bound read seams after H5/H7. Ordinary live guards still refuse. All original full-entry prefix/terminal children, stream EOF, socket closure and required helper cleanup remain registered before dispatch. A bounded race or sanitized error cannot unlock while any required custody is unknown. A late genuinely settled failure may release only as failure; permanent unknown remains original HOLD.
-
-Qualify finite Q0-Q3 as eligibility.md: explicit seeded read-only inputs/actual successor callers first, then genuine original H0-H8, then selected A->B and B/C operations/restarts from its actual records. Only the whole sequence qualifies the source fixture; native production eligibility remains separately required before real H3. No public test-ready token or owner reconstruction.
+The producer and successor consumers SHALL preserve all three [activation rosters](../../original-handoff-activation-rosters.md), including single-enabled operations and both stores’ ledgers. Unknown authority refuses. Original H5/H7 observers SHALL retain [terminal custody](../../original-handoff-terminal-custody.md) through actual fixed inner probes and every registered child and cleanup. Only genuine settlement may release the original HOLD. Qualifying the source fixture requires the [whole Q0–Q3 sequence](../../original-handoff-eligibility.md) through genuine H0–H8. Native production eligibility remains required before real H3.
 
 ## V3 authority-supervision custody correction
 
-The full-entry authority transport uses the owned-original factory/core defined in authority-supervision-custody.md, registering real child/exit/independent reads before any catch. Late read failure after a valid terminal and unavailable original exit remain sticky unknown under the original locks; default generic refusal is not settlement. Exact complete actual envelope is serialized once, admitted against the existing Python65536-byte LF-inclusive bound, with unchanged request/census/96KiB program/original deadline. Existing default and runtime bounded-only semantics remain unchanged. Add installed-authority-supervision.ts and its owning test to proposed original45→47. The ordinary actual full-path late-read/unavailable-exit/prestart and settled-refusal witnesses are required; no omission/runtime grant. All closed store/Q0-Q3/terminal-source decisions are preserved.
+See the [full-entry authority supervision design and required tests](../../original-handoff-authority-supervision-custody.md).
 
 ## ADDED Requirements
 
@@ -2678,9 +2634,7 @@ After production HOLD assertions, the fixture may perform the first actual nativ
 
 ### Requirement: Explicit finite graph test composition
 
-The test-only launcher at `tools/tool-remote-scripts/test/run-tests.ts` SHALL own exact argv, cwd, executable and explicit admission before graph dispatch. Every invocation of `tools/tool-remote-scripts/src/lib/initial-handoff-graph.test.ts` SHALL validate the complete unchanged228 literal declaration census before selecting a disjoint202 ordinary,11 legacy or15 identity callback set. Full graph qualification SHALL require all three actual sets on one frozen source epoch, with11 fresh legacy classify=false helpers including multiple and14 separate identity helpers; no earlier receipt SHALL substitute for a current execution.
-
-For the legacy and identity invocations, native preflights and original joins SHALL complete before registration of timed callbacks and the deferred existing cleanup hook. Those timed callbacks SHALL assert their same-invocation records only, without fixture/build/spawn/native/timer/fallback work. The original byte programs, one-shot native accounting, assertion options and cleanup policy SHALL remain unchanged. Missing, malformed, mixed or unknown admission SHALL refuse before fixture/build/helper starts; public child argv SHALL NOT be treated as proof that Bun consumed no extra selection flags.
+The test launcher SHALL enforce the exact argv, cwd, executable and admission of the [finite graph contract](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/graph-prerequisite-design.md). It SHALL verify the unchanged 228 literal declarations before selecting the disjoint 202 ordinary, 11 legacy or 15 identity callbacks. Qualification requires all three on one frozen epoch, including 11 fresh classify-false helpers and 14 independent identity helpers. Native preflights and original joins SHALL precede registration of timed callbacks and deferred cleanup. Timed callbacks SHALL only assert their own invocation’s records. Existing programs, accounting, assertion options and cleanup remain binding. Bad admission SHALL refuse before fixture, build or helper startup. Child argv cannot certify Bun’s consumed flags.
 
 #### Scenario: Canonical and rest qualify both graph and remainder
 
@@ -2710,9 +2664,7 @@ For the legacy and identity invocations, native preflights and original joins SH
 
 ### Requirement: Bounded UC2 pre-helper infrastructure refusal
 
-The existing dependency-owner-custody fixture SHALL intercept only four named src/lib paths (initial-handoff-graph, dependency-activation-storage, edge-ownership, lock) and six named src/fixtures paths (dependency-participant-restoration, dependency-complete-activation, namespace-audit, source-startup, source-frontend-profile, source-database-binding). Exact source-map absence SHALL still refuse; same-basename lib counterparts SHALL use normal loading. This selection qualification SHALL NOT imply actual project-link or downstream mapping qualification.
-
-The fixture SHALL distinguish stopped work, terminal original API outcomes and required diagnostic publication. Terminal pre-helper refusal SHALL require recorded zero spawn entry, zero original helper-child records, every entered supported original API Promise and its SAME observer terminal and explicitly joined, and no remaining unknown operation. Exact original delegate identity and recorded outcome SHALL govern; Error shape, observer settlement alone, filesystem absence or deadline expiry SHALL NOT suffice. Only this proven terminal disposition may retire the exact parent-owned timer and keeper; it SHALL throw infrastructure failure, never return observations, publish UC2_KNOWN or qualify semantic constructor RED. All other UNKNOWN outcomes SHALL retain HOLD and original identities.
+The custody fixture SHALL apply the [exact ten-path UC2 filter and terminal pre-helper protocol](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/original-handoff-design.md#planned-uc2-terminal-pre-helper-refusal-and-precise-filter--2026-11-02). The four lib names are initial-handoff-graph, dependency-activation-storage, edge-ownership and lock. The six fixture names are dependency-participant-restoration, dependency-complete-activation, namespace-audit, source-startup, source-frontend-profile and source-database-binding. Missing source-map entries refuse and same-basename library siblings load normally. This selection grants no downstream mapping qualification. Before retiring the parent timer and keeper, it SHALL prove zero spawn entry and child records, exact original delegate identities, terminal supported API Promises and explicit joins of their same observers with no outstanding unknown operation. Error shape, absence or elapsed time cannot substitute. Terminal pre-helper refusal throws infrastructure failure without observations, UC2_KNOWN or constructor qualification. Every other UNKNOWN retains HOLD.
 
 #### Scenario: Known setup refusal before any helper start
 
@@ -2730,7 +2682,7 @@ Given an unsettled/missing/unjoined original or observer, unsupported synchronou
 
 ### Requirement: SQLite cleanup provenance retains acquired originals
 
-The private adapter component SHALL distinguish genuine cleanup UNKNOWN from an ordinary operation refusal by exact private identity. SQLite initialization and the two backup-used existing/readonly Drizzle wrappers SHALL preserve original acquired native clients when cleanup throws. Backup SHALL retain its directly owned originals and any genuine lower SQLite failure before returning a terminal failure. Private custody SHALL remain independent of mutable diagnostic fields. This requirement covers the five adapter paths only; storage/owner handoff and strong retention after a failure is discarded remain separate, unimplemented composition obligations.
+The [five SQLite cleanup paths](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/sqlite-cleanup.md#failure-contracts) SHALL distinguish genuine cleanup UNKNOWN by private identity. Initialization and both backup-used Drizzle wrappers retain acquired native clients on close failure. Backup retains its own originals and genuine lower-layer failure independent of diagnostics. Strong retention after a caller discards the failure and its handoff to storage/owner remain open composition obligations.
 
 #### Scenario: Known cleanup preserves the ordinary primary
 

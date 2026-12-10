@@ -1,6 +1,8 @@
 # Production deploy readiness
 
-**Problem.** The first product deploy to prod replaces the pre-product release `0afc7775`. The
+## Why
+
+The first product deploy to prod replaces the pre-product release `0afc7775`. The
 2026-09-29 readiness assessment found five gaps in the swap and its tooling:
 
 - prod had no route for the OIDC provider settings;
@@ -11,7 +13,9 @@
 - nothing backs up the database before the swap migrates it;
 - smoke checks only health and the WebSocket.
 
-**Outcome.** The prod layout carries an operator-authored OIDC file to be and gw. `startGreen`
+## What Changes
+
+The prod layout carries an operator-authored OIDC file to be and gw. `startGreen`
 refuses an incomplete env set, or `AUTH_MODE=local`, before any side effect. The images set
 `NODE_ENV=production`, so local mode cannot boot there. The gate accepts
 `--override-with-ledger=<dump>` only for the skeleton ledger. A `be` swap takes a verified

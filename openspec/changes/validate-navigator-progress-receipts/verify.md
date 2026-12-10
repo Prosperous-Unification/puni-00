@@ -82,10 +82,4 @@ Implementation is ready for independent review and the parent's full gate. Archi
 
 ## WBS080.25 v9 read and receipt amendment — 2026-10-15
 
-Strict external v9 is now accepted by Navigator with direct fact validation and native
-schema-2 tasks. V9/schema1 and v10 refuse; historical compatibility remains. Both Burokrat
-consistency commands, receipt conversion and the packaged external consumer exercise v9.
-The six-field PlanRef remains the receipt binding; there is no blockage freshness claim.
-Focused command results, exporter fixture provenance and thirteen watched production mutation
-proofs are recorded in [the current-export verification report](../read-current-plan-exports-in-navigator/verify.md#wbs08025-strict-v9-reader-and-receipt-amendment--2026-10-15).
-The exact-SHA canonical gate and independent review remain parent-coordinated.
+The October 15 reader accepted v9 with schema-2 tasks and rejected v10. Its six-field PlanRef carried no blockage freshness claim. The [dated verification](/openspec/changes/read-current-plan-exports-in-navigator/verify.md#wbs08025-strict-v9-reader-and-receipt-amendment--2026-10-15) records the 13 faults, fixture provenance and gate limits. The [reader tests](/apps/twilight-structure/twilight-navigator/cli/src/plan-reference.test.ts) cover later export versions.

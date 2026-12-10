@@ -20,6 +20,8 @@ import {
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
+import { sourceRestorationTrial } from '../src/fixtures/participant-source-restoration-cases';
+import { storageQualificationTrial } from '../src/fixtures/storage-qualification-profile';
 import { runRemoteTests } from './ci-leaf';
 
 const modelLeaves = [
@@ -59,17 +61,17 @@ export function qualificationArguments(args: string[]) {
   const kind = args[0] === '--gate' ? 'gate' : 'standalone';
   if (kind === 'gate' && args.length !== 3)
     throw new Error('Expected gate head and evidence directory');
-  const [head, scratch, count, ...selection] =
-    kind === 'gate' ? [args[1], args[2], '2', ...leaves] : args;
+  const [head, scratch, count, ...selection] = args.slice(kind === 'gate' ? 1 : 0);
   const medium: ScratchMedium = selection.at(-1) === '--scratch=tmpfs' ? 'tmpfs' : 'host';
   const requested = medium === 'tmpfs' ? selection.slice(0, -1) : selection;
+  if (kind === 'gate') requested.push(...leaves);
   if (
     !head ||
     !/^[a-f0-9]{40}$/.test(head) ||
     !scratch ||
     !isAbsolute(scratch) ||
     resolve(scratch) !== scratch ||
-    (count !== '1' && count !== '2') ||
+    (kind === 'standalone' && count !== '1' && count !== '2') ||
     requested.length === 0 ||
     !requested.every(isLeaf) ||
     new Set(requested).size !== requested.length
@@ -82,7 +84,8 @@ export function qualificationArguments(args: string[]) {
   return {
     head,
     scratch,
-    lanes: Number(count),
+    // Proof: restoring two gate lanes stopped before admitting the third worker in the cancellation test.
+    lanes: kind === 'gate' ? 3 : Number(count),
     leaves: requested,
     kind,
     medium: kind === 'gate' ? 'mixed' : medium,
@@ -441,6 +444,51 @@ export function qualificationWorkerSignal(
     : AbortSignal.any([parent, standaloneDeadline(standaloneWorkerLimitMs)]);
 }
 
+function restorationProfileForWorker(kind: QualificationKind, leaf: Leaf) {
+  // Proof: the owned worker environment test fails without selection or with an adjacent leaf.
+  return kind === 'gate' && leaf === 'source-restoration' ? sourceRestorationTrial : undefined;
+}
+
+function storageProfileForWorker(kind: QualificationKind, leaf: Leaf) {
+  // Proof: omitting selection or supplying it to a sibling fails the owned Storage worker test.
+  return kind === 'gate' && leaf === 'storage' ? storageQualificationTrial : undefined;
+}
+
+/** Supply each measured fixture profile to its admitted worker. */
+export function qualificationWorkerEnvironment(
+  kind: QualificationKind,
+  leaf: Leaf,
+  temporary: string,
+  environment: NodeJS.ProcessEnv = process.env,
+): NodeJS.ProcessEnv {
+  const restoration = restorationProfileForWorker(kind, leaf);
+  const storage = storageProfileForWorker(kind, leaf);
+  return {
+    ...environment,
+    TMPDIR: temporary,
+    TMP: temporary,
+    TEMP: temporary,
+    CLAUDECODE: '0',
+    AGENT: '0',
+    ...(restoration === undefined ? {} : { PUNI_SOURCE_RESTORATION_PROFILE: restoration }),
+    ...(storage === undefined ? {} : { PUNI_STORAGE_TEST_PROFILE: storage }),
+  };
+}
+
+/** Confirm the isolated test process received the profile selected by its admitted owner. */
+export function verifyWorkerProfiles(
+  kind: QualificationKind,
+  leaf: Leaf,
+  environment: NodeJS.ProcessEnv,
+): void {
+  // Proof: the worker admission test injects a missing, substituted, or wrongly scoped profile.
+  if (environment['PUNI_SOURCE_RESTORATION_PROFILE'] !== restorationProfileForWorker(kind, leaf))
+    throw new Error('Worker source restoration profile differs from qualification');
+  // Proof: absent, substituted, neighboring and standalone selectors fail worker admission.
+  if (environment['PUNI_STORAGE_TEST_PROFILE'] !== storageProfileForWorker(kind, leaf))
+    throw new Error('Worker Storage test profile differs from qualification');
+}
+
 async function runLeaf(
   group: string,
   directory: string,
@@ -464,6 +512,7 @@ async function runLeaf(
     try {
       signal.throwIfAborted();
       const started = performance.now();
+      const environment = qualificationWorkerEnvironment(kind, leaf, temporary);
       const child = Bun.spawn(
         [
           '/bin/sh',
@@ -493,14 +542,7 @@ async function runLeaf(
         ],
         {
           cwd: repository,
-          env: {
-            ...process.env,
-            TMPDIR: temporary,
-            TMP: temporary,
-            TEMP: temporary,
-            CLAUDECODE: '0',
-            AGENT: '0',
-          },
+          env: environment,
           stdin: 'ignore',
           stdout: output.fd,
           stderr: errors.fd,
@@ -537,6 +579,8 @@ async function runLeaf(
         return {
           receipt,
           ...workerEvidence,
+          sourceRestorationProfile: environment['PUNI_SOURCE_RESTORATION_PROFILE'],
+          storageTestProfile: environment['PUNI_STORAGE_TEST_PROFILE'],
           metrics,
           startedAfterMs: Math.round(started - start),
           wallMs: Math.round(performance.now() - started),
@@ -701,6 +745,7 @@ async function worker(args: string[]) {
     processMask() !== mask
   )
     throw new Error('Worker qualification identity differs');
+  verifyWorkerProfiles(kind, name, process.env);
   const status = readFileSync('/proc/self/status', 'utf8');
   for (const field of ['CapInh', 'CapPrm', 'CapEff', 'CapBnd', 'CapAmb'])
     if (!new RegExp('^' + field + ':\\s+0+$', 'm').test(status))
@@ -839,9 +884,12 @@ export function assertPrivateNamespaces(
 
 async function qualify(args: string[]) {
   const { head, scratch, lanes, leaves, medium, kind } = qualificationArguments(args);
-  // Proof: omitting the profile fence reached checkout admission with a trial profile.
+  // Proof: omitting the profile fence reached scratch validation and lost the refusal diagnostic.
   if (Object.hasOwn(process.env, 'PUNI_SOURCE_RESTORATION_PROFILE'))
-    throw new Error('Qualification requires the default source restoration profile');
+    throw new Error('Qualification rejects a caller-supplied source restoration profile');
+  // Proof: omitting the Storage fence reached scratch validation instead of refusing the caller.
+  if (Object.hasOwn(process.env, 'PUNI_STORAGE_TEST_PROFILE'))
+    throw new Error('Qualification rejects a caller-supplied Storage test profile');
   const owner = await lstat(scratch);
   if (
     (await realpath(scratch)) !== scratch ||
@@ -915,6 +963,8 @@ async function qualify(args: string[]) {
           'Remote qualification leaf passed: ' +
             JSON.stringify({
               ...qualified.receipt,
+              sourceRestorationProfile: qualified.sourceRestorationProfile,
+              storageTestProfile: qualified.storageTestProfile,
               wallMs: qualified.wallMs,
             }),
         );

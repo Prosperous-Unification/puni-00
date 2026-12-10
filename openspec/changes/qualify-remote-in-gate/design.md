@@ -28,18 +28,31 @@ Keep the qualification mode explicit until an ordinary supported h2puni gate inv
 completes with exact matched source, coverage, and settlement. Trial measurements choose the
 worker caps and scheduling. Qualifying one host does not qualify another host.
 
+The qualified route checks the gate host's real Node executable and version before dependency
+installation. The gate role's Node pin matches the hosted Source jobs. The gate environment
+puts the versioned binary from that role first among Node runtimes. Use a non-login shell to
+launch the gate so login profile changes cannot select a tool-manager shim.
+
+The gate dispatches its Source Restoration worker with the fixed profile from
+[the Source Restoration trial](/openspec/changes/qualify-source-restoration-profile/design.md). Its
+23 original fixture cases use the measured host allocation. Dash still enforces the same
+whole-gate deadline, and production observer reserves and outcome checks remain in force.
+The coordinator rejects inherited selectors. The isolated worker checks the owned selection
+before test discovery, and its successful receipt identifies the profile.
+
 ## Overlap selected tests with isolated Remote
 
 The serial attempt settled after 440m46s with only three isolated Remote workers accepted.
 Measured durations put the serial route beyond its 480-minute admission. Run the existing
 workspace builds and MCP document preparation before starting the isolated Remote workers and
-the WBS backend, SQLite, frontend, and MCP test cohort. The coordinator runs the six Remote
-leaves other than Storage with WBS. After WBS exits zero, drains its output and leaves an
+the WBS backend, SQLite, frontend, and MCP test cohort. The coordinator runs up to three of the
+six Remote leaves other than Storage with WBS. The gate owns that width. Standalone
+qualification retains its one- or two-worker selection. After WBS exits zero, drains its output and leaves an
 empty cgroup, the gate sends one completion byte and closes the Remote child's input pipe.
 The Remote coordinator accepts it only after the six workers have settled and both worker
 and WBS cgroups are empty. Storage then runs alone with host-backed scratch under the same
-admission. The two workloads join before the remaining workspace targets and Remote rest start. Retain the original serial route for the
-unqualified invocation.
+admission. The two workloads join before the remaining ordinary workspace tests. Retain the
+original serial route for the unqualified invocation.
 
 Dash provisions a common overlap cgroup next to its existing payload keeper. The two test
 children share a hard 5.5 CPU and 8.5 GiB bound with swap disabled. The Remote child keeps its
@@ -53,6 +66,34 @@ Prove the phase plan against the exact current Nx task graph before any work lau
 the cohort omits automatic dependencies, prove those tasks already belong to the preparation
 barrier. A missing owner, duplicate owner or dependency that crosses the barrier in the wrong
 direction refuses the trial. MCP prepares its ignored generated artifact before Remote can
-read it. Fleet, Devsync and other ordinary checks remain serial after both participants settle.
-The existing Caddy and Remote rest command, subsequent Twilight checks and solver smoke keep
-their original owners. One failed participant cancels its peer and cannot publish coverage.
+read it. Fleet, Devsync and the other workspace tests stay serial after both participants settle.
+One failed participant cancels its peer and cannot publish coverage.
+
+The admitted Storage worker uses its own closed fixture profile. Both prod+dev
+success fixtures revisit the source and database bindings across both commits
+and finalization. Their caller budgets include that work on h2puni. The
+qualification coordinator rejects inherited overrides and records the profile
+in the successful receipt. The worker verifies the scope before discovery.
+
+## Overlap Remote rest with static and Twilight checks
+
+The first complete 53-project workspace test phase on the candidate ended at gate minute 394.
+The measured native Remote rest phase and the historical Twilight and solver tail add 127
+minutes before workspace static checks. Three isolated workers alone cannot reach the deadline
+because Storage must still wait for WBS.
+
+After the ordinary workspace tests, run the Caddy owner once and let it settle its Docker
+container before starting the late peers. The peers reuse the already completed Twilight
+builds. Verify the native Nx graphs of the original phases. Their build and MCP prerequisites
+must already belong to the earlier workspace preparation. One peer runs canonical Remote rest
+in the existing Remote manager subgroup. The other runs workspace lint, the remaining workspace
+typechecks, the WBS module typechecks, and the Twilight test, typecheck and lint targets. Both
+keep the same checkout and use separate Nx state and scratch. Check each completed process and
+its cgroup before accepting its output. Let one failure stop both peers and drain their scopes.
+
+The kernel killed the five forced WBS solution typechecks under the WBS child's 5 GiB cap even
+with Nx running one task at a time. After both peers settle, run those existing Nx targets
+serially in the admitted gate payload. The completed module typechecks satisfy their prerequisites,
+and the graph refuses a dependency from a late peer on the deferred solutions. The coverage
+receipt and solver smoke follow all successful checks. The gate keeps its existing limits and
+deadline.

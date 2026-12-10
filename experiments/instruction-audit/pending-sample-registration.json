@@ -1,0 +1,9 @@
+{
+  "populationSnapshot": "c40e808405141af97d40453e27d07773e1c5cb89",
+  "basis": "The 299204 baseline U spans outside the focused review and copy ledgers at the population snapshot.",
+  "seed": "puni-00:instruction-audit:remainder:20261208:v1",
+  "selection": "Within each of the five remaining inventory roles, order eligible ranges by SHA-256 of UTF-8 seed, tab, file_id:start_byte-end_byte. Take the first 18 without replacement and resolve ties by the range key.",
+  "assessment": "Read the original in its surrounding paragraph or code block. Distinguish a substantive instruction or contract from reproduced source, reported observations, examples, metadata or locator fragments. Assign R for independently located duplicates, M for a concrete machine check, J for editorial or product judgment, H for attributed historic observations, X for non-instructional syntax or evidence and U for unknown. Record whether evidence resolves the whole range. Preserve candidate vs executed and partial vs whole. Never extrapolate deletions from this sample.",
+  "denominator": "Count original byte ranges, not unique claims or documents. Report observed counts by role and pooled population-weighted proportions only for complete classifications. Do not infer context effects or file-level causal benefits.",
+  "overlap": "Each person reviewing a batch of 30 also reviews the first two selections per role from a different batch without the other verdict. Report exact agreement on primary class and adjudicate disagreements before counting any newly qualified rows."
+}

@@ -1,0 +1,38 @@
+project	suite	idle_seconds	loaded_seconds	assigned_seconds
+harness-example	Bun	1.0	1.8	10
+shared-failures	Bun	0.0	0.1	10
+shared-validation	Bun	0.0	0.0	10
+tool-bootstrap	Bun	0.0	0.2	10
+tool-compose	Bun	0.0	0.0	10
+tool-dagger	Bun	0.3	2.0	10
+tool-deploy	Bun	0.2	0.5	10
+tool-dev-setup	Bun	0.0	0.1	10
+tool-devsync	Bun	1.1	10.3	30
+tool-fleet	Bun	1.4	9.9	30
+tool-git-hooks	Bun	0.3	0.8	10
+tool-observability-stack	Bun	0.0	0.1	10
+tool-remote-scripts	Bun	0.4	3.8	10
+tool-secrets	Bun	0.0	0.0	10
+tool-smoke	Bun	0.5	0.5	10
+tool-test-scratch	Bun	5.3	5.3	30
+tool-workflows	Bun	12.7	30.2	60
+twilight-burokrat	Bun	8.3	24.2	60
+wbs-auth	Bun	0.1	0.0	10
+wbs-be-01	Bun	2.9	4.1	10
+wbs-config	Bun	0.0	0.0	10
+wbs-conformance	Bun	0.0	0.0	10
+wbs-contracts	Bun	0.1	0.3	10
+wbs-core	Bun	0.5	0.8	10
+wbs-domain	Bun	0.2	1.6	10
+wbs-gw-01	Bun	0.4	0.5	10
+wbs-mcp-01	Bun	0.5	2.0	10
+wbs-observability	Bun	0.0	0.0	10
+wbs-realtime	Bun	0.1	0.0	10
+wbs-runtime-portable	Bun	0.1	0.1	10
+wbs-solver-supervisor-protocol	Bun	0.0	0.0	10
+wbs-store-memory	Bun	0.3	1.8	10
+wbs-store-sqlite	Bun	5.1	17.3	30
+wbs-validation	Bun	0.0	0.0	10
+wbs-fe-01	test, UTC half	3.5	13.7	30
+wbs-fe-01	test, zoned half	0.2	0.8	30
+wbs-fe-01	test:unit (node tier)	2.6	4.5	30

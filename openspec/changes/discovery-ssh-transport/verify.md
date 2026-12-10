@@ -6,13 +6,7 @@ workstation and contacted no real host, cluster or cloud API. Bun tests ran unde
 
 ## Tests
 
-| Command                                                             | Result                         |
-| ------------------------------------------------------------------- | ------------------------------ |
-| `bunx nx run tool-fleet:test --skip-nx-cache` (after A28)           | 405 tests across 34 files pass |
-| `bunx nx run twilight-dash:test --skip-nx-cache`                    | 56 tests pass                  |
-| `bunx nx run tool-fleet:lint:fast`                                  | pass                           |
-| `bunx nx run tool-fleet:typecheck --skip-nx-cache`                  | pass                           |
-| `bunx @fission-ai/openspec@1.12.0 validate discovery-ssh-transport` | valid                          |
+[Recorded command outcomes (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/discovery-ssh-transport/verify.md?plain=1#L9-L15)
 
 ## Fault injection
 
@@ -20,47 +14,13 @@ Each fault was applied alone to the production source, `ssh-transport.test.ts`,
 `discover.test.ts` and `lab-provider.test.ts` were run, and the source was restored. Every row
 failed at least one test; none passed.
 
-| Check                                                                                                | Injected fault                           | Observed                                                                     |
-| ---------------------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------- |
-| unreadable transport / known_hosts                                                                   | read error swallowed (`source = ''`)     | absent cases surfaced raw `ENOENT … stat` instead of the typed refusal       |
-| owner-only files                                                                                     | permission check `if (false)`            | 0644 transport negative returned a transport                                 |
-| user pattern                                                                                         | pattern dropped / whole check off        | `-oProxyCommand=sh` user and missing-user negatives returned a transport     |
-| jump shape                                                                                           | only `isRecord` kept                     | `port: 2222` jump negative returned a transport                              |
-| jump address pattern                                                                                 | pattern dropped                          | `-oProxyCommand=sh` jump refused as `host-unpinned`, not `jump-invalid`      |
-| truncated known_hosts line                                                                           | check off                                | truncated-line negative returned a transport                                 |
-| empty known_hosts                                                                                    | check off                                | comment-only negative reported `host-unpinned` for 10.1.0.4                  |
-| marker lines pin nothing                                                                             | `@revoked` hosts added to the pinned set | revoked-only negative returned a transport                                   |
-| agent path alphabet                                                                                  | check off                                | `agent:1.sock` negative returned a transport                                 |
-| agent is a socket                                                                                    | check off                                | regular-file `SSH_AUTH_SOCK` negative returned a transport                   |
-| unknown transport field                                                                              | check off                                | `sshArgs: -o StrictHostKeyChecking=no` negative returned a transport         |
-| transport is an object                                                                               | check off                                | `[]` reported `user-invalid` instead of `transport-malformed`                |
-| absolute known_hosts path                                                                            | pattern dropped                          | relative path reported `known-hosts-unreadable`                              |
-| every address pinned                                                                                 | check off                                | unpinned-target negative returned a transport                                |
-| `UserKnownHostsFile`, `GlobalKnownHostsFile=/dev/null`, `StrictHostKeyChecking=yes`, `BatchMode=yes` | each option removed in turn              | render, jump and production CLI tests failed for each                        |
-| jump ProxyCommand pinned                                                                             | inner ssh without the strict options     | `pins the jump host …` failed                                                |
-| `known_hosts` mount, agent mount, agent env, `ANSIBLE_HOST_KEY_CHECKING=True`                        | each removed in turn                     | `mounts known_hosts read-only …` and the production CLI test failed for each |
-| `transport-required`                                                                                 | refusal off                              | observer issued the provider command; CLI negative reached Docker            |
-| `transport-conflict`                                                                                 | refusal off                              | production CLI test failed (lab case read the transport)                     |
-| rendered extra vars                                                                                  | dropped from the SSH fact command        | observer and production CLI tests failed                                     |
-| controller transport arguments                                                                       | not pushed                               | production CLI test failed                                                   |
+[Recorded fault injections (21)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/discovery-ssh-transport/verify.md?plain=1#L23-L45)
 
 ### Decision A28: API forward and `.invalid` clusters
 
 The same procedure, with `api-forward.test.ts` and `contracts.test.ts` added to the run.
 
-| Check                                              | Injected fault                                    | Observed                                                                            |
-| -------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `.invalid` cluster not read                        | branch `if (false)`                               | `.invalid` test saw provider and Kubernetes reads for workers                       |
-| `.invalid` cluster declares no nodes               | refusal off                                       | `.invalid` test: declared worker nodes recorded as not bootstrapped                 |
-| `unprovisioned:` satisfies source closure          | alternative removed from `decodeFleetObservation` | `.invalid` observation failed decoding as incomplete                                |
-| SSH-served API is forwarded                        | `findApiForwardHost` returns undefined            | forward test: kubectl dialled the endpoint directly                                 |
-| certificate verified for the endpoint host         | `--tls-server-name` dropped                       | forward test failed                                                                 |
-| forward closed on failure                          | close moved after the reads (success only)        | x509 negative left the forward open                                                 |
-| forward host cannot be an ssh option               | refusal off                                       | `refuses a forward host that ssh could read as an option` failed                    |
-| `ExitOnForwardFailure=yes`, `-N`, `127.0.0.1` bind | each removed in turn                              | `renders a loopback-only pinned forward …` failed (and the open test for `-N`/bind) |
-| teardown failure reported                          | removal status ignored                            | `refuses when the forward container cannot be removed` resolved                     |
-| ssh exit detected                                  | exit check off                                    | host-key negative reported a timeout instead of `Host key verification failed`      |
-| readiness deadline                                 | deadline off                                      | never-listening negative polled until the runner timeout                            |
+[Recorded fault injections (11)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/discovery-ssh-transport/verify.md?plain=1#L51-L63)
 
 ## Rehearsal through the locked controller
 

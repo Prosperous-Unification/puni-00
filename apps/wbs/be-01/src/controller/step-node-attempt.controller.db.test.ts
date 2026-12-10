@@ -880,8 +880,18 @@ describe('persisted step blockage on the live work-item read', () => {
             }[];
             slices: unknown[];
           };
+          const { input } = call[0];
           return {
-            input: canonicalScheduleInput(call[0].input),
+            requestInput: structuredClone({
+              ...input,
+              // The journal advances the row revision on each successful change.
+              rows: input.rows.map((row) => {
+                if (!('revision' in row)) return row;
+                const { revision, ...scheduledRow } = row;
+                return scheduledRow;
+              }),
+            }),
+            input: canonicalScheduleInput(input),
             fast: JSON.stringify(serializeSchedule(returned.fast)),
             displayed: JSON.stringify({
               rows: tree.workItems.map(({ id, schedule, dates }) => ({ id, schedule, dates })),
@@ -893,10 +903,9 @@ describe('persisted step blockage on the live work-item read', () => {
         const baseline = await capture();
         expect(baseline.tree.slices.length).toBeGreaterThan(1);
 
-        h.sqlite.run(
-          'INSERT INTO step_blockage (work_item_id, step_id, blocked_at) VALUES (?, ?, ?)',
-          [strip, dev, 123456],
-        );
+        const setBlocked = (isBlocked: boolean) =>
+          batch([{ kind: 'setStepBlocked', workItemId: strip, stepId: dev, isBlocked }]);
+        expect((await setBlocked(true)).status).toBe(200);
         const blocked = await capture();
         expect(blocked.tree.workItems.find((row) => row.id === strip)?.nodeReadings[dev]).toBe(
           'blocked',
@@ -904,13 +913,19 @@ describe('persisted step blockage on the live work-item read', () => {
         expect(blocked.tree.workItems.find((row) => row.id === successor)?.nodeReadings[dev]).toBe(
           'blocked_by_proxy',
         );
-        h.sqlite.run('DELETE FROM step_blockage WHERE work_item_id = ? AND step_id = ?', [
-          strip,
-          dev,
-        ]);
+        expect((await setBlocked(false)).status).toBe(200);
         const cleared = await capture();
+        // Proof: forcing the command binding to set blockage even on clear failed in both modes.
+        expect(
+          cleared.tree.workItems.map(({ id, nodeReadings }) => ({ id, nodeReadings })),
+        ).toEqual(baseline.tree.workItems.map(({ id, nodeReadings }) => ({ id, nodeReadings })));
         // Proof: removing the isolated/shared fact read left the blocked reading `unknown`;
         // filtering blocked nodes before Fast or its displayed projection must fail these bytes.
+        // Copying the row revision into an extra scheduler field failed the request comparison in both modes.
+        expect([blocked.requestInput, cleared.requestInput]).toEqual([
+          baseline.requestInput,
+          baseline.requestInput,
+        ]);
         expect([blocked.input, cleared.input]).toEqual([baseline.input, baseline.input]);
         expect([blocked.fast, cleared.fast]).toEqual([baseline.fast, baseline.fast]);
         expect([blocked.displayed, cleared.displayed]).toEqual([

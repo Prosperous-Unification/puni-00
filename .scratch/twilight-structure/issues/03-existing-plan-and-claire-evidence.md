@@ -26,13 +26,7 @@ What do the current Twilight plans and Claire experience establish about the
 dependencies for Dany's configurable, quality-focused delivery loop, and which
 obligations exist specifically for future customers?
 
-Inspect the complete current Twilight planning documents and the relevant Claire
-operating/design records. Trace existing controls, quality measures, WBS/Backlog,
-knowledge, template, acceptance and release work to their authoritative sources.
-Separate completed workflow tooling from unimplemented product work; distinguish
-accepted requirements from provisional assumptions. Propose audience-based
-groupings and identify decisions or source conflicts without deciding the phase
-boundary for the user or revalidating every historical runtime claim.
+The [phase dependency report](../../../docs/twilight-structure/research/phase-dependencies.md) traces the controls, quality measures and installation work to their sources. Audience boundaries were reserved for the product decision.
 
 Sources: [Twilight index](../../../docs/twilight-structure/README.md),
 [delivery plan](../../../openspec/changes/twilight-control-plane/tasks.md),

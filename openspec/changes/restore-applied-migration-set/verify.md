@@ -652,7 +652,7 @@ Astra independently cleared the exact three-file reconciliation diff against
 Branch `batch-10/070-12-restore-applied-migration-set` started at `a12bf6721` and merged
 `origin/main` (`a3b1526bd`) without conflicts as `73c6b3f51`. ADR 0036 is taken on main
 (`0036-private-companions-are-nested-ignored-clones.md`), so this change's ADR is now
-[0041](../../../docs/adr/0041-deployment-rollback-restores-a-captured-migration-set.md)
+[0041](/docs/adr/0041-deployment-rollback-restores-a-captured-migration-set.md)
 (`d4ac418c1`, which also updates the status/down CLI headers to the exact-set interface).
 No product migration is added; the lab fixtures `20261001015000_lab_older_candidate` and
 `29991231010000_lab_rollback_failure` sort where the scenarios need them and ship `down.sql`.

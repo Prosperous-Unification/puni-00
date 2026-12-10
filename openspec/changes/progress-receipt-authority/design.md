@@ -6,7 +6,7 @@ Design-only review packet, based on release candidate `0aab48a2415d51e461abaf987
 
 `twilight-dash/cli/src/progress/record-progress.ts` records explicit operator assertions. Schema 2 binds the complete producer reference digest. `twilight-navigator/cli/src/admit-progress.ts` compares that binding with an independently caller-selected accepted reference, invokes shared consistency, and proposes an exclusive command file. Neither reads current WBS authority or authenticates execution evidence. Paths are relative to `apps/twilight-structure/`.
 
-The shared contracts live in `twilight-burokrat/cli/src/contracts/navigator-records.ts`; ordinary digests establish supplied-record integrity. [ADR0052](../../../docs/adr/0052-dash-runs-activation-checks-and-burokrat-judges-their-receipts.md) explains why signing requires custody, rotation and a pinned trust root. [Names and boundaries](../../../docs/twilight-structure/names.md) assigns effects and secret custody to Dash, static judgment to Burokrat and planning to Navigator. No implementation location or new dependency is selected here.
+The shared contracts live in `twilight-burokrat/cli/src/contracts/navigator-records.ts`; ordinary digests establish supplied-record integrity. [ADR0052](/docs/adr/0052-dash-runs-activation-checks-and-burokrat-judges-their-receipts.md) explains why signing requires custody, rotation and a pinned trust root. [Names and boundaries](/docs/twilight-structure/names.md) assigns effects and secret custody to Dash, static judgment to Burokrat and planning to Navigator. No implementation location or new dependency is selected here.
 
 ## Four independent claims
 

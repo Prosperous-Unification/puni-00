@@ -1,17 +1,11 @@
 ## Boundary
 
-`resolvePrBase` accepts the run environment and reads local Git objects. It validates `EVENT_NAME=pull_request`, full lowercase `GITHUB_SHA` and `PR_HEAD_SHA`, positive decimal `PR_NUMBER`, and exactly `refs/pull/<number>/merge`. It requires local HEAD to equal the run SHA. Raw commit headers avoid shallow-boundary parent hiding; Git replacement objects are disabled. Exactly two parent identities must exist, both must be readable commits, and the second must equal the payload head. Only then does the callable return the first parent and the CLI write it to stdout.
-
-The payload base is deliberately irrelevant: it may predate the base actually incorporated in this immutable synthetic merge. No remote or mutable branch participates in resolution, including reruns after main advances.
+A rerun must compare the same revisions as the original pull request run. GitHub's event payload can name an older base, and a branch can advance after the synthetic merge. Use the checked-out merge's first parent. [Resolver and identity checks](/tools/tool-git-hooks/src/hooks/pr-merge-base.ts)
 
 ## Consumers
 
-1. Gate mode resolves before writing affected scope or base outputs and before querying Nx. The workspace job resolves again in its own checkout and requires its received `GATE_BASE` to equal that base before entering the existing status-capturing Nx/annotation block.
-2. Pixels mode resolves before asking Nx for the browser boot-set membership. Scope failure remains a failure of the required `pixels` aggregate.
-3. Corpus PR selection calls the same function; push-before, merge-group merge-base and dispatch merge-base behavior remains as before.
-
-GitHub supplies `GITHUB_SHA` and `GITHUB_REF` to every runner. Payload head and number enter shell steps through environment fields. Resolver command substitution runs with `set -euo pipefail`; workspace validation occurs before its intentional `set +e` target-status capture.
+[CI scope and runtime jobs](/.github/workflows/ci.yml) · [Corpus comparison boundary](/tools/tool-git-hooks/src/hooks/corpus-version-base.ts)
 
 ## Proof strategy
 
-Create real divergent Git histories with stale payload bases and actual two-parent merges. Exercise the CLI, callable via corpus and extracted production YAML shell steps. Stub Nx only to record its received boundary and exercise membership; stub annotations only for the workspace test. Inject wrong identities, wrong checkout/head/ref/topology, absent/corrupt objects, consumer regressions and swallowed failures into production sources. Required aggregate pins and non-PR selector tests remain in the focused suite.
+[Real Git histories and extracted workflow steps](/tools/tool-git-hooks/src/hooks/pr-merge-base.test.ts) · [Browser aggregate](/tools/tool-git-hooks/src/hooks/pixels-workflow.test.ts) · [Non-PR events](/tools/tool-git-hooks/src/hooks/corpus-version-base.test.ts)

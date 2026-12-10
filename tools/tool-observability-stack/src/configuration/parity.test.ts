@@ -1,6 +1,7 @@
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 
 import { expect, test } from 'bun:test';
 import { type Document, parseAllDocuments, parseDocument, stringify } from 'yaml';
@@ -105,7 +106,7 @@ function input() {
         candidates: ['local', 'production'],
         expected: { local: '2Gi', production: '4Gi' },
         reason: 'Bounded disposable capacity',
-        verification: 'openspec/changes/observability-environment-parity/verify.md#render-parity',
+        verification: 'tools/tool-observability-stack/src/configuration/parity.test.ts',
       },
     ],
   };
@@ -149,6 +150,37 @@ test('capacity exception still compares its siblings', () => {
   });
   refuses(payload, 'unreviewed difference');
 });
+test('reports both unreviewed siblings of an admitted memory difference', () => {
+  const payload = input();
+  change(payload, (documents) => {
+    const release = documents.find((doc) => doc.getIn(['metadata', 'name']) === 'elasticsearch');
+    if (!release) throw new Error('Missing Elasticsearch release in fixture');
+    const limits = [
+      'spec',
+      'values',
+      'nodeSets',
+      0,
+      'podTemplate',
+      'spec',
+      'containers',
+      0,
+      'resources',
+      'limits',
+    ];
+    release.setIn([...limits, 'cpu'], '100m');
+    release.setIn([...limits, 'ephemeral-storage'], '1Gi');
+  });
+  const outcome = run(payload);
+  expect(outcome.exitCode).toBe(1);
+  const parent =
+    '/rendered/HelmRelease:observability:elasticsearch/spec/values/nodeSets/0/podTemplate/spec/containers/0/resources/limits';
+  const messages = stripVTControlCharacters(outcome.stderr.toString()).trim().split('\n').sort();
+  expect(messages).toEqual([
+    'unreviewed difference: ' + parent + '/cpu',
+    'unreviewed difference: ' + parent + '/ephemeral-storage',
+  ]);
+});
+
 test('changed gateway digest refuses', () => {
   const payload = input();
   change(payload, (documents) => {
@@ -262,6 +294,13 @@ test('malformed exception refuses', () => {
   const payload = input();
   refuses({ ...payload, differences: [{ ...payload.differences[0], reason: '' }] }, 'malformed');
 });
+for (const field of ['reason', 'verification'] as const) {
+  test(`blank ${field} refuses an otherwise valid exception`, () => {
+    const payload = input();
+    payload.differences[0][field] = ' \t ';
+    refuses(payload, 'malformed');
+  });
+}
 test('modified rehearsal receiver refuses', () => {
   const payload = input();
   payload.candidates.local.rendered = payload.candidates.local.rendered.replace(

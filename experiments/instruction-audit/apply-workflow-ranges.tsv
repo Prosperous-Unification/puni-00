@@ -1,0 +1,73 @@
+file_id	start_byte	end_byte	lines	decision	reason
+15	0	339	1-12	retain	Provider identity, access and provenance. Source wrapper keeps its separately audited explicit-invocation policy.
+15	339	381	13-14	drop	Restates the discovery description.
+15	381	1251	15-16	condense	Keep sticky store selection for commands used here and store-scoped follow-ups. Drop the general CLI-wide command list and duplicate example.
+15	1251	1876	17-29	condense	Keep explicit or inferred selection, sole active change, ambiguity prompt, announcement and provider-specific override.
+15	1876	2276	30-40	condense	Use status to locate planning and implementation scope. Drop its output field catalog.
+15	2276	2837	41-54	condense	Keep the apply command. Its live response owns the inventory of fields and task counts.
+15	2837	3251	55-59	retain	Act on live blocked, ready and all_done states, with missing-artifact fallback and explicit continue invocation.
+15	3251	4211	60-74	condense	Retain required context, advisory guidance, conflict handling, explain skipped advice and reject either as proof of completion.
+15	4211	4645	75-84	condense	Read named paths, respect limits on copying inputs. Drop schema-specific filename examples.
+15	4645	4811	85-92	condense	Keep the brief schema/progress/next work report. Drop display format.
+15	4811	5095	93-101	condense	Identify and finish each scoped task, then update its tracking file.
+15	5095	5550	102-108	retain	Pause for ambiguous requirements, design change, scope changes, errors, blockers or interruption.
+15	5550	5769	109-116	condense	Preserve session and overall progress and actionable blocker summary.
+15	5769	6051	117-130	drop	Illustrative implementation transcript.
+15	6051	6343	131-147	drop-format	Illustrative completion transcript; retain provider-specific archive invocation in all_done branch.
+15	6343	6642	148-167	drop	Illustrative pause transcript.
+15	6642	7868	168-185	merge	Repeated safeguards merged into task loop, required/advisory treatment and branch rules, including full completion before checking off.
+15	7868	8225	186-191	merge	Live state governs starting/resuming and design revision handling. No independent phase gate.
+25	0	247	1-11	retain	Provider identity, access and provenance. Source wrapper keeps its separately audited explicit-invocation policy.
+25	247	289	12-13	drop	Restates the discovery description.
+25	289	1159	14-15	condense	Keep sticky store selection for commands used here and store-scoped follow-ups. Drop the general CLI-wide command list and duplicate example.
+25	1159	1762	16-28	condense	Keep explicit or inferred selection, sole active change, ambiguity prompt, announcement and provider-specific override.
+25	1762	2162	29-39	condense	Use status to locate planning and implementation scope. Drop its output field catalog.
+25	2162	2723	40-53	condense	Keep the apply command. Its live response owns the inventory of fields and task counts.
+25	2723	3126	54-58	retain	Act on live blocked, ready and all_done states, with missing-artifact fallback and explicit continue invocation.
+25	3126	4086	59-73	condense	Retain required context, advisory guidance, conflict handling, explain skipped advice and reject either as proof of completion.
+25	4086	4520	74-83	condense	Read named paths, respect limits on copying inputs. Drop schema-specific filename examples.
+25	4520	4686	84-91	condense	Keep the brief schema/progress/next work report. Drop display format.
+25	4686	4970	92-100	condense	Identify and finish each scoped task, then update its tracking file.
+25	4970	5425	101-107	retain	Pause for ambiguous requirements, design change, scope changes, errors, blockers or interruption.
+25	5425	5644	108-115	condense	Preserve session and overall progress and actionable blocker summary.
+25	5644	5926	116-129	drop	Illustrative implementation transcript.
+25	5926	6207	130-146	drop-format	Illustrative completion transcript; retain provider-specific archive invocation in all_done branch.
+25	6207	6506	147-166	drop	Illustrative pause transcript.
+25	6506	7732	167-184	merge	Repeated safeguards merged into task loop, required/advisory treatment and branch rules, including full completion before checking off.
+25	7732	8089	185-190	merge	Live state governs starting/resuming and design revision handling. No independent phase gate.
+54	0	460	1-14	retain	Provider identity, access and provenance. Source wrapper keeps its separately audited explicit-invocation policy.
+54	460	502	15-16	drop	Restates the discovery description.
+54	502	1372	17-18	condense	Keep sticky store selection for commands used here and store-scoped follow-ups. Drop the general CLI-wide command list and duplicate example.
+54	1372	1975	19-31	condense	Keep explicit or inferred selection, sole active change, ambiguity prompt, announcement and provider-specific override.
+54	1975	2375	32-42	condense	Use status to locate planning and implementation scope. Drop its output field catalog.
+54	2375	2936	43-56	condense	Keep the apply command. Its live response owns the inventory of fields and task counts.
+54	2936	3339	57-61	retain	Act on live blocked, ready and all_done states, with missing-artifact fallback and explicit continue invocation.
+54	3339	4299	62-76	condense	Retain required context, advisory guidance, conflict handling, explain skipped advice and reject either as proof of completion.
+54	4299	4733	77-86	condense	Read named paths, respect limits on copying inputs. Drop schema-specific filename examples.
+54	4733	4899	87-94	condense	Keep the brief schema/progress/next work report. Drop display format.
+54	4899	5183	95-103	condense	Identify and finish each scoped task, then update its tracking file.
+54	5183	5638	104-110	retain	Pause for ambiguous requirements, design change, scope changes, errors, blockers or interruption.
+54	5638	5857	111-118	condense	Preserve session and overall progress and actionable blocker summary.
+54	5857	6139	119-132	drop	Illustrative implementation transcript.
+54	6139	6420	133-149	drop-format	Illustrative completion transcript; retain provider-specific archive invocation in all_done branch.
+54	6420	6719	150-169	drop	Illustrative pause transcript.
+54	6719	7945	170-187	merge	Repeated safeguards merged into task loop, required/advisory treatment and branch rules, including full completion before checking off.
+54	7945	8302	188-193	merge	Live state governs starting/resuming and design revision handling. No independent phase gate.
+38	0	323	1-10	retain	Provider identity, access and provenance. Source wrapper keeps its separately audited explicit-invocation policy.
+38	323	365	11-12	drop	Restates the discovery description.
+38	365	1235	13-14	condense	Keep sticky store selection for commands used here and store-scoped follow-ups. Drop the general CLI-wide command list and duplicate example.
+38	1235	1838	15-27	condense	Keep explicit or inferred selection, sole active change, ambiguity prompt, announcement and provider-specific override.
+38	1838	2238	28-38	condense	Use status to locate planning and implementation scope. Drop its output field catalog.
+38	2238	2799	39-52	condense	Keep the apply command. Its live response owns the inventory of fields and task counts.
+38	2799	3202	53-57	retain	Act on live blocked, ready and all_done states, with missing-artifact fallback and explicit continue invocation.
+38	3202	4162	58-72	condense	Retain required context, advisory guidance, conflict handling, explain skipped advice and reject either as proof of completion.
+38	4162	4596	73-82	condense	Read named paths, respect limits on copying inputs. Drop schema-specific filename examples.
+38	4596	4762	83-90	condense	Keep the brief schema/progress/next work report. Drop display format.
+38	4762	5046	91-99	condense	Identify and finish each scoped task, then update its tracking file.
+38	5046	5501	100-106	retain	Pause for ambiguous requirements, design change, scope changes, errors, blockers or interruption.
+38	5501	5720	107-114	condense	Preserve session and overall progress and actionable blocker summary.
+38	5720	6002	115-128	drop	Illustrative implementation transcript.
+38	6002	6283	129-145	drop-format	Illustrative completion transcript; retain provider-specific archive invocation in all_done branch.
+38	6283	6582	146-165	drop	Illustrative pause transcript.
+38	6582	7808	166-183	merge	Repeated safeguards merged into task loop, required/advisory treatment and branch rules, including full completion before checking off.
+38	7808	8165	184-189	merge	Live state governs starting/resuming and design revision handling. No independent phase gate.

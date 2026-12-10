@@ -1,32 +1,14 @@
 # Work-view prototype
 
-Throwaway, simulated UI. Question: which information hierarchy makes it easiest
-to talk to the secretary, see workers and intervene while inspecting delivered
-work and its evidence?
+The [decision ticket](../../.scratch/twilight-structure/issues/06-everyday-work-view.md#answer) provisionally selected the work overview for personal use. The conversation-first and delivery-board layouts explore other ways to present the same records.
 
-Three structurally different layouts share one route, selected by ?variant=A,
-?variant=B or ?variant=C: work overview, conversation first and delivery board.
-The floating bottom switcher and left/right arrows cycle layouts. Arrow keys
-inside text fields keep editing normally.
+Run the [preview server](work-view-prototype.mjs) from the repository root.
 
-There is no Twilight application page yet. This standalone preview therefore
-lives beside the assistant vocabulary, without modifying the existing WBS app.
-It uses plain CSS, the repository's system-font approach and no new dependency.
+```sh
+bun docs/assistant/work-view-prototype.mjs
+```
 
-Run from this worktree:
-
-    bun docs/assistant/work-view-prototype.mjs
-
-Open http://127.0.0.1:4387/prototype/work-view?variant=A.
-
-Try renaming a worker, opening its conversation, sending a demo message, searching
-for “database” or “focus”, opening a report and answering the shortcut question.
-Names keep stable worker IDs across variant changes. All content is fictional,
-all state is in memory, and no agent, deployment or external service is called.
-
-The prototype must remain on the throwaway branch prototype/twilight-work-view.
-The main decision map links to it; no layout has been selected and no production
-implementation is supplied.
+Open the [work overview](http://127.0.0.1:4387/prototype/work-view?variant=A). Use the bottom switcher to compare layouts. Names, messages, reports and interventions are simulated and last for the page session.
 
 ## Verification
 

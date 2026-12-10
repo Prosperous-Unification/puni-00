@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [x]` checkboxes are tracked by the apply phase.
--->
-
 ## 0. Ordering
 
 - [x] 0.1 **After `project-config-modal`** (design D5): the setting's UI is a section of that modal, and running first would add a dialog that change deletes.

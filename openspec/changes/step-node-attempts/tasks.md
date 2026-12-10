@@ -62,8 +62,7 @@
       `no_running_attempt` and `attempt_ends_before_start`; reference and note stored), remove
       (`unknown_attempt`; numbers never reused), one undo per command restores verbatim,
       `setStatus done` leaves a running attempt running, batch roll-back at the index, history
-      sentences; `plan-command-shapes.test.ts` kind count plus three;
-      `document-from-shapes.test.ts` three derived tools; `project.controller.db.test.ts`
+      sentences; `document-from-shapes.test.ts` three variants on the project batch tool; `project.controller.db.test.ts`
       `timezone` patch (`Europe/Kyiv` stored; `Kyiv` → `422 invalid_timezone`; read carries it);
       `timezones.controller.db.test.ts` `GET /api/timezones` returns the server's list including
       `UTC` and the derived MCP tool exists.

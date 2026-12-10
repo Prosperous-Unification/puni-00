@@ -415,9 +415,6 @@ with tempfile.TemporaryDirectory(prefix='puni-operator-component-') as temporary
         def spawn(_command, **keywords):
             child = original_popen(['/usr/bin/python3','-I','-B','-c',program], **keywords)
             children.append(child)
-            if mode in ('stalled-publication','omit-publication-watchdog'):
-                def real_work_alarm(_number,_frame):raise RuntimeError('injected-real-work-alarm')
-                signal.signal(signal.SIGALRM,real_work_alarm);signal.setitimer(signal.ITIMER_REAL,.02)
             return child
         if mode == 'omit-output':
             tree=ast.parse(source)
@@ -493,15 +490,25 @@ with tempfile.TemporaryDirectory(prefix='puni-operator-component-') as temporary
                 module.OPERATOR_DEADLINE=time.monotonic()-1
                 raise OSError('body exhausted hard budget')
             control.selectors.DefaultSelector=exhaust_budget
-        missing_watchdog=[];publication_fds=[]
+        missing_watchdog=[];publication_fds=[];publication_started=[]
         original_fsync=os.fsync;original_open=os.open
         if mode in ('stalled-publication','omit-publication-watchdog'):
             if mode=='omit-publication-watchdog':
                 module.arm_terminal_watchdog=lambda:None
-            module.OPERATOR_DEADLINE=time.monotonic()+3.08
-            def work_alarm(_number,_frame):raise RuntimeError('injected-real-work-alarm')
-            signal.signal(signal.SIGALRM,work_alarm)
-            signal.setitimer(signal.ITIMER_REAL,.08)
+            module.OPERATOR_DEADLINE=time.monotonic()+8
+            # Proof: CI delivered the old startup alarm before Popen and failed on zero owned children.
+            def selector_with_publication_fault():
+                selector=selector_factory()
+                def interrupt_owned_wait(_timeout):
+                    assert len(children)==1 and children[0].poll() is None
+                    module.OPERATOR_DEADLINE=time.monotonic()+2
+                    def work_alarm(_number,_frame):raise RuntimeError('injected-real-work-alarm')
+                    signal.setitimer(signal.ITIMER_REAL,0)
+                    signal.signal(signal.SIGALRM,work_alarm)
+                    signal.raise_signal(signal.SIGALRM)
+                selector.select=interrupt_owned_wait
+                return selector
+            control.selectors.DefaultSelector=selector_with_publication_fault
             def capture_open(path,*arguments,**keywords):
                 descriptor=original_open(path,*arguments,**keywords)
                 if str(path)==module.CAPTURE:publication_fds.append(descriptor)
@@ -509,6 +516,7 @@ with tempfile.TemporaryDirectory(prefix='puni-operator-component-') as temporary
             def stalled_sync(descriptor):
                 if descriptor in publication_fds:
                     assert children[0].poll() is not None and children[0].stdout.closed and children[0].stderr.closed
+                    publication_started.append(time.monotonic())
                     if signal.getitimer(signal.ITIMER_REAL)[0]<=0:
                         missing_watchdog.append(True)
                         def fixture_escape(_number,_frame):raise RuntimeError('fixture outer watch exposed missing publication watchdog')
@@ -587,10 +595,11 @@ with tempfile.TemporaryDirectory(prefix='puni-operator-component-') as temporary
             if mode=='omit-primary-failure':
                 assert 'registration failure' not in graph and 'injected selector close failure' in graph and 'injected capture persistence failure' in graph,graph
             if mode in ('stalled-publication','omit-publication-watchdog'):
-                assert time.monotonic()-started<4, 'publication exceeded functioning outer fixture watch'
+                assert len(publication_started)==1, 'stalled publication did not reach sync'
+                assert time.monotonic()-publication_started[0]<4, 'publication exceeded functioning outer fixture watch'
                 if mode=='stalled-publication':
                     assert not missing_watchdog and 'operator-hard-timeout' in graph and 'operator-capture-unavailable' in graph,graph
-                    assert 'operator-work-timeout' in graph or 'injected-real-work-alarm' in graph,graph
+                    assert 'injected-real-work-alarm' in graph,graph
                 else:
                     assert missing_watchdog and 'fixture outer watch exposed' in graph,graph
                 for descriptor in publication_fds:

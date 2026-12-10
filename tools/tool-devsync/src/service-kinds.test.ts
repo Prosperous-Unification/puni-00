@@ -1,3 +1,4 @@
+import { rejects } from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +15,6 @@ import { expect, test } from 'bun:test';
 import {
   declaresKindBySuffix,
   entriesMissingRationale,
-  entriesMissingRequiredField,
   type KindEntry,
   listServiceCandidates,
   listSuffixDeclaredFiles,
@@ -176,6 +176,115 @@ test('a policy that classifies one path twice is refused, naming the path', asyn
   expect(readKinds(root)).rejects.toThrow(/classifies twice: x\.ts/);
 });
 
+test.each([
+  ['feature', 'capability'],
+  ['resource', 'term'],
+  ['support', 'disposition'],
+  ['repository', 'rationale'],
+])('a %s classification refuses a blank %s', async (kind, field) => {
+  const root = await policyFixture(
+    'kinds-blank-evidence-',
+    JSON.stringify({
+      reviewed: '2026-09-20',
+      entries: [{ path: 'x.ts', kind, [field]: ' \t\u00a0' }],
+    }),
+  );
+  expect(readKinds(root)).rejects.toThrow(`entries[0].${field}`);
+});
+
+test('a rationale exemption follows actual forwarding declarations', async () => {
+  const path = 'apps/wbs/be-01/src/service/optimizer-wiring.ts';
+  const root = await gitFixture('kinds-forwarding-', {
+    ...POPULATED_ROOTS,
+    [path]:
+      "/* compatibility */\nexport type { Policy } from './policy';\nexport * from './owner';\n",
+    'docs/code-organization/kinds.json': JSON.stringify({
+      reviewed: '2026-09-20',
+      entries: [{ path, kind: 'support', disposition: SHIM_DISPOSITION_PREFIX }],
+    }),
+  });
+
+  expect(await entriesMissingRationale(root, await readKinds(root))).toEqual([]);
+  for (const source of [
+    '/* no forwarded declarations */',
+    "export {} from './owner';",
+    "export * from './owner';\ninstallOwner();",
+    "import './owner';\nexport { owner };",
+    'export const owner = 1;',
+  ]) {
+    await writeFile(join(root, path), source);
+    expect(await entriesMissingRationale(root, await readKinds(root))).toEqual([path]);
+  }
+});
+
+test.each([
+  ['unterminated module name', "export * from './unclosed"],
+  ['empty module name', "export * from '';"],
+])('a %s cannot forward a service implementation', async (_description, source) => {
+  const path = 'apps/wbs/be-01/src/service/optimizer-wiring.ts';
+  const root = await gitFixture('kinds-module-name-', {
+    ...POPULATED_ROOTS,
+    [path]: source,
+    'docs/code-organization/kinds.json': JSON.stringify({
+      reviewed: '2026-09-20',
+      entries: [{ path, kind: 'support', disposition: SHIM_DISPOSITION_PREFIX }],
+    }),
+  });
+  expect(await entriesMissingRationale(root, await readKinds(root))).toEqual([path]);
+});
+
+test('a policy rationale stays on one line', async () => {
+  for (const separator of ['\n', '\r', '\u2028', '\u2029']) {
+    const root = await policyFixture(
+      'kinds-wrapped-rationale-',
+      JSON.stringify({
+        reviewed: '2026-09-20',
+        entries: [{ path: 'x.ts', kind: 'repository', rationale: `owns${separator}storage` }],
+      }),
+    );
+    expect(readKinds(root)).rejects.toThrow(/rationale/);
+  }
+});
+
+test('the WBS policy reader identifies services with a missing classification field', async () => {
+  const root = await policyFixture(
+    'kinds-owner-field-',
+    JSON.stringify({
+      reviewed: '2026-09-20',
+      entries: [
+        { path: 'src/plan.ts', kind: 'feature' },
+        { path: 'src/closure.ts', kind: 'resource' },
+        { path: 'src/help.ts', kind: 'support' },
+      ],
+    }),
+  );
+  await rejects(readKinds(root), {
+    message:
+      'Missing classification fields: src/closure.ts: term, src/help.ts: disposition, src/plan.ts: capability',
+  });
+});
+
+test('a resource owner must be a declared WBS glossary term', async () => {
+  const root = await policyFixture(
+    'kinds-glossary-',
+    JSON.stringify({
+      reviewed: '2026-09-20',
+      entries: [{ path: 'src/closure.ts', kind: 'resource', term: 'Closure', rationale: 'reader' }],
+    }),
+  );
+  const glossary = join(root, 'CONTEXT.md');
+  await rejects(readKinds(root), /CONTEXT\.md/);
+  await writeFile(
+    glossary,
+    '**Graph**:\nA set of vertices.\n_Avoid_: Closure\n\n## Examples\n\n**Closure**:\nAn example.\n',
+  );
+  await rejects(readKinds(root), {
+    message: 'src/closure.ts: unknown WBS glossary term "Closure"',
+  });
+  await writeFile(glossary, '**closure**:\nA set closed under the relation.\n');
+  expect((await readKinds(root))[0]?.term).toBe('Closure');
+});
+
 test('a well-formed policy at the same fixture location is read, not refused', async () => {
   const root = await policyFixture(
     'kinds-control-',
@@ -185,6 +294,7 @@ test('a well-formed policy at the same fixture location is read, not refused', a
     }),
   );
 
+  await writeFile(join(root, 'CONTEXT.md'), '**work item**:\nA unit of planned work.\n');
   expect(await readKinds(root)).toEqual([
     { path: 'x.ts', kind: 'resource', term: 'work item', rationale: 'why' },
   ]);
@@ -199,37 +309,25 @@ test('an empty policy is well formed, so the inventory comparison is what catche
   expect(await readKinds(root)).toEqual([]);
 });
 
-test('a kind asserted without the field that makes it checkable is named', () => {
+test('every entry but a re-export shim owes a written rationale', async () => {
+  const shim = 'apps/wbs/be-01/src/service/optimizer-wiring.ts';
+  const root = await gitFixture('kinds-rationale-', {
+    ...POPULATED_ROOTS,
+    [shim]: "export * from './owner';",
+  });
   const entries: readonly KindEntry[] = [
-    { path: 'a.ts', kind: 'feature', rationale: 'r' },
-    { path: 'b.ts', kind: 'resource', rationale: 'r' },
-    { path: 'c.ts', kind: 'support', rationale: 'r' },
-    { path: 'd.ts', kind: 'feature', capability: 'realtime', rationale: 'r' },
-    { path: 'e.ts', kind: 'resource', term: 'work item', rationale: 'r' },
-    { path: 'f.ts', kind: 'support', disposition: 'pure domain code', rationale: 'r' },
-    { path: 'g.ts', kind: 'repository', rationale: 'r' },
-  ];
-
-  expect(entriesMissingRequiredField(entries)).toEqual([
-    'a.ts: capability',
-    'b.ts: term',
-    'c.ts: disposition',
-  ]);
-});
-
-test('every entry but a re-export shim owes a written rationale', () => {
-  const entries: readonly KindEntry[] = [
-    { path: 'a.ts', kind: 'support', disposition: `${SHIM_DISPOSITION_PREFIX} delete when done` },
+    { path: shim, kind: 'support', disposition: `${SHIM_DISPOSITION_PREFIX} delete when done` },
     { path: 'b.ts', kind: 'support', disposition: 'private member of c.ts' },
     { path: 'c.ts', kind: 'resource', term: 'work item' },
     { path: 'd.ts', kind: 'resource', term: 'work item', rationale: 'owns the estimate rules' },
   ];
 
-  expect(entriesMissingRationale(entries)).toEqual(['b.ts', 'c.ts']);
+  expect(await entriesMissingRationale(root, entries)).toEqual(['b.ts', 'c.ts']);
 });
 
-test('every backend service file with no kind suffix is classified exactly once', async () => {
-  const classified = (await readKinds(WORKSPACE)).map((entry) => entry.path).sort();
+test('every backend service file with no kind suffix is classified exactly once in path order', async () => {
+  // Proof: sorting the observed paths masked five out-of-order pairs in the tracked policy.
+  const classified = (await readKinds(WORKSPACE)).map((entry) => entry.path);
 
   // Proof: deleting assumed-assignee.ts put that path on a `-` line; adding does-not-exist.ts put
   // it on a `+` line; and changing the former path to assumed-assignee.resource.ts showed both
@@ -244,16 +342,10 @@ test('every backend service file with no kind suffix is classified exactly once'
   expect(classified).toEqual([...(await listServiceCandidates(WORKSPACE))]);
 });
 
-test('each kind carries the field that keeps it honest', async () => {
-  // Proof: removing calendar-marker.service.ts's term failed here naming that path and `term`
-  // (2026-09-20).
-  expect(entriesMissingRequiredField(await readKinds(WORKSPACE))).toEqual([]);
-});
-
 test('every entry that is not a re-export shim states its rationale', async () => {
   // Proof: removing optimization-coordinator.ts's rationale failed here naming that path
   // (2026-09-20).
-  expect(entriesMissingRationale(await readKinds(WORKSPACE))).toEqual([]);
+  expect(await entriesMissingRationale(WORKSPACE, await readKinds(WORKSPACE))).toEqual([]);
 });
 
 test('no entry classifies a file that already declares its kind by suffix', async () => {

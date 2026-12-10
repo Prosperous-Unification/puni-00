@@ -14,6 +14,7 @@
         "{workspaceRoot}/apps/twilight-structure/twilight-dash/cli/src/ops/retired-qualification.test.ts",
         "{workspaceRoot}/bin/affected-*.sh",
         "{workspaceRoot}/bin/heavy-lock-lib.sh",
+        "{workspaceRoot}/bin/validate-openspec.sh",
         "{workspaceRoot}/bin/h2puni-gate*.sh",
         "{workspaceRoot}/bin/test-queued-payload.sh",
         "{projectRoot}/src/hooks/p10-selection*.ts",
@@ -40,9 +41,30 @@
       "inputs": [
         "default",
         "^production",
+        "{workspaceRoot}/AGENTS.md",
+        "{workspaceRoot}/bin/claude-repair.sh",
+        "{workspaceRoot}/LLM_README.md",
+        "{workspaceRoot}/.claude/settings.json",
+        "{workspaceRoot}/.agents/skills/grill-me/SKILL.md",
+        "{workspaceRoot}/.agents/skills/grill-me/agents/openai.yaml",
+        "{workspaceRoot}/.agents/skills/grill-with-docs/SKILL.md",
+        "{workspaceRoot}/.agents/skills/grill-with-docs/agents/openai.yaml",
+        "{workspaceRoot}/.agents/skills/grilling/SKILL.md",
+        "{workspaceRoot}/.agents/skills/grilling/agents/openai.yaml",
+        "{workspaceRoot}/.nxignore",
+        "{workspaceRoot}/nx.json",
+        "{workspaceRoot}/openspec/schemas/sdd-lean/**/*",
+        "{workspaceRoot}/openspec/schemas/twilight-v1/**/*",
+        {
+          "runtime": "git ls-files --stage -- CLAUDE.md GEMINI.md .claude/skills/grill-me .claude/skills/grill-with-docs .claude/skills/grilling && git diff --no-ext-diff --binary -- CLAUDE.md GEMINI.md .claude/skills/grill-me .claude/skills/grill-with-docs .claude/skills/grilling"
+        },
+        {
+          "runtime": "git ls-files --stage -- bun.lock bun.lockb package-lock.json npm-shrinkwrap.json pnpm-lock.yaml yarn.lock && bun -e \"console.log(require('node:fs').lstatSync('bun.lock', {throwIfNoEntry:false})?.isFile() === true)\""
+        },
         "{workspaceRoot}/lefthook.yml",
         "{workspaceRoot}/.github/workflows/ci.yml",
         "{workspaceRoot}/.github/workflows/ci-requeue.yml",
+        "{workspaceRoot}/infra/versions/toolchain.json",
         "{workspaceRoot}/libs/wbs/adapters/store-sqlite/project.json"
       ],
       "options": {

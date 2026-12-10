@@ -345,41 +345,17 @@ test ! -s "$TMPDIR/evidence/status-before.txt"
 
 Expected: `base=` the slice note's hash and an **empty** `status-before.txt`.
 
-**0b. Helpers and extraction.** Writes six helpers into `$TMPDIR` and extracts this document's five
-patches (section 7), three scripts (section 7) and 35 fault patches (section 8), each by the heading
-above its block. Every file is written with `>`, so a rerun in the same `$TMPDIR` rewrites it.
+**0b. Helpers and extraction.** Install the helpers in `$TMPDIR` and unpack the
+[rehearsal inputs](suite-directory-move-patches.tar.gz). Sections 7 and 8 identify each file.
+Rerunning this step restores the original input bytes.
 
 ````sh
 set -euo pipefail
 packet=docs/superpowers/plans/2026-09-25-batch-7/suite-directory-move.md
 test -f "$packet"
 mkdir -p "$TMPDIR/evidence" "$TMPDIR/patches" "$TMPDIR/scripts" "$TMPDIR/faults"
-cat > "$TMPDIR/run-check.sh" <<'RUN_CHECK'
-#!/usr/bin/env bash
-# run-check.sh NAME COMMAND...: runs COMMAND into $TMPDIR/evidence/NAME.log, appends its status and
-# prints the summary lines. Never fails itself: the status line is the result.
-set -uo pipefail
-name=$1
-shift
-log="$TMPDIR/evidence/$name.log"
-if "$@" > "$log" 2>&1; then status=0; else status=$?; fi
-echo "status=$status" >> "$log"
-test -f "$log"
-if summary=$(sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -aE '^ *[0-9]+ (pass|fail)$|^Ran |Found [0-9]+ error|error TS|^status='); then
-  printf '%s | %s\n' "$name" "$(printf '%s' "$summary" | tr -s ' ' | tr '\n' ' ')"
-else
-  rc=$?
-  test "$rc" -eq 1
-fi
-RUN_CHECK
-cat > "$TMPDIR/expect-status.sh" <<'EXPECT_STATUS'
-#!/usr/bin/env bash
-# expect-status.sh NAME N: fails unless the named check's recorded status is exactly N.
-set -euo pipefail
-log="$TMPDIR/evidence/$1.log"
-test -f "$log"
-test "$(tail -n 1 "$log")" = "status=$2"
-EXPECT_STATUS
+cp docs/superpowers/plans/checks/{run-check,expect-status}.sh "$TMPDIR/"
+printf '%s\n' bun > "$TMPDIR/check-summary"
 cat > "$TMPDIR/fault.sh" <<'FAULT_SH'
 #!/usr/bin/env bash
 # fault.sh ID DIR COMMAND...: applies $TMPDIR/faults/ID.diff, runs COMMAND in DIR into
@@ -498,20 +474,7 @@ for task in "$@"; do
   test "$(grep -c "^- \[x\] $task " "$tasks")" -eq 1
 done
 TICK_SH
-# Sections 7 and 8: every block under a "#### Patch NN", "#### Script NAME" or "#### Fault ID"
-# heading, by that heading's third word. printf "" truncates on the first write of this run.
-awk -v out="$TMPDIR" '
-  /^#### (Patch|Script|Fault) / { kind = $2; id = $3; next }
-  kind != "" && /^```(diff|sh)$/ {
-    dir = kind == "Patch" ? "patches" : kind == "Script" ? "scripts" : "faults"
-    f = out "/" dir "/" id (kind == "Script" ? ".sh" : ".diff")
-    printf "" > f
-    capture = 1
-    next
-  }
-  capture && /^```$/ { capture = 0; kind = ""; close(f); next }
-  capture { print > f }
-' "$packet"
+bash "$(dirname -- "$packet")/../2026-09-21-batch-6/read-frontend-plan-patches.sh" "$packet" "$TMPDIR" suite-inputs
 p=$(find "$TMPDIR/patches" -name '*.diff' | wc -l)
 s=$(find "$TMPDIR/scripts" -name '*.sh' | wc -l)
 f=$(find "$TMPDIR/faults" -name '*.diff' | wc -l)
@@ -1026,9 +989,8 @@ names this directory, so no `--batch-dir` is needed.
 
 ## 7. The code
 
-Five patches and three scripts, in slice order. Step 0b extracts each by the heading above it;
-section 9.1 applies all of them to a fresh extract of the base and proves the result equal to the
-rehearsal. No patch or script adds a `Proof:` comment: those are section 8.3's, inserted only after
+The [input archive](suite-directory-move-patches.tar.gz) holds the five patches and three scripts
+in this section. Section 9.1 compares their application with the rehearsal. No patch or script adds a `Proof:` comment: those are section 8.3's, inserted only after
 their faults were observed.
 
 ### 7.1 Slice 1 — the tests (patch 01)
@@ -1038,184 +1000,7 @@ glob in the cache-input pins.
 
 #### Patch 01 — namespace-layout, eslint-boundaries and lint-policy-cache tests
 
-```diff
-diff --git a/tools/tool-devsync/src/eslint-boundaries.test.ts b/tools/tool-devsync/src/eslint-boundaries.test.ts
-index 9066f3f65..f11068d19 100644
---- a/tools/tool-devsync/src/eslint-boundaries.test.ts
-+++ b/tools/tool-devsync/src/eslint-boundaries.test.ts
-@@ -1,11 +1,11 @@
--import { chmod, readdir, readFile, rm, writeFile } from 'node:fs/promises';
--import { join } from 'node:path';
-+import { chmod, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-+import { dirname, join } from 'node:path';
- import { fileURLToPath } from 'node:url';
-
- import { describe, expect, it } from 'bun:test';
- import { ESLint } from 'eslint';
-
--import { createPolicyWorkspace, runLint } from './testing/lint-workspace';
-+import { createPolicyWorkspace, runLint, writeProject } from './testing/lint-workspace';
-
- const workspace = fileURLToPath(new URL('../../..', import.meta.url));
- const lint = new ESLint({ cwd: workspace });
-@@ -341,6 +341,61 @@ describe('product lint policy discovery', () => {
-     expect(unreadable.output, unreadable.output).toContain('apps/probe/eslint.product.mjs');
-   }, 90_000);
-
-+  it('applies a suite product policy at apps/<suite>/<product>/eslint.product.mjs', async () => {
-+    const fixture = await createPolicyWorkspace();
-+    await writeProject(fixture, 'apps/twilight-structure/probe/app', 'probe-suite-app', [
-+      'scope:app',
-+      'type:app',
-+      'runtime:bun',
-+      'ring:adapter',
-+      'product:probe',
-+    ]);
-+    await writeFile(
-+      join(fixture, 'apps/twilight-structure/probe/eslint.product.mjs'),
-+      "export default () => [{ files: ['apps/twilight-structure/probe/**/*.ts'], rules: { 'no-restricted-imports': ['error', { paths: ['left-pad'] }] } }];\n",
-+    );
-+    await writeFile(
-+      join(fixture, 'apps/twilight-structure/probe/app/src/main.ts'),
-+      "import 'left-pad';\n",
-+    );
-+    const applied = await runLint(fixture, 'probe-suite-app');
-+    expect(applied.code, applied.output).toBe(1);
-+    expect(applied.output, applied.output).toContain('no-restricted-imports');
-+  }, 90_000);
-+
-+  it('refuses a policy in a suite directory itself', async () => {
-+    const fixture = await createPolicyWorkspace();
-+    const suitePolicy = join(fixture, 'apps/twilight-structure/eslint.product.mjs');
-+    await mkdir(dirname(suitePolicy), { recursive: true });
-+    await writeFile(suitePolicy, 'export default () => [];\n');
-+    const refused = await runLint(fixture, 'probe-app');
-+    expect(refused.code, refused.output).not.toBe(0);
-+    expect(refused.output, refused.output).toContain('sits in a suite directory');
-+    expect(refused.output, refused.output).toContain('apps/twilight-structure/eslint.product.mjs');
-+  }, 90_000);
-+
-+  it('reads a libs directory named like a suite as a product', async () => {
-+    const fixture = await createPolicyWorkspace();
-+    await writeProject(fixture, 'libs/twilight-structure/probe', 'twilight-structure-probe', [
-+      'scope:shared',
-+      'ring:domain',
-+      'runtime:isomorphic',
-+      'product:twilight-structure',
-+    ]);
-+    await writeFile(
-+      join(fixture, 'libs/twilight-structure/eslint.product.mjs'),
-+      "export default () => [{ files: ['libs/twilight-structure/**/*.ts'], rules: { 'no-restricted-imports': ['error', { paths: ['left-pad'] }] } }];\n",
-+    );
-+    await writeFile(
-+      join(fixture, 'libs/twilight-structure/probe/src/index.ts'),
-+      "import 'left-pad';\n",
-+    );
-+    const applied = await runLint(fixture, 'twilight-structure-probe');
-+    expect(applied.code, applied.output).toBe(1);
-+    expect(applied.output, applied.output).toContain('no-restricted-imports');
-+    expect(applied.output, applied.output).not.toContain('sits in a suite directory');
-+  }, 90_000);
-+
-   it('refuses a policy that is not a function and one that returns no array', async () => {
-     const fixture = await createPolicyWorkspace();
-     const policy = join(fixture, 'apps/probe/eslint.product.mjs');
-diff --git a/tools/tool-devsync/src/lint-policy-cache.test.ts b/tools/tool-devsync/src/lint-policy-cache.test.ts
-index 79223c443..b5aceca34 100644
---- a/tools/tool-devsync/src/lint-policy-cache.test.ts
-+++ b/tools/tool-devsync/src/lint-policy-cache.test.ts
-@@ -192,6 +192,7 @@ describe('production lint policy cache inputs', () => {
-       '{workspaceRoot}/tools/tool-devsync/product-policies.mjs',
-       '{workspaceRoot}/tools/tool-devsync/workspace-projects.mjs',
-       '{workspaceRoot}/apps/*/eslint.product.mjs',
-+      '{workspaceRoot}/apps/*/*/eslint.product.mjs',
-       '{workspaceRoot}/libs/*/eslint.product.mjs',
-       '{workspaceRoot}/apps/**/project.json',
-       '{workspaceRoot}/libs/**/project.json',
-@@ -200,7 +201,7 @@ describe('production lint policy cache inputs', () => {
-     ]);
-   });
-
--  it('declares the discovery module and both product lint policy globs', async () => {
-+  it('declares the discovery module and every product lint policy glob', async () => {
-     // A product policy the root config discovers, and the module that discovers it, are read
-     // at every lint, so a lint cached before either changed is a lint run against a fence that
-     // no longer exists.
-@@ -211,6 +212,7 @@ describe('production lint policy cache inputs', () => {
-     // `{workspaceRoot}/tools/tool-devsync/product-policies.mjs` (2026-09-15).
-     const inputs = await productionLintInputs();
-     expect(inputs).toContain('{workspaceRoot}/apps/*/eslint.product.mjs');
-+    expect(inputs).toContain('{workspaceRoot}/apps/*/*/eslint.product.mjs');
-     expect(inputs).toContain('{workspaceRoot}/libs/*/eslint.product.mjs');
-     expect(inputs).toContain('{workspaceRoot}/tools/tool-devsync/product-policies.mjs');
-   });
-diff --git a/tools/tool-devsync/src/namespace-layout.test.ts b/tools/tool-devsync/src/namespace-layout.test.ts
-index 1a16c6469..068c80243 100644
---- a/tools/tool-devsync/src/namespace-layout.test.ts
-+++ b/tools/tool-devsync/src/namespace-layout.test.ts
-@@ -104,6 +104,61 @@ describe('namespace layout validation', () => {
-     ]);
-   });
-
-+  it('accepts a declared suite product at apps/<suite>/<product>/<project>', () => {
-+    const tags = ['scope:app', 'type:app', 'runtime:bun', 'ring:adapter'];
-+    expect(
-+      findNamespaceLayoutViolations([
-+        project('apps/twilight-structure/twilight-probe/cli', 'twilight-probe-cli', [
-+          ...tags,
-+          'product:twilight-probe',
-+        ]),
-+      ]),
-+    ).toEqual([]);
-+  });
-+
-+  it('derives a suite project product and name from its product directory', () => {
-+    const tags = ['scope:app', 'type:app', 'runtime:bun', 'ring:adapter'];
-+    expect(
-+      findNamespaceLayoutViolations([
-+        project('apps/twilight-structure/twilight-probe/cli', 'twilight-structure-twilight-probe', [
-+          ...tags,
-+          'product:twilight-structure',
-+        ]),
-+      ]),
-+    ).toEqual([
-+      'apps/twilight-structure/twilight-probe/cli: directory product twilight-probe disagrees with product:twilight-structure',
-+      'apps/twilight-structure/twilight-probe/cli: project name must be twilight-probe-cli, found twilight-structure-twilight-probe',
-+    ]);
-+  });
-+
-+  it('requires exactly apps/<suite>/<product>/<project> under a declared suite', () => {
-+    const tags = ['scope:app', 'type:app', 'runtime:bun', 'ring:adapter'];
-+    expect(
-+      findNamespaceLayoutViolations([
-+        project('apps/twilight-structure/cli', 'twilight-structure-cli', [
-+          ...tags,
-+          'product:twilight-structure',
-+        ]),
-+        project('apps/twilight-structure/twilight-probe/cli/nested', 'twilight-probe-cli', [
-+          ...tags,
-+          'product:twilight-probe',
-+        ]),
-+      ]),
-+    ).toEqual([
-+      'apps/twilight-structure/cli: applications require apps/<suite>/<product>/<project> in suite twilight-structure',
-+      'apps/twilight-structure/twilight-probe/cli/nested: applications require apps/<suite>/<product>/<project> in suite twilight-structure',
-+    ]);
-+  });
-+
-+  it('keeps an undeclared directory a product, so four segments there stay malformed', () => {
-+    const tags = ['scope:app', 'type:app', 'runtime:bun', 'ring:adapter'];
-+    expect(
-+      findNamespaceLayoutViolations([
-+        project('apps/probe-suite/probe/cli', 'probe-cli', [...tags, 'product:probe']),
-+      ]),
-+    ).toEqual(['apps/probe-suite/probe/cli: applications require apps/<product>/<project>']);
-+  });
-+
-   it('accepts both apps, every library ring directory and product-neutral tools', () => {
-     expect(findNamespaceLayoutViolations(VALID_PROJECTS)).toEqual([]);
-   });
-```
+`patches/01.diff`
 
 ### 7.2 Slice 1 — the rule (patch 02)
 
@@ -1225,248 +1010,7 @@ suite-level refusal in `readProductPolicies` (its per-policy body moves, unchang
 
 #### Patch 02 — workspace-projects.mjs, product-policies.mjs and nx.json
 
-```diff
-diff --git a/nx.json b/nx.json
-index 888bf2aa8..8fd5f5409 100644
---- a/nx.json
-+++ b/nx.json
-@@ -46,6 +46,7 @@
-         "{workspaceRoot}/tools/tool-devsync/product-policies.mjs",
-         "{workspaceRoot}/tools/tool-devsync/workspace-projects.mjs",
-         "{workspaceRoot}/apps/*/eslint.product.mjs",
-+        "{workspaceRoot}/apps/*/*/eslint.product.mjs",
-         "{workspaceRoot}/libs/*/eslint.product.mjs",
-         "{workspaceRoot}/apps/**/project.json",
-         "{workspaceRoot}/libs/**/project.json",
-diff --git a/tools/tool-devsync/product-policies.mjs b/tools/tool-devsync/product-policies.mjs
-index fb4a429df..b3045c9f9 100644
---- a/tools/tool-devsync/product-policies.mjs
-+++ b/tools/tool-devsync/product-policies.mjs
-@@ -2,6 +2,8 @@ import { readdir, stat } from 'node:fs/promises';
- import { join, resolve } from 'node:path';
- import { fileURLToPath, pathToFileURL } from 'node:url';
-
-+import { APPLICATION_SUITES } from './workspace-projects.mjs';
-+
- const POLICY_GROUPS = ['apps', 'libs'];
- const POLICY_FILE = 'eslint.product.mjs';
-
-@@ -60,20 +62,88 @@ async function isPolicyPresent(policyPath) {
-   }
- }
-
-+/**
-+ * The sorted names of the directories directly below `path`.
-+ *
-+ * @param {string} path
-+ * @returns {Promise<string[]>}
-+ * @throws When the directory cannot be read.
-+ */
-+async function directoriesBelow(path) {
-+  return (await readdir(path, { withFileTypes: true }))
-+    .filter((entry) => entry.isDirectory())
-+    .map((entry) => entry.name)
-+    .sort();
-+}
-+
-+/**
-+ * The flat-config objects one product's policy contributes, or none when it ships no policy.
-+ *
-+ * @param {string} policyPath Absolute path to a candidate `eslint.product.mjs`.
-+ * @param {SharedConstraints} shared Passed to the policy function unchanged.
-+ * @returns {Promise<readonly FlatConfigObject[]>}
-+ * @throws When a present policy fails to load, does not default-export a function, throws when
-+ *   called, or returns anything but an array.
-+ */
-+async function readProductPolicy(policyPath, shared) {
-+  if (!(await isPolicyPresent(policyPath))) return [];
-+  let loaded;
-+  try {
-+    loaded = await import(pathToFileURL(policyPath).href);
-+  } catch (failure) {
-+    // Proof: with absence decided here by `errorCode(failure) === 'ERR_MODULE_NOT_FOUND'`
-+    // instead of by the `stat` above, a probe policy importing `this-package-does-not-exist`
-+    // made `probe-app:lint` exit 0 with every fence silently gone, failing the nested-import
-+    // negative on `Expected: not 0 · Received: 0`.
-+    // Proof: with this rethrow replaced by a bare `continue`, a chmod-000 policy exited 0
-+    // rather than naming the file, failing the unreadable negative the same way (2026-09-15).
-+    throw new Error(`cannot load product lint policy ${policyPath}`, { cause: failure });
-+  }
-+  if (typeof loaded.default !== 'function') {
-+    // Proof: with this check removed, a policy spelled `export default []` still failed the
-+    // lint, but on `TypeError: loaded.default is not a function` raised inside the root
-+    // config, which names neither the contract nor the file (2026-09-15).
-+    throw new Error(`${policyPath} must default-export a function of the shared constants`);
-+  }
-+  let configs;
-+  try {
-+    configs = loaded.default(shared);
-+  } catch (failure) {
-+    // Proof: with this call left unwrapped, a probe policy throwing
-+    // `probe policy refuses to compose` failed `probe-app:lint` with that bare message and
-+    // named the file only in a stack frame, so the negative's
-+    // `cannot evaluate product lint policy` assertion failed (2026-09-16).
-+    throw new Error(`cannot evaluate product lint policy ${policyPath}`, { cause: failure });
-+  }
-+  if (!Array.isArray(configs)) {
-+    // An `async` policy lands here too: it returns a promise, not an array, and the message
-+    // has to say so rather than read as if the function returned the wrong element type.
-+    // Proof: with this check removed, a policy returning a bare object failed on
-+    // `TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function`
-+    // from the push below, naming neither the contract nor the file (2026-09-15).
-+    throw new Error(`${policyPath} must return an array of flat-config objects synchronously`);
-+  }
-+  return configs;
-+}
-+
- /**
-  * Every flat-config object the products under `apps/` and `libs/` contribute, in group then
-  * alphabetical order.
-  *
-  * A product keeps its own lint fences beside its code: `<group>/<product>/eslint.product.mjs`
-  * default-exports a function of the shared boundary constants returning flat-config objects.
-+ * A product of a suite in {@link APPLICATION_SUITES} keeps it at
-+ * `apps/<suite>/<product>/eslint.product.mjs`; a suite directory is no product, so a policy
-+ * directly in it is refused rather than read or passed over.
-  * Anything a present policy does other than load and return an array stops lint naming the
-  * file, because a fence that silently fails to load is a fence that cannot fail.
-  *
-  * @param {string | URL} workspace The repository root the product directories sit under.
-  * @param {SharedConstraints} shared Passed to each policy function unchanged.
-  * @returns {Promise<FlatConfigObject[]>} The discovered objects, ready to spread.
-- * @throws When a group directory cannot be read, or a present policy fails to load, does not
-- *   default-export a function, throws when called, or returns anything but an array.
-+ * @throws When a group or suite directory cannot be read, a suite directory carries a policy of
-+ *   its own, or a present policy fails to load, does not default-export a function, throws when
-+ *   called, or returns anything but an array.
-  */
- export async function readProductPolicies(workspace, shared) {
-   const root = workspacePath(workspace);
-@@ -81,50 +151,23 @@ export async function readProductPolicies(workspace, shared) {
-   const policies = [];
-   for (const group of POLICY_GROUPS) {
-     const groupPath = join(root, group);
--    const products = (await readdir(groupPath, { withFileTypes: true }))
--      .filter((entry) => entry.isDirectory())
--      .map((entry) => entry.name)
--      .sort();
--    for (const product of products) {
--      const policyPath = join(groupPath, product, POLICY_FILE);
--      if (!(await isPolicyPresent(policyPath))) continue;
--      let loaded;
--      try {
--        loaded = await import(pathToFileURL(policyPath).href);
--      } catch (failure) {
--        // Proof: with absence decided here by `errorCode(failure) === 'ERR_MODULE_NOT_FOUND'`
--        // instead of by the `stat` above, a probe policy importing `this-package-does-not-exist`
--        // made `probe-app:lint` exit 0 with every fence silently gone, failing the nested-import
--        // negative on `Expected: not 0 · Received: 0`.
--        // Proof: with this rethrow replaced by a bare `continue`, a chmod-000 policy exited 0
--        // rather than naming the file, failing the unreadable negative the same way (2026-09-15).
--        throw new Error(`cannot load product lint policy ${policyPath}`, { cause: failure });
--      }
--      if (typeof loaded.default !== 'function') {
--        // Proof: with this check removed, a policy spelled `export default []` still failed the
--        // lint, but on `TypeError: loaded.default is not a function` raised inside the root
--        // config, which names neither the contract nor the file (2026-09-15).
--        throw new Error(`${policyPath} must default-export a function of the shared constants`);
-+    for (const directory of await directoriesBelow(groupPath)) {
-+      const directoryPath = join(groupPath, directory);
-+      if (group !== 'apps' || !APPLICATION_SUITES.includes(directory)) {
-+        policies.push(...(await readProductPolicy(join(directoryPath, POLICY_FILE), shared)));
-+        continue;
-       }
--      let configs;
--      try {
--        configs = loaded.default(shared);
--      } catch (failure) {
--        // Proof: with this call left unwrapped, a probe policy throwing
--        // `probe policy refuses to compose` failed `probe-app:lint` with that bare message and
--        // named the file only in a stack frame, so the negative's
--        // `cannot evaluate product lint policy` assertion failed (2026-09-16).
--        throw new Error(`cannot evaluate product lint policy ${policyPath}`, { cause: failure });
-+      const suitePolicy = join(directoryPath, POLICY_FILE);
-+      if (await isPolicyPresent(suitePolicy)) {
-+        throw new Error(
-+          `${suitePolicy} sits in a suite directory; a product lint policy belongs to one of its products`,
-+        );
-       }
--      if (!Array.isArray(configs)) {
--        // An `async` policy lands here too: it returns a promise, not an array, and the message
--        // has to say so rather than read as if the function returned the wrong element type.
--        // Proof: with this check removed, a policy returning a bare object failed on
--        // `TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function`
--        // from the push below, naming neither the contract nor the file (2026-09-15).
--        throw new Error(`${policyPath} must return an array of flat-config objects synchronously`);
-+      for (const product of await directoriesBelow(directoryPath)) {
-+        policies.push(
-+          ...(await readProductPolicy(join(directoryPath, product, POLICY_FILE), shared)),
-+        );
-       }
--      policies.push(...configs);
-     }
-   }
-   return policies;
-diff --git a/tools/tool-devsync/workspace-projects.mjs b/tools/tool-devsync/workspace-projects.mjs
-index 6567920a1..d1d162fd3 100644
---- a/tools/tool-devsync/workspace-projects.mjs
-+++ b/tools/tool-devsync/workspace-projects.mjs
-@@ -287,6 +287,18 @@ function filterTags(project, axis) {
-   return project.tags.filter((tag) => tag.startsWith(axis));
- }
-
-+/**
-+ * Directories under `apps/` that hold the products of one suite instead of being a product
-+ * themselves. An application in a suite sits at `apps/<suite>/<product>/<project>`; every other
-+ * `apps/<directory>` is a product, with its applications at `apps/<product>/<project>`. A
-+ * directory is a suite only by being listed here, so a mistyped product directory is never read
-+ * as one. `readProductPolicies` in `product-policies.mjs` reads the same list to find each suite
-+ * product's lint policy. Decided in `openspec/changes/adopt-suite-directory-layout`.
-+ *
-+ * @type {readonly string[]}
-+ */
-+export const APPLICATION_SUITES = Object.freeze(['twilight-structure']);
-+
- /**
-  * Application roots whose directory temporarily differs from their product.
-  * `apps/wiki/cli` publishes and runs as `twilight-burokrat` but moves to
-@@ -391,11 +403,17 @@ export function findNamespaceLayoutViolations(projects) {
-
-     const segments = project.root.split('/');
-     if (project.root.startsWith('apps/')) {
-+      const suite = APPLICATION_SUITES.includes(segments[1]) ? segments[1] : undefined;
-+      const productAt = suite === undefined ? 1 : 2;
-       // Proof: disabling this shape guard made the owning Nx target replace the
-       // named malformed-app refusal with misleading derived product/name faults
-       // (2026-09-14).
--      if (segments.length !== 3) {
--        violations.push(`${project.root}: applications require apps/<product>/<project>`);
-+      if (segments.length !== productAt + 2) {
-+        violations.push(
-+          suite === undefined
-+            ? `${project.root}: applications require apps/<product>/<project>`
-+            : `${project.root}: applications require apps/<suite>/<product>/<project> in suite ${suite}`,
-+        );
-         continue;
-       }
-       // Proof: disabling this check made the owning Nx target omit the app's
-@@ -414,13 +432,13 @@ export function findNamespaceLayoutViolations(projects) {
-       const frozen = Object.hasOwn(FROZEN_APPLICATION_ROOTS, project.root)
-         ? FROZEN_APPLICATION_ROOTS[project.root]
-         : undefined;
--      const expectedProduct = frozen?.product ?? segments[1];
-+      const expectedProduct = frozen?.product ?? segments[productAt];
-       if (products.length === 1 && products[0] !== `product:${expectedProduct}`) {
-         violations.push(
-           `${project.root}: directory product ${expectedProduct} disagrees with ${products[0]}`,
-         );
-       }
--      const expectedName = frozen?.name ?? `${segments[1]}-${segments[2]}`;
-+      const expectedName = frozen?.name ?? `${segments[productAt]}-${segments[productAt + 1]}`;
-       // Proof: disabling this app-name check made the owning Nx target omit the
-       // unqualified be-01 refusal while retaining the library refusal
-       // (2026-09-14).
-```
+`patches/02.diff`
 
 ### 7.3 Slice 1 — the records (patch 03)
 
@@ -1475,256 +1019,7 @@ verification record header. `.openspec.yaml` is the OpenSpec command's own (slic
 
 #### Patch 03 — CONTEXT.md and the OpenSpec change
 
-```diff
-diff --git a/CONTEXT.md b/CONTEXT.md
-index 63ff61648..852275fa1 100644
---- a/CONTEXT.md
-+++ b/CONTEXT.md
-@@ -1222,12 +1222,19 @@ implementation that lacks the behaviour it names.
- _Avoid_: contract tests (alone), shared tests, test harness
-
- **Product**:
--One application family in this repository — WBS is the first — named by a top-level directory,
--a project-name prefix and a `product:` tag that keeps one product's code out of another's.
-+One application family in this repository — WBS is the first — named by its directory under
-+`apps/` or under a suite's directory, a project-name prefix and a `product:` tag that keeps one
-+product's code out of another's.
- `wiki` is the second: one CLI, `apps/wiki/cli`, released separately from the WBS tool.
- Tools belong to no product.
- _Avoid_: app (that is one deployable), workspace, scope (that is an Nx tag axis already in use)
-
-+**Suite**:
-+A named group of products whose directories sit together under one directory in `apps/`,
-+declared as a suite so the directory is not read as a product itself. Twilight Structure is the
-+first.
-+_Avoid_: product family, umbrella, namespace (for this)
-+
- **Composition root**:
- The one place ports are bound to adapters and services are built, in core, called by be-01
- over the SQLite source and by tests over the in-memory one. The batch runner calls its
-diff --git a/openspec/changes/adopt-suite-directory-layout/proposal.md b/openspec/changes/adopt-suite-directory-layout/proposal.md
-new file mode 100644
-index 000000000..50002eb84
---- /dev/null
-+++ b/openspec/changes/adopt-suite-directory-layout/proposal.md
-@@ -0,0 +1,71 @@
-+## Why
-+
-+Twilight Burokrat, the first product of the Twilight Structure suite, still lives in `apps/wiki`,
-+named for a product that no longer exists, and the namespace layout gate excuses it by a frozen
-+exception. On 2026-09-23 Dany decided that the suite's products live under one directory,
-+`apps/twilight-structure/`, so the gate has to know a suite level before the product can move.
-+
-+## What Changes
-+
-+**Application layout**
-+
-+- From: every application at `apps/<product>/<project>`; `apps/wiki/cli` excused as product
-+  `twilight-burokrat`.
-+- To: a declared list of suite directories. An application in a listed suite sits at
-+  `apps/<suite>/<product>/<project>` and takes its product and qualified name from the product
-+  directory; every other `apps/<directory>` is a product as before. Twilight Burokrat keeps the
-+  Nx name `twilight-burokrat` through a name exception on its exact root.
-+- Impact: non-breaking; WBS projects are unaffected.
-+
-+**Product lint policies**
-+
-+- From: `apps/<product>/eslint.product.mjs` only.
-+- To: also `apps/<suite>/<product>/eslint.product.mjs`; a policy directly in a suite directory
-+  is refused by name, and Nx treats every such policy as a lint cache input.
-+
-+**The directory**
-+
-+- From: `apps/wiki/{cli,consumer,eslint.product.mjs}`.
-+- To: `apps/twilight-structure/twilight-burokrat/{cli,consumer,eslint.product.mjs}`, with every
-+  current reference following it: project configuration, the release workflow, the bootstrap
-+  policy, mapping and relationship facts, devsync pins and current documents. A check keeps the
-+  retired root out of everything but historical records, and survives their archiving.
-+
-+## Non-Goals
-+
-+- No change to the npm name, bin names, packed files, Nx project name, product tag, version-1
-+  check and module ids, `TOOL_WIKI_*` variables or `bin/tool-wiki-*.sh`.
-+- `apps/wbs` stays where it is.
-+- No release, tag or activation is published; preparing the relocation activation is operator
-+  work under the activation runbook.
-+- Historical records are not rewritten.
-+
-+## Constraints
-+
-+- The bootstrap boundary moves by selector: `selector` names the new root, `sourceSelector`
-+  keeps `tools/tool-wiki`, where its reviewed baselines are.
-+- Checks that read the repository at `HEAD` pass only once the move is committed.
-+
-+## Capabilities
-+
-+### New Capabilities
-+
-+- `suite-directory-layout`: suites under `apps/`, their products' lint policies, the moved
-+  Twilight Burokrat and the retired `apps/wiki` root.
-+
-+### Modified Capabilities
-+
-+- none
-+
-+## Domain Terms
-+
-+- Suite, Product
-+
-+## Decisions Recorded
-+
-+- none: a directory layout is reversed by another move, and the decision is Dany's, recorded here.
-+
-+## Impact
-+
-+`tools/tool-devsync`, `nx.json`, `apps/twilight-structure/twilight-burokrat`, the Twilight
-+Burokrat release workflow, `docs/wiki-policy`, current documents.
-diff --git a/openspec/changes/adopt-suite-directory-layout/specs/suite-directory-layout/spec.md b/openspec/changes/adopt-suite-directory-layout/specs/suite-directory-layout/spec.md
-new file mode 100644
-index 000000000..2b181e15c
---- /dev/null
-+++ b/openspec/changes/adopt-suite-directory-layout/specs/suite-directory-layout/spec.md
-@@ -0,0 +1,97 @@
-+## ADDED Requirements
-+
-+### Requirement: A declared suite holds its products one directory deeper
-+
-+The namespace layout gate SHALL read a declared list of suite directories under `apps/`. An
-+application under a listed suite SHALL sit at exactly `apps/<suite>/<product>/<project>`, carry
-+`product:<product>` and be named `<product>-<project>` unless a name exception names its exact
-+root. An application under any other directory SHALL keep the `apps/<product>/<project>` shape.
-+
-+#### Scenario: A suite product is accepted
-+
-+- **WHEN** a project at `apps/twilight-structure/twilight-probe/cli` is named `twilight-probe-cli`
-+  and tagged `product:twilight-probe`
-+- **THEN** the layout gate reports no violation
-+
-+#### Scenario: A suite project claims the suite as its product
-+
-+- **WHEN** the same root carries `product:twilight-structure` and the name
-+  `twilight-structure-twilight-probe`
-+- **THEN** the gate names the directory product `twilight-probe` and the expected name
-+  `twilight-probe-cli`
-+
-+#### Scenario: A suite project sits at the wrong depth
-+
-+- **WHEN** a project sits at `apps/twilight-structure/cli`, or one directory below a suite
-+  product's project
-+- **THEN** the gate refuses each root as not `apps/<suite>/<product>/<project>` in suite
-+  `twilight-structure`
-+
-+#### Scenario: An undeclared directory is not a suite
-+
-+- **WHEN** a project sits at `apps/probe-suite/probe/cli`
-+- **THEN** the gate refuses it as not `apps/<product>/<project>`
-+
-+### Requirement: A suite product keeps its lint policy beside it
-+
-+Product lint policy discovery SHALL load `apps/<suite>/<product>/eslint.product.mjs` for every
-+product directory of a declared suite and SHALL refuse an `eslint.product.mjs` placed directly in
-+a suite directory, naming the file. Nx SHALL declare every suite product's policy as a lint cache
-+input.
-+
-+#### Scenario: A suite product's policy applies
-+
-+- **WHEN** `apps/twilight-structure/probe/eslint.product.mjs` forbids an import that
-+  `apps/twilight-structure/probe/app` makes
-+- **THEN** that project's real Nx lint fails on the forbidden import
-+
-+#### Scenario: A policy sits in the suite directory itself
-+
-+- **WHEN** `apps/twilight-structure/eslint.product.mjs` exists
-+- **THEN** lint fails naming that file instead of reading it or passing over it
-+
-+### Requirement: Twilight Burokrat lives in the Twilight Structure suite
-+
-+Twilight Burokrat's command-line project, consumer template and product lint policy SHALL live
-+under `apps/twilight-structure/twilight-burokrat`, keeping the Nx name `twilight-burokrat`, the
-+tag `product:twilight-burokrat`, the npm name, the bin names and the packed file list unchanged.
-+A name exception SHALL name exactly its root and SHALL be reported once no project occupies it.
-+
-+#### Scenario: The workspace passes the layout gate after the move
-+
-+- **WHEN** the layout gate reads the real workspace
-+- **THEN** it reports no violation and no stale exception
-+
-+#### Scenario: The packed package is the same package
-+
-+- **WHEN** the package suite packs the moved project
-+- **THEN** the tarball is `twilight-burokrat-0.1.0.tgz` and lists the same files as before the move
-+
-+### Requirement: The retired root survives only in historical records
-+
-+Every file the repository tracks or would track SHALL be free of the root Twilight Burokrat left
-+in this change, in either of its two spellings, except the listed historical records and the
-+listed dated proofs; no file SHALL remain under that root; and every listed excuse SHALL still
-+excuse exactly what it names, before and after its OpenSpec change is archived.
-+
-+#### Scenario: A current file names the retired root
-+
-+- **WHEN** a current document or source file names the retired root, as a path or as quoted
-+  segments
-+- **THEN** the check fails naming that file and line
-+
-+#### Scenario: A file is left under the retired root
-+
-+- **WHEN** any file exists under the retired root, whatever it contains
-+- **THEN** the check fails naming that path
-+
-+#### Scenario: An excuse no longer matches
-+
-+- **WHEN** a listed file holds more or fewer occurrences than its excuse counts, or a listed
-+  historical tree holds none
-+- **THEN** the check fails naming that excuse
-+
-+#### Scenario: A listed change is archived
-+
-+- **WHEN** a change whose file carries a dated excuse moves to `openspec/changes/archive/`
-+- **THEN** its excuse still matches and the check stays green
-diff --git a/openspec/changes/adopt-suite-directory-layout/tasks.md b/openspec/changes/adopt-suite-directory-layout/tasks.md
-new file mode 100644
-index 000000000..bf3d2dbb2
---- /dev/null
-+++ b/openspec/changes/adopt-suite-directory-layout/tasks.md
-@@ -0,0 +1,26 @@
-+## 1. The suite level
-+
-+- [ ] 1.1 The layout gate reads `APPLICATION_SUITES` and accepts `apps/<suite>/<product>/<project>`
-+      — test: `namespace-layout.test.ts` suite cases; negative: each clause disabled in turn fails
-+      its named case.
-+- [ ] 1.2 Product lint policy discovery walks a suite's products and refuses a policy in the
-+      suite directory; Nx declares `apps/*/*/eslint.product.mjs` a lint input — test:
-+      `eslint-boundaries.test.ts`, `lint-policy-cache.test.ts`; negative: each clause disabled
-+      fails its named case.
-+
-+## 2. The move
-+
-+- [ ] 2.1 `apps/wiki` moves to `apps/twilight-structure/twilight-burokrat` with no content change
-+      but the one `extends` line typed lint needs, committed together with slice 3 — test: every
-+      moved file byte-identical to its source but `cli/tsconfig.json`.
-+
-+## 3. Every reference follows
-+
-+- [ ] 3.1 Project configuration, sources, the release workflow, the bootstrap policy, mapping and
-+      relationship facts, devsync pins and current documents name the new root; the frozen
-+      exception becomes a name exception on the new root — test: the Twilight Burokrat, devsync
-+      and pilot suites at the committed head; negative: the name exception removed fails the
-+      real-workspace layout case.
-+- [ ] 3.2 The retired-root check — test: `retired-roots.test.ts`; negative: a planted reference,
-+      a planted file and a broken excuse each fail the check on its own clause, and an archived
-+      listed change stays excused.
-diff --git a/openspec/changes/adopt-suite-directory-layout/verify.md b/openspec/changes/adopt-suite-directory-layout/verify.md
-new file mode 100644
-index 000000000..7ee5c9738
---- /dev/null
-+++ b/openspec/changes/adopt-suite-directory-layout/verify.md
-@@ -0,0 +1,4 @@
-+# Verification
-+
-+Entries are appended per slice, newest last. Evidence references are basenames in that
-+attempt's evidence directory.
-```
+`patches/03.diff`
 
 ### 7.4 Slice 1 — the legacy pin (patch 04)
 
@@ -1733,245 +1028,19 @@ Applied only after the executor has watched the old pin fail with exactly this d
 
 #### Patch 04 — repo-namespacing-handoff.test.ts
 
-```diff
-diff --git a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-index 383a9a6ff..35d3a58d1 100644
---- a/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-+++ b/tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-@@ -618,7 +618,7 @@ test('every legacy source occurrence and relevant text family is pinned', async
-   // the classified occurrence count and categories remain unchanged (2026-09-19).
-   expect(await legacySourceOccurrences()).toEqual({
-     categories: {
--      'current recursive selector': 31,
-+      'current recursive selector': 34,
-       'frozen migration evidence': 19,
-       'historical bootstrap policy or mapping': 44,
-       'historical policy selector or baseline': 87,
-@@ -855,8 +855,8 @@ test('every legacy source occurrence and relevant text family is pinned', async
-     // `apps/fe-01/` it was extracted from; raised `historical policy selector or baseline` from 71
-     // to 87 and occurrences from 289 to 305, digest `8d9667b7…` to `68a1e15d…`, no unclassified
-     // entries; the `Proof:` comments added in the pilot suite moved nothing (2026-09-25).
--    digest: '68a1e15da4a66840c53c9a57c43583e1b303f2115504abc09e8bbe08d7294e02',
--    occurrences: 305,
-+    digest: '551e2a7d0fb1ed4b5659abee6b00ede7ccf703b9f65f71761b88be12a318eb80',
-+    occurrences: 308,
-     unclassified: [],
-   });
- });
-```
+`patches/04.diff`
 
 ### 7.5 Slice 2 — the move
 
 #### Script s2-move
 
-```sh
-set -euo pipefail
-test -d apps/wiki
-test ! -e apps/twilight-structure
-mkdir apps/twilight-structure
-mv apps/wiki apps/twilight-structure/twilight-burokrat
-test ! -e apps/wiki
-# The one line the commit hook needs: typed lint cannot load a tsconfig whose base is missing.
-f=apps/twilight-structure/twilight-burokrat/cli/tsconfig.json
-old='  "extends": "../../../tsconfig.base.json",'
-new='  "extends": "../../../../tsconfig.base.json",'
-test "$(grep -cxF "$old" "$f")" -eq 1
-OLD=$old NEW=$new perl -0777 -pi -e 's/\Q$ENV{OLD}\E/$ENV{NEW}/' "$f"
-test "$(grep -cxF "$new" "$f")" -eq 1
-echo "s2-move: apps/wiki is apps/twilight-structure/twilight-burokrat"
-```
+`scripts/s2-move.sh`
 
 ### 7.6 Slice 3 — the retired-root check (patch 05)
 
 #### Patch 05 — retired-roots.test.ts
 
-```diff
-diff --git a/tools/tool-devsync/src/retired-roots.test.ts b/tools/tool-devsync/src/retired-roots.test.ts
-new file mode 100644
---- /dev/null
-+++ b/tools/tool-devsync/src/retired-roots.test.ts
-@@ -0,0 +1,180 @@
-+import { lstat, readFile, readlink } from 'node:fs/promises';
-+import { join, relative } from 'node:path';
-+import { fileURLToPath } from 'node:url';
-+
-+import { expect, test } from 'bun:test';
-+
-+const WORKSPACE = fileURLToPath(new URL('../../../', import.meta.url));
-+/** This file's own workspace-relative path, derived so a move cannot leave its excuse behind. */
-+const SELF = relative(WORKSPACE, fileURLToPath(import.meta.url));
-+
-+/**
-+ * Twilight Burokrat's old root, retired when it moved into the Twilight Structure suite
-+ * (`openspec/changes/adopt-suite-directory-layout`), in both spellings a reference takes: a path,
-+ * where the lookahead keeps a longer directory name that merely starts with it from matching, and
-+ * quoted segments handed to `join`, which may break across lines.
-+ */
-+const RETIRED_ROOT_SPELLINGS = [
-+  /apps\/wiki(?![\w-])/g,
-+  /(['"`])apps\1\s*,\s*(['"`])wiki\2/g,
-+] as const;
-+/** Where files under the retired root would sit. */
-+const RETIRED_DIRECTORY = 'apps/wiki/';
-+
-+/**
-+ * A path as it reads before its OpenSpec change was archived:
-+ * `openspec/changes/archive/<date>-<name>/…` becomes `openspec/changes/<name>/…`. Every excuse
-+ * below is written in this form, so archiving a listed change moves none of them.
-+ */
-+function unarchived(path: string): string {
-+  return path.replace(/^openspec\/changes\/archive\/\d{4}-\d{2}-\d{2}-/, 'openspec/changes/');
-+}
-+
-+/**
-+ * Trees that record what was done, in the words of the day it was done. Rewriting their paths
-+ * would falsify them, so the retired root may stay there in any number. A change is listed by
-+ * its unarchived directory and stays excused once archived; its delta spec names no retired
-+ * root, so the spec its archive syncs into `openspec/specs/` needs no excuse. The first tree a
-+ * path falls under takes the occurrence, so the archive, which holds every archived change,
-+ * comes last: an archived listed change still counts for its own entry.
-+ */
-+const HISTORICAL_TREES = [
-+  'docs/superpowers/',
-+  'openspec/changes/adopt-suite-directory-layout/',
-+  'openspec/changes/archive/',
-+] as const;
-+
-+/** Every change's verification record: observed commands and output, never current guidance. */
-+const VERIFICATION_RECORD = /^openspec\/changes\/(?:archive\/)?[^/]+\/verify\.md$/;
-+
-+/**
-+ * Current files that also keep dated history naming the retired root: a proof observed before
-+ * the move, a finished task, a superseded design. Each excuses exactly the occurrences it counts,
-+ * so a current reference added to one of them still fails. A file of an OpenSpec change is listed
-+ * by its unarchived path and keeps its excuse when the change is archived; a change that edits a
-+ * listed file's mentions, or moves it any other way, updates its count here in the same commit.
-+ */
-+const DATED_MENTIONS: readonly (readonly [path: string, occurrences: number])[] = [
-+  ['apps/twilight-structure/twilight-burokrat/cli/src/policy/pilot-policy.test.ts', 2],
-+  ['docs/plans/2026-09-13-tool-wiki-precedents-and-extraction.md', 1],
-+  ['openspec/changes/adopt-di-composition/tasks.md', 1],
-+  ['openspec/changes/trusted-activation-relocation/design.md', 2],
-+  ['openspec/changes/twilight-burokrat-package/design.md', 4],
-+  ['openspec/changes/twilight-burokrat-package/proposal.md', 2],
-+  ['openspec/changes/wiki-release/proposal.md', 2],
-+  ['openspec/changes/wiki-release/tasks.md', 4],
-+  ['tools/tool-devsync/src/repo-namespacing-handoff.test.ts', 4],
-+  ['tools/tool-devsync/src/workspace-inventory.test.ts', 2],
-+  [SELF, 3],
-+];
-+
-+interface RetiredRootScan {
-+  /** Paths below the retired root, whatever they contain. */
-+  readonly leftovers: readonly string[];
-+  /** `path:line` of every occurrence no excuse covers. */
-+  readonly current: readonly string[];
-+  /** Every excuse that no longer matches what it names. */
-+  readonly staleExcuses: readonly string[];
-+}
-+
-+/**
-+ * The paths one `git ls-files` invocation lists.
-+ *
-+ * @throws When Git cannot list the workspace.
-+ */
-+function listPaths(options: readonly string[]): string[] {
-+  const listing = Bun.spawnSync(['git', 'ls-files', ...options, '-z'], {
-+    cwd: WORKSPACE,
-+    stdout: 'pipe',
-+    stderr: 'pipe',
-+  });
-+  if (listing.exitCode !== 0) {
-+    throw new Error(`cannot list the workspace: ${listing.stderr.toString()}`);
-+  }
-+  return listing.stdout.toString().split('\0').filter(Boolean);
-+}
-+
-+/**
-+ * Every path in the working tree Git tracks or would track: the index plus untracked files
-+ * `.gitignore` admits, less tracked files the working tree no longer holds — a move not yet staged
-+ * lists its old path as deleted and its new one as untracked.
-+ *
-+ * @throws When Git cannot list the workspace.
-+ */
-+function candidatePaths(): string[] {
-+  const deleted = new Set(listPaths(['--deleted']));
-+  return [...new Set(listPaths(['--cached', '--others', '--exclude-standard']))]
-+    .filter((path) => !deleted.has(path))
-+    .sort();
-+}
-+
-+/**
-+ * What Git stores for a path: a symbolic link's target, or a file's bytes read as text.
-+ *
-+ * @throws When the path is absent or unreadable.
-+ */
-+async function readText(path: string): Promise<string> {
-+  const full = join(WORKSPACE, path);
-+  return (await lstat(full)).isSymbolicLink() ? await readlink(full) : await readFile(full, 'utf8');
-+}
-+
-+async function scanRetiredRoot(): Promise<RetiredRootScan> {
-+  const paths = candidatePaths();
-+  const counted = new Map<string, number>(DATED_MENTIONS.map(([path]) => [path, 0]));
-+  const perTree = new Map<string, number>(HISTORICAL_TREES.map((tree) => [tree, 0]));
-+  const current: string[] = [];
-+  for (const path of paths) {
-+    const text = await readText(path);
-+    const excused = unarchived(path);
-+    const tree = HISTORICAL_TREES.find(
-+      (prefix) => excused.startsWith(prefix) || path.startsWith(prefix),
-+    );
-+    const lines: number[] = [];
-+    for (const spelling of RETIRED_ROOT_SPELLINGS) {
-+      for (const match of text.matchAll(spelling)) {
-+        const dated = counted.get(excused);
-+        if (dated !== undefined) counted.set(excused, dated + 1);
-+        else if (tree !== undefined) perTree.set(tree, (perTree.get(tree) ?? 0) + 1);
-+        else if (VERIFICATION_RECORD.test(path)) continue;
-+        else lines.push(text.slice(0, match.index).split('\n').length);
-+      }
-+    }
-+    current.push(
-+      ...lines.sort((left, right) => left - right).map((line) => `${path}:${String(line)}`),
-+    );
-+  }
-+  const staleExcuses = [
-+    ...HISTORICAL_TREES.filter((tree) => perTree.get(tree) === 0).map(
-+      (tree) => `${tree}: excuses nothing`,
-+    ),
-+    ...DATED_MENTIONS.filter(([path, occurrences]) => counted.get(path) !== occurrences).map(
-+      ([path, occurrences]) =>
-+        `${path}: excuses ${String(occurrences)}, holds ${String(counted.get(path))}`,
-+    ),
-+  ];
-+  return {
-+    leftovers: paths.filter((path) => path.startsWith(RETIRED_DIRECTORY)),
-+    current,
-+    staleExcuses,
-+  };
-+}
-+
-+let scan: Promise<RetiredRootScan> | undefined;
-+
-+/** The one scan the three cases share, started by whichever case runs first. */
-+async function scanned(): Promise<RetiredRootScan> {
-+  scan ??= scanRetiredRoot();
-+  return await scan;
-+}
-+
-+test('no file remains under the retired apps/wiki root', async () => {
-+  expect((await scanned()).leftovers).toEqual([]);
-+});
-+
-+test('no current file names the retired apps/wiki root', async () => {
-+  expect((await scanned()).current).toEqual([]);
-+});
-+
-+test('every excuse for the retired root still matches exactly what it names', async () => {
-+  expect((await scanned()).staleExcuses).toEqual([]);
-+});
-```
+`patches/05.diff`
 
 ### 7.7 Slice 3 — every reference
 
@@ -1985,359 +1054,13 @@ helper are the `subf` blocks under `# The layout gate`. The dated Proof comments
 
 #### Script s3-edit
 
-```sh
-set -euo pipefail
-R=apps/twilight-structure/twilight-burokrat
-C=$R/cli
-# sub FILE COUNT OLD NEW: FILE must hold exactly COUNT copies of OLD, all replaced by NEW.
-sub() {
-  test -f "$1"
-  got=$(OLD=$3 perl -0777 -ne '$n = () = /\Q$ENV{OLD}\E/g; print $n' "$1")
-  if [ "$got" != "$2" ]; then echo "sub: $1 holds $got of [$3], expected $2" >&2; exit 1; fi
-  OLD=$3 NEW=$4 perl -0777 -pi -e 's/\Q$ENV{OLD}\E/$ENV{NEW}/g' "$1"
-}
-# subf FILE COUNT, OLD on descriptor 3 and NEW on descriptor 4: sub for multi-line text.
-subf() {
-  old=$(cat <&3; printf x)
-  new=$(cat <&4; printf x)
-  sub "$1" "$2" "${old%x}" "${new%x}"
-}
-# One level deeper: the project's configuration.
-sub $C/project.json 10 'apps/wiki/' "$R/"
-sub $C/project.json 1 '"../../../node_modules/nx/' '"../../../../node_modules/nx/'
-sub $C/project.json 2 '$PWD/../../../node_modules' '$PWD/../../../../node_modules'
-sub $C/project.json 2 '--preload ../../../tools/' '--preload ../../../../tools/'
-sub $C/tsconfig.json 1 '"../../../dist/apps/wiki/cli"' "\"../../../../dist/$C\""
-sub $C/tsconfig.lib.json 1 '"../../../dist/apps/wiki/cli"' "\"../../../../dist/$C\""
-sub $C/tsconfig.spec.json 1 '"../../../dist/out-tsc"' '"../../../../dist/out-tsc"'
-sub $C/README.md 1 '](../../../docs/' '](../../../../docs/'
-# One level deeper: sources that climb to the repository root.
-for f in inventory/classification.test.ts packaging/build.ts packaging/consumer-bootstrap.test.ts \
-  packaging/install.test.ts policy/pilot-policy.test.ts relationships/committed-target-facts.test.ts; do
-  sub $C/src/$f 1 "'../../../../..'" "'../../../../../..'"
-done
-sub $C/src/packaging/build.test.ts 2 "'../../../../..'" "'../../../../../..'"
-sub $C/src/packaging/release.test.ts 1 "'../../../../../.github/" "'../../../../../../.github/"
-sub $C/src/packaging/pack.ts 1 "'../../../dist/twilight-burokrat-pack'" "'../../../../dist/twilight-burokrat-pack'"
-for f in indexes/root-migration.test.ts policy/activation.test.ts policy/gate-entrypoints.test.ts \
-  policy/release.test.ts policy/relocation-fixtures.ts rules/rules.test.ts; do
-  sub $C/src/$f 1 "'..', '..', '..', '..', '..'" "'..', '..', '..', '..', '..', '..'"
-done
-sub $C/src/policy/trusted-policy.test.ts 3 "'..', '..', '..', '..', '..'" "'..', '..', '..', '..', '..', '..'"
-# The same climb, one segment per line.
-for f in contracts/contracts.test.ts relationships/selectors.test.ts; do
-  subf $C/src/$f 1 3<<'OLD' 4<<'NEW'
-      import.meta.dir,
-      '..',
-      '..',
-      '..',
-      '..',
-      '..',
-OLD
-      import.meta.dir,
-      '..',
-      '..',
-      '..',
-      '..',
-      '..',
-      '..',
-NEW
-done
-# The root itself, where every occurrence in the file names today's location.
-sub $C/src/admission/generations.test.ts 8 'apps/wiki/' "$R/"
-sub $C/src/inventory/classification.test.ts 1 "const notice = 'apps/wiki/cli/NOTICE';" "const notice = '$C/NOTICE';"
-subf $C/src/inventory/classification.test.ts 1 3<<'OLD' 4<<'NEW'
-      // rules`; removing NOTICE then moves the same refusal to `apps/wiki/cli/NOTICE`.
-OLD
-      // rules`; removing NOTICE then moves the same refusal to
-      // `apps/twilight-structure/twilight-burokrat/cli/NOTICE`.
-NEW
-sub $C/src/packaging/build.ts 4 'apps/wiki/' "$R/"
-sub $C/src/packaging/install.test.ts 1 'apps/wiki/' "$R/"
-sub $C/src/packaging/release.test.ts 3 'apps/wiki/' "$R/"
-sub $C/src/packaging/release.ts 2 'apps/wiki/' "$R/"
-sub $C/src/policy/activation.test.ts 2 'apps/wiki/' "$R/"
-sub $C/src/policy/gate-entrypoints.test.ts 4 'apps/wiki/' "$R/"
-# The same root spelled as path segments.
-sub $C/src/policy/gate-entrypoints.test.ts 4 "'apps', 'wiki', 'cli'" "'apps', 'twilight-structure', 'twilight-burokrat', 'cli'"
-sub $C/src/policy/gate-entrypoints.test.ts 2 "'apps', 'wiki', 'consumer'" "'apps', 'twilight-structure', 'twilight-burokrat', 'consumer'"
-sub $C/src/policy/gate-entrypoints.test.ts 1 "      'apps',
-      'wiki',
-" "      'apps',
-      'twilight-structure',
-      'twilight-burokrat',
-"
-sub $C/src/policy/prepare-relocation-activation-cli.ts 1 'apps/wiki/' "$R/"
-sub $C/src/policy/release-cli.ts 5 'apps/wiki/' "$R/"
-sub $C/src/policy/release.test.ts 9 'apps/wiki/' "$R/"
-sub $C/src/policy/relocation-fixtures.ts 2 'apps/wiki/' "$R/"
-sub $C/src/review/audit.test.ts 1 'apps/wiki/' "$R/"
-sub $C/src/rules/check.ts 1 '// The identity `lintTrustedCandidate` records (apps/wiki/cli/src/policy/trust.ts:1480).' '// The identity `lintTrustedCandidate` in `policy/trust.ts` records.'
-sub .github/workflows/twilight-burokrat-release.yml 4 'bun apps/wiki/' "bun $R/"
-sub docs/runbook-tool-wiki-activation.md 5 'apps/wiki/' "$R/"
-sub docs/findings/checks-that-cannot-fail.md 1 'apps/wiki/' "$R/"
-sub openspec/changes/wiki-release/specs/wiki-release/spec.md 3 'apps/wiki/' "$R/"
-sub openspec/changes/twilight-control-plane/tasks.md 2 'apps/wiki/' "$R/"
-# Files that also keep dated history: only the current lines move.
-sub $C/src/policy/pilot-policy.test.ts 1 "  'apps/wiki/cli/README.md'," "  '$C/README.md',"
-sub tools/tool-devsync/src/repo-namespacing-handoff.test.ts 3 "'apps/wiki/cli/src/" "'$C/src/"
-sub tools/tool-devsync/src/repo-namespacing-handoff.test.ts 1 "'../../../apps/wiki/cli/src/cli.ts'" "'../../../$C/src/cli.ts'"
-sub tools/tool-devsync/src/workspace-inventory.test.ts 1 "file: 'apps/wiki/cli/tsconfig.lib.json'," "file: '$C/tsconfig.lib.json',"
-sub tools/tool-devsync/src/workspace-inventory.test.ts 1 "value: '../../../dist/apps/wiki/cli'," "value: '../../../../dist/$C',"
-subf tools/tool-devsync/src/eslint-boundaries.test.ts 1 3<<'OLD' 4<<'NEW'
-    // The shape W6's `apps/wiki/eslint.product.mjs` must not ship: the array a reader would
-    // reach for first, which the root config cannot hand the shared constants to.
-OLD
-    // The shape Twilight Burokrat's `apps/twilight-structure/twilight-burokrat/eslint.product.mjs`
-    // must not ship: the array a reader would reach for first, which the root config cannot hand
-    // the shared constants to.
-NEW
-sub LLM_README.md 1 '(`apps/wiki/cli`,' "(\`$C\`,"
-sub docs/twilight-structure/names.md 1 '(../../apps/wiki/cli/README.md)' "(../../$C/README.md)"
-# The one Markdown link into the old root, in the routed Twilight Burokrat rules design.
-sub docs/superpowers/specs/2026-09-19-twilight-burokrat-rules-design.md 1 '](../../../apps/wiki/cli/README.md)' "](../../../$C/README.md)"
-# The bootstrap boundary, its mapping and both relationship declarations follow the project.
-sub docs/wiki-policy/bootstrap-policy.json 1 '"value": "apps/wiki/cli"' "\"value\": \"$C\""
-sub docs/wiki-policy/modules.bootstrap.json 2 '"apps/wiki/cli' "\"$C"
-sub docs/wiki-policy/modules.bootstrap.json 1 '"tool-wiki-bootstrap-6475fdcc-v3"' '"tool-wiki-bootstrap-6475fdcc-v4"'
-for f in docs/wiki-policy/relationships.json docs/wiki-policy/relationships.bootstrap.json; do
-  sub $f 4 'apps/wiki/' "$R/"
-  sub $f 1 '$PWD/../../../node_modules' '$PWD/../../../../node_modules'
-  sub $f 1 '--preload ../../../tools/' '--preload ../../../../tools/'
-done
-# The layout gate: the frozen exception becomes a name exception on the new root.
-W=tools/tool-devsync/workspace-projects.mjs
-subf $W 1 3<<'OLD' 4<<'NEW'
-/**
- * Application roots whose directory temporarily differs from their product.
- * `apps/wiki/cli` publishes and runs as `twilight-burokrat` but moves to
- * `apps/twilight-burokrat/cli` only after the wiki freeze/adoption tasks
- * (openspec/changes/twilight-burokrat-package/design.md). Each entry excuses
- * exactly one root, product and name; {@link findStaleLayoutExceptions} fails
- * once the root is gone so the excuse cannot outlive the move.
- *
- * @type {Readonly<Record<string, { readonly product: string, readonly name: string }>>}
- */
-export const FROZEN_APPLICATION_ROOTS = {
-  'apps/wiki/cli': { product: 'twilight-burokrat', name: 'twilight-burokrat' },
-};
-
-/**
- * Name every frozen application root that no discovered project still occupies.
-OLD
-/**
- * Application roots whose Nx name differs from the `<product>-<project>` their directories give.
- * Twilight Burokrat's command-line project keeps the name `twilight-burokrat` it publishes and
- * runs under rather than `twilight-burokrat-cli`
- * (`openspec/changes/adopt-suite-directory-layout`). Each entry excuses exactly one root's name
- * and nothing else; {@link findStaleLayoutExceptions} fails once the root is gone so the excuse
- * cannot outlive the project.
- *
- * @type {Readonly<Record<string, string>>}
- */
-export const APPLICATION_NAME_EXCEPTIONS = {
-  'apps/twilight-structure/twilight-burokrat/cli': 'twilight-burokrat',
-};
-
-/**
- * The Nx name {@link APPLICATION_NAME_EXCEPTIONS} gives an application root, if it names one.
- *
- * @param {string} root
- * @returns {string | undefined}
- */
-function excusedName(root) {
-  return Object.hasOwn(APPLICATION_NAME_EXCEPTIONS, root)
-    ? APPLICATION_NAME_EXCEPTIONS[root]
-    : undefined;
-}
-
-/**
- * Name every name exception whose root no discovered project still occupies.
-NEW
-subf $W 1 3<<'OLD' 4<<'NEW'
-    Object.keys(FROZEN_APPLICATION_ROOTS)
-      // Proof: disabling this filter failed `names a frozen root that no project occupies after
-      // the move` (2026-09-18).
-      .filter((root) => !roots.has(root))
-      .map((root) => `${root}: frozen layout exception names no project; remove it`)
-OLD
-    Object.keys(APPLICATION_NAME_EXCEPTIONS)
-      .filter((root) => !roots.has(root))
-      .map((root) => `${root}: name exception names no project; remove it`)
-NEW
-subf $W 1 3<<'OLD' 4<<'NEW'
-      // Proof: matching any `apps/wiki/` root instead of the exact frozen root failed
-      // `excuses only the exact frozen application product and name`; without the entry the
-      // actual workspace reported `apps/wiki/cli: directory product wiki disagrees with
-      // product:twilight-burokrat` and its name refusal (2026-09-18).
-      const frozen = Object.hasOwn(FROZEN_APPLICATION_ROOTS, project.root)
-        ? FROZEN_APPLICATION_ROOTS[project.root]
-        : undefined;
-OLD
-NEW
-sub $W 1 'const expectedProduct = frozen?.product ?? segments[productAt];' 'const expectedProduct = segments[productAt];'
-sub $W 1 'const expectedName = frozen?.name ?? `' 'const expectedName = excusedName(project.root) ?? `'
-T=tools/tool-devsync/src/namespace-layout.test.ts
-subf $T 1 3<<'OLD' 4<<'NEW'
-  it('excuses only the exact frozen application product and name', () => {
-    const tags = ['scope:app', 'type:app', 'runtime:bun', 'ring:adapter'];
-    expect(
-      findNamespaceLayoutViolations([
-        project('apps/wiki/cli', 'twilight-burokrat', [...tags, 'product:twilight-burokrat']),
-      ]),
-    ).toEqual([]);
-    expect(
-      findNamespaceLayoutViolations([
-        project('apps/wiki/cli', 'wiki-cli', [...tags, 'product:wiki']),
-        project('apps/wiki/other', 'twilight-burokrat', [...tags, 'product:twilight-burokrat']),
-      ]),
-    ).toEqual([
-      'apps/wiki/cli: directory product twilight-burokrat disagrees with product:wiki',
-      'apps/wiki/cli: project name must be twilight-burokrat, found wiki-cli',
-      'apps/wiki/other: directory product wiki disagrees with product:twilight-burokrat',
-      'apps/wiki/other: project name must be wiki-other, found twilight-burokrat',
-    ]);
-  });
-
-  it('names a frozen root that no project occupies after the move', () => {
-    expect(findStaleLayoutExceptions(VALID_PROJECTS)).toEqual([
-      'apps/wiki/cli: frozen layout exception names no project; remove it',
-    ]);
-  });
-OLD
-  it('excuses only the exact root its name exception names', () => {
-    const tags = [
-      'scope:app',
-      'type:app',
-      'runtime:bun',
-      'ring:adapter',
-      'product:twilight-burokrat',
-    ];
-    expect(
-      findNamespaceLayoutViolations([
-        project('apps/twilight-structure/twilight-burokrat/cli', 'twilight-burokrat', tags),
-      ]),
-    ).toEqual([]);
-    expect(
-      findNamespaceLayoutViolations([
-        project('apps/twilight-structure/twilight-burokrat/cli', 'twilight-burokrat-cli', tags),
-        project('apps/twilight-structure/twilight-burokrat/other', 'twilight-burokrat', tags),
-      ]),
-    ).toEqual([
-      'apps/twilight-structure/twilight-burokrat/cli: project name must be twilight-burokrat, found twilight-burokrat-cli',
-      'apps/twilight-structure/twilight-burokrat/other: project name must be twilight-burokrat-other, found twilight-burokrat',
-    ]);
-  });
-
-  it('names a name exception that no project occupies', () => {
-    expect(findStaleLayoutExceptions(VALID_PROJECTS)).toEqual([
-      'apps/twilight-structure/twilight-burokrat/cli: name exception names no project; remove it',
-    ]);
-  });
-NEW
-# The dev poller's restart list: the two entries move; their proofs are observed again.
-S=tools/tool-devsync/src/sync.ts
-subf $S 1 3<<'OLD' 4<<'NEW'
-  // The wiki CLI has no serve target, but it is an app on disk and `sync.test.ts`
-  // walks apps rather than trusting this list; a manifest the supervisor's project
-  // graph reads at startup belongs here either way.
-  // Proof: omitting it failed `names every app project.json, which the supervisor
-  // reads once at startup` on `Expected to contain: "apps/wiki/cli/project.json"`
-  // (2026-09-16).
-  'apps/wiki/cli/project.json',
-OLD
-  // Twilight Burokrat's CLI has no serve target, but it is an app on disk and `sync.test.ts`
-  // walks apps rather than trusting this list; a manifest the supervisor's project
-  // graph reads at startup belongs here either way.
-  'apps/twilight-structure/twilight-burokrat/cli/project.json',
-NEW
-subf $S 1 3<<'OLD' 4<<'NEW'
-  // Proof: omitting this entry failed `names every app tsconfig, which is read once at
-  // process start` on `Expected to contain: "apps/wiki/cli/tsconfig.json"` (2026-09-16).
-  'apps/wiki/cli/tsconfig.json',
-OLD
-  'apps/twilight-structure/twilight-burokrat/cli/tsconfig.json',
-NEW
-# The destination map: the row sorts first now; its proof is observed again.
-P=tools/tool-devsync/src/workspace-projects.test.ts
-subf $P 1 3<<'OLD' 4<<'NEW'
-const EXPECTED_PRODUCT_PROJECTS = [
-  ['apps/wbs/be-01', 'wbs-be-01'],
-  ['apps/wbs/fe-01', 'wbs-fe-01'],
-  ['apps/wbs/gw-01', 'wbs-gw-01'],
-  ['apps/wbs/mcp-01', 'wbs-mcp-01'],
-  // Proof: leaving this row out after tool-wiki moved to apps/wiki/cli failed the owning
-  // Nx target on the exact extra `['apps/wiki/cli', 'twilight-burokrat']` tuple, and the
-  // product-axis case below on its `['apps/wiki/cli', ['product:twilight-burokrat']]`
-  // companion (2026-09-16).
-  ['apps/wiki/cli', 'twilight-burokrat'],
-OLD
-const EXPECTED_PRODUCT_PROJECTS = [
-  ['apps/twilight-structure/twilight-burokrat/cli', 'twilight-burokrat'],
-  ['apps/wbs/be-01', 'wbs-be-01'],
-  ['apps/wbs/fe-01', 'wbs-fe-01'],
-  ['apps/wbs/gw-01', 'wbs-gw-01'],
-  ['apps/wbs/mcp-01', 'wbs-mcp-01'],
-NEW
-sub $P 1 "import { productConstraints, readProjects } from '../workspace-projects.mjs';" "import { APPLICATION_SUITES, productConstraints, readProjects } from '../workspace-projects.mjs';"
-subf $P 1 3<<'OLD' 4<<'NEW'
-      EXPECTED_PRODUCT_PROJECTS.map(([root]) => [
-        root,
-        [root === 'apps/wiki/cli' ? 'product:twilight-burokrat' : `product:${root.split('/')[1]}`],
-      ]),
-OLD
-      EXPECTED_PRODUCT_PROJECTS.map(([root]) => {
-        const segments = root.split('/');
-        const suite = segments[0] === 'apps' && APPLICATION_SUITES.includes(segments[1]);
-        return [root, [`product:${segments[suite ? 2 : 1]}`]];
-      }),
-NEW
-# The pilot: the selector pin moves, its proof is observed again; the first refused index is
-# Twilight Burokrat's own again.
-PP=$C/src/policy/pilot-policy.test.ts
-subf $PP 1 3<<'OLD' 4<<'NEW'
-    // Proof: widening the boundary's selector to `apps` in the real policy file left every
-    // assertion below green — `apps` matches at HEAD and every mapped path still lies under it —
-    // and failed here alone on `- "value": "apps/wiki/cli" · + "value": "apps"` (2026-09-16).
-    expect(wiki?.selector).toEqual({ kind: 'prefix', value: 'apps/wiki/cli' });
-OLD
-    expect(wiki?.selector).toEqual({
-      kind: 'prefix',
-      value: 'apps/twilight-structure/twilight-burokrat/cli',
-    });
-NEW
-subf $PP 1 3<<'OLD' 4<<'NEW'
-    // (2026-09-24).
-    expect(observed).toContain(
-      'applicable check has no executable authority in apps/wbs/be-01/src/module/optimization/README.md: check.be-01.test (external-consumer)',
-    );
-OLD
-    // (2026-09-24). Moving Twilight Burokrat into the Twilight Structure suite put its own index
-    // first again, since `apps/twilight-structure` sorts before `apps/wbs` (<observed-date-s3>).
-    expect(observed).toContain(
-      'applicable check has no executable authority in apps/twilight-structure/twilight-burokrat/cli/README.md: check.wiki-cli.test (external-consumer)',
-    );
-NEW
-sub CONTEXT.md 1 '`wiki` is the second: one CLI, `apps/wiki/cli`, released separately from the WBS tool.' 'Twilight Burokrat is the second: one CLI, `apps/twilight-structure/twilight-burokrat/cli`,
-released separately from the WBS tool.'
-echo "s3-edit: every substitution matched its count"
-```
+`scripts/s3-edit.sh`
 
 ### 7.8 Slice 3 — the legacy pin
 
 #### Script s3-pin
 
-```sh
-set -euo pipefail
-f=tools/tool-devsync/src/repo-namespacing-handoff.test.ts
-test -f "$f"
-old="    digest: '551e2a7d0fb1ed4b5659abee6b00ede7ccf703b9f65f71761b88be12a318eb80',"
-new="    digest: 'c0a77f3355f27bc1e8fa7f23bd427c7b4cc7c068e6f787bb1552364482f28c22',"
-test "$(grep -cxF "$old" "$f")" -eq 1
-OLD=$old NEW=$new perl -0777 -pi -e 's/\Q$ENV{OLD}\E/$ENV{NEW}/' "$f"
-test "$(grep -cxF "$new" "$f")" -eq 1
-echo "s3-pin: the legacy digest names the moved tree"
-```
+`scripts/s3-pin.sh`
 
 ## 8. Proofs
 
@@ -2370,102 +1093,43 @@ Every patch is zero-context, so a comment of any length above a line does not mo
 
 #### Fault n1 — suite recognition off
 
-```diff
---- a/tools/tool-devsync/workspace-projects.mjs
-+++ b/tools/tool-devsync/workspace-projects.mjs
-@@ -406 +406 @@
--      const suite = APPLICATION_SUITES.includes(segments[1]) ? segments[1] : undefined;
-+      const suite = false ? segments[1] : undefined;
-```
+`faults/n1.diff`
 
 #### Fault n2 — any four-segment directory read as a suite
 
-```diff
---- a/tools/tool-devsync/workspace-projects.mjs
-+++ b/tools/tool-devsync/workspace-projects.mjs
-@@ -406 +406 @@
--      const suite = APPLICATION_SUITES.includes(segments[1]) ? segments[1] : undefined;
-+      const suite = APPLICATION_SUITES.includes(segments[1]) || segments.length === 4 ? segments[1] : undefined;
-```
+`faults/n2.diff`
 
 #### Fault n3 — shape guard skipped inside a suite
 
-```diff
---- a/tools/tool-devsync/workspace-projects.mjs
-+++ b/tools/tool-devsync/workspace-projects.mjs
-@@ -411 +411 @@
--      if (segments.length !== productAt + 2) {
-+      if (suite === undefined && segments.length !== productAt + 2) {
-```
+`faults/n3.diff`
 
 #### Fault n6 — shape guard skipped outside a suite
 
-```diff
---- a/tools/tool-devsync/workspace-projects.mjs
-+++ b/tools/tool-devsync/workspace-projects.mjs
-@@ -411 +411 @@
--      if (segments.length !== productAt + 2) {
-+      if (suite !== undefined && segments.length !== productAt + 2) {
-```
+`faults/n6.diff`
 
 #### Fault n4 — product read from the suite segment
 
-```diff
---- a/tools/tool-devsync/workspace-projects.mjs
-+++ b/tools/tool-devsync/workspace-projects.mjs
-@@ -435 +435 @@
--      const expectedProduct = frozen?.product ?? segments[productAt];
-+      const expectedProduct = frozen?.product ?? segments[1];
-```
+`faults/n4.diff`
 
 #### Fault n5 — name built from the suite segments
 
-```diff
---- a/tools/tool-devsync/workspace-projects.mjs
-+++ b/tools/tool-devsync/workspace-projects.mjs
-@@ -441 +441 @@
--      const expectedName = frozen?.name ?? `${segments[productAt]}-${segments[productAt + 1]}`;
-+      const expectedName = frozen?.name ?? `${segments[1]}-${segments[2]}`;
-```
+`faults/n5.diff`
 
 #### Fault p1 — a suite's products not walked
 
-```diff
---- a/tools/tool-devsync/product-policies.mjs
-+++ b/tools/tool-devsync/product-policies.mjs
-@@ -166 +166 @@
--      for (const product of await directoriesBelow(directoryPath)) {
-+      for (const product of []) {
-```
+`faults/p1.diff`
 
 #### Fault p2 — suite-level policy not refused
 
-```diff
---- a/tools/tool-devsync/product-policies.mjs
-+++ b/tools/tool-devsync/product-policies.mjs
-@@ -161 +161 @@
--      if (await isPolicyPresent(suitePolicy)) {
-+      if (false) {
-```
+`faults/p2.diff`
 
 #### Fault p3 — a libs directory read as a suite
 
-```diff
---- a/tools/tool-devsync/product-policies.mjs
-+++ b/tools/tool-devsync/product-policies.mjs
-@@ -156 +156 @@
--      if (group !== 'apps' || !APPLICATION_SUITES.includes(directory)) {
-+      if (!APPLICATION_SUITES.includes(directory)) {
-```
+`faults/p3.diff`
 
 #### Fault c1 — suite policy glob not a lint input
 
-```diff
---- a/nx.json
-+++ b/nx.json
-@@ -49 +48,0 @@
--        "{workspaceRoot}/apps/*/*/eslint.product.mjs",
-```
+`faults/c1.diff`
 
 Run, then expect:
 
@@ -2529,413 +1193,103 @@ echo "slice 1: every fault failed its named case on its own fact"
 
 #### Fault g1 — a file left under the retired root
 
-```diff
---- /dev/null
-+++ b/apps/wiki/stray.txt
-@@ -0,0 +1 @@
-+stray
-```
+`faults/g1.diff`
 
 #### Fault g1-off — the same, leftover filter off
 
-```diff
---- /dev/null
-+++ b/apps/wiki/stray.txt
-@@ -0,0 +1 @@
-+stray
---- a/tools/tool-devsync/src/retired-roots.test.ts
-+++ b/tools/tool-devsync/src/retired-roots.test.ts
-@@ -156 +156 @@
--    leftovers: paths.filter((path) => path.startsWith(RETIRED_DIRECTORY)),
-+    leftovers: paths.filter(() => false),
-```
+`faults/g1-off.diff`
 
 #### Fault g2 — an untracked document naming the root
 
-```diff
---- /dev/null
-+++ b/docs/retired-root-probe.md
-@@ -0,0 +1 @@
-+See `apps/wiki/cli`.
-```
+`faults/g2.diff`
 
 #### Fault g2-off — the same, untracked files not listed
 
-```diff
---- /dev/null
-+++ b/docs/retired-root-probe.md
-@@ -0,0 +1 @@
-+See `apps/wiki/cli`.
---- a/tools/tool-devsync/src/retired-roots.test.ts
-+++ b/tools/tool-devsync/src/retired-roots.test.ts
-@@ -106 +106 @@
--  return [...new Set(listPaths(['--cached', '--others', '--exclude-standard']))]
-+  return [...new Set(listPaths(['--cached', '--exclude-standard']))]
-```
+`faults/g2-off.diff`
 
 #### Fault g3 — a tracked document naming the root
 
-```diff
---- a/docs/local-dev.md
-+++ b/docs/local-dev.md
-@@ -1 +1 @@
--# Local Development
-+# Local Development, formerly under `apps/wiki/cli`
-```
+`faults/g3.diff`
 
 #### Fault g3-off — the same, unexcused lines not reported
 
-```diff
---- a/docs/local-dev.md
-+++ b/docs/local-dev.md
-@@ -1 +1 @@
--# Local Development
-+# Local Development, formerly under `apps/wiki/cli`
---- a/tools/tool-devsync/src/retired-roots.test.ts
-+++ b/tools/tool-devsync/src/retired-roots.test.ts
-@@ -139 +139 @@
--        else lines.push(text.slice(0, match.index).split('\n').length);
-+        else continue;
-```
+`faults/g3-off.diff`
 
 #### Fault g4 — the root as quoted segments
 
-```diff
---- /dev/null
-+++ b/docs/retired-root-probe.md
-@@ -0,0 +1 @@
-+join('apps', 'wiki')
-```
+`faults/g4.diff`
 
 #### Fault g4-off — the same, segment spelling not read
 
-```diff
---- /dev/null
-+++ b/docs/retired-root-probe.md
-@@ -0,0 +1 @@
-+join('apps', 'wiki')
---- a/tools/tool-devsync/src/retired-roots.test.ts
-+++ b/tools/tool-devsync/src/retired-roots.test.ts
-@@ -19 +18,0 @@
--  /(['"`])apps\1\s*,\s*(['"`])wiki\2/g,
-```
+`faults/g4-off.diff`
 
 #### Fault g5 — one more mention in an excused file
 
-```diff
---- a/openspec/changes/wiki-release/tasks.md
-+++ b/openspec/changes/wiki-release/tasks.md
-@@ -1 +1 @@
--Ordered slices. Slices 1 and 2 stand alone and land first: they make the existing archive's
-+Ordered slices. Slices 1 and 2 stand alone and land first: they make the existing archive's (`apps/wiki/cli`)
-```
+`faults/g5.diff`
 
 #### Fault g5-off — the same, counts not compared
 
-```diff
---- a/openspec/changes/wiki-release/tasks.md
-+++ b/openspec/changes/wiki-release/tasks.md
-@@ -1 +1 @@
--Ordered slices. Slices 1 and 2 stand alone and land first: they make the existing archive's
-+Ordered slices. Slices 1 and 2 stand alone and land first: they make the existing archive's (`apps/wiki/cli`)
---- a/tools/tool-devsync/src/retired-roots.test.ts
-+++ b/tools/tool-devsync/src/retired-roots.test.ts
-@@ -150 +150 @@
--    ...DATED_MENTIONS.filter(([path, occurrences]) => counted.get(path) !== occurrences).map(
-+    ...DATED_MENTIONS.filter(() => false).map(
-```
+`faults/g5-off.diff`
 
 #### Fault g6 — a historical tree that holds nothing
 
-```diff
---- a/tools/tool-devsync/src/retired-roots.test.ts
-+++ b/tools/tool-devsync/src/retired-roots.test.ts
-@@ -44 +44 @@
--  'openspec/changes/archive/',
-+  'openspec/changes/archive/', 'docs/no-such-tree/',
-```
+`faults/g6.diff`
 
 #### Fault g6-off — the same, empty trees not reported
 
-```diff
---- a/tools/tool-devsync/src/retired-roots.test.ts
-+++ b/tools/tool-devsync/src/retired-roots.test.ts
-@@ -44 +44 @@
--  'openspec/changes/archive/',
-+  'openspec/changes/archive/', 'docs/no-such-tree/',
---- a/tools/tool-devsync/src/retired-roots.test.ts
-+++ b/tools/tool-devsync/src/retired-roots.test.ts
-@@ -147 +147 @@
--    ...HISTORICAL_TREES.filter((tree) => perTree.get(tree) === 0).map(
-+    ...HISTORICAL_TREES.filter(() => false).map(
-```
+`faults/g6-off.diff`
 
 #### Fault g7 — an unreadable listing
 
-```diff
---- a/tools/tool-devsync/src/retired-roots.test.ts
-+++ b/tools/tool-devsync/src/retired-roots.test.ts
-@@ -86 +86 @@
--  const listing = Bun.spawnSync(['git', 'ls-files', ...options, '-z'], {
-+  const listing = Bun.spawnSync(['git', 'ls-filez', ...options, '-z'], {
-```
+`faults/g7.diff`
 
 #### Fault g7-off — the same, refusal removed
 
-```diff
---- a/tools/tool-devsync/src/retired-roots.test.ts
-+++ b/tools/tool-devsync/src/retired-roots.test.ts
-@@ -86 +86 @@
--  const listing = Bun.spawnSync(['git', 'ls-files', ...options, '-z'], {
-+  const listing = Bun.spawnSync(['git', 'ls-filez', ...options, '-z'], {
---- a/tools/tool-devsync/src/retired-roots.test.ts
-+++ b/tools/tool-devsync/src/retired-roots.test.ts
-@@ -91,3 +90,0 @@
--  if (listing.exitCode !== 0) {
--    throw new Error(`cannot list the workspace: ${listing.stderr.toString()}`);
--  }
-```
+`faults/g7-off.diff`
 
 #### Fault g8 — a listed change archived
 
-```diff
---- a/openspec/changes/twilight-burokrat-package/proposal.md
-+++ /dev/null
-@@ -1,20 +0,0 @@
--# Intent
--
--## Problem
--
--The reusable repository-admission toolkit is built inside `apps/wiki/cli` and distributed as a bespoke archive. Its executable and trusted assets cannot yet be installed, tested, or released as an independent package.
--
--## Desired outcome
--
--Ship `twilight-burokrat@0.1.0` as a Bun-compatible npm package with a `twilight-burokrat` executable, bundled validation/runtime dependencies, immutable toolkit assets, and no lifecycle scripts. Prove the packed tarball in a clean repository outside this checkout, and make the release workflow publish the exact tested tarball.
--
--## Non-goals
--
--- Moving the package to another Git repository.
--- Certifying a consumer commit merely by installing a package.
--- Renaming historical stored activations or evidence.
--- Publishing without verified registry authority and protected credentials.
--
--## Constraints
--
--Bun and Nx remain the only package manager and task runner. The installed package must not resolve monorepo aliases or ship WBS sources, consumer policy, attestations, secrets, or selected activations. Missing or corrupted trusted assets fail before validator execution. The physical corpus remains under `apps/wiki/cli` until the unfinished exhaustive freeze and adoption tasks permit relocation.
---- /dev/null
-+++ b/openspec/changes/archive/2026-10-01-twilight-burokrat-package/proposal.md
-@@ -0,0 +1,20 @@
-+# Intent
-+
-+## Problem
-+
-+The reusable repository-admission toolkit is built inside `apps/wiki/cli` and distributed as a bespoke archive. Its executable and trusted assets cannot yet be installed, tested, or released as an independent package.
-+
-+## Desired outcome
-+
-+Ship `twilight-burokrat@0.1.0` as a Bun-compatible npm package with a `twilight-burokrat` executable, bundled validation/runtime dependencies, immutable toolkit assets, and no lifecycle scripts. Prove the packed tarball in a clean repository outside this checkout, and make the release workflow publish the exact tested tarball.
-+
-+## Non-goals
-+
-+- Moving the package to another Git repository.
-+- Certifying a consumer commit merely by installing a package.
-+- Renaming historical stored activations or evidence.
-+- Publishing without verified registry authority and protected credentials.
-+
-+## Constraints
-+
-+Bun and Nx remain the only package manager and task runner. The installed package must not resolve monorepo aliases or ship WBS sources, consumer policy, attestations, secrets, or selected activations. Missing or corrupted trusted assets fail before validator execution. The physical corpus remains under `apps/wiki/cli` until the unfinished exhaustive freeze and adoption tasks permit relocation.
-```
+`faults/g8.diff`
 
 #### Fault g8-off — the same, archived paths not mapped back
 
-```diff
---- a/openspec/changes/twilight-burokrat-package/proposal.md
-+++ /dev/null
-@@ -1,20 +0,0 @@
--# Intent
--
--## Problem
--
--The reusable repository-admission toolkit is built inside `apps/wiki/cli` and distributed as a bespoke archive. Its executable and trusted assets cannot yet be installed, tested, or released as an independent package.
--
--## Desired outcome
--
--Ship `twilight-burokrat@0.1.0` as a Bun-compatible npm package with a `twilight-burokrat` executable, bundled validation/runtime dependencies, immutable toolkit assets, and no lifecycle scripts. Prove the packed tarball in a clean repository outside this checkout, and make the release workflow publish the exact tested tarball.
--
--## Non-goals
--
--- Moving the package to another Git repository.
--- Certifying a consumer commit merely by installing a package.
--- Renaming historical stored activations or evidence.
--- Publishing without verified registry authority and protected credentials.
--
--## Constraints
--
--Bun and Nx remain the only package manager and task runner. The installed package must not resolve monorepo aliases or ship WBS sources, consumer policy, attestations, secrets, or selected activations. Missing or corrupted trusted assets fail before validator execution. The physical corpus remains under `apps/wiki/cli` until the unfinished exhaustive freeze and adoption tasks permit relocation.
---- /dev/null
-+++ b/openspec/changes/archive/2026-10-01-twilight-burokrat-package/proposal.md
-@@ -0,0 +1,20 @@
-+# Intent
-+
-+## Problem
-+
-+The reusable repository-admission toolkit is built inside `apps/wiki/cli` and distributed as a bespoke archive. Its executable and trusted assets cannot yet be installed, tested, or released as an independent package.
-+
-+## Desired outcome
-+
-+Ship `twilight-burokrat@0.1.0` as a Bun-compatible npm package with a `twilight-burokrat` executable, bundled validation/runtime dependencies, immutable toolkit assets, and no lifecycle scripts. Prove the packed tarball in a clean repository outside this checkout, and make the release workflow publish the exact tested tarball.
-+
-+## Non-goals
-+
-+- Moving the package to another Git repository.
-+- Certifying a consumer commit merely by installing a package.
-+- Renaming historical stored activations or evidence.
-+- Publishing without verified registry authority and protected credentials.
-+
-+## Constraints
-+
-+Bun and Nx remain the only package manager and task runner. The installed package must not resolve monorepo aliases or ship WBS sources, consumer policy, attestations, secrets, or selected activations. Missing or corrupted trusted assets fail before validator execution. The physical corpus remains under `apps/wiki/cli` until the unfinished exhaustive freeze and adoption tasks permit relocation.
---- a/tools/tool-devsync/src/retired-roots.test.ts
-+++ b/tools/tool-devsync/src/retired-roots.test.ts
-@@ -30 +30 @@
--  return path.replace(/^openspec\/changes\/archive\/\d{4}-\d{2}-\d{2}-/, 'openspec/changes/');
-+  return path;
-```
+`faults/g8-off.diff`
 
 #### Fault g9 — the same, deleted paths still read
 
-```diff
---- a/openspec/changes/twilight-burokrat-package/proposal.md
-+++ /dev/null
-@@ -1,20 +0,0 @@
--# Intent
--
--## Problem
--
--The reusable repository-admission toolkit is built inside `apps/wiki/cli` and distributed as a bespoke archive. Its executable and trusted assets cannot yet be installed, tested, or released as an independent package.
--
--## Desired outcome
--
--Ship `twilight-burokrat@0.1.0` as a Bun-compatible npm package with a `twilight-burokrat` executable, bundled validation/runtime dependencies, immutable toolkit assets, and no lifecycle scripts. Prove the packed tarball in a clean repository outside this checkout, and make the release workflow publish the exact tested tarball.
--
--## Non-goals
--
--- Moving the package to another Git repository.
--- Certifying a consumer commit merely by installing a package.
--- Renaming historical stored activations or evidence.
--- Publishing without verified registry authority and protected credentials.
--
--## Constraints
--
--Bun and Nx remain the only package manager and task runner. The installed package must not resolve monorepo aliases or ship WBS sources, consumer policy, attestations, secrets, or selected activations. Missing or corrupted trusted assets fail before validator execution. The physical corpus remains under `apps/wiki/cli` until the unfinished exhaustive freeze and adoption tasks permit relocation.
---- /dev/null
-+++ b/openspec/changes/archive/2026-10-01-twilight-burokrat-package/proposal.md
-@@ -0,0 +1,20 @@
-+# Intent
-+
-+## Problem
-+
-+The reusable repository-admission toolkit is built inside `apps/wiki/cli` and distributed as a bespoke archive. Its executable and trusted assets cannot yet be installed, tested, or released as an independent package.
-+
-+## Desired outcome
-+
-+Ship `twilight-burokrat@0.1.0` as a Bun-compatible npm package with a `twilight-burokrat` executable, bundled validation/runtime dependencies, immutable toolkit assets, and no lifecycle scripts. Prove the packed tarball in a clean repository outside this checkout, and make the release workflow publish the exact tested tarball.
-+
-+## Non-goals
-+
-+- Moving the package to another Git repository.
-+- Certifying a consumer commit merely by installing a package.
-+- Renaming historical stored activations or evidence.
-+- Publishing without verified registry authority and protected credentials.
-+
-+## Constraints
-+
-+Bun and Nx remain the only package manager and task runner. The installed package must not resolve monorepo aliases or ship WBS sources, consumer policy, attestations, secrets, or selected activations. Missing or corrupted trusted assets fail before validator execution. The physical corpus remains under `apps/wiki/cli` until the unfinished exhaustive freeze and adoption tasks permit relocation.
---- a/tools/tool-devsync/src/retired-roots.test.ts
-+++ b/tools/tool-devsync/src/retired-roots.test.ts
-@@ -107 +106,0 @@
--    .filter((path) => !deleted.has(path))
-```
+`faults/g9.diff`
 
 #### Fault e1 — name exception widened to the product directory
 
-```diff
---- a/tools/tool-devsync/workspace-projects.mjs
-+++ b/tools/tool-devsync/workspace-projects.mjs
-@@ -323,2 +323,2 @@
--  return Object.hasOwn(APPLICATION_NAME_EXCEPTIONS, root)
--    ? APPLICATION_NAME_EXCEPTIONS[root]
-+  return root.startsWith('apps/twilight-structure/twilight-burokrat/')
-+    ? 'twilight-burokrat'
-```
+`faults/e1.diff`
 
 #### Fault e2 — name exception not applied
 
-```diff
---- a/tools/tool-devsync/workspace-projects.mjs
-+++ b/tools/tool-devsync/workspace-projects.mjs
-@@ -458 +458 @@
--        excusedName(project.root) ?? `${segments[productAt]}-${segments[productAt + 1]}`;
-+        `${segments[productAt]}-${segments[productAt + 1]}`;
-```
+`faults/e2.diff`
 
 #### Fault e3 — stale name exception not reported
 
-```diff
---- a/tools/tool-devsync/workspace-projects.mjs
-+++ b/tools/tool-devsync/workspace-projects.mjs
-@@ -337 +337 @@
--    .filter((root) => !roots.has(root))
-+    .filter(() => false)
-```
+`faults/e3.diff`
 
 #### Fault r1 — restart list without the moved project.json
 
-```diff
---- a/tools/tool-devsync/src/sync.ts
-+++ b/tools/tool-devsync/src/sync.ts
-@@ -493 +492,0 @@
--  'apps/twilight-structure/twilight-burokrat/cli/project.json',
-```
+`faults/r1.diff`
 
 #### Fault r2 — restart list without the moved tsconfig.json
 
-```diff
---- a/tools/tool-devsync/src/sync.ts
-+++ b/tools/tool-devsync/src/sync.ts
-@@ -504 +503,0 @@
--  'apps/twilight-structure/twilight-burokrat/cli/tsconfig.json',
-```
+`faults/r2.diff`
 
 #### Fault r3 — destination map without the moved row
 
-```diff
---- a/tools/tool-devsync/src/workspace-projects.test.ts
-+++ b/tools/tool-devsync/src/workspace-projects.test.ts
-@@ -17 +16,0 @@
--  ['apps/twilight-structure/twilight-burokrat/cli', 'twilight-burokrat'],
-```
+`faults/r3.diff`
 
 #### Fault r4 — inventory pinned to the pre-move outDir
 
-```diff
---- a/tools/tool-devsync/src/workspace-inventory.test.ts
-+++ b/tools/tool-devsync/src/workspace-inventory.test.ts
-@@ -241 +241 @@
--    value: '../../../../dist/apps/twilight-structure/twilight-burokrat/cli',
-+    value: '../../../dist/apps/wiki/cli',
-```
+`faults/r4.diff`
 
 #### Fault r5 — bootstrap selector widened to apps
 
-```diff
---- a/docs/wiki-policy/bootstrap-policy.json
-+++ b/docs/wiki-policy/bootstrap-policy.json
-@@ -744 +744 @@
--        "value": "apps/twilight-structure/twilight-burokrat/cli"
-+        "value": "apps"
-```
+`faults/r5.diff`
 
 Run, then expect:
 
@@ -3252,10 +1606,10 @@ anchor: .filter((path) => !deleted.has(path))
 
 ## 9. Verification
 
-### 9.1 Every patch and script applies, extracted from this document, in slice order
+### 9.1 Apply the rehearsal inputs in slice order
 
 The claim is not "these edits were once correct" but "these patches, scripts, faults and Proof
-blocks, as this committed document spells them, reproduce the rehearsal" — on the rehearsal's base,
+blocks, from this packet and its companion archive, reproduce the rehearsal" — on the rehearsal's base,
 with the executor's own dates, and on the real dispatch base. Three modes:
 
 - `fill=0` — the rehearsal base `fc5015a9` (`main` plus the planner-owned exemption and packet commits), dated 2026-09-25 as the rehearsal was: the
@@ -3276,7 +1630,7 @@ patches against the tree their slice leaves, replays all 35 faults through the r
 helper, and inserts all 27 Proof blocks. Each mode gets a fresh clone and its own frozen Bun
 install; `node_modules` is never linked. Run from the plan worktree's root.
 
-````sh
+```sh
 set -euo pipefail
 repo=$(git rev-parse --show-toplevel)
 packet=$repo/docs/superpowers/plans/2026-09-25-batch-7/suite-directory-move.md
@@ -3307,18 +1661,7 @@ for fill in 0 1 real; do
   fi
   work=$(mktemp -d "$runtime_root/extract-XXXXXX")
   mkdir -p "$work/final" "$work/actual" "$work/patches" "$work/scripts" "$work/faults" "$work/runtime/evidence"
-  awk -v out="$work" '
-    /^#### (Patch|Script|Fault) / { kind = $2; id = $3; next }
-    kind != "" && /^```(diff|sh)$/ {
-      dir = kind == "Patch" ? "patches" : kind == "Script" ? "scripts" : "faults"
-      f = out "/" dir "/" id (kind == "Script" ? ".sh" : ".diff")
-      printf "" > f
-      capture = 1
-      next
-    }
-    capture && /^```$/ { capture = 0; kind = ""; close(f); next }
-    capture { print > f }
-  ' "$packet"
+  bash "$(dirname -- "$packet")/../2026-09-21-batch-6/read-frontend-plan-patches.sh" "$packet" "$work" suite-inputs
   # The step 0b helpers this run needs, cut from the packet itself.
   awk '/^cat > "\$TMPDIR\/insert-proofs.pl" <</ { on = 1; next } on && /^INSERT_PROOFS$/ { exit } on { print }' "$packet" > "$work/insert-proofs.pl"
   awk '/^cat > "\$TMPDIR\/tick.sh" <</ { on = 1; next } on && /^TICK_SH$/ { exit } on { print }' "$packet" > "$work/tick.sh"
@@ -3464,7 +1807,7 @@ for fill in 0 1 real; do
   fi
   cd "$repo"
 done
-````
+```
 
 Observed on 2026-09-25 from the committed revision 3 packet, with `REAL_BASE` set to `main`
 plus every then-current plan-branch commit cherry-picked, including the planner-owned exemption:
@@ -3509,12 +1852,7 @@ set -euo pipefail
 mkdir -p "$TMPDIR/evidence"
 report=$(mktemp "$TMPDIR/evidence/openspec-validation.XXXXXX.json")
 env -u CLAUDECODE -u AGENT OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate --all --json | tee "$report"
-jq -s -e '
-  length == 1 and
-  (.[0] | type == "object") and
-  (.[0].summary.totals.failed | type == "number" and floor == . and . == 0) and
-  (.[0].summary.totals.passed | type == "number" and floor == . and . > 0)
-' "$report" >/dev/null
+jq -s -e -f bin/openspec-validation.jq "$report" >/dev/null
 jq -c '.summary.totals' "$report"
 ```
 

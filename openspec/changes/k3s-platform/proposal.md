@@ -1,10 +1,10 @@
 # Intent
 
-## Problem
+## Why
 
 The repository has no checked-in k3s platform implementation with clear ownership for host configuration, Kubernetes resources, admission, observability, backup, local rehearsal, and cold recovery.
 
-## Desired outcome
+## What Changes
 
 Deliver Ansible-managed Ubuntu/k3s hosts and Flux-managed platform resources for product and worker clusters, with local k3d plus Ubuntu VM rehearsals, restricted workload boundaries, Elastic/Prometheus/OTel, layered backups, and executed cold restore.
 

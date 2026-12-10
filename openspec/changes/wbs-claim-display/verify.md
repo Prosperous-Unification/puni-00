@@ -46,21 +46,12 @@ was the Task 6.3 capture test's 5 s timeout, which passed on every later run). T
 also gained what SQLite already did: renewal skips a revoked lease, and expiry reads
 `credential_revoked`.
 
-| R5 fault (watched)                                         | Observed                                   |
-| ---------------------------------------------------------- | ------------------------------------------ |
-| SQLite read selects a constant null for `lease_revoked_at` | SQLite certification fails the case (74/1) |
-| memory read answers `leaseRevokedAt: null`                 | memory certification fails the case (74/1) |
-| memory renewal ignores the revocation                      | case fails: a revoked lease renewed (74/1) |
-| memory expiry answers `lease_expired` for every claim      | case fails on the reason (74/1)            |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L49-L54)
 
 **1.2** `project-claims.ts` (`findProjectClaims`) and `WorkItemService.claimsWithin`; five cases
 in `project-claims.test.ts` on the memory source with a stopped clock.
 
-| R5 fault (watched)                                                       | Observed                    |
-| ------------------------------------------------------------------------ | --------------------------- |
-| claims filtered to leaves not blocked, on hold, blocked by proxy or done | order case reads none (4/1) |
-| sorted by claim id                                                       | 2 pass, 3 fail              |
-| absent-holder check never true                                           | throw case answers (4/1)    |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L59-L63)
 
 Deviation: the task's fault "filter through the startable fold" does not redden. The
 unfiltered startable read already lists every step claim of every leaf whatever its status
@@ -75,11 +66,7 @@ foreign / absent / unbound refused as the tree read, and the read answering whil
 is `409 engine_unavailable`). The MCP README count moved 86 to 87: `counts them the same way the
 document does` failed until it did.
 
-| R5 fault (watched)                                    | Observed                                                                                               |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `organization-resource` policy dropped from the shape | `covers every mounted organization mutation` fails; stranger case still passes (the admission refuses) |
-| `claimsWithin` admission removed                      | stranger case fails (3/1)                                                                              |
-| route reads with legacy access, no `resolve`          | listing and stranger cases fail (2/2)                                                                  |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L78-L82)
 
 Deviation: the task named the stranger's read as the policy's negative; the policy only drives
 the expected-organization header and the inventory check, so its watched negative is the
@@ -108,16 +95,7 @@ inventory test. The admission's negative is the stranger case.
 - S4-2: added a route case: a removed member is refused `not_a_member` exactly as the tree read
   refuses them.
 
-| R5 fault (watched)                                                       | Observed                                                       |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| `claimsWithin` back to four awaited reads                                | race sweep throws `claim claim-w-8 is on no row` (2/1)         |
-| SQLite scoped membership recheck skipped                                 | removed-between-admission case answers 200 with the claims     |
-| SQLite legacy activation recheck skipped                                 | `refuses legacy access once the deployment is activated` (2/1) |
-| SQLite observation rows unfiltered by project                            | SQLite certification fails `legacy-observation` (74/1)         |
-| memory observation keeps every claim                                     | memory certification fails `legacy-observation` (74/1)         |
-| steps compared by id (deterministic ids)                                 | project-claims 3 pass, 2 fail                                  |
-| subtree claim placed after its item's step claims                        | project-claims 3 pass, 2 fail                                  |
-| sorted by claim id / status filter / holder check never true (rewatched) | 2/3, 2/3, 4/1                                                  |
+[Recorded fault injections (8)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L111-L120)
 
 A store-level fault that only split the claims read after two awaits did not hit the sweep's
 window; the service-level fault above (the code as it shipped) does, deterministically at delay 8.
@@ -142,14 +120,7 @@ window; the service-level fault above (the code as it shipped) does, determinist
 - S4-B: ownership uses the tree read's predicate (`findInOrganization`): the project row
   joined to its `project_organization` row.
 
-| R5 fault (watched)                                          | Observed                                                    |
-| ----------------------------------------------------------- | ----------------------------------------------------------- |
-| observation reads the process connection, not the owned one | open-batch case sees `claim-staged` (3 pass, 2 fail)        |
-| owned connection read with no read transaction              | snapshot case throws `claim claim-other is on no row` (4/1) |
-| scoped activation recheck skipped                           | marker-reset case answers 200 (7/1)                         |
-| ownership recheck skipped                                   | moved-project case answers 200 (7/1)                        |
-| membership recheck skipped (rewatched on the owned path)    | removed-between-admission case answers 200 (7/1)            |
-| `claimsWithin` back to four awaited reads (rewatched)       | race sweep throws `claim claim-w-8 is on no row` (3/2)      |
+[Recorded fault injections (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L145-L152)
 
 Results after the second round (fresh, 2026-10-23): store-sqlite `chain-snapshot`, all claim DB
 tests, `claim-observation`, person-work-scope, startable-scope and conformance 166 pass;
@@ -168,11 +139,7 @@ negative: a proxied connection whose reads fail and whose `ROLLBACK TO` fails to
 organization harness's own copy of the binding has no negative, because no harness test opens a
 batch beside a read; its comment says so.
 
-| R5 fault (watched)                                           | Observed                               |
-| ------------------------------------------------------------ | -------------------------------------- |
-| observation dropped from the plain catalog (`source.ts`)     | plain-source case sees the claim (6/1) |
-| observation dropped from the bound public catalog            | bound-source case sees the claim (6/1) |
-| savepoint rollback failure rethrown alone, not the aggregate | `throws both failures …` fails (7/1)   |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L171-L175)
 
 Results after the review round (fresh, 2026-10-23): store-sqlite conformance, claim, claim-race,
 claim-occupancy-race, claim-lease, claim-lease-race, claim-observation, person-work-scope and
@@ -213,10 +180,7 @@ held claims read for `tree_replaced` does not hold the tree install; a failed cl
 the last claims and their stale state across a later tree success, until a claims read
 succeeds; the baseline anchors while the claims read is refused.
 
-| R5 fault (watched)                                         | Observed                                                           |
-| ---------------------------------------------------------- | ------------------------------------------------------------------ |
-| `claims: tree` in the resources record (shared generation) | all four claims cases and the `plan_unavailable` case fail, 19/5   |
-| claims awaited with the baseline's anchored reads          | `anchors the baseline without claims …` initializes `failed`, 23/1 |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L216-L219)
 
 **2.3** `plan-read-and-write.test.tsx` `draws the plan with the stale notice when an older be-01
 answers 404 for claims`: the table, under `AppFaultBoundary`, with a fake whose `readClaims`
@@ -336,11 +300,7 @@ scenarios.
   announcement reads claims alone, leaves the acknowledgment where it was, and the next durable
   event acknowledges normally without a resync.
 
-| R5 fault (watched)                                     | Observed                                                                                                                           |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| claims branch removed from `project-stream.ts`         | `forwards an unsequenced claims announcement`: `expected [] …`; `… without whatever sequence it carries`: `['claims_changed', 40]` |
-| whole-sequence check back to `typeof seq !== 'number'` | `drops a change whose sequence is not a whole number`: `['tree_replaced', Infinity]` forwarded                                     |
-| claims reread on synchronisation removed               | `rereads claims each time the stream synchronises`: `expected [] …` (30/1)                                                         |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L339-L343)
 
 Results (fresh): `nx run wbs-fe-01:typecheck` succeeded; eslint on the touched files exit 0;
 vitest over the same set plus presence, 71 files, 1469 pass; Burokrat `check-indexes working . HEAD` exit 0; `openspec validate --all --json` 275 of 275.
@@ -413,12 +373,7 @@ reads event types as strings, so no fe-01 union changed). Red: two of three new
 `claim-lease.controller.db.test.ts` cases failed before the change (4 pass, 2 fail); the
 `write-renew-expire` conformance case now asserts the named projects.
 
-| R5 fault (watched)                                                                                  | Observed                                                                |
-| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| SQLite store answers the pre-turn due projects and does not await the write (publish before commit) | `announces nothing when the renewal rolls back` records one (0/1 alone) |
-| SQLite store answers every in-force lease's project after the renewal (publish unconditionally)     | `announces nothing for a heartbeat within the minute, …` (5/1)          |
-| SQLite in-transaction read selects in-force rather than due leases                                  | SQLite certification fails `claims.lease:write-renew-expire` (74/1)     |
-| memory twin names the in-force rows' projects rather than the due rows'                             | memory certification fails `claims.lease:write-renew-expire` (74/1)     |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L416-L421)
 
 The rolled-back renewal is made by a temporary `RAISE(ABORT)` trigger on `claim.lease_expires_at`;
 the route answers 500 and the lease keeps its old expiry.
@@ -453,13 +408,7 @@ renewal moved other than its own. Four new cases in `claim-lease.controller.db.t
 (`a batch renewal announcing claims_changed elsewhere`); red before the change on the two
 announcing cases (8 pass, 2 fail).
 
-| R5 fault (watched)                                                | Observed                                                     |
-| ----------------------------------------------------------------- | ------------------------------------------------------------ |
-| announcement loop removed                                         | `announces once to each other project, …` records none (8/2) |
-| own-project filter removed                                        | the batch's own project is announced too (8/2)               |
-| published through the outer broadcaster in place of the collector | deadlock on the event log's turn: both cases time out (8/2)  |
-| SQLite store answers its due projects before its write            | `announces nothing when the batch rolls back` records one    |
-| SQLite store answers every in-force lease's project               | `announces nothing within the minute` records a second       |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L456-L462)
 
 The refused case renews nothing, because a refusal never reaches the renewal. It reddened only
 under the every-in-force-project fault, whose setup claims also announce, so it has no fault of
@@ -483,19 +432,7 @@ its own.
   the conformance case asserts two projects in code-unit order.
 - S4-4: the loop variable is `renewedProjectId`.
 
-| R5 fault (watched 2026-10-23)                                    | Observed                                                                                |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| batch announcement loop removed                                  | three announcing batch cases record none (8/3)                                          |
-| own-project filter removed                                       | the dirty batch's own project is announced (9/2)                                        |
-| dirty test removed                                               | `announces its own project for a batch that changed no row` (10/1)                      |
-| SQLite store answers due projects before its write               | both rollback cases record one (7/4)                                                    |
-| SQLite store answers every in-force lease's project              | within-the-minute and refused cases record extra (4/7)                                  |
-| `isTransient` never true                                         | gateway-broadcaster unit cases (5/2); be-01 cases throw `claims_changed recorded` (6/5) |
-| a failed transient push rethrown                                 | `reports a refused transient push and does not throw` (6/1)                             |
-| `InternalPushRequest.seq` required again                         | gw-01 `delivers an unsequenced push without a sequence` 400 (7/1)                       |
-| SQLite project list unsorted; again undeduplicated               | SQLite certification `write-renew-expire` (74/1 each)                                   |
-| memory project list unsorted; due rows replaced by in-force rows | memory certification `write-renew-expire` (74/1 each)                                   |
-| memory rows moved before the work-item lookups                   | `renews nothing when a due claim names an absent work item` (0/1)                       |
+[Recorded fault injections (11)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L486-L498)
 
 Not watchable: publishing the batch's announcement through the outer broadcaster instead of the
 collector left every case green, because nothing in a batch can fail after its renewal; the
@@ -512,12 +449,7 @@ resume point still holds a `seq` it can trust. gw-01's internal push builds it w
 absent; `createReconnectingWs` gains a required `onTransient` and never updates its tracker
 for one.
 
-| R5 fault (watched 2026-10-23)                     | Observed                                                            |
-| ------------------------------------------------- | ------------------------------------------------------------------- |
-| client's transient arm removed                    | `hands a seq-less frame to onTransient and leaves …` fails (6/1)    |
-| guard's transient arm removed                     | the same case throws on parse (6/1)                                 |
-| tracker advanced on a transient frame             | the same case fails on the snapshot (6/1)                           |
-| `'seq?': 'never'` dropped from `WsTransientFrame` | `are transient frames the parser accepts, and only without …` (6/1) |
+[Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L515-L520)
 
 design.md's Risks no longer says heartbeat events reach the event log; the claim-reads delta
 states that a transient announcement SHALL NOT consume a durable sequence.
@@ -540,10 +472,7 @@ delivery carried tree, steps, directory and markers only. `AppliedGenerations`,
 `PlanFeedDelivery` and `DeliveredPlan` gain `claims`; `nextDelivery` carries each claims
 generation once, as it does the others; `usePlanRead` returns the installed claims.
 
-| R5 fault (watched)                        | Observed                                                                                        |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| claims generation comparison dropped      | `carries each generation exactly once`: `expected { readAt: 1, … } to be null`                  |
-| delivered store ignores a claims delivery | model run fails after 1 run: `a new snapshot exactly when something changed`, teardown `claims` |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L543-L546)
 
 **Boundary.** `httpProjectApi.readClaims` now refuses a read with two claims on one work item and
 step, or a delegated claim whose parent it does not list (`checkClaimsRead`): either is a
@@ -564,36 +493,24 @@ edge in a new `--claim-ink` violet (light and dark tokens), so it differs from t
 shape. The instant prints in the project's zone (`zonedMoment`) and is left out on a read
 without a zone. Six cases in `plan-claims.test.tsx` over `testing/claims-fixture.ts`.
 
-| R5 fault (watched)                     | Observed                                                                                                                   |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| slot reserved whatever `anyClaim` says | `reserves no claim slot …` and `leaves an unclaimed plan exactly as it was` fail: `expected <span …(3)></span> to be null` |
-| chip's `aria-label` dropped            | `names the claim in full …` and the 5.1 delegated case: `Unable to find role="img" and name "Claimed by codex …"`          |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L567-L570)
 
 **4.2** A claim whose row or step the installed tree lacks is skipped in `indexClaims` (C11) and
 starts no ticker; the case draws dana's chip and nothing for three absent claims.
 
-| R5 fault (watched)                       | Observed                                                                                                |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| throwing row lookup (`no row w-not-yet`) | `draws nothing for a claim on a row or step the tree lacks …`: no rows, the table replaced by its fault |
-| row skip removed                         | same case: `expected 1 to be +0` (the absent claim's lease ran the ticker)                              |
-| step skip removed                        | same case: `expected 1 to be +0`                                                                        |
+[Recorded fault injections (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L575-L579)
 
 **5.1** The subtree chip sits absolutely after the name, before the notes marker; the Name
 cell's box keeps 82px (103px beside the notes marker) on its right only while the row holds one
 (`[data-subtree-claim]` in `styles.css`), so unclaimed names wrap as before.
 
-| R5 fault (watched)                      | Observed                                                                                                            |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| leaf inherits its parent's subtree chip | `sits in its own row’s Name cell …`: `expected [ 'CL14m' ] to deeply equal []`; collapsed case: `[ 'CL14m', 'CO' ]` |
+[Recorded fault injections (1)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L585-L587)
 
 **6.1** `claim-lease-view.ts` (`leaseViewOf`, `leaseChipText`, `leaseCardWords`), nine cases in
 `claim-lease-view.test.ts` (node tier, listed in `vitest.node-suites.json`) including a
 fast-check property (seed 20261024, 200 runs) that the faked wall clock never changes the answer.
 
-| R5 fault (watched)                  | Observed                                                                        |
-| ----------------------------------- | ------------------------------------------------------------------------------- |
-| `Date.now()` for the server instant | 7 of 9 fail; the clock-ahead case on `expected 'releasing' to be '14m'`         |
-| `<` for `<=` at the lease end       | `reads releasing at exactly the lease end`: `{ kind: 'in_force', minutes: +0 }` |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L593-L596)
 
 **6.2** `lease-clock.ts`: one `LeaseClock` store per table (`useLeaseClock`), ticked by
 `useLeaseTicker` every 15 s only while a drawn lease is in force and the page is visible; chips
@@ -601,21 +518,12 @@ read it through `useSyncExternalStore`, carried in each `DrawnClaim`, so a tick 
 chips and no row. Three cases with fake `setInterval`, `clearInterval` and `performance`
 (`Date` stays real: faking it kept the plan from drawing).
 
-| R5 fault (watched)               | Observed                                                                                  |
-| -------------------------------- | ----------------------------------------------------------------------------------------- |
-| a timer per chip                 | the three ticker cases: `expected 6 to be 1`, `expected 3 to be 1`, `expected 2 to be +0` |
-| `running` gate removed           | `runs no timer while no drawn claim holds a lease in force`: `expected 1 to be +0`        |
-| revoked lease counted as running | same case: `expected 1 to be +0`                                                          |
-| visibility ignored               | `stops the ticker while the page is hidden …`: `expected 1 to be +0`                      |
-| tick reads no clock              | `… counts down on it`: `expected '✕CO14m' to contain '12m'`                               |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L604-L610)
 
 **7.1** Phone cards draw the step chip right after the step's assignee and the subtree chip in
 the header, at a tap size (12px) beside the cards' 14px words; two cases in `plan-cards.test.tsx`.
 
-| R5 fault (watched)   | Observed                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------ |
-| step chip not read   | `draws a step’s chip beside its assignee …`: `expected [] to deeply equal [ 'CO14m' ]`           |
-| header chip not read | `draws a subtree claim’s chip in its card’s header …`: `expected [] to deeply equal [ 'CL14m' ]` |
+[Recorded fault injections (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L615-L618)
 
 Deviations:
 
@@ -684,16 +592,7 @@ min left` after the stream's claims announcement and its covering claims read.
     priority.
 - Left as notes, unchanged: tick granularity, the per-read row rebuild, the `subtree` key.
 
-| R5 fault (watched)                           | Observed                                                                                   |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| plan feed `onClaims` invalidates nothing     | `moves the chip to the renewed minutes …`: aria-label still `lease 3 min left`             |
-| by-cell chip back inside the picker's row    | `puts a claimed by cell’s chip on its own line …`: `expected 'flex' not to be 'flex'`      |
-| `o/r/p` placeholder kept in a claimed column | `drops the o/r/p placeholder in a claimed column`: `expected 'o/r/p' to be null`           |
-| `checkClaimsRead` duplicate check removed    | `shows a read its boundary refuses as the claims notice …`: `expected null not to be null` |
-| `parentOf` throw never taken                 | `refuses to index a delegated claim …`: `expected [Function] to throw an error`            |
-| lease deadline counts rows off screen        | `runs no timer for a lease drawn on no row on screen`: `expected 1 to be +0`               |
-| ticker never stops at the deadline           | `stops ticking once the last drawn lease has ended`: `expected 1 to be +0`                 |
-| ticker cleanup does not clear its timer      | `leaves no timer behind once the plan unmounts`: `expected 1 to be +0`                     |
+[Recorded fault injections (8)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L687-L696)
 
 Screenshots re-shot: `desktop-light.png`, `desktop-light-right.png`,
 `desktop-{light,dark}-unfolded-after-31s.png`.
@@ -725,18 +624,7 @@ failed (`claimHistoryWithin` is not a function) before the green; the limit gram
 with the helper alone. SQLite `plan-event.db.test.ts` gains `answers at most the limit, newest
 first, after the other filters`.
 
-| R5 fault (watched)                                                 | Observed                                                    |
-| ------------------------------------------------------------------ | ----------------------------------------------------------- |
-| undecodable event skipped (`flatMap` with an empty catch)          | corrupt-history case fails (7/1)                            |
-| reason read off the label before the stored reason                 | `reads a release named like a reap …` fails (7/1)           |
-| unknown reap reason read as `released`                             | corrupt-history case fails (7/1)                            |
-| "names no claim" check removed                                     | corrupt-history case fails (7/1)                            |
-| `limit` maximum check removed                                      | limit grammar case fails (7/1)                              |
-| memory store ignores `limit`                                       | `answers the newest events up to the limit` fails (7/1)     |
-| SQLite store ignores `limit`                                       | SQLite `answers at most the limit …` fails (7/1)            |
-| `kinds` filter dropped from the service's read                     | `lists no undo, redo or other command` fails (7/1)          |
-| deleted holder named by its id instead of `null`                   | `names a holder and an item deleted since as null` (7/1)    |
-| `planEvents` dropped from `servicesOver` / from the module mapping | every service case throws `built without plan events` (1/7) |
+[Recorded fault injections (10)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L728-L739)
 
 **8.2** `readClaimHistory` (`GET /api/projects/:id/claim-history`,
 `getApiProjectsByIdClaim-history`) in `claim-history-shapes.ts`, bound beside the claims read
@@ -752,13 +640,7 @@ and an unbound session are refused exactly as the tree read; a removed member is
 tree read refuses them; an undecodable stored command answers 500. The organization harness's
 work-item service now gets `PlanEventRepository`.
 
-| R5 fault (watched)                                    | Observed                                                                                        |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `organization-resource` policy dropped from the shape | `covers every mounted organization mutation` and `refuses a stale expected organization …` fail |
-| repeated-key check removed                            | limit refusal case fails (5/1)                                                                  |
-| `limit === null` refusal removed                      | limit refusal case fails (5/1)                                                                  |
-| read with legacy access, access unresolved            | listing, stranger and removed-member cases fail (3/3)                                           |
-| service admission removed                             | stranger case fails (5/1)                                                                       |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L755-L761)
 
 Deviations and limits:
 
@@ -822,20 +704,7 @@ command, no migration.
 - S3-5: kept as is (optional `planEvents`, production wiring proven).
 - S3-6: spec wording "refused alike at admission".
 
-| R5 fault (watched)                                                       | Observed                                                                        |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| SQLite batch clause removed                                              | SQLite certification fails `batches-limit` (74/1); be-01 batch case fails (0/1) |
-| memory batch clause removed                                              | memory certification fails `batches-limit` (74/1); four core batch cases (10/4) |
-| SQLite `LIKE '%add_claims%'` in place of `json_tree`                     | SQLite certification fails `batches-limit` (74/1)                               |
-| memory text match (`JSON.stringify(…).includes`) before the walk         | memory certification fails `batches-limit` (74/1)                               |
-| SQLite limit check removed                                               | SQLite certification fails `batches-limit` (74/1)                               |
-| memory limit check removed                                               | memory certification fails `batches-limit` (74/1)                               |
-| batches read as a kind and filtered in the service after the store limit | `finds a claim batch under newer batches that claim nothing` (13/1)             |
-| post-expansion cut removed                                               | `lists a batch that … as two acts` answers two acts for limit 1 (13/1)          |
-| both-in-one-step check skipped                                           | `fails the read on a batch it cannot split into acts` (13/1)                    |
-| zero-act batch check skipped                                             | same case (13/1)                                                                |
-| memory matches `before` as well as `after`                               | `lists nothing for a batch that deleted a claimed item` (13/1)                  |
-| `kinds` dropped from the service's read (rewatched)                      | undo/redo, newer-batches and deleted-item cases (11/3)                          |
+[Recorded fault injections (12)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L825-L838)
 
 A text-match fault on the escaped serialised `"do":"add_claims"` did not redden the memory case:
 JSON escapes the quotes inside the stored string, so that spelling cannot match it; the
@@ -883,13 +752,7 @@ button, no dialog); the zero-claims case passed vacuously until its fault below.
 `says a failed claims read in place …`, was written after the green, its weight resting on its
 watched fault.
 
-| R5 fault (watched)                                        | Observed                                                                                           |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| history reread on `claims_changed` (`claims` in the deps) | `rereads the history on a tree change while open, and not on claims_changed`: `expected 2 to be 1` |
-| `treeGeneration` dropped from the deps                    | same case, on the tree change: `expected 1 to be 2`                                                |
-| button drawn with no claim held                           | `is not drawn while no claim is held …`: `expected <button …> to be null`                          |
-| history failure answered as an empty list                 | `says the history could not be read in place …`: the sentence not found                            |
-| claims failure not said in the sheet                      | `says a failed claims read in place …`: `expected undefined to be 'Claims could not be read. …'`   |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L886-L892)
 
 **9.2** The phone `Plan actions` sheet's View group carries the same button; it opens the Claims
 sheet over the actions sheet (its trigger is `aria-haspopup`, so the actions sheet stays, as
@@ -970,13 +833,7 @@ reaped while it is closed`.
   history entry naming several claims reads `released 2 items` with one item per line, a
   deleted one still `a deleted item`.
 
-| R5 fault (watched)               | Observed                                                                                                                                 |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| latch dropped (`return holding`) | `stays, with no number, when … closed`: `expected undefined to be 'Claims'`; the open case's focus: `expected <body …> to be <button …>` |
-| both `current` guards removed    | the two race cases: `expected [ 'old' ] to deeply equal [ 'new' ]`                                                                       |
-| `if (!open) return` removed      | `rereads the history …`: `expected 3 to be +0`                                                                                           |
-| no history reset on close        | `dims the list while open and rereading, and shows none of it on a reopen`: `expected [ 'second' ] to deeply equal []`                   |
-| no rereading mark                | same case: `expected null not to be null`                                                                                                |
+[Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L973-L979)
 
 Results after the round (fresh, 2026-10-24): `nx run wbs-fe-01:typecheck --skip-nx-cache`
 succeeded; eslint on the changed files exit 0; vitest over the same four trees, serial: 156
@@ -1143,14 +1000,7 @@ sweep's history event `release/lease_expired`); overflow 0 px, no page error, no
 - **S3-8, not changed:** the two layout cases assert classes and DOM order in jsdom, which lays
   nothing out, and `max-w-[60%]` is not pinned. Layout is evidenced by the 375 px shots only.
 
-| Fault injected (watched 2026-10-25)                  | Observed failing test                                                                                     |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| possessive `lead’s lease expired, releasing 3 items` | `words a swept release by its reason…`, `lists the recent claims and releases…`, `stays, with no number…` |
-| apostrophe dropped from the word pattern             | `keeps an apostrophe inside a word…`: `expected 'DA' to be 'DS'`                                          |
-| code points for graphemes                            | same case: `expected 'कष' to be 'क्षत्रि'`; `answers an emoji name with its whole first grapheme`: `'👩'` |
-| no letter filter on graphemes                        | same case: `expected "O'" to be 'ON'`                                                                     |
-| `String#slice` for the grapheme letters              | `takes letters and digits only…`: two half surrogates for `𝔄𝔅`                                            |
-| chip before the total in the DOM (`order-last`)      | `keeps the card’s total on one line, the subtree chip on its own`                                         |
+[Recorded fault injections (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L1146-L1153)
 
 Eye review, round 2 (`swarm-polish-shots/r2/`, overflow 0 px, no page error, no response of 400
 or more): `lead` stopped heartbeating while `w1`, `w3` and `w4` kept renewing. At 09:29 the sweep
@@ -1172,23 +1022,7 @@ only when the caller's pinned person is the claimant, so a session claim has non
 `accountId` per person. fe-01 already holds the session's `userId` and the people read, so no
 new read was added (C23).
 
-| Fault injected (watched 2026-10-27)              | Observed failing test                                                                                   |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `assignInitials` answering `initialsOf` per name | `tells claude-code from claude-code-worker`: `'CC'` for `'CW'`; property: counterexample `["aa","aaa"]` |
-| second loop's `taken` check removed              | property: counterexample `["aöa","aöA"]`                                                                |
-| chip printing `initialsOf(holder.name)`          | `draws claude-code and claude-code-worker as two marks…`: `[ 'CC', 'CC' ]` for `[ 'CC', 'CW' ]`         |
-| folded slot printing `initialsOf(doing.name)`    | same case: `'· CC'` for `'· CW'`                                                                        |
-| agent persons counted as the account             | `claims as the human, not the account’s agent`: `several` for `bound`                                   |
-| missing-`accountId` arm dropped                  | `cannot say from a person row without accountId`: `bound` for `unknown`                                 |
-| Release never offered                            | `offers Release on a row the claimant holds`: `'claim'` for `'release'`                                 |
-| done arm dropped                                 | `refuses Claim on a done row`: `claim` for `refused`                                                    |
-| `claimRow` rereading only the tree               | `offers Claim after the statuses…`: `expected to have a length of 2 but got +0`                         |
-| actions column handed no offer                   | six cases of `plan-claim-actions.test.tsx`                                                              |
-| `holdersOn` answering nobody                     | `offers Release my claim…`: menu lacks `Release my claim`                                               |
-| phone card claim arm dropped                     | `offers the same Claim on a phone card`: no `Claim` menu item                                           |
-| `ProjectPage` not passing `viewerAccountId`      | `offers Claim for the person bound to the signed-in account`: no `Claim` menu item                      |
-| `claimRefusalSentence` returning null            | holders, resource and subtree cases read the bare sentences                                             |
-| bare claim entries struck from `PLAN_REFUSALS`   | `words every claim refusal…`: `That change could not be completed (already_claimed)`                    |
+[Recorded fault injections (15)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L1175-L1191)
 
 Eye review (ordinary local stack, `E2E_PORT_SHIFT=2000`, a scratch Playwright spec not
 committed; the people read and the claims read rewritten in the browser so `dany` is bound to
@@ -1219,21 +1053,7 @@ which runs under volta Node 24 on this laptop.
   (`estimate-presentation.tsx`, `· ${doing.initials}`); removing it breaks the B1 fix.
 - **N2, N4:** recorded as tasks 11.6 and 11.7.
 
-| Fault injected (watched 2026-10-27)                                | Observed failing test                                                                                       |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| every directory name passed to `planInitialsOf` beside the plan's  | `marks only the people this plan prints`: `'W0'` for `'WW'`                                                 |
-| an unknown assignee id skipped instead of `(unknown)`              | `prints an assignee the directory has not got as (unknown)`: the table's fault, `no initials … "(unknown)"` |
-| `initialsIn` answering `initialsOf(name)` instead of throwing      | `refuses a name outside the marks…`: `expected [Function] to throw an error`                                |
-| card's no-handlers arm answering a refused Claim                   | `offers no claim item on a phone card drawn for no account`: menu includes `Claim`                          |
-| Release label ignoring `delegated`                                 | `says how many delegated claims Release takes with it`: lacks `Release my claim and 2 under it`             |
-| release toast ignoring `delegated`                                 | same case: `[ 'Released your claim.' ]`                                                                     |
-| `delegatedCounts` counting direct children only                    | `counts every claim under a subtree claim, at any depth`: `1` for `2`                                       |
-| `bindAccount` without its equality guard                           | `sends nothing when the person is already bound there`: one `patchPerson` sent                              |
-| `forbidden` and `unknown_account` struck from `DIRECTORY_REFUSALS` | `words a binding be-01 refuses`: `The directory could not be changed (unknown_account).`                    |
-| binding control drawn for every role                               | `shows a member the binding read-only`: `Bound to your account` not found                                   |
-| Bind enabled whatever is chosen                                    | `offers Bind only once another account is chosen`: `disabled` not `true`                                    |
-| the row's `bind` sending nothing                                   | `binds a person through the binding slot…`: `expected [] to deeply equal [ { id: 'p1', …(1) } ]`            |
-| `bindingOf?.(…)` dropped from the Directory row                    | same case: no `bind p1` button                                                                              |
+[Recorded fault injections (13)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-claim-display/verify.md?plain=1#L1222-L1236)
 
 Eye review on the real organization fixture (`organization-browser-server.ts`, Vite on 7400; a
 scratch Playwright spec and config, not committed): `ada` (super-admin of `org-a`) bound the

@@ -9,9 +9,9 @@ on one image built once.
 
 ## Recommendation
 
-**Adopt EmDash for the website, with two things still to be seen by a person.** On one image built once (345 MB, Node 22.23.2, digest-pinned bases), EmDash 0.38.0 scaffolded, installed and built with Bun alone, served from one container and one volume, kept its content and a submitted work request across a container replacement, served and accepted writes with no network at all, and came back from an online SQLite backup into a fresh volume, where it took a new write. Each of those has its negative: without the volume the same image answers 503 and shows nothing; a backup taken before the markers restores without them; an injected storage failure acknowledges nothing and stores nothing.
+The September 20 recommendation was to adopt EmDash subject to two manual checks. The later [website design](/openspec/changes/puni-website-funnel/design.md#context) selected static Astro/Novaform. On one image built once (345 MB, Node 22.23.2, digest-pinned bases), EmDash 0.38.0 scaffolded, installed and built with Bun alone, served from one container and one volume, kept its content and a submitted work request across a container replacement, served and accepted writes with no network at all, and came back from an online SQLite backup into a fresh volume, where it took a new write. Each of those has its negative: without the volume the same image answers 503 and shows nothing; a backup taken before the markers restores without them; an injected storage failure acknowledges nothing and stores nothing.
 
-Two things were not exercised, because both need a person at a browser with a passkey: the admin setup and an admin edit (the fourth leg of H3), and the first-party forms plugin, which needs an admin to create a form. The work-request path was proven through the prepared fallback endpoint instead. Do both once before 060.2 builds on this; neither is expected to change the verdict, and both are cheap.
+Two things were not exercised, because both need a person at a browser with a passkey: the admin setup and an admin edit (the fourth leg of H3), and the first-party forms plugin, which needs an admin to create a form. The work-request path was proven through the prepared fallback endpoint instead.
 
 ## The decision this recommendation rests on
 
@@ -71,10 +71,7 @@ paths `./data.db` and `./uploads` before relocation.
 and [starter configuration](https://github.com/emdash-cms/templates/blob/d24ebbdc6c8a52f4e4bd90f00ac5a0dca708c222/starter/astro.config.mjs)
 (Retrieved 2026-09-20.)
 
-The preparation host had Node 24.20.0 and Bun 1.4.2. Bun failed before creating the site, so install,
-build and serve compatibility remain unknown. The handoff pins `create-emdash` 0.38.0 and freezes
-the lock only after all dependencies and local sources are added; no npm, pnpm or yarn fallback is
-present.
+Scaffolding failed on the preparation host with Node 24.20.0 and Bun 1.4.2. The later workstation run built the site and exercised both runtimes. See [S1](#soft-requirements).
 
 ## The plugin sandbox off Cloudflare
 
@@ -105,11 +102,7 @@ validation succeeds, and honeypot mode avoids the Turnstile branch.
 and [route envelope](https://github.com/emdash-cms/emdash/blob/8975a8504bc9612f76834fbde4d1b02bd9698378/packages/core/src/plugins/routes.ts)
 (Retrieved 2026-09-20.)
 
-The packet’s former flat JSON body and expected 4xx are not valid for the pinned forms path. The
-planner must create the form in the admin, submit the nested envelope, assert the handler’s
-application-level rejection and unchanged storage, then verify a stored marker after replacement.
-The fallback endpoint is prepared with HTTP 422 for incomplete input and an explicit
-`EVAL_FORCE_STORAGE_FAILURE` fault, but neither was served or tested.
+The first-party forms path still requires an administrator to create a form. The workstation run exercised the fallback endpoint, including malformed input and an injected storage failure. See [H4](#hard-requirements).
 
 <!-- external-claim -->
 
@@ -127,9 +120,7 @@ online backup command for a serving database, with media backed up separately.
 [Pinned backup guide](https://github.com/emdash-cms/emdash/blob/8975a8504bc9612f76834fbde4d1b02bd9698378/docs/src/content/docs/guides/backups.mdx)
 (Retrieved 2026-09-20.)
 
-The planner still must take the baseline backup before markers, take an online backup after
-markers, restore database and uploads into a separate fresh volume, and prove entry, media, fresh
-sign-in and a new write against the same image ID. No backup or restore occurred in preparation.
+The workstation restored the database and uploads into a fresh volume and accepted a new write. Fresh sign-in and media upload remain unobserved. See [H5](#hard-requirements).
 
 ## Beta and breaking-change risk
 
@@ -146,9 +137,7 @@ Core migrations are forward-only, and the pinned CLI supports status, explicit a
 against the build’s `.emdash/migrations.json`; manual runtime mode performs no migration or status
 query.
 [Pinned migration guide](https://github.com/emdash-cms/emdash/blob/8975a8504bc9612f76834fbde4d1b02bd9698378/docs/src/content/docs/deployment/core-migrations.mdx)
-(Retrieved 2026-09-20.) Determinism remains unproved until the planner uses a disposable database
-with known pending migrations, observes manual mode leave it unchanged, then applies and checks the
-matching manifest.
+(Retrieved 2026-09-20.) The workstation exercised the pending, wrong-target and applied states. See [S4](#soft-requirements).
 
 ## Soft requirements
 

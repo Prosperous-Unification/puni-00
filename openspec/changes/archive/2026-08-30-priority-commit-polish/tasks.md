@@ -1,10 +1,3 @@
-<!--
-Ordered TDD slices. There is no separate plan.md in this schema — this file
-absorbed it.
-
-Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. Enter saves the Prio cell
 
 - [x] 1.1 `wbs-table.tsx`: the priority column's `onKeyDown` answers a bare

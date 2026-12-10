@@ -1,6 +1,8 @@
-## ADDED Requirements
+## Purpose
 
-Twilight Navigator owns the assistant-interaction boundary described here.
+Twilight Navigator owns the assistant-interaction capability.
+
+## ADDED Requirements
 
 ### Requirement: The secretary remains available while delegated work runs
 

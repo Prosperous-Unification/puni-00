@@ -40,7 +40,7 @@ None.
 
 ## Decisions Recorded
 
-[ADR 0029](../../../docs/adr/0029-services-have-a-kind-and-one-direction.md).
+[ADR 0029](/docs/adr/0029-services-have-a-kind-and-one-direction.md).
 
 ## Impact
 

@@ -13,15 +13,7 @@ Bun tests ran under `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT`; e2e with `E2E
 
 ## R5 negatives (each watched, then restored)
 
-| Injected fault                                                 | Observed                                                                             |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `readSessionFeatures` answers `onboarding: true` always        | session-features.db.test.ts 2 pass, 3 fail (both pre-activation rows, broken marker) |
-| `organizations` from the marker alone (no selection check)     | 4 pass, 1 fail: the activated `disabled` row                                         |
-| marker refusal caught and reported as `onboarding: false`      | 4 pass, 1 fail: `Expected: 500, Received: 200`                                       |
-| OnboardingScreen reads whatever the feature says               | `expected [ { …(2) } ] to deeply equal []`                                           |
-| OrganizationPage starts with no loss whatever the feature says | the inactive state is never found (panels mounted, their reads failed)               |
-| SpacesPage reads and polls whatever the feature says           | `expected [ …(2) ] to deeply equal []`                                               |
-| `App` does not pass the session read's `features` on           | quiet-load.spec.ts `/` fails with `GET /api/onboarding 403`                          |
+[Recorded fault injections (7)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/session-features/verify.md?plain=1#L16-L24)
 
 ## Commands
 

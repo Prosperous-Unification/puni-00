@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. Two kinds, one layer
 
 - [x] 1.1 `HINT_ATTRIBUTE` gains a sibling, `FACT_ATTRIBUTE = 'data-fact'`, and

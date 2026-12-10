@@ -1,7 +1,3 @@
-<!--
-Ordered TDD slices. Only `- [ ]` checkboxes are tracked by the apply phase.
--->
-
 ## 1. The card takes the pointer
 
 - [x] 1.1 `HoverCard` gains `takesPointer`, and `ExternalRefsCard` passes it and drops its

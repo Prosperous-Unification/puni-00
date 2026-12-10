@@ -34,6 +34,7 @@ import {
 
 /** Explicit supported wire versions; a future WBS bump requires contract review here. */
 const NAVIGATOR_PLAN_DOCUMENT_VERSIONS = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16] as const;
+type NavigatorPlanDocumentVersion = (typeof NAVIGATOR_PLAN_DOCUMENT_VERSIONS)[number];
 
 const EXPORT_ROLE = 'plan export';
 const REQUIREMENTS_ROLE = 'requirements file';
@@ -258,33 +259,16 @@ async function decodePlanExport(bytes: Uint8Array, path: string): Promise<Decode
   if (header instanceof type.errors) {
     throw new Error(`${EXPORT_ROLE} is malformed: ${path} is not a WBS plan (${header.summary})`);
   }
-  // Proof: restoring the v7 pin failed the mixed-unit v8 test; removing this guard
-  // failed the historical future-version refusal diagnostic (plan-reference.test.ts, 2026-10-13).
-  // Proof: restoring the v7/v8 pin broke both v9 positives; bypassing the guard broke the v10
-  // refusal diagnostic in plan-reference.test.ts (2026-10-15).
-  // Proof: with 11 dropped from this guard and the list, `reads a v11 export carrying
-  // measures, deriving the same tasks as v10` and the three v11 refusals exited on
-  // "has version 11" (38 pass, 6 fail, plan-reference.test.ts); watched 2026-10-24.
-  // Proof: D01 removed this guard: future15 still exited 1, but lost the has-version15 diagnostic
-  // (plan-reference-current.test.ts).
-  if (
-    header.document.version !== 7 &&
-    header.document.version !== 8 &&
-    header.document.version !== 9 &&
-    header.document.version !== 10 &&
-    header.document.version !== 11 &&
-    header.document.version !== 12 &&
-    header.document.version !== 13 &&
-    header.document.version !== 14 &&
-    header.document.version !== 15 &&
-    header.document.version !== 16
-  ) {
+  const wireVersion = NAVIGATOR_PLAN_DOCUMENT_VERSIONS.find(
+    (version) => version === header.document.version,
+  );
+  if (wireVersion === undefined) {
     throw new Error(
       `${EXPORT_ROLE} ${path} has version ${String(header.document.version)}; twin reads versions ${NAVIGATOR_PLAN_DOCUMENT_VERSIONS.join(' and ')} only`,
     );
   }
   try {
-    if (header.document.version === 15 || header.document.version === 16) {
+    if (wireVersion === 15 || wireVersion === 16) {
       strictCurrentDecoder ??= createStrictCurrentDecoder();
       const checked = await validateSchema(strictCurrentDecoder, parsed);
       if (checked.issues !== undefined) throw new Error(JSON.stringify(checked.issues));
@@ -292,18 +276,18 @@ async function decodePlanExport(bytes: Uint8Array, path: string): Promise<Decode
       if (checked.value.workPackage.projectId !== checked.value.project.id)
         throw new Error('plan export parent mismatch');
       validateBlockageFacts(checked.value);
-      return { document: checked.value, wireVersion: header.document.version };
+      return { document: checked.value, wireVersion: wireVersion };
     }
-    if (header.document.version === 13 || header.document.version === 14) {
+    if (wireVersion === 13 || wireVersion === 14) {
       frozenWorkPackageDecoder ??= createFrozenWorkPackageDecoder();
       const checked = await validateSchema(frozenWorkPackageDecoder, parsed);
       if (checked.issues !== undefined) throw new Error(JSON.stringify(checked.issues));
       // Proof: F17B removed this call: documents13/14 fault=owner exited 0 instead of 1; later loop
       // cases were not reached (plan-reference-current.test.ts).
       validateBlockageFacts(checked.value);
-      return { document: checked.value, wireVersion: header.document.version };
+      return { document: checked.value, wireVersion: wireVersion };
     }
-    if (header.document.version === 12) {
+    if (wireVersion === 12) {
       connected12Decoder ??= createConnected12Decoder();
       const checked = await validateSchema(connected12Decoder, parsed);
       if (checked.issues !== undefined) throw new Error(JSON.stringify(checked.issues));
@@ -312,36 +296,43 @@ async function decodePlanExport(bytes: Uint8Array, path: string): Promise<Decode
       validateBlockageFacts(checked.value);
       return { document: checked.value, wireVersion: 12 };
     }
-    historicalDecoders ??= createHistoricalDecoders();
-    const {
-      HistoricalPlanDocument,
-      Version8PlanDocument,
-      Version9PlanDocument,
-      Version10PlanDocument,
-      Version11PlanDocument,
-    } = historicalDecoders;
-    // Proof: with version 11 parsed through the v10 shape, `reads a v11 export
-    // carrying measures, deriving the same tasks as v10` (plan-reference.test.ts)
-    // exited 1 as malformed (43 pass, 1 fail); watched 2026-10-24.
-    if (header.document.version === 11) {
-      const document = parseOrThrow(Version11PlanDocument, parsed);
-      validateBlockageFacts(document);
-      return { document, wireVersion: 11 };
-    }
-    if (header.document.version === 10) {
+    const document = normalisePlanExport(wireVersion, parsed);
+    // Proof: skipping v10 fact validation allowed invalid owner/step identities to reach output.
+    validateBlockageFacts(document);
+    return { document, wireVersion };
+  } catch (failure) {
+    throw new Error(`${EXPORT_ROLE} is malformed: ${path}`, { cause: failure });
+  }
+}
+
+// The preserved formats normalize to v11 before projecting plan tasks.
+function normalisePlanExport(
+  version: Extract<NavigatorPlanDocumentVersion, 7 | 8 | 9 | 10 | 11>,
+  parsed: unknown,
+): PlanDocumentV11 {
+  historicalDecoders ??= createHistoricalDecoders();
+  const {
+    HistoricalPlanDocument,
+    Version8PlanDocument,
+    Version9PlanDocument,
+    Version10PlanDocument,
+    Version11PlanDocument,
+  } = historicalDecoders;
+  switch (version) {
+    case 11:
+      return parseOrThrow(Version11PlanDocument, parsed);
+    case 10: {
       const document = parseOrThrow(Version10PlanDocument, parsed);
-      const current: PlanDocumentV11 = {
+      return {
         ...document,
         ...noMeasures(),
         document: { ...document.document, version: 11 },
         settings: { ...document.settings, budgetFactor: 1 },
       };
-      validateBlockageFacts(current);
-      return { document: current, wireVersion: 10 };
     }
-    if (header.document.version === 9) {
+    case 9: {
       const document = parseOrThrow(Version9PlanDocument, parsed);
-      const current: PlanDocumentV11 = {
+      return {
         ...document,
         ...noResourceFacts(),
         ...noMeasures(),
@@ -349,28 +340,22 @@ async function decodePlanExport(bytes: Uint8Array, path: string): Promise<Decode
         settings: { ...document.settings, budgetFactor: 1 },
         directory: { ...document.directory, resources: [] },
       };
-      validateBlockageFacts(current);
-      return { document: current, wireVersion: 9 };
     }
-    if (header.document.version === 8) {
+    case 8: {
       const document = parseOrThrow(Version8PlanDocument, parsed);
       return {
-        document: {
-          ...document,
-          ...noResourceFacts(),
-          ...noMeasures(),
-          document: { ...document.document, version: 11 },
-          settings: { ...document.settings, budgetFactor: 1 },
-          directory: { ...document.directory, resources: [] },
-          stepBlockages: [],
-        },
-        wireVersion: 8,
+        ...document,
+        ...noResourceFacts(),
+        ...noMeasures(),
+        document: { ...document.document, version: 11 },
+        settings: { ...document.settings, budgetFactor: 1 },
+        directory: { ...document.directory, resources: [] },
+        stepBlockages: [],
       };
     }
-    const document = parseOrThrow(HistoricalPlanDocument, parsed);
-    return {
-      wireVersion: 7,
-      document: {
+    case 7: {
+      const document = parseOrThrow(HistoricalPlanDocument, parsed);
+      return {
         ...document,
         ...noResourceFacts(),
         ...noMeasures(),
@@ -379,10 +364,8 @@ async function decodePlanExport(bytes: Uint8Array, path: string): Promise<Decode
         directory: { ...document.directory, resources: [] },
         stepBlockages: [],
         steps: document.steps.map((step) => ({ ...step, estimateUnit: 'workdays' })),
-      },
-    };
-  } catch (failure) {
-    throw new Error(`${EXPORT_ROLE} is malformed: ${path}`, { cause: failure });
+      };
+    }
   }
 }
 

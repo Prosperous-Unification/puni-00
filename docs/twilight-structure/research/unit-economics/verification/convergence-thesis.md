@@ -4,13 +4,14 @@
 
 44 claims checked against their cited pages: 40 confirmed, 3 corrected, 1 unverifiable, 0 refuted. The thesis survives; the corrections are at the edges. (1) claude.com/pricing does not list Max on 'Usage credits' for Fable - Max 5x/20x show '50% of weekly limits' and Team Standard/Premium show 'No', which strengthens the hybrid reading (the newest model is rationed, not sold at list, to Max) and weakens the researcher's 'Team Premium keeps 50%' from digitalapplied. (2) The Marin article carries only '$50 per million tokens' vs '$25 previous flagship' vs '$30 GPT-5.5'; the $10 input and $1 cache-read come from platform.claude.com, and 'previous flagship' cannot be Opus 5, which launched 2026-07-24. (3) Replit's cited page has neither the $0.06 figure nor the apology quote. The one derived headline - Codex credits at exactly API list ($0.04/credit) - holds for Standard mode across all five models but fails for Fast mode (2.5x credits vs 2.0x API), a 25% premium the summary should carry. Material misses for a cost model: Fable 5.1 cache reads at 0.025x (not 0.1x), the ~30% tokenizer inflation on Claude 4.7+, 1h cache writes at 2x, Sonnet 5's cancelled price increase, and Cursor's own docs billing Auto at list price. Secondary sources (groundy, explainx, digitalapplied, lowcode, yaw.sh, Luminix, Sacra, CloudZero) were fetched and say what the researcher says they say, but remain secondary; the Kahn docket, the Bessemer statistic, GitHub's changelog, and the Anthropic Max/Fable 5 launch posts stay unlocated.
 
+For a confirmed verdict, omitted `corrected` means unchanged.
+
 ## Checks
 
 ### 1. Cursor new-tier post: Pro >= $20 of inference at API prices; Ultra $200 = 20x Pro; 'predictability' rationale
 
 - verdict: confirmed
 - original: Pro $20 = $20 of inference at API prices; Ultra $200 = 20x Pro
-- corrected: same
 - evidence: https://cursor.com/blog/new-tier
 - note: Page (Jun 16, 2025) reads 'at least $20 of model inference at API prices per month', 'Ultra, a $200 / mo plan with 20x more usage than Pro', 'more predictability than usage-based pricing would offer', 'multi-year partnerships from OpenAI, Anthropic, Google, and SpaceXAI', and 'Existing users can choose to stay with the 500 request limit method'.
 
@@ -18,7 +19,6 @@
 
 - verdict: confirmed
 - original: 500 requests/mo -> $20/mo at API pricing; 'order of magnitude'
-- corrected: same
 - evidence: https://cursor.com/blog/june-2025-pricing
 - note: All quoted phrases present verbatim, including 'We were not clear that unlimited usage was only for Auto and not all other models' and the pro-pricing@cursor.com refund window Jun 16-Jul 4, 2025.
 
@@ -26,7 +26,6 @@
 
 - verdict: confirmed
 - original: Pro 40-80 h/wk Sonnet 4; Max $100 140-280 h Sonnet + 15-35 h Opus 4; Max $200 240-480 h Sonnet + 24-40 h Opus 4; <5% affected
-- corrected: same
 - evidence: https://techcrunch.com/2025/07/28/anthropic-unveils-new-rate-limits-to-curb-claude-code-power-users/
 - note: All hour ranges, 'less than 5% of subscribers', 'continuously in the background, 24/7', account sharing/reselling, and 'at standard API rates' for Max top-ups are on the page.
 
@@ -34,7 +33,6 @@
 
 - verdict: confirmed
 - original: $100/mo (5x Pro) and $200/mo (20x Pro)
-- corrected: same
 - evidence: https://techcrunch.com/2025/04/09/anthropic-rolls-out-a-200-per-month-claude-subscription
 - note: Article (Apr 9, 2025) fetched directly this time: '$100-per-month Max tier with 5x higher rate limits than Claude Pro and a $200-per-month Max option with 20x higher rate limits'. Anthropic's own launch post still 404s at claude.com/blog/max-plan (anthropic.com/news/max-plan 308-redirects there).
 
@@ -42,7 +40,6 @@
 
 - verdict: confirmed
 - original: seat + extra usage at standard API rates
-- corrected: same
 - evidence: https://www.anthropic.com/news/claude-code-on-team-and-enterprise
 - note: Aug 20, 2025 post: 'admins can enable extra usage for individual users at standard API rates'; 'Set spending limits at the organization and individual user level'; 'enough usage for a typical workday'. No seat prices printed.
 
@@ -50,7 +47,6 @@
 
 - verdict: confirmed
 - original: standard API rates; $2,000/day redemption limit
-- corrected: same
 - evidence: https://support.claude.com/en/articles/12429409
 - note: Title 'Manage usage credits for paid Claude plans'; 'Usage credits are billed at standard API rates'; 'There is a daily redemption limit of $2000'; 'Updated over a month ago'.
 
@@ -66,7 +62,6 @@
 
 - verdict: confirmed
 - original: $20/seat base + metered usage at public API rates (e.g. Sonnet 4.6 $3/$15)
-- corrected: same
 - evidence: https://groundy.com/articles/anthropic-ends-flat-fee-enterprise-claude-above-150-seats-and-forces-per-token/
 - note: Page carries all three dates, '$20-per-seat monthly base plus metered API usage at standard rates' (attributed to Gizmodo), Team up to 150 seats, Enterprise 20+ seats, Sonnet 4.6 $3/$15, Opus 4.7 $5/$25, Haiku 4.5 $1/$5. Secondary source; undated.
 
@@ -82,7 +77,6 @@
 
 - verdict: confirmed
 - original: ~7% of users; off-peak 2x promo ended 2026-03-28; Max 5x exhausted in 1 hour
-- corrected: same
 - evidence: https://www.theregister.com/2026/03/31/anthropic_claude_code_limits/
 - note: Shihipar 'affect around 7 percent of users', 'we've landed a lot of efficiency wins to offset this'; promotion ended Mar 28, 2026; the 'two independent bugs ... inflating costs by 10-20x' is a user allegation as the researcher says.
 
@@ -90,7 +84,6 @@
 
 - verdict: confirmed
 - original: 2x five-hour limits; '>300 megawatts (over 220,000 NVIDIA GPUs) within the month'
-- corrected: same
 - evidence: https://www.anthropic.com/news/higher-limits-spacex
 - note: Post (May 6, 2026) says 'doubling Claude Code's five-hour rate limits' for 'Pro, Max, Team, and seat-based Enterprise', 'removing the peak hours limit reduction' for Pro/Max, and the 300 MW / 220,000 GPU figure. Weekly limits are not mentioned in the post; 'weekly caps unchanged' comes from explainx, which does say so.
 
@@ -98,7 +91,6 @@
 
 - verdict: confirmed
 - original: 2x off-peak, 2026-03-13 to 2026-03-28
-- corrected: same
 - evidence: https://explainx.ai/blog/claude-usage-limits-2026-timeline-explained
 - note: Timeline entry present; adds that the bonus 'did not count against weekly caps'. Secondary; The Register independently confirms the Mar 28 end.
 
@@ -106,7 +98,6 @@
 
 - verdict: confirmed
 - original: 50% of weekly limits through 2026-07-07, then usage credits; global availability from 2026-07-01
-- corrected: same
 - evidence: https://www.anthropic.com/news/redeploying-fable-5
 - note: Quote present verbatim. Post is dated Jun 30, 2026 with a Jul 1 update; suspension on Jun 12 under export controls confirmed. The only 'restoration' language is about AWS/Google Cloud/Foundry, not subscriptions - consistent with the researcher's reading.
 
@@ -138,7 +129,6 @@
 
 - verdict: confirmed
 - original: Plus $20; Pro 5x $100; Pro 20x $200
-- corrected: same
 - evidence: https://venturebeat.com/orchestration/openai-introduces-chatgpt-pro-usd100-tier-with-5x-usage-limits-for-codex
 - note: Apr 9, 2026 article; both quotes present; 'temporary 2x usage increase that concludes on May 31, 2026' present.
 
@@ -146,7 +136,6 @@
 
 - verdict: confirmed
 - original: ~$0.04/credit; GPT-5.3-Codex 43.75 credits/M input vs $1.75/M API
-- corrected: same
 - evidence: https://www.cloudzero.com/blog/openai-codex-pricing/
 - note: Apr 2 (Plus/Pro/Business) and Apr 23 (legacy Enterprise/Edu/Health/Gov) dates, 'credits are just tokens wearing a costume', and the $1.75/43.75 derivation are on the page (published Jul 27, updated Sep 4, 2026). The page does NOT mention Free/Go getting GPT-5.6 Terra 'per July announcement' (cited in claim 21's note).
 
@@ -162,7 +151,6 @@
 
 - verdict: confirmed
 - original: Sol: Plus 10-100, Pro 5x 50-500, Pro 20x 200-2,000; Go $8; Business $20-25; '5-30 credits per message'
-- corrected: same
 - evidence: https://learn.chatgpt.com/docs/pricing
 - note: Page also gives Astra Plus 5-45 / Pro 5x 25-225 / Pro 20x 100-900; Terra 25-200 / 125-1,000 / 500-4,000; Luna 250-2,000 / 1,250-10,000 / 5,000-40,000; Business = Plus ranges. 'Weekly limits may also apply.' No dollar price per purchased credit is published.
 
@@ -170,7 +158,6 @@
 
 - verdict: confirmed
 - original: 2x rate limits on all paid plans; Free/Go inclusion (limited time)
-- corrected: same
 - evidence: https://openai.com/index/introducing-the-codex-app/
 - note: Direct fetch 403s; read via r.jina.ai reader proxy. Text: 'doubling the rate limits on Plus, Pro, Business, Enterprise, and Edu plans'; 'For a limited time we're including Codex with ChatGPT Free and Go'; 'Since the launch of GPT-5.2-Codex in mid-December, overall Codex usage has doubled'; 'more than a million developers'. Page displays Mar 4, 2026 as its date.
 
@@ -178,7 +165,6 @@
 
 - verdict: confirmed
 - original: Go $8/mo from 2026-01-16; Business $20 annual / $25 monthly from 2026-04-02 (from $25/$30)
-- corrected: same
 - evidence: https://www.cloudzero.com/blog/how-much-does-chatgpt-cost/
 - note: Secondary compilation (published Apr 30, updated Sep 4, 2026); learn.chatgpt.com independently shows Go $8 and Business $20/$25.
 
@@ -202,7 +188,6 @@
 
 - verdict: confirmed
 - original: Pro 300, Pro+ 1,500; $0.04/request; GPT-4.5 50x, Opus 4 10x, Gemini 2.0 Flash 0.25x
-- corrected: same
 - evidence: https://docs.github.com/en/copilot/concepts/billing/copilot-requests
 - note: Docs page confirms 300/1,500, $0.04, and the 'after June 1, 2026' legacy notice; the multipliers are not on that page (linked out) but The Register (Jun 20, 2025) states them and adds Business 300/user, Enterprise 1,000/user, Free 50, enforcement from Jun 18, 2025.
 
@@ -210,7 +195,6 @@
 
 - verdict: confirmed
 - original: Pro $10 -> 1,000+500; Pro+ $39 -> 3,900+3,100; Max $100 -> 10,000+10,000
-- corrected: same
 - evidence: https://docs.github.com/en/copilot/concepts/billing/usage-based-billing-for-individuals
 - note: '1 AI credit = $0.01 USD' and all six credit figures on the page; flex credits 'designed to adapt as the economics of AI evolve, including model pricing, new models, and improvements in efficiency'; metered on input/output/cached tokens per model. Prices $10/$39/$100 on the individual-plans page. No effective date on either docs page; Jun 1, 2026 comes from getdx. GitHub changelog entry still not located (label page lists no May-Jun 2026 items).
 
@@ -218,7 +202,6 @@
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://getdx.com/blog/ai-coding-assistant-pricing/
 - note: Jun 12, 2026 article; all figures present, including Jun 1, 2026 token-billing date, $30/$70 promotional credits through Aug 2026, Pylon CEO attribution.
 
@@ -234,7 +217,6 @@
 
 - verdict: confirmed
 - original: MMLU $60 (Nov 2021) -> $0.07 (Oct 2024); GPQA GPT-4-Turbo $15 (Nov 2023) -> $0.18 (Feb 2025); HumanEval $37.50 (Mar 2023) -> $0.10 (Jul 2024)
-- corrected: same
 - evidence: https://epoch.ai/data-insights/llm-inference-price-trends
 - note: 'ranging from 9x to 900x per year' and 'fell by 40x per year' both verbatim; the 40x series starts at GPT-4-0314 $37.50 (Mar 14, 2023); the GPT-4-Turbo $15 series is separate; caveat sentence present. Mar 12, 2025.
 
@@ -242,7 +224,6 @@
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://a16z.com/llmflation-llm-inference-cost/
 - note: 'cost is decreasing by 10x every year'; GPT-3 $60 (Nov 2021) -> Llama 3.2 3B $0.06 (Nov 2024); ~62x at MMLU 83. Nov 12, 2024.
 
@@ -266,7 +247,6 @@
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://ethanding.substack.com/p/ai-subscriptions-get-short-squeezed
 - note: Jul 31, 2025; all quoted phrases present ('doubling every six months', 'there is no flat subscription price that works in this new world', 'ten. billion. tokens', '$72 run. per day. per user', GPT-4 launched at $60).
 
@@ -274,7 +254,6 @@
 
 - verdict: confirmed
 - original: 2024 -94%; 2025 50% -> ~40%; 2028 77%
-- corrected: same
 - evidence: https://www.investing.com/news/stock-market-news/anthropic-trims-profit-margin-outlook-as-ai-operating-costs-rise--the-information-4459316
 - note: Investing.com (Jan 22, 2026): 'roughly a 40% gross profit margin in 2025, 10 percentage points below its previous internal estimate'; 'climbed about 23% more than anticipated'. TechCrunch (Nov 4, 2025) carries -94%, 50%, 77%, $70B/$17B 2028, and Claude Code ~$1B vs ~$400M in July. Both cite The Information (paywalled).
 
@@ -282,7 +261,6 @@
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://newsletter.semianalysis.com/p/ai-value-capture-the-shift-to-model
 - note: May 1, 2026; all figures present. The $0.99 rests on ~300:1 input:output and >90% cache hit rate at $0.50 cached input - the two parameters a model needs to reproduce it.
 
@@ -290,7 +268,6 @@
 
 - verdict: confirmed
 - original: Q2 2026 revenue $10.9B (vs Q1 $4.8B), operating profit $559M; SpaceX $1.25B/month (~$15B/yr) reduced fee as it ramps
-- corrected: same
 - evidence: https://finance.yahoo.com/markets/stocks/articles/anthropic-track-first-profitable-quarter-124217577.html
 - note: Yahoo (May 21, 2026; GuruFocus syndication citing FT) has $10.9B/$4.8B/$559M and '$15 billion a year' SpaceX. The $1.25B/month, 'as it ramps up' S-1 language, ~$45B/yr compute estimate and 'EBITDA profitable for a single quarter, on a non-GAAP basis' are in Zitron (May 21, 2026).
 
@@ -298,7 +275,6 @@
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://www.useluminix.com/reports/company-overviews/openai-financial-fact-sheet-june-2026
 - note: Secondary compilation; all figures present. Adds FY2025 revenue $13.07B, ~$34B expenses, ~$20.9B operating loss, ARR ~$25B by Feb 2026, Q1 2026 revenue $5.7B.
 
@@ -306,7 +282,6 @@
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://sacra.com/c/anthropic/
 - note: Sacra figures present, including gross-basis reseller accounting caveat. OpenAI mix confirmed on Luminix (~60% consumer, >40% enterprise, API 15-20%).
 
@@ -314,7 +289,6 @@
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://sacra.com/c/anthropic/
 - note: 'more than doubled since the beginning of 2026' and 'over half of Claude Code revenue' present; Nov 2025 ~$1B corroborated by TechCrunch.
 
@@ -338,7 +312,6 @@
 
 - verdict: confirmed
 - original: as stated
-- corrected: same
 - evidence: https://getlago.com/blog/ai-pricing-models
 - note: All four statistics and the 50,000-inference-calls sentence present verbatim; Lago is a billing vendor and the Stripe survey itself was not fetched.
 

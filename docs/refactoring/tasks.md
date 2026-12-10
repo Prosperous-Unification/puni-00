@@ -12,11 +12,9 @@ the plans themselves stay normative for _what_ and _why_:
 Each implementation change keeps ordered slices and fresh evidence in its own `tasks.md` and
 `verify.md` under `openspec/changes/`. Historical completion claims require code inspection.
 
-The execution branch `refactor/planned-project` (base `f89ebf56`, 2026-09-06) was squash-merged
-into `main` as `cbad68af` (PR #287, 2026-09-07). **Every branch-local hash the earlier version of
-this file and the change-local `verify.md` files cite (`281144a9`, `35576d79`, `e9141949`, …) no
-longer resolves**; `cbad68af` is the commit that carries all of them. Evidence for the merged
-state is in [`verify.md`](verify.md) § "Merged state".
+On 2026-09-07, PR #287 squash-merged `refactor/planned-project` into `main` as `cbad68af`.
+Use that revision for a fresh main-only clone. A checkout retaining the former branch can also
+resolve its earlier commits. [Merged-state gate and pixel runs](verify.md#merged-state--2026-09-07)
 
 ## What landed
 
@@ -24,7 +22,7 @@ state is in [`verify.md`](verify.md) § "Merged state".
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | W4-4 `WbsTable` split into fourteen modules      | `apps/wbs/fe-01/src/components/wbs/{use-plan-*,plan-columns/*,plan-cell-props,plan-live,…}.ts`, on `main` since `cbad68af`              | 10/10 tasks; [independent review](w4-4/verify.md#independent-review-2026-09-08) recorded 2026-09-08; 601 concept tests at merge; current `main` gate + four pixel shards green at `153c830a` |
 | HTTP Wave 0, collision gate                      | [`collisions.md`](collisions.md)                                                                                                        | inventory at base `f89ebf56`, feature integration recorded 2026-09-06                                                                                                                        |
-| HTTP Wave 1, `http-endpoint-port`                | `libs/wbs/domain/contracts/src/http/*`, be-01's `http/` binders and Elysia mount, typed clients; `openapi.json` no longer tracked       | change archived `openspec/changes/archive/2026-09-07-http-endpoint-port`, spec synced to `openspec/specs/http-endpoint-port`; TASK-347                                                       |
+| HTTP Wave 1, `http-endpoint-port`                | `libs/wbs/domain/contracts/src/http/*`, be-01's `http/` binders and Elysia mount, typed clients; `openapi.json` no longer tracked       | [Live endpoint contract](../../openspec/specs/http-endpoint-port/spec.md) and [TASK-347 handoff](../state/TASK-347-http-endpoint-port.md)                                                    |
 | R1 `plan-refresh`                                | `apps/wbs/fe-01/src/lib/` invalidation coordinator, `use-plan-read`                                                                     | 28/28 tasks; archived after the real two-browser peer rename and marker checks, complete Chromium, integration reconciliation, and explicit Darwin workspace-gate limits                     |
 | R2 `team-removal-revisions`                      | be-01 service/repository                                                                                                                | 4/5 tasks; open 1.5 is touched suites/lint/typecheck and the parent verification report                                                                                                      |
 | R3 `account-store-failures`                      | auth / be-01                                                                                                                            | 8/8 tasks                                                                                                                                                                                    |
@@ -201,49 +199,24 @@ Nothing below has an owning task in the external queue (`backlog/tasks/task-NNN 
 
 ## R1–R9 archival closeout
 
-This is administrative/evidence work, not permission to rerun implementation or mark an
-unobserved check green. Work one change at a time. Before each archive, read its tasks,
-delta and verify record; compare the implemented contract at the named merged/current
-revision; reconcile unchecked obligations with exact evidence or leave the change open.
-Run the archive/sync workflow only after those obligations are met. Record historical
-evidence as historical, including dead branch hashes carried by squash `cbad68af` and
-any missing raw logs. Current-head checks, if needed, require fresh output and owned ports.
+The nine changes closed on 2026-09-09. Sequential sync preserved the accumulated
+`authentication` and `realtime` requirements. The [pre-sync inventory](r1-r9-spec-inventory.md)
+records the expected requirement and scenario sets.
 
-Before the first sync, record the exact requirement-heading/scenario sets from all nine
-deltas and any existing main specs in [the preservation inventory](r1-r9-spec-inventory.md).
-`authentication` and `realtime` contain overlapping
-**ADDED** capabilities, not replacement documents. Sync sequentially; after each sync
-assert the accumulated union and unrelated existing requirements are intact, validate
-the resulting specs, then archive without a second destructive overwrite. Keep the
-archive's original evidence limits. The bounded order is:
+Archive evidence in landing order:
 
-- [x] **A1 — R3 [`account-store-failures`](../../openspec/changes/archive/2026-09-08-account-store-failures/tasks.md)**: reconciled 8/8 and introduced
-      `authentication` requirement “Account resolution failures remain server failures”.
-- [x] **A2 — R5 [`login-admission`](../../openspec/changes/archive/2026-09-08-login-admission/tasks.md)**: reconciled 5/5 and appended “Password login reserves
-      bounded verification capacity” and “Login reservations end with their attempts”.
-      Assert all three authentication requirements and all their scenarios survive.
-- [x] **A3 — R4 [`websocket-ingress`](../../openspec/changes/archive/2026-09-08-websocket-ingress/tasks.md)**: reconciled 9/9 and introduced `realtime`
-      requirements “Gateway validates client frames before dispatch” and
-      “Refused input does not disable a connection”.
-- [x] **A4 — R7 [`scoped-presence`](../../openspec/changes/archive/2026-09-08-scoped-presence/tasks.md)**: reconciled 12/12 and appended “Presence changes identify
-      affected projects”, “Initial and reset rosters are connection-specific”, and
-      “Scoped presence preserves connection identity and isolation”. Assert all five
-      realtime requirements and all their scenarios survive.
-- [x] **A5 — R2 [`team-removal-revisions`](../../openspec/changes/archive/2026-09-08-team-removal-revisions/tasks.md)**: reconciled open 1.5's touched suites,
-      lint/typecheck and parent report before syncing its distinct capability.
-- [x] **A6 — R6 [`project-assignment-reads`](../../openspec/changes/archive/2026-09-08-project-assignment-reads/tasks.md)**: reconciled open 1.4's touched checks and
-      parent report before syncing its distinct capability.
-- [x] **A7 — R8 [`bounded-replay-sweep`](../../openspec/changes/archive/2026-09-08-bounded-replay-sweep/tasks.md)**: reconciled 4/4 and synced its distinct capability.
-- [x] **A8 — R9 [`gateway-request-deadlines`](../../openspec/changes/archive/2026-09-08-gateway-request-deadlines/tasks.md)**: reconciled open 4.1's integrated full gates,
-      restoration evidence, OpenSpec validation and independent review before sync.
-- [x] **A9 — R1 [`plan-refresh`](../../openspec/changes/archive/2026-09-08-plan-refresh/tasks.md)**:
-      added real two-browser peer rename and marker evidence, reconciled the full Chromium and
-      workspace-gate results, recorded the original squash merge and synced its distinct
-      capability. The preservation inventory and strict validation cover the complete nine-delta
-      union.
+1. [account-store-failures](../../openspec/changes/archive/2026-09-08-account-store-failures/verify.md)
+2. [login-admission](../../openspec/changes/archive/2026-09-08-login-admission/verify.md)
+3. [websocket-ingress](../../openspec/changes/archive/2026-09-08-websocket-ingress/verify.md)
+4. [scoped-presence](../../openspec/changes/archive/2026-09-08-scoped-presence/verify.md)
+5. [team-removal-revisions](../../openspec/changes/archive/2026-09-08-team-removal-revisions/verify.md)
+6. [project-assignment-reads](../../openspec/changes/archive/2026-09-08-project-assignment-reads/verify.md)
+7. [bounded-replay-sweep](../../openspec/changes/archive/2026-09-08-bounded-replay-sweep/verify.md)
+8. [gateway-request-deadlines](../../openspec/changes/archive/2026-09-08-gateway-request-deadlines/verify.md)
+9. [plan-refresh](../../openspec/changes/archive/2026-09-08-plan-refresh/verify.md)
 
-W4-4 is a separate closeout: after its existing task 3.5 is satisfied, sync/archive its
-own `wbs-table-modules` capability. Its review is not a missing tenth implementation task.
+The final two records distinguish the integrated gateway gates from R1’s two-browser peer
+rename and calendar-marker checks. W4-4 had its own [handoff](../../openspec/changes/archive/2026-09-08-wbs-table-modules/tasks.md).
 
 ## What Wave 2 landed
 
