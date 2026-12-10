@@ -341,9 +341,11 @@ async function waitFor(
   description: string,
   intervalMs = 500,
 ): Promise<void> {
-  const deadline = Date.now() + deadlineMs;
+  // Proof: using Date.now() let a simulated wall-clock jump trigger the missing-pid
+  // deadline in under 1ms in the 400ms startup test.
+  const deadline = performance.now() + deadlineMs;
   while (!(await predicate())) {
-    if (Date.now() >= deadline) {
+    if (performance.now() >= deadline) {
       // Proof: with this throw removed, `refuses when no pid file appears within the bound` hit
       // Bun's 5000ms test timeout instead of this message (2026-09-27).
       throw new Error(`${description} did not happen within ${String(deadlineMs)}ms`);

@@ -3,7 +3,7 @@ import { chmod, mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/pro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, spyOn } from 'bun:test';
 
 import { parseLabRequest, planLabOperation, renderLabKubeconfig } from './lab';
 import {
@@ -629,11 +629,20 @@ describe('starting a QEMU lab machine', () => {
 
   it('refuses when no pid file appears within the bound', async () => {
     const { machine } = await machineFixture();
-    const started = performance.now();
-    expect((await refusal(startQemuMachine(machine, '/qemu', exited, 400))).message).toBe(
-      'QEMU machine puni-vm-start-server-1 start did not happen within 400ms',
-    );
-    expect(performance.now() - started).toBeGreaterThanOrEqual(400);
+    let wallTime = Date.now();
+    const clock = spyOn(Date, 'now').mockImplementation(() => {
+      wallTime += 1000;
+      return wallTime;
+    });
+    try {
+      const started = performance.now();
+      expect((await refusal(startQemuMachine(machine, '/qemu', exited, 400))).message).toBe(
+        'QEMU machine puni-vm-start-server-1 start did not happen within 400ms',
+      );
+      expect(performance.now() - started).toBeGreaterThanOrEqual(400);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('refuses a pid file that names a process other than this machine', async () => {
