@@ -26,26 +26,40 @@ export async function selectSmokeTargets(
   paths: string[] | null,
   nx: NxJsonConfiguration,
   pkg: Record<string, unknown>,
+  requireSelection = true,
 ): Promise<string[]> {
   const { filterAffected } = await import('nx/src/project-graph/affected/affected-project-graph');
   const { WholeFileChange } = await import('nx/src/project-graph/file-utils');
   // Proof: malformed plugin inputs were accepted in full mode in the actual-graph regression.
   validateSelectionGraph(graph);
   const selected: string[] = [];
-  const expected = new Set(inventory.map(([project, target]) => project + ':' + target));
-  // Proof: an additional declared p10-new target previously disappeared from the full run.
+  const required = new Set(inventory.map(([project, target]) => project + ':' + target));
+  const registered: [string, string][] = inventory.map(([project, target]) => [project, target]);
   for (const [owner, node] of Object.entries(graph.nodes)) {
-    for (const target of Object.keys(node.data.targets ?? {})) {
+    for (const [target, definition] of Object.entries(node.data.targets ?? {})) {
       const id = owner + ':' + target;
-      if (target.startsWith('p10-') && !expected.has(id))
+      if (required.has(id)) continue;
+      // Proof: an additional untagged p10 target previously disappeared from the full run.
+      if (target.startsWith('p10-') && definition.metadata?.['priority'] === undefined)
         throw new Error('Unregistered p10 target ' + id);
+      if (definition.metadata?.['smoke'] === true) registered.push([owner, target]);
     }
   }
-  for (const [project, target] of inventory) {
+  for (const [project, target] of registered) {
     const id = project + ':' + target;
     // Proof: removing p10-http in the actual graph must refuse even full mode.
-    if (!Object.hasOwn(graph.nodes, project) || !graph.nodes[project].data.targets?.[target])
-      throw new Error('Missing p10 target ' + id);
+    const definition = Object.hasOwn(graph.nodes, project)
+      ? graph.nodes[project].data.targets?.[target]
+      : undefined;
+    if (definition === undefined) throw new Error('Missing p10 target ' + id);
+    const metadata = definition.metadata;
+    if (
+      metadata?.['priority'] !== 'p10' &&
+      metadata?.['priority'] !== 'p20' &&
+      metadata?.['priority'] !== 'p30'
+    )
+      throw new Error('Missing test priority on ' + id);
+    if (metadata['smoke'] !== true) continue;
     if (paths !== null) {
       const projection = await projectTaskInputs(graph, [target], [project]);
       const files = paths.map((file) => ({ file, getChanges: () => [new WholeFileChange()] }));
@@ -55,7 +69,8 @@ export async function selectSmokeTargets(
     selected.push(id);
   }
   // Proof: removing this refusal exited 0 and emitted three false outputs on the #1078 docs range.
-  if (!selected.length) throw new Error('No affected p10 target for ' + JSON.stringify(paths));
+  if (requireSelection && !selected.length)
+    throw new Error('No affected p10 target for ' + JSON.stringify(paths));
   return selected;
 }
 
@@ -128,7 +143,68 @@ export function smokeComparison(env: NodeJS.ProcessEnv) {
   return { base, head, paths, removedOwnership: boundedSmoke && paths === null };
 }
 
-if (import.meta.main) {
+function readWorktreeChanges(base: string) {
+  if (!/^[a-f0-9]{40}$/.test(base)) throw new Error('Expected an immutable comparison SHA');
+  const read = (args: string[]) => {
+    const git = Bun.spawnSync(['git', ...args], { stderr: 'inherit' });
+    if (git.exitCode !== 0) throw new Error('Could not read affected working-tree paths');
+    return git.stdout.toString().split('\0').filter(Boolean);
+  };
+  const diff = ['--name-only', '--no-renames', '-z', base, '--'];
+  return {
+    paths: [
+      ...new Set([
+        ...read(['diff', ...diff]),
+        ...read(['ls-files', '--others', '--exclude-standard', '-z']),
+      ]),
+    ],
+    removed: read(['diff', '--diff-filter=D', ...diff]),
+  };
+}
+
+async function runWorktreeSmoke(base: string) {
+  const { paths, removed } = readWorktreeChanges(base);
+  const { graph, nxJson, packageJson } = await readSelectionGraph(process.cwd());
+  const roots = Object.values(graph.nodes).map(({ data }) => data.root + '/');
+  const unowned = removed.filter(
+    (path) => /^(apps|libs|tools)\//.test(path) && !roots.some((root) => path.startsWith(root)),
+  );
+  if (unowned.length !== 0) {
+    throw new Error(
+      'Cannot establish smoke scope for removed project paths: ' + JSON.stringify(unowned),
+    );
+  }
+  const selected = await selectSmokeTargets(graph, paths, nxJson, packageJson, false);
+  if (selected.length === 0) {
+    console.log('No smoke-tagged target is affected.');
+    return;
+  }
+  for (const id of selected) {
+    const owner = id.slice(0, id.indexOf(':'));
+    const target = id.slice(owner.length + 1);
+    const otherOwners = Object.entries(graph.nodes)
+      .filter(
+        ([project, node]) => project !== owner && Object.hasOwn(node.data.targets ?? {}, target),
+      )
+      .map(([project]) => project);
+    const scope = otherOwners.length === 0 ? [] : ['--exclude=' + otherOwners.join(',')];
+    await runCommand([
+      process.execPath,
+      './node_modules/.bin/nx',
+      'affected',
+      '-t',
+      target,
+      '--base=' + base,
+      ...scope,
+      '--nxBail',
+      '--output-style=stream',
+    ]);
+  }
+}
+
+if (import.meta.main && process.argv[2] === '--worktree' && process.argv[3] !== undefined) {
+  await runWorktreeSmoke(process.argv[3]);
+} else if (import.meta.main) {
   const { head, base, paths, removedOwnership } = smokeComparison(process.env);
   const { graph, nxJson, packageJson } = await readSelectionGraph(process.cwd());
   const selected = await selectSmokeTargets(graph, paths, nxJson, packageJson);

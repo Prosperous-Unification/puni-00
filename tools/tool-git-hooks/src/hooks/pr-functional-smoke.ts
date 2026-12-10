@@ -21,7 +21,7 @@ const refreshCases = [
 const remoteFile = 'tools/tool-remote-scripts/src/lib/docker-exec.test.ts';
 const remoteGateFile = 'tools/tool-remote-scripts/test/gate-node.test.ts';
 const remoteGateCase =
-  'the qualified Remote gate checks Node identity and version before frozen install';
+  'the retired Remote gate refuses before looking up tools or installing dependencies';
 const remoteCases = [
   'production streaming boundary refuses incomplete frames from its exact CLI before ACK',
   'production streaming boundary refuses stdout-bound',

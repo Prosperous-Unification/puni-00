@@ -6,6 +6,7 @@
   "tags": ["scope:app", "type:app", "runtime:bun", "ring:adapter", "product:wbs"],
   "targets": {
     "p10-http": {
+      "metadata": { "priority": "p10", "smoke": true },
       "executor": "nx:run-commands",
       "cache": false,
       "inputs": [
@@ -20,6 +21,7 @@
       }
     },
     "p10-steps": {
+      "metadata": { "priority": "p10", "smoke": true },
       "executor": "nx:run-commands",
       "cache": false,
       "inputs": [

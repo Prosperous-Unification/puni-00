@@ -6,6 +6,7 @@
   "tags": ["scope:infra", "type:scripts", "runtime:bun", "ring:adapter"],
   "targets": {
     "p10-performance": {
+      "metadata": { "priority": "p10", "smoke": true },
       "executor": "nx:run-commands",
       "cache": false,
       "inputs": [

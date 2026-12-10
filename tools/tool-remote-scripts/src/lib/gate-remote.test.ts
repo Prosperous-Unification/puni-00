@@ -28,7 +28,7 @@ test('Remote gate command refuses a present Caddy binary override before startin
   expect(child.stdout.toString()).toBe('');
 });
 
-test('qualified gate steps refuse a legacy scope before reaching tool setup', () => {
+test('gate steps refuse a legacy qualification scope before reaching tool setup', () => {
   const script = new URL('../../../../bin/h2puni-gate-steps.sh', import.meta.url).pathname;
   const env: NodeJS.ProcessEnv = {
     ...process.env,
@@ -42,7 +42,7 @@ test('qualified gate steps refuse a legacy scope before reaching tool setup', ()
     stderr: 'pipe',
   });
   expect(child.exitCode).toBe(64);
-  expect(child.stderr.toString()).toContain('refresh the launcher for the Remote overlap layout');
+  expect(child.stderr.toString()).toContain('full Remote qualification is retired');
 });
 
 test('qualified workspace phases preserve every Nx owner and reject missing or late prerequisites', async () => {

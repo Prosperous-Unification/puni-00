@@ -81,6 +81,9 @@ run_modules_resolution() {
 prepare_gate_steps_path() {
   local fixture_root=$1 include_jq=$2 include_tee=${3:-yes} include_bun=${4:-yes}
   mkdir -p "$fixture_root/bin" "$fixture_root/reports" "$fixture_root/node_modules/.bin"
+  make_repo "$fixture_root"
+  ln -s "$(type -P git)" "$fixture_root/bin/git"
+  ln -s "$(type -P dirname)" "$fixture_root/bin/dirname"
   printf '#!/bin/bash\nexit 0\n' >"$fixture_root/bin/bwrap"
   chmod +x "$fixture_root/bin/bwrap"
   ln -s "$(type -P mktemp)" "$fixture_root/bin/mktemp"
@@ -130,6 +133,7 @@ VALIDATOR
     'printf '\''%s\n'\'' "$*" >>"$GATE_CALL_LOG"' \
     'printf '\''%s\n'\'' "${NODE_OPTIONS-unset}" >>"$GATE_NODE_OPTIONS_LOG"' \
     'printf '\''later\n'\'' >"$GATE_LATER_MARKER"' \
+    'if [[ $* == "nx show projects "* ]]; then printf '\''%s\n'\'' '\''["wbs-be-01"]'\''; fi' \
     'if [[ $* == "nx run wbs-be-01:solver-image-smoke" ]]; then exit "${GATE_SMOKE_STATUS:-0}"; fi' \
     >"$fixture_root/bin/bunx"
   chmod +x "$fixture_root/bin/bunx"
@@ -154,6 +158,7 @@ VALIDATOR
 run_gate_steps_fixture() {
   local fixture_root=$1 mode=$2 bun_mode=${3:-ok} node_options=${4:-}
   local smoke_status=${5:-0} docker_mode=${6:-ok}
+  NX_BASE="${FIXTURE_NX_BASE:-HEAD^}" \
   GATE_CALL_LOG="$fixture_root/calls" \
     GATE_NODE_OPTIONS_LOG="$fixture_root/node-options" \
     NODE_OPTIONS="$node_options" \
@@ -652,6 +657,32 @@ else
   pass 'the passing OpenSpec report cleans its temporary file'
 fi
 
+fixture_base=$(git -C "$passed_spec_fixture" rev-parse HEAD^)
+fixture_head=$(git -C "$passed_spec_fixture" rev-parse HEAD)
+if grep -Eq "^nx affected .*--base=$fixture_base --head=$fixture_head .*" "$passed_spec_fixture/calls" &&
+  ! grep -Eq '^nx .*\b(run-many|--all|--skip-nx-cache)\b' "$passed_spec_fixture/calls"; then
+  pass 'gate uses cached affected commands against the exact revisions'
+else
+  fail 'gate runs validation beyond its affected scope or disables the cache'
+fi
+
+missing_history_fixture="$scratch/missing-history"
+prepare_gate_steps_path "$missing_history_fixture" yes
+status=0
+FIXTURE_NX_BASE=missing-base run_gate_steps_fixture "$missing_history_fixture" passed || status=$?
+expect_status 64 "$status" 'a missing comparison commit refuses the gate'
+if [[ -e $missing_history_fixture/calls ]]; then
+  fail 'the gate installed dependencies or reached Nx without the comparison commit'
+else
+  pass 'the gate checks Git history before dependency installation'
+fi
+
+# An updated launcher fails closed even when asked to run a pre-policy revision.
+status=0
+bash -c 'source "$1"; resolve_affected_gate_base "$2" "$2" "$3"' \
+  h2puni-baseline "$gate_lib" "$repo" "$sha_a" >"$scratch/legacy-gate-out"   2>"$scratch/legacy-gate-err" || status=$?
+expect_status 64 "$status" 'the current launcher refuses legacy full-gate revisions'
+
 for fault in missing unusable; do
   native_fixture="$scratch/native-$fault"
   prepare_gate_steps_path "$native_fixture" yes
@@ -1069,6 +1100,16 @@ expect_status 64 "$status" '47: the real launcher refuses a target that names no
 if grep -q "h2puni gate: not-a-commit is not a commit in $repo_root" "$scratch/launcher-stderr"; then
   pass '47: the refusal names the target and the checkout'
 else fail "47: the refusal did not name the target: $(cat "$scratch/launcher-stderr")"; fi
+
+status=0
+TOOL_WIKI_ACTIVATION_ROOT='' H2PUNI_REMOTE_QUALIFICATION=1 DASH_JOB_ID= \
+  bash "$repo_root/bin/h2puni-gate.sh" HEAD >"$scratch/retired-gate-out"   2>"$scratch/retired-gate-err" || status=$?
+expect_status 64 "$status" 'the retired Remote qualification refuses before admission'
+if grep -q 'full Remote qualification is retired' "$scratch/retired-gate-err"; then
+  pass 'the refusal names the retired qualification'
+else
+  fail 'the legacy override reached the previous gate routing'
+fi
 
 # 48. Every Node process the steps start runs with the pinned 4096 MiB heap (A-NODE-HEAP-1,
 # `dash-host-jobs` task 6.26). Node sizes its default heap from the job scope's MemoryHigh, so on

@@ -52,6 +52,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
   ]) {
     expect(graph.nodes[owner].data.targets?.[target]).toMatchObject({
       cache: false,
+      metadata: { priority: 'p10', smoke: true },
       executor: 'nx:run-commands',
       options: { command },
     });
@@ -118,6 +119,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
     'tool-remote-scripts:p10-exec',
     'tool-devsync:p10-performance',
     'tool-deploy:p10-schema',
+    'tool-git-hooks:p20-affected-policy',
   ]);
   for (const path of [
     'apps/wbs/mcp-01/src/oauth.ts',
@@ -127,7 +129,24 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
     'openspec/changes/mcp-oauth-client-persistence/verify.md',
   ])
     expect(await select(path)).toEqual(['wbs-mcp-01:p10-refresh']);
-  expect(await select('.github/workflows/ci.yml')).toEqual(full);
+  const tags = structuredClone(graph);
+  const tag = tags.nodes['wbs-be-01'].data.targets?.['p10-http'];
+  if (tag === undefined) throw new Error('Missing HTTP fixture target');
+  tag.metadata = { priority: 'p10', smoke: false };
+  expect(await selectSmokeTargets(tags, null, nx, pkg)).not.toContain('wbs-be-01:p10-http');
+  tag.metadata = { priority: 'p20', smoke: true };
+  expect(await selectSmokeTargets(tags, null, nx, pkg)).toContain('wbs-be-01:p10-http');
+  const extraSmoke = {
+    executor: 'nx:run-commands',
+    metadata: { priority: 'p30', smoke: true },
+  };
+  const taggedTargets = tags.nodes['wbs-be-01'].data.targets;
+  if (taggedTargets === undefined) throw new Error('Missing backend fixture targets');
+  taggedTargets['p30-extra-smoke'] = extraSmoke;
+  expect(await selectSmokeTargets(tags, null, nx, pkg)).toContain('wbs-be-01:p30-extra-smoke');
+  expect(await select('.github/workflows/ci.yml')).toEqual(
+    full.filter((id) => id !== 'tool-git-hooks:p20-affected-policy'),
+  );
   expect(await select('libs/wbs/domain/domain/src/step-catalogue/resolve-steps.ts')).toEqual([
     'wbs-be-01:p10-http',
     'wbs-fe-01:p10-browser',

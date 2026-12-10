@@ -22,6 +22,11 @@ if [[ $# -ne 1 ]]; then
   exit 64
 fi
 
+if [[ -n ${DASH_JOB_REMOTE_SCOPE+set} ]]; then
+  printf 'h2puni gate: full Remote qualification is retired. Use affected smoke and final checks.\n' >&2
+  exit 64
+fi
+
 # Judged here, under the lock or the admission, and never taken from the environment: an
 # inherited verdict would let any caller name the host unenrolled and gate the launcher checkout
 # with no admission (slice 6a review G1). A host enrolled while a gate is queued therefore makes
@@ -36,16 +41,12 @@ if [[ $enrollment == enrolled ]]; then
 fi
 pinned=$(resolve_gate_commit "$tree" "$checkout" "$1")
 
-# Proof: without the commit check, the mismatched revision actually ran the fixture gate steps.
-if [[ -n ${DASH_JOB_REMOTE_SCOPE+set} ]] &&
-  [[ $(git -C "$tree" show "$pinned:bin/h2puni-gate-layout" 2>/dev/null) != overlap-v1 ]]; then
-  printf 'h2puni gate: %s does not support the admitted Remote overlap layout\n' "$pinned" >&2
-  exit 64
-fi
+base=$(resolve_affected_gate_base "$tree" "$checkout" "$pinned")
 
 # Proof: passing the wiki HEAD operand to gate steps failed the immutable revision assertion.
-# shellcheck disable=SC2016 # Single quotes are the point: `$1`-`$5` belong to the inner shell.
+# shellcheck disable=SC2016 # Single quotes are the point: `$1`-`$6` belong to the inner shell.
 run_pinned_checkout "$tree" "$pinned" "$settle" \
-  bash -c 'set -euo pipefail; if [[ -n "$1" ]]; then bash "$1" committed "$2" "$3"; else printf "%s\n" "{\"schemaVersion\":1,\"status\":\"inactive\",\"certified\":false,\"reason\":\"external activation marker is not provisioned\"}"; fi; exec bash "$4" "$2" "$5"' \
+  timeout --verbose --kill-after=15s 30m \
+  bash -c 'set -euo pipefail; if [[ -n "$1" ]]; then bash "$1" committed "$2" "$3"; else printf "%s\n" "{\"schemaVersion\":1,\"status\":\"inactive\",\"certified\":false,\"reason\":\"external activation marker is not provisioned\"}"; fi; exec bash "$4" "$2" "$5" "$6"' \
   h2puni-preserved-wiki "${H2PUNI_GATE_TRUSTED_LAUNCHER:-}" "$tree" HEAD \
-  "$tree/bin/h2puni-gate-steps.sh" "$pinned"
+  "$tree/bin/h2puni-gate-steps.sh" "$pinned" "$base"

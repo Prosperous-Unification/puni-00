@@ -26,8 +26,8 @@ observability stack: **[docs/local-dev.md](./docs/local-dev.md)**.
 
 ## Before you push
 
-Run `bin/h2puni-gate.sh <sha>`, not root `bun test`; what it runs and what CI adds:
-[LLM_README.md, _Commands_](./LLM_README.md#commands).
+Run `bun run test:smoke` while making changes and `bun run test:final` once
+before pushing. [Affected test commands](./docs/local-dev.md#affected-tests)
 
 ## Working on this repo
 

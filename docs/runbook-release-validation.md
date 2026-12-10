@@ -32,7 +32,10 @@ Check that incoming and outgoing releases can both read and write the migrated d
 
 Launch `bin/h2puni-gate.sh <sha>` from `~/puni-00-gate-launcher` on h2puni. Let the pool check out the revision. Verify the printed SHA, preserve dirty files and follow the launcher's diagnostics. Never run unattended `git clean`. The dev poller owns its own checkout. [Gate workspace safety](runbook-dev-deploy.md#gate-workspace-safety) · [Host calibration](infra/gate-hosts.md#launch-a-gate-on-h4claw)
 
-Full `bin/h2puni-gate.sh <sha>` and CI integration behavior remain available. Shared changes that alter a product's actual dependency closure must be included in that product's scope. Unrelated application suites do not become release prerequisites merely because they share a Git repository.
+The pinned `bin/h2puni-gate.sh <sha>` host check uses the merge base with
+`origin/main` and has a 30-minute execution deadline. Both host checkouts need
+complete history. Set `NX_BASE` to a known earlier commit when the candidate
+is already on main. Shared changes that alter a product's actual dependency closure must be included in that product's scope. Unrelated application suites do not become release prerequisites merely because they share a Git repository.
 
 ## CI test priorities
 

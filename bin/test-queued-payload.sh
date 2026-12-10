@@ -42,13 +42,10 @@ if [[ $enrollment == enrolled ]]; then
 fi
 pinned=$(resolve_gate_commit "$tree" "$checkout" "$1")
 
-# The install is the gate steps' first step (bin/h2puni-gate-steps.sh carries its reason and
-# proofs): the steps script takes no step list and cannot source a library under its PATH-stubbed
-# fixture, so the one command is repeated rather than its body. The tests run with
-# `--skip-nx-cache`, as the gate's do: a gate tree is long-lived, so its cache would replay a result
-# from an earlier run at the same inputs. `--parallel=2` is this job's own setting, no longer the
-# gate's (the gate runs at 1 since `dash-host-jobs` task 6.19); revisiting it is a follow-up.
-# Proof (observed 2026-11-12): with the install's status ignored (`bun install … || :`), `a failed
-# frozen install refuses test-queued before the tests` (launchers.test.ts) exited 0 and ran them.
+base=$(resolve_affected_gate_base "$tree" "$checkout" "$pinned")
+
+# shellcheck disable=SC2016 # The inner shell owns the immutable revisions.
 run_pinned_checkout "$tree" "$pinned" "$settle" \
-  bash -c 'set -euo pipefail; bun install --frozen-lockfile; exec bunx nx run-many -t test --skip-nx-cache --parallel=2'
+  timeout --verbose --kill-after=15s 30m \
+  bash -c 'set -euo pipefail; bun install --frozen-lockfile; exec bunx nx affected -t test --base="$1" --head="$2" --parallel=1 --nxBail' \
+  test-queued "$base" "$pinned"

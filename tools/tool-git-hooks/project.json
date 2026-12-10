@@ -5,6 +5,30 @@
   "projectType": "library",
   "tags": ["scope:infra", "type:scripts", "runtime:bun", "ring:adapter"],
   "targets": {
+    "p20-affected-policy": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "metadata": { "priority": "p20", "smoke": true },
+      "inputs": [
+        "{workspaceRoot}/apps/twilight-structure/twilight-dash/cli/src/ops/job-run.ts",
+        "{workspaceRoot}/apps/twilight-structure/twilight-dash/cli/src/ops/retired-qualification.test.ts",
+        "{workspaceRoot}/bin/affected-*.sh",
+        "{workspaceRoot}/bin/heavy-lock-lib.sh",
+        "{workspaceRoot}/bin/validate-openspec.sh",
+        "{workspaceRoot}/bin/h2puni-gate*.sh",
+        "{workspaceRoot}/bin/test-queued-payload.sh",
+        "{projectRoot}/src/hooks/p10-selection*.ts",
+        "{projectRoot}/src/hooks/ci-runtime-selection.ts",
+        "{workspaceRoot}/apps/**/project.json",
+        "{workspaceRoot}/libs/**/project.json",
+        "{workspaceRoot}/tools/**/project.json",
+        "{workspaceRoot}/nx.json",
+        "{workspaceRoot}/bun.lock"
+      ],
+      "options": {
+        "command": "bun test ./tools/tool-git-hooks/src/hooks/p10-selection.test.ts ./apps/twilight-structure/twilight-dash/cli/src/ops/retired-qualification.test.ts --timeout=15000 && bash bin/h2puni-gate.test.sh"
+      }
+    },
     "install": {
       "executor": "nx:run-commands",
       "options": {

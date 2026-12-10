@@ -1318,7 +1318,7 @@ await snapshotValidator({ bindingPath, validatorPath, candidateDirectory, destin
       'run: /usr/bin/env -u BUN_OPTIONS -u BUN_INSPECT_PRELOAD -u NODE_OPTIONS -u BUN_BE_BUN bun --no-env-file --config=/dev/null bin/tool-wiki-lint.ts staged . HEAD',
     );
     expect(hostSteps).toContain('--exclude=twilight-burokrat');
-    expect(hostSteps).toContain('bunx nx run twilight-burokrat:lint:source --skip-nx-cache');
+    expect(hostSteps).toContain('bunx nx affected -t lint:source');
     const runtime = readFileSync(
       join(workspace, 'tools/tool-git-hooks/src/hooks/ci-run-runtime.ts'),
       'utf8',

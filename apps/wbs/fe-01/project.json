@@ -6,6 +6,7 @@
   "tags": ["scope:app", "type:app", "runtime:browser", "ring:adapter", "product:wbs"],
   "targets": {
     "p10-browser": {
+      "metadata": { "priority": "p10", "smoke": true },
       "executor": "nx:run-commands",
       "cache": false,
       "inputs": [

@@ -1,34 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-repo=${1:?repository is required}
-: "${2:?committed revision is required}"
-cd "$repo"
-
-# Proof: without the handoff check, the legacy fixture reached Node tool setup and exited 78.
-if [[ -n ${DASH_JOB_REMOTE_SCOPE+set} && -z ${DASH_JOB_OVERLAP_LIMITS:-} ]]; then
-  printf 'h2puni gate: refresh the launcher for the Remote overlap layout\n' >&2
+# Proof: gate-node.test.ts requests the retired scope with layout limits present.
+if [[ -n ${DASH_JOB_REMOTE_SCOPE+set} ]]; then
+  printf 'h2puni gate: full Remote qualification is retired. Use affected smoke and final checks.\n' >&2
   exit 64
 fi
 
-if [[ -n ${DASH_JOB_REMOTE_SCOPE+set} ]]; then
-  if ! gate_node_version=$(jq -er '.binaries.gateNode.version | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' \
-      infra/versions/toolchain.json); then
-    printf 'h2puni gate: the qualified gate requires the locked Node version\n' >&2
-    exit 78
-  fi
-  gate_node="$HOME/.node-$gate_node_version/bin/node"
-  # Proof: gate-node.test.ts reached install without the preflight and with a failed probe
-  # whose expected-looking stdout hid a nonzero exit.
-  if [[ $(type -P node) != "$gate_node" || $(readlink -f -- "$gate_node") != "$gate_node" ]] ||
-    ! gate_node_identity=$(NODE_OPTIONS='' timeout 5s "$gate_node" -p 'process.execPath + "\n" + process.version') ||
-    [[ $gate_node_identity != "$gate_node"$'\n'"v$gate_node_version" ]]; then
-    printf 'h2puni gate: qualified Remote requires Node v%s at %s first on PATH\n' \
-      "$gate_node_version" "$gate_node" >&2
-    exit 78
-  fi
-  printf 'h2puni gate: qualified Remote Node v%s at %s\n' "$gate_node_version" "$gate_node"
+repo=${1:?repository is required}
+revision=${2:?committed revision is required}
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=bin/affected-base.sh
+source "$script_dir/affected-base.sh"
+cd "$repo"
+
+head=$(git rev-parse --verify --end-of-options "${revision}^{commit}")
+base=$(affected_base "$repo" "${3:-${NX_BASE:-origin/main}}" "$head")
+if [[ $base == "$head" ]]; then
+  printf 'The pinned revision equals the comparison base. Set NX_BASE to an earlier baseline.\n' >&2
+  exit 64
 fi
+scope=(--base="$base" --head="$head" --parallel=1 --nxBail)
 
 # Every Node process the gate starts (Nx itself, `bunx eslint`, `bunx vitest` and its forks, all
 # `#!/usr/bin/env node`) runs with a 4096 MiB old space (assumption A-NODE-HEAP-1, `dash-host-jobs`
@@ -91,48 +83,20 @@ bin/validate-openspec.sh
 bwrap --die-with-parent --new-session --unshare-all --uid 1000 --gid 1000 \
   --ro-bind / / --dev /dev --proc /proc /bin/true
 
-bunx nx format:check --all
-# Proof: dropping this exclusion made gate-entrypoints.test.ts lose the exact-once split and fail
-# at `Expected to contain: --exclude=twilight-burokrat`; source lint is invoked below.
-# The Twilight suite runs as CI's `gate_twilight` does: since 2026-10-12 (WBS a81d93a0)
-# twilight-dash is excluded beside Burokrat and its targets and lint run in the split below;
-# toolchain-pins.test.ts pins the `twilight-dash` half of the exclusion.
-# tool-remote-scripts' test target and its test:caddy dependency are skipped here (assumption
-# A-GATE-REMOTE-1, `dash-host-jobs` task 6.18, awaiting Dany): its canonical batch runs the remote model family 2.5-4x over its
-# fixed budgets on the gate hosts. The 2026-11-08 h2puni gate took 575 min 41 s, 521 min 57 s of
-# it in tool-remote-scripts:test, with model cases at 162-178 s against a ~70 s frozen budget and
-# two deadline-bound cases failing at ~264 s; on 2026-11-18 both calibrations sat 3+ h in that
-# batch. CI's remote jobs stay the authority for the family, but run on a PR only when the plan
-# selects the remote partition (always on main), so a green host gate does not cover it. Lint,
-# typecheck and build still run below; --excludeTaskDependencies skips the dependency builds the
-# first run-many already made in this tree. Revert by dropping `,tool-remote-scripts` and the
-# remote-scripts line. See docs/infra/gate-hosts.md.
-# Proof (2026-11-18): toolchain-pins.test.ts `runs the h2puni gate with the same Twilight split
-# as CI` failed on the pre-6.18 script (`Expected: 1 · Received: 0`) and, with only the line
-# below deleted or only its --excludeTaskDependencies dropped, on `Expected to contain: ...`.
-# Every run-many below runs at --parallel=1 (assumption A-GATE-PARALLEL-1, `dash-host-jobs` task
-# 6.19, awaiting Dany): at --parallel=2 the gate's true peak does not fit a 15 GiB gate host. Dash
-# recorded gate peaks of 12.94 GiB (2026-11-17) and 11.79 GiB (2026-11-18) against a 6 GiB
-# envelope; on 2026-11-18 two unbounded h4claw calibrations died 59 min in, the cold one losing
-# tool-fleet:test beside wbs-be-01's test and typecheck, the warm one with puni1's oom_kill counter
-# rising 2 -> 3 and memory.peak at 13.9 GiB. The peak drops to the largest single task's, which
-# is still multi-process: --parallel bounds Nx task concurrency only, and vitest in wbs-fe-01:test
-# still fans out by nproc. The Nx run grows from ~58 min to an expected ~90. Revert by restoring --parallel=2 on the three lines.
-# Proof (2026-11-18): toolchain-pins.test.ts `runs the h2puni gate with the same Twilight split
-# as CI` failed on the --parallel=2 script (`Expected: 1 · Received: 0`) and, with only the
-# remote-scripts or only the Twilight line back at --parallel=2, on `Expected to contain: ...`.
-if [[ -n ${DASH_JOB_REMOTE_SCOPE+set} ]]; then
-  bun tools/tool-remote-scripts/test/gate-remote.ts "$2"
-else
-  bunx nx run-many -t test lint typecheck build --parallel=1 --skip-nx-cache \
-    --exclude=twilight-burokrat,twilight-dash,tool-remote-scripts
-  bunx nx run-many -t lint typecheck build -p tool-remote-scripts --parallel=1 --skip-nx-cache \
-    --excludeTaskDependencies
-  bunx nx run-many -t test typecheck build -p twilight-burokrat,twilight-dash --parallel=1 \
-    --skip-nx-cache
-  bunx nx run twilight-burokrat:lint:source --skip-nx-cache
-  bunx nx run twilight-dash:lint --skip-nx-cache
+bunx nx format:check --base="$base" --head="$head"
+# The host uses one Nx task at a time to stay within its memory budget. The
+# Remote model suites run in their dedicated CI partitions.
+bunx nx affected -t test "${scope[@]}" --exclude=tool-remote-scripts
+bunx nx affected -t typecheck build "${scope[@]}"
+bunx nx affected -t lint "${scope[@]}" --exclude=twilight-burokrat
+bunx nx affected -t lint:source "${scope[@]}"
+
+solver_scope=$(bunx nx show projects --affected --base="$base" --head="$head" --with-target=solver-image-smoke --json)
+if ! jq -e 'type == "array" and (length == 0 or . == ["wbs-be-01"])' <<< "$solver_scope" >/dev/null; then
+  printf 'Invalid affected solver smoke scope\n' >&2
+  exit 64
 fi
+if jq -e 'length == 0' <<< "$solver_scope" >/dev/null; then exit 0; fi
 # The solver smoke's BuildKit cache is pruned after every gate, whatever the smoke's result
 # (assumption A-GATE-SMOKE-CACHE-1, `dash-host-jobs` task 6.27, awaiting Dany). The pool admits a
 # calibration on h2puni (150 GB disk) only with 23.62 GB free: the pool's pinned diskBudgetUnits

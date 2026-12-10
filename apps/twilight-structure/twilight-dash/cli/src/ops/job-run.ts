@@ -634,6 +634,9 @@ async function executeHostJob(
   deps: JobRunDependencies,
   isCalibration: boolean,
 ): Promise<number> {
+  // Proof: retired-qualification.test.ts observed host dependency access without this refusal.
+  if (request.remoteQualification === true)
+    throw new OpsRefusal(64, 'ops job run: full Remote qualification is retired');
   const subscribe = deps.control?.subscribe;
   const prefix = [...deps.helperPrefix];
   if (prefix.length === 0 || prefix.some((word) => word === '' || word.includes('\0')))
@@ -685,17 +688,8 @@ async function executeControlledHostJob(
   isCalibration: boolean,
   interruption: JobControl,
 ): Promise<number> {
-  const remoteQualification = request.remoteQualification === true;
-  if (remoteQualification && (isCalibration || request.type !== 'gate'))
-    throw new OpsRefusal(64, 'ops job run: Remote qualification requires the gate job type');
+  const remoteQualification = false;
   const read = readCataloguedJob(deps.cwd, request.type, request.argv);
-  if (remoteQualification) {
-    try {
-      verifyRemoteGateLauncher(read, request.argv);
-    } catch (cause) {
-      throw new OpsRefusal(64, `ops job run: ${causeText(cause)}`, { cause });
-    }
-  }
   // One total wait (J12): the pool's admission and, in observe mode, the shell lock's queue.
   const arrivedAt = deps.clock.read();
   const toolchain = toolchainOf(deps.environment);
