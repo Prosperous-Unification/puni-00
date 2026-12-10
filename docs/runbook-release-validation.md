@@ -26,7 +26,10 @@ Keep frozen installation, source formatting, all declared private Nx checks, Ope
 
 ## Repository integration
 
-Full `bin/h2puni-gate.sh <sha>` and CI integration behavior remain available. Shared changes that alter a product's actual dependency closure must be included in that product's scope. Unrelated application suites do not become release prerequisites merely because they share a Git repository.
+The pinned `bin/h2puni-gate.sh <sha>` host check uses the merge base with
+`origin/main` and has a 30-minute execution deadline. Both host checkouts need
+complete history. Set `NX_BASE` to a known earlier commit when the candidate
+is already on main. Shared changes that alter a product's actual dependency closure must be included in that product's scope. Unrelated application suites do not become release prerequisites merely because they share a Git repository.
 
 ## CI test priorities
 

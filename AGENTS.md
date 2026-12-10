@@ -84,10 +84,14 @@ Five rules govern this repo:
   is not a release prerequisite. Bind the scope to exact source/artifact identities; report
   selected projects, commands, outcomes and any remaining checks. See
   [release validation](docs/runbook-release-validation.md).
-- For repository-wide validation or an explicitly requested full gate, run
-  `bin/h2puni-gate.sh <sha>` from `~/puni-00-gate-launcher`. The Dash host pool admits it,
-  checks the SHA out in its gate tree, installs frozen dependencies, then runs CI format,
-  test, lint, typecheck and build. Do not run raw full Nx gates there or check out the SHA first.
+- During development run `bun run test:smoke` (also `bun run test`). It selects
+  smoke-tagged targets on the Nx affected graph and has a five-minute deadline.
+- For the final test check run `bun run test:final` once. It runs every canonical
+  `test` target in the Nx affected scope with a 30-minute deadline. Keep the Nx
+  cache enabled. Fix a timeout or missing baseline before retrying.
+- When pinned host checks are required, use an updated `~/puni-00-gate-launcher`
+  with `bin/h2puni-gate.sh <sha>`. It runs only affected checks and stops after 30
+  minutes of execution. The old whole-workspace qualification run is retired.
 - The pool chooses the gate tree; never run the gate from `/home/puni1/wbs-dev/src`, whose
   poller resets it independently of the heavy lock. See
   [dev gate workspace safety](docs/runbook-dev-deploy.md#gate-workspace-safety).
@@ -95,7 +99,8 @@ Five rules govern this repo:
   gate tree is dirty; move or commit named files and rerun—never unattended `git clean`.
   Exit 66 names tracked paths closed to other users; rerun with `H2PUNI_GATE_REPAIR_MODES=1`.
 - A held lock queues for 30 minutes; `HEAVY_LOCK_WAIT_SECONDS=0` opts into refusal.
-  Format needs `--all`; the base-ref default is empty on main.
+  The default comparison is the merge base with `origin/main`. For an already
+  merged pinned SHA, set `NX_BASE` to a known baseline before the change.
 - The host gate skips `tool-remote-scripts` tests. CI runs them on a PR only when its plan selects
   the remote partition, and always on the push to main, so a green host gate does not cover that
   family. See [gate hosts](docs/infra/gate-hosts.md#what-the-host-gate-runs).

@@ -353,6 +353,8 @@ try {
       'h2puni-gate.sh',
       'h2puni-gate-lib.sh',
       'h2puni-gate-payload.sh',
+      'affected-base.sh',
+      'affected-tests.sh',
       'publish-release.sh',
       'publish-release-payload.sh',
       'test-queued.sh',
@@ -407,6 +409,8 @@ try {
       `${JSON.stringify(catalogue, null, 2)}\n`,
     );
     fixtureGit(checkout, 'init', '--quiet', '--initial-branch=main');
+    fixtureGit(checkout, 'commit', '--quiet', '--allow-empty', '-m', 'comparison commit');
+    fixtureGit(checkout, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
     fixtureGit(checkout, 'add', '.');
     fixtureGit(checkout, 'commit', '--quiet', '-m', 'launcher checkout');
     launchedSha = fixtureGit(checkout, 'rev-parse', 'HEAD');
@@ -724,67 +728,32 @@ try {
       }
     }, 20000);
 
-    test('a selected Remote gate refuses a target revision without its overlap layout', async () => {
-      const tree = gateTree(join(base, 'remote-layout-tree'));
-      fixtureGit(tree, 'fetch', '--quiet', checkout, launchedSha);
-      fixtureGit(tree, 'checkout', '--detach', '--quiet', 'FETCH_HEAD');
-      const marker = join('bin', 'h2puni-gate-layout');
-      writeFileSync(join(tree, marker), 'overlap-v1\n');
-      fixtureGit(tree, 'add', marker);
-      fixtureGit(tree, 'commit', '--quiet', '-m', 'fixture overlap layout');
-      const supported = fixtureGit(tree, 'rev-parse', 'HEAD');
+    test('a retired Remote qualification payload refuses before running a candidate', async () => {
       const barrier = barrierDirectory('remote-layout');
-      const stage = join(base, 'remote-layout-stage');
-      const environment = {
-        DASH_JOB_UNIT_GATE_TREE: tree,
-        DASH_JOB_REMOTE_SCOPE: '/fixture/overlap/remote',
-        LAUNCHER_TEST_STAGE_REVISION: stage,
-      };
-      const payload = ['bash', 'bin/h2puni-gate-payload.sh'];
-      const incompatible = await launch([...payload, launchedSha], barrier, 1, environment);
-      expect(incompatible.exitCode, incompatible.stderr).toBe(64);
-      expect(incompatible.stderr).toContain('does not support the admitted Remote overlap layout');
-      expect(existsSync(stage)).toBe(false);
-
-      const compatible = await launch([...payload, supported], barrier, 1, environment);
-      expect(compatible.exitCode, compatible.stderr).toBe(0);
-      expect(readFileSync(stage, 'utf8')).toBe(supported + '\n');
-      expect(fixtureGit(tree, 'rev-parse', 'HEAD')).toBe(supported);
+      const invocation = await launch(
+        ['bash', 'bin/h2puni-gate-payload.sh', launchedSha],
+        barrier,
+        1,
+        {
+          DASH_JOB_REMOTE_SCOPE: '/fixture/overlap/remote',
+        },
+      );
+      expect(invocation.exitCode, invocation.stderr).toBe(64);
+      expect(invocation.stderr).toContain('full Remote qualification is retired');
+      expect(readdirSync(barrier)).toEqual([]);
     }, 20000);
 
-    test('selected Remote gate forwards the opt-in and the immutable revision to its steps', async () => {
+    test('a retired Remote qualification launcher refuses before submission', async () => {
       const barrier = barrierDirectory('remote-qualification');
       const dispatch = join(base, 'remote-argv.jsonl');
-      const revision = join(base, 'remote-stage-revision');
       const invocation = await launch(gate, barrier, 1, {
         H2PUNI_REMOTE_QUALIFICATION: '1',
         LAUNCHER_TEST_DASH_ARGV: dispatch,
-        LAUNCHER_TEST_DASH_LOG: '/dev/null',
-        LAUNCHER_TEST_STAGE_REVISION: revision,
       });
-      expect(invocation.exitCode, invocation.stderr).toBe(0);
-      const words: unknown = JSON.parse(readFileSync(dispatch, 'utf8').trim());
-      expect(words).toEqual([
-        'ops',
-        'job',
-        'run',
-        '--type',
-        'gate',
-        '--config',
-        CONFIG,
-        '--wait-seconds',
-        '1800',
-        '--poll-seconds',
-        '5',
-        '--label',
-        `gate:${launchedSha.slice(0, 8)}`,
-        '--remote-qualification',
-        '--',
-        join(checkout, 'bin', 'h2puni-gate-payload.sh'),
-        launchedSha,
-      ]);
-      expect(readFileSync(revision, 'utf8')).toBe(launchedSha + '\n');
-    }, 120000);
+      expect(invocation.exitCode, invocation.stderr).toBe(64);
+      expect(invocation.stderr).toContain('full Remote qualification is retired');
+      expect(existsSync(dispatch)).toBe(false);
+    }, 20000);
 
     async function refusesCalibration(
       name: string,
@@ -1087,7 +1056,7 @@ try {
   });
 
   describe('the launchers on one host (dash-host-jobs 6.1, 6.2)', () => {
-    test('the Remote selection refuses before dispatch without a top-level enrolled gate', async () => {
+    test('the retired Remote selection refuses outside enrollment', async () => {
       expect(existsSync(CONFIG)).toBe(false);
       const dispatch = join(base, 'refused-remote-argv.jsonl');
       const barrier = barrierDirectory('refused-remote');
@@ -1097,10 +1066,10 @@ try {
       };
       const invalid = await launch(gate, barrier, 1, { ...options, DASH_JOB_ID: '' });
       expect(invalid.exitCode).toBe(64);
-      expect(invalid.stderr).toContain('requires a top-level ordinary gate');
+      expect(invalid.stderr).toContain('full Remote qualification is retired');
       const unenrolled = await launch(gate, barrier, 1, options);
-      expect(unenrolled.exitCode).toBe(70);
-      expect(unenrolled.stderr).toContain('Remote qualification requires an enrolled host');
+      expect(unenrolled.exitCode).toBe(64);
+      expect(unenrolled.stderr).toContain('full Remote qualification is retired');
       expect(existsSync(dispatch)).toBe(false);
       expect(readdirSync(barrier)).toEqual([]);
     }, 20000);

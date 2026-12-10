@@ -50,33 +50,15 @@ same.
 
 ## What the host gate runs
 
-`bin/h2puni-gate-steps.sh` runs the same Nx targets as CI, with one exception since 2026-11-18
-(assumption A-GATE-REMOTE-1, `dash-host-jobs` task 6.18, awaiting Dany): it skips
-`tool-remote-scripts`'s `test` target and its `test:caddy` dependency, and runs only that
-project's `lint`, `typecheck` and `build`. That target's canonical batch runs the remote model
-family 2.5 to 4 times over its fixed budgets on both hosts: the 2026-11-08 h2puni gate took
-575 min, 522 of them in that target, and failed two deadline-bound cases, so no gate calibration
-could finish.
+The launcher validates the candidate and comparison Git history before
+checking out the pinned SHA. It uses `origin/main` by default. Set `NX_BASE`
+to a known earlier baseline for a revision already reachable from main.
 
-CI's `gate remote isolated leaf` jobs (and `gate remote` for `test:ci:rest`, which covers
-`test:caddy`) are now the only place the family runs. On a pull request they run only when the
-CI plan selects the `remote` partition, that is when the change reaches `tool-remote-scripts`'s
-inputs; on a push to `main` they always run. A pull request that does not touch those inputs
-therefore has the family run nowhere before `main`, and a green host gate says nothing about it.
-
-To revert, drop `,tool-remote-scripts` from the first `run-many` exclusion and the remote-scripts
-`run-many` line, then update `toolchain-pins.test.ts`. Lift it only once the family's budgets
-account for host speed.
-
-Since 2026-11-18 every host gate `run-many` runs with `--parallel=1` (assumption
-A-GATE-PARALLEL-1, `dash-host-jobs` task 6.19, awaiting Dany), because at `--parallel=2` the
-gate's peak memory (12.94 GiB recorded, an OOM kill on h4claw at a 13.9 GiB slice peak) does
-not fit a 15 GiB host. The flag bounds Nx task concurrency only: a single task can still fan out
-(vitest in `wbs-fe-01:test` uses one worker per core). The Nx run should take about 90 min
-instead of about 58 (57 min 55 s measured, not counting the install, `format:check`, OpenSpec
-validation and the solver smoke); the whole-gate figure that replaces the intro's "about 100
-minutes" comes from the next `gate` calibration. Restoring `--parallel=2` on the three lines of
-`bin/h2puni-gate-steps.sh` and in `toolchain-pins.test.ts` reverts it.
+The gate runs affected format, test, lint, typecheck, build and solver smoke
+checks within a 30-minute execution deadline. Nx runs one task at a time to
+fit the host's memory budget. The former full Remote qualification override
+is retired. The dedicated CI Remote partitions cover `tool-remote-scripts`
+tests. The host still runs the project's affected lint, typecheck and build.
 
 Gate hosts need BuildKit, which Ubuntu ships as the `docker-buildx` package (`dash-host-jobs`
 task 6.21). Ubuntu's `docker.io` comes without the buildx plugin, and then the solver smoke's
@@ -94,7 +76,7 @@ such as the `website-dev-build` lane's builds on h2puni.
 Between merging task 6.21 and the fleet apply of `playbooks/gate-host.yml`, launch no pool gate:
 the operator sequence is merge, apply the playbook on h2puni and h4claw, then the next gate.
 
-Since 2026-11-21 every host gate ends by pruning the host daemon's BuildKit cache with
+A host gate that reaches the affected solver smoke prunes the host daemon's BuildKit cache with
 `docker builder prune -af`, after the solver smoke and whatever its result (assumption
 A-GATE-SMOKE-CACHE-1, `dash-host-jobs` task 6.27, awaiting Dany). The pool admits a calibration
 on h2puni only with 23.62 GB free: the 12 units of 1 GiB (12.88 GB) of the pool's pinned

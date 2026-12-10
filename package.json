@@ -7,8 +7,9 @@
   "scripts": {
     "deploy": "nx run tool-deploy:deploy",
     "build": "nx run-many -t build",
-    "test": "nx run-many -t test",
-    "test:unit": "nx run-many -t test:unit",
+    "test": "bash bin/affected-tests.sh smoke",
+    "test:smoke": "bash bin/affected-tests.sh smoke",
+    "test:final": "bash bin/affected-tests.sh final",
     "test:queued": "bin/test-queued.sh",
     "lint": "nx run-many -t lint --exclude=twilight-burokrat && nx run twilight-burokrat:lint:source",
     "format": "nx format:write",

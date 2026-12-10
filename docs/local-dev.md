@@ -171,17 +171,20 @@ DB_PATH=<printed database path> ORGANIZATION_DEFAULT_MAX_AGENT_PERSONS=50 \
 ## Tests / lint / typecheck
 
 ```bash
-bin/h2puni-gate.sh <sha>                        # full gate; <sha> is checked out under that lock
-bun run format                                  # prettier --write
+bun run test:smoke  # affected smoke-tagged targets, five minutes
+bun run test:final  # all canonical test targets of affected projects, 30 minutes
+bun run format
 ```
 
-Use the h2puni gate wrapper, not root `bun test` or the raw full Nx gate. Root
-`bun test` collects `fe-01`'s Vitest and Playwright files and runs them under
-`bun:test`, which has neither jsdom nor the Playwright runner, so the run is a
-wall of unrelated failures, not a verdict. Measured 2026-10-21: `bun test
-apps/wbs/fe-01` = 2454 tests / 280 files, 722 fail, 93 errors
-(`Playwright Test did not expect test() to be called here`); the project's
-`test` target runs Vitest twice, in UTC and in Pacific/Auckland.
+The default comparison is the merge base with `origin/main`. Set `NX_BASE` to
+a known earlier baseline when checking a different range. Working-tree checks
+include staged changes, unstaged changes, and untracked files. The deadlines use
+GNU `timeout` (`gtimeout` from Coreutils on macOS).
+
+Test targets use priorities `p10`, `p20`, and `p30`, highest first. A selected
+smoke target has `metadata.smoke: true` in its Nx project. Priority and the
+`smoke` tag are independent. The curated Chromium cases require Chromium from
+the pinned Playwright installation.
 
 `build` needs `shellcheck` on PATH (`brew install shellcheck`) and is no longer
 allowed to skip itself when it is absent.
@@ -192,15 +195,6 @@ typescript-eslint needs because TS 7 ships no compiler API until 7.1. VS Code's
 `typescript.tsdk` therefore points at TS 6; install the recommended
 `typescriptteam.native-preview` extension to get TS 7 in the editor too.
 `tools/tool-devsync/src/toolchain-pins.test.ts` holds both roles to their majors.
-
-Scoped variants:
-
-```bash
-bunx nx test wbs-be-01
-bunx nx test wbs-gw-01
-bunx nx test wbs-fe-01           # vitest + jsdom
-bunx nx test wbs-validation      # or wbs-domain, wbs-contracts, wbs-realtime, wbs-config, ...
-```
 
 ## Observability stack (optional, local)
 

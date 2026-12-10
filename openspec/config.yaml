@@ -28,13 +28,10 @@ context: |
   Use CONTEXT.md's terms exactly. If you need a term it lacks, resolve it in the
   design interview and add it to CONTEXT.md before using it in an artifact.
 
-  CI runs on GitHub Actions (`.github/workflows/ci.yml`) and is the merge gate:
-  `bunx nx format:check --all`, then `bunx nx run-many -t test lint typecheck build`,
-  then `./node_modules/.bin/openspec validate --all --json` using the locked dev dependency.
-  Locally, gate on h2puni with
-  `bin/h2puni-gate.sh`, which takes the host-wide lock; AGENTS.md forbids the
-  raw full Nx gate there. The earlier "there is no CI" line was stale and
-  under-scoped every plan that inherited it: it omitted format and build.
+  Run `bun run test:smoke` while developing and `bun run test:final` for the
+  complete test targets on affected projects. The optional pinned h2puni check
+  uses the same comparison scope under host admission. CI runs its declared
+  checks and OpenSpec validation with the locked CLI.
 
 # These rules are served with every artifact request regardless of the change's
 # schema (probed on 1.12.0; see the note under `design` below), so each one is

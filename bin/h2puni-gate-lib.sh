@@ -202,6 +202,29 @@ resolve_gate_commit() {
   return 64
 }
 
+# Resolve the launcher-side baseline before checkout and import it into the
+# admitted tree when necessary. An old candidate can still contain unbounded
+# gate steps, so refuse it before invoking any candidate code.
+# Proof: the gate fixture exercises an older pinned commit without the scoped entrypoint.
+resolve_affected_gate_base() {
+  local tree=$1 checkout=$2 pinned=$3
+  local reference=${NX_BASE:-origin/main} comparison base
+  if ! git -C "$tree" cat-file -e "$pinned:bin/affected-tests.sh" 2>/dev/null; then
+    printf 'Revision %s predates affected validation. Run bun run test:final from an updated checkout.\n' "$pinned" >&2
+    return 64
+  fi
+  comparison=$(git -C "$checkout" rev-parse --verify --end-of-options "${reference}^{commit}") || return 64
+  comparison=$(resolve_gate_commit "$tree" "$checkout" "$comparison") || return $?
+  # shellcheck source=bin/affected-base.sh
+  source "$checkout/bin/affected-base.sh"
+  base=$(affected_base "$tree" "$comparison" "$pinned") || return $?
+  if [[ $base == "$pinned" ]]; then
+    printf 'The pinned revision equals the comparison base. Set NX_BASE to an earlier baseline.\n' >&2
+    return 64
+  fi
+  printf '%s\n' "$base"
+}
+
 # Check `$sha` out in `$repo` under the heavy lock at `$lock_path`, then run
 # `command [arg ...]` there with that head pinned for the whole run.
 #

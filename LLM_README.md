@@ -24,16 +24,16 @@ Three facts explain most decisions:
 ```sh
 bun install                                     # first, on a fresh clone
 bun run dev:setup                               # writes the .env files dev needs
-bin/h2puni-gate.sh <sha>                        # host gate, no tool-remote-scripts tests (CI remote jobs or main only); pool checks <sha> out
+bun run test:smoke                              # affected smoke during development
+bun run test:final                              # complete test targets for affected projects
 bin/with-heavy-lock.sh status                   # who holds the host lock, and who is queued behind it
 bun run dev                                     # be + gw + fe locally; `bun run e2e` for the browser gate
-bun run test:unit                               # the fast tier: be-01 + every lib, ~17s
 bunx nx run <project>:lint:fast                 # editing only, ~4s; `lint` is uncached and is the gate
 ```
 
-`bun test` at the repo root is **not** the gate: it collects fe-01's files, which fail on the DOM
-`bun:test` has no jsdom for. On h2puni, use `bin/h2puni-gate.sh <sha>` and do NOT check that sha
-out first: the pool hands out the gate tree, and a checkout outside the lock is how one lane's gate came to report about another's head (TASK-328). Raw full Nx gates bypass the lock; `build` needs `shellcheck`. Second gate host, own lock: [gate hosts](docs/infra/gate-hosts.md).
+The [local test guide](docs/local-dev.md#tests--lint--typecheck) explains
+baselines and deadlines. The optional pinned host check runs only affected
+projects. [Gate hosts](docs/infra/gate-hosts.md)
 
 Product releases use [Nx product scope and deployment checks](docs/runbook-release-validation.md); a full repository gate is not a release prerequisite.
 

@@ -37,6 +37,7 @@
       "inputs": ["production", "^production"]
     },
     "test": {
+      "metadata": { "priority": "p20" },
       "cache": true,
       "inputs": ["default", "^production"],
       "outputs": ["{projectRoot}/coverage"],
@@ -76,7 +77,26 @@
     "decrypt": {
       "cache": false
     },
+    "test-*": {
+      "metadata": { "priority": "p20" }
+    },
+    "test-levels:verify": {
+      "metadata": { "priority": "p30" }
+    },
+    "e2e-*": {
+      "metadata": { "priority": "p30" }
+    },
+    "test:*": {
+      "metadata": { "priority": "p20" }
+    },
+    "test:ci:*": {
+      "metadata": { "priority": "p30" }
+    },
+    "e2e:*": {
+      "metadata": { "priority": "p30" }
+    },
     "test:unit": {
+      "metadata": { "priority": "p20" },
       "options": {
         "env": {
           "CLAUDECODE": "0",
@@ -85,6 +105,7 @@
       }
     },
     "test:api": {
+      "metadata": { "priority": "p20" },
       "options": {
         "env": {
           "CLAUDECODE": "0",
@@ -93,6 +114,7 @@
       }
     },
     "test:conformance": {
+      "metadata": { "priority": "p30" },
       "options": {
         "env": {
           "CLAUDECODE": "0",
@@ -101,6 +123,7 @@
       }
     },
     "test:store": {
+      "metadata": { "priority": "p20" },
       "options": {
         "env": {
           "CLAUDECODE": "0",
@@ -109,6 +132,7 @@
       }
     },
     "test:portable": {
+      "metadata": { "priority": "p20" },
       "options": {
         "env": {
           "CLAUDECODE": "0",
@@ -117,6 +141,7 @@
       }
     },
     "test:package": {
+      "metadata": { "priority": "p30" },
       "options": {
         "env": {
           "CLAUDECODE": "0",
@@ -125,6 +150,7 @@
       }
     },
     "integration": {
+      "metadata": { "priority": "p30" },
       "options": {
         "env": {
           "CLAUDECODE": "0",
@@ -133,6 +159,7 @@
       }
     },
     "e2e": {
+      "metadata": { "priority": "p30" },
       "options": {
         "env": {
           "CLAUDECODE": "0",
@@ -141,6 +168,7 @@
       }
     },
     "e2e-packaged": {
+      "metadata": { "priority": "p30" },
       "options": {
         "env": {
           "CLAUDECODE": "0",
