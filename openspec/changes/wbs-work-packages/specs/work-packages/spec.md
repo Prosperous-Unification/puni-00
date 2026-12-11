@@ -20,16 +20,13 @@ After slice 1, route paths, operation IDs, MCP tool names, realtime subscription
 
 #### Scenario: New permission tokens do not hide an old argument
 
-- **GIVEN** one line contains a current catalogue permission or new work-package kind and an old planning projectId argument
-- **WHEN** the committed rename tool applies and checks that file
-- **THEN** only the qualified new-sense character spans remain unchanged; the old argument renames and an injected old residual remains reportable
-- **AND** missing or ambiguous required qualified witnesses refuse before path moves or file writes rather than widening a rule
+- **WHEN** a line contains qualified catalogue vocabulary and an old planning argument
+- **THEN** [the rename guard](/tools/tool-rename-work-package/src/cli.test.ts) preserves the qualified tokens, renames the argument and reports any residual. Missing or ambiguous witnesses refuse before changes.
 
 #### Scenario: The parent chain and frozen wire keep their identities
 
-- **WHEN** the current permission ScopeChain and solver boundary pass through the tool
-- **THEN** ProjectChain.projectId and WorkPackageChain.projectId remain parent fields distinct from workPackageId, while unrelated old captured planning fields rename
-- **AND** both frozen schema copies and the Python0.4.0 implementation/package/image inputs remain byte-identical; mixed TypeScript host-to-wire producers preserve only exact wire keys
+- **WHEN** permission scope and solver files pass through the rename tool
+- **THEN** [scope checks](/tools/tool-rename-work-package/src/protection.test.ts) preserve the parent `projectId` and rename captured planning fields. [Wire checks](/tools/tool-rename-work-package/src/solver-protection.test.ts) preserve exact producer keys and the frozen schemas, Python and image bytes.
 
 ### Requirement: Live data migrates in place through the rename
 
