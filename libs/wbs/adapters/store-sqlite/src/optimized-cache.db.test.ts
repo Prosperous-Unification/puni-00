@@ -1351,6 +1351,33 @@ describe("4.1's conditional write, with all four conditions composed", () => {
     }
   });
 
+  // Proof: classifying a fenced failure as already-recorded on a current
+  // successful key failed this case while all 72 earlier cases passed.
+  it('rejects the original failed child after undo and preserves the current exact-key result', () => {
+    const db = tempDb();
+    try {
+      admitted(db.path);
+      expect(allocateGeneration(openDrizzle(db.path), 'p-1', CONTRACT, 'h2', 10)).toBe(2);
+      expect(allocateGeneration(openDrizzle(db.path), 'p-1', CONTRACT, HASH, 20)).toBe(3);
+      storeRow(db.path, {
+        objective: 'pri',
+        generation: 3,
+        status: 'ok',
+        resultJson: JSON.stringify(encodeOptimizedResult(solverResult(realPlan()))),
+        failureReason: null,
+      });
+      const current = read(db.path);
+      expect(current.pri).toMatchObject({ kind: 'ok', generation: 3 });
+      const count = storedRowCount(db.path);
+
+      expect(commit(db.path, { kind: 'failed', reason: 'timeout' })).toBe('superseded');
+      expect(read(db.path)).toEqual(current);
+      expect(storedRowCount(db.path)).toBe(count);
+    } finally {
+      db.cleanup();
+    }
+  });
+
   /** The same refusal reached through the cancel epoch, with the generation unmoved. */
   it('refuses a child whose run was cancelled even when its generation still stands', () => {
     const db = tempDb();
