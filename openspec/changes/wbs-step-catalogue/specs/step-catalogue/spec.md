@@ -32,11 +32,7 @@ untyped leaf only every-type ones (SC3); a type conflict leaf nothing (SC19).
 
 Current tree step nodes and local reference resolution SHALL use each leaf's resolved order and count. Parents, zero-step leaves and type-conflict leaves SHALL expose no step nodes. A local address revision SHALL change when a leaf's applicable identities or their order changes, even if the package union is unchanged. Names and unused union columns SHALL NOT affect it. Legacy uniform address descriptions SHALL retain their prior representation through an explicit uniform mode; partial or wholly absent current leaf metadata SHALL throw instead of applying a package-wide fallback.
 
-#### Scenario: Opposing leaf orders and an empty leaf
-
-- **GIVEN** the package union is `dev, qa`, leaf A resolves `dev, qa`, leaf B resolves `qa, dev` and leaf C resolves nothing
-- **WHEN** the current tree and local references are read
-- **THEN** A's first reference names `dev`, B's first names `qa`, C exposes no nodes and C's `dev` reference is refused `unknown_code`
+[Step address checks](/libs/wbs/application/core/src/module/work-item/step-addresses.test.ts)
 
 #### Scenario: A direct type change preserves the union but invalidates an address
 
@@ -125,12 +121,7 @@ binding as provenance.
 
 A current Source claim observation SHALL capture required ordered step identities for every actual leaf from its same admitted snapshot. A zero-step leaf SHALL have an explicit empty inventory. Claim display SHALL keep tree order and nullable subtree claims before step claims, then order a leaf's point claims by that leaf's SC18 resolution. A package-union order SHALL NOT substitute for missing or distinct per-leaf order. Missing current metadata, unresolved point claims, absent explicit values and broken ancestry SHALL fail visibly. Existing access rechecks and public claim payloads SHALL remain; stored claims and timestamps SHALL NOT be rewritten.
 
-#### Scenario: Two types order shared definitions oppositely
-
-- **GIVEN** one project's story bindings order `dev` before `qa` and spike bindings order `qa` before `dev`, using the same definitions
-- **WHEN** actual current Sources observe claims written in a different order on both leaf types
-- **THEN** display follows each leaf's own order, within the unchanged tree order, in both adapters
-- **AND** a nullable subtree claim precedes point claims of that same work item
+[Memory claim ordering](/libs/wbs/adapters/store-memory/src/testing/current-claim-observation.test.ts) · [SQLite claim ordering](/libs/wbs/adapters/store-sqlite/src/testing/current-claim-observation.db.test.ts)
 
 #### Scenario: Missing order never becomes a package-wide fallback
 

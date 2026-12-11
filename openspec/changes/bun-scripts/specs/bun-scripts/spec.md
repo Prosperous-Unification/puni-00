@@ -4,10 +4,7 @@
 
 The migration SHALL inventory executable entrypoints, generated/embedded script bodies and active package/Nx/CI/container/infrastructure/runbook callers. Each entry SHALL name runtime, owner, client exposure, replacement and verification. Historical/browser/configuration classifications SHALL be explicit. Unknown extensions or new directories SHALL NOT hide executable first-party scripts.
 
-#### Scenario: An unclassified entrypoint prevents acceptance
-
-- **WHEN** a first-party shell or Node entrypoint or generated script is introduced through a new path, package command or CI consumer
-- **THEN** acceptance refuses and names the unclassified executable/consumer rather than accepting the existing inventory count
+[Unclassified entrypoint and caller checks](/tools/tool-devsync/src/scripts/inventory.test.ts).
 
 #### Scenario: Compose service execution cannot disappear from the inventory
 

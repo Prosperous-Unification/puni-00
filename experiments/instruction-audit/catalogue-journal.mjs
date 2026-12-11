@@ -1,70 +1,87 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
-import console from 'node:console';
 import { execFileSync } from 'node:child_process';
+import console from 'node:console';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
+
 import { stdout, write } from 'bun';
 
 const root = join(import.meta.dir, '../..');
 const journal = 'openspec/changes/wbs-step-catalogue/verify.md';
 const revision = '0d3cd30e30cbbab2202fdad57ce54cf5dd38f2a2';
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
-const sections = [
-  [37, 44, 'verification-report-preflight-20261115.json'],
-  [45, 73, 'verification-final-report-preflight-20261115.json'],
-  [74, 81, 'verification-private-catalogue-kernel-20261117.json'],
-  [82, 105],
-  [106, 130, 'verification-private-sc13-connected-20261118.json'],
-];
-
 const original = git('show', `${revision}:${journal}`).split('\n');
-function historicalSection([first, last, receipt]) {
+const headingPattern = /^#{1,6} \S/;
+const [header, ...rows] = readFileSync(
+  join(import.meta.dir, 'catalogue-journal-ranges.tsv'),
+  'utf8',
+)
+  .trimEnd()
+  .split('\n');
+assert.equal(header, 'section\tbaseline_lines\tclass\tevidence_sha256\treceipt');
+assert.ok(rows.length > 0);
+
+let previous = 0;
+let removed = 0;
+const sections = rows.map((row) => {
+  const [title, range, classification, receivedDigest, receipt] = row.split('\t');
+  assert.equal(classification, 'X', title);
+  assert.match(range, /^[1-9][0-9]*-[1-9][0-9]*$/, title);
+  const [first, last] = range.split('-').map(Number);
+  assert.ok(first > previous && last > first && last < original.length, title);
+  previous = last;
   const [heading, ...body] = original.slice(first - 1, last);
-  assert.match(heading, /^## \S/);
-  assert.match(original[last], /^#{2,3} \S/);
-  assert.ok(body.every((line) => !/^#{2,3} \S/.test(line)));
+  assert.equal(heading.replace(/^#+ /, ''), title);
+  assert.match(heading, headingPattern, title);
+  assert.match(original[last], headingPattern, title);
+  assert.ok(
+    body.every((line) => !headingPattern.test(line)),
+    title,
+  );
+  assert.equal(
+    createHash('sha256')
+      .update(body.join('\n') + '\n')
+      .digest('hex'),
+    receivedDigest,
+    title,
+  );
   const url = `https://github.com/Prosperous-Unification/puni-00/blob/${revision}/${journal}?plain=1#L${first}-L${last}`;
-  let result = `${heading}\n\n[Original observations](${url})`;
-  if (receipt) {
+  let index = `${heading}\n\n[Original observations](${url})`;
+  if (receipt !== '-') {
+    assert.match(receipt, /^verification-[a-z0-9-]+\.json$/, title);
     assert.ok(
       body.some((line) => line.includes(receipt)),
       receipt,
     );
     const path = join(dirname(journal), receipt);
-    const current = readFileSync(join(root, path), 'utf8');
     const historical = git('show', `${revision}:${path}`);
-    assert.equal(current, historical, path);
+    assert.equal(readFileSync(join(root, path), 'utf8'), historical, path);
     JSON.parse(historical);
-    result += ` · [Run record](${receipt})`;
+    index += ` · [Run record](${receipt})`;
   }
-  return `${result}\n\n`;
-}
-
-const start = sections[0][0] - 1;
-const end = sections.at(-1)[1];
-const index = sections.map(historicalSection).join('');
-const historical = original.slice(start, end).join('\n') + '\n';
-
-const header = 'section\tbaseline_lines\tclass\tevidence_sha256\treceipt';
-const rows = sections.map(([first, last, receipt]) => {
-  const [heading, ...body] = original.slice(first - 1, last);
-  const digest = createHash('sha256')
-    .update(body.join('\n') + '\n')
-    .digest('hex');
-  return [heading.slice(3), `${first}-${last}`, 'X', digest, receipt ?? '-'].join('\t');
+  index += '\n\n';
+  removed += Buffer.byteLength([heading, ...body, ''].join('\n')) - Buffer.byteLength(index);
+  return { first, last, index };
 });
-const ranges = [header, ...rows, ''].join('\n');
-if (process.argv[2] === '--ranges') {
-  await write(stdout, ranges);
+
+if (process.argv[2] === '--render') {
+  const revised = [...original];
+  for (const { first, last, index } of sections.toReversed())
+    revised.splice(first - 1, last - first + 1, index.slice(0, -1));
+  await write(stdout, revised.join('\n'));
 } else {
   assert.equal(process.argv.length, 2);
-  assert.equal(readFileSync(join(import.meta.dir, 'catalogue-journal-ranges.tsv'), 'utf8'), ranges);
   const current = readFileSync(join(root, journal), 'utf8');
-  assert.ok(current.includes(index), 'Historical catalogue journal links or headings changed');
+  let next = 0;
+  for (const { index } of sections) {
+    const start = current.indexOf(index, next);
+    assert.ok(start >= 0, 'Historical catalogue journal links, order or headings changed');
+    next = start + index.length;
+  }
   console.log(
-    `Verified ${sections.length} indexed historical sections. Removed ${Buffer.byteLength(historical) - Buffer.byteLength(index)} inline bytes.`,
+    `Verified ${sections.length} indexed historical sections. Removed ${removed} inline bytes.`,
   );
 }

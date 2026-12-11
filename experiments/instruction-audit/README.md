@@ -144,6 +144,8 @@ At integration base `0d3cd30e30`, the revised inventory records 21,440 tracked p
 
 The change ledger now shares file recognition with the baseline inventory. A scratch Git fixture caught omissions for a removed `.cursorrules` file, a new nested `.mdc` rule, an edited MDX page and a new reStructuredText document. It also checks that the footprint command handles changes with zero Markdown files. [Change census regression](changed-text.test.mjs)
 
+The continuity check matched 217,697 whole ranges across 1,030 changed governance paths. It verifies both Git inventories, identical wording, exact current range bounds and a unique surrounding context. Thirteen matched ranges acquired a different initial label. One import in the historical questions plan started matching an identical import in the unrelated calendar-marker adapter. Each match retains its earlier source coordinate for review. [Continuity check](claim-continuity.py)
+
 The remaining total below includes historical evidence and raw text captures. For the narrower instruction audit, all initially unresolved root, skill and workflow-schema spans have a recorded reading. All 466 active delta specs and 174 active designs have file inventories. Their claim reviews still include proposed checks and unverified readings. [Root and skill coverage](skill-span-review.md) · [Delta specifications](delta-contract-review.md) · [Active designs](change-design-review.md)
 
 <!-- coverage-from-ledger -->
@@ -164,7 +166,7 @@ The historical executable seed now yields its 302 original path/classification p
 
 The affected-validation design shed 275 bytes by linking the executable wrapper, selector and pinned gate fixtures. Native OpenSpec apply returned identical output. All five policy documents have claim dispositions, including the judgment to keep Remote model checks and scheduled release evidence independent. [Policy claims](affected-validation-claims.tsv) · [Affected wrapper](../../bin/affected-tests.sh)
 
-Five dated step-catalogue verification sections retain their headings, link the original observations at exact Git lines and point to four unchanged structured receipts. The indexed journal sheds 13,630 inline bytes. The verifier checks the links, section boundaries, original range digests and receipt bytes. These are historical observations about specific source versions. [Original ranges](catalogue-journal-ranges.tsv) · [Journal](../../openspec/changes/wbs-step-catalogue/verify.md)
+Earlier step-catalogue verification is indexed by 81 historical sections. The index preserves all 157 journal headings and every unselected section. Each link resolves to original Git lines. The checked range ledger pins the original body digests and verifies the structured receipt bytes where present. Native OpenSpec apply output compared byte for byte. The journal shed 256,929 inline bytes since the pinned revision. [Original ranges](catalogue-journal-ranges.tsv) · [Journal](../../openspec/changes/wbs-step-catalogue/verify.md)
 
 The canonical Burokrat check found 13 authority declarations that predated the new `p20` target metadata. Both policy files now record the exact priority inherited from the Nx default. The extractor comparison covers every current declared target. [Authority regression](../../apps/twilight-structure/twilight-burokrat/cli/src/relationships/committed-target-facts.test.ts)
 

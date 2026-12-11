@@ -22,3 +22,15 @@ for (const [name, revision] of revisions) {
     expect(ancestry.status, ancestry.stderr || `HEAD does not retain ${revision}`).toBe(0);
   });
 }
+
+test('the step-catalogue journal index resolves original sections and checked receipts', () => {
+  const checked = spawnSync(
+    process.execPath,
+    ['experiments/instruction-audit/catalogue-journal.mjs'],
+    {
+      cwd: join(import.meta.dir, '../../..'),
+      encoding: 'utf8',
+    },
+  );
+  expect(checked.status, checked.stderr).toBe(0);
+});
