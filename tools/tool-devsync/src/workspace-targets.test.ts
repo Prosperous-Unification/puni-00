@@ -1160,7 +1160,7 @@ describe('every project says which ring, scope and runtime it is', () => {
   });
 });
 
-describe('the root fast tier discovers every eligible project', () => {
+describe('workspace test entry points', () => {
   it('requires a test:unit target independently of target presence', async () => {
     const projects = await projectsOnDisk();
     const requiredNonLibraries = new Set(['wbs-be-01', 'wbs-fe-01']);
@@ -1189,7 +1189,7 @@ describe('the root fast tier discovers every eligible project', () => {
     expect({ missing, unexpected }).toEqual({ missing: [], unexpected: [] });
   });
 
-  it('selects the discovered target rather than naming projects', async () => {
+  it('uses the bounded affected commands at the workspace root', async () => {
     const root: unknown = JSON.parse(await readFile(new URL('package.json', WORKSPACE), 'utf8'));
     if (
       typeof root !== 'object' ||
@@ -1200,11 +1200,12 @@ describe('the root fast tier discovers every eligible project', () => {
     ) {
       throw new Error('package.json has no scripts object');
     }
-    // Proof: a temporary eligible project nested at
-    // `libs/fast-tier-proof/nested` appeared in the real root run's 16-project
-    // inventory, and its deliberate assertion failed on Expected: false,
-    // Received: true. Watched through `bun run test:unit` on 2026-09-10.
-    expect(Reflect.get(root.scripts, 'test:unit')).toBe('nx run-many -t test:unit');
+    expect(root.scripts).toMatchObject({
+      test: 'bash bin/affected-tests.sh smoke',
+      'test:smoke': 'bash bin/affected-tests.sh smoke',
+      'test:final': 'bash bin/affected-tests.sh final',
+    });
+    expect(root.scripts).not.toHaveProperty('test:unit');
   });
 });
 

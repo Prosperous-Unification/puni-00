@@ -116,18 +116,27 @@ function executionArguments(repository: string, leaf: Leaf): string[] {
     throw new Error('Unsupported canonical remote test contract');
   const nx = readConfiguration(repository, 'nx.json');
   const targetDefaults = requireRecord(nx['targetDefaults']);
-  // Proof: dropping this guard admitted a wildcard leaf default in the actual-runner override test.
-  if (
-    Object.keys(targetDefaults).some(
-      (name) => name === 'nx:run-commands' || name.startsWith('test:ci:') || name.includes('*'),
-    )
-  )
-    throw new Error('Unsupported remote leaf target defaults');
+  const selectorPriorities = new Map([
+    ['test-*', 'p20'],
+    ['test:*', 'p20'],
+    ['test:ci:*', 'p30'],
+    ['e2e-*', 'p30'],
+    ['e2e:*', 'p30'],
+  ]);
+  // The known selectors assign scheduling priority. Execution defaults still require review.
+  for (const [name, configuration] of Object.entries(targetDefaults)) {
+    if (name === 'nx:run-commands') throw new Error('Unsupported remote leaf target defaults');
+    if (!name.startsWith('test:ci:') && !name.includes('*')) continue;
+    const priority = selectorPriorities.get(name);
+    if (priority === undefined || !isDeepStrictEqual(configuration, { metadata: { priority } }))
+      throw new Error('Unsupported remote leaf target defaults');
+  }
   const defaults = requireRecord(targetDefaults['test']);
   const environment = { CLAUDECODE: '0', AGENT: '0' };
   // Proof: omitting default-env validation admitted changed test defaults in the real child test.
   if (
     !isDeepStrictEqual(defaults, {
+      metadata: { priority: 'p20' },
       cache: true,
       inputs: ['default', '^production'],
       outputs: ['{projectRoot}/coverage'],
