@@ -8,18 +8,13 @@ The migration SHALL inventory executable entrypoints, generated/embedded script 
 
 #### Scenario: Compose service execution cannot disappear from the inventory
 
-- **WHEN** a standard Compose filename, including an override in a new or hidden directory, declares service command, entrypoint, post_start or pre_stop bodies
-- **THEN** discovery records their structural locations, exact string/null/vector forms and complete captured configuration without evaluating interpolation or substituting host files for container paths
-- **AND** image inheritance and include-only configurations remain explicit unresolved references; a declaration naming a PUNI replacement cannot qualify their image, mounts or merge semantics
-- **AND** malformed service/hook/command shapes and missing or null required hook commands throw rather than becoming an empty inventory
+- **WHEN** a standard Compose file, including an override in a hidden directory, declares service execution
+- **THEN** the [Compose inventory](/tools/tool-devsync/src/scripts/compose.ts) captures exact bodies and structural locations without interpolation or host-path lookup. Inherited and included execution stays unresolved, and malformed commands and hooks fail the [consumer checks](/tools/tool-devsync/src/scripts/consumers.test.ts).
 
 #### Scenario: Docker build and image execution remain visible
 
-- **WHEN** a captured Dockerfile or Containerfile, including prefix/suffix variants in a new or hidden directory, contains build or runtime execution
-- **THEN** discovery retains the entire exact file and ordinary RUN, CMD, ENTRYPOINT, HEALTHCHECK and ONBUILD instruction spans, including continued physical lines
-- **AND** heredocs, escape directives and custom frontends retain the complete file as an opaque unresolved boundary rather than inventing sites from embedded lines
-- **AND** build stages, copied files, image inheritance and frontend semantics remain unqualified; a Bun declaration cannot certify them or resolve image paths against host programs
-- **AND** selected build files with other names still require caller discovery; these collectors alone do not prove exhaustive container coverage
+- **WHEN** a Dockerfile or Containerfile contains build or runtime execution
+- **THEN** the [Docker inventory](/tools/tool-devsync/src/scripts/docker.ts) keeps the whole file and exact ordinary instruction bodies. Opaque syntax remains unresolved. Caller discovery must cover build files selected under other names.
 
 ### Requirement: First-party script logic executes on Bun
 

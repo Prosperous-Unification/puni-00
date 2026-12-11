@@ -840,6 +840,7 @@ it('retains exact container argv without treating container paths as host progra
             '',
             'space value',
             '$(touch /tmp/forbidden)',
+            '${PUNI_AUDIT_COMPOSE_VALUE}',
             '--flag=a;b',
           ],
         },
@@ -850,7 +851,15 @@ it('retains exact container argv without treating container paths as host progra
     site = findSite(sites, 'compose.yml', ['services', 'worker', 'command']);
   expect(site.invocation).toEqual({
     kind: 'argv',
-    argv: ['bun', './worker.unknown', '', 'space value', '$(touch /tmp/forbidden)', '--flag=a;b'],
+    argv: [
+      'bun',
+      './worker.unknown',
+      '',
+      'space value',
+      '$(touch /tmp/forbidden)',
+      '${PUNI_AUDIT_COMPOSE_VALUE}',
+      '--flag=a;b',
+    ],
   });
   expect(site.targets).toEqual([]);
   expect(sites.some((candidate) => candidate.source === 'worker.unknown')).toBe(false);
@@ -871,6 +880,7 @@ it('retains exact container argv without treating container paths as host progra
                 '',
                 'space value',
                 '$(touch /tmp/forbidden)',
+                '${PUNI_AUDIT_COMPOSE_VALUE}',
                 '--flag=a;b',
               ],
             },

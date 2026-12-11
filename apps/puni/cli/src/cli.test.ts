@@ -526,6 +526,21 @@ for (const namespace of ['burokrat', 'bur', 'b']) {
   }
 }
 
+it('dev-port checks distinguish root grammar refusal from an out-of-range pair', async () => {
+  const repository = createRoot();
+  const grammar = createContext(repository);
+  expect(await main(['dash', 'dev-ports', 'check'], grammar.context)).toEqual({
+    kind: 'drain',
+    status: 1,
+  });
+  expect(text(grammar.stderr)).toContain('Missing option `--repository`');
+
+  const pair = createContext(repository);
+  const argv = ['dash', 'dev-ports', 'check', '--repository', repository, 'be-01:65536'];
+  expect(await main(argv, pair.context)).toEqual({ kind: 'drain', status: 2 });
+  expect(text(pair.stderr)).toContain('malformed <tier>:<port> pair: be-01:65536');
+});
+
 for (const namespace of ['dash', 'd']) {
   it(
     namespace + ' resolves configured development ports through the actual PUNI root',
