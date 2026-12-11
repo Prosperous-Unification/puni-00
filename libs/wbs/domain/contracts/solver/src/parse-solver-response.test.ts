@@ -45,6 +45,12 @@ describe('parseSolverResponse framing', () => {
     if (!parsed.ok) expect(parsed.failure).toBe('not-one-line');
   });
 
+  it('rejects line breaks beyond the single optional LF terminator', () => {
+    for (const raw of [`\n${VALID_LINE}`, `${VALID_LINE}\n`, `${VALID_LINE.trimEnd()}\r\n`]) {
+      expect(parseSolverResponse(raw)).toMatchObject({ ok: false, failure: 'not-one-line' });
+    }
+  });
+
   it('rejects a warning printed before the answer', () => {
     // The realistic two-line case: the answer is present and correct, and the
     // process also said something. Concatenating stdout would still be one

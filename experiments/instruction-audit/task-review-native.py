@@ -36,6 +36,36 @@ CACHE_TASKS = {
         "libs/wbs/domain/contracts/solver/src/build-solver-request.test.ts",
         "libs/wbs/domain/contracts/solver/src/solver-units.test.ts",
     ),
+    b"2.3": (
+        "libs/wbs/domain/contracts/solver/src/parse-solver-response.test.ts",
+        "libs/wbs/domain/contracts/solver/src/wire-types.test.ts",
+        "libs/wbs/domain/contracts/solver/src/solver-failure-disposition.test.ts",
+    ),
+    b"2.4": (
+        "libs/wbs/domain/contracts/solver/src/revalidate-solver-result.test.ts",
+        "libs/wbs/domain/contracts/solver/src/solver-exit-outcome.test.ts",
+        "libs/wbs/domain/contracts/solver/src/solver-failure-disposition.test.ts",
+    ),
+    b"2.5": (
+        "libs/wbs/domain/contracts/solver/src/parse-solver-response.test.ts",
+        "libs/wbs/domain/contracts/solver/src/revalidate-solver-result.test.ts",
+        "libs/wbs/domain/contracts/solver/src/solver-failure-disposition.test.ts",
+    ),
+    b"2.6": (
+        "libs/wbs/domain/contracts/solver/src/build-solver-request.test.ts",
+        "libs/wbs/domain/domain/src/schedule-priority.test.ts",
+        "libs/wbs/domain/domain/src/solver-quantum.test.ts",
+    ),
+    b"2.7": (
+        "libs/wbs/domain/contracts/solver/src/revalidate-solver-result.test.ts",
+        "libs/wbs/domain/contracts/solver/src/build-solver-request.test.ts",
+        "libs/wbs/domain/contracts/solver/src/golden-request.test.ts",
+    ),
+    b"2.8": (
+        "libs/wbs/domain/domain/src/solver-quantum.test.ts",
+        "libs/wbs/domain/domain/src/solver-quantum-golden-corpus.test.ts",
+    ),
+    b"2.9": ("libs/wbs/domain/contracts/solver/src/revalidate-solver-result.test.ts",),
     b"2.11": (
         "libs/wbs/domain/contracts/solver/src/quantised-baseline.test.ts",
         "libs/wbs/domain/contracts/solver/src/baseline-feasibility.test.ts",

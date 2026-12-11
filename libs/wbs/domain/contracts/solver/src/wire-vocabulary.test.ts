@@ -295,29 +295,25 @@ describe('the repository check — three of four descriptive artifacts', () => {
     },
   );
 
-  /**
-   * Rule (b) is not the gate, and this pins why rather than leaving it to the
-   * module header. It reported seventeen sentences while six tuples were
-   * unnamed; run 23 named seven of them from their defining artifacts and
-   * measured **twelve**, so five were attribution failures and are now gone.
-   *
-   * The twelve that remain are one finding: each is a run spanning two
-   * vocabularies that are BOTH named now, and `attribute` picks one winner, so
-   * no further naming can lower this number. Only 2.1 can — by rewriting those
-   * sentences, or by taking rule (b)'s subset test against the union of the
-   * vocabularies a run overlaps. See the module header.
-   *
-   * The number is asserted so it can only move deliberately. Naming a tuple
-   * a sentence draws from ALONE SHALL lower it; a new mixed sentence SHALL
-   * raise it. Either way somebody reads this comment before editing the number,
-   * which is the whole point of writing it down instead of filtering it out.
-   */
-  it('records what rule (b) costs while its mixed runs are unresolved', () => {
+  it('limits the single-vocabulary diagnostics to the two known objective lists', () => {
     const ruleB = COVERED_ARTIFACTS.flatMap((file) =>
       checkArtifact(readFileSync(new URL(file, repoRoot), 'utf8'), file, vocabularies, ['b']),
     );
-    expect(ruleB).toHaveLength(3);
-    expect(ruleB.every((d) => d.rule === 'b')).toBe(true);
+    expect(
+      ruleB.map(({ file, rule, vocabulary, unexpected }) => ({
+        file,
+        rule,
+        vocabulary,
+        unexpected,
+      })),
+    ).toEqual(
+      [COVERED_ARTIFACTS[1], COVERED_ARTIFACTS[2]].map((file) => ({
+        file,
+        rule: 'b',
+        vocabulary: 'objective-term',
+        unexpected: ['MAKESPAN', 'MOVEMENT', 'PRIORITY'],
+      })),
+    );
   });
 
   /**

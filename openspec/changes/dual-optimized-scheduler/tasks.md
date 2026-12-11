@@ -496,288 +496,52 @@ ReadonlyMap<string, number>` (`schedule.ts:95`) and
       The [unit tests](/libs/wbs/domain/contracts/solver/src/solver-units.test.ts) check rounding, calendar floors and exclusive finish bounds.
       [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L741-L995).
 - [x] 2.3 `parseSolverResponse(raw: string)` — **the named framing seam.**
-      Rejects anything that is not exactly one well-formed JSON line: two
-      lines, trailing text after a valid line, empty stdout, an unknown
-      `status`, an unknown key, a missing key. Lands in
-      `libs/contracts/solver/src/`, which the same commit made a **compiled and
-      linted** directory: `libs/contracts` included `src/**` only, so a module
-      here would have been exercised by the suite (its target runs with `cwd:
-libs/contracts` and bun scans recursively) and never typechecked or
-      linted — measured, with both includes at their old values a real type
-      error in `solver/src` gives `tsc` exit 0 and zero errors.
-      It returns a **result**, never a throw: every rejection is the
-      coordinator's `invalid-output`, which is a value it records, and four
-      refusal codes distinguish the four distinct repairs — `empty-output`,
-      `not-one-line`, `malformed-json`, `schema-violation`. Text after a valid
-      line on the SAME line is `malformed-json` rather than `not-one-line`,
-      deliberately: one is a framing fault and the other is a serialiser fault.
-      The structural half is written against the constants `wire-types.ts`
-      exports and `wire-types.test.ts` pins to the schema, and **the golden
-      corpus is its oracle** — every response fixture is enumerated out of the
-      manifest and run through the parser, which fails if it accepts one the
-      schema rejects or rejects one it accepts. That is the manifest's own
-      stated contract, so no second copy of the schema's rules exists to fall
-      out of step, and this is why 2.3 needs no JSON Schema validator
-      dependency. **Note for 2.1:** the response corpus has no unknown-key
-      fixture (only `request/invalid-unknown-key.json`), so that case is
-      covered by 2.5's raw-string cases and not by the corpus.
+      The [framing and response fixtures](/libs/wbs/domain/contracts/solver/src/parse-solver-response.test.ts) check response schema agreement and distinguish
+      one-line framing from malformed JSON. The [wire type parity](/libs/wbs/domain/contracts/solver/src/wire-types.test.ts) checks keep the parser constants
+      aligned with the current schema. The [failure disposition cases](/libs/wbs/domain/contracts/solver/src/solver-failure-disposition.test.ts) turn parser refusals into the
+      coordinator's typed `invalid-output` value.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L997-L1021).
+
 - [x] 2.4 `revalidateSolverResult(request, response)` — every offset present and
-      non-negative, every edge respected, every `notBeforeUnits` floor
-      respected, no pool over capacity at any instant (checked against **all**
-      of a slice's `poolIds`, since the whole width is spent in each), no
-      assignee double-booked, **every effective deadline respected**, and
-      `objectiveValues[T].value` recomputed from
-      the final offsets and matched. The deadline clause is stated on the
-      **materialised** schedule in the real fractional domain —
-      `lastWorkdayOf(start, finish) <= effectiveDeadlineOffset` for every slice
-      — and **not** in quantised units, because checking it in units would
-      re-implement the inclusive-ceiling rounding a second time and could
-      disagree with the End date the column prints, the same argument
-      `sameOrder` already makes. A violation is `invalid-output`, never
-      `plan-infeasible`: a solver that returns a feasible schedule breaking a
-      deadline is a broken engine, not an infeasible plan
-      (`openspec/changes/work-item-deadline/design.md` §3.6). Every objective `value`, `stageValue` and
-      `bound` **on the wire response**, and every recomputed `PRIORITY`,
-      `MAKESPAN` and `MOVEMENT` in quantised solver units, must be a
-      non-negative safe integer; an unsafe value is `invalid-output`. This is
-      the wire rule and runs before the publication guard; the _stored_
-      numeric domain follows `publication` and is 4.12b's rule, not this one
-      (Sol r12 Critical 1).
-      **`value` is the only recomputed field**
-      (Sol r7 Critical 1): `stageValue`, `bound` and `status` are statements
-      about a stage, not about the published schedule, and a later stage may
-      legitimately improve an earlier term below its own incumbent, so
-      recomputing against `stageValue` would reject valid answers. The one
-      cross-field relation that must hold **is** checked: `value <= stageValue`
-      whenever both are present, because every later stage adds an inequality
-      at `stageValue` and a published value worse than it is a real contract
-      violation. **Watched red:** a response whose `value` disagrees with the
-      offsets is rejected; a response whose `value` is strictly better than
-      `stageValue` is **accepted**; a response whose `value` is worse than
-      `stageValue` is rejected.
-      **Two of three halves landed** in
-      `libs/contracts/solver/src/revalidate-solver-result.ts`: the placement
-      rules (offset key-set equality, the 2.9 domain, floors, edges, pool
-      capacity against **all** of a slice's `poolIds`, assignee non-overlap)
-      and the objective arithmetic (the safe-integer wire rule, `value <=
-stageValue`, and all three terms recomputed with a `bigint` accumulator
-      so the check cannot round the overflow it exists to find). **The deadline
-      clause is NOT implemented** and is the only part left: it is stated on
-      the materialised schedule in the fractional domain, so it waits on 4.9's
-      `materialiseOptimized`. It is named in the module header rather than
-      stubbed. A fifth kind of refusal appeared that this slice did not
-      predict — `malformed-request`, for a request that cannot support a
-      verdict at all (duplicate slice key, an edge naming no slice, a pool
-      membership with no capacity, a slice with no baseline offset). Blaming
-      the solver for those sends the repair to the wrong side of the seam.
-      **THE DEADLINE CLAUSE LANDED, run 47, and it is a SECOND ENTRY POINT —
-      that is a finding about the seam rather than a convenience.**
-      `revalidateOptimizedDeadlines(request, placed)` sits at the foot of
-      `revalidate-solver-result.ts`. It cannot live inside
-      `revalidateSolverResult` because that function is signed
-      `(request, response)` and the clause is stated on the MATERIALISED
-      schedule: `materialiseOptimized` is signed on the DOMAIN plan — six
-      positional arguments of planned rows, dependency edges, slices,
-      not-before dates, pool sizes and dependency reach — while the wire
-      request carries only quantised slices. (Those names are deliberately
-      prose here rather than a run of code spans: they are one function's
-      parameter list, and as an identifier enumeration rule (b) attributes them
-      to the wire `request` tuple they partly overlap and reports a divergence
-      that is not one. The signature itself is the source, at
-      `materialise-optimized.ts:75`.) Folding it in would mean either
-      widening that signature or re-deriving the domain plan from the wire, and
-      re-deriving it would be a second copy of the canonicaliser. So the
-      composition is the caller's, in this order: re-validate the wire pair,
-      materialise, then check deadlines.
-      The arithmetic is `lastWorkdayOf(start, finish) <= deadlineUnits /
-      SOLVER_QUANTUM - 1`, in the real fractional domain. The `- 1` is
-      `deadlineUnitsOf`'s `(D + 1) x quantum` read backwards: the wire bound is
-      EXCLUSIVE on the finish, so the due day is one less than the day that
-      bound names. A missing placement is `malformed-request`, not
-      `deadline-violated` — the key sets are equal by construction once
-      `materialiseOptimized` has returned, so a gap is our bug.
-      **`deadline-violated` was added to `SOLVER_REVALIDATION_FAILURES` and to
-      `REVALIDATION_DISPOSITIONS`** (`invalid-output`); the per-seam `Record`
-      made the second one a compile error until it was decided, exactly as 2.5
-      designed it to.
+      The [placement and objective checks](/libs/wbs/domain/contracts/solver/src/revalidate-solver-result.test.ts) exercise the wire verdict. Check in this order
+      before publication: validate the wire response, materialise the domain schedule,
+      then validate deadlines. Deadline checks run on the materialised workday spans so
+      the verdict follows the end-date calculation. The [outcome cases](/libs/wbs/domain/contracts/solver/src/solver-exit-outcome.test.ts)
+      exercise this boundary. An invalid solver schedule uses
+      `invalid-output`. A request that cannot support a verdict is an internal error,
+      as covered by the [failure disposition cases](/libs/wbs/domain/contracts/solver/src/solver-failure-disposition.test.ts). The stored objective numbers follow 4.12b.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L1023-L1100).
+
 - [x] 2.5 **Proven by** `solver-contract.test.ts`: a valid response passes;
-      each violation in 2.4 is rejected as invalid-output, one case each; and
-      each of 2.3's six framing cases is fed to `parseSolverResponse` **as a raw
-      string**, not through a child process — a process cannot reliably produce
-      the two-line and trailing-text cases on demand.
-      **Framing half landed** in
-      `libs/contracts/solver/src/parse-solver-response.test.ts` — all six cases
-      as raw strings, plus the corpus agreement suite. The file name differs
-      from the one this slice guessed on purpose: the tests live beside the
-      unit they prove, and 2.4's re-validator will bring
-      `revalidate-solver-result.test.ts` with it. What remains here is 2.4's
-      violation cases, which cannot be written until 2.4 exists.
-      **Violation half landed** in `revalidate-solver-result.test.ts` — one
-      case per placement and objective rule, each paired with its nearest legal
-      neighbour. **And the clause that half could not reach: "rejected as
-      _invalid-output_".** Until run 11 the disposition was prose in three
-      module headers and a value nowhere, so no test could assert it and the
-      coordinator writing `failureReason` had fifteen diagnosis tokens across
-      three seams and a paragraph to re-derive.
-      `solver-failure-disposition.ts` publishes it: `SOLVER_FAILURE_REASONS`
-      (checked against `design.md`'s own CHECK constraint by regex, so the
-      constant cannot drift from the column that stores it — the golden
-      corpus's non-circularity argument applied to a second artefact), plus one
-      `Record` per seam so a code added to any of the three failure lists is a
-      compile error until somebody decides what it means.
-      **The mapping is not a pass-through, and the trap is a real one:**
-      `objective-overflow` is a member of BOTH `SOLVER_PREFLIGHT_FAILURES` and
-      `SOLVER_REVALIDATION_FAILURES`, and it means opposite things — before the
-      spawn it is the recorded reason verbatim, after it the reason is
-      `invalid-output`. A mapping written by matching the token to the column's
-      vocabulary, which the token does match, is right in one direction and
-      wrong in the other while looking right in both. **Watched red, measured:**
-      pass it through in the re-validation table and the suite goes 164/3, not
-      the 164/1 the comment first predicted — the two enumerating cases fire
-      too, because each states the rule over the whole list. Comment corrected
-      to the measurement. Nothing outside the file notices, which is the half
-      of the prediction that held.
-      `malformed-request` maps to `internal-error`, not `invalid-output`
-      (**assumption 1, run 11**, recorded in the module with its falsifier): it
-      fires only on a request `buildSolverRequest` produced, so blaming the
-      response would send the repair to the wrong side of the seam.
-      **The one reason 2.5 was untickable is gone (run 47): 2.4's deadline
-      clause exists and has its cases.** Eight of them in
-      `revalidate-solver-result.test.ts`, each violation paired with its
-      nearest legal neighbour in the house style: work running to the end of
-      its own due day is ACCEPTED and one day past it is rejected; a
-      fractional finish at 1.5 days spills into day 1 and breaks a day-0
-      deadline while a finish at exactly 1.0 does not; a `null` deadline is
-      unconstrained at 900 days; a missing placement and a fractional
-      `deadlineUnits` are both `malformed-request`; and the loop is proved to
-      read past its first slice.
-      **TWO WATCHED REDS, MEASURED on h2puni at `4e78ae45`**, each aimed at a
-      different half of the arithmetic, against the 31-test file:
-      compare `Math.floor(earliestFinish)` instead of `lastWorkdayOf` -> **29
-      pass / 2 fail**, and both failures are the exactly-met neighbours, which
-      is what "the check has been aimed" looks like; drop the `- 1` from
-      `deadlineUnits / SOLVER_QUANTUM` -> **29 pass / 2 fail**, and this time
-      both failures are the violation cases, including the fractional one. The
-      file was byte-restored with `cmp` between the two and again after, and
-      the gate checkout re-verified `dirty=0`.
-      **One repair on the way past:** the count test was named
-      `covers all fifteen tokens across the three seams` while the
-      vocabulary held seventeen, and `deadline-violated` made it eighteen. Both sides of its
-      assertion derive the number, so the count in the name was decoration that
-      could only go stale; it now names no number.
+      The [framing and response fixtures](/libs/wbs/domain/contracts/solver/src/parse-solver-response.test.ts), [placement and objective checks](/libs/wbs/domain/contracts/solver/src/revalidate-solver-result.test.ts) and
+      [failure disposition cases](/libs/wbs/domain/contracts/solver/src/solver-failure-disposition.test.ts) own these checks. The same overflow token records
+      `objective-overflow` before spawning and `invalid-output` after a solver reply.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L1102-L1165).
+
 - [x] 2.6 **Proven by** `solver-request.test.ts`: a null-`days` slice becomes
-      `ASSUMED_SLICE_WORKDAYS`; a width-3 slice of 6 days' effort becomes 2
-      days; a `whole-item` and an `anchor-slice` plan produce different edge
-      sets from identical rows; an unprioritised leaf gets `priorityWeight` 0.
-      **Priority resolution is proved in both numeric directions (Sol r8
-      Critical 7)**, because the unprioritised-leaf case alone passes under a
-      minimum-across-ancestors rule too: leaf 5 under parent 1 resolves to 5,
-      leaf 1 under parent 5 resolves to 1, and a null leaf under parent 7
-      under grandparent 3 resolves to 7. **Watched red:** replace the import
-      with a minimum-across-ancestors resolver and the first and third cases
-      must fail. **The third fixture is deliberately 7-under-3 and not
-      3-under-7 (Fable r18 Minor 2):** under the minimum rule
-      `min({3,7}) = 3`, which is the same answer the nearest-ancestor override
-      gives, so a 3-under-7 fixture stays green under the injected fault and
-      an implementer sees one failure where two are promised. With 7 nearer,
-      override gives 7 and minimum gives 3, so the case distinguishes the
-      fault and still proves nearer-over-farther.
-      **All four cases and the watched red are landed in
-      `build-solver-request.test.ts`, and run 14 chunk 3 re-ran the red at
-      `21161156` rather than trusting the comment: 156 pass / 1 fail**, the one
-      being `resolves priority as a nearest-ancestor override, in both numeric
-directions`.
-      **"The first and third cases must fail" is corrected to one failure, and
-      the reason bounds what the red can prove.** What is observable in the
-      request is the `priorityWeight`, not the resolved priority. Under the
-      minimum rule the three leaves resolve to 1, 1 and 3 instead of 5, 1 and 7,
-      which collapses the distinct set from `{1,5,7}` to `{1,3}` — so the dense
-      rank every leaf gets is recomputed and no single entry of the vector can
-      be read as one leaf's resolution. The promise was written against a
-      decomposition where each leaf had its own assertion; through the rank it
-      is one failure of the whole vector. The resolver's directional proof is
-      `libs/domain`'s; what this file asserts is that the builder **imports**
-      it.
+      The [request-builder cases](/libs/wbs/domain/contracts/solver/src/build-solver-request.test.ts) check duration, dependency reach and dense priority
+      ranks. The [domain priority checks](/libs/wbs/domain/domain/src/schedule-priority.test.ts) own nearest-ancestor resolution. The current duration
+      contract gives unset estimates zero units, as stated by the [duration quantisation cases](/libs/wbs/domain/domain/src/solver-quantum.test.ts).
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L1167-L1198).
+
 - [x] 2.7 **Negative check, watched red** — remove the dependency check from 2.4
-      and watch the "edge violated" case pass when it must fail; then send
-      the pre-quantisation `days / width` from 2.2 and watch 2.6's width case fail.
-      `Proof:` comment names each removed check. Re-validation is the only thing
-      standing between a wrong solver and a published schedule; a check that
-      cannot fail is exactly the failure mode AGENTS.md R5 names.
-      **First half landed:** the `Proof:` block at the top of
-      `revalidate-solver-result.ts` names twelve removed checks and the single
-      case each one turns red, all run on h2puni. It records one check that was
-      measured dead (an `Object.hasOwn` guard whose removal changed nothing) and
-      deleted rather than documented.
-      **The `days / width` half landed and closes this item.** Its `Proof:`
-      block sits at the top of `build-solver-slices.ts`, watched on h2puni at
-      `6160aebe`: `durationUnits(slice)` replaced by the pre-quantisation
-      `days / width` — with `ASSUMED_SLICE_WORKDAYS` for a null estimate,
-      undivided — gave **146 pass / 10 fail across 16 files**, and the spread is
-      the finding. The fault is caught in **five** files, not one: 2.6's width
-      case as the plan promised, both `buildSolverSlices` cases, the golden
-      request corpus in two places, all three baseline-feasibility cases and the
-      projection pairing in `quantised-baseline.test.ts`. A duration is not one
-      field's business — it is the horizon, the offsets, the objective and the
-      bytes — so an unquantised one is refused by the arithmetic, by the fixture
-      and by the re-validator independently. The one that would have caught it
-      _alone_ is the golden corpus, because every other assertion derives from
-      these same seams.
-      **Re-run at `21161156` in run 14 chunk 3 rather than trusted: 145 pass /
-      12 fail.** The two extra failures over `6160aebe` are the live-constraint
-      feasibility cases added that run, which is the expected direction — a
-      sixth reader of the same duration.
+      The [placement and objective checks](/libs/wbs/domain/contracts/solver/src/revalidate-solver-result.test.ts) reject the violated dependency. The
+      [request-builder cases](/libs/wbs/domain/contracts/solver/src/build-solver-request.test.ts) and [golden request](/libs/wbs/domain/contracts/solver/src/golden-request.test.ts) pin width-adjusted duration at the builder and wire.
+      The pinned review records the original watched failures and which checks caught
+      each change.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L1200-L1227).
+
 - [x] 2.8 `SOLVER_QUANTUM = 48` exported from `libs/domain`, and
-      `durationUnits(slice)` = `Math.ceil(durationOf(slice) * SOLVER_QUANTUM)`
-      with an exact-multiple assertion within `DRIFT` before the ceiling
-      applies. **Fast's real arithmetic, restated because the plan had it
-      wrong:** `durationOf` returns `ASSUMED_SLICE_WORKDAYS` for `days === null`
-      **without** dividing by `width`, and `days / width` otherwise **without**
-      calling `snapWorkdays`; `snapWorkdays` only removes drift near an integer
-      and preserves genuine fractions. **Watched red:** a `days: 1, width: 2`
-      fixture must read 0.5 workdays end to end; a `days: null, width: 3`
-      fixture must read `ASSUMED_SLICE_WORKDAYS`, not a third of it.
-      **Landed** in `libs/domain/src/solver-quantum.ts`, with `durationOf`
-      **exported** from `schedule.ts` rather than restated — the plan restating
-      it is how both arms came to be wrong in the first place. The snap is
-      `snapWorkdays` itself, applied to the product rather than to the duration:
-      `durationOf`'s result is a genuine fraction that must not be snapped (0.2
-      is not drift) and only the product is supposed to be a whole unit, so the
-      domain keeps ONE 1e-9 window. `workday.ts`'s "applied at the discrete
-      calendar boundaries and nowhere else" is corrected to name this fourth
-      site and to carry the reason the window survives the change of unit: a
-      sixth of a day is eight solver units, so `DRIFT` is still nine orders
-      below the smallest real fraction an estimate can quantise to.
-      `durationRoundedUp(slice)` ships beside it because 2.2 records the
-      per-slice rounding, and the alternative was 2.2 multiplying and comparing
-      against its own copy of the drift window.
-      **Three watched reds, each on the h2puni gate at `b1b6201c`:** the snap
-      dropped for a bare ceiling → 332/1, failing the overshoot case ALONE
-      (`65/6` workdays over width 5 is exactly 104 units and the double is
-      `104.00000000000001`, which a bare ceiling reads as 105); the ceiling
-      dropped → 331/2, the rounding case plus the integrality invariant across
-      all 96 widths; the assumption divided by `width` in `durationOf` → 332/1.
-      **That third count is the finding:** breaking Fast's own assumed arm fails
-      NO pre-existing test in the 327-test domain suite. Nothing held that arm
-      until this slice did, which is exactly why the plan could restate it wrong
-      and go unnoticed.
-      **A defect this slice CREATED and closed in the same run:** publishing
-      `durationOf` put a caller outside `groupByWorkItem`, which refuses
-      `width < 1` precisely because `durationOf` divides by it — a width of 0 is
-      `Infinity` days for a slice with effort and `NaN` for one without. Since
-      `Math.ceil(Infinity)` is `Infinity`, an unrefused width would have reached
-      the wire as a _duration_ and been diagnosed there as the builder's own
-      request violating its own schema. `quantise` now throws, which is
-      `groupByWorkItem`'s own choice on the same input: malformed input, not a
-      missing default. A null estimate never divides, so it stays finite at
-      every width and stays an answer. Watched red: guard deleted -> 343/1.
+      The [duration quantisation cases](/libs/wbs/domain/domain/src/solver-quantum.test.ts) cover width, rounding and zero estimates.
+      The [deadline drift fixtures](/libs/wbs/domain/domain/src/solver-quantum-golden-corpus.test.ts) cover workday and solver-unit drift separately so the wire estimate
+      agrees with the real deadline at a whole-workday boundary.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L1229-L1271).
+
 - [x] 2.9 The re-validator rejects any offset that is not a non-negative
-      integer unit within `horizonUnits`. **Watched red:** feed it a
-      fractional offset and a negative one.
-      **Landed** in `revalidate-solver-result.ts`; the watched red disables the
-      domain guard and fails that case alone, 69/1. `horizonUnits` bounds the
-      OFFSET and not the finish, because it is the CP-SAT variable domain; a
-      finish past the horizon is 2.4's makespan arithmetic.
+      The [offset tests](/libs/wbs/domain/contracts/solver/src/revalidate-solver-result.test.ts)
+      pin the inclusive start bound. See 2.4 for the finish.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L1273-L1278).
+
 - [ ] 2.10 `horizonUnits > 2**31 - 1` fails before spawn with
       `horizon-overflow`, and the `Σ w(s) × horizonUnits` worst case past
       `Number.MAX_SAFE_INTEGER` fails before spawn with `objective-overflow`;
