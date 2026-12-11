@@ -64,6 +64,29 @@ may have no structured content. On an uncertain guarded write, use `lookupRuntim
 with the original command ID and ledger pin. An absent receipt only describes that read.
 Fence the prior dispatch before concluding that it could not commit.
 
+#### Progress update budgets
+
+The [version 1 budget](workflow-progress-budget.json) applies to one progress update on an
+existing runtime claim. A host can use [the reference client](src/workflow-budget.ts) with its
+own MCP connection and context tokenizer.
+
+| Stage                                    | MCP requests | Model context tokens |
+| ---------------------------------------- | -----------: | -------------------: |
+| Session discovery                        |            1 |                1,536 |
+| Read the claimed Step and write progress |            2 |                  256 |
+| Recover an uncertain reply               |   1 reserved |         128 reserved |
+
+The host filters discovery before passing tool definitions to the model. During an update it
+uses the full typed results to verify authority, the target, and receipt correspondence. It
+passes only the compact target and outcome to the model. The smoke test counts the JSON for
+these exact model-facing payloads using `o200k_base`. Count provider message framing and your
+own prompts in the host's remaining context budget. Initialization, authentication, and
+establishing authority and the claim precede the measured update.
+
+The host reserves both budgets before dispatch. A durable runner can stage the exact request
+through `beforeWrite`. An uncertain result retains the exact request and scope for the runner's
+journal. A missing receipt consumes the reserved lookup and leaves the outcome uncertain.
+
 The marker and space writes are not batched with the rest: neither is a plan edit, so no `commands`
 command creates one. One call drafts a plan:
 

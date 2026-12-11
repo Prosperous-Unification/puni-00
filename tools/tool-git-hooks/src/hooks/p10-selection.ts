@@ -15,6 +15,7 @@ const inventory = [
   ['wbs-be-01', 'p10-steps'],
   ['twilight-burokrat', 'p10-catalogue'],
   ['wbs-mcp-01', 'p10-refresh'],
+  ['wbs-mcp-01', 'p10-workflow-budget'],
   ['tool-remote-scripts', 'p10-exec'],
   ['tool-devsync', 'p10-performance'],
   ['tool-deploy', 'p10-schema'],
