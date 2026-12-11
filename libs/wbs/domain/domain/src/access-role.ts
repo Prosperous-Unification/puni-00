@@ -11,7 +11,7 @@ export type PermissionKind = AccessObjectKind | 'any';
 
 /**
  * The permission vocabulary and its evaluation kinds. The built-in seed follows
- * `permission-matrix.md`. Role validation reads the explicit kind (CP16), so `organization.navigate`
+ * the permission matrix. Role validation reads the explicit kind (CP16), so `organization.navigate`
  * is `any` despite its name. Tests compare these ids with the matrix's, never
  * a count (CP4); a new permission is a new entry plus its built-in seed rows.
  */
@@ -96,7 +96,7 @@ export function roleFitsScope(roleKind: AccessObjectKind, scopeKind: AccessObjec
  * `wbs-custom-permissions` CP7). `level` is display order only (CP1); no
  * decision reads it. `reachesRestricted` is `access_role.reaches_restricted`
  * (CP18): set for `org-admin` and `org-super-admin` only. `access-role.test.ts` and `access-grant-migration.db.test.ts`
- * hold this list and the migration's rows equal to `permission-matrix.md` cell by cell.
+ * compare these roles and the migration seed with the approved expectations.
  */
 export const BUILT_IN_ROLES = [
   {

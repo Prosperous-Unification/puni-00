@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-
 import { describe, expect, it } from 'bun:test';
 import fc from 'fast-check';
 
@@ -23,10 +21,10 @@ import {
   READ_ONLY,
   roleMayHold,
 } from './access-role';
-import { parsePermissionMatrix } from './permission-matrix';
-
-const CHANGE = new URL('../../../../../openspec/changes/wbs-permissions/', import.meta.url);
-const MATRIX = parsePermissionMatrix(readFileSync(new URL('permission-matrix.md', CHANGE), 'utf8'));
+import {
+  EXPECTED_BUILT_IN_PERMISSION_HOLDERS,
+  EXPECTED_BUILT_IN_ROLE_ORDER,
+} from './permission-matrix';
 
 const PERMISSION_IDS: readonly Permission[] = PERMISSIONS.map(({ id }) => id);
 const role = (id: string) => {
@@ -55,23 +53,28 @@ function grantOf(
 const RESTRICTED: GrantTarget = { kind: 'work_package', restricted: true };
 const OPEN: GrantTarget = { kind: 'work_package', restricted: false };
 
-describe('the catalogue against permission-matrix.md', () => {
+describe('the catalogue against the approved permission matrix', () => {
   it('names the vocabulary of the matrix, ids compared, never a count', () => {
-    expect([...PERMISSION_IDS].sort()).toEqual([...MATRIX.permissions].sort());
-    expect(BUILT_IN_ROLES.map(({ id }) => id)).toEqual([...MATRIX.roles.keys()]);
+    const definedIds: string[] = [...PERMISSION_IDS].sort();
+    expect(definedIds).toEqual(Object.keys(EXPECTED_BUILT_IN_PERMISSION_HOLDERS).sort());
+    expect(BUILT_IN_ROLES.map(({ id }) => id)).toEqual([...EXPECTED_BUILT_IN_ROLE_ORDER]);
   });
 
-  // Proof: flipping one cell of the matrix (`package-contributor` ×
+  // Proof: flipping one cell of the historical Markdown matrix (`package-contributor` ×
   // `package.write` emptied) failed this case on that cell alone; watched
   // 2026-10-25, the file restored after.
   it('seeds every built-in role with exactly its matrix column, cell by cell', () => {
-    for (const [roleId, held] of MATRIX.roles)
+    for (const roleId of EXPECTED_BUILT_IN_ROLE_ORDER)
       for (const permission of PERMISSION_IDS)
         expect({
           roleId,
           permission,
           held: new Set(role(roleId).permissions).has(permission),
-        }).toEqual({ roleId, permission, held: held.has(permission) });
+        }).toEqual({
+          roleId,
+          permission,
+          held: EXPECTED_BUILT_IN_PERMISSION_HOLDERS[permission].includes(roleId),
+        });
   });
 
   // Proof: assigning organization.manage_settings to the project scope failed its public kind assertion.
@@ -113,43 +116,9 @@ describe('the catalogue against permission-matrix.md', () => {
       const holders = BUILT_IN_ROLES.filter((candidate) =>
         new Set<Permission>(candidate.permissions).has(permission),
       ).map(({ id }) => id);
-      const expected = [...MATRIX.roles]
-        .filter(([, held]) => held.has(permission))
-        .map(([id]) => id);
-      expect(holders).toEqual(expected);
+      expect(holders).toEqual(EXPECTED_BUILT_IN_PERMISSION_HOLDERS[permission]);
       expect(may({ permissions: new Set([permission]), via: [] }, permission)).toBe(true);
     });
-});
-
-describe('parsePermissionMatrix', () => {
-  const table = (header: string, row: string) =>
-    `## Roles and the permissions they imply\n\n${header}\n| --- | --- |\n${row}\n\nafter\n`;
-
-  it('refuses an unknown permission, an unknown role and an unknown cell rather than skip it', () => {
-    expect(() =>
-      parsePermissionMatrix(table('| Permission | org-admin |', '| `package.launch` | yes |')),
-    ).toThrow('unknown permission');
-    expect(() =>
-      parsePermissionMatrix(table('| Permission | org-owner |', '| `package.read` | yes |')),
-    ).toThrow('unknown role org-owner');
-    expect(() =>
-      parsePermissionMatrix(table('| Permission | org-admin |', '| `package.read` | maybe |')),
-    ).toThrow('reads "maybe"');
-    expect(() => parsePermissionMatrix('# nothing here\n')).toThrow('no "## Roles');
-  });
-
-  it('reads "shell only" as no row and a suffix after the id as the id', () => {
-    const matrix = parsePermissionMatrix(
-      table(
-        '| Permission | package-viewer |',
-        '| `project.read` | shell only (P3) |\n| `project.manage_dependencies` (reserved) | yes |',
-      ),
-    );
-    expect(matrix.permissions).toEqual(['project.read', 'project.manage_dependencies']);
-    expect([...(matrix.roles.get('package-viewer') ?? [])]).toEqual([
-      'project.manage_dependencies',
-    ]);
-  });
 });
 
 describe('roleMayHold', () => {
