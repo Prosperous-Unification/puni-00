@@ -21,6 +21,7 @@ CHANGES = {"dual-optimized-scheduler": "TASK-218", "work-item-deadline": "TASK-2
 
 SCHEDULER_CACHE_BASE = "0f4d8132564d7f8a17331e4a706f82b487b722df"
 SCHEDULER_TASK_PATH = "openspec/changes/dual-optimized-scheduler/tasks.md"
+OPTIMIZED_CACHE_TEST = "libs/wbs/adapters/store-sqlite/src/optimized-cache.db.test.ts"
 CACHE_TASKS = {
     b"1.3": (
         "libs/wbs/domain/domain/src/canonical-schedule-input.test.ts",
@@ -42,6 +43,17 @@ CACHE_TASKS = {
         "libs/wbs/adapters/solver-py/tests/test_bound.py",
     ),
     b"3.8": ("libs/wbs/adapters/store-sqlite/src/optimizer-rows.db.test.ts",),
+    b"4.1": (
+        OPTIMIZED_CACHE_TEST,
+        "libs/wbs/adapters/store-sqlite/src/optimization-generation.db.test.ts",
+    ),
+    b"4.1b": (OPTIMIZED_CACHE_TEST,),
+    b"4.2": (OPTIMIZED_CACHE_TEST,),
+    b"4.3": (OPTIMIZED_CACHE_TEST,),
+    b"4.4": (OPTIMIZED_CACHE_TEST,),
+    b"4.5": (OPTIMIZED_CACHE_TEST,),
+    b"4.6": (OPTIMIZED_CACHE_TEST,),
+    b"4.7": (OPTIMIZED_CACHE_TEST,),
     b"4.10b": ("libs/wbs/domain/domain/src/schedule-placement-order.test.ts",),
     b"4.11": (
         "apps/wbs/be-01/src/service/optimized-plan-read.test.ts",
