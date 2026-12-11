@@ -1,0 +1,6 @@
+section	baseline_lines	class	evidence_sha256	receipt
+Private complete-report and rules-preflight checkpoint — 2026-11-15	37-44	X	e305d05330f726e3842a167c03180a38ddfe318b689f02d5659a86445086a98e	verification-report-preflight-20261115.json
+Final current-chain report and preflight — 2026-11-15	45-73	X	187972c4223c82d25f291ad728d88458f22d8ca26724a034f8fd6e4ef1deaa13	verification-final-report-preflight-20261115.json
+Private catalogue persistence and nullable-code rollback — 2026-11-17	74-81	X	2ebaa4fb016c07af7523b8004bcb7834bfdf4d579fa08f60edc9334d92a521b5	verification-private-catalogue-kernel-20261117.json
+Private SC13 saved-history reader observations — 2026-11-18	82-105	X	7e805577520dbf49d880580786197234e617193fc64b27418c57ed8df9b8093a	-
+Private connected SC13 comparison and paired identity gates — 2026-11-18	106-130	X	755baa2795f640095f0a96f3e21182b30155ba53ae00691a774db1e814d09097	verification-private-sc13-connected-20261118.json

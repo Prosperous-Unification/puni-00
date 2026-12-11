@@ -2,18 +2,31 @@ import process from 'node:process';
 import console from 'node:console';
 import { TextDecoder } from 'node:util';
 import { Buffer } from 'node:buffer';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
 
-const baseline = '646f8bdd175eeb6d70ae7931bf122c8c55404ec1';
+import { isAgentRule, isDocument } from './document-paths.mjs';
+
+const frozenBaseline = '646f8bdd175eeb6d70ae7931bf122c8c55404ec1';
 const auditDir = import.meta.dir;
 const args = process.argv.slice(2);
-if (args.length > 1 || args.some((arg) => arg.startsWith('--')))
-  throw Error('Usage: inventory.mjs [OUTPUT_DIRECTORY]');
-const output = resolve(args[0] ?? auditDir);
+const [directory, revisionArg] = args;
+const revision = revisionArg?.match(/^--revision=([a-f0-9]{40})$/)?.[1];
+if (
+  args.length > 2 ||
+  directory?.startsWith('--') ||
+  (revisionArg !== undefined && (!directory || !revision))
+)
+  throw Error('Usage: inventory.mjs [OUTPUT_DIRECTORY [--revision=COMMIT]]');
+const baseline = revision ?? frozenBaseline;
+const output = resolve(directory ?? auditDir);
+if (revision && git(['cat-file', '-t', revision]).toString().trim() !== 'commit')
+  throw Error('Inventory revision must name a Git commit');
 mkdirSync(output, { recursive: true });
+if (revision && realpathSync(output) === realpathSync(auditDir))
+  throw Error('Revised inventory requires a separate output directory');
 
 function git(args, input) {
   const run = spawnSync('git', args, { input, maxBuffer: 96 * 1024 * 1024 });
@@ -35,12 +48,7 @@ for (const record of git(['ls-tree', '-rlz', baseline]).toString().split('\0').f
 }
 function identifyRole({ path, mode }) {
   if (mode === '120000') return 'alias';
-  if (
-    /(^|\/)(\.cursorrules|\.windsurfrules|AGENTS\.md|CLAUDE\.md|GEMINI\.md|copilot-instructions\.md)$|(^|\/)\.cursor\/rules\//i.test(
-      path,
-    )
-  )
-    return 'agent-rules';
+  if (isAgentRule(path)) return 'agent-rules';
   if (path.startsWith('.claude/commands/')) return 'generated-command';
   if (path.startsWith('.claude/skills/')) return 'generated-skill';
   if (path.startsWith('.agents/skills/')) return path.endsWith('.md') ? 'skill' : 'skill-metadata';
@@ -51,7 +59,7 @@ function identifyRole({ path, mode }) {
   if (/^docs\/(wiki-policy|code-organization)\/.*\.json$/.test(path)) return 'policy-input';
   if (path === 'apps/website/be-01/src/conversation/system-prompt.ts')
     return 'embedded-product-prompt';
-  if (/\.md(?:c|x)?$|\.rst$|\.adoc$/i.test(path)) {
+  if (isDocument(path)) {
     if (/^openspec\/changes\/archive\//.test(path)) return 'archived-change';
     if (/(?:^|\/)evidence(?:-|\/)|^\.superpowers\/|\/verify(?:[-.]|\/)/.test(path))
       return 'evidence-document';

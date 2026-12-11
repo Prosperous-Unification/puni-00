@@ -544,7 +544,10 @@ test('the leaf refuses immutable-head and discovery/environment overrides before
         nx.targetDefaults['test']['options'] = { env: { CLAUDECODE: '1', AGENT: '0' } };
       if (fault === 'default-dependency') nx.targetDefaults['test']['dependsOn'] = ['another-test'];
       if (fault === 'leaf-defaults')
-        nx.targetDefaults['test:ci:*'] = { options: { env: { AGENT: '1' } } };
+        nx.targetDefaults['test:ci:*'] = {
+          ...nx.targetDefaults['test:ci:*'],
+          options: { env: { AGENT: '1' } },
+        };
       writeFileSync(path, JSON.stringify(nx));
     }
     if (fault === 'target-configuration') {

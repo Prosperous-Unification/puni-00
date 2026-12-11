@@ -26,6 +26,7 @@
         "{workspaceRoot}/bun.lock"
       ],
       "options": {
+        "env": { "CLAUDECODE": "0", "AGENT": "0" },
         "command": "bun test ./tools/tool-git-hooks/src/hooks/p10-selection.test.ts ./apps/twilight-structure/twilight-dash/cli/src/ops/retired-qualification.test.ts --timeout=15000 && bash bin/h2puni-gate.test.sh"
       }
     },

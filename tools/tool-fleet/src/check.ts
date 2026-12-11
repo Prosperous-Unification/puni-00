@@ -104,11 +104,12 @@ export const LINTED_WORKFLOWS = [
 /** Directories whose YAML the check parses strictly (duplicate keys and syntax errors fail). */
 const YAML_ROOTS = ['infra', 'deploy/k8s', '.github/workflows'] as const;
 
-/**
- * Scripts outside `infra/` and `deploy/` that this check shellchecks: the release launcher and
- * the heavy-job launchers and payloads beside it (`dash-host-jobs` slice 6a).
- */
+/** Scripts checked by Fleet outside the infrastructure and deploy trees. */
 const EXTRA_SHELL_SCRIPTS = [
+  'apps/twilight-structure/twilight-dash/cli/fixtures/activation/check-v10.sh',
+  'bin/affected-base.sh',
+  'bin/affected-tests.sh',
+  'bin/claude-repair.sh',
   'bin/gate-launcher-refresh.sh',
   'bin/gate-launcher-refresh.test.sh',
   'bin/h2puni-gate-payload.sh',
@@ -118,6 +119,13 @@ const EXTRA_SHELL_SCRIPTS = [
   'bin/solver-image-publish.sh',
   'bin/test-queued-payload.sh',
   'bin/test-queued.sh',
+  'bin/validate-openspec.sh',
+  'docs/superpowers/plans/2026-09-21-batch-6/read-frontend-plan-patches.sh',
+  'docs/superpowers/plans/2026-09-21-batch-6/unpack-project-api-ports.sh',
+  'docs/superpowers/plans/2026-09-25-batch-7/unpack-di-bag-patches.sh',
+  'experiments/instruction-audit/repair-profile/replay.sh',
+  'openspec/changes/observability-environment-parity/evidence/source-sha256.sh',
+  'tools/tool-rename-work-package/verify-commit.sh',
 ] as const;
 
 async function trackedFiles(root: string, run: CheckRunner): Promise<string[]> {

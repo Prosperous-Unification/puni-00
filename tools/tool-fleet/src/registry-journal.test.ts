@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { chmod, mkdir, readdir, readFile, readlink, realpath, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -470,13 +471,14 @@ it('runs the owner-only stdin CLI with real measurements and bounds input', asyn
 it('refuses oversized stdin before creating journal artifacts', async () => {
   const directory = await scratchAsync('registry-command-oversized-');
   await chmod(directory, 0o700);
-  const observation = await runJournalCli(
-    directory,
-    '{"command":"read"}' + ' '.repeat(65537),
-    [],
-    'oversized-stdin',
-  );
+  const request = '{"command":"read"}' + ' '.repeat(65537);
+  const observation = await runJournalCli(directory, request, [], 'oversized-stdin');
   requireJournalCliRefusal(observation, 'Registry request exceeds read bound');
+  expect(observation).toMatchObject({
+    requestByteLength: Buffer.byteLength(request),
+    requestSha256: createHash('sha256').update(request).digest('hex'),
+  });
+  expect(observation).not.toHaveProperty('request');
   expect(await readdir(directory)).toEqual([]);
 });
 
@@ -553,8 +555,17 @@ async function observeJournalChild(
   environment?: Record<string, string>,
 ) {
   const cwd = process.cwd();
+  const input = request === null ? null : new TextEncoder().encode(request);
+  // Keep large fixture payloads out of the log while recording their exact identity.
+  const requestEvidence =
+    input !== null && input.byteLength > 4096
+      ? {
+          requestByteLength: input.byteLength,
+          requestSha256: createHash('sha256').update(input).digest('hex'),
+        }
+      : { request };
   process.stderr.write(
-    `${JSON.stringify({ event: 'journal-child-request', stage, argv, request, cwd })}\n`,
+    `${JSON.stringify({ event: 'journal-child-request', stage, argv, ...requestEvidence, cwd })}\n`,
   );
   const child = Bun.spawn(argv, {
     cwd,
@@ -563,7 +574,7 @@ async function observeJournalChild(
       LANG: 'C.UTF-8',
       BUN_RUNTIME_TRANSPILER_CACHE_PATH: '0',
     },
-    stdin: request === null ? 'ignore' : new TextEncoder().encode(request),
+    stdin: input ?? 'ignore',
     stdout: 'pipe',
     stderr: 'pipe',
   });
@@ -637,7 +648,7 @@ async function observeJournalChild(
     const observation = {
       stage,
       argv,
-      request,
+      ...requestEvidence,
       cwd,
       pid: child.pid,
       exitCode: terminal.value,

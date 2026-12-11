@@ -31,6 +31,7 @@ export const wholeClaimLedgers = [
   'test-axes-overlay-inventory-ranges.tsv',
   'test-axes-later-overlay-ranges.tsv',
   'step-blockage-schedule-ranges.tsv',
+  'step-blockage-command-ranges.tsv',
   'transfer-and-storage-fault-ranges.tsv',
   'historical-fault-matrix-ranges.tsv',
   'transaction-owner-ranges.tsv',

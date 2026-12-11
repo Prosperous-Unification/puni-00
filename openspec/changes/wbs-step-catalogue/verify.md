@@ -36,97 +36,23 @@ Only task1.4, the pure @wbs/domain resolver and its required finite negatives, i
 
 ## Private complete-report and rules-preflight checkpoint — 2026-11-15
 
-Actual real-SQLite reporter/preflight suite: 74 pass, 0 fail, 1664 expects; 36.28s. [Run record](verification-report-preflight-20261115.json) SHA `a4f99849`; the receipt/validation and import-only private relocation are bound in the [evidence record](verification-report-preflight-20261115.json). This covers seven report kinds, atomic replacement rollback, the report downpair, independent binary ties, all 15 step-FK columns across 13 actual tables, nullable whole/subtree/parent scopes, paired external references, empty-package divergence, fingerprint mutations and restored corruption refusals. These are named ordinary controls, not removal proofs for every reporter guard.
-
-The [finite preflight record](verification-report-preflight-20261115.json) SHA `90d2880f` records 12 exact private production-body fault replicas: P01–P04 shallow unknown keys; P05 literal version; P06 fresh fingerprint; P07 organization selection; P08 unknown-code refuse-to-ignore; P09 survivor membership; P10 supplied confirmation; P11–P12 required selections. Each selected 1/43 and failed 0 pass/1 fail/42 filtered at expectReportRefusal:167: rejected=false instead of true. Printed expects: 10 each except P04=12 and P10/P12=13. Later diagnostic/state-equality assertions were unreached. Group controls before and after both passed 12/0/31 filtered/164 expects; these are not per-case triples. Canonical source was never mutated.
-
-Receipts are settled/reaped/closed with empty cleanup; all validation flags match. Credit is limited to those exact acceptance effects: no independent compound-conjunct/prototype-key, all-field fingerprint, generic transaction/lifetime or complete report-safety proof. Apply/merge, SC13 history preservation, APIs/UI/current consumers, operator script migration and the guarded integration window remain owed. No whole task 1.1, catalogue change, gate or deployment closure is recorded.
+[Original observations](https://github.com/Prosperous-Unification/puni-00/blob/0d3cd30e30cbbab2202fdad57ce54cf5dd38f2a2/openspec/changes/wbs-step-catalogue/verify.md?plain=1#L37-L44) · [Run record](verification-report-preflight-20261115.json)
 
 ## Final current-chain report and preflight — 2026-11-15
 
-Applied the final ten-file reporter/preflight batch after Astra source review. The
-actual current-chain suite passed **75 tests, 0 failed, 1691 assertions**; six
-source files passed ESLint without warnings, eight non-SQL files passed Prettier,
-and the four WBS applications plus conformance and both stores passed their seven
-normal TypeScript build roots. The Nx graph command also exited successfully.
-Exact commands, source identities, original raw-output hashes and limits are in
-[the final verification record](./verification-final-report-preflight-20261115.json).
-
-The added 75th case runs the real settings, space and report migrations through
-116, retaining custom timezone/PERT/budget values and checking the full applied
-name/hash ledger and all non-report persistent tables, including sqlite_sequence.
-It asserts both identical and divergent code reports; it does not apply catalogue
-merges or prove populated historical-reader translation.
-
-For the current optional-access confirmation expression, a separate immutable
-replica replaced only its whole condition with false. The owning different-code
-case failed at rejected=false versus true (0 pass, 1 fail, 74 filtered); the
-unchanged before and after controls each passed (1 pass, 0 fail, 74 filtered).
-No canonical fault/restoration occurred. This repeats P10's whole-gate proof;
-absent-issue admission was not independently injected, and fault diagnostic/state
-equality assertions after the rejection flag were not reached.
-
-Task 1.1 stays open: CLI apply and its atomic admission are still required.
-Migration 117, SC13 history readers, catalogue ports/fact writers, APIs, scheduler,
-UI and the activation window remain separate required work. These scoped checks
-do not establish a full repository gate or completion of the entity scope.
+[Original observations](https://github.com/Prosperous-Unification/puni-00/blob/0d3cd30e30cbbab2202fdad57ce54cf5dd38f2a2/openspec/changes/wbs-step-catalogue/verify.md?plain=1#L45-L73) · [Run record](verification-final-report-preflight-20261115.json)
 
 ## Private catalogue persistence and nullable-code rollback — 2026-11-17
 
-The private one-writer/rules/SQL/ledger increment passed the full **84-case suite (2433 assertions)** and the normal store-sqlite TypeScript build. The original NULL-loss test first failed after public rollback removed117: stored code was deploy instead of NULL (77 total assertions). Explicit raw-code provenance then passed that case (98 assertions), including its later full-row/fact/history/116-ledger equality. These are private kernel observations, not a canonical117 or consumer-cutover claim.
-
-Two appended public-down controls first prove healthy down/reapply, then a cleared capture marker with CHECK enforcement restored, or a non-NULL raw-code mismatch. Group baseline and unchanged after both passed2/0 with84 assertions. Replacing the complete provenance predicate with WHERE0 made both fail at rejected=false (0/2,74 assertions); fault diagnostic/full-state tails were unreached. This is one admission effect, not per-conjunct or schema-CHECK necessity.
-
-[Exact commands, source/SQL identities, raw hashes, counts and custody](./verification-private-catalogue-kernel-20261117.json) distinguish all epochs. The prior allocator-length failure is setup only. Full86/typechecking of the appended controls, schema constraints, broader writer failure boundaries, SC13 readers/writers/history translation, APIs/UI and the real retained operator window remain owed. Default admission and all destructive117 changes remain private until coherent cutover; no task, gate or deployment completion is recorded.
+[Original observations](https://github.com/Prosperous-Unification/puni-00/blob/0d3cd30e30cbbab2202fdad57ce54cf5dd38f2a2/openspec/changes/wbs-step-catalogue/verify.md?plain=1#L74-L81) · [Run record](verification-private-catalogue-kernel-20261117.json)
 
 ## Private SC13 saved-history reader observations — 2026-11-18
 
-These results belong to the private SC13 source cohort, not canonical catalogue cutover. The exact input/effect plan is `/tmp/puni-step-catalogue-sc13-history-effects-v1/plan.json` (`6c2c5939…`); the private evidence manifest `/tmp/puni-step-catalogue-sc13-observed-notes-v1/evidence.json` retains full commands, hashes, receipts, validations and Root's explicit restorations. Canonical WBS602 and static371 remained matched. The six fault/restored phases also matched the declared 19,225 private source pins, with only the selected source override while faulted.
-
-The actual merged saved-reader owner first passed 1/0, 86 filtered, 43 expects; its full earlier 87-case SQLite report file passed 87/0/2560. Commands used Bun1.4.4, `test libs/wbs/adapters/store-sqlite/src/step-catalogue-report.db.test.ts --timeout=30000`, selecting the exact merged-reader title for the first run; each outer deadline was180000ms. Those observations concern the earlier 87-case source epoch, not a claimed full later90-case run. The configured domain lib build also exited0 with empty diagnostics.
-
-The later history group used `--test-name-pattern '^refuses an admitted saved read'`: **3 pass, 0 fail, 87 filtered, 151 expects**, raw `99e63e377525e2d29ad5e526ff1c18a2555a7acf6d03d8782cc14bf5f87a6f72`. It includes the missing-history-table ordinary control. This grouped before result is not three independently selected baselines.
-
-Each following manual fault and restored selection used that same file and timeout, an anchored full test title from the plan, and180000ms outer budget. Every selected phase filtered89 other tests.
-
-| Effect | Exact injected effect / owning premise                                      | Fault pass/fail/expects | Restored pass/fail/expects | First fault observation                    |
-| ------ | --------------------------------------------------------------------------- | ----------------------- | -------------------------- | ------------------------------------------ |
-| H01    | Whole recorded117 coherence condition→false; only applied timestamp differs | 0/1/43                  | 1/0/47                     | `rejected=false` instead of true, line3777 |
-| H02    | Remove only `OR survivor.id IS NULL`; wholly unattributable orphan          | 0/1/49                  | 1/0/53                     | `rejected=false` instead of true, line3746 |
-| H03    | Whole alias-row condition→false; same orphan                                | 0/1/49                  | 1/0/53                     | `rejected=false` instead of true, line3746 |
-
-Fault/restored raw SHA-256 pairs: H01 `2cc9c9ee711555ef80e9798524eb950bdb27325d80247083eda981395003e289` / `799ce3f19678d2d49583440d1aae409450bf4eec8d208cf0c857387a39a51dd8`; H02 `c3a1d96da05eea5f402c0d6a49529969ed9bea33597c7432f98ecf535d756713` / `642e8515cdf9474fe7a22df5dfc757ccd735ae0fec6a7a83ae2c7cf341e3d1fe`; H03 `770d6a9a3d9ed8f2df2dde9667eed0c55398a46e68b6179b65c01e72e12a8791` / `ca95a7691703e2a8644f7a0e102798c5b4f3cec598c36afb2e1b82044cfb0360`.
-
-H01 owns the whole epoch gate under a timestamp-only premise, not independent name/hash/count/schema checks. H02 owns orphan candidate retention only. H03 owns the whole alias-row refusal under that orphan premise, not each decoder conjunct; its mutant was executed natively, without a passing mutant compiler claim. Missing-table coverage remains ordinary only. In every fault, later diagnostic and unchanged-state assertions after the rejection flag were unreached. Receipts were normally settled, owner stopped-and-reaped, descriptor closed, primary null and cleanup empty; Root restored exact `ec92a7ae…` bytes before each selected passing after. No generic loader, lifetime or full safety closure follows.
-
-The later exact nine-file saved-plan core command passed **104/0/619**, raw `d746fcafdd8893e68964a2dcb7bcde680864e019cf96f483217831633ac239d7`. Its literal argv is bound in the evidence. It followed copying41 missing files from47 existing legacy fixture assets and correcting a directory-style test selection; the earlier missing-fixture/selection failure remains historical, not evidence of a repaired production bug. This does not report a full store/conformance or repository gate pass.
-
-Connected projection, collision/other loader boundaries, runtime/catalogue cutover, remaining R5 and the guarded operator window remain required. No parent task or whole goal is checked by this appendix.
+[Original observations](https://github.com/Prosperous-Unification/puni-00/blob/0d3cd30e30cbbab2202fdad57ce54cf5dd38f2a2/openspec/changes/wbs-step-catalogue/verify.md?plain=1#L82-L105)
 
 ## Private connected SC13 comparison and paired identity gates — 2026-11-18
 
-The authentic independently generated connected loser/survivor owner first failed at its side/corrupt assertion (0/1,90 filtered,68 total expects). The required captured/resolved comparison value then passed that selected case: **1/0,90 filtered,87 expects**, including observed/legacy empty semantic diffs, original raw summaries/packets and digest counts, tamper refusal, stored-state/ledger preservation and literal budgetMs100→200 differences. Corrected-cohort raw: `227ad2f00812b689ebf28cf972423dda90390fcf76a44f2925b52a23c3f15f92`.
-
-Before the proof-comment edits, the full91-case SQLite file also passed **91/0/2805 expects** (51.35s), raw `61b0bc174b6b66199510b92024c61524eaeb702c3871dec8dc9ae1e24e80f86b`. This belongs to corrected executable source `2f61d682…`, not an exact-byte run of the new comment/document candidate.
-
-Before the two corrections, independently generated multi-step input/schedule ordering owners and same-old-ID inputHash/questionHash owners failed as one0/4 group (20 filtered,24 total expects); the separate whitespace owner failed0/1 (24 filtered,7 total expects). Correcting declared identity-keyed set ordering and requiring a pair-specific captured identity difference passed the five-case group: **5/0,20 filtered,36 expects**, raw `03d8c5a6d3a2f996eefe1d72472540afef215e20672cfb735a1948c4108b3249`. Physical leaf-step and stage-execution order stay distinct. Original bodies, hashes and summary evidence are not rewritten.
-
-The following independent omissions each remove only its method's captured-identity-difference conjunct; the other method remains correct. Before is the single five-case group above, **not two fresh selected triples**. Each fault/restored phase selects1 and filters24.
-
-| Effect      | Owning oracle                 | Fault pass/fail/expects | Restored pass/fail/expects | First failure                                         |
-| ----------- | ----------------------------- | ----------------------- | -------------------------- | ----------------------------------------------------- |
-| S1 stage    | same-old-ID whitespace packet | 0/1/7                   | 1/0/8                      | exact stageBytes-difference lookup undefined, line652 |
-| Q1 question | same-old-ID questionHash only | 0/1/4                   | 1/0/5                      | named-path predicate false, line624                   |
-
-S1 fault/restored raw hashes: `1c1cd63ed21e5a7e457460fa585c8c337534e7f13d97477b8f03049aa286c3b5` / `ba8f53094e273f43ab84b65229c16c1aabbd9c46817159ada24c31765c69c96f`. Q1: `c107f8dd3db47687c214a7e7e1475156bb3b5d09fd56e499be648431ddba49f0` / `fdf5dde3576a9955cf00c9458c12ba9e1a0e717e88fad031f72f98798796f024`. Fault raw-preservation tails were unreached; Q1's actual diff payload was not printed. This proves these two local paired-identity conditions, not all gate terms, each translated field, original-byte integrity or generic lifetime/cleanup behavior.
-
-All commands ran from `/tmp/puni-step-catalogue-sc13-first-red-v1/tree` with `/home/df/.bun/bin/bun test`, an exact relative TS filename and `--timeout=30000`; outer deadlines180000ms. Selected runs also used `--test-name-pattern`; full91 omitted that selector. The SQLite owner is `./libs/wbs/adapters/store-sqlite/src/step-catalogue-report.db.test.ts`, selector `^resolves merged step identities only in connected saved comparison meaning while retaining original ready-stage evidence$`. The core file is `./libs/wbs/application/core/src/module/saved-plans/plan-comparison-meaning.test.ts`: group selector `^step-resolved connected ` (trailing space retained); selected S1/Q1 titles are `^step-resolved connected same-old-id packets retain whitespace-only packet differences under a relevant roster$` and `^step-resolved connected same-old-id packets retain questionHash-only differences under a relevant roster$`.
-
-Receipts settled normally, stopped/reaped and closed with primary null and empty cleanup. For corrected full91, the five-group, repeated connected owner and four finite phases, private19,268 source pins `2f61d682…`, canonical602 `09b8fc74…` and static371 matched, with only the declared fault-source override. Earlier first-REDs retain their separately recorded source epochs. Root restored full `d11e44d5…` bytes/mode before each passing after. Exact commands, earlier first-RED hashes, original receipt/validation pins and restoration records are retained in private preparation `/tmp/puni-step-catalogue-sc13-connected-observed-notes-v1/evidence.json`; the self-contained counts/oracles/commands above do not require it for interpretation.
-
-The full91 pass above predates this comment/document successor. Its fresh full91/core/domain/memory/type/lint/format checks remain unrun. Full SC13 journal/event/cache/replay/current-write closure, other loader/translator/collision safety owners, admitted operator/window integration and canonical117 cutover remain required. No task, repository gate or whole-goal completion is recorded.
-
-The captured vectors are also retained in `verification-private-sc13-connected-20261118.json`; the source epochs above remain the scope of each observation.
+[Original observations](https://github.com/Prosperous-Unification/puni-00/blob/0d3cd30e30cbbab2202fdad57ce54cf5dd38f2a2/openspec/changes/wbs-step-catalogue/verify.md?plain=1#L106-L130) · [Run record](verification-private-sc13-connected-20261118.json)
 
 ### Private catalogue reader and observed finite checks — 2026-11-18
 

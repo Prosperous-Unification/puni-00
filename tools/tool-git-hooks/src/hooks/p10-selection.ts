@@ -202,8 +202,9 @@ async function runWorktreeSmoke(base: string) {
   }
 }
 
-if (import.meta.main && process.argv[2] === '--worktree' && process.argv[3] !== undefined) {
-  await runWorktreeSmoke(process.argv[3]);
+const worktreeBase = process.argv.at(3);
+if (import.meta.main && process.argv[2] === '--worktree' && worktreeBase !== undefined) {
+  await runWorktreeSmoke(worktreeBase);
 } else if (import.meta.main) {
   const { head, base, paths, removedOwnership } = smokeComparison(process.env);
   const { graph, nxJson, packageJson } = await readSelectionGraph(process.cwd());

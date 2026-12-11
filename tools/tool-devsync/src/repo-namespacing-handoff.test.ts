@@ -419,7 +419,7 @@ test('every legacy source occurrence and relevant text family is pinned', async 
       // Proof: the exhaustive-coverage integration case's copied repository fixture added one
       // recursive selector (`apps/**/*.ts`); the 44/321 pin failed on the observed 45/322
       // corpus (2026-10-12).
-      'current recursive selector': 50,
+      'current recursive selector': 52,
       'frozen migration evidence': 19,
       'historical bootstrap policy or mapping': 44,
       'historical policy selector or baseline': 89,
@@ -707,8 +707,8 @@ test('every legacy source occurrence and relevant text family is pinned', async 
     // tests of that historical layout. The old live pin failed before this update.
     // Proof: an injected legacy root in an unrelated source failed as UNCLASSIFIED;
     // removing that owned fault restored the live corpus (2026-11-22).
-    digest: 'e27f86c9e2224236a5da325714b5b381b5bdd82d88797a9a0a3ca03d791cb53c',
-    occurrences: 332,
+    digest: 'b0a92d43c4d47fcb9fb76c01e0f8d9fa18a1dabeba003c880991f2cf5db70452',
+    occurrences: 334,
     unclassified: [],
   });
 });
