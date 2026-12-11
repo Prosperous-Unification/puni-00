@@ -108,6 +108,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
     'wbs-fe-01:p10-browser',
     'wbs-be-01:p10-steps',
     'wbs-mcp-01:p10-refresh',
+    'wbs-mcp-01:p10-workflow-budget',
     'tool-remote-scripts:p10-exec',
     'tool-devsync:p10-performance',
     'tool-deploy:p10-schema',
@@ -120,6 +121,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
       'wbs-be-01:p10-steps',
       'twilight-burokrat:p10-catalogue',
       'wbs-mcp-01:p10-refresh',
+      'wbs-mcp-01:p10-workflow-budget',
       'tool-remote-scripts:p10-exec',
       'tool-devsync:p10-performance',
       'tool-deploy:p10-schema',
@@ -131,10 +133,24 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
     'apps/wbs/mcp-01/src/oauth.ts',
     'apps/wbs/mcp-01/src/oauth.test.ts',
     'apps/wbs/mcp-01/src/session-store.ts',
+    'apps/wbs/mcp-01/workflow-progress-budget.json',
+  ])
+    expect(await select(path)).toEqual([
+      'wbs-mcp-01:p10-refresh',
+      'wbs-mcp-01:p10-workflow-budget',
+    ]);
+  for (const path of [
     'openspec/changes/mcp-oauth-client-persistence/specs/mcp-session/spec.md',
     'openspec/changes/mcp-oauth-client-persistence/verify.md',
   ])
     expect(await select(path)).toEqual(['wbs-mcp-01:p10-refresh']);
+  expect(graph.nodes['wbs-mcp-01'].data.targets?.['p10-workflow-budget']).toMatchObject({
+    cache: true,
+    metadata: { priority: 'p10', smoke: true },
+    options: {
+      command: 'bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts mcp-workflow-budget',
+    },
+  });
   for (const path of [
     'openspec/changes/dual-optimized-scheduler/design.md',
     'openspec/changes/dual-optimized-scheduler/specs/scheduler-optimization/spec.md',
@@ -168,6 +184,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
     'wbs-fe-01:p10-browser',
     'wbs-be-01:p10-steps',
     'wbs-mcp-01:p10-refresh',
+    'wbs-mcp-01:p10-workflow-budget',
     'tool-remote-scripts:p10-exec',
     'tool-devsync:p10-performance',
     'tool-deploy:p10-schema',

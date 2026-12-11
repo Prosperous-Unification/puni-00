@@ -6,6 +6,10 @@ import { decodeBrowserJson, readJUnitReport } from '@shared/test-evidence';
 
 const backendFile = 'apps/wbs/be-01/src/controller/work-package.controller.db.test.ts';
 const oauthFile = 'apps/wbs/mcp-01/src/oauth.test.ts';
+const workflowBudgetFile = 'apps/wbs/mcp-01/src/connected-command-parity.test.ts';
+const workflowBudgetCases = [0, 150].map(
+  (rows) => `MCP progress update stays within both budgets with ${String(rows)} extra rows`,
+);
 const performanceFile = 'tools/tool-devsync/src/performance-level.test.ts';
 const performanceCase =
   'passes one exact selection environment to child setup, services, discovery and execution despite mutation and descriptor overrides';
@@ -137,6 +141,17 @@ async function runSmoke(lane: string): Promise<void> {
         throw new Error('MCP refresh smoke reported another file');
       assertSmokeCases('MCP refresh', refreshCases, reported);
       console.log('MCP refresh smoke passed both named OAuth cases.');
+    } else if (lane === 'mcp-workflow-budget') {
+      const cases = await runBunCases([workflowBudgetFile], join(directory, 'budget.xml'), [
+        '-t',
+        workflowBudgetCases.join('|'),
+      ]);
+      const reported = cases.filter(
+        (test) => test.outcome !== 'skipped' || workflowBudgetCases.includes(test.name),
+      );
+      if (reported.some((test) => test.file !== workflowBudgetFile))
+        throw new Error('MCP workflow budget smoke reported another file');
+      assertSmokeCases('MCP workflow budget', workflowBudgetCases, reported);
     } else if (lane === 'remote-exec') {
       const files = [remoteFile, remoteGateFile];
       const cases = await runBunCases(files, join(directory, 'remote-exec.xml'));
@@ -242,7 +257,7 @@ async function runSmoke(lane: string): Promise<void> {
       );
     } else
       throw new Error(
-        'Expected http, browser, steps, mcp-refresh, remote-exec, performance or schema smoke',
+        'Expected http, browser, steps, mcp-refresh, mcp-workflow-budget, remote-exec, performance or schema smoke',
       );
   } finally {
     rmSync(directory, { force: true, recursive: true });

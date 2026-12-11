@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "tokenizer": "o200k_base",
+  "discovery": {
+    "calls": 1,
+    "tokens": 1536,
+    "tools": ["readRuntimeState", "applyRuntimeCommands", "lookupRuntimeReceipt"]
+  },
+  "progressUpdate": {
+    "calls": 2,
+    "tokens": 256,
+    "recoveryCalls": 1,
+    "recoveryTokens": 128
+  }
+}

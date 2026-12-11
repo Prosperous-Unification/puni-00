@@ -10,13 +10,17 @@ import {
 import { DEPENDENCY_SEMANTICS, DEPENDENCY_SEMANTICS_HEADER } from '@wbs/contracts/dependency-claim';
 import { expect, setDefaultTimeout, test } from 'bun:test';
 import { decodeJwt } from 'jose';
+import { Tiktoken } from 'js-tiktoken/lite';
+import ranks from 'js-tiktoken/ranks/o200k_base';
 
+import progressBudget from '../workflow-progress-budget.json';
 import { MachineCaller, RefusedMachineTokens } from './machine-admission';
 import type { IssuedMachineGrant } from './machine-grant-client';
 import { NO_MACHINE_LIMITS } from './machine-limits';
 import { readDocument, toolsFromDocument } from './openapi-tools';
 import { createServer } from './server';
 import type { FetchLike } from './wbs-client';
+import { progressUpdateTools, runBudgetedProgressUpdate } from './workflow-budget';
 
 interface FixtureFaults {
   optimizer?: 'installed' | 'absent';
@@ -504,6 +508,182 @@ test('MCP runtime receipts reconcile a lost write reply without applying the wri
     await fixture.close();
   }
 });
+
+test.each([0, 150])(
+  'MCP progress update stays within both budgets with %i extra rows',
+  async (rows) => {
+    let lostReplies = 0;
+    const fixture = await openFixture(true, ['read', 'write'], {
+      dropReply: (request, response) => {
+        if (!response.ok || !request.url.endsWith('/runtime-commands')) return false;
+        const body = JSON.parse(request.body ?? '{}') as { commandId?: string };
+        if (body.commandId !== 'progress-done') return false;
+        lostReplies++;
+        return true;
+      },
+    });
+    try {
+      const { workPackageId: id, workItemId, steps } = fixture.successor;
+      const stepId = steps.at(0);
+      if (stepId === undefined) throw new Error('runtime Step missing');
+      if (rows > 0) {
+        const commands = Array.from({ length: rows }, (_, index) => ({
+          kind: 'createWorkItem',
+          name: `Budget fixture row ${String(index)}`,
+          notes: 'Unrelated planning context. '.repeat(24),
+        }));
+        expect(
+          (await fixture.call('postApiWorkPackagesByIdCommands', { id, commands })).isError,
+        ).not.toBe(true);
+      }
+
+      const scope = { id, personId: 'parity-agent' };
+      const initial = (await fixture.callResult('readRuntimeState', scope)).structuredContent as {
+        result: RuntimeState;
+      };
+      const pins = { ...scope, expectedLedgerId: initial.result.ledgerId };
+      const common = { ...pins, schemaVersion: 1 };
+      const { result: grant } = (
+        await fixture.callResult('acquireRuntimeAuthority', {
+          ...common,
+          commandId: 'budget-authority',
+          ownerId: 'runner',
+          expectedGeneration: null,
+        })
+      ).structuredContent as { result: AuthorityReceipt };
+      const authority = grant.acceptance.authority;
+      const { result: claimReceipt } = (
+        await fixture.callResult('applyRuntimeCommands', {
+          ...common,
+          commandId: 'budget-claim',
+          authority,
+          expectedBasis: initial.result.basis,
+          action: {
+            kind: 'claim',
+            workItemId,
+            stepId,
+            parentClaimId: null,
+            execution: {
+              storeId: 'store',
+              runId: 'run',
+              attemptId: 'attempt',
+              sessionId: 'session',
+            },
+          },
+        })
+      ).structuredContent as { result: ClaimReceipt };
+
+      const tokenizer = new Tiktoken(ranks);
+      const countTokens = (context: string) => tokenizer.encode(context, [], []).length;
+      const { tools } = await fixture.listTools();
+      const profile = progressUpdateTools(tools, countTokens);
+      expect(profile.tools.map(({ name }) => name)).toEqual([
+        'readRuntimeState',
+        'applyRuntimeCommands',
+        'lookupRuntimeReceipt',
+      ]);
+      expect(profile.tokens).toBeLessThan(countTokens(JSON.stringify(tools)));
+
+      const calls: string[] = [];
+      let unprojectedReadTokens = 0;
+      const call = async (name: string, input: Record<string, unknown>) => {
+        calls.push(name);
+        const result = await fixture.callResult(name, input);
+        if (name === 'readRuntimeState')
+          unprojectedReadTokens = countTokens(JSON.stringify(result.structuredContent));
+        return result;
+      };
+      const update = {
+        ...pins,
+        authority,
+        claim: claimReceipt.acceptance.claim,
+        commandId: 'progress-start',
+        state: 'in_progress',
+      } as const;
+      const before = await fixture.inspect();
+      const tooFewCalls = await runBudgetedProgressUpdate(call, update, countTokens, {
+        toolCalls: 2,
+        contextTokens: 4096,
+      });
+      expect(tooFewCalls).toMatchObject({ outcome: 'budget_exhausted', dimension: 'toolCalls' });
+      const tooLittleContext = await runBudgetedProgressUpdate(call, update, countTokens, {
+        toolCalls: 3,
+        contextTokens: 1,
+      });
+      expect(tooLittleContext).toMatchObject({
+        outcome: 'budget_exhausted',
+        dimension: 'contextTokens',
+      });
+      expect(calls).toEqual([]);
+      expect(await fixture.inspect()).toEqual(before);
+
+      const tooLittleAfterRead = await runBudgetedProgressUpdate(call, update, countTokens, {
+        toolCalls: 3,
+        contextTokens: 150,
+      });
+      expect(tooLittleAfterRead).toMatchObject({
+        outcome: 'budget_exhausted',
+        dimension: 'contextTokens',
+        toolCalls: 1,
+      });
+      expect(calls.splice(0)).toEqual(['readRuntimeState']);
+      expect(await fixture.inspect()).toEqual(before);
+
+      const normal = await runBudgetedProgressUpdate(call, update, countTokens);
+      expect(calls).toEqual(['readRuntimeState', 'applyRuntimeCommands']);
+      expect(normal).toMatchObject({
+        outcome: 'accepted',
+        via: 'write',
+        toolCalls: 2,
+        modelContext: [{ workItemId, stepId }, { commandId: 'progress-start' }],
+      });
+      if (normal.outcome !== 'accepted') throw new Error('progress start was not accepted');
+      expect(normal.toolCalls).toBeLessThanOrEqual(progressBudget.progressUpdate.calls);
+      expect(normal.contextTokens).toBe(countTokens(JSON.stringify(normal.modelContext)));
+      expect(normal.contextTokens).toBeLessThanOrEqual(progressBudget.progressUpdate.tokens);
+      expect(normal.contextTokens).toBeLessThan(unprojectedReadTokens / 2);
+      if (rows > 0) expect(normal.contextTokens).toBeLessThan(unprojectedReadTokens / 10);
+      const started = await fixture.inspect();
+      expect(started.journalCount).toBe(before.journalCount + 1);
+
+      calls.length = 0;
+      const recovered = await runBudgetedProgressUpdate(
+        call,
+        { ...update, state: 'done', commandId: 'progress-done' },
+        countTokens,
+      );
+      expect(calls).toEqual(['readRuntimeState', 'applyRuntimeCommands', 'lookupRuntimeReceipt']);
+      expect(lostReplies).toBe(1);
+      expect(recovered).toMatchObject({
+        outcome: 'accepted',
+        via: 'receipt',
+        toolCalls: 3,
+        receipt: { commandId: 'progress-done', acceptance: { applied: [{ kind: 'setProgress' }] } },
+      });
+      expect(recovered.toolCalls - normal.toolCalls).toBeLessThanOrEqual(
+        progressBudget.progressUpdate.recoveryCalls,
+      );
+      expect(recovered.contextTokens).toBeLessThanOrEqual(
+        progressBudget.progressUpdate.tokens + progressBudget.progressUpdate.recoveryTokens,
+      );
+      expect((await fixture.inspect()).journalCount).toBe(started.journalCount + 1);
+      const item = await fixture.call('getApiWorkPackagesByIdWork-itemsByWorkItemId', {
+        id,
+        workItemId,
+      });
+      expect(JSON.parse(item.text)).toMatchObject({ workItem: { progress: { [stepId]: 'done' } } });
+      console.log('MCP progress budgets', {
+        rows: rows + 1,
+        discoveryTokens: profile.tokens,
+        unprojectedReadTokens,
+        normalTokens: normal.contextTokens,
+        recoveredTokens: recovered.contextTokens,
+      });
+    } finally {
+      await fixture.close();
+    }
+  },
+);
 
 const missingProjectCalls = [
   { tool: 'postApiWorkPackages', args: { name: 'Missing Project' } },

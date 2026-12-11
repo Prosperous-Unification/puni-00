@@ -28,6 +28,32 @@
         "command": "bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts mcp-refresh"
       }
     },
+    "p10-workflow-budget": {
+      "metadata": { "priority": "p10", "smoke": true },
+      "executor": "nx:run-commands",
+      "cache": true,
+      "dependsOn": ["prepare"],
+      "inputs": [
+        "smokeSelection",
+        "sharedGlobals",
+        "^production",
+        "{projectRoot}/project.json",
+        "{projectRoot}/workflow-progress-budget.json",
+        "{projectRoot}/src/workflow-budget.ts",
+        "{projectRoot}/src/openapi-tools.ts",
+        "{projectRoot}/src/server.ts",
+        "{projectRoot}/src/wbs-client.ts",
+        "{projectRoot}/src/machine-*.ts",
+        "!{projectRoot}/src/machine-*.test.ts",
+        "{projectRoot}/src/deployment-fault.ts",
+        "{projectRoot}/src/connected-command-parity.test.ts",
+        "{workspaceRoot}/tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts",
+        "{workspaceRoot}/libs/shared/domain/test-evidence/**/*"
+      ],
+      "options": {
+        "command": "bun run tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts mcp-workflow-budget"
+      }
+    },
     "serve": {
       "executor": "nx:run-commands",
       "continuous": true,
