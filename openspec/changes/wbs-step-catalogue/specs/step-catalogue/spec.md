@@ -160,23 +160,15 @@ An issued-attempt counter retained on a parent is an allocator reservation, not 
 
 #### Scenario: A Work Item Type with typed bindings is deleted safely
 
-- **GIVEN** a Work Item Type has typed Step bindings and a caller can manage the directory and all those binding scopes
-- **WHEN** the caller applies `deleteWorkItemType` with `cascade: true`
-- **THEN** the writer compares applicability before and after simultaneously removing the type's direct labels and its typed bindings
-- **AND** a protected fact on a vanishing node or allocator reservation returns `409 step_nodes_in_use` with the original count and pairs and changes no state
-- **AND** a clean deletion removes the type, its labels and only its typed bindings, advances affected package and project revisions and publishes package refreshes after commit, and retains Step definitions, explicit package values, protected facts that still resolve and history
-- **AND** with `cascade: false`, an existing label keeps the directory's `409 in_use` response; a bound but unlabelled type can be deleted after the same binding authority and applicability checks
-- **AND** a caller lacking binding authority receives the binding scope refusal before seeing any protected pairs
+- **WHEN** the directory writer deletes a type with scoped bindings
+- **THEN** [the mounted tests check stored binding authority, protected-pair refusal and clean removal with exact retained values and revisions](/apps/wbs/be-01/src/controller/type-deletion-protection.controller.db.test.ts)
+- **AND** a labelled type still requires cascade confirmation
 
 #### Scenario: Preview deletion of a Work Item Type
 
-- **GIVEN** a caller can manage the directory and the type's binding scopes
-- **WHEN** the caller posts `{ dryRun: true, cascade }` with a boolean `cascade` to `/api/work-item-types/:typeId/delete-preview`
-- **THEN** the deletion command runs under the same permissions and rolls back with no changes to labels, bindings, revisions, history, events or announcements
-- **AND** a clean preview returns `200 { wouldRefuse: null }`, and a protection refusal returns `200 { wouldRefuse: 'step_nodes_in_use', count, pairs }` with the same count and pairs as apply
-- **AND** other refusals, including `409 in_use` for a labelled type when `cascade: false`, retain their status and details
-- **AND** applying after a clean preview checks the current facts again
-- **AND** a missing or nonliteral `dryRun: true` or a missing or nonboolean `cascade` returns `400 invalid_body`
+- **WHEN** the caller sends literal `dryRun: true` and boolean `cascade` to the type delete-preview route
+- **THEN** [the mounted tests compare clean and protected responses with apply, check permissions and prove no persisted or published effects](/apps/wbs/be-01/src/controller/type-deletion-protection.controller.db.test.ts)
+- **AND** apply rechecks the current facts after preview
 
 #### Scenario: A Work Package changes projects without losing protected Step facts
 
@@ -189,42 +181,25 @@ An issued-attempt counter retained on a parent is an allocator reservation, not 
 
 #### Scenario: A Project detaches from its Space without losing protected Step facts
 
-- **GIVEN** a caller can change a Project's Space membership
-- **WHEN** the caller detaches the Project from its current Space
-- **THEN** the writer checks all of the Project's packages, including their incident dependency endpoints, against the chain without the Space
-- **AND** a protected fact on a vanishing node or allocator reservation leaves placement, explicit values, revisions, facts, history, events and announcements unchanged
-- **AND** a caller who may read every contributing Work Package receives `409 step_nodes_in_use` with the original count and first 200 pairs
-- **AND** a caller lacking read access to any contributing Work Package receives `404 not_found` without protected identities or counts
+- **WHEN** the writer removes the Project’s actual Space membership
+- **THEN** [the mounted tests check protected pairs on the detached chain, exact rollback and concealment when a contributor beyond the response cap is private](/apps/wbs/be-01/src/controller/space-project-steps.controller.db.test.ts)
 
 #### Scenario: A Project attaches to a Space and gains explicit Step values
 
-- **GIVEN** a caller can change the Space membership of a Project that has no Space
-- **WHEN** the caller attaches the Project to a Space
-- **THEN** the same write creates explicit values for every newly reached Step across all its packages, including unused Work Item Type bindings and empty packages
-- **AND** previously reached Steps require their existing explicit values, and all retained authored values and revisions stay intact
-- **AND** a failed attachment rolls back package values, project placement and sibling order together
+- **WHEN** a manager attaches a Project to a Space
+- **THEN** [the mounted test checks typed defaults for every reached package, retained values, and rollback of placement and sibling order on failure](/apps/wbs/be-01/src/controller/space-project-steps.controller.db.test.ts)
 
 #### Scenario: A Space is deleted without losing protected Step facts
 
-- **GIVEN** a caller may manage Spaces in the active organization
-- **WHEN** the caller deletes an actual Space
-- **THEN** the same writer checks all current member Projects' Work Packages and their locally incident endpoints against the detached chains
-- **AND** a protected pair on a vanishing node or allocator reservation leaves all placement, revisions, bindings, facts, history, events and announcements unchanged
-- **AND** a caller who can read every contributing Project and Work Package receives `409 step_nodes_in_use` with the exact count and first 200 pairs
-- **AND** another caller receives `404 not_found` without protected identities or counts
-- **AND** a clean deletion detaches every member, removes only the deleted Space's bindings, and retains definitions, provenance, explicit Work Package values, facts and history
-- **AND** each detached Project and Work Package advances its revision once, with Work Package settings announcements after commit
+- **WHEN** an authorized caller deletes an actual Space
+- **THEN** [the mounted tests cover protected or private contributors, safe detachment, exact committed revisions and post-commit announcements](/apps/wbs/be-01/src/controller/space-project-steps.controller.db.test.ts)
+- **AND** the protection check includes locally incident endpoints and allocator reservations
 
 #### Scenario: Preview deleting a Space or removing a Project from it
 
-- **GIVEN** a caller can perform the corresponding Space deletion or Project removal
-- **WHEN** the caller posts `{ dryRun: true }` to `/api/spaces/:id/delete-preview` or `/api/spaces/:id/projects/:projectId/remove-preview`
-- **THEN** the corresponding writer evaluates current permissions and protected facts in the serialized write turn, runs any eligible removal and settings refresh on an isolated transaction owner, and rolls it back before responding
-- **AND** a clean preview returns `200 { wouldRefuse: null }`, and an authorized protection refusal returns `200 { wouldRefuse: 'step_nodes_in_use', count, pairs }` with the apply count and ordered first 200 pairs
-- **AND** hidden contributors retain the apply operation's `404 not_found` without private identities or counts, including contributors outside the first 200
-- **AND** other refusals retain their status and details, and any missing or nonliteral `dryRun: true` returns `400 invalid_body`
-- **AND** committed readers keep seeing the original state during the preview, and it leaves placement, bindings, settings, grants, revisions, history, events and announcements unchanged
-- **AND** a subsequent apply checks the current permissions and facts again
+- **WHEN** an authorized caller sends `{ dryRun: true }` to the Space delete-preview or Project remove-preview route
+- **THEN** [the mounted tests verify the exact apply decision, protected-pair privacy, isolation from concurrent readers and rollback](/apps/wbs/be-01/src/controller/space-project-steps.controller.db.test.ts)
+- **AND** apply rechecks current permissions and facts
 
 #### Scenario: An operator saves or replays representable Space placement
 
@@ -240,14 +215,9 @@ An issued-attempt counter retained on a parent is an allocator reservation, not 
 
 #### Scenario: Preview a Work Package move to another Project
 
-- **GIVEN** a caller can move the Work Package and read its current placement
-- **WHEN** the caller posts `{ projectId, dryRun: true }` to `/api/work-packages/:id/move`
-- **THEN** the same authorized move runs in a transaction and rolls back before returning, preserving placement, revisions, audit, explicit Step values, facts, history, events and announcements
-- **AND** a clean move or same-parent preview returns `200 { wouldRefuse: null }`
-- **AND** a protection refusal returns `200 { wouldRefuse: 'step_nodes_in_use', count, pairs }` with the same count and pairs as apply
-- **AND** other refusals retain their status and details
-- **AND** omitting `dryRun` or supplying `false` applies the move, checking the current facts and permissions again
-- **AND** a nonboolean `dryRun` returns `422 invalid_body`
+- **WHEN** the caller sends `{ projectId, dryRun: true }` to the Work Package move route
+- **THEN** [the mounted tests compare preview and apply refusals, verify exact rollback and exercise the real writer under the current authority](/apps/wbs/be-01/src/controller/work-package-move.controller.db.test.ts)
+- **AND** omitted or false `dryRun` applies the move, and a nonboolean value refuses with `422 invalid_body`
 
 #### Scenario: Preview a move that would make a destination leaf a parent
 
