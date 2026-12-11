@@ -22,12 +22,27 @@ CHANGES = {"dual-optimized-scheduler": "TASK-218", "work-item-deadline": "TASK-2
 SCHEDULER_CACHE_BASE = "0f4d8132564d7f8a17331e4a706f82b487b722df"
 SCHEDULER_TASK_PATH = "openspec/changes/dual-optimized-scheduler/tasks.md"
 CACHE_TASKS = {
+    b"1.3": (
+        "libs/wbs/domain/domain/src/canonical-schedule-input.test.ts",
+        "libs/wbs/adapters/store-sqlite/src/schedule-input-hash.test.ts",
+    ),
+    b"1.6": (
+        "libs/wbs/domain/domain/src/fast-golden-corpus.test.ts",
+        "libs/wbs/domain/contracts/solver/src/wire-contract-version.test.ts",
+    ),
     b"2.2": (
         "libs/wbs/domain/contracts/solver/solver-wire.v5.json",
         "libs/wbs/domain/contracts/solver/src/build-solver-request.test.ts",
         "libs/wbs/domain/contracts/solver/src/solver-units.test.ts",
     ),
+    b"2.11": (
+        "libs/wbs/domain/contracts/solver/src/quantised-baseline.test.ts",
+        "libs/wbs/domain/contracts/solver/src/baseline-feasibility.test.ts",
+        "libs/wbs/domain/contracts/solver/src/golden-request.test.ts",
+        "libs/wbs/adapters/solver-py/tests/test_bound.py",
+    ),
     b"3.8": ("libs/wbs/adapters/store-sqlite/src/optimizer-rows.db.test.ts",),
+    b"4.10b": ("libs/wbs/domain/domain/src/schedule-placement-order.test.ts",),
     b"4.11": (
         "apps/wbs/be-01/src/service/optimized-plan-read.test.ts",
         "apps/wbs/be-01/src/service/optimized-plan-read-annotations.test.ts",
@@ -38,6 +53,7 @@ CACHE_TASKS = {
         "libs/wbs/domain/domain/src/publication-guard.test.ts",
         "libs/wbs/adapters/store-sqlite/src/optimized-cache.db.test.ts",
     ),
+    b"4.11c": ("libs/wbs/domain/domain/src/schedule-joint-capacity.test.ts",),
     b"4.12b": (
         "libs/wbs/domain/contracts/solver/src/optimized-result-dto.ts",
         "libs/wbs/adapters/store-sqlite/src/optimized-schedule-cache.db.test.ts",
