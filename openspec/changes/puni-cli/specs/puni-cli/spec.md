@@ -498,20 +498,18 @@ PUNI SHALL expose `dash dev-ports <resolve|check|release> --repository DIRECTORY
 
 #### Scenario: Current configured ports resolve visibly
 
-- **WHEN** resolve addresses a repository, optionally an explicit apps directory
-- **THEN** it reads the last decimal `PORT=` line of each backend/gateway/MCP `.env`, defaults the apps root to `apps/wbs`, uses captured frontend `PORT` or4200 when empty/unset, and prints tier:port lines; a missing/no-PORT tier is visibly omitted, while an unreadable environment file refuses
+- **WHEN** resolve selects a repository or apps directory
+- **THEN** the [typed resolver](/apps/puni/cli/src/development/ports.ts) prints configured tier and port pairs, visibly omits missing configurations and refuses unreadable files.
 
 #### Scenario: Resolution precedes an IPv4 check
 
-- **WHEN** check selects explicit pairs, otherwise present WBS_DEV_PORTS, otherwise configured ports
-- **THEN** a present-empty override is visibly empty; resolution failure prevents probes; a127.0.0.1 listener produces refusal1 and remains alive, while a refused connection alone is the observed unserved result; unknown probe failures refuse rather than certify a free port
-- **AND** malformed/out-of-range operation pairs return2, structural grammar refusal retains Dash's ordinary usage1, and IPv6-only listeners are outside this observation
+- **WHEN** check selects explicit pairs, present `WBS_DEV_PORTS` or configured ports in that order
+- **THEN** resolution settles before probing, with present-empty overrides preserved. The [operation and grammar tests](/apps/puni/cli/src/cli.test.ts) cover the two refusal statuses. [IPv4 probes](/apps/puni/cli/src/development/ports.test.ts) leave serving listeners alive and require connection refusal to certify a port.
 
 #### Scenario: Explicit release keeps foreign holders alive
 
-- **WHEN** release encounters a served port
-- **THEN** required lsof inspection must retain a named listener and actual readable cwd within the selected repository, foreign/unreadable/unnameable holders or a changed selected listener PID refuse without signaling them, fixed lsof discovery selects the probed IPv4 loopback or wildcard listener, TERM precedes up to50 polling waits of100ms, and a still-serving same owner is requalified before KILL followed by up to50 further waits
-- **AND** socket absence rather than a successful signal decides release; a still-served port refuses, and unknown native inspection errors are not success; fixed inspection uses a10s SIGKILL timeout and finite1MiB output cap, without claiming atomic PID-generation authority
+- **WHEN** release encounters a served IPv4 port
+- **THEN** the [release operation](/apps/puni/cli/src/development/ports.ts) requalifies the same listener inside the selected repository before each signal. The [native tests](/apps/puni/cli/src/development/ports.test.ts) cover foreign holders, bounded inspection, TERM before KILL and observed socket release. PID generation remains outside the authority of this operation.
 
 #### Scenario: Client callers share the embedded operation
 

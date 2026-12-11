@@ -107,15 +107,13 @@ binding as provenance.
 
 #### Scenario: A duplicate every-type binding is refused
 
-- **WHEN** project P binds `qa` for every type twice
-- **THEN** the second write is refused `409 duplicate_binding` and one binding remains
+- **WHEN** a project submits the same every-type binding twice
+- **THEN** the [HTTP write](/apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts) refuses the second with `409 duplicate_binding` and retains one binding.
 
 #### Scenario: A step bound at two scopes orders by the higher one
 
-- **WHEN** the organization binds `qa` at position 2 for every type and project P binds `qa`
-  at position 1 for `story`
-- **THEN** a `story` leaf of P lists `qa` at the organization's position with both bindings
-  in its provenance, and deleting P's binding leaves `qa` resolved
+- **WHEN** multiple scopes bind the same step for a leaf's type
+- **THEN** the [resolver](/libs/wbs/domain/domain/src/step-catalogue/resolve-steps.test.ts) uses the highest matching scope for order and retains both provenance entries. Removing the lower binding keeps the step resolved.
 
 ### Requirement: Current claim observations preserve each leaf's resolved order
 
@@ -125,10 +123,8 @@ A current Source claim observation SHALL capture required ordered step identitie
 
 #### Scenario: Missing order never becomes a package-wide fallback
 
-- **GIVEN** actual current leaf order was captured beside its claims
-- **WHEN** that leaf's required order is absent, or a retained point claim no longer resolves
-- **THEN** the read fails visibly without changing claims or returning a partially sorted display
-- **AND** an actual zero-step leaf remains explicitly empty rather than being treated as missing metadata
+- **WHEN** a leaf's captured order is absent or a retained claim no longer resolves
+- **THEN** the read refuses without returning a partial display. The linked store tests distinguish missing inventory from an actual zero-step leaf and verify preservation of stored claims.
 
 ### Requirement: Definitions are created through a scope the caller manages
 
@@ -954,16 +950,13 @@ The existing total order SHALL compare position first and break ties by binary U
 
 #### Scenario: Scoped managers preserve inherited bindings and exact values
 
-- **WHEN** an authorized organization, space or project manager reorders their complete own bindings, including typed and every-type bindings
-- **THEN** only that scope's ranks change, existing values and protected facts remain exact, and every reached package/project advances once
-- **AND** sibling/foreign scopes remain exact and each affected package observes committed order in its single refresh
+- **WHEN** a manager submits a new complete order for their scope
+- **THEN** [the mounted HTTP checks](/apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts) verify scope isolation, unchanged values and facts, and one committed refresh for each reached package.
 
 #### Scenario: A stale census or unchanged order advances nothing
 
-- **WHEN** a request omits, repeats or adds any binding, including an inherited binding
-- **THEN** it refuses409 stale_order without changes
-- **AND WHEN** an authorized request supplies the existing total order or an actual empty scope
-- **THEN** it answers204 without changing positions, revisions or announcements
+- **WHEN** a binding census is stale, unchanged or empty
+- **THEN** stale order refuses `409 stale_order`, while an authorized unchanged or empty order returns `204`. All three preserve positions, revisions and announcements.
 
 ### Requirement: Project step reads resolve the actual chain and selected type
 

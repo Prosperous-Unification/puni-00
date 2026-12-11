@@ -142,6 +142,8 @@ The audit adds four governance documents outside the experiment after that snaps
 
 At integration base `0d3cd30e30`, the revised inventory records 21,440 tracked paths and 809,782 initial ranges. Of the document and rule paths outside the experiment, 2,457 have the frozen baseline blob, 1,017 differ and 206 are new. The pinned-revision command emits their path, byte count, Git identity and initial claim labels in a separate directory. Passing `--verify` with the same directory and revision checks every recorded byte against the original Git objects. A default rebuild matched all three frozen inventory files byte for byte. [Revision regression](inventory-revision.test.mjs)
 
+At merged revision `458714e9c7`, 481 active delta specs contain 28,332 initial mechanical or judgment ranges. The current projection found 2,387 earlier qualified readings, 3,080 proposed checks, 2,433 partial readings, 14,964 indexed-only ranges and 5,468 ranges with no matched grade. It carries the historical grade through identical Git blobs or unique unchanged context. The output records the source of each match for current review. [Projection](active-spec-status.py)
+
 The change ledger now shares file recognition with the baseline inventory. A scratch Git fixture caught omissions for a removed `.cursorrules` file, a new nested `.mdc` rule, an edited MDX page and a new reStructuredText document. It also checks that the footprint command handles changes with zero Markdown files. [Change census regression](changed-text.test.mjs)
 
 The continuity check matched 217,697 whole ranges across 1,030 changed governance paths. It verifies both Git inventories, identical wording, exact current range bounds and a unique surrounding context. Thirteen matched ranges acquired a different initial label. One import in the historical questions plan started matching an identical import in the unrelated calendar-marker adapter. Each match retains its earlier source coordinate for review. [Continuity check](claim-continuity.py)
@@ -186,6 +188,9 @@ bun experiments/instruction-audit/unopened.mjs --all-paths > /tmp/puni-trial-fil
 bun experiments/instruction-audit/verify-inventory.mjs
 bun experiments/instruction-audit/inventory.mjs /tmp/puni-integration-inventory --revision=0d3cd30e30cbbab2202fdad57ce54cf5dd38f2a2
 bun experiments/instruction-audit/inventory.mjs /tmp/puni-integration-inventory --revision=0d3cd30e30cbbab2202fdad57ce54cf5dd38f2a2 --verify
+bun experiments/instruction-audit/inventory.mjs /tmp/puni-active-inventory --revision=458714e9c75e62ba728eb1315c0f380130447861
+bun experiments/instruction-audit/report-totals.mjs --delta-grades > /tmp/puni-historical-grades.tsv
+python3 experiments/instruction-audit/active-spec-status.py experiments/instruction-audit /tmp/puni-active-inventory /tmp/puni-historical-grades.tsv /tmp/puni-active-spec-status.tsv
 bun experiments/instruction-audit/review-coverage.mjs --verify-pending
 bun experiments/instruction-audit/changed-text.mjs --footprint --base=6790f4a8551c2178434e547901df470d3161089f
 bun test experiments/instruction-audit/changed-text.test.mjs
