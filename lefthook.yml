@@ -6,7 +6,7 @@ pre-commit:
       glob: '*.{ts,tsx,js,mjs,cjs}'
     format:
       run: bunx prettier --check {staged_files}
-      glob: '*.{ts,tsx,js,json,md,yml,yaml,css}'
+      glob: '*.{ts,tsx,js,mjs,cjs,json,md,yml,yaml,css}'
       # Symlinks to AGENTS.md. Prettier exits 2 on an explicitly-named symlink
       # rather than following it, and staged_files names them explicitly, so
       # .prettierignore does not apply. Same reason they are in .nxignore.
