@@ -34,3 +34,16 @@ test('the step-catalogue journal index resolves original sections and checked re
   );
   expect(checked.status, checked.stderr).toBe(0);
 });
+
+test('the work-package journal links original tables in their observed sections', () => {
+  const checked = spawnSync(
+    process.execPath,
+    ['experiments/instruction-audit/work-package-journal.mjs'],
+    {
+      cwd: join(import.meta.dir, '../../..'),
+      encoding: 'utf8',
+    },
+  );
+  expect(checked.status, checked.stderr).toBe(0);
+  expect(JSON.parse(checked.stdout)).toEqual({ tables: 14, rows: 180, bytesRemoved: 50582 });
+});
