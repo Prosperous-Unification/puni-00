@@ -152,10 +152,16 @@ test('requires every expected functional case to pass once', () => {
   }
 });
 
-test('real Step JUnit requires both source files and every reported case to pass', () => {
+test('Step smoke requires both contract files and the named catalogue case', () => {
   const root = scratchSync('p10-step-contracts-');
   const domain = join(root, 'libs/wbs/domain/domain/src/step-catalogue/resolve-steps.test.ts');
   const backend = join(root, 'apps/wbs/be-01/src/service/replay-orchestrator.test.ts');
+  const catalogue = join(
+    root,
+    'apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts',
+  );
+  const manifest =
+    "test('current global catalogue HTTP project manifest follows actual empty-project revision and ordered binding changes', () => {});";
   const script = join(import.meta.dir, 'pr-functional-smoke.ts');
   const run = () =>
     Bun.spawnSync([process.execPath, script, 'steps'], {
@@ -166,11 +172,24 @@ test('real Step JUnit requires both source files and every reported case to pass
   try {
     mkdirSync(dirname(domain), { recursive: true });
     mkdirSync(dirname(backend), { recursive: true });
+    mkdirSync(dirname(catalogue), { recursive: true });
     const passing = "import { test } from 'bun:test'; test('step identity', () => {});";
     writeFileSync(domain, passing);
     writeFileSync(backend, passing);
+    const importTest = "import { test } from 'bun:test';";
+    writeFileSync(
+      catalogue,
+      importTest +
+        manifest +
+        "test('unrelated catalogue case', () => { throw new Error('filter lost'); });",
+    );
     const complete = run();
     expect(complete.exitCode, complete.stderr.toString()).toBe(0);
+    writeFileSync(catalogue, importTest + manifest.replace('test(', 'test.skip('));
+    const skippedManifest = run();
+    expect(skippedManifest.exitCode).not.toBe(0);
+    expect(skippedManifest.stderr.toString()).toContain('Step catalogue smoke');
+    writeFileSync(catalogue, importTest + manifest);
     writeFileSync(backend, passing + "test.skip('missing check', () => {});");
     const skipped = run();
     expect(skipped.exitCode).not.toBe(0);

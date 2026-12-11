@@ -927,20 +927,18 @@ The catalogue binding DELETE operation SHALL require an explicit boolean dryRun.
 
 #### Scenario: Preview and apply share protected-pair admission
 
-- **WHEN** an authorized manager previews removal that would leave201 protected leaf pairs unresolved
-- **THEN** preview returns wouldRefuse step_nodes_in_use, count201 and the first200 pairs, with exact persisted state and announcements unchanged
-- **AND** apply refuses409 with the same count and pairs and preserves state
+- **WHEN** a removal would strand 201 protected leaf-step pairs
+- **THEN** [preview and apply return the same first 200 pairs and preserve state and announcements](/apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts)
 
 #### Scenario: Stored scope and inherited bindings remain authoritative
 
-- **WHEN** a project manager removes their own binding and a higher-scope binding still resolves the protected step
-- **THEN** preview succeeds without writing and apply removes only the owned binding, preserving facts and package values
-- **AND** organization/space/sibling-project binding removal requires that actual scope's permission in both modes; no body field can substitute another scope
+- **WHEN** another binding keeps a protected step resolved
+- **THEN** [preview stays read-only and apply removes only the owned binding after stored-scope authorization](/apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts)
 
 #### Scenario: Empty-project removal still advances its manifest revision
 
-- **WHEN** safe removal affects an empty project
-- **THEN** preview advances nothing, and apply advances that project once without announcing a nonexistent work package
+- **WHEN** a manager previews and applies safe removal in an empty project
+- **THEN** [only apply advances its revision, with no package announcement](/apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts)
 
 ### Requirement: Binding order is a complete own-scope census
 
@@ -964,24 +962,18 @@ The project steps GET SHALL require project.read at the actual same-organization
 
 #### Scenario: Typed and untyped reads preserve inherited provenance
 
-- **GIVEN** organization, space and project bindings, including typed and every-type bindings to one shared step
-- **WHEN** an authorized reader requests the project without a type or with an actual owned type
-- **THEN** the read returns the corresponding untyped or typed union and every matching provenance entry in SC18 order
-- **AND** sibling and foreign bindings, package-specific values and nonmatching typed bindings do not appear
+- **WHEN** a reader supplies an owned type or omits the type
+- **THEN** [the actual binding chain returns the selected union and complete ordered provenance](/apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts)
 
 #### Scenario: Empty projects and narrow project grants remain readable
 
-- **WHEN** a project reader without organization.read requests that project’s steps, including a project with no packages
-- **THEN** the actual inherited/project bindings resolve without creating a package or package values
-- **AND** invisible, foreign and absent projects remain404; a caller with a readable actual child but no project.read receives403 project.read, matching the existing visible project shell; invalid type/query requests preserve all state
+- **WHEN** an admitted reader requests steps for an empty project
+- **THEN** [the read resolves bindings without materializing package values](/apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts)
 
 #### Scenario: A package-only reader sees a project shell, without catalogue detail
 
-- **GIVEN** a member can read an actual child work package but lacks project.read
-- **WHEN** the member requests that project's steps, including with a foreign type id
-- **THEN** the request answers403 project.read before type lookup, matching project detail
-- **AND** a different project with no readable children remains404, even when an unrelated package is readable
-- **AND** all persisted state and announcements remain unchanged
+- **WHEN** a package-only reader requests project steps
+- **THEN** [project admission precedes type lookup and preserves the visible-shell and concealed-project refusals](/apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts)
 
 ### Requirement: Project step usage reads preserve child privacy and report all protected usage
 
@@ -989,17 +981,13 @@ The project usage GET SHALL require current project.read and a nonempty singleto
 
 #### Scenario: Redundant inheritance does not erase usage
 
-- **GIVEN** a stored protected fact and two applicable bindings for its step
-- **WHEN** a project reader requests that step's usage
-- **THEN** the fact appears even when removing one binding would be safe
+- **WHEN** another binding keeps the step resolved
+- **THEN** [usage still returns its protected facts](/apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts)
 
 #### Scenario: Private children do not affect usage counts or response limits
 
-- **GIVEN** a project reader can read201 used pairs in one child and cannot read201 earlier-sorting pairs in another child
-- **WHEN** the reader requests the project's step usage
-- **THEN** count is201 and the first200 readable pairs are returned
-- **AND** a reader of both children sees count402 and the first200 pairs in the private-for-the-first-reader child
-- **AND** the complete persisted state and announcements remain unchanged
+- **WHEN** an earlier-sorting child is private to one reader
+- **THEN** [count and ordering reflect only each reader’s visible pairs, with no writes or announcements](/apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts)
 
 ### Requirement: Project manifests bind complete type applicability to the actual project revision
 
@@ -1007,25 +995,18 @@ The project manifest GET SHALL require project.read and return version1 with the
 
 #### Scenario: Every type and the untyped default retain their own mapping
 
-- **GIVEN** organization, space and project bindings, a typed-only research step, an unbound owned type and a type whose stable ID is default
-- **WHEN** a project reader lacking organization.read requests the manifest
-- **THEN** each owned type and the untyped default return their exact resolved codes, including inherited codes
-- **AND** foreign types, sibling-only bindings and package-private fields do not appear
+- **WHEN** an admitted reader requests a manifest with inherited, unbound and typed-default cases
+- **THEN** [the response preserves the separate mapping for every owned type and the untyped default](/apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts)
 
 #### Scenario: Empty projects retain revision-bound applicability
 
-- **GIVEN** an actual project with no work packages
-- **WHEN** bindings are added, definition metadata changes and its own binding order changes
-- **THEN** the next manifest carries each actual advanced project revision and current code order
-- **AND** reading the manifest creates no work package or values and changes no state or announcements
+- **WHEN** a binding is added, a definition is renamed and the bindings are reordered
+- **THEN** [every subsequent read returns the actual revision and codes for the empty project without mutation](/apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts)
 
 #### Scenario: Changing the owned type set invalidates every affected manifest revision
 
-- **GIVEN** an organization has both empty projects and projects with packages
-- **WHEN** the real directory command creates a new owned work-item type or removes an unused owned type
-- **THEN** every project in that organization advances its revision once in the same writer
-- **AND** idempotent creation, refusals and rollback preserve revisions
-- **AND** foreign project revisions and explicit package values remain unchanged
+- **WHEN** an owned type is created or removed
+- **THEN** [each affected project advances once, while retries, refusals, rollback and foreign projects preserve their revisions](/apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts)
 
 ### Requirement: Offline manifest bindings retain type and revision identity
 
@@ -1033,29 +1014,23 @@ Burokrat SHALL accept the version2 revision-naming workflow binding with the `--
 
 #### Scenario: Whole fallback cannot supply a typed-only step
 
-- **GIVEN** the default maps build and spike additionally resolves research
-- **WHEN** spike has no explicit complete mapping
-- **THEN** offline validation refuses naming types.spike.research
+- **WHEN** the omitted type resolves an additional step
+- **THEN** [offline fallback refuses the missing typed-only mapping](/apps/twilight-structure/twilight-burokrat/cli/src/workflow-manifest.test.ts)
 
 #### Scenario: Actual type named default is separate from untyped mapping
 
-- **GIVEN** the actual type ID default resolves research while the untyped default does not
-- **WHEN** an explicit typed-default mapping includes research but the untyped mapping only includes build
-- **THEN** validation accepts
-- **AND WHEN** research is added to the untyped mapping
-- **THEN** validation refuses naming default.research
+- **WHEN** typed-default and untyped steps differ
+- **THEN** [offline validation applies each mapping to its own resolved codes](/apps/twilight-structure/twilight-burokrat/cli/src/workflow-manifest.test.ts)
 
 #### Scenario: Binding revision pins the exported manifest
 
-- **GIVEN** a valid binding and manifest for one project revision
-- **WHEN** either project ID or revision in the manifest differs
-- **THEN** validation refuses manifest_mismatch naming the exact project field
+- **WHEN** the exported project ID or revision differs from the binding
+- **THEN** [offline validation identifies the exact mismatched field](/apps/twilight-structure/twilight-burokrat/cli/src/workflow-manifest.test.ts)
 
 #### Scenario: Original prompt and manifest content affect acceptance
 
-- **WHEN** referenced original prompt bytes change or the manifest gains an owned type using valid default fallback
-- **THEN** the accepted digest changes
-- **AND** merely reordering type entries or mapping presentation preserves the digest
+- **WHEN** the prompt or manifest content changes
+- **THEN** [the accepted digest changes while reordering equivalent content preserves it](/apps/twilight-structure/twilight-burokrat/cli/src/workflow-manifest.test.ts)
 
 ### Requirement: Qualified address candidates follow actual leaf resolution
 

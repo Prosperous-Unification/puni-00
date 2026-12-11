@@ -33,6 +33,10 @@ const stepFiles = [
   'libs/wbs/domain/domain/src/step-catalogue/resolve-steps.test.ts',
   'apps/wbs/be-01/src/service/replay-orchestrator.test.ts',
 ];
+const catalogueFile =
+  'apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts';
+const catalogueCase =
+  'current global catalogue HTTP project manifest follows actual empty-project revision and ordered binding changes';
 const backendCases = [
   'reads UTC until set, stores Europe/Kyiv, and the read carries it',
   'refuses Kyiv 422 invalid_timezone and keeps the zone',
@@ -167,6 +171,16 @@ async function runSmoke(lane: string): Promise<void> {
           );
       }
       console.log('Step contracts passed ' + String(cases.length) + ' cases across both files.');
+      const catalogue = await runBunCases([catalogueFile], join(directory, 'catalogue.xml'), [
+        '-t',
+        catalogueCase,
+      ]);
+      const reported = catalogue.filter(
+        (test) => test.outcome !== 'skipped' || test.name === catalogueCase,
+      );
+      if (reported.some(({ file }) => file !== catalogueFile))
+        throw new Error('Step catalogue smoke reported another file');
+      assertSmokeCases('Step catalogue', [catalogueCase], reported);
     } else if (lane === 'browser') {
       const { ordinaryBrowserConfig, runOrdinaryBrowser } =
         await import('@shared/browser-fixture/ordinary-browser');

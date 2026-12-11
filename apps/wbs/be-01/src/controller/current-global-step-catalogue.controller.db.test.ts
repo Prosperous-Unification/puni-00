@@ -2496,6 +2496,21 @@ test('current global catalogue HTTP project manifest follows actual empty-projec
     await healthyList(fixture);
     const revision = readRevision(fixture, 'project', EMPTY_PROJECT),
       path = '/api/projects/' + EMPTY_PROJECT + '/step-manifest';
+    async function expectManifest(expectedRevision: number, codes: string[]) {
+      const before = snapshot(fixture);
+      const pushes = [...fixture.pushes];
+      expect(await fixture.harness.call('reader', 'GET', path)).toEqual({
+        status: 200,
+        body: {
+          version: 1,
+          project: { id: EMPTY_PROJECT, revision: expectedRevision },
+          default: codes,
+          types: [{ workItemTypeId: TYPE, codes }],
+        },
+      });
+      expect(snapshot(fixture)).toEqual(before);
+      expect(fixture.pushes).toEqual(pushes);
+    }
     expect(
       (
         await fixture.harness.call(
@@ -2508,15 +2523,7 @@ test('current global catalogue HTTP project manifest follows actual empty-projec
     ).toBe(201);
     const fresh = readBinding(fixture, 'manifest-fresh');
     expect(readRevision(fixture, 'project', EMPTY_PROJECT)).toBe(revision + 1);
-    expect(await fixture.harness.call('reader', 'GET', path)).toEqual({
-      status: 200,
-      body: {
-        version: 1,
-        project: { id: EMPTY_PROJECT, revision: revision + 1 },
-        default: [STEP, RETIRABLE, 'manifest-fresh'],
-        types: [{ workItemTypeId: TYPE, codes: [STEP, RETIRABLE, 'manifest-fresh'] }],
-      },
-    });
+    await expectManifest(revision + 1, [STEP, RETIRABLE, 'manifest-fresh']);
     expect(
       (
         await fixture.harness.call('admin', 'PATCH', '/api/organization/steps/' + fresh.stepId, {
@@ -2525,6 +2532,8 @@ test('current global catalogue HTTP project manifest follows actual empty-projec
       ).status,
     ).toBe(200);
     expect(readRevision(fixture, 'project', EMPTY_PROJECT)).toBe(revision + 2);
+    // Proof: caching the revision by step-code order left this read one revision behind.
+    await expectManifest(revision + 2, [STEP, RETIRABLE, 'manifest-fresh']);
     expect(
       await fixture.harness.call('admin', 'POST', '/api/organization/step-bindings/reorder', {
         scopeKind: 'project',
@@ -2532,20 +2541,8 @@ test('current global catalogue HTTP project manifest follows actual empty-projec
         ids: [fresh.bindingId, RETIRABLE + ':binding'],
       }),
     ).toEqual({ status: 204, body: null });
-    const before = snapshot(fixture),
-      pushes = [...fixture.pushes];
     expect(readRevision(fixture, 'project', EMPTY_PROJECT)).toBe(revision + 3);
-    expect(await fixture.harness.call('reader', 'GET', path)).toEqual({
-      status: 200,
-      body: {
-        version: 1,
-        project: { id: EMPTY_PROJECT, revision: revision + 3 },
-        default: [STEP, 'manifest-fresh', RETIRABLE],
-        types: [{ workItemTypeId: TYPE, codes: [STEP, 'manifest-fresh', RETIRABLE] }],
-      },
-    });
-    expect(snapshot(fixture)).toEqual(before);
-    expect(fixture.pushes).toEqual(pushes);
+    await expectManifest(revision + 3, [STEP, 'manifest-fresh', RETIRABLE]);
   });
 }, 60000);
 
