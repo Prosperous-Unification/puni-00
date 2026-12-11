@@ -48,7 +48,7 @@ test('the work-package journal links original tables in their observed sections'
     },
   );
   expect(checked.status, checked.stderr).toBe(0);
-  expect(JSON.parse(checked.stdout)).toEqual({ tables: 14, rows: 180, bytesRemoved: 50582 });
+  expect(JSON.parse(checked.stdout)).toEqual({ tables: 29, rows: 267, bytesRemoved: 63428 });
 });
 
 test('journal checks follow an archive when an active change reuses its name', () => {

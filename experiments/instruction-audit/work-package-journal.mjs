@@ -19,7 +19,8 @@ const journal = `openspec/changes/${change}/verify.md`;
 const revision = 'f553511cd7b0c9aecc13b1a88f7743e118e953ca';
 const historicalUrl = `https://github.com/Prosperous-Unification/puni-00/blob/${revision}/${journal}?plain=1`;
 const starts = new Set([
-  1870, 1902, 1933, 1953, 1969, 1994, 2011, 2045, 2065, 2116, 2136, 2167, 2218, 2240,
+  24, 1851, 1870, 1902, 1933, 1953, 1969, 1994, 2011, 2045, 2065, 2116, 2136, 2167, 2218, 2240,
+  2280, 2405, 2424, 2447, 2491, 2513, 2535, 2562, 3119, 3159, 3186, 3222, 3252,
 ]);
 const grammar = { extensions: [gfmTable()], mdastExtensions: [gfmTableFromMarkdown()] };
 const labelPrefix = 'Recorded Work Package checks';

@@ -21,20 +21,7 @@ test under `env -u CLAUDECODE`; the h2puni gate was not run (CI carries the full
 `report` on `830e774d2` (schema from the 93 migrations applied in memory; routes from the
 document `emit-openapi-cli.ts` writes):
 
-| Surface                                | Count |
-| -------------------------------------- | ----: |
-| tables named project                   |     9 |
-| columns named project                  |    19 |
-| project_id columns                     |    19 |
-| indexes named project                  |    16 |
-| automatic indexes of project tables    |     9 |
-| indexes whose definition names project |     3 |
-| triggers named project                 |     9 |
-| triggers whose body names project      |    16 |
-| paths with a projects segment          |    33 |
-| paths naming project in a segment      |    34 |
-| operationIds containing Project        |    40 |
-| tracked paths apply would move         |    85 |
+[Recorded Work Package checks (12 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L24-L37)
 
 The design's 25 indexes are the 16 named ones plus the 9 automatic indexes, which SQLite
 renames with their table.
@@ -1848,12 +1835,7 @@ The mounted regression first failed with leaked full metadata and an extra proje
 
 The final 19-path private review and 11-test publication preserve prior Proof comments and historical controls. The map corruption controls restore the exact altered triggers/constraints before exercising the reader; foreign name and ID stay opaque while an owned missing map throws. The focused three cases passed with 40 expects in 4.17s (`/tmp/puni-project-p3-map-controls-v1/native.log`, SHA256 `b447cd4b29dad04f0d761e1f78b768f2f5362320e43e19b13f9928474d290b3e`). Broader scoped results before the later test-only move-fixture correction:
 
-| Command scope                                                                                                            | Observed outcome                      | Transcript SHA256                                                  |
-| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | ------------------------------------------------------------------ |
-| Bun SQL access-decisions and project-read files, per-case timeout 30000                                                  | 111 pass, 0 fail, 495 expects, 60.66s | `75ade1bd1aba1c51519aa720d34ed81d0745e09d6175c38b2c1e4b0dc900e793` |
-| Bun project Resource/routes/contracts files, timeout 10000                                                               | 36 pass, 0 fail, 232 expects, 2.50s   | `ae2431e39e292b829be14734dfcebcdf790b1f53b3095db93ff195691c7abeb8` |
-| Mounted project and move files, timeout 10000                                                                            | 38 pass, 1 fail, 508 expects, 32.13s  | `0295b5ca4ee9b7612cdc044eb22d929cbc34dbe99211a443a4bbf1f43d44de9c` |
-| Vitest view config: page, project picker, required project API; one worker, no file parallelism, 30000 test/hook budgets | 229 pass, 0 fail, 34.03s              | `b015c829831f2c85244f738aa1014c83fd96727e500d5bbdc17cd32dc88ccf8e` |
+[Recorded Work Package checks (4 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L1851-L1856)
 
 The mounted failure retained a real current-parent project-manager creation grant after deleting the direct package grant. The new parent inheritance correctly admitted the move; the old refusal fixture no longer represented absent write authority. The reviewed test-only successor explicitly revokes and verifies the current-parent grant for the negative, and adds a noncreator positive with only current-parent project-manager grants, including revocation/restoration and same-parent/real move assertions. Its two focused cases passed with 39 expects in 4.35s (SHA256 `25ada0f3275a53762a54c4fec04e1b07a6f5b05661320f1f81529ffa7a1f5f25`). The complete move file then passed all 25 cases, 435 expects, 22.05s (`/tmp/puni-project-p3-move25-v1/native.log`, SHA256 `5b1025053a1bb92e439135f05fb1ad155d266c124e9f577fa2a6b89f3b8c8356`). These are separate observations; the earlier mixed run remains a recorded failure.
 
@@ -2083,12 +2065,7 @@ The 20 new adjacent comments identify only these observations. Removing their kn
 
 The reviewed V17 settings/UI/project cohort contains 158 source rows (156 changed), index `ddaf9820`. These checks ran in a disposable source tree while the historical canonical 475 remained pinned to `de908443`. [Commands, native hashes and custody](verification-settings-project-20261115.json) record:
 
-| V17 check                           | Actual outcome                                                  |
-| ----------------------------------- | --------------------------------------------------------------- |
-| Project repository + administration | 129 pass, 0 fail, 1063 expects; 70.67s                          |
-| Configured Prettier                 | 154 paths matched; exit 0                                       |
-| Configured ESLint                   | 149 distinct reports; 0 errors/warnings/fatals/messages; exit 0 |
-| Configured types                    | Seven roots, `--build --force`; exit 0, empty diagnostics       |
+[Recorded Work Package checks (4 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2280-L2285)
 
 The six prior child-privacy failures came from a retained creator project-manager grant legitimately granting package.read. The fixture verifies/removes that exact grant, retains current organization.create_project admission plus project.read, and proves no package.read and an empty real readable set before direct child grants. All original zero/one assertions and queued grant removal remain; corruption rollback and all-readable controls also pass. Production permission policy is unchanged by this repair.
 
@@ -2208,14 +2185,7 @@ Implemented the required Source observation for actual project rows, including e
 
 Evidence: [verification-space-project-read-20261121.json](verification-space-project-read-20261121.json).
 
-| Check                                                        | Observed                                                                                               |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| Explicit source core                                         | 2124 pass,0 fail;171 files;13072 assertions                                                            |
-| Actual Source reader/project reader/contents/membership HTTP | 87 pass,0 fail;4 files;830 assertions (27+46+8+6 cases)                                                |
-| Compiler / lint                                              | 331 explicit roots /7 changed TypeScript files, exit0                                                  |
-| Retired-consumer audit                                       | 6098 current TS/TSX files;0 retired shared consumers; unowned/frontend pins preserved                  |
-| Existing project tests                                       | 30 case definitions preserved by AST, except current full metadata key additions;46 runtime cases pass |
-| R5                                                           | 13 independent faults failed and restored; mutation state inactive                                     |
+[Recorded Work Package checks (6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2405-L2412)
 
 Faults: retained caller, resolver refusal, legacy ownership, absent/foreign space, project admission, readable package selection, project owner, foreign membership omission, named membership, project header decoding, management grant, virtual write authority and committed snapshot. Typed-refusal/foreign-member faults prove availability behavior; no unreached assertion is counted. The healthy restricted-child control fails before its private-corruption tail. Each production branch carries its adjacent observed Proof.
 
@@ -2227,16 +2197,7 @@ No browser, build, secrets scan, migration lint, full host gate, installed CLI p
 
 The actual production/harness compositions require the committed Source SpaceRead. GET now exposes project groups and rejects obsolete flat rows. The browser renders empty/admitted projects with one control set each and readable package links/figures beneath. Complete nested caller evidence survives initial resolution; current Source membership loss refuses. See [verification-space-groups-http-ui-20261121.json](verification-space-groups-http-ui-20261121.json).
 
-| Check                                 | Observed                                                                                    |
-| ------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Explicit source core                  | 2124 pass,0 fail;171 files;13039 assertions                                                 |
-| Mounted/API/contracts/MCP/performance | 72 pass,0 fail;8 files;550 assertions                                                       |
-| Component tests                       | 51 pass,0 fail;3 files                                                                      |
-| Compiler                              | 348 backend,6 frontend and4 browser roots, exit0                                            |
-| Retired-consumer source audit         | 6101 TS/TSX files;0 retired shared consumers; unowned source/frontend/E2E pins exact        |
-| MCP                                   | Generated document equals declarations;99 independently named tools                         |
-| Performance                           | 30 packages ×300 rows; space40.4ms under120; warm15.4ms under400; cold1292.8ms printed only |
-| R5                                    | 8 independent faults failed and restored, including4 count and9 private-field negatives     |
+[Recorded Work Package checks (8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2424-L2433)
 
 Faults cover deep principal retention, Source refusal forwarding, foreign-space404 forwarding, obsolete flat replies, project counts, exact parent shells, viewer controls and empty-project candidate admission. The first principal control proved only bind's existing shallow copy; real stored machine evidence and nested delegation mutation corrected that blind spot. The production guard archives and comment-free AST bridge are retained. Refusal faults prove typed response behavior only; no unreached assertion is credited.
 
@@ -2250,15 +2211,7 @@ OpenSpec parents4.6/4.6.4/4.6.5 remain open: per-project folded roll-up API/UI, 
 
 The bound Source captures complete authority, requested projects, readable package inputs/cache choices and live metadata on one committed loan. Local scheduling and canonical presentation finish after release. Actual project shells, readable children and ordered groups survive; absent/invisible/out-of-space projects or a required hidden endpoint refuse the whole query. Empty and unavailable aggregates are explicit. Dates span children only without child schedule errors; effort/status/leaf/wait counts fold. No invented engine, revision or sequence. Evidence: [verification-space-project-rollup-20261121.json](verification-space-project-rollup-20261121.json).
 
-| Check                                 | Observed                                                                                                    |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Core                                  | 2124 pass,0 fail;171 files;13068 assertions                                                                 |
-| Actual Source/grouped HTTP regression | 46 pass,0 fail;3 files;743 assertions                                                                       |
-| Domain                                | 1911 pass,3 skip,1 fail;127 files;69798 assertions; identity blocker below                                  |
-| Type/lint                             | 351 explicit compiler roots and10 changed TS owners, exit0                                                  |
-| Source audit                          | 6104 TS/TSX files,0 retired shared consumers; unowned Source/frontend/E2E pins exact                        |
-| R5                                    | 17 independent production-path faults failed and restored; native owners stopped/reaped, descriptors closed |
-| OpenSpec                              | 343 items valid;15/48 tasks complete;4.6/4.6.4/4.6.5 remain open                                            |
+[Recorded Work Package checks (7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2447-L2455)
 
 Source cases cover literal20-day totals, exact package-only shells, empty projects, unavailable engines, actual stored cycles, isolated/shared connected FS dates, shared singleton capture, snapshot rivalry, caller/request retention, loan release/expiry, Source closure and trusted-state failure recovery. Fault archives retain executable-statement/import-binding bridges; final lint changed only imports and a type alias to an interface in addition to Proof comments. Availability-only forwarding proofs and success-only expiry are qualified in the JSON.
 
@@ -2294,13 +2247,7 @@ Parents4.6/4.6.4/4.6.5 stay open, including people/team management UI, complete 
 
 The retained scheduling suite now constructs current cache publications and comparisons, finishes real catalogue-edit work before enabling optimization, and settles held launcher stand-ins during composed shutdown. No production implementation or historical identity was changed. Evidence: [verification-current-scheduling-fixtures-20261121.json](verification-current-scheduling-fixtures-20261121.json).
 
-| Check                        | Observed                                                             |
-| ---------------------------- | -------------------------------------------------------------------- |
-| Complete scheduling suite    | 74 pass,0 fail;408 assertions;1 file                                 |
-| Earlier selected regressions | 8 pass and5 pass,0 fail after their respective repairs               |
-| Types/lint/format            | 353 explicit backend roots compile;one changed fixture lints/formats |
-| Source inventory             | 6106 TS/TSX;0 retired shared consumers;all unowned pins exact        |
-| Performance                  | Still blocked;all production candidates restored exactly             |
+[Recorded Work Package checks (5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2491-L2497)
 
 Current18-version literals became the actual installed contract; comparison sides assert recorded project identity and local provenance. Creator authority is asserted instead of inserted twice. Explicit cursor upserts coexist with generated catalogue events; the no-write check preserves the complete pre-read ledger. Catalogue edits drain while optimization is disabled. Launcher handoffs stay pending during assertions and receive a terminal EOF/exit1 fixture child during cleanup; no external child is created, and this is not a successful-solver proof. All original case definitions remain.
 
@@ -2316,13 +2263,7 @@ Named active-organization spaces now show separate People and Teams sections wit
 
 Evidence: [verification-space-member-ui-20261121.json](verification-space-member-ui-20261121.json).
 
-| Check                  | Observed                                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------- |
-| UI and routing         | 83 pass,0 fail;5 files,including14 new membership cases                                     |
-| Chromium               | 4 pass,0 fail;375/1280px,both themes;real frontend with API fixtures                        |
-| Frontend/browser types | 8 frontend and5 browser roots compile                                                       |
-| Lint                   | 4 changed TypeScript owners pass after browser import/title fixes                           |
-| R5                     | 9 independent UI faults plus1 real mobile sizing fault fail as expected and restore exactly |
+[Recorded Work Package checks (5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2513-L2519)
 
 The browser covers both add/remove kinds, captured organization headers, bodyless transport, kit dimensions and long-name overflow. The bounded runner substitutes only the browser spec's two imports to run without ordinary-stack metadata; it starts the actual Vite frontend and stops its owned server. It does not prove the real backend, ordinary full-stack gate or installed PUNI process ownership. Expected Steps503 remains visibly rendered. Mobile dark and desktop light captures were inspected.
 
@@ -2338,14 +2279,7 @@ The Memory project twin now validates admitted raw revisions before rename confl
 
 Evidence: [verification-memory-project-revisions-20261121.json](verification-memory-project-revisions-20261121.json).
 
-| Check                                              | Observed                                                                                                       |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Final Memory project + complete Memory Source file | 195 pass,0 fail;2 files;12,763 assertions                                                                      |
-| Complete Memory Source alone                       | 115 pass,0 fail;12,339 assertions;221 certified cases,zero exclusions,three genuinely absent optional families |
-| Complete SQLite Source file                        | 129 pass,0 fail;13,990 assertions;351.14s;224 certified cases,zero exclusions or absent families               |
-| R5                                                 | Six independent omissions/order changes fail;exact source restored after each native owner settles             |
-| Types/lint                                         | 356 compiler roots and both changed Memory owners pass                                                         |
-| Broader three-file project cohort                  | 272 pass,1 fail;the SQLite combined-create fixture stops before required119 catalogue metadata                 |
+[Recorded Work Package checks (6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2535-L2542)
 
 The prior Memory84/2 observation is superseded by the fresh complete115-test file. The older SQLite180-second incomplete run remains historically incomplete; the fresh run uses the existing660-second owner and normal30-second test budget, retaining the certificate's explicit600-second allowance. Its original process finishes normally, reaps and closes descriptors. This is fresh whole-file evidence, not a timeout reinterpreted as success.
 
@@ -2365,15 +2299,7 @@ the retired step table. Historical producers and stored identities remain unchan
 
 Evidence: [verification-combined-project-catalogue-20261121.json](verification-combined-project-catalogue-20261121.json).
 
-| Check                                            | Observed                                                                                                                 |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| Memory project/catalogue and complete Source     | 293 pass,0 fail;4 files;15,548 assertions                                                                                |
-| SQLite project/catalogue/current birth/atomicity | 197 pass,0 fail;5 files;3,909 assertions                                                                                 |
-| Complete SQLite Source after writer retirement   | 129 pass,0 fail;13,990 assertions;388.22s                                                                                |
-| Source certificates                              | Memory221 cases,zero exclusions,three genuinely absent optional families;SQLite224 cases,zero exclusions/absent families |
-| Types/lint                                       | 365 explicit compiler roots and14 changed TypeScript owners pass                                                         |
-| Finite fault observations                        | Eight behavior faults and eight fixture custody faults across24 native observations;all sources restored                 |
-| Inventory                                        | 6138 TypeScript files;12 named existing source changes,two additions;685 curated pins                                    |
+[Recorded Work Package checks (7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2562-L2570)
 
 Both SQL project fixtures now use actual116/report/verified-backup/private117/additive118/119
 storage. The shared Research case authors a current Research identity with minutes/25%
@@ -2922,12 +2848,7 @@ row and reason, and reverses the import transaction. A stored type assignment,
 an import that pre-staged the type, a retained history entry and client conflict
 wording were verified through their normal entry points.
 
-| Injected fault                                 | Observed failure                                                      |
-| ---------------------------------------------- | --------------------------------------------------------------------- |
-| Omit Project type admission                    | The mounted direct type edit commits and responds 200.                |
-| Only check when the type set differs           | The mounted import commits and responds 201.                          |
-| Ignore the replay conflict detail              | The mounted undo responds with `stale_undo`.                          |
-| Omit the edit or history refusal in the client | The corresponding typed client test throws at its unreachable branch. |
+[Recorded Work Package checks (4 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L3119-L3124)
 
 The source review found the import equality case and the history journal
 fallback. Both paths now have mounted regressions.
@@ -2962,13 +2883,7 @@ order even though one type occurs on both rows. The child-first import fixture
 verifies that the globally refused write reports the first offending file row
 despite inserting parents first.
 
-| Injected fault                                | Observed failure                                                                       |
-| --------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Skip the subtree type decision                | Cascade undo and authored duplication respond 200.                                     |
-| Journal the unlabelled promotion before-image | Promotion undo responds 200 without the parent's recorded type.                        |
-| Drop the retryable replay refusal             | Duplicate redo returns `stale_undo`.                                                   |
-| Skip rollback to the borrowed savepoint       | After the outer commit, candidate rows remain and the unrelated row has been respaced. |
-| Use insertion order for the import refusal    | The child-first fixture reports `workItems[1]` instead of `workItems[0]`.              |
+[Recorded Work Package checks (5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L3159-L3165)
 
 Astra reviewed the SQLite transaction, authoring, replay and import boundaries.
 The removed checks were restored before final verification.
@@ -2989,15 +2904,7 @@ requests without the ID, without a setting, or with malformed nested values.
 Other request alternatives may retain branch-specific constraints, references
 or dialects that the flat tool cannot preserve. Derivation refuses those inputs.
 
-| Injected fault                                                      | Observed failure                                                               |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Remove either marker scope predicate                                | The mounted Project response exposes the unexpected clear.                     |
-| Forward mutable Memory arguments into the queue                     | The queued edit returns `not_found` for the mutated target and removal.        |
-| Omit the borrowed or queued writer lifetime guard                   | The retained or late write answers after its owner closes.                     |
-| Omit the SQLite savepoint                                           | The caller's independent commit also persists the earlier deletion.            |
-| Omit the SQLite write receipts                                      | A trigger-suppressed insert, clear, or explicit removal resolves successfully. |
-| Insert all 36,000 points in one SQLite statement                    | SQLite reports too many SQL variables.                                         |
-| Drop the MCP field-equality, contextual-reference, or dialect guard | The SDK tool is registered despite the input schema change.                    |
+[Recorded Work Package checks (7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L3186-L3194)
 
 Astra reviewed the initial and revised adapter and MCP boundaries.
 
@@ -3025,12 +2932,7 @@ booking and recorded the downstream package's refresh. Omitting that capture
 left no downstream replay event. Changes to optimizer mode still use the
 package PATCH.
 
-| Injected fault                                      | Observed failure                                                                           |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Suppress a SQLite override UPSERT                   | The route reports success and commits a sibling marker while retaining the old override.   |
-| Suppress an override DELETE                         | The route reports success and commits a sibling marker while retaining the local override. |
-| Abort event insertion after the settings commit     | The route returns 500, but the settings, marker and package revision persist.              |
-| Suppress event insertion and omit the event receipt | The route reports success without a replayable refresh event.                              |
+[Recorded Work Package checks (4 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L3222-L3227)
 
 All four faults were exercised on the real mounted owner and the restored
 settings, markers, revision, sequence, log and live push snapshots were checked.
@@ -3055,11 +2957,7 @@ The generated MCP tool accepts setting edits without a caller-supplied
 organization ID. The mounted manage-settings-only role writes with
 `organization.manage_settings`; its GET still requires `organization.read`.
 
-| Injected fault                                | Observed failure                                         |
-| --------------------------------------------- | -------------------------------------------------------- |
-| Omit the mounted Organization settings routes | An authorized empty-organization read returns 404.       |
-| Require the read grant during PATCH           | A manage-settings-only caller gets 403 instead of 200.   |
-| Capture schedules before a fixed-key refusal  | A capture fault replaces the expected PERT 409 with 500. |
+[Recorded Work Package checks (3 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L3252-L3256)
 
 Astra reviewed the Organization permission, settings eligibility and shared
 transaction and notification paths.
