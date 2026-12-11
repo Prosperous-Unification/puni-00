@@ -22,7 +22,18 @@ CHANGES = {"dual-optimized-scheduler": "TASK-218", "work-item-deadline": "TASK-2
 SCHEDULER_CACHE_BASE = "0f4d8132564d7f8a17331e4a706f82b487b722df"
 SCHEDULER_TASK_PATH = "openspec/changes/dual-optimized-scheduler/tasks.md"
 CACHE_TASKS = {
+    b"2.2": (
+        "libs/wbs/domain/contracts/solver/solver-wire.v5.json",
+        "libs/wbs/domain/contracts/solver/src/build-solver-request.test.ts",
+        "libs/wbs/domain/contracts/solver/src/solver-units.test.ts",
+    ),
     b"3.8": ("libs/wbs/adapters/store-sqlite/src/optimizer-rows.db.test.ts",),
+    b"4.11": (
+        "apps/wbs/be-01/src/service/optimized-plan-read.test.ts",
+        "apps/wbs/be-01/src/service/optimized-plan-read-annotations.test.ts",
+        "libs/wbs/domain/domain/src/schedule-annotate.test.ts",
+        "libs/wbs/domain/domain/src/schedule-joint-capacity.test.ts",
+    ),
     b"4.11b": (
         "libs/wbs/domain/domain/src/publication-guard.test.ts",
         "libs/wbs/adapters/store-sqlite/src/optimized-cache.db.test.ts",
@@ -34,7 +45,8 @@ CACHE_TASKS = {
     ),
 }
 CACHE_TASK_BLOCK = re.compile(
-    rb"(?ms)^(- \[x\] (3\.8|4\.11b|4\.12b) [^\n]*\n)(.*?)(?=^- \[[x ]\] |^#{1,3} |\Z)"
+    rb"(?ms)^(- \[x\] (" + b"|".join(map(re.escape, CACHE_TASKS))
+    + rb") [^\n]*\n)(.*?)(?=^- \[[x ]\] |^#{1,3} |\Z)"
 )
 
 

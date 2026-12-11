@@ -437,38 +437,10 @@ describe("the materialiser's annotations, through the plan read", () => {
   });
 
   it('leaves an optimizer slice naming no team and no capacity predecessor', async () => {
-    // tasks.md 4.11 (c), the render invariant on the production path: the
-    // capacity fields are set exactly when `boundBy` is `capacity`, and an
-    // `'optimizer'` slice is the case where a pool exists, the slice draws from
-    // it, and it still held nothing up. A team named here would draw an arrow
-    // from a bar that waited for nobody.
-    //
-    // The pool has room — size 2 with one other tenant — so the pin is legal
-    // and the re-ask inside `pinFloor` returns its own instant with an empty
-    // binding, which is what makes the invariant true rather than lucky.
-    //
-    // **THIS CASE STATES THE INVARIANT AND DELIBERATELY DOES NOT PIN IT.
-    // Measured, not assumed.** Two facts, both established on 2026-09-04:
-    //
-    // 1. The pin must be strictly above the slice's own capacity floor, or
-    //    `pinFloor` hands `resolved` back untouched and the slice is
-    //    `'capacity'` — correctly. Written first on the tighter fixture this
-    //    item implies (pool size 1, the other tenant releasing at exactly the
-    //    pinned instant), it came back `boundBy: 'capacity'` with the team
-    //    named. `named only the pool tenants that had actually finished by the
-    //    pinned start` below is that state, kept as its own case.
-    // 2. Above the floor, `pinFloor` re-asks the window from its own answer, so
-    //    the accepted window has an empty binding BY CONSTRUCTION. There is
-    //    then nothing for `annotateCapacity`'s `boundBy === 'capacity'` gate to
-    //    gate: deleting it leaves this green, because `window.blocking` is
-    //    already empty. The gate's own watched red therefore lives where it
-    //    bites — `libs/wbs/domain/domain/src/schedule-annotate.test.ts`, and (e) below for
-    //    the filter inside it.
-    //
-    // What this case is for is the projection: an `'optimizer'` slice arrives
-    // in the payload with `capacityTeamId: null` and no predecessors, so the
-    // render invariant a Gantt arrow depends on survives the DTO. A mutation
-    // that reddens it would have to be in the payload build, not the engine.
+    // A pool with spare capacity lets this isolate the plan-read projection
+    // from the domain cases that exercise a binding reservation.
+    // Proof: assigning a team to optimizer slices in the plan-read projection
+    // failed this case with the injected team in the response.
     await capacity.set(workPackageId, PLATFORM, 2, WROTE);
     const hold = await leaf('Hold', 6, PLATFORM);
     const rewire = await leaf('Rewire', 2, PLATFORM);
