@@ -42,7 +42,7 @@ In the six full-context runs, workers received body text from **9 of the 989 cha
 
 ## What changed in the repo
 
-The ordinary root has 208 bytes, down from 6,786. Its affected smoke and final commands invoke the repository wrappers, which own selection and deadlines. The repair launchers use the tested 53-byte root and omit the skill catalog. The latest ordinary Claude measurement advertised 13 repository entries in 970 bytes. Ten duplicate names became explicitly callable. The ablation scores apply to the two repair tasks. [Root dispositions](root-claims.tsv) · [Skill decisions](skill-decisions.tsv) · [Native launcher checks](repair-profile/README.md)
+The ordinary root has 208 bytes, down from 6,786. Its affected smoke and final commands invoke the repository wrappers, which own selection and deadlines. The repair launchers use the tested 53-byte root and omit the skill catalog. The latest ordinary Claude measurement advertised zero repository entries. The comparison restored 13 entries in 970 bytes. Both OpenSpec invocation forms and the named judgment skills delivered their bodies on demand. The ablation scores apply to the two repair tasks. [Root dispositions](root-claims.tsv) · [Skill decisions](skill-decisions.tsv) · [Native launcher checks](repair-profile/README.md)
 
 <!-- bytes-from-ledger -->
 

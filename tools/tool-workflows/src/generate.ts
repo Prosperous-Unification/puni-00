@@ -211,7 +211,9 @@ async function generateWorkflows(mode: Mode, root: string): Promise<void> {
     const commandBody = renderClaude(skillText.slice(source.skill.headerLength));
     // Proof: the empty-owner CLI case preserves the existing client file and reports the source.
     if (!commandBody.trim()) throw new Error(`Empty workflow body: ${source.skillPath}`);
-    const commandHeader = `---\nname: ${JSON.stringify(`OPSX: ${source.title}`)}\ndescription: ${JSON.stringify(source.skill.description)}\nallowed-tools: Bash(openspec:*)\ncategory: Workflow\ntags: ${JSON.stringify(source.tags)}\n---\n`;
+    const commandHeader = explicitInvocation(
+      `---\nname: ${JSON.stringify(`OPSX: ${source.title}`)}\ndescription: ${JSON.stringify(source.skill.description)}\nallowed-tools: Bash(openspec:*)\ncategory: Workflow\ntags: ${JSON.stringify(source.tags)}\n---\n`,
+    );
     const claudeSkillPath = source.skillPath.replace('.agents/', '.claude/');
     const claudeCommandPath = `.claude/commands/opsx/${source.command}.md`;
     if (archives) {

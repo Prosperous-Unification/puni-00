@@ -1,6 +1,7 @@
 ---
 name: domain-modeling
 description: Define domain terms, align a project's language, or record an architectural decision.
+disable-model-invocation: true
 ---
 
 # Domain modeling

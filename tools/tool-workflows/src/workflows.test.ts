@@ -147,7 +147,7 @@ test('migrated command skills require explicit invocation and retain the provide
   expect(rejected.stderr.toString()).toContain(wrapped + '/agents/openai.yaml');
 });
 
-test('Claude advertises one name per OpenSpec workflow and both names deliver the same body', () => {
+test('both Claude names require explicit invocation and deliver the same workflow body', () => {
   const generated = run('--write');
   expect(generated.exitCode, generated.stderr.toString()).toBe(0);
   const commands = [...new Bun.Glob('.claude/commands/opsx/*.md').scanSync({ cwd: fixture })];
@@ -167,10 +167,7 @@ test('Claude advertises one name per OpenSpec workflow and both names deliver th
     if (!commandHeader || !aliasHeader)
       throw new Error('Missing workflow front matter for ' + path);
     expect(Bun.YAML.parse(aliasHeader), path).toHaveProperty('disable-model-invocation', true);
-    expect(Bun.YAML.parse(commandHeader), path).not.toHaveProperty(
-      'disable-model-invocation',
-      true,
-    );
+    expect(Bun.YAML.parse(commandHeader), path).toHaveProperty('disable-model-invocation', true);
     expect(aliasParts[2], path).toBe(commandParts[2]);
   }
 });

@@ -66,25 +66,25 @@ test('Nx selects Bun for this workspace', () => {
 });
 
 // Proof: making grill-with-docs implicit in either client failed its respective policy assertion.
-test('grilling is discoverable and the optional interview commands are explicit in both clients', () => {
-  for (const [name, explicit] of [
-    ['grill-me', true],
-    ['grill-with-docs', true],
-    ['grilling', false],
-  ] as const) {
+test('the judgment and interview skills require explicit invocation in both clients', () => {
+  for (const name of [
+    'domain-modeling',
+    'grill-me',
+    'grill-with-docs',
+    'grilling',
+    'improve-codebase-architecture',
+  ]) {
     const claude = readFileSync(join(root, '.claude/skills', name, 'SKILL.md'), 'utf8');
     const header = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(claude)?.[1];
     if (!header) throw new Error('Missing skill front matter for ' + name);
     const frontMatter = Bun.YAML.parse(header);
     expect(frontMatter).toMatchObject({ name });
-    if (explicit) expect(frontMatter).toHaveProperty('disable-model-invocation', true);
-    else expect(frontMatter).not.toHaveProperty('disable-model-invocation', true);
+    expect(frontMatter).toHaveProperty('disable-model-invocation', true);
 
     const codex = Bun.YAML.parse(
       readFileSync(join(root, '.agents/skills', name, 'agents/openai.yaml'), 'utf8'),
     );
-    if (explicit) expect(codex).toHaveProperty('policy.allow_implicit_invocation', false);
-    else expect(codex).not.toHaveProperty('policy.allow_implicit_invocation', false);
+    expect(codex).toHaveProperty('policy.allow_implicit_invocation', false);
   }
 });
 
