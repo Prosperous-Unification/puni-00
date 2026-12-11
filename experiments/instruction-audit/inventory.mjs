@@ -2,34 +2,38 @@ import process from 'node:process';
 import console from 'node:console';
 import { TextDecoder } from 'node:util';
 import { Buffer } from 'node:buffer';
-import { writeFileSync, mkdirSync, realpathSync } from 'node:fs';
+import { writeFileSync, readFileSync, mkdirSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { gzipSync } from 'node:zlib';
+import { gzipSync, gunzipSync } from 'node:zlib';
 
 import { isAgentRule, isDocument } from './document-paths.mjs';
 
 const frozenBaseline = '646f8bdd175eeb6d70ae7931bf122c8c55404ec1';
 const auditDir = import.meta.dir;
 const args = process.argv.slice(2);
-const [directory, revisionArg] = args;
+const [directory, revisionArg, mode] = args;
 const revision = revisionArg?.match(/^--revision=([a-f0-9]{40})$/)?.[1];
 if (
-  args.length > 2 ||
+  args.length > 3 ||
+  (mode !== undefined && (mode !== '--verify' || !revision)) ||
   directory?.startsWith('--') ||
   (revisionArg !== undefined && (!directory || !revision))
 )
-  throw Error('Usage: inventory.mjs [OUTPUT_DIRECTORY [--revision=COMMIT]]');
+  throw Error('Usage: inventory.mjs [OUTPUT_DIRECTORY [--revision=COMMIT [--verify]]]');
 const baseline = revision ?? frozenBaseline;
 const output = resolve(directory ?? auditDir);
 if (revision && git(['cat-file', '-t', revision]).toString().trim() !== 'commit')
   throw Error('Inventory revision must name a Git commit');
-mkdirSync(output, { recursive: true });
+if (mode !== '--verify') mkdirSync(output, { recursive: true });
 if (revision && realpathSync(output) === realpathSync(auditDir))
   throw Error('Revised inventory requires a separate output directory');
 
 function git(args, input) {
-  const run = spawnSync('git', args, { input, maxBuffer: 96 * 1024 * 1024 });
+  const run = spawnSync('git', ['--no-replace-objects', ...args], {
+    input,
+    maxBuffer: 96 * 1024 * 1024,
+  });
   if (run.error) throw run.error;
   if (run.status !== 0) throw Error(run.stderr.toString());
   return run.stdout;
@@ -347,7 +351,18 @@ const summary = {
   bySnapshotAndRole: roleTotals,
   bySnapshotClassAndBasis: totals,
 };
-writeFileSync(resolve(output, 'files.tsv'), ledger.join('\n') + '\n');
-writeFileSync(resolve(output, 'claims.tsv.gz'), gzipSync(claims.join(''), { level: 9 }));
-writeFileSync(resolve(output, 'inventory-summary.json'), JSON.stringify(summary, null, 2) + '\n');
+for (const [name, contents] of [
+  ['files.tsv', ledger.join('\n') + '\n'],
+  ['claims.tsv.gz', claims.join('')],
+  ['inventory-summary.json', JSON.stringify(summary, null, 2) + '\n'],
+]) {
+  const path = resolve(output, name);
+  if (mode === '--verify') {
+    const published = readFileSync(path);
+    const decoded = name.endsWith('.gz') ? gunzipSync(published) : published;
+    if (!decoded.equals(Buffer.from(contents))) throw Error('Inventory differs: ' + name);
+  } else {
+    writeFileSync(path, name.endsWith('.gz') ? gzipSync(contents, { level: 9 }) : contents);
+  }
+}
 console.log(JSON.stringify({ files: files.length, spans: claims.length - 1 }));

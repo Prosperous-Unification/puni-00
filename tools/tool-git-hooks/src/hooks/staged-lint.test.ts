@@ -51,6 +51,35 @@ function events(directory: string): { event: string; pid: number; cwd: string; p
     .map((line) => JSON.parse(line) as { event: string; pid: number; cwd: string; path?: string });
 }
 
+test('the real formatting hook rejects unformatted ECMAScript and CommonJS modules', () => {
+  const directory = fixture();
+  const config = parse(readFileSync(join(workspace, 'lefthook.yml'), 'utf8')) as {
+    'pre-commit': { commands: { format: { run: string; glob: string } } };
+  };
+  const { format } = config['pre-commit'].commands;
+  write(directory, 'lefthook.yml', JSON.stringify({ 'pre-commit': { commands: { format } } }));
+  const init = Bun.spawnSync(['git', 'init', '--quiet'], { cwd: directory });
+  expect(init.exitCode, init.stderr.toString()).toBe(0);
+
+  const paths = ['nested/esm.mjs', 'nested/common.cjs'];
+  const runFormat = () => {
+    const stage = Bun.spawnSync(['git', 'add', '--', ...paths], { cwd: directory });
+    expect(stage.exitCode, stage.stderr.toString()).toBe(0);
+    return Bun.spawnSync(
+      [join(workspace, 'node_modules/.bin/lefthook'), 'run', 'pre-commit', '--no-auto-install'],
+      { cwd: directory, stdout: 'pipe', stderr: 'pipe' },
+    );
+  };
+  for (const path of paths) write(directory, path, 'const value={ key:1 };\n');
+  const bad = runFormat();
+  expect(bad.exitCode, bad.stderr.toString() + bad.stdout.toString()).toBe(1);
+  for (const path of paths) expect(bad.stdout.toString() + bad.stderr.toString()).toContain(path);
+
+  for (const path of paths) write(directory, path, 'const value = { key: 1 };\n');
+  const good = runFormat();
+  expect(good.exitCode, good.stderr.toString() + good.stdout.toString()).toBe(0);
+});
+
 describe('staged lint production CLI', () => {
   test('runs the installed ESLint through Bun when PATH contains no Node executable', () => {
     const directory = fixture();

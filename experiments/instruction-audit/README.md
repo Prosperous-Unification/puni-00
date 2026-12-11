@@ -140,7 +140,7 @@ The inventory covers all 18,944 tracked entries at the baseline, including 3,516
 
 The audit adds four governance documents outside the experiment after that snapshot. Its proposal, spec, tasks and verification packet have a supplemental inventory. Their current byte counts are in the change ledger, and each body line has a disposition. The current checkout has no Cursor rules. [Added packet claims](audit-packet-claims.tsv) · [Current sizes](text-changes.tsv)
 
-At integration base `0d3cd30e30`, the revised inventory records 21,440 tracked paths and 809,782 initial ranges. Of the document and rule paths outside the experiment, 2,457 have the frozen baseline blob, 1,017 differ and 206 are new. The pinned-revision command emits their path, byte count, Git identity and initial claim labels in a separate directory. A default rebuild matched all three frozen inventory files byte for byte. [Revision regression](inventory-revision.test.mjs)
+At integration base `0d3cd30e30`, the revised inventory records 21,440 tracked paths and 809,782 initial ranges. Of the document and rule paths outside the experiment, 2,457 have the frozen baseline blob, 1,017 differ and 206 are new. The pinned-revision command emits their path, byte count, Git identity and initial claim labels in a separate directory. Passing `--verify` with the same directory and revision checks every recorded byte against the original Git objects. A default rebuild matched all three frozen inventory files byte for byte. [Revision regression](inventory-revision.test.mjs)
 
 The change ledger now shares file recognition with the baseline inventory. A scratch Git fixture caught omissions for a removed `.cursorrules` file, a new nested `.mdc` rule, an edited MDX page and a new reStructuredText document. It also checks that the footprint command handles changes with zero Markdown files. [Change census regression](changed-text.test.mjs)
 
@@ -185,6 +185,7 @@ sqlite3 -readonly /tmp/puni-claims.sqlite "SELECT path, first_line, wording FROM
 bun experiments/instruction-audit/unopened.mjs --all-paths > /tmp/puni-trial-file-exposure.tsv
 bun experiments/instruction-audit/verify-inventory.mjs
 bun experiments/instruction-audit/inventory.mjs /tmp/puni-integration-inventory --revision=0d3cd30e30cbbab2202fdad57ce54cf5dd38f2a2
+bun experiments/instruction-audit/inventory.mjs /tmp/puni-integration-inventory --revision=0d3cd30e30cbbab2202fdad57ce54cf5dd38f2a2 --verify
 bun experiments/instruction-audit/review-coverage.mjs --verify-pending
 bun experiments/instruction-audit/changed-text.mjs --footprint --base=6790f4a8551c2178434e547901df470d3161089f
 bun test experiments/instruction-audit/changed-text.test.mjs

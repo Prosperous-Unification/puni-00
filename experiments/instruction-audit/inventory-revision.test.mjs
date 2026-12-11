@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
-import { gunzipSync } from 'node:zlib';
+import { gzipSync, gunzipSync } from 'node:zlib';
 
 import { file, spawnSync } from 'bun';
 import { expect, test } from 'bun:test';
@@ -34,6 +34,22 @@ test('an explicit revision inventories committed bytes in a separate output dire
     );
     const revision = git('rev-parse', 'HEAD');
     const blob = git('rev-parse', 'HEAD:.cursorrules');
+    writeFileSync(join(root, '.cursorrules'), 'Replacement commit.\n');
+    git('add', '.cursorrules');
+    git(
+      '-c',
+      'user.name=Fixture',
+      '-c',
+      'user.email=fixture@example.invalid',
+      '-c',
+      'commit.gpgsign=false',
+      '-c',
+      'core.hooksPath=/dev/null',
+      'commit',
+      '-qm',
+      'replacement fixture',
+    );
+    git('replace', revision, git('rev-parse', 'HEAD'));
     writeFileSync(join(root, '.cursorrules'), 'Uncommitted rule.\n');
     writeFileSync(join(root, 'AGENTS.md'), 'Untracked instructions.\n');
 
@@ -66,6 +82,16 @@ test('an explicit revision inventories committed bytes in a separate output dire
     symlinkSync(import.meta.dir, alias);
     expect(run([alias, `--revision=${revision}`]).exitCode).toBe(1);
     expect(run([output, `--revision=${blob}`]).exitCode).toBe(1);
+    const verification = [output, `--revision=${revision}`, '--verify'];
+    const reproduced = run(verification);
+    expect(reproduced.exitCode, reproduced.stderr.toString()).toBe(0);
+    const tampered = gzipSync(claims.replace('constraint-and-observable', 'tampered-claim'));
+    writeFileSync(join(output, 'claims.tsv.gz'), tampered);
+    const rejected = run(verification);
+    expect(rejected.exitCode).toBe(1);
+    expect(rejected.stderr.toString()).toContain('Inventory differs: claims.tsv.gz');
+    expect(await file(join(output, 'claims.tsv.gz')).bytes()).toEqual(new Uint8Array(tampered));
+    expect(run([output, 'reuse', '--verify']).exitCode).toBe(1);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
