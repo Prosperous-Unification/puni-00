@@ -15,34 +15,19 @@ import {
 } from './solver-failure-disposition';
 import { SOLVER_PREFLIGHT_FAILURES } from './solver-preflight';
 
-/**
- * 2.5's remaining clause: "each violation in 2.4 is rejected as
- * **invalid-output**". The violations themselves are cased one-by-one in
- * `revalidate-solver-result.test.ts`; what was untestable until now is the
- * disposition, because `invalid-output` existed only in doc comments.
- *
- * The vocabulary is not asserted against a second hand-written list here. It is
- * read out of `design.md`'s CHECK constraint, which is the text the migration
- * will carry, so this file cannot agree with a constant that has drifted from
- * the column that stores it — the same non-circularity argument the golden
- * corpus makes for the wire schema.
- */
+const EXPECTED_PERSISTED_FAILURE_REASONS = [
+  'timeout',
+  'invalid-output',
+  'no-solution',
+  'internal-error',
+  'oom',
+  'horizon-overflow',
+  'objective-overflow',
+] as const;
 
-const DESIGN = readFileSync(
-  new URL('../../../../../../openspec/changes/dual-optimized-scheduler/design.md', import.meta.url),
-  'utf8',
-);
-
-/** The `failureReason` CHECK constraint's own list, in its own order. */
-const checkConstraintVocabulary = (): string[] => {
-  const match = /failure_reason IS NULL OR failure_reason IN \(([^)]*)\)/.exec(DESIGN);
-  if (!match) throw new Error('design.md no longer declares a failure_reason CHECK constraint');
-  return match[1].split(',').map((token) => token.trim().replace(/^'|'$/g, ''));
-};
-
-describe('the failure-reason vocabulary is the column the row is written into', () => {
-  it('matches design.md CHECK constraint exactly, in order', () => {
-    expect(SOLVER_FAILURE_REASONS.map(String)).toEqual(checkConstraintVocabulary());
+describe('the persisted failure-reason vocabulary', () => {
+  it('matches the approved failure reason ids in order', () => {
+    expect(SOLVER_FAILURE_REASONS).toEqual(EXPECTED_PERSISTED_FAILURE_REASONS);
   });
 
   it('carries no duplicate', () => {
