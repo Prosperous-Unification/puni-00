@@ -19,6 +19,24 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 CHANGES = {"dual-optimized-scheduler": "TASK-218", "work-item-deadline": "TASK-240"}
 
+SCHEDULER_CACHE_BASE = "0f4d8132564d7f8a17331e4a706f82b487b722df"
+SCHEDULER_TASK_PATH = "openspec/changes/dual-optimized-scheduler/tasks.md"
+CACHE_TASKS = {
+    b"3.8": ("libs/wbs/adapters/store-sqlite/src/optimizer-rows.db.test.ts",),
+    b"4.11b": (
+        "libs/wbs/domain/domain/src/publication-guard.test.ts",
+        "libs/wbs/adapters/store-sqlite/src/optimized-cache.db.test.ts",
+    ),
+    b"4.12b": (
+        "libs/wbs/domain/contracts/solver/src/optimized-result-dto.ts",
+        "libs/wbs/adapters/store-sqlite/src/optimized-schedule-cache.db.test.ts",
+        "libs/wbs/adapters/store-sqlite/src/optimized-cache.db.test.ts",
+    ),
+}
+CACHE_TASK_BLOCK = re.compile(
+    rb"(?ms)^(- \[x\] (3\.8|4\.11b|4\.12b) [^\n]*\n)(.*?)(?=^- \[[x ]\] |^#{1,3} |\Z)"
+)
+
 
 def revised(change, original):
     ticket = CHANGES[change]
@@ -41,9 +59,51 @@ def revised(change, original):
     return original.replace(old, new)
 
 
+def pinned_task_file(revision, path):
+    return subprocess.check_output([
+        "git", "--no-replace-objects", "-C", REPO, "show", f"{revision}:{path}",
+    ])
+
+
+def restore_scheduler_cache_details(working):
+    pinned = pinned_task_file(SCHEDULER_CACHE_BASE, SCHEDULER_TASK_PATH)
+    originals = {block[2]: block for block in CACHE_TASK_BLOCK.finditer(pinned)}
+    seen = set()
+
+    def restore(block):
+        number = block[2]
+        if number in seen or number not in originals:
+            raise ValueError(f"Ambiguous scheduler cache task {number.decode()}")
+        seen.add(number)
+        original = originals[number]
+        first = pinned.count(b"\n", 0, original.start(3)) + 1
+        last = pinned.count(b"\n", 0, original.end(3))
+        ref = (
+            f"https://github.com/Prosperous-Unification/puni-00/blob/{SCHEDULER_CACHE_BASE}/"
+            f"{SCHEDULER_TASK_PATH}?plain=1#L{first}-L{last}"
+        ).encode()
+        body = block[3]
+        if (
+            block[1] != original[1]
+            or len(body) >= len(original[3])
+            or body.count(ref) != 1
+            or any(("](/" + owner + ")").encode() not in body or not (REPO / owner).is_file()
+                   for owner in CACHE_TASKS[number])
+        ):
+            raise ValueError(f"Scheduler cache evidence differs at {number.decode()}")
+        return original[0]
+
+    restored = CACHE_TASK_BLOCK.sub(restore, working)
+    if seen != CACHE_TASKS.keys() or restored != pinned:
+        raise ValueError("Scheduler replay changed text outside the approved completed tasks")
+    return restored
+
+
 def check_withdrawal(path, working, apply, openspec):
     """Compare two closed TASK-260 paragraphs while preserving complete open task text."""
     previous = path.read_bytes()
+    compressed = working
+    working = restore_scheduler_cache_details(working)
     start = b"- [x] 1.7 **WITHDRAWN"
     end = b"- [x] 1.9 Extend"
 
@@ -57,11 +117,8 @@ def check_withdrawal(path, working, apply, openspec):
     _, older, _ = split(previous)
     left, handoff, right = split(working)
     before_handoff = left + older + right
-    # The intervening plan-read state cleanup was already present at this checkpoint.
-    if sha256(before_handoff).hexdigest() != "c9a63a8a3090fa4e0134a7db2c3be396489c6d11d0c466a52dc00e2fc2ea6cfa" or sha256(handoff).hexdigest() != (
-        "b0892232255f9be166f9c72accb8c7a37253385282d8e4c40255fad63ce69570"
-    ):
-        raise ValueError("Unexpected changes beyond the reviewed TASK-260 handoff")
+    if sha256(handoff).hexdigest() != "b0892232255f9be166f9c72accb8c7a37253385282d8e4c40255fad63ce69570":
+        raise ValueError("The reviewed TASK-260 handoff changed")
 
     def observed():
         answer = apply()
@@ -82,6 +139,9 @@ def check_withdrawal(path, working, apply, openspec):
         path.write_bytes(working)
         if observed() != before:
             raise ValueError("Handoff changed the task registry, specification or validation")
+        path.write_bytes(compressed)
+        if observed() != before:
+            raise ValueError("Cache task reductions changed native task or specification evidence")
         for number in (b"1.7", b"1.8"):
             checkbox = b"- [x] " + number + b" **WITHDRAWN"
             if handoff.count(checkbox) != 1:
@@ -93,6 +153,46 @@ def check_withdrawal(path, working, apply, openspec):
                 for task in changed["tasks"]
             ):
                 raise ValueError("OpenSpec failed to surface a reopened scheduler task")
+    finally:
+        path.write_bytes(previous)
+
+
+def check_deadline_checkpoint(path, working, apply):
+    """Replay the integrated deadline reduction and the one shortened checked label."""
+    checkpoint = pinned_task_file(
+        "430007febc67cdb0989f70474c2716c3c70af76a",
+        "openspec/changes/work-item-deadline/tasks.md",
+    )
+    if working != checkpoint:
+        raise ValueError("Working deadline tasks differ from the integrated review")
+    pending = re.compile(rb"(?ms)^- \[ \].*?(?=^- \[[x ]\] |^#{1,3} |\Z)")
+    previous = path.read_bytes()
+    if pending.findall(working) != pending.findall(previous):
+        raise ValueError("The deadline review changed a pending task body")
+    before = apply()
+    try:
+        path.write_bytes(working)
+        after = apply()
+        def identity(task):
+            return {key: value for key, value in task.items() if key != "line"}
+
+        changes = [
+            (old, new)
+            for old, new in zip(before["tasks"], after["tasks"], strict=True)
+            if identity(old) != identity(new)
+        ]
+        if (
+            len(changes) != 1
+            or not changes[0][0]["done"]
+            or not changes[0][0]["description"].startswith("8.3 The CP-SAT constraint")
+            or changes[0][1]["description"] != (
+                "8.3 The [CP-SAT deadline clause](/libs/wbs/adapters/solver-py/src/wbs_solver/model.py)"
+            )
+            or identity({**changes[0][1], "description": changes[0][0]["description"]})
+                != identity(changes[0][0])
+            or {**after, "tasks": before["tasks"]} != before
+        ):
+            raise ValueError("The deadline review changed native evidence beyond checked task 8.3")
     finally:
         path.write_bytes(previous)
 
@@ -136,11 +236,7 @@ def replay(bun, check_edits):
                     if change == "dual-optimized-scheduler":
                         check_withdrawal(path, working, apply, openspec)
                     else:
-                        # Later passes replaced the five-site variant list and its closed W6 journal.
-                        # Pin their whole-file checkpoint and independently compare the original intro.
-                        if (working.splitlines()[:20] != edited.splitlines()[:20] or
-                            sha256(working).hexdigest() != "7631d998dd114e8a18fbfa00961bd5a851adc65a5a0b0bdc4acd664aeb88a20e"):
-                            raise ValueError(f"Working task file differs from the reviewed correction: {change}")
+                        check_deadline_checkpoint(path, working, apply)
             tasks = answer["tasks"]
             lines = body.splitlines()
             in_fence = set()
