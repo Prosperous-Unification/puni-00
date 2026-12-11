@@ -434,6 +434,12 @@ describe('the shared task files', () => {
     for (const option of ['ControlMaster=no', 'ControlPath=none', 'BatchMode=yes']) {
       expect(argv).toContain(option);
     }
+    const identitiesOnly = argv.indexOf('IdentitiesOnly=yes');
+    expect(identitiesOnly).toBeGreaterThan(0);
+    expect(argv[identitiesOnly - 1]).toBe('-o');
+    expect(argv.filter((argument) => argument === '-i')).toHaveLength(1);
+    const identityFile = argv.indexOf('-i');
+    expect(argv[identityFile + 1]).toBe(freshVariables.puni_fresh_key_file);
     expect(argv.slice(-4)).toEqual(['sudo', '-n', 'true', '']);
     const refused = await taskFile({
       ...freshVariables,

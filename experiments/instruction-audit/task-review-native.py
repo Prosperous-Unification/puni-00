@@ -83,6 +83,20 @@ NODE_ROLE_TASKS = {
         "infra/ansible/tests/node-roles.test.ts",
         "tools/tool-fleet/src/ansible.test.ts",
     ),
+    b"1.8": (
+        "infra/versions/toolchain.json",
+        "infra/ansible/tests/node-roles.test.ts",
+        "tools/tool-fleet/src/ansible.test.ts",
+        "tools/tool-fleet/src/node-access.test.ts",
+        "tools/tool-fleet/src/placement.test.ts",
+        "tools/tool-fleet/src/access-policy.test.ts",
+    ),
+    b"1.9": (
+        "infra/ansible/tests/node-roles.test.ts",
+        "tools/tool-fleet/src/node-access.test.ts",
+        "tools/tool-fleet/src/placement.test.ts",
+        "tools/tool-fleet/src/ansible.test.ts",
+    ),
 }
 
 
