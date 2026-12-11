@@ -9,11 +9,17 @@ import process from 'node:process';
 
 import { stdout, write } from 'bun';
 
+import { readIndexedJournal } from '../../tools/tool-devsync/src/historical-journal-location.ts';
+
 const root = join(import.meta.dir, '../..');
-const journal = 'openspec/changes/wbs-step-catalogue/verify.md';
+const change = 'wbs-step-catalogue';
+const journal = `openspec/changes/${change}/verify.md`;
 const revision = '0d3cd30e30cbbab2202fdad57ce54cf5dd38f2a2';
-const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
+const git = (...args) =>
+  execFileSync('git', ['--no-replace-objects', ...args], { cwd: root, encoding: 'utf8' });
 const original = git('show', `${revision}:${journal}`).split('\n');
+const historicalUrl = `https://github.com/Prosperous-Unification/puni-00/blob/${revision}/${journal}?plain=1`;
+const current = readIndexedJournal(root, change, historicalUrl);
 const headingPattern = /^#{1,6} \S/;
 const [header, ...rows] = readFileSync(
   join(import.meta.dir, 'catalogue-journal-ranges.tsv'),
@@ -48,7 +54,7 @@ const sections = rows.map((row) => {
     receivedDigest,
     title,
   );
-  const url = `https://github.com/Prosperous-Unification/puni-00/blob/${revision}/${journal}?plain=1#L${first}-L${last}`;
+  const url = `${historicalUrl}#L${first}-L${last}`;
   let index = `${heading}\n\n[Original observations](${url})`;
   if (receipt !== '-') {
     assert.match(receipt, /^verification-[a-z0-9-]+\.json$/, title);
@@ -58,7 +64,8 @@ const sections = rows.map((row) => {
     );
     const path = join(dirname(journal), receipt);
     const historical = git('show', `${revision}:${path}`);
-    assert.equal(readFileSync(join(root, path), 'utf8'), historical, path);
+    const currentReceipt = join(root, dirname(current.path), receipt);
+    assert.equal(readFileSync(currentReceipt, 'utf8'), historical, currentReceipt);
     JSON.parse(historical);
     index += ` · [Run record](${receipt})`;
   }
@@ -74,10 +81,9 @@ if (process.argv[2] === '--render') {
   await write(stdout, revised.join('\n'));
 } else {
   assert.equal(process.argv.length, 2);
-  const current = readFileSync(join(root, journal), 'utf8');
   let next = 0;
   for (const { index } of sections) {
-    const start = current.indexOf(index, next);
+    const start = current.body.indexOf(index, next);
     assert.ok(start >= 0, 'Historical catalogue journal links, order or headings changed');
     next = start + index.length;
   }

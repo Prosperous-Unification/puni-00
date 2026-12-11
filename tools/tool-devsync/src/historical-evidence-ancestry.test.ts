@@ -1,8 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 
 import { expect, test } from 'bun:test';
 
+import { readIndexedJournal } from './historical-journal-location';
 import { journalRevision } from './read-journal-command';
 
 const revisions = [
@@ -46,4 +49,23 @@ test('the work-package journal links original tables in their observed sections'
   );
   expect(checked.status, checked.stderr).toBe(0);
   expect(JSON.parse(checked.stdout)).toEqual({ tables: 14, rows: 180, bytesRemoved: 50582 });
+});
+
+test('journal checks follow an archive when an active change reuses its name', () => {
+  const root = mkdtempSync(join(tmpdir(), 'indexed-journal-'));
+  const active = 'openspec/changes/example/verify.md';
+  const archive = 'openspec/changes/archive/2026-12-11-example/verify.md';
+  try {
+    mkdirSync(join(root, dirname(active)), { recursive: true });
+    mkdirSync(join(root, dirname(archive)), { recursive: true });
+    const pinned = 'Historical receipt marker\n';
+    writeFileSync(join(root, active), pinned);
+    expect(readIndexedJournal(root, 'example', pinned).path).toBe(active);
+    writeFileSync(join(root, archive), pinned);
+    expect(() => readIndexedJournal(root, 'example', pinned)).toThrow('Expected one indexed');
+    writeFileSync(join(root, active), 'New verification draft\n');
+    expect(readIndexedJournal(root, 'example', pinned)).toEqual({ path: archive, body: pinned });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

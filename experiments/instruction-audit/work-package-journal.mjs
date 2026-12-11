@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
 import console from 'node:console';
-import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import process from 'node:process';
 
 import { stdout, write } from 'bun';
@@ -11,7 +11,11 @@ import { gfmTableFromMarkdown } from 'mdast-util-gfm-table';
 import { toString } from 'mdast-util-to-string';
 import { gfmTable } from 'micromark-extension-gfm-table';
 
-const journal = 'openspec/changes/wbs-work-packages/verify.md';
+import { readIndexedJournal } from '../../tools/tool-devsync/src/historical-journal-location.ts';
+
+const root = join(import.meta.dir, '../..');
+const change = 'wbs-work-packages';
+const journal = `openspec/changes/${change}/verify.md`;
 const revision = 'f553511cd7b0c9aecc13b1a88f7743e118e953ca';
 const historicalUrl = `https://github.com/Prosperous-Unification/puni-00/blob/${revision}/${journal}?plain=1`;
 const starts = new Set([
@@ -22,6 +26,7 @@ const labelPrefix = 'Recorded Work Package checks';
 
 export function readOriginal() {
   return execFileSync('git', ['--no-replace-objects', 'show', `${revision}:${journal}`], {
+    cwd: root,
     encoding: 'utf8',
   });
 }
@@ -35,10 +40,10 @@ function selections(source) {
     if (node.type !== 'table' || !span || !starts.has(span.start.line)) continue;
     const [header, ...rows] = node.children;
     const width = header.children.length;
-    assert.ok(heading && rows.length > 0 && width > 1, span.start.line);
+    assert.ok(heading && rows.length > 0 && width > 1, String(span.start.line));
     assert.ok(
       rows.every((row) => row.children.length === width),
-      span.start.line,
+      String(span.start.line),
     );
     const label = `${labelPrefix} (${rows.length} rows)`;
     const url = `${historicalUrl}#L${span.start.line}-L${span.end.line}`;
@@ -85,6 +90,7 @@ if (import.meta.main) {
     await write(stdout, renderJournal(original));
   } else {
     assert.equal(process.argv.length, 2);
-    console.log(JSON.stringify(verifyJournal(original, readFileSync(journal, 'utf8'))));
+    const report = readIndexedJournal(root, change, `[${labelPrefix} (`);
+    console.log(JSON.stringify(verifyJournal(original, report.body)));
   }
 }
