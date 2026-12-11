@@ -1,6 +1,12 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { MCP_INTERNAL_SECRET_HEADER } from '@wbs/contracts';
+import {
+  type AuthorityReceipt,
+  type ClaimReceipt,
+  MCP_INTERNAL_SECRET_HEADER,
+  type RuntimeState,
+  type WriteReceipt,
+} from '@wbs/contracts';
 import { DEPENDENCY_SEMANTICS, DEPENDENCY_SEMANTICS_HEADER } from '@wbs/contracts/dependency-claim';
 import { expect, setDefaultTimeout, test } from 'bun:test';
 import { decodeJwt } from 'jose';
@@ -21,6 +27,7 @@ interface FixtureFaults {
   closeServer?: () => Promise<void>;
   onTransports?: (transports: readonly InMemoryTransport[]) => void;
   stopGracefully?: (backend: ParityBackend) => void;
+  dropReply?: (request: ForwardedRequest, response: Response) => boolean;
 }
 type ParityBackend = Bun.Subprocess<'ignore', 'pipe', 'inherit'>;
 type ForwardedRequest = Parameters<FetchLike>[1] & { url: Parameters<FetchLike>[0] };
@@ -43,6 +50,7 @@ async function openFixture(active = true, scopes = ['read', 'write'], faults: Fi
   );
   const resources: (() => Promise<void>)[] = [];
   const transports: (() => Promise<void>)[] = [];
+  const lostReply = new Error('parity: reply lost after backend response');
   let cleanup: Promise<void> | undefined;
   const close = (): Promise<void> => {
     cleanup ??= (async () => {
@@ -146,11 +154,19 @@ async function openFixture(active = true, scopes = ['read', 'write'], faults: Fi
         WBS_API_URL: apiUrl,
       },
       // Forward the actual generated URL, headers and body without adding browser authority.
-      fetchImpl: (url, init) => {
-        forwarded.push({ url, ...init });
-        return fetch(url, init);
+      fetchImpl: async (url, init) => {
+        const request = { url, ...init };
+        forwarded.push(request);
+        const response = await fetch(url, init);
+        if (faults.dropReply?.(request, response) === true) {
+          await response.body?.cancel();
+          throw lostReply;
+        }
+        return response;
       },
       reportUnexpectedToolFailure: (cause) => {
+        if (cause === lostReply)
+          return { sentence: 'The write reply was lost', occurrenceId: 'parity-reply-lost' };
         throw cause;
       },
     });
@@ -162,8 +178,10 @@ async function openFixture(active = true, scopes = ['read', 'write'], faults: Fi
       faults.closeClient === undefined ? client.close() : faults.closeClient(client),
     );
     await Promise.all([client.connect(clientTransport), server.connect(serverTransport)]);
+    const callResult = (name: string, arguments_: Record<string, unknown>) =>
+      client.callTool({ name, arguments: arguments_ });
     const call = async (name: string, arguments_: Record<string, unknown>) => {
-      const reply = await client.callTool({ name, arguments: arguments_ });
+      const reply = await callResult(name, arguments_);
       const content = reply.content;
       if (!Array.isArray(content)) throw new Error('MCP content missing');
       const part: unknown = content[0];
@@ -174,7 +192,11 @@ async function openFixture(active = true, scopes = ['read', 'write'], faults: Fi
         typeof part.text !== 'string'
       )
         throw new Error('MCP text missing');
-      return { isError: reply.isError, text: part.text };
+      return {
+        isError: reply.isError,
+        text: part.text,
+        structuredContent: reply.structuredContent,
+      };
     };
     const command = {
       kind: 'addTypedDependency',
@@ -186,6 +208,8 @@ async function openFixture(active = true, scopes = ['read', 'write'], faults: Fi
       predecessor,
       successor,
       call,
+      callResult,
+      listTools: () => client.listTools(),
       command,
       inspect,
       authority: async (
@@ -335,6 +359,151 @@ interface Snapshot {
   effects: unknown;
 }
 setDefaultTimeout(45_000);
+
+test('MCP directs agents to the existing Step lookup and paged reads on a large Work Package', async () => {
+  const fixture = await openFixture();
+  try {
+    const id = fixture.successor.workPackageId;
+    const commands = Array.from({ length: 150 }, (_, index) => ({
+      kind: 'createWorkItem',
+      name: `Benchmark work item ${String(index)}`,
+      notes: 'Sample planning context. '.repeat(24),
+    }));
+    expect(
+      (await fixture.call('postApiWorkPackagesByIdCommands', { id, commands })).isError,
+    ).not.toBe(true);
+    const { tools } = await fixture.listTools();
+    const treeTool = tools.find(({ name }) => name === 'getApiWorkPackagesByIdWork-items');
+    expect(treeTool?.description).toContain('For Step IDs and codes use getApiWorkPackagesById.');
+    expect(treeTool?.description).toContain('getApiWorkPackagesByIdWork-item-rows');
+    const tree = await fixture.call('getApiWorkPackagesByIdWork-items', { id });
+    const before = fixture.forwarded.length;
+    const detail = await fixture.call('getApiWorkPackagesById', { id });
+    expect(fixture.forwarded.length - before).toBe(1);
+    const stepKeys = (text: string) =>
+      (JSON.parse(text) as { steps: { id: string; code: string }[] }).steps.map(({ id, code }) => ({
+        id,
+        code,
+      }));
+    expect(stepKeys(detail.text)).toEqual(stepKeys(tree.text));
+    expect(stepKeys(detail.text)).toHaveLength(2);
+    const page = await fixture.call('getApiWorkPackagesByIdWork-item-rows', { id, limit: '25' });
+    const pageResult = JSON.parse(page.text) as { rows: unknown[]; nextCursor: unknown };
+    expect(pageResult.rows).toHaveLength(25);
+    expect(typeof pageResult.nextCursor).toBe('string');
+    const bytes = (text: string) => new TextEncoder().encode(text).byteLength;
+    expect(bytes(detail.text)).toBeLessThan(bytes(tree.text) / 10);
+    expect(bytes(page.text)).toBeLessThan(bytes(tree.text) / 3);
+    const detailResult: unknown = JSON.parse(detail.text);
+    expect(detail.structuredContent).toEqual({ result: detailResult });
+    expect(tree.structuredContent).toBeUndefined();
+    console.log('MCP response text bytes on 151 rows', {
+      tree: bytes(tree.text),
+      detail: bytes(detail.text),
+      page: bytes(page.text),
+    });
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('MCP runtime receipts reconcile a lost write reply without applying the write again', async () => {
+  let dropOnce = true;
+  const fixture = await openFixture(true, ['read', 'write'], {
+    dropReply: (request, response) => {
+      if (!dropOnce || !response.ok || !request.url.endsWith('/runtime-commands')) return false;
+      const body = JSON.parse(request.body ?? '{}') as { commandId?: string };
+      if (body.commandId !== 'delivery') return false;
+      dropOnce = false;
+      return true;
+    },
+  });
+  try {
+    const { workPackageId: id, workItemId, steps } = fixture.successor;
+    const stepId = steps.at(0);
+    if (stepId === undefined) throw new Error('runtime Step missing');
+    const scope = { id, personId: 'parity-agent' };
+    const { tools } = await fixture.listTools();
+    for (const name of [
+      'readRuntimeState',
+      'acquireRuntimeAuthority',
+      'applyRuntimeCommands',
+      'lookupRuntimeReceipt',
+    ]) {
+      expect(tools.find((tool) => tool.name === name)?.outputSchema).toBeDefined();
+    }
+    const read = async <T>(name: string, input: Record<string, unknown>): Promise<T> => {
+      const reply = await fixture.callResult(name, input);
+      if (reply.isError === true) throw new Error(`${name} failed`, { cause: reply.content });
+      return (reply.structuredContent as { result: T }).result;
+    };
+    const state = await read<RuntimeState>('readRuntimeState', scope);
+    const pins = { ...scope, expectedLedgerId: state.ledgerId };
+    const common = { ...pins, schemaVersion: 1 };
+    const {
+      acceptance: { authority },
+    } = await read<AuthorityReceipt>('acquireRuntimeAuthority', {
+      ...common,
+      commandId: 'authority',
+      ownerId: 'runner',
+      expectedGeneration: null,
+    });
+    const {
+      acceptance: { claim, basisAfter },
+    } = await read<ClaimReceipt>('applyRuntimeCommands', {
+      ...common,
+      commandId: 'claim',
+      authority,
+      expectedBasis: state.basis,
+      action: {
+        kind: 'claim',
+        workItemId,
+        stepId,
+        parentClaimId: null,
+        execution: { storeId: 'store', runId: 'run', attemptId: 'attempt', sessionId: 'session' },
+      },
+    });
+    const write = {
+      ...common,
+      commandId: 'delivery',
+      authority,
+      expectedBasis: basisAfter,
+      action: {
+        kind: 'write',
+        claim,
+        commands: [{ kind: 'setProgress', workItemId, stepId, state: 'done' }],
+      },
+    };
+    const before = await fixture.inspect();
+    const stale = await fixture.callResult('applyRuntimeCommands', {
+      ...write,
+      expectedBasis: state.basis,
+    });
+    expect(stale.isError).toBe(true);
+    expect(stale.structuredContent).toEqual({
+      status: 409,
+      refusal: { error: 'runtime_revision_conflict' },
+    });
+    expect(await fixture.inspect()).toEqual(before);
+    const lost = await fixture.callResult('applyRuntimeCommands', write);
+    expect(lost.isError).toBe(true);
+    expect(dropOnce).toBe(false);
+    const committed = await fixture.inspect();
+    expect(committed.journalCount).toBe(before.journalCount + 1);
+    const retained = await read<WriteReceipt>('lookupRuntimeReceipt', {
+      ...pins,
+      commandId: 'delivery',
+    });
+    expect(retained).toMatchObject({
+      commandId: 'delivery',
+      acceptance: { kind: 'write', claim, applied: [{ index: 0, kind: 'setProgress' }] },
+    });
+    expect(await read<WriteReceipt>('applyRuntimeCommands', write)).toEqual(retained);
+    expect(await fixture.inspect()).toEqual(committed);
+  } finally {
+    await fixture.close();
+  }
+});
 
 const missingProjectCalls = [
   { tool: 'postApiWorkPackages', args: { name: 'Missing Project' } },
@@ -574,6 +743,10 @@ for (const transport of ['HTTP', 'MCP'] as const) {
         expect(reply.isError).toBe(true);
         expect(reply.text).toContain('"at":1');
         expect(reply.text).toContain('"kind":"patchWorkItem"');
+        expect(reply.structuredContent).toMatchObject({
+          status: 404,
+          refusal: { at: 1, kind: 'patchWorkItem' },
+        });
       } else {
         const reply = await fixture.http(
           'POST',
@@ -603,6 +776,10 @@ test('read-only MCP grant refuses the otherwise admitted external command', asyn
     });
     expect(reply.isError).toBe(true);
     expect(reply.text).toContain('insufficient_scope');
+    expect(reply.structuredContent).toEqual({
+      status: 403,
+      refusal: { error: 'insufficient_scope' },
+    });
     expect((await fixture.inspect()).effects).toEqual(before);
     expect((await fixture.inspect()).pushes).toEqual([]);
   } finally {

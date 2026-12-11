@@ -849,6 +849,8 @@ describe('the tools derived from the real document', () => {
       const entry = published.get(tool.name);
       const schema: unknown = entry?.inputSchema;
       expect(schema, tool.name).toEqual(tool.inputSchema);
+      const outputSchema: unknown = entry?.outputSchema;
+      expect(outputSchema, tool.name).toEqual(tool.outputSchema);
       const description = entry?.description;
       if (tool.method === 'get') expect(description, tool.name).toBe(tool.description);
       else expect(description, tool.name).toContain('Re-read the work package’s work items');

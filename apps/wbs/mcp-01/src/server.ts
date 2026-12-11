@@ -19,6 +19,7 @@ import {
   SessionRefreshRefused,
   ToolCallCancelled,
   ToolInputRefused,
+  toolRefusal,
   UpstreamRejected,
 } from './wbs-client';
 
@@ -84,9 +85,9 @@ const errorText = (message: string): ToolTextResult => ({
  */
 const asCallToolResult = (
   result: ToolTextResult,
-): { content: { type: 'text'; text: string }[]; isError?: true } => ({
+): Omit<ToolTextResult, 'content'> & { content: { type: 'text'; text: string }[] } => ({
+  ...result,
   content: result.content.map((part) => ({ ...part })),
-  ...(result.isError === undefined ? {} : { isError: result.isError }),
 });
 
 /**
@@ -132,6 +133,7 @@ export function createServer(deps: ServerDeps): Server {
       // The schema the document produced, passed through (D5). Spread because
       // the SDK's type wants mutable properties and ours are `readonly`.
       inputSchema: { ...tool.inputSchema },
+      ...(tool.outputSchema === undefined ? {} : { outputSchema: { ...tool.outputSchema } }),
     })),
   }));
 
@@ -164,8 +166,11 @@ export function createServer(deps: ServerDeps): Server {
     const requiredScope = tool.method === 'get' ? 'read' : 'write';
     if (extra.authInfo?.scopes.includes(requiredScope) !== true) {
       return asCallToolResult(
-        errorText(
+        toolRefusal(
+          tool,
           `${tool.name} could not be called: insufficient_scope. This MCP authorization does not include wbs:${requiredScope}; reauthorize requesting scope "wbs:read wbs:write".`,
+          403,
+          { error: 'insufficient_scope' },
         ),
       );
     }

@@ -27,6 +27,7 @@ import type { DerivedTool } from './openapi-tools';
 export interface ToolTextResult {
   readonly content: readonly { readonly type: 'text'; readonly text: string }[];
   readonly isError?: true;
+  readonly structuredContent?: Record<string, unknown>;
 }
 
 export interface WbsRequest {
@@ -215,6 +216,18 @@ const text = (value: string, isError?: true): ToolTextResult => ({
   ...(isError === undefined ? {} : { isError }),
 });
 
+export function toolRefusal(
+  tool: DerivedTool,
+  message: string,
+  status: number,
+  refusal: Readonly<{ error: string }>,
+): ToolTextResult {
+  return {
+    ...text(message, true),
+    ...(tool.outputSchema === undefined ? {} : { structuredContent: { status, refusal } }),
+  };
+}
+
 /**
  * A value be-01 can receive in a URL. Every path and query parameter the
  * document declares is scalar, and an object stringified into one arrives as
@@ -381,19 +394,20 @@ function refusal(
     );
   }
 
-  let code: string | undefined;
+  let body: Readonly<{ error: string }> | undefined;
   if (trimmed !== '') {
     try {
       const parsed: unknown = JSON.parse(trimmed);
       if (typeof parsed === 'object' && parsed !== null && 'error' in parsed) {
         const value = (parsed as { error?: unknown }).error;
-        if (typeof value === 'string') code = value;
+        if (typeof value === 'string') body = parsed as Readonly<{ error: string }>;
       }
     } catch {
       // A non-JSON error body is a proxy page, and the status still means
       // something. Kept as the raw body below rather than thrown away.
     }
   }
+  const code = body?.error;
 
   // The code is be-01's word, printed as it arrived. The body follows it whole,
   // because a refusal can carry more than the code — a 409 from the directory
@@ -407,7 +421,10 @@ function refusal(
       code,
     );
   }
-  return text(`${head}${trimmed === '' ? '' : `\n${trimmed}`}`, true);
+  const message = `${head}${trimmed === '' ? '' : `\n${trimmed}`}`;
+  return body === undefined
+    ? text(message, true)
+    : toolRefusal(tool, message, response.status, body);
 }
 
 /**
@@ -478,10 +495,13 @@ export async function callTool(
   }
 
   if (bodyText.trim() === '') {
+    if (tool.outputSchema !== undefined)
+      throw new Error(`${tool.name}: be-01 sent no JSON result.`);
     return text(`${tool.name}: HTTP ${String(response.status)}, no content.`);
   }
+  let result: unknown;
   try {
-    JSON.parse(bodyText);
+    result = JSON.parse(bodyText);
   } catch (cause) {
     throw new Error(
       `${tool.name}: be-01 answered HTTP ${String(response.status)} with a body that is not JSON (${String(bodyText.length)} characters, starting "${bodyText.slice(0, 60)}"). Something between mcp-01 and the API answered instead of it.`,
@@ -490,5 +510,8 @@ export async function callTool(
   }
   // Passed through as it arrived. Re-serialising would reorder keys and drop
   // the shape be-01's own tests assert on.
-  return text(bodyText);
+  return {
+    ...text(bodyText),
+    ...(tool.outputSchema === undefined ? {} : { structuredContent: { result } }),
+  };
 }

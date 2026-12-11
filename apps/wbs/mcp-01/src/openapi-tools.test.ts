@@ -105,6 +105,31 @@ const byName = (tools: DerivedTool[], name: string): DerivedTool => {
 };
 
 describe('toolsFromDocument, on a fixture document', () => {
+  it('keeps text compatibility when an external workflow response uses a document reference', () => {
+    const document = fixture();
+    const route = '/api/work-packages/{id}';
+    const get = {
+      ...document.paths[route]?.['get'],
+      responses: {
+        '200': {
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: { steps: { $ref: '#/components/schemas/Steps' } },
+              },
+            },
+          },
+        },
+      },
+    };
+    const tool = byName(
+      derive({ paths: { ...document.paths, [route]: { get } } }),
+      'getApiWorkPackagesById',
+    );
+    expect(tool.outputSchema).toBeUndefined();
+  });
+
   it('names each tool after its operationId and keeps its method and path', () => {
     const band = byName(derive(fixture()), 'putBand');
     expect(band.method).toBe('put');
@@ -207,9 +232,16 @@ describe('toolsFromDocument, on a fixture document', () => {
     );
   });
 
-  it('says so when the document carries no prose, rather than inventing any', () => {
+  it('reports when an operation has no OpenAPI prose or MCP guidance', () => {
+    expect(byName(derive(fixture()), 'getApiWorkPackages').description).toBe(
+      'GET /api/work-packages/ — the OpenAPI document carries no prose for this operation.',
+    );
+  });
+
+  it('appends MCP guidance to a Work Package detail operation with no OpenAPI prose', () => {
     expect(byName(derive(fixture()), 'getApiWorkPackagesById').description).toBe(
-      'GET /api/work-packages/{id} — the OpenAPI document carries no prose for this operation.',
+      'GET /api/work-packages/{id} — the OpenAPI document carries no prose for this operation.\n\n' +
+        'Use this when you only need the Work Package’s Step IDs and codes.',
     );
   });
 
