@@ -252,7 +252,7 @@ does not exist on type 'typeof import(".../index")'`. So the barrel test
       keeping that ledger in its original workspace.
       If a stale name passes because a second vocabulary contributes enough matching names,
       split the mixed enumerations and reconsider single-vocabulary checking. The stored
-      shapes belong to their codec. The shipped work-package settings still need a dedicated vocabulary (3b.1).
+      shapes belong to their codec. The migration supplies the work-package settings vocabulary (3b.1).
       [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L489-L739).
 
 - [x] 2.2 `buildSolverRequest(plan, objective, baseline)` in
@@ -532,121 +532,42 @@ written until `optimization_enabled` existed, so slice 4's write half was
 blocked here rather than on effort. What remains in this slice is the mapper,
 the read payload and the write API — none of which slice 4 waits on.
 
-- [x] 3b.1 Additive migration on `project`: `optimization_enabled` boolean not
-      null default **false**, `schedule_engine` text not null default `'fast'`,
-      and `schedule_objective` text not null default `'pri'` — **three
-      columns, all user-facing settings**. `optimization_delete_pending_at`
-      is **not** here: slice 3's drain code and its process test read that
-      column, and the two slices ship as separately reviewed PRs, so a marker
-      created only in 3b left slice 3 unimplementable against its own
-      declared schema (Sol r12 Important 5). It moves to 3.1b. The defaults are
-      what make OFF-by-default true for every existing row; no backfill can
-      guarantee that retroactively. The generation counter, the input hash and
-      the cancel epoch are **not** added here (Sol r7 Critical 4): they are per
-      contract version and live in the `optimization_generation` table slice 3
-      creates.
-      **Closed run 33 chunk 1** (`e3848d09`, 1247 green).
-      `20260904140000_add_project_settings` adds the three columns with the
-      defaults written into the `ADD COLUMN`, so no existing row is ever ON for
-      an instant. `optimization_delete_pending_at` stays where 3.1b put it.
-- [x] 3b.2 Repository mapping in `apps/be-01/src/repository/project.ts`; the
-      three settings in the project read payload; a PATCH contract in
-      `project.controller.ts`/`project.service.ts` under the **existing
-      project-write authorization** — these are project settings, so a reader
-      may not change them.
-      **Read half closed run 35 chunk 1** (`37bd608d`, 1260 green); the PATCH
-      contract is what remains. `Project` declares the three, `toProject`
-      destructures and validates the two text ones, `listFor` selects them, and
-      `withholds the optimizer settings until the read payload declares them`
-      is **deleted** rather than left to pass — replaced by `publishes the
-three project settings in the read payload`, which asserts the inverse by
-      name and still refuses `optimizationDeletePendingAt`.
-      **The write shape split off from the read shape.** `create` now takes a
-      `NewProject` — `Project` without the three settings, each optional — and
-      fills them from `DEFAULT_PROJECT_SETTINGS` before the INSERT, answering
-      the completed row rather than its own input. Requiring them on the create
-      path instead would have made twenty call sites and fixtures each restate
-      `false`/`fast`/`pri`, any one of which could drift from the migration
-      without a test noticing; `a project created without settings agrees with
-the columns own defaults` inserts a second row in raw SQL naming neither
-      settings column and compares the two reads, so the constant and the
-      `ADD COLUMN` defaults are proved equal rather than assumed.
-      **Repository patch half closed run 35 chunk 2** (`fa28a041`, 1262 green).
-      `ProjectPatch` carries the three, each moving on its own so a project
-      switched off keeps the engine and objective it was on. `update`'s
-      empty-patch guard stopped being one `=== undefined` line per key and
-      became `Object.values(patch).every(...)`: the list would have grown by
-      three here, and a key added without its line is a patch that silently
-      reads instead of writing.
-      **HTTP contract closed run 36** (`4eebaa44`). The three are optional
-      members of `projectPatch` on the **existing** `PATCH /api/projects/:id`
-      rather than a settings route of their own, so they inherit
-      `ProjectService.update`'s authorization unchanged — the item's "a reader
-      may not change them" is then a property of where the fields were put, not
-      a second rule that could drift from the first. `scheduleEngine` and
-      `scheduleObjective` are unions built from `SCHEDULE_ENGINES` and
-      `SOLVER_OBJECTIVES`, the same arrays 3b.1's `CHECK`s enumerate, imported
-      as values from `repository/schema.ts` because `repository/index.ts` is
-      type-only on purpose (`directory.service.ts` takes that path for
-      `PERSON_KINDS`). Without the union an unknown engine is a 500 from the
-      database on write, or a throw from `toProject` on every later read; with
-      it, one 422.
-      The route change moved `apps/be-01/openapi.json`, whose committed copy is
-      gated against the live app — regenerated with
-      `bun apps/be-01/src/openapi/emit-openapi-cli.ts` on h2puni, +51 lines.
-- [x] 3b.3 A `project_settings_changed` variant on `ProjectEvent`, emitted by
-      `ProjectService.update` when any of the three change, carrying the new
-      values. `schedule_optimized` stays reserved for stored solver results.
-      **Closed run 36.** The event carries all three values whatever moved,
-      unlike `capacity_changed`/`priority_bands_changed` which carry nothing:
-      those say "read again" about a list fetched beside the tree anyway, and a
-      reader handed one fresh field beside two stale ones cannot tell which it
-      has. `schedule_optimized` is deliberately **not** declared — a settings
-      change announced as a result would tell a client a schedule had been
-      recomputed when nothing ran.
-      **"When any of the three change" is read off the stored rows**, before
-      and after, not off which keys the patch named. A settings panel with three
-      controls re-sends all three every time one is touched; keyed on the patch
-      that would wake every open client to repaint what it is already showing.
-      **The broadcaster became a REQUIRED `ProjectServiceOptions` member**, and
-      sixteen construction sites paid for it. Optional-with-a-no-op default was
-      the cheaper edit and fails where it matters: a service built without one
-      answers `200` to every settings PATCH while no client is ever told, and
-      only a test looking specifically for the event can see it. This is **not**
-      the `NewProject` trade in 3b.2 — there the call sites would each have
-      restated a _value_ that could drift from the migration, here they pass a
-      collaborator that cannot drift from anything. Test sites take a fresh
-      `recordingBroadcaster()` rather than the suite's shared one, so setup
-      through `ProjectService` cannot pollute a suite that counts published
-      events.
-- [x] 3b.4 **Proven by** `project-settings.db.test.ts` and
-      `project.controller.test.ts`: an unmigrated row reads
-      `false`/`fast`/`pri`; a PATCH of each setting survives a reload; a
-      read-only collaborator's PATCH is refused and emits nothing; a successful
-      PATCH emits exactly one `project_settings_changed` and no
-      `schedule_optimized`.
-- [x] 3b.5 **Negative check, watched red** — make `optimization_enabled`
-      default true and watch 3b.4's unmigrated-row case fail. `Proof:` comment
-      names the changed default. A toggle that defaults ON silently starts
-      solvers for every existing project on deploy.
-      **Closed run 33 chunk 1.** Watched on h2puni at `e3848d09`: with the
-      migration's default flipped to `1`, `leaves a project written before it
-switched off, on the fast engine` fails (2 pass / 2 fail against 4 pass /
-      0 fail). The `Proof:` comment on that case names the changed default.
+- [x] 3b.1 Add the optimizer settings through the additive migration.
+      The [migration](/apps/wbs/be-01/drizzle/20260904140000_add_project_settings/migration.sql) adds the settings without a backfill.
+      The [SQLite cases](/libs/wbs/adapters/store-sqlite/src/work-package-settings.db.test.ts) pin existing-row defaults and distinguish the
+      setting columns from the delete marker, which belongs to 3.1b.
+      The [wire check](/libs/wbs/domain/contracts/solver/src/wire-vocabulary.test.ts) derives the vocabulary by applying this migration.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L1623-L1638).
+
+- [x] 3b.2 Read and update optimizer settings through the Work Package contract.
+      The [repository cases](/libs/wbs/adapters/store-sqlite/src/work-package.db.test.ts) cover read projection,
+      defaults and partial updates. The [controller cases](/apps/wbs/be-01/src/controller/work-package.controller.test.ts) cover the
+      existing PATCH route, independent setting updates and authorization.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L1640-L1683).
+
+- [x] 3b.3 Broadcast a Work Package settings change after a persisted update.
+      The [controller cases](/apps/wbs/be-01/src/controller/work-package.controller.test.ts) pin the complete
+      `work_package_settings_changed` event and require no announcement for a no-op.
+      A settings change carries the complete set so clients can update from one observation.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L1685-L1708).
+
+- [x] 3b.4 Verify defaults, mounted read and write, authorization and events.
+      See the [controller cases](/apps/wbs/be-01/src/controller/work-package.controller.test.ts) and 3b.1.
+      [Review](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L1710-L1714).
+
+- [x] 3b.5 Prove the preexisting-row default keeps the optimizer off.
+      The [migration cases](/libs/wbs/adapters/store-sqlite/src/work-package-settings.db.test.ts) exercise the preexisting row.
+      The pinned record retains the prior failure when the default changed.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L1716-L1722).
+
 - [ ] 3b.6 This slice touches `apps/be-01/drizzle/**`, the **second** prod-mode
       path in this change: PR with green CI and a real review, `status:
 review`, no self-merge.
-- [x] 3b.7 `down.sql` plus rollback-then-re-apply coverage that names and
-      removes **each of the three** columns this slice adds
-      (`optimization_enabled`, `schedule_engine`, `schedule_objective`); the
-      assertion enumerates them rather than counting, so a column left behind
-      is schema drift the test catches. `optimization_delete_pending_at`
-      belongs to slice 3's own `down.sql` (3.1b, 3.7).
-      **Closed run 33 chunk 1.** `down.sql` names all three and no more; the
-      test enumerates rather than counts, and re-applies onto the rolled-back
-      file comparing the whole stored `CREATE TABLE`, so a dropped `CHECK` is a
-      diff. Watched: deleting the `schedule_engine` drop line reddens three of
-      the four cases.
+- [x] 3b.7 Verify rollback and reapplication of each optimizer setting column.
+      The [down migration](/apps/wbs/be-01/drizzle/20260904140000_add_project_settings/down.sql) is exercised by
+      [the SQLite rollback cases](/libs/wbs/adapters/store-sqlite/src/work-package-settings.db.test.ts). The delete marker remains in 3.1b and 3.7.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L1727-L1736).
+
 - [x] 3b.8 `CHECK (optimization_enabled IN (0,1))`, `CHECK (schedule_engine IN
 ('fast','optimized'))`, `CHECK (schedule_objective IN ('pri','time'))`,
       and explicit read-time validators `isScheduleEngine` /

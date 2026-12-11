@@ -254,25 +254,25 @@ On startup the coordinator SHALL resume no in-flight child and SHALL rebuild no 
 
 ### Requirement: The toggle, Engine and Objective are persisted project settings
 
-The optimization toggle, Engine, and Objective SHALL be columns on the `project` row — `optimization_enabled` defaulting to false, `schedule_engine` defaulting to `'fast'`, `schedule_objective` defaulting to `'pri'` — readable in the project payload and writable only through a PATCH under the existing project-write authorization. A change to any of them SHALL emit a `project_settings_changed` event and SHALL NOT emit `schedule_optimized`, which is reserved for newly stored solver results.
+The Work Package read and authorized PATCH SHALL expose the optimizer settings defined by the [settings migration](/apps/wbs/be-01/drizzle/20260904140000_add_project_settings/migration.sql) and [mounted contract checks](/apps/wbs/be-01/src/controller/work-package.controller.test.ts). Changing a stored setting SHALL emit `work_package_settings_changed`. The `schedule_optimized` event remains reserved for a newly stored result.
 
 #### Scenario: an unmigrated project reads OFF
 
-- **GIVEN** a project row that existed before the migration
-- **WHEN** the project is read after the migration runs
+- **GIVEN** a Work Package row that existed before the settings migration
+- **WHEN** the Work Package is read after the migration runs
 - **THEN** `optimization_enabled` is false, `schedule_engine` is `fast`, and `schedule_objective` is `pri`, with no backfill required
 
 #### Scenario: a reader cannot change a project setting
 
-- **GIVEN** a collaborator with read-only access to the project
-- **WHEN** they PATCH `schedule_engine`
+- **GIVEN** a collaborator with read-only access to the Work Package
+- **WHEN** they send a Work Package PATCH with `scheduleEngine`
 - **THEN** the request is refused and no event is emitted
 
 #### Scenario: switching Objective to a cached variant starts no solve
 
 - **GIVEN** both PRI and Time are cached for the current input hash
 - **WHEN** a collaborator switches Objective from Priority-first to Finish-first
-- **THEN** `project_settings_changed` broadcasts, no `schedule_optimized` is emitted, and no solver process starts
+- **THEN** `work_package_settings_changed` broadcasts, no `schedule_optimized` is emitted, and no solver process starts
 
 #### Scenario: a project that opted out while queued burns no slot
 

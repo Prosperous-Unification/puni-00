@@ -132,6 +132,7 @@ export type VocabularyName =
   | 'objective-term-status'
   | 'cache-key'
   | 'plan-read-optimization'
+  | 'project-scheduler-settings'
   | 'optimization-generation'
   | 'solver-queue'
   | 'domain-slice'
