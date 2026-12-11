@@ -17,6 +17,25 @@
         "command": "bunx eslint libs/wbs/domain/contracts/src libs/wbs/domain/contracts/solver/src --cache --cache-location .nx/eslintcache-wbs-contracts"
       }
     },
+    "p10-wire": {
+      "metadata": { "priority": "p10", "smoke": true },
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "smokeSelection",
+        "sharedGlobals",
+        "^production",
+        "{projectRoot}/project.json",
+        "{projectRoot}/solver/**/*",
+        "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/design.md",
+        "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/specs/scheduler-optimization/spec.md",
+        "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/tasks.md"
+      ],
+      "options": {
+        "command": "bun test --timeout=10000 ./solver/src/wire-vocabulary.test.ts ./solver/src/wire-types.test.ts ./solver/src/golden-request.test.ts",
+        "cwd": "libs/wbs/domain/contracts"
+      }
+    },
     "test": {
       "executor": "nx:run-commands",
       "options": {
