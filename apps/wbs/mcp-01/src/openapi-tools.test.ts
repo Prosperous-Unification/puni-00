@@ -232,9 +232,16 @@ describe('toolsFromDocument, on a fixture document', () => {
     );
   });
 
-  it('says so when the document carries no prose, rather than inventing any', () => {
+  it('reports when an operation has no OpenAPI prose or MCP guidance', () => {
+    expect(byName(derive(fixture()), 'getApiWorkPackages').description).toBe(
+      'GET /api/work-packages/ — the OpenAPI document carries no prose for this operation.',
+    );
+  });
+
+  it('appends MCP guidance to a Work Package detail operation with no OpenAPI prose', () => {
     expect(byName(derive(fixture()), 'getApiWorkPackagesById').description).toBe(
-      'GET /api/work-packages/{id} — the OpenAPI document carries no prose for this operation.',
+      'GET /api/work-packages/{id} — the OpenAPI document carries no prose for this operation.\n\n' +
+        'Use this when you only need the Work Package’s Step IDs and codes.',
     );
   });
 
