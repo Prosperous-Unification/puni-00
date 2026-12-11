@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -15,6 +15,7 @@ import {
   optimizationGeneration,
   OPTIMIZED_SCHEDULE_STATUSES,
   optimizedScheduleCache,
+  SOLVER_FAILURE_REASONS,
   solverQueue,
   solverSlot,
 } from './schema';
@@ -332,51 +333,47 @@ describe('a stored optimizer enum', () => {
   });
 });
 
-/**
- * The status vocabulary against the artifact that declares it.
- *
- * `plan-infeasible` reached `OPTIMIZED_SCHEDULE_STATUSES` and both CHECKs on
- * the shipped table, and `tasks.md` 3.1 was amended with it, while
- * `design.md`'s own Cache identity bullet still read `status` (`'ok' |
- * 'failed'`) and `CHECK (status IN ('ok','failed'))`. Nothing failed, because
- * no assertion anywhere read that bullet — the identical check for
- * `failure_reason` exists one directory away in
- * `solver-failure-disposition.test.ts` and is why that vocabulary never
- * drifted.
- *
- * Non-circular for the same reason that one is: the expectation is parsed out
- * of the design text and compared with the constant the table is built from,
- * so the two can only agree by actually agreeing.
- */
-describe('the cache status vocabulary is the one design.md declares', () => {
-  const DESIGN = readFileSync(
-    new URL('../../../../../openspec/changes/dual-optimized-scheduler/design.md', import.meta.url),
-    'utf8',
-  );
+describe('the migrated cache status and payload checks', () => {
+  it('admits exactly the approved payload shapes for each published status', () => {
+    const outcomes = [
+      { status: 'ok', result: '{}', reason: null },
+      { status: 'failed', result: null, reason: 'timeout' },
+      { status: 'plan-infeasible', result: '{}', reason: null },
+    ] as const;
+    expect(OPTIMIZED_SCHEDULE_STATUSES.map(String)).toEqual(outcomes.map(({ status }) => status));
 
-  it('matches the status CHECK constraint exactly, in order', () => {
-    const match = /CHECK \(status IN \(([^)]*)\)\)/.exec(DESIGN);
-    if (!match) throw new Error('design.md no longer declares a cache status CHECK constraint');
-    const declared = match[1].split(',').map((token) => token.trim().replace(/^'|'$/g, ''));
-    expect(OPTIMIZED_SCHEDULE_STATUSES.map(String)).toEqual(declared);
-  });
-
-  /**
-   * The payload half, and the reason 3.1 insists the two CHECKs move together:
-   * a status admitted by the first CHECK and absent from the second is a value
-   * the table declares legal and then refuses on every insert.
-   *
-   * MEASURED (control E, first attempt): asserting that the Cache identity
-   * bullet merely *mentions* each status gave **18 pass / 0 fail** with the
-   * `plan-infeasible` disjunct deleted, because the surrounding prose names the
-   * status too. An assertion that cannot fail for the reason it claims is worse
-   * than no assertion, so the design text now writes the CHECK out per status
-   * as SQL — the same form `tasks.md` 3.1 uses — and this reads the disjuncts.
-   */
-  it('gives every admitted status its own payload disjunct', () => {
-    const payload = /CHECK \(\(status='[\s\S]*?\)\)/.exec(DESIGN);
-    if (!payload) throw new Error('design.md no longer declares a cache payload CHECK constraint');
-    const disjuncts = [...payload[0].matchAll(/status='([^']*)'/g)].map((m) => m[1]);
-    expect(disjuncts).toEqual(OPTIMIZED_SCHEDULE_STATUSES.map(String));
+    const db = migrated();
+    try {
+      const connection = openDatabase(db.path);
+      try {
+        const insert = connection.prepare(`INSERT INTO optimized_schedule_cache
+          (work_package_id, input_hash, objective, contract_version, budget_ms, generation,
+           status, result_json, failure_reason, created_at)
+          VALUES ('p-1', ?, 'pri', '7+1.0.0', 60000, 1, ?, ?, ?, 1)`);
+        for (const expected of outcomes) {
+          for (const result of [null, '{}']) {
+            for (const reason of [null, 'timeout']) {
+              const key = JSON.stringify([expected.status, result, reason]);
+              const write = () => insert.run(key, expected.status, result, reason);
+              if (result === expected.result && reason === expected.reason) {
+                expect(write, key).not.toThrow();
+              } else {
+                expect(write, key).toThrow('CHECK constraint failed');
+              }
+            }
+          }
+        }
+        for (const reason of SOLVER_FAILURE_REASONS) {
+          expect(
+            () => insert.run(`reason:${reason}`, 'failed', null, reason),
+            reason,
+          ).not.toThrow();
+        }
+      } finally {
+        connection.close();
+      }
+    } finally {
+      db.cleanup();
+    }
   });
 });
