@@ -434,10 +434,15 @@ export async function assertCatalogueImport(
       realistic: 2,
       pessimistic: 3,
     });
-  for (const actual of await source.stores.actuals.listByWorkPackage(outcome.workPackageId))
-    expect(actual).toMatchObject({ stepId: build.id, days: 1 });
-  for (const progress of await source.stores.progress.listByWorkPackage(outcome.workPackageId))
-    expect(progress).toMatchObject({ stepId: build.id, state: 'in_progress' });
+  const actuals = await source.stores.actuals.listByWorkPackage(outcome.workPackageId);
+  const progress = await source.stores.progress.listByWorkPackage(outcome.workPackageId);
+  // Check presence against the imported estimate rows as well as the reconciled Step identity.
+  const workItemIds = estimates.map(({ workItemId }) => workItemId).sort();
+  expect(actuals.map(({ workItemId }) => workItemId).sort()).toEqual(workItemIds);
+  expect(progress.map(({ workItemId }) => workItemId).sort()).toEqual(workItemIds);
+  for (const actual of actuals) expect(actual).toMatchObject({ stepId: build.id, days: 1 });
+  for (const fact of progress)
+    expect(fact).toMatchObject({ stepId: build.id, state: 'in_progress' });
   const after = await source.stores.stepCatalogue.readCatalogue(IMPORT_CATALOGUE_ORGANIZATION);
   if (after === null) throw new Error('Import organization disappeared');
   if (purpose === 'reuse' || purpose === 'values') expect(after).toEqual(catalogue);

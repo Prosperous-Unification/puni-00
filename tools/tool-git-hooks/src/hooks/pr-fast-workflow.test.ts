@@ -152,7 +152,7 @@ test('requires every expected functional case to pass once', () => {
   }
 });
 
-test('Step smoke requires both contract files and the named catalogue case', () => {
+test('Step smoke requires both contract files and each named case from its own file', () => {
   const root = scratchSync('p10-step-contracts-');
   const domain = join(root, 'libs/wbs/domain/domain/src/step-catalogue/resolve-steps.test.ts');
   const backend = join(root, 'apps/wbs/be-01/src/service/replay-orchestrator.test.ts');
@@ -160,8 +160,34 @@ test('Step smoke requires both contract files and the named catalogue case', () 
     root,
     'apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts',
   );
+  const mountedImport = join(
+    root,
+    'apps/wbs/be-01/src/controller/catalogue-import.controller.db.test.ts',
+  );
+  const sourceImport = join(
+    root,
+    'libs/wbs/adapters/store-sqlite/src/testing/catalogue-import.test.ts',
+  );
   const manifest =
-    "test('current global catalogue HTTP project manifest follows actual empty-project revision and ordered binding changes', () => {});";
+    'current global catalogue HTTP project manifest follows actual empty-project revision and ordered binding changes';
+  const orderedRefusal =
+    'mounted import rejects malformed definition flags and groups unknown codes without writes';
+  const authority =
+    'mounted import requires project settings for definition and binding, but reuse needs no extra edit grant';
+  const sourceCases = [
+    'actual SQLite catalogue import values',
+    'actual SQLite catalogue import own-cycle',
+    'actual SQLite catalogue import own-acyclic',
+    'actual SQLite catalogue import legacy-graph-fault',
+  ];
+  const writeCases = (file: string, names: string[], extra = '') => {
+    writeFileSync(
+      file,
+      "import { test } from 'bun:test';" +
+        names.map((name) => `test(${JSON.stringify(name)}, () => {});`).join('') +
+        extra,
+    );
+  };
   const script = join(import.meta.dir, 'pr-functional-smoke.ts');
   const run = () =>
     Bun.spawnSync([process.execPath, script, 'steps'], {
@@ -170,27 +196,32 @@ test('Step smoke requires both contract files and the named catalogue case', () 
       stderr: 'pipe',
     });
   try {
-    mkdirSync(dirname(domain), { recursive: true });
-    mkdirSync(dirname(backend), { recursive: true });
-    mkdirSync(dirname(catalogue), { recursive: true });
-    const passing = "import { test } from 'bun:test'; test('step identity', () => {});";
-    writeFileSync(domain, passing);
-    writeFileSync(backend, passing);
-    const importTest = "import { test } from 'bun:test';";
-    writeFileSync(
+    for (const file of [domain, backend, catalogue, mountedImport, sourceImport])
+      mkdirSync(dirname(file), { recursive: true });
+    writeCases(domain, ['step identity']);
+    writeCases(backend, ['step identity']);
+    writeCases(
       catalogue,
-      importTest +
-        manifest +
-        "test('unrelated catalogue case', () => { throw new Error('filter lost'); });",
+      [manifest],
+      "test('unrelated catalogue case', () => { throw new Error('filter lost'); });",
     );
+    writeCases(mountedImport, [orderedRefusal, authority]);
+    writeCases(sourceImport, sourceCases);
     const complete = run();
     expect(complete.exitCode, complete.stderr.toString()).toBe(0);
-    writeFileSync(catalogue, importTest + manifest.replace('test(', 'test.skip('));
-    const skippedManifest = run();
-    expect(skippedManifest.exitCode).not.toBe(0);
-    expect(skippedManifest.stderr.toString()).toContain('Step catalogue smoke');
-    writeFileSync(catalogue, importTest + manifest);
-    writeFileSync(backend, passing + "test.skip('missing check', () => {});");
+    const [values, ...otherSourceCases] = sourceCases;
+    writeCases(sourceImport, otherSourceCases, `test.skip(${JSON.stringify(values)}, () => {});`);
+    const skippedValues = run();
+    expect(skippedValues.exitCode).not.toBe(0);
+    expect(skippedValues.stderr.toString()).toContain('Step catalogue smoke');
+    writeCases(sourceImport, otherSourceCases);
+    writeCases(mountedImport, [orderedRefusal, authority, values]);
+    const wrongFile = run();
+    expect(wrongFile.exitCode).not.toBe(0);
+    expect(wrongFile.stderr.toString()).toContain('outside its expected file');
+    writeCases(sourceImport, sourceCases);
+    writeCases(mountedImport, [orderedRefusal, authority]);
+    writeCases(backend, ['step identity'], "test.skip('missing check', () => {});");
     const skipped = run();
     expect(skipped.exitCode).not.toBe(0);
     expect(skipped.stderr.toString()).toContain('Step contracts');
