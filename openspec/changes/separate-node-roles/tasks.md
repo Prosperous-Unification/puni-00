@@ -93,57 +93,13 @@ step's receipt also includes `tool-fleet:health`'s reading of the store's audit 
 ## 1. Fleet model and roles (agent slices)
 
 - [x] 1.1 Add the capabilities `platform-services` and `nonproduction` to `CapabilitySchema`,
-      `fleetCapabilities`, `purposeCapabilities.platform` and `RequiredCapabilitiesSchema` in
-      `tools/tool-fleet/src/contracts.ts`. Test: `contracts.test.ts` accepts a platform node
-      that carries each. Negatives, for each capability: a workers node carrying it is
-      refused; a platform cluster whose floor names it with no such node is refused. Fault to
-      inject: add each to `purposeCapabilities.workers` and watch its workers negative pass
-      wrongly.
+      using the [fleet capability contract cases](/tools/tool-fleet/src/contracts.test.ts), which accept each on a platform node and refuse worker placement or an unsatisfied floor.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/b039b95f223d3cf2529716e752ec0c7c13243657/openspec/changes/separate-node-roles/tasks.md?plain=1#L96-L101).
 - [x] 1.2 Trust-class rules and the platform taint. In the production placement check: the
-      `control-plane` node of a platform cluster that requires `platform-services` carries it
-      and none of `product`, `nonproduction`, `ingress` and `observability`; no node carries
-      both `product` and `nonproduction`; a node may carry `nonproduction` and `ingress`
-      beside `observability`, which is the minimal profile's one co-location in this change
-      (design decisions 1 and 11); no host in `gate_hosts` is in a k3s group of the same
-      inventory. In the `k3s_server` template: a server with `platform-services` writes
-      the taint `CriticalAddonsOnly=true:NoSchedule` (R25) and the
-      `kube-apiserver-arg` entry `enable-admission-plugins+=PodNodeSelector`, which
-      appends to the `NodeRestriction` k3s sets itself (design decision 14), and
-      `etcd-expose-metrics: true`, so that etcd's latency can be scraped on the node that
-      also carries a database (design, Risks); a server without `platform-services` writes none
-      of the three, so the existing servers' configuration is unchanged, and the separated
-      firewall of slice 1.8 admits etcd's metrics port, 2381, from the enrolled nodes and the
-      pod network alone (amended 2026-11-22 after review). In `validate-enrollment.yml`: the
-      CoreDNS step appends the enrollment toleration when it is absent (a JSON patch that adds
-      one list entry) where it now replaces the whole list with a strategic patch, so the
-      packaged `CriticalAddonsOnly` toleration stays. Test: the template renders the taint;
-      the play's contract test reads the patch type; in the rehearsal of 2.7 a one-node server
-      registered with both taints brings CoreDNS to Ready, `validate-enrollment.yml` passes,
-      and CoreDNS, the metrics server and the volume provisioner are Ready afterwards.
-      Negatives, each with its own fault: a server with `product` is refused (fault: drop the
-      capability comparison); a server with `observability` is refused (fault: compare
-      against the earlier three-name list); a node with `observability`, `nonproduction` and
-      `ingress` is accepted (fault: refuse any node with two roles' capabilities and watch
-      the minimal fleet fail); a node with `product` and `nonproduction` is refused (fault: check
-      the server only); a gate host under `k3s_agents` is refused (fault: skip the gate-host
-      comparison); a `platform-services` server whose rendered config lacks the
-      taint fails the role test (fault: remove the template branch); a server config without
-      `etcd-expose-metrics` fails it (fault: drop the line), and so does an existing server's
-      config that has it (fault: write it for every server); a `platform-services` server
-      config without the `+=` entry, or with the plain `=` form that would drop
-      `NodeRestriction`, fails it (fault: write `=`); the old inventories' rendered server
-      configs hold no `kube-apiserver-arg` entry (fault: write the entry for every server); a play whose CoreDNS
-      step replaces the toleration list fails the contract test (fault: restore the strategic
-      patch). The existing two-node path keeps passing its tests unchanged. Stop: validation
-      cannot pass on one node with both taints. Then the cause is reported and the owner
-      decides; R25's alternative (selectors and rule 2.4(f) alone) is not applied silently.
-      Done 2026-11-22 except the rehearsal part, which is receipt 2.7/A3 (a). The fleet rules
-      are in `decodeFleet`, the inventory rules in `inventory-binding.ts`, the template judges in
-      `node-access.ts`, run by `tool-fleet:check` and `infra/ansible/tests/node-roles.test.ts`.
-      The trust-class rules apply only where the cluster requires `platform-services`: the
-      existing inventory keeps h4claw as a gate host and a server. h4claw's rendered server
-      configuration is byte-equal to its rendering at `7a0279c7d`, and every host's renders
-      are compared with committed goldens under `tools/tool-fleet/src/fixtures/host-renders`.
+      [fleet cases](/tools/tool-fleet/src/contracts.test.ts) and [inventory cases](/tools/tool-fleet/src/placement.test.ts) check the supported trust classes and gate separation.
+      The [server configuration judge](/tools/tool-fleet/src/node-access.test.ts), [Ansible role renders](/infra/ansible/tests/node-roles.test.ts) and [CoreDNS contract](/tools/tool-fleet/src/ansible.test.ts) cover the platform taint, admission argument, metrics and preserved tolerations.
+      The one-node rehearsal remains part of 2.7/A3 (a). Stop on a readiness failure and report it for the owner’s decision on the R25 alternative.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/b039b95f223d3cf2529716e752ec0c7c13243657/openspec/changes/separate-node-roles/tasks.md?plain=1#L103-L146).
 - [ ] 1.3 Repeats once per server of the platform cluster, after A1, A12 and A16 and before the step that enrolls
       the host, and once more before A17, to give h7obs the capabilities `nonproduction` and
       `ingress` and raise those two floors (minimal profile, once the sum of design decision 2 holds at the reading after A15). The first revision follows the A1 that creates the server that stays: a
