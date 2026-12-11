@@ -1,4 +1,4 @@
-"""Join the original full-context sessions to the current governance-text diff."""
+"""Join the original full-context sessions to the historical governance-text diff."""
 import argparse
 import csv
 import difflib
@@ -27,7 +27,7 @@ def union_size(ranges):
     return total
 
 
-def baseline_bytes(oid):
+def blob_bytes(oid):
     return subprocess.check_output(['git', 'cat-file', 'blob', oid], cwd=ROOT)
 
 
@@ -116,7 +116,7 @@ def measure():
         check_path = checker_paths.get(path, {})
         returned = affected = 0
         if path == root['path'] or reads[path]:
-            body = baseline_bytes(oid)
+            body = blob_bytes(oid)
             intervals = read_intervals(body, reads[path])
             if path == root['path']:
                 if body != root['text'].encode():
@@ -125,9 +125,9 @@ def measure():
             cohort = 'read-or-root'
             # Intersect in original-file coordinates. A changed line can retain words after editing.
             returned = union_size(intervals)
-            current = (ROOT / path).read_bytes() if row['after_blob'] != '-' else b''
+            current = blob_bytes(row['after_blob']) if row['after_blob'] != '-' else b''
             if row['after_blob'] != '-' and hashlib.sha1(b'blob ' + str(len(current)).encode() + b'\0' + current).hexdigest() != row['after_blob']:
-                raise ValueError('Candidate text changed: ' + path)
+                raise ValueError('Historical candidate blob does not match: ' + path)
             edited = changed_ranges(body, current, intervals)
             affected = union_size(edited)
             direct_ranges[path] = (intervals, edited)

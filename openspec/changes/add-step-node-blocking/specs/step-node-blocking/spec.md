@@ -2,7 +2,7 @@
 
 ### Requirement: Explicit blockage belongs to one step node and preserves progress
 
-The system SHALL record an explicit step blockage independently from step progress, keyed to one leaf work item and one project step. Setting or clearing blockage SHALL be a journaled command with stale-safe undo and redo. Setting blockage on a step whose progress is `done` SHALL be refused with a typed conflict. Repeated equivalent writes SHALL be no-ops. Progress writes SHALL preserve the blockage fact; a `done` step SHALL read `done` while blockage remains recorded, and reopening the step SHALL reveal the retained blockage. The work-item status fold SHALL remain unchanged.
+Blockage SHALL be a separate fact keyed by leaf and project step, with journaled set and clear and stale-safe replay. The [mounted command checks](/apps/wbs/be-01/src/controller/step-node-blockage.controller.db.test.ts) exercise these rules and the scenarios below.
 
 #### Scenario: Block one step without changing its progress or the work-item status
 
@@ -30,7 +30,7 @@ The system SHALL record an explicit step blockage independently from step progre
 
 ### Requirement: Step readings and proxy causes follow the resolved step graph
 
-Every step node SHALL expose its stated blockage and its canonical node reading, retaining `skipped` and `waiting`. A skipped node SHALL read skipped. A done step SHALL read done; a work-item hold SHALL apply to its step nodes; otherwise a direct step blockage SHALL read blocked; otherwise step progress SHALL be read; otherwise a dependency from a blocked, on-hold or proxy-blocked node SHALL derive `blocked_by_proxy`; otherwise the existing waiting rule SHALL apply before unknown. Work-item readiness SHALL remain contextual and SHALL NOT be copied into a step fact or reading. Proxy readings SHALL use every directed FS/SS/FF edge of the complete resolved step graph from unreduced project state, stop at running or done nodes, and identify explicit blockage roots. They SHALL be informational and SHALL NOT claim temporal SS/FF constraints remain unsatisfied. Missing legacy endpoints SHALL be refused. Stepless boundaries MAY carry row holds internally but SHALL NOT appear as public steps or accept blockage writes. They SHALL NOT use the work-item-level leaf expansion for node-scoped relationships. The existing work-item status and proxy readings SHALL remain unchanged.
+Each public step SHALL expose its direct blockage and canonical reading. The [precedence tests](/libs/wbs/domain/domain/src/node-reading.test.ts) and [graph tests](/libs/wbs/application/core/src/service/node-readings.test.ts) cover the reading rules. Proxy blockage SHALL describe causes across the complete unreduced step graph, independently of temporal constraints. Node-scoped relationships SHALL use step endpoints. Work-item readings SHALL be independent of step blockage.
 
 #### Scenario: A downstream chain names the originating blocked step
 
@@ -71,7 +71,7 @@ checks the public set and clear commands in both capacity modes.
 
 ### Requirement: Structural edits preserve only blockage that still belongs to the same work
 
-Step blockage SHALL follow the step node when its leaf moves. A step on a parent SHALL never hold blockage. When a leaf gains a first child or another work item moves beneath it, blockage on the now-parent step SHALL be cleared in the same journaled command, handed to the first child only when that child represents the former work; unrelated moved work SHALL NOT inherit it. Duplicating a subtree SHALL NOT copy blockage. Deleting and undoing SHALL restore each blockage exactly. When a parent loses its last child, a step SHALL receive blockage only when every former leaf agreed on that blockage.
+Structural commands SHALL keep blockage with the same leaf work. A parent becoming a leaf may inherit blockage only when all former leaves were blocked on that step. The [structural command tests](/libs/wbs/application/core/src/module/work-item/work-item.resource.test.ts) and [mounted replay tests](/apps/wbs/be-01/src/controller/step-node-attempt.controller.db.test.ts) check ownership, timestamps and atomic replay.
 
 #### Scenario: A first child clears the former leaf's blockage
 
@@ -107,7 +107,7 @@ Step blockage SHALL follow the step node when its leaf moves. A step on a parent
 
 ### Requirement: Imports, exports, snapshots and saved plans preserve step blockage
 
-New plan documents and saved-plan bodies SHALL export blockage by work-item and step identity. Import SHALL validate each referenced project, leaf and step, reject duplicate, malformed and parent-owned blockage facts, and write no partial plan on refusal. Older document and saved-plan versions SHALL upgrade with no step blockage. Saved-plan diffs SHALL report blockage changes. A retained working-plan read after a successful command SHALL expose direct blockage, derived step reading and causes; a refused command SHALL leave the read unchanged.
+Plan transfers SHALL preserve direct blockage by leaf and step identity and refuse invalid imports atomically. See the [mounted transfer tests](/apps/wbs/be-01/src/controller/import-export-organization.controller.db.test.ts) and [saved-plan tests](/libs/wbs/domain/domain/src/saved-plan/step-blockages.test.ts). Working reads SHALL expose direct blockage, derived readings and causes from committed facts.
 
 #### Scenario: New-format plan round-trips direct step blockage
 
@@ -189,7 +189,7 @@ The system SHALL preserve historical parent-owned progress in storage and the ex
 
 ### Requirement: Structural commands preserve progress ownership and refuse stale replay
 
-Moving unrelated work beneath a leaf SHALL clear and journal the destination's progress before the store move, preserve incoming progress, restore destination progress after inverse movement, and clear it before redo. Last-child moves SHALL NOT add progress hand-up. Move and delete undo SHALL refuse atomically when the destination parent gained newer progress, preserving the newer facts and tree even if ordinary revision checks do not detect the change.
+Progress SHALL stay with the work that owns it. A move beneath an unrelated leaf SHALL clear and journal destination progress before reparenting. The [structural command tests](/libs/wbs/application/core/src/module/work-item/work-item.resource.test.ts) and [mounted replay tests](/apps/wbs/be-01/src/controller/step-node-attempt.controller.db.test.ts) check restore, redo and stale refusal.
 
 #### Scenario: Destination progress is cleared before move and restored after undo
 
@@ -227,24 +227,7 @@ A stored dependency cycle SHALL preserve the existing readable plan and modeled 
 
 ### Requirement: Move closure preserves direct blockage facts in one undo unit
 
-When unrelated work moves beneath a current leaf, the system SHALL clear that
-leaf's direct blockage before the store move, preserve all incoming subtree
-facts, and restore the destination's exact owner, step and blocked time after
-inverse movement. Redo SHALL conditionally clear those destination facts before
-moving. Same-parent reorder SHALL preserve existing parent history.
-
-When a move removes a parent's last child, the parent SHALL receive a direct
-blockage for a step only if every former leaf has a direct fact for that step.
-Its blocked time SHALL be the maximum original blocked time, including negative
-timestamps and facts retained beneath done progress. Such a move SHALL NOT hand
-up progress. Replay SHALL allow historical destination progress only when its complete set
-exactly matches the predeparture snapshot by owner, step, state and stated time,
-independently of order. These historical rows SHALL remain unchanged in place.
-Absent snapshot SHALL require empty destination progress. Replay SHALL refuse
-atomically for added, removed or changed progress and for any residual blockage,
-including another project step, even if revisions remain unchanged. Captured
-historical owners SHALL remain revision-tracked across undo, redo and subsequent
-undo without adding unrelated owners.
+One journaled move SHALL preserve incoming blockage and clear or restore destination facts according to ownership. Last-child hand-up SHALL require unanimous direct blockage per step and use the greatest blocked time. Replay alongside historical progress SHALL require exact snapshot agreement. Legacy replay without a snapshot requires empty destination progress. The [mounted cases](/apps/wbs/be-01/src/controller/step-node-attempt.controller.db.test.ts) check atomic refusal, exact restoration and owner revisions.
 
 #### Scenario: Last-child move hands up only complete direct agreement
 
@@ -278,15 +261,7 @@ undo without adding unrelated owners.
 
 ### Requirement: Move replay checks destination progress before clearing any recorded step
 
-A move that clears destination progress SHALL journal a complete progress snapshot
-for that owner in replay preconditions. Undo and redo SHALL compare the complete
-current owner/step/state/stated-time set before applying any batch step. Changed,
-added or removed progress SHALL refuse atomically even when owner revisions do not
-change. Successful replay SHALL capture the actual restored timestamps for the
-next direction. Neighboring replay SHALL refresh a destination snapshot only
-where the existing revision-equality rebase condition holds. Snapshot owners and
-steps SHALL participate in scope checks; malformed metadata SHALL refuse as
-trusted-state corruption rather than default to absence.
+Move replay SHALL compare a complete destination progress snapshot before executing the batch. The [mounted precondition cases](/apps/wbs/be-01/src/controller/step-node-attempt.controller.db.test.ts) check ownership, malformed history, refusal with unchanged revisions, and timestamp refresh on eligible replay.
 
 #### Scenario: Redo preserves a changed recorded destination step
 
@@ -324,15 +299,7 @@ lacking the capability. Malformed trusted preconditions SHALL refuse inventory.
 
 ### Requirement: Progress snapshot rebase follows exact replay writes
 
-A guarded move snapshot SHALL refresh only for exact progress pairs written by the
-actual selected replay command, recursively through batches and explicit
-structural progress rows. Before replay, the system SHALL capture guarded owner
-sets. Existing revision eligibility SHALL remain required. Captured and recorded
-facts outside the replay's write pairs SHALL match completely, including absence;
-a mismatch SHALL preserve the full stale snapshot. On a match, written pairs
-SHALL use actual post-replay facts while unwritten pairs retain recorded facts.
-The system SHALL NOT infer progress write permission from a row rename or a write
-to another step on that owner.
+Progress rebase SHALL refresh only owner/step pairs written by the selected replay, using the actual post-replay facts. It requires revision eligibility and exact agreement on unwritten pairs before replay. The [mounted rebase cases](/apps/wbs/be-01/src/controller/step-node-attempt.controller.db.test.ts) exercise rename, batch and unrelated-step behavior.
 
 #### Scenario: Rename cannot accept a silently changed destination fact
 
@@ -355,11 +322,7 @@ to another step on that owner.
 
 ### Requirement: Work-item deletion preserves exact blockage and refuses stale replay
 
-Deleting a root leaf or cascading a branch SHALL capture and conditionally clear every removed owner's direct blockage before removing owners. Undo SHALL recreate owners before conditionally restoring their exact owner, step and blocked time, including blockage retained under done progress. Redo SHALL refuse changed, missing or added blockage anywhere in the removed set. Deleting a parent by promotion SHALL preserve its surviving children's blockage.
-
-When deletion removes the last child, the surviving parent SHALL receive blockage for a project step only when every former leaf held a direct fact for that step. Its blocked time SHALL be the maximum original timestamp, including negative times. Derived proxy blockage SHALL NOT count as agreement. The existing deletion progress fold SHALL remain in force. Undo SHALL restore the previous historical parent progress facts, including state and stated time.
-
-Complete surviving-parent progress SHALL be checked before any replay batch step removes facts. Added, removed or changed progress SHALL refuse even with unchanged revisions. Parent blockage SHALL be compared as a complete set before undo clears handed-up facts and inserts children. Refusals SHALL preserve tree, facts and events while discarding the stale journal entry. Conditional replacements, deletion, restoration and journal/event writes SHALL share one transaction. Parent snapshot owners SHALL survive collection, flip and exact-pair attributed neighbor rebase.
+Deletion SHALL journal exact direct blockage with the removed owners and preserve the facts of surviving children. Last-child hand-up SHALL require unanimous direct blockage by step and use the greatest timestamp. The [mounted deletion replay tests](/apps/wbs/be-01/src/controller/step-node-attempt.controller.db.test.ts) enforce exact restoration, stale-entry refusal, progress folding and transactional recovery.
 
 #### Scenario: Exact root leaf restore includes a completed blocked node
 
@@ -387,9 +350,7 @@ Complete surviving-parent progress SHALL be checked before any replay batch step
 
 ### Requirement: Deletion replay metadata is validated and independently inventoried
 
-Optional `deletionState` metadata on subtree deletion/restoration SHALL validate parent identity, owner-bound progress, blockage owner membership, unique owner/step pairs and safe-integer blocked times. Every referenced owner and step SHALL participate in replay authorization, including empty parent snapshots. A surviving deletion parent SHALL require a complete `Preconditions.moveProgress` snapshot; damaged modern history SHALL NOT fall back to legacy replay.
-
-Images SHALL advertise `delete_state_v1` separately from command discriminators. Independent inventory SHALL require it once per journal row carrying an own `deletionState` property on `delete_subtree` or `restore_subtree`, walking both directions recursively through batches, including empty collections. Existing progress snapshot capability requirements remain cumulative. Both Compose swap checks SHALL refuse images lacking any required capability. Kubernetes build/cutover admission SHALL integrate the same independently computed marker before these histories enter its release path.
+Replay SHALL validate deletion metadata and require a complete progress snapshot for each surviving parent. The [command decoder tests](/libs/wbs/application/core/src/service/compensating.test.ts) and [mounted refusal cases](/apps/wbs/be-01/src/controller/step-node-attempt.controller.db.test.ts) check shape, ownership and scope. Compose and Kubernetes admission SHALL require image support for every capability found in stored history. Their [Compose](/tools/tool-remote-scripts/src/swap.test.ts) and [Kubernetes](/tools/tool-deploy/src/k8s/cutover-replay.test.ts) checks cover `delete_state_v1` and cumulative progress capability.
 
 #### Scenario: Empty nested deletion history still prevents an older image
 
@@ -399,7 +360,7 @@ Images SHALL advertise `delete_state_v1` separately from command discriminators.
 
 ### Requirement: Project-step deletion discloses and removes direct blockage facts atomically
 
-Project-step deletion SHALL count direct blockage facts separately from progress, including facts retained beneath done progress. An unconfirmed deletion SHALL return typed `in_use` conflict with the direct blockage count before opening the deletion transaction when the fast read observes those facts. The transaction SHALL read fresh usage and refuse any blockage fact arriving after that read. Confirmed cascade SHALL explicitly remove only the deleted step's facts, bump every affected owner revision including blockage-only owners, and preserve unrelated facts. Failure SHALL restore facts, step, revisions and events together. Existing journal replay referring to the removed step SHALL refuse before restoring owners or facts.
+Project-step deletion SHALL disclose direct blockage separately from progress. The transactional usage check SHALL refuse unconfirmed deletion when blockage arrives after the fast read. Cascade SHALL remove the selected step's blockage and advance every affected owner revision in one transaction. The [usage tests](/apps/wbs/be-01/src/service/step.service.db.test.ts) and [mounted cases](/apps/wbs/be-01/src/controller/step-node-attempt.controller.db.test.ts) cover refusal, rollback and replay after deletion.
 
 #### Scenario: Blockage-only and retained done facts require confirmation
 
@@ -461,11 +422,7 @@ Saved plans SHALL preserve direct blockage independently of scheduling. The [cap
 
 ### Requirement: Archival transfer preserves direct blockage statements
 
-Plan-document version 9 SHALL require a root `stepBlockages` array of direct
-`workItemId`, `stepId`, and safe-integer `blockedAt` facts, including negative times.
-Export SHALL omit row blockage aliases and derived causes. Import SHALL validate
-unique pairs, existing leaf owners and existing steps before writing, remap both
-identities, and preserve exact timestamps within the import transaction.
+Plan-document version 9 SHALL preserve exact direct facts in the root `stepBlockages` collection. The [document cases](/libs/wbs/application/core/src/module/plan-document/plan-document.resource.test.ts) and [mounted import cases](/apps/wbs/be-01/src/controller/import-export-organization.controller.db.test.ts) check legacy formats, validation, remapping and rollback.
 
 #### Scenario: Older documents contain unsupported blockage statements
 

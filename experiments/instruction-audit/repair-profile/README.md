@@ -22,7 +22,7 @@ Claude Code 2.1.339 ran with an empty personal home, repository settings, source
 | Skill-link repair                    |         53 |                          0 |                    0 |
 | Ordinary session after all fixtures  |         53 |                         13 |                  970 |
 
-The ordinary root fell from 1,498 bytes to 53. In a disposable checkout, a unique line added to the root appeared in the ordinary request. Both scoped requests received the 53-byte instruction and excluded that line.
+At the time of this measurement, the ordinary root had fallen from 1,498 bytes to 53. In a disposable checkout, a unique line added to the root appeared in the ordinary request. Both scoped requests received the 53-byte instruction and excluded that line. The routine workspace root now also includes the repository validation instructions.
 
 Earlier catalogs with the same 13 names measured 1,524, 1,362 and 1,189 bytes. Shortening the domain-modeling and grilling descriptions brought the current catalog to 970 bytes. Restoring the original descriptions in the same client returned to 1,189 bytes. The other eleven catalog lines matched by SHA-256. Ordinary requests contained both descriptions and neither complete body. Each explicit slash invocation delivered the corresponding body in a user-role text block. The architecture skill continues to deliver 1,737 bytes on invocation. [Earlier architecture measurement](architecture-invocation.json) · [Current requests](native-inventory.json)
 

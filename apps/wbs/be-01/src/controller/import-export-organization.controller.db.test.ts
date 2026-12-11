@@ -1125,6 +1125,19 @@ describe('v9 direct blockage transfer', () => {
     ]);
     expect(body.workItems[0]).not.toHaveProperty('blockages');
     expect(body.workItems[0]).not.toHaveProperty('blockageCauses');
+
+    const retained = await h.call('ada', 'GET', `/api/work-packages/${workPackageId}/work-items`);
+    expect(retained.status).toBe(200);
+    expect(retained.body).toMatchObject({
+      workItems: [
+        {
+          id: owner.id,
+          progress: { [step.id]: 'in_progress' },
+          blockages: { [step.id]: { blockedAt: -17 } },
+          nodeReadings: { [step.id]: 'blocked' },
+        },
+      ],
+    });
   });
 
   it('rolls back the entire scoped import after the first real blockage insert', async () => {

@@ -5,6 +5,8 @@ import { lstatSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 
+import { isAgentRule, isDocument } from './document-paths.mjs';
+
 const folder = import.meta.dir;
 const repo = resolve(folder, '../..');
 const { baseline } = JSON.parse(readFileSync(join(folder, 'protocol.json'), 'utf8'));
@@ -50,7 +52,9 @@ const totals = {};
 for (const path of [...changed].sort()) {
   if (path.startsWith('experiments/instruction-audit/')) continue;
   let kind;
-  if (path.endsWith('.md')) kind = 'markdown';
+  if (/\.md$/i.test(path)) kind = 'markdown';
+  else if (isAgentRule(path)) kind = 'agent-rules';
+  else if (isDocument(path)) kind = 'document';
   else if (path === '.claude/settings.json') kind = 'client-settings';
   else if (path.endsWith('.yaml') && path.startsWith('.agents/skills/')) kind = 'skill-policy';
   else if (
@@ -90,7 +94,7 @@ else if (process.argv[2] === '--verify') {
 } else if (process.argv[2] === '--footprint') {
   const inScope = [...changed];
   const study = inScope.filter((path) => path.startsWith('experiments/instruction-audit/'));
-  const research = study.filter((path) => path.endsWith('.md'));
+  const research = study.filter((path) => /\.md$/i.test(path));
   function byteDelta(selection) {
     return selection.reduce((sum, path) => {
       const size = lstatSync(join(repo, path), { throwIfNoEntry: false })?.size ?? 0;
@@ -98,7 +102,8 @@ else if (process.argv[2] === '--verify') {
     }, 0);
   }
   const researchDelta = byteDelta(research);
-  const productionDelta = totals.markdown.after - totals.markdown.before;
+  const markdown = totals.markdown ?? { after: 0, before: 0 };
+  const productionDelta = markdown.after - markdown.before;
   console.log(
     JSON.stringify({
       base,

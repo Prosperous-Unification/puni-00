@@ -14,6 +14,7 @@
       "project": "wbs-be-01",
       "target": "test",
       "expectedConfiguration": {
+        "metadata": { "priority": "p20" },
         "cache": true,
         "executor": "nx:run-commands",
         "inputs": [
@@ -62,6 +63,7 @@
       "project": "wbs-core",
       "target": "test",
       "expectedConfiguration": {
+        "metadata": { "priority": "p20" },
         "cache": true,
         "inputs": [
           "default",
@@ -91,6 +93,7 @@
       "project": "wbs-domain",
       "target": "test",
       "expectedConfiguration": {
+        "metadata": { "priority": "p20" },
         "cache": true,
         "executor": "nx:run-commands",
         "inputs": [
@@ -123,6 +126,7 @@
       "project": "wbs-store-memory",
       "target": "test",
       "expectedConfiguration": {
+        "metadata": { "priority": "p20" },
         "cache": false,
         "executor": "nx:run-commands",
         "inputs": ["default", "^production"],
@@ -145,6 +149,7 @@
       "project": "tool-dagger",
       "target": "test",
       "expectedConfiguration": {
+        "metadata": { "priority": "p20" },
         "cache": true,
         "executor": "nx:run-commands",
         "inputs": [
@@ -182,6 +187,7 @@
       "project": "shared-test-evidence",
       "target": "test",
       "expectedConfiguration": {
+        "metadata": { "priority": "p20" },
         "cache": true,
         "inputs": ["default", "^production"],
         "outputs": ["{projectRoot}/coverage"],
@@ -256,6 +262,7 @@
       "project": "shared-test-levels",
       "target": "test",
       "expectedConfiguration": {
+        "metadata": { "priority": "p20" },
         "cache": true,
         "inputs": ["default", "^production"],
         "outputs": ["{projectRoot}/coverage"],
@@ -330,6 +337,7 @@
       "project": "twilight-burokrat",
       "target": "test",
       "expectedConfiguration": {
+        "metadata": { "priority": "p20" },
         "cache": false,
         "inputs": [
           "default",

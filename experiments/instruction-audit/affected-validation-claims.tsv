@@ -1,0 +1,13 @@
+file	baseline_lines	class	disposition	owner_or_evidence
+design.md	3-6	R	The wrapper and metadata selector own working-tree paths, canonical final targets and independent smoke selection.	bin/affected-tests.sh;tools/tool-git-hooks/src/hooks/p10-selection.test.ts
+design.md	8-11	M	Pinned launcher and gate fixtures own history selection and refuse missing evidence before setup.	bin/affected-base.sh;bin/h2puni-gate.test.sh
+design.md	11-12	J	Separate CI partitions preserve the intended independence of Remote model and release evidence.	.github/workflows/ci.yml
+proposal.md	3-5	J	The change trades a long validation loop for bounded development feedback. The timing observation describes earlier runs.	openspec/changes/bound-affected-validation/verify.md
+proposal.md	9-12	M	Selection, deadline and early comparison refusal are enforced in their command entry points.	bin/affected-tests.sh;tools/tool-git-hooks/src/hooks/p10-selection.test.ts;bin/h2puni-gate.test.sh
+proposal.md	18,22	X	OpenSpec capability routing identifies the one added capability.	openspec/changes/bound-affected-validation/specs/affected-validation/spec.md
+proposal.md	26-27	J	The impact statement scopes development checks and preserves the scheduled release acceptance contract.	.github/workflows/ci.yml
+specs/affected-validation/spec.md	5-8,12-14	M	The actual Nx graph tests exercise tagged selection independently of priorities. The wrapper owns the five-minute deadline.	bin/affected-tests.sh;tools/tool-git-hooks/src/hooks/p10-selection.test.ts
+specs/affected-validation/spec.md	18-21,25-26,30-31	M	The wrapper owns the final target and deadline. The pinned shell fixture refuses an unavailable comparison before tool setup. The recorded two-project fixture covers the untracked local case.	bin/affected-tests.sh;bin/h2puni-gate.test.sh;openspec/changes/bound-affected-validation/verify.md
+tasks.md	3-4,8-10	X	Completed implementation and verification tasks point to the selector, wrappers and gate fixtures.	bin/affected-tests.sh;tools/tool-git-hooks/src/hooks/p10-selection.test.ts;bin/h2puni-gate.test.sh
+verify.md	3-14	X	Historical checks record the affected scope, deadline wrapper, early refusal and verification outcomes.	bin/affected-tests.sh;bin/h2puni-gate.test.sh;tools/tool-git-hooks/src/hooks/p10-selection.test.ts
+verify.md	15-21	X	Historical observations name the Chromium and legacy admission results and the run boundaries.	tools/tool-remote-scripts/src/lib/gate-remote.test.ts;apps/twilight-structure/twilight-dash/cli/src/ops/retired-qualification.test.ts

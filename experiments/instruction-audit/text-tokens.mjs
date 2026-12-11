@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { lstatSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { getEncoding } from 'js-tiktoken';
@@ -47,14 +47,14 @@ let beforeTotal = 0,
   shorterButCostlier = 0;
 for (const row of inventory) {
   const [path, , beforeBytes, afterBytes, , original, candidate] = row.split('\t');
-  const current = join(root, path);
   const before = tokens(original, +beforeBytes, () =>
     execFileSync('git', ['cat-file', 'blob', original], { cwd: root, maxBuffer: 32 * 1024 * 1024 }),
   );
   const after = tokens(candidate, +afterBytes, () =>
-    lstatSync(current).isSymbolicLink()
-      ? readlinkSync(current, { encoding: 'buffer' })
-      : readFileSync(current),
+    execFileSync('git', ['cat-file', 'blob', candidate], {
+      cwd: root,
+      maxBuffer: 32 * 1024 * 1024,
+    }),
   );
   rows.push([path, original, candidate, before, after].join('\t'));
   beforeTotal += before;
