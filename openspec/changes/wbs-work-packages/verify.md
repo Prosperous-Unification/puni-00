@@ -21,20 +21,7 @@ test under `env -u CLAUDECODE`; the h2puni gate was not run (CI carries the full
 `report` on `830e774d2` (schema from the 93 migrations applied in memory; routes from the
 document `emit-openapi-cli.ts` writes):
 
-| Surface                                | Count |
-| -------------------------------------- | ----: |
-| tables named project                   |     9 |
-| columns named project                  |    19 |
-| project_id columns                     |    19 |
-| indexes named project                  |    16 |
-| automatic indexes of project tables    |     9 |
-| indexes whose definition names project |     3 |
-| triggers named project                 |     9 |
-| triggers whose body names project      |    16 |
-| paths with a projects segment          |    33 |
-| paths naming project in a segment      |    34 |
-| operationIds containing Project        |    40 |
-| tracked paths apply would move         |    85 |
+[Recorded Work Package checks (12 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L24-L37)
 
 The design's 25 indexes are the 16 named ones plus the 9 automatic indexes, which SQLite
 renames with their table.
@@ -1848,12 +1835,7 @@ The mounted regression first failed with leaked full metadata and an extra proje
 
 The final 19-path private review and 11-test publication preserve prior Proof comments and historical controls. The map corruption controls restore the exact altered triggers/constraints before exercising the reader; foreign name and ID stay opaque while an owned missing map throws. The focused three cases passed with 40 expects in 4.17s (`/tmp/puni-project-p3-map-controls-v1/native.log`, SHA256 `b447cd4b29dad04f0d761e1f78b768f2f5362320e43e19b13f9928474d290b3e`). Broader scoped results before the later test-only move-fixture correction:
 
-| Command scope                                                                                                            | Observed outcome                      | Transcript SHA256                                                  |
-| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | ------------------------------------------------------------------ |
-| Bun SQL access-decisions and project-read files, per-case timeout 30000                                                  | 111 pass, 0 fail, 495 expects, 60.66s | `75ade1bd1aba1c51519aa720d34ed81d0745e09d6175c38b2c1e4b0dc900e793` |
-| Bun project Resource/routes/contracts files, timeout 10000                                                               | 36 pass, 0 fail, 232 expects, 2.50s   | `ae2431e39e292b829be14734dfcebcdf790b1f53b3095db93ff195691c7abeb8` |
-| Mounted project and move files, timeout 10000                                                                            | 38 pass, 1 fail, 508 expects, 32.13s  | `0295b5ca4ee9b7612cdc044eb22d929cbc34dbe99211a443a4bbf1f43d44de9c` |
-| Vitest view config: page, project picker, required project API; one worker, no file parallelism, 30000 test/hook budgets | 229 pass, 0 fail, 34.03s              | `b015c829831f2c85244f738aa1014c83fd96727e500d5bbdc17cd32dc88ccf8e` |
+[Recorded Work Package checks (4 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L1851-L1856)
 
 The mounted failure retained a real current-parent project-manager creation grant after deleting the direct package grant. The new parent inheritance correctly admitted the move; the old refusal fixture no longer represented absent write authority. The reviewed test-only successor explicitly revokes and verifies the current-parent grant for the negative, and adds a noncreator positive with only current-parent project-manager grants, including revocation/restoration and same-parent/real move assertions. Its two focused cases passed with 39 expects in 4.35s (SHA256 `25ada0f3275a53762a54c4fec04e1b07a6f5b05661320f1f81529ffa7a1f5f25`). The complete move file then passed all 25 cases, 435 expects, 22.05s (`/tmp/puni-project-p3-move25-v1/native.log`, SHA256 `5b1025053a1bb92e439135f05fb1ad155d266c124e9f577fa2a6b89f3b8c8356`). These are separate observations; the earlier mixed run remains a recorded failure.
 
@@ -1867,11 +1849,7 @@ The SQL guard-fault preparations have preserved setup failures, with no R5 credi
 
 The subsequent independently reviewed onLoad-only experiments used canonical source, one exact omitted predicate, then canonical source again at the original module ID, with explicit TypeScript loader and no resolver hook. Each actual module receipt and owning SQL failure was read before the next phase. Source bytes/modes remained unchanged throughout.
 
-| Predicate                                           | Healthy / fault / healthy                                                   | First actual fault                                                                                   | Fault raw SHA256                                                   |
-| --------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| LIST actual-child mapping organization (M1 v2)      | 1 pass/16 expects; 1 fail/10 expects; 1 pass/16 expects, always 44 filtered | first LIST test778, child-ID decoder at canonical module line74 after the single removed source line | `ceaca58cd85e267cc3f73b142517c87ccb698136857d0130b8206d0f8d44cc26` |
-| Full-detail actual-child mapping organization (M2)  | 1 pass/13 expects; 1 fail/8 expects; 1 pass/13 expects, always 44 filtered  | initial LIST passed; first DETAIL test779, entry decoder88                                           | `6c91997997713d4cea61376ddaff847856975dad4ac4614632c9d68fbedb1238` |
-| Shell-detail actual-child mapping organization (M3) | 1 pass/16 expects; 1 fail/14 expects; 1 pass/16 expects, always 44 filtered | full LIST/DETAIL and shell LIST passed; shell DETAIL test785, child-ID decoder112                    | `15876e644b29a714497e6bb71e65d28ae43b55e743374ccca401a0ca45a3024f` |
+[Recorded Work Package checks (3 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L1870-L1874)
 
 The M1 root adjudication is `/tmp/puni-project-p3-map-m1-flight-v2/root-adjudication.json`, with all415 pins independently stable. M2 and M3 each have their own corresponding `root-adjudication.json` under `/tmp/puni-project-p3-map-m{2,3}-flight-v1`, with all421 pins independently stable. They qualify only their respective mapping predicate. No missing-map guard, other safety predicate, all-relative-dependency or global cleanup credit follows. M2's preserved proposal incorrectly predicted14 expects; the actual unchanged NAME case has seven fixture expects and six reader/snapshot expects,13 total. Its actual one-case title, load witness, first failure and canonical rerun establish the row; the count typo remains recorded.
 
@@ -1899,20 +1877,7 @@ All reported native outcomes use the fixed protected helper and original receipt
 
 M4 independently completed canonical1pass/65filtered/3expects, fault0pass/1fail/65filtered, canonical1pass/65filtered/3expects. The sole whole compound-target guard omission made the BLOB-ID read resolve; `rejectionOf` at218, called1254, failed before the later Error/message/no-effects assertions. Fault transcript SHA256 `232a2844abc141c02dd2b3f679d8c36358488ff3a101e2f3ddabaf5a1a8bf04c`; all421 experiment pins stayed unchanged. This is one malformed-ID guard witness, not individual empty-ID or organization-mismatch proof.
 
-| Row | Actual first owning fault and qualification                                                                                                                                                                                                                                                                                           | Original fault transcript SHA256                                   |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| P1  | First LIST equality test633 exposed full Alpha fields and invisible Beta; fault0PASS1FAIL44filtered1expect3.19s. Canonical before/after each1PASS44filtered5expects.                                                                                                                                                                  | `18e612611e01abd4ab5176359485e8cd2ab68beeab499692648af6ca35c38ca4` |
-| P2  | After lazy-construction counters pass, LIST test220 exposes inaccessible Alpha/Beta shells; fault0PASS1FAIL44filtered2expects3.23s. Canonical before/after each1PASS44filtered4expects.                                                                                                                                               | `51e9fce9c229a2948d8254cac129ef777f6bb20011c2fa7284c3239a03f48d45` |
-| P3  | Exact shell LIST passed, then Alpha DETAIL test637 exposed full metadata instead of typed forbidden/project.read; fault0PASS1FAIL44filtered2expects3.13s. Canonical before/after each1PASS44filtered5expects.                                                                                                                         | `7ee3b4218c8daf64fe4c50b9896a105cca6e6dca540941d931b0c8d56299bb91` |
-| P4  | Exact shell LIST and Alpha typed forbidden passed; Beta DETAIL test642 reveals existence with typed forbidden instead of null. Fault0PASS1FAIL44filtered3expects3.21s; canonical each1PASS44filtered5expects. Whole child-ID validation/string term retained.                                                                         | `cbdbae68f237586c6fbc3e0591f0b09bfb31a374777b5183f21f1146192fe58a` |
-| P5  | After lazy-construction counter passes, LIST220 exposes Alpha/Beta because unreadable children contribute to shell counts. Fault0PASS1FAIL44filtered2expects3.17s; canonical each1PASS44filtered4expects. Inherited count predicate new privacy use only.                                                                             | `f38effeb0f736465c996cd9e9a0de037a7edf89adcd99873ca40284b05049fc5` |
-| P6  | Key assertion passed; second DETAIL299 leaks restricted SECRET and count2 instead of only OPEN/count1. Fault0PASS1FAIL44filtered2expects3.14s; canonical each1PASS44filtered3expects. Privacy filter necessity only, not detachment.                                                                                                  | `be84460e327e393d28da76e299c241eb39ad96e5b86312c6909cfdc5c30cbb80` |
-| P7  | Ada first batch/detail equality1203 gains proj-two although her real grant names only proj; fault0PASS1FAIL65filtered1expect3.04s. Canonical each1PASS65filtered7expects. Whole per-target grant filter only.                                                                                                                         | `c096faf70d9fd5cfbb039e9b758147f1a427e59719f200da71bb4e529386fb60` |
-| P8  | Ada first batch/detail equality1203 gains invisible proj-two despite the retained per-target grant filter. Fault0PASS1FAIL65filtered1expect3.15s; canonical each1PASS65filtered7expects. Whole visibility condition only; no cap-conjunct claim.                                                                                      | `c23dca8f2b5b2dd2122cd220bcc04eefb260fa3e835a6e8de76f1f8fa6f96b3d` |
-| P9  | Initial14-project/one-statement assertions pass, then membership deletion at1224 still yields14 IDs at1227. Fault0PASS1FAIL65filtered4expects3.14s; canonical each1PASS65filtered5expects. Local membership invocation only.                                                                                                          | `1d08abacc6abff0056b9ed562440b33d112e57d5bf102bed5768e4862baeb2b7` |
-| P10 | First batch await at1203 rejects because a valid foreign project reaches the unchanged organization guard at private368. Fault0PASS1FAIL65filtered3.28s with no expect calls reported; canonical each1PASS65filtered7expects. Scoped-target selection availability only, not leakage or another M4 conjunct.                          | `baa09a0a3d44676d0c94b3d7b9492d80edeb3164308bcb6cc47e3586e5547e2a` |
-| P11 | Actual Ada own membership and sole org-b grant prerequisites pass; third new-case batch equality leaks proj/proj-two instead of empty. Fault0PASS1FAIL67filtered3expects3.15s; same51dd test everyphase, canonical each1PASS67filtered4expects.                                                                                       | `0ad9830a26ce442f35eb84b01177730501da2d36059b218f1fa83ba1e0a9d662` |
-| P12 | Actual project batch and nonreaching malformed-permission prerequisites pass; second batch selects package.teleport and throws UnknownPermissionRow at reachingGrantsOf567 before JS filtering. Fault0PASS1FAIL67filtered2expects3.16s; same51dd test everyphase; canonical each1PASS67filtered4expects. Selection availability only. | `5691486185c17485a2301e0f26f87d8ca4acf2ab751b02360dd7be91146e2ce1` |
+[Recorded Work Package checks (12 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L1902-L1915)
 
 Every row has its own `root-adjudication.json` beside the baseline/fault/canonical requests and original raw/native/module receipts. P3/P4 are direct SQL typed-refusal observations, not observed HTTP status responses. P11/P12 retain the same reviewed51dd test overlay at the canonical test ID in all three phases; the displayed on-disk source excerpt is not that overlay body. Earlier setup failures are not repurposed as fault credit.
 
@@ -1930,13 +1895,7 @@ The live two-case SQL run passed2/66filtered/8expects/3.62s without a test overl
 
 The five previously named P3 contract/forwarding gaps have the bounded observations below. Each used canonical source, one reviewed omission/dependency fault, then canonical source at the same module ID; original outcomes were 0 / 1 / 0 with known settlement and unchanged source/modes. The contract row proves its composite optional-never closure, not seven independent fields.
 
-| Boundary                                 | First actual fault; scope limit                                                                                                                                                                                                                               | Fault transcript SHA256                                            |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Composite shell metadata closure         | Whole block omitted; runtime issues assertion failed after 3 expects. The partial-revision arm is inferred from unchanged source order, not a separate raw property witness. Canonical: 1 pass / 13 filtered / 16 expects; fault: 1 fail / 3 expects.         | `21025efe947faa12ac62099cc6f4ddfe197487d4e75bcd97e2b9192f2efa6489` |
-| Adapter forbidden forwarding, R1         | Shell LIST passed; first DETAIL received ok: true / value wrapping forbidden instead of flat refusal. Canonical: 1 pass / 45 filtered / 5 expects; fault: 1 fail / 2 expects. No later revocation claim.                                                      | `f9673482326834aa00ff7335fada224a9c34398acc7206b9932ad422c4814803` |
-| HTTP forbidden projection, R2            | Actual child-only shell passed; DETAIL expected 403/project.read but received 500/undeclared refusal. Canonical: 1 pass / 14 filtered / 12 expects; fault: 1 fail / 9 expects. HTTP projection only.                                                          | `06fcefc2696b3e6b02359d1cee541d875f451d36ec35fdb93ac0e431d415986f` |
-| Local strict selected-row forwarding, R3 | Skipping selected project-scope/organization-kind rows made the read resolve beside sufficient organization authority; rejectionOf failed. Canonical: 1 pass / 67 filtered / 3 expects; fault: 1 fail, no expects count reported. Not shared-codec necessity. | `a7ef46e040d30caf074b3b39afd120f2c057c623db790f62be3314bbada3eec4` |
-| Whole shell-name guard, R4               | Initial real shell passed, actual BLOB name installed, then list resolved without the guard. Canonical: 1 pass / 45 filtered / 5 expects; fault: 1 fail / 1 expect. No id/org/subclause or later diagnostic/state proof.                                      | `ef0a6e61a826b7216b94867b0065a3012c010774ab364616539324de7dbeb477` |
+[Recorded Work Package checks (5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L1933-L1939)
 
 Original requests, literal commands, native/module receipts and adjudications: `/tmp/puni-project-shell-closure-flight-v1/root-adjudication.json` and `/tmp/puni-project-p3-boundary-flights-v2/root-completed.json` (links the four row journals). Astra's five-comment audit is `/tmp/puni-project-p3-boundary-observed-comments-astra-v3.md`, SHA256 `a00daa964a1d973f89488383ca5ae6867bf892559a74b1085248a58c57f521dd`. Exactly five adjacent two-line Proof comments record those scopes; all old Proof text/order survives. No whole-P3, per-property, cap or privacy-admission proof follows.
 
@@ -1950,15 +1909,7 @@ Quality failures remain preserved: lint53 exited 1 with eight findings; format53
 
 All following current-source checks exited 0/null/settled with 445 pins stable. Exact literal argv/cwd/deadlines are in each `request.json` beside its original `native.receipt.json` and `native.log` under `/tmp/puni-work-package-observation-final-three-v4/checks/<row>`. The executable is `/home/df/.bun/bin/bun`; cwd is the AF5E worktree. Lint56 invokes configured ESLint over its exact 56 named paths; format56 invokes configured Prettier --check over that same roster. Types7 is `bun x --no-install tsc --build --force` on BE, GW, MCP, core, SQLite, contracts and Dash's seven explicit tsconfigs. These are bounded configured checks, not full Nx/host gates.
 
-| Row        | Exact owning file / command tail                                                                    | Outcome; transcript SHA256                                                                         |
-| ---------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| lint56     | Literal 56-path argv in request                                                                     | Empty diagnostics; `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`              |
-| format56   | --check, same 56 paths                                                                              | Matched style; `17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20`                  |
-| types7     | Seven configured roots above                                                                        | Empty diagnostics; `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`              |
-| mounted2   | test ./apps/wbs/be-01/src/controller/visibility.controller.db.test.ts --timeout=10000               | 2 pass / 23 expects / 4.20 s; `de499b3e208eedbee8da9e2693554ce1d7904319491d8d44a1955c21e4331451`   |
-| sql14      | test ./libs/wbs/adapters/store-sqlite/src/work-package-observation.db.test.ts --timeout=30000       | 14 pass / 62 expects / 10.19 s; `5e969b63312c3e148c497c7aece2f1a321811b540a32862f094a0f0e08274125` |
-| core-route | test ./libs/wbs/application/core/src/http/work-package.routes.test.ts --timeout=10000               | 2 pass / 10 expects / 2.39 s; `8751cdbba66e98588e39ca5ca2bb2e23cae50a93270244285350dda93f8ffce8`   |
-| paging6    | test ./apps/wbs/be-01/src/controller/work-package-list-paging.controller.db.test.ts --timeout=10000 | 6 pass / 17 expects / 6.24 s; `5eae8ecee7c01a7c609700d72d56c0c43d8d15e9ffe0bec549cdbe39651f70c5`   |
+[Recorded Work Package checks (7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L1953-L1961)
 
 Native custody here is only the protected helper's stopped/reaped owner and closed descriptor with known original outcome, not global process/fixture/graceful shutdown proof. No task 3.x checkbox is closed. Solution-slug, gateway/open, spaces/rank/person/load/startable and other read owners, all-verb/memory parity, installed CLI composition and operational activation remain separate work. The new private solution tests are unrun and earn no coverage here.
 
@@ -1966,18 +1917,7 @@ Native custody here is only the protected helper's stopped/reaped owner and clos
 
 Root dispatched each reviewed canonical / single-effect fault / canonical phase separately, reading its complete original raw and native/module/validation records before the next GO. All ten rows have actual original exits 0 / 1 / 0, signal null, primary null, empty cleanup failures and known helper-scoped owner/descriptor settlement. SQL rows select one case with 13 filtered; mounted O2/O9 select one with 1 filtered. Budgets remain SQL 30000 ms, mounted 10000 ms and outer 180000 ms. Exact commands/source pins/load hashes are in each retained request and receipt under /tmp/puni-work-package-observation-flights-v2/. No resolver or test overlay was used.
 
-| Row | Actual first fault                                                                                                                              | Expects before / fault / restored | Qualified scope                                                                                                                                                          | Fault raw SHA256                                                   |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| O1  | SQL test488:20 expected captured package open, received organization_context_changed refusal after mutable caller/expected evidence edits.      | 2 / 1 / 2                         | Complete-caller retention at consolidated observation entry; no separate per-field or resolver-clone necessity.                                                          | `1569a5079934abe2f41bc012c4557a082c9a318522f6b9c3dac00a1da673d457` |
-| O2  | Mounted test124:7 restricted equality expected absent404, received200 private package/steps after visible-open and absent prerequisites.        | 11 / 8 / 11                       | Local package.read denial-to-absence forwarding; later grant/removal assertions unreached in fault.                                                                      | `15b57de401f8886eea6119f265502957428568f8fc13478665abc96cd238277d` |
-| O3  | Shared target decoder445 threw foreign package abroad missing-parent error from SQL test432 before expected null.                               | 5 / 3 / 5                         | Foreign-map early opacity before parent validation; no private-settings decoder or shared parent-validator necessity.                                                    | `08d0a020dadda0c6a20df829705c4d6a751c9e6e5f5adda96301f421549811b2` |
-| O4  | expectRejection292:20 from SQL test456 expected rejected=true receivedfalse after local mapping decoder bypass.                                 | 5 / 2 / 5                         | Local addressed mapping-validation dependency forwarding; raw absent joined mapping is SQL null; later list/diagnostic assertions unreached.                             | `0131e19ffdb679d7d0b65ea7dbd83f1f42e16c787b3f101f36a2f22be05885c9` |
-| O5  | expectRejection292:20 from SQL test456 expected rejected=true receivedfalse after mapping LEFT JOIN became INNER JOIN.                          | 5 / 2 / 5                         | Addressed missing-mapping row preservation only, distinct from local decoder forwarding; no later list/diagnostic credit.                                                | `437bb6dcbae273b04615f4058a218e25ec4d60aa1f53115898fea928f8eaa23b` |
-| O6  | expectRejection292:20 from SQL test462 expected rejected=true receivedfalse after parent LEFT JOIN became INNER JOIN.                           | 7 / 4 / 7                         | Addressed owned missing-parent row preservation only; restored foreign_keys ON does not imply global FK-consistent fixture.                                              | `0cf2e31418d9aefc136fd8654879137bb6f862e2fccf02168c8cfe69d3343864` |
-| O7  | SQL test367:41 initial no-grant LIST expected[], received all three own-organization package DTOs.                                              | 6 / 2 / 6                         | Authority-selected ID SQL predicate only; later malformed hidden settings assertions unreached, no independent private-decode ordering proof.                            | `34009b43ed3da59c66d535eaf2c41f372ef995210a4538f80f45997d7d95b252` |
-| O8  | TypeError access.kind at observer59 from SQL test538 after current removed-membership refusal was not forwarded; no expect-count line reported. | 2 / unreported / 2                | Local current resolver-refusal forwarding only; later selection/credential and shared resolver implementation are separate.                                              | `65b23b88837a9934cf86dbaafa447d69f1f6b9e37bbb92b1a333a81e0f4105f7` |
-| O9  | Mounted test121:20 absent-ID expected404/not_found received500/Internal Server Error; logged TypeError row.organization_id at observer72.       | 11 / 7 / 11                       | Addressed target-query absence handling only, distinct from denied-detail concealment; later restricted/grant/list assertions unreached in fault.                        | `4547d39d22c110792d0e68cf7da2fb150c6fdc817d0bb7dc66510b03a0404a5a` |
-| O10 | SQL test526:20 expected captured old SECRET/alpha/Dev projection, received ok:true/value:null after rival commit and fresh projection loan.     | 2 / 1 / 2                         | Same committed observation forwarding to authorization/projection only; no independent private-column, shared transaction-helper or global/each-loan lifetime necessity. | `21b41942f498ca242b4633dcd8fac4cfbfee2c825647ffd3010ef28c26672799` |
+[Recorded Work Package checks (10 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L1969-L1980)
 
 O4's absent LEFT JOIN mapping is SQL NULL. O5/O6 are addressed-row preservation, not extra shared-decoder proofs; the O6 fixture's restored foreign_keys ON does not make its intentional orphan globally FK-consistent. O3 stops at parent validation and O7 at the initial no-grant LIST, so their later private-setting assertions receive no independent necessity credit. O8's missing fault expect-count line is unreported, not zero. O9's actual logged row.organization_id TypeError belongs to absent target handling, separate from O2 denial concealment. O10's deliberate fresh projection loan changes the captured result to null after rival authority/parent/private mutation; this proves original-observation forwarding only, not each private column, shared transaction/pool internals or per-loan/global lifetime necessity.
 
@@ -1991,16 +1931,7 @@ This checkpoint adds current solution-slug admission to the existing required Wo
 
 Root's first actual mounted two-case feature RED at /tmp/puni-solution-visibility-first-red-v5/first-red/ has0pass/2fail/28expects, original1/null with scoped helper settlement. Actual explicit parent/grant/readable/absent prerequisites reached before restricted-human and unrelated-credential solution responses returned200 instead of404. Actual formatted nine-file publication produced selected447 basis a90a5ca7; mounted4 and SQL30 then passed. These are ordinary outcomes, not inherited safety-check necessity.
 
-| Retained original owner                              | Outcome                                          | Original custody | Raw SHA256                                                         |
-| ---------------------------------------------------- | ------------------------------------------------ | ---------------- | ------------------------------------------------------------------ |
-| /tmp/puni-solution-visibility-first-red-v5/first-red | 0 pass / 2 fail / 28 expects                     | 1/null/settled   | `2258e78aafe50469a9d352eeb5d5daf992681ae96f2ed1a92781a46f96a6b4f6` |
-| /tmp/puni-solution-observation-mounted4-v1           | 4 pass / 0 fail / 52 expects                     | 0/null/settled   | `dc75ded9db0ed4f7ef43caea2427d1593571f3213422083877476ddec634b0b1` |
-| /tmp/puni-solution-observation-sql30-v1              | 30 pass / 0 fail / 160 expects                   | 0/null/settled   | `22c7037794f2f6fa5b1ce5cbe6ecd75b75ff1715a7b11105878ec8369a0be35d` |
-| /tmp/puni-solution-observation-core7-v1              | 6 pass / 1 fail / 22 expects                     | 1/null/settled   | `232392d3b59465a963348874da1e75a470abefd86be16f3622e2207830ef4649` |
-| /tmp/puni-solution-retention-core7-v1                | 7 pass / 0 fail / 22 expects                     | 0/null/settled   | `ba9d15ce380daeeb603edfc9788df91b3252c7f4c8294ffd03ff72b3a11d0e9d` |
-| /tmp/puni-solution-retention-lint9-v1                | exit0; empty diagnostics                         | 0/null/settled   | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
-| /tmp/puni-solution-retention-format9-v1              | exit0; all matched                               | 0/null/settled   | `17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20` |
-| /tmp/puni-solution-retention-types7-v1               | exit0; seven configured roots, empty diagnostics | 0/null/settled   | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
+[Recorded Work Package checks (8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L1994-L2003)
 
 The first core7 run's6pass/1fail was an exact expected-object fixture defect: bind installs organizationOperation read/absent before the route. It was not a production clone failure. More importantly, the initial test assigned top-level principal fields after bind had shallow-copied them, masking a proposed clone omission. Review correction /tmp/puni-solution-route-retention-review-correction-v1.md (4363473cc5ad6f34edb6ecfd37ad02c3e5b4cbfaf8887f12d7fb470d120d8801) preserves/retracts that earlier assessment; the source successor /tmp/puni-solution-route-retention-successor-astra-v1.md (61a57cf456d1789793a853d32952d7ccd51ec9fa6bbc207a67023600d97db27e) retains separately owned authentication/scopes references, mutates their contents and expects the binding's actual operation. The current corrected7/22 and lint9/format9/types7 outcomes above follow the exact three-file test/type-import successor and actual a18dd57bb4a06886b79f443e4f34b86ac64ce48ca3801b3a38a2d3d5822aa244 selected447 publication. Mounted4/SQL30 remain their earlier a90a source epoch; the later changes are one test premise and type-only import order, so they were not silently relabeled reruns. Exact commands and unchanged case/outer budgets are retained in the original receipts.
 
@@ -2008,19 +1939,7 @@ The first core7 run's6pass/1fail was an exact expected-object fixture defect: bi
 
 Root separately authorized every canonical / single-effect fault / canonical request and read the original raw, receipt, actual canonical-file onLoad witness and validation before any successor. All eleven rows have actual original0/1/0, null signal, primarynull, cleanup[] and known scoped owner stopped/reaped plus closed transcript descriptor. Each SQL row selects1 with29 filtered; each route row1 with4 filtered. Budgets remain SQL30000ms, route10000ms, outer180000ms. Canonical physical source bytes were not changed by the load overlays; current447 remained a18dd57b. Exact variant/request/load/hash/TS-loader/custody witnesses are under /tmp/puni-solution-boundary-flights-v1/, indexed by root-completed.json and the eleven row root-adjudication.json files. Printed source excerpts under a load overlay are not used as variant-source evidence.
 
-| Scope | Healthy / fault / canonical expects | Actual first owning fault                                                                                                                                            | Bounded attribution                                                                                                                                                          | Fault raw SHA256                                                   |
-| ----- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Q1    | 11 / 4 / 11                         | First foreign-only slug read at test828 throws the duplicate invariant after two foreign rows and matches=2, instead of null.                                        | Whole pre-LIMIT ownership filter availability only; later one/two-owned assertions and private decoding unreached, no per-SQL-term claim.                                    | `0b8553109ef90b44828b90e5a9ec47dfe19320f9626dc5622737965888bb577b` |
-| Q2    | 4 / 3 / 4                           | After valid foreign map and owned-parent readback, expected-null solution read at test864 instead throws parent validation at access-decisions445.                   | Local foreign-under-owned-parent candidate exclusion only; no private estimate decoding or shared parent-validator necessity credit.                                         | `981285f8f6e74a72b3b189db7fd71f6bc9f2f5fdfb13739676df4c38fc50376a` |
-| Q3    | 6 / 5 / 6                           | After trigger restoration and missing-map/owned-parent readbacks, omission resolves instead of rejecting; expectRejection292 from test887 receives rejected=false.   | Whole owned-parent attribution arm on missing mapping only; no separate empty/BLOB SQL term or shared mapping decoder necessity credit.                                      | `479c0dcd26c68927e2999295fdc700e0470c7634f2c9764a4506a561f45e137c` |
-| Q4    | 7 / 6 / 7                           | After FK restoration and own-map readback, omitted mapped-owner selection resolves instead of rejecting; expectRejection292 from test944 receives rejected=false.    | Owned-map selection arm retains an absent parent for validation only; FK ON is not global integrity and shared parent decoder is not re-proved.                              | `343015d66ad4dc8374462df68e475100f1d9e27da2a184711cc9dd499dc869cb` |
-| Q5    | 6 / 5 / 6                           | After readable solution and independently hidden package controls, duplicate omission resolves instead of rejecting; expectRejection292 from test810 receives false. | Duplicate guard only; no claim which unordered candidate was chosen or whether resolution returned DTO or null.                                                              | `f8d33ffe71b53a971fa75662262812005d1abb5fa531c40b1139b2d9904b794a` |
-| Q6    | 7 / 6 / 7                           | After non-zoned detached positives, final missing slug read test761 throws row.package_id TypeError at shared decoder433 instead of null.                            | Local missing-slug forwarding only; shared decoder guard necessity and other absence paths are not proved.                                                                   | `549cce6fe51e6416c4f4b35c11366c97826f0b345c9718cccb048923b5eb3999` |
-| Q7    | 4 / 1 / 4                           | First unreadable malformed-estimate solution read test968 throws private decoder work-package-row251 after local denial-return omission.                             | Local permission-denial concealment before private projection only; later granted-corruption assertion unreached and authorizePackage internals not re-proved.               | `33fdfc096644f206b181249b1e8923b525241912f3d4be65e6562f735fbbf3a4` |
-| Q8    | 4 / 2 / 4                           | After rival commit and held settlement, captured assertion1094 receives Changed old package/beta with old Dev step instead of SECRET/alpha.                          | One package-projection observation forwarding witness only; later fresh-read assertions unreached, no separate per-column/slug/grant/steps/helper-lifetime proof.            | `17401a9fc5e4708af6d4182a7d1b3be2d810d9d6927f85cce6501823a84e96cf` |
-| R1    | 2 / 2 / 2                           | Absent404 still passes; exact observer caller assertion180 receives authentication.issuedAt99 and scopes[editor] instead of1 and[read,write].                        | Nested authentication/scopes route retention only; bind preserves top-level id so that mutation has no necessity credit, no browser/verifier or reused observer clone proof. | `4d83d1ac881c0730b742a195c19c4fd0b011958359cdaa6eab20593ba5fe8bbd` |
-| R2    | 2 / 2 / 2                           | Absent404 passes, then exact observer caller assertion180 receives legacy expectedAccess instead of actual scoped principal/scope.                                   | Route argument protocol only using explicit unit observer; no SQL credential or authorization policy proof.                                                                  | `4587232f2648f67cfc4cc8e61254d7f6abbeb68dfc722140c86a4439938eb77a` |
-| R3    | 4 / 3 / 4                           | Initial not_a_member403 and calls0 pass; later direct endpoint assertion202 receives200/oktrue/bodyundefined instead of409 organization_context_changed.             | Direct modeled-refusal projection only; no mounted500 or actual credential-policy evidence.                                                                                  | `e5feb01c42c4f62636f68e115b18e57c68e2ab345be3fbcc2f38165a01cdaf44` |
+[Recorded Work Package checks (11 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2011-L2023)
 
 Q1 stops at the first foreign-only duplicate refusal; later one/two-owned assertions and private decoding were unreached. Q2 stops at parent validation, not malformed estimate decoding. Q3 proves whole parent-attribution forwarding on a missing map, not each empty/BLOB/typeof/BINARY term. Q4 retains a missing-parent candidate; restored FK ON is not a claim of globally consistent intentional orphan fixtures. Q5 records resolution instead of rejection, with unordered candidate identity and DTO-versus-null unobserved. Q6 is local missing-slug dispatch, not shared-decoder necessity. Q7 proves the local denial return before private projection; later granted-corruption and authorizePackage/cap internals were not re-proved. Q8 changes one package projection to a fresh observation and obtains Changed old package/beta with old Dev; later fresh-read assertions and separate slug/grant/step/field/helper-lifetime checks receive no independent proof.
 
@@ -2042,17 +1961,7 @@ The implemented OPEN purpose retains the complete caller/expected access and one
 
 Initial production-body checks included failures in the reachability fixture (its deliberately refusing export reader was reached), lint18/type1, and then only two require-await diagnostics. The fixture was narrowly corrected to allow the actual absent export target while preserving its spaces/access-decision UoW proxy and actual OPEN store; no policy/refusal was weakened. Receiver forwarding/import/type and exact unknown-rejection continuations were corrected in separate preserved successors. Those failed originals remain under `/tmp/puni-work-package-open-{reachability2,lint16,types7}-v1` and `/tmp/puni-work-package-open-quality-lint16-v1`; they are not converted into feature or necessity credit.
 
-| Owner/check                  | Actual outcome             | Source epoch qualification                                                                      | Original prefix                                               |
-| ---------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Original mounted feature RED | 0 pass/1 fail/18 expects   | pre-implementation; hidden204 rather than absent404 after the named readable/absent controls    | `/tmp/puni-work-package-open-first-red-v1/native`             |
-| Legacy controller5           | 5 pass/0 fail/19 expects   | 9c4f prior epoch; same production bodies except later receiver-forwarding closure               | `/tmp/puni-work-package-open-legacy5-v1/native`               |
-| Mounted visibility15         | 15 pass/0 fail/163 expects | e179 epoch; later2 test-only callback fixes leave these runtime bodies and production unchanged | `/tmp/puni-work-package-open-quality-mounted15-v1/native`     |
-| SQL repository51             | 51 pass/0 fail/149 expects | e179 epoch; later2 test-only callback fixes leave these runtime bodies and production unchanged | `/tmp/puni-work-package-open-quality-sql51-v1/native`         |
-| App reachability2            | 2 pass/0 fail/1346 expects | e179 epoch; actual absence-only export fixture and spaces/access-decision proxy retained        | `/tmp/puni-work-package-open-quality-reachability2-v1/native` |
-| Core owner/route13           | 13 pass/0 fail/79 expects  | current6d86 epoch after explicit Promise continuation fixes                                     | `/tmp/puni-work-package-open-rejection-core13-v1/native`      |
-| Configured lint16            | exit0, empty raw           | current6d86 epoch                                                                               | `/tmp/puni-work-package-open-rejection-lint16-v1/native`      |
-| Configured format16          | exit0, matched formatting  | current6d86 epoch                                                                               | `/tmp/puni-work-package-open-rejection-format16-v1/native`    |
-| Configured types7            | exit0, empty raw           | current6d86 epoch                                                                               | `/tmp/puni-work-package-open-rejection-types7-v1/native`      |
+[Recorded Work Package checks (9 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2045-L2055)
 
 The final configured types command covered BE, GW, MCP, core, SQLite, contracts and Twilight Dash CLI, with original exit0 and empty diagnostics. Runtime results at e179/9c4f are explicitly qualified prior epochs, not silently relabeled as reruns at6d86. The final two changes were test-only rejection continuations; the affected core13 was rerun at6d86. All current production bodies remained identical. `/tmp/puni-work-package-open-rejection-root-adjudication-v1.json` records that convergence; its then-prospective R5 wording remains historical and is superseded only by the actual rows below.
 
@@ -2062,38 +1971,7 @@ Root executed each baseline, physical single-effect fault and exact restored can
 
 Counts are pass/fail/printed-expects in baseline → fault → restored order. No expect count is inferred from missing output: F5, S1, S4, S10 and P1 faults remain unreported even where immutable journal prose inferred zero.
 
-| Scope | Actual first owning fault                                               | Counts                         | Bounded limit                                                                           |
-| ----- | ----------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------- |
-| F1    | Shared caller/access values differ at the captured equality.            | 1/0/8 → 0/1/4 → 1/0/8          | Whole caller/access retention; not each field.                                          |
-| F2    | ok:true replaces insufficient_scope.                                    | 1/0/4 → 0/1/1 → 1/0/4          | Direct scope refusal; later no-writer checks unreached.                                 |
-| F3    | Held stamp mutation reaches the later admitted-authority error.         | 1/0/8 → 0/1/2 → 1/0/8          | Whole stamp retention; later equality unreached.                                        |
-| F4    | The early stamp error becomes a later authority error.                  | 1/0/4 → 0/1/2 → 1/0/4          | Early diagnostic distinction only.                                                      |
-| F5    | access.kind TypeError before the first outcome assertion.               | 1/0/3 → 0/1/unreported → 1/0/3 | Local refusal forwarding only.                                                          |
-| F6    | The first kind mismatch resolves instead of rejecting.                  | 1/0/16 → 0/1/1 → 1/0/16        | Compound through first kind arm only.                                                   |
-| F7    | begin/commit replaces begin/rollback.                                   | 1/0/6 → 0/1/2 → 1/0/6          | Purpose decision, not SQLite rollback.                                                  |
-| F8    | Two recorded legacy writes rather than one.                             | 1/0/5 → 0/1/5 → 1/0/5          | Legacy absent-target guard only.                                                        |
-| F9    | Immediate local calls[] rather than[begin].                             | 1/0/8 → 0/1/1 → 1/0/8          | Local invocation ordering, not enqueue/snapshot.                                        |
-| M1    | Unsupported memory call resolves false; rejected=false.                 | 1/0/2 → 0/1/1 → 1/0/2          | Explicit unsupported behavior; no memory parity.                                        |
-| H1    | Nested caller evidence differs after204; ID stays unchanged.            | 1/0/2 → 0/1/2 → 1/0/2          | Nested retention; endpoint already copies top-level ID.                                 |
-| H2    | Captured legacy access rather than the expected scoped access.          | 1/0/2 → 0/1/2 → 1/0/2          | HTTP forwarding, not DB authority.                                                      |
-| H3    | First not_a_member403 becomes not_found404.                             | 1/0/10 → 0/1/1 → 1/0/10        | First refusal only; later arms unreached.                                               |
-| H4    | insufficient_scope403 becomes404 after four refusal assertions.         | 1/0/10 → 0/1/5 → 1/0/10        | Scope reply only; hidden/unknown arms unreached.                                        |
-| S1    | Changed-account/99 UPSERT fails its foreign key before row assertions.  | 1/0/2 → 0/1/unreported → 1/0/2 | Whole stamp copy; count unreported.                                                     |
-| S2    | Held principal mutation produces false instead of true.                 | 1/0/2 → 0/1/1 → 1/0/2          | Whole principal; no issuedAt-specific claim.                                            |
-| S3    | UPSERT foreign-key diagnostic replaces the early mismatch.              | 1/0/3 → 0/1/1 → 1/0/3          | Early diagnostic; later no-Gate/write checks unreached.                                 |
-| S4    | First absent arm throws row.organization_id TypeError.                  | 1/0/6 → 0/1/unreported → 1/0/6 | Absent boundary; count unreported.                                                      |
-| S5    | Raw joined SQL NULL resolves as foreign instead of rejecting.           | 1/0/3 → 0/1/2 → 1/0/3          | Validation forwarding; later state assertion unreached.                                 |
-| S6    | Foreign-map bypass reaches the parent diagnostic before false.          | 1/0/7 → 0/1/5 → 1/0/7          | Foreign-before-parent ordering; no restriction/private-field claim.                     |
-| S7    | Mapping INNER JOIN filters corruption; call resolves without rejection. | 1/0/3 → 0/1/2 → 1/0/3          | Local mapping join, not shared decoder reproof.                                         |
-| S8    | Parent INNER JOIN filters corruption; call resolves without rejection.  | 1/0/5 → 0/1/4 → 1/0/5          | Parent join; deliberate relationship corruption remains.                                |
-| S9    | Hidden OPEN204/null instead of absent404 after real positives.          | 1/0/19 → 0/1/18 → 1/0/19       | Local permission refusal; later hidden state check unreached.                           |
-| S10   | Supplied borrowed Gate throws before the awaited true.                  | 1/0/3 → 0/1/unreported → 1/0/3 | Borrowed bypass; manual outer rollback; count unreported.                               |
-| S11   | Paired failure ceases to be AggregateError after rejected=true.         | 1/0/7 → 0/1/1 → 1/0/7          | Paired-error retention; fixture manual repair; later ordered causes unreached.          |
-| P1    | The actual operation settles before its supplied Gate entry.            | 1/0/2 → 0/1/unreported → 1/0/2 | Supplied Gate binding; count unreported; no enqueue claim.                              |
-| P2    | COMMIT then ROLLBACK report no active transaction.                      | 1/0/6 → 0/1/1 → 1/0/6          | BEGIN protocol; UPSERT may autocommit; later snapshots unreached.                       |
-| P3    | Independent access-row query is[] after method true.                    | 1/0/6 → 0/1/3 → 1/0/6          | Commit visibility; fixed query-only close; later restamp checks unreached.              |
-| P4    | Missing rollback invocation loses the injected paired failure.          | 1/0/7 → 0/1/1 → 1/0/7          | Rollback invocation/error path; fixture manual repair; no earlier-write rollback claim. |
-| B1    | Legacy app delegation returns hidden204/null rather than absent404.     | 1/0/19 → 0/1/18 → 1/0/19       | App forwarding; no same-writer timing or later hidden-state claim.                      |
+[Recorded Work Package checks (30 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2065-L2096)
 
 F4/S3 own the exact early diagnostic boundary; F6 owns the compound check through its first kind arm, not each conjunction. S7/S8 comments sit outside the SQL template and preserve literal query bytes. P2 may leave its disposable UPSERT autocommitted before COMMIT/ROLLBACK fail, so this does not prove no-write or staged rollback. P3 owns independent publication visibility under the already accepted fixed query-only selected-close contract; the original fault reported the assertion alone, with no close failure, and later restamp assertions were unreached. S10 manually rolls back its outer fixture transaction. S11 and P4 restore db.run and manually repair their transaction before rethrow; the faults stop before later ordered cause/error comparisons. No repair is invented by this verification append.
 
@@ -2113,19 +1991,7 @@ The original human and issued-credential mounted selections each failed after re
 
 Actual19 publication expanded454 to458 existing paths. The first eleven groups recorded ten PASS and one failed backend group at source192435. All full original commands/receipts/raw/validations and Root journals are retained; the original backend failure is not relabeled.
 
-| Original group   | Observed outcome            | Original receipt SHA256                                            |
-| ---------------- | --------------------------- | ------------------------------------------------------------------ |
-| mounted17        | 17PASS/0FAIL; 211 expects   | `2c15370b1433ba0e11aea146f851adf142c7be50cac979116c8b835d2df257b8` |
-| sql45            | 45PASS/0FAIL; 251 expects   | `c7aad5d1ac35c5e7c7f3d88386eed3592de522f1a8aeca83c732f8e98b55da06` |
-| types7           | exit0                       | `048eb1054b1c8b15a3a88b2bf75ef17eb23d939078574dd3d76c6450b21a958f` |
-| corehistory5     | 5PASS/0FAIL; 22 expects     | `da933c2b893c6fb93c4be089a6583f24b57e55f0868dec10feb386bf321a4c07` |
-| historyHTTP8     | 8PASS/0FAIL; 15 expects     | `d4200d1b29d55a26a98a9a27a370ec2aa4c6f9911cf6aa00ff1b3c4673e9903c` |
-| reachability2    | 2PASS/0FAIL; 1346 expects   | `a4f1d1542109b6cc1e9e6cab1521dd71a930edefb533e280d8434394abeb2631` |
-| fixture-backend  | 235PASS/1FAIL; 1380 expects | `b702999ccc37694b64b75cf1911bb47dca37997a167fcdb49692e20b66adb097` |
-| fixture-core9    | 9PASS/0FAIL; 34 expects     | `95c5b9291ebd7096a6876de258ac9424ea0414f6ec7ff430a78a1aeb8dea743d` |
-| fixture-generic2 | 2PASS/0FAIL; 8 expects      | `44b354a79b5a8fc2a5d7609f5c06ef3a7ba698fe47aaed622eaaab0e040fe8be` |
-| lint18           | exit0                       | `cbf159374cb85d11767b7f947a2ba91ed5784b25913ad2ccedae34acc1503ddc` |
-| format19         | exit0                       | `ebd4f0b8822df607867880e2a192bd30c05005ba8bae20fa6b5a99f6f3de802e` |
+[Recorded Work Package checks (11 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2116-L2128)
 
 The sole backend failure was its old restricted-legacy creator deadline200 expectation receiving403. Existing LEGACY_EDIT_ADMISSION is `!restricted`; creator metadata grants no exemption. Exactly one existing test case was corrected, retaining the unrestricted stranger200 suffix; no production policy changed. Fresh c1c7c0a7 source458 checks then passed: exact whole backend vector236PASS/1387expects, BE configured types empty0, lint1 empty0, format1 matched0. Their receipt hashes, complete command vectors and original failure ancestry are in `/tmp/puni-history-observed-comments-three-v1/observations.json`; Root aggregates are `/tmp/puni-history-eleven-root-adjudication-v1.json` and `/tmp/puni-history-successor-four-root-adjudication-v1.json`. Prior other ten groups remain qualified to the unchanged production predecessor, not rerun under a new label.
 
@@ -2133,22 +1999,7 @@ The sole backend failure was its old restricted-legacy creator deadline200 expec
 
 Each row used a fresh canonical baseline, one exact local physical source variant, manual archived restoration, and fresh restored canonical, with original exits0/1/0. H rows ran `bun test ./libs/wbs/adapters/store-sqlite/src/work-package-observation.db.test.ts --test-name-pattern <literal-suffix> --timeout=30000` (1selected/44filtered). R rows used `bun test ./libs/wbs/application/core/src/http/history.routes.test.ts --test-name-pattern <literal-suffix> --timeout=10000` (1selected/4filtered). Cwd was AF5E and each outer deadline180000ms. These command schemas summarize actual literal argv: all42 exact vectors/suffixes, original receipt/raw hashes, validations, manual custody and accepted reviews are bound in `/tmp/puni-history-observed-comments-three-v1/observations.json` and `/tmp/puni-history-physical-flight-v2/index.json`. No shell substitution, build/loader instrumentation or automatic succession was used.
 
-| Scope | Printed expects baseline/fault/restored | First observed fault                                                    |
-| ----- | --------------------------------------- | ----------------------------------------------------------------------- |
-| H1    | 4/3/4                                   | Filter alias captured[] instead of retained batch.                      |
-| H2    | 6/4/6                                   | Missing legacy ID returned[] instead ofnull after event/empty controls. |
-| H3    | 4/1/4                                   | Missing read threw at row.organization_id before its expect.            |
-| H4    | 5/4/5                                   | Bypassed mapping reader resolved; concrete payload unobserved.          |
-| H5    | 5/4/5                                   | Mapping INNER JOIN resolved missing-map case; payload unobserved.       |
-| H6    | 6/5/6                                   | Parent INNER JOIN resolved missing-parent case; payload unobserved.     |
-| H7    | 7/6/7                                   | Foreign mapping reached parent invariant before null expect.            |
-| H8    | 5/1/5                                   | Denied read parsed malformed event JSON before null expect.             |
-| H9    | 5/2/5                                   | Fresh event projection returned new epoch/label under old decisions.    |
-| R1    | 2/2/2                                   | Aliased nested caller changed captured auth/scopes/binding.             |
-| R2    | 2/2/2                                   | Delayed parsing captured mutated query; caller stayed retained.         |
-| R3    | 2/2/2                                   | Captured expected access became legacy instead of scoped.               |
-| R4    | 4/3/4                                   | Later refusal became direct200/events undefined instead of409.          |
-| R5    | 1/1/1                                   | Observed-null became direct200/events null instead of404.               |
+[Recorded Work Package checks (14 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2136-L2151)
 
 H3/H7/H8 throw before the expected-null assertion: fault counts1/6/1 belong respectively to an earlier empty positive, six fixture premises and a seeded event-row check. They include no failed expect. Other fault totals include the first failed expect. H4-H6 prove resolution instead of rejection without a concrete payload; H4 forwarding and H5 candidate retention are separate. H9 proves only one event-projection loan, not individual fields/shared observation lifetime. R1 is composite nested retention; endpoint shallow copying masks top-level ID mutation. R2 is declaration timing, R3 forwarding rather than fresh authority, R4 a direct typed-refusal reply, and R5 a protocol-double null mapping rather than repository absence/historical raw-service evidence. Later unreached controls and shared decoder/permission/parser/helper internals receive no borrowed credit.
 
@@ -2164,33 +2015,7 @@ At selected source 011542be, the five actual successor groups (`/tmp/puni-gatewa
 
 Each of the 25 rows below has separate actual baseline/fault/manual-restore/canonical decisions. All 75 native originals exited 0/1/0 by row, selected one case, and retained their exact receipts, transcripts and validations. SQL cases printed 57 filtered; direct protocol cases printed 14 filtered. Printed expect counts include the failing expect when reached and are not prerequisite counts. Root's aggregate (`/tmp/puni-gateway-twenty-five-root-adjudication-v1.json`) and Astra's aggregate observed audit (`/tmp/puni-gateway-twenty-five-observed-astra-v1.md`) cover only these named local scopes. The 25-row observations (`/tmp/puni-gateway-proof-notes-v1/observations.json`) bind exact owning titles, commands, original hashes, first failures, local limits and the 15 individual observed reviews.
 
-| Scope | Printed expects baseline/fault/canonical | Actual first fault and bounded meaning                                                                                                                                                                 |
-| ----- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| C1    | 5/3/5                                    | Missing legacy ID returned true, expected false; two corrupt-but-present positives passed. Presence result only; later activation checks were unreached.                                               |
-| C2    | 5/3/5                                    | Missing legacy ID returned true, expected false; two present positives passed. Addressed legacy predicate only; later activation checks were unreached.                                                |
-| C3    | 8/2/8                                    | Missing scoped ID returned true after open positive; later controls unreached. Scoped ID predicate only; later foreign/restricted/private controls were unreached.                                     |
-| C4    | 8/1/8                                    | Missing row threw before its expect; fault count1 is the earlier open positive. The sole fault expect was the earlier open positive; local absence handling only.                                      |
-| C5    | 5/4/5                                    | Missing-map helper observed rejected=false; resolved payload unobserved. Joined SQL NULL forwarding only; resolved payload and shared decoder were unobserved.                                         |
-| C6    | 5/4/5                                    | Missing-map helper observed rejected=false after trigger/parent/map premises. Candidate preservation, distinct from C5; no payload or shared-decoder proof.                                            |
-| C7    | 6/5/6                                    | Missing-parent helper observed rejected=false after restoration/FK ON premises. Candidate preservation only; FK ON is not global integrity and payload was unobserved.                                 |
-| C8    | 8/7/8                                    | Valid foreign map reached malformed parent and threw; false expect unreached. Seven fixture expects ran; false-result and private-decoding assertions were unreached.                                  |
-| C9    | 6/5/6                                    | Target-reader bypass resolved instead of rejecting; downstream did not mask it. Whole local dependency only; no individual decoder clause or concrete payload proof.                                   |
-| C10   | 8/4/8                                    | Denied restricted package returned true; open/missing/foreign controls passed. Final result enforcement only; authorizePackage still ran and later private/grant controls were unreached.              |
-| C11   | 4/1/4                                    | Fresh target/grant loan returned false after rival move/revocation, expected held true. One combined target/grant loan boundary only; later parent/denial/repair checks were unreached.                |
-| B1    | 3/3/3                                    | Captured browser caller mutated after healthy204 and original resolver capture. Composite caller only; 204/resolver capture passed, ID stayed original; no SQL/transport proof.                        |
-| B2    | 3/3/3                                    | Captured browser ID changed; healthy204/resolver capture and full caller retained. Primitive ID timing only; complete caller stayed retained; no SQL/transport proof.                                  |
-| B3    | 3/3/3                                    | Browser captured expectedAccess legacy after both true204/false404 controls. Argument forwarding only; controlled true204/false404 passed, no provider/SQL proof.                                      |
-| B4    | 4/3/4                                    | Browser late409 became404; initial403 and zero observation calls passed. Direct late-reply mapping only; initial403/zero calls passed, final count was unreached.                                      |
-| B5    | 3/2/3                                    | Browser false admission returned204; true204 passed, call equality unreached. Direct false-to404 mapping only; true204 passed, final captured calls were unreached.                                    |
-| D1    | 3/3/3                                    | Captured delegation caller mutated after healthy204 and original resolver capture. Composite caller only; 204/resolver capture passed and ID stayed original; no SQL/transport proof.                  |
-| D2    | 3/3/3                                    | Captured delegation ID changed after healthy204/resolver capture; caller retained. Primitive ID timing only; complete caller stayed retained; no SQL/transport proof.                                  |
-| D3    | 3/3/3                                    | Delegation captured expectedAccess legacy after true204/false404 controls. Argument forwarding only; controlled true204/false404 passed, no provider/SQL proof.                                        |
-| D4    | 4/3/4                                    | Delegation late409 became404; initial403 and zero calls passed. Direct late-reply mapping only; initial403/zero calls passed, final count was unreached.                                               |
-| D5    | 3/2/3                                    | Delegation false admission returned204; true204 passed, call equality unreached. Direct false-to404 mapping only; true204 passed, final captured calls were unreached.                                 |
-| U1    | 4/3/4                                    | Resume observed caller mutated after healthy200/resolver capture; replay equality unreached. Composite caller only; original cursor ID stayed retained and replay equality was unreached.              |
-| U2    | 4/3/4                                    | Resume observed additional injected ID with full caller retained; replay equality unreached. Injected-key observation only; numeric replay equality was unreached, not a numeric-value proof.          |
-| U3    | 3/2/3                                    | Resume observed expectedAccess legacy after correct reply; replay equality unreached. Argument forwarding only; reply passed, replay-map equality was unreached; no parser/SQL proof.                  |
-| U4    | 3/1/3                                    | First reply lost hidden DENIED; visible replay and invalid-namespace denials remained. One composite gate only; visible replay/invalid denials remained, later calls/replay assertions were unreached. |
+[Recorded Work Package checks (25 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2167-L2193)
 
 The new adjacent notes name the actual owning test beside each omitted operation. C5/C6/C7/C9 observed resolution instead of rejection; their concrete resolved payload was not asserted. C8's fault count belongs to fixture/enforcement premises before the false-result assertion. C11 varies one combined target-and-grants observation loan, not independent field or generic lifetime checks. Browser/delegation protocol cases prove caller/ID retention and direct reply forwarding using controlled observation; they do not independently prove SQL authority or network transport. U2 proves the injected subscription key reached observation, not that numeric replay values 99/-9 were replayed. U3 stops at expected-access capture. U4 proves the whole admission gate through the missing hidden DENIED reply entry; it is not an independent proof of each conjunct or of hidden event replay.
 
@@ -2215,50 +2040,13 @@ Outer deadline was 180000 ms in AF5E; each original retains the raw transcript, 
 
 The 15-original ordinary aggregate (`/tmp/puni-saved-shelf-ordinary-root-aggregate-v1.json`) SHA-256 `1629837db7d04c7b4fad4d7b7f28eeb65ea11aec6db1a0635e04b806855a35c1` retains exact commands, raw/receipt/validation pins and source epochs. The table reports pass/fail/printed expects for tests, otherwise exit status; directory labels such as core21 do not override actual collection.
 
-| Source   | Original group                                 | Actual     | Receipt hash (link to full command)                                                      |
-| -------- | ---------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------- |
-| 4d3fda04 | puni-saved-shelf-ordinary-v1/core21            | 20/0/90    | 8b7095dec9e0 (`/tmp/puni-saved-shelf-ordinary-v1/core21/native.receipt.json`)            |
-| 4d3fda04 | puni-saved-shelf-ordinary-v1/sql65             | 65/0/365   | d7b77e9c0fc3 (`/tmp/puni-saved-shelf-ordinary-v1/sql65/native.receipt.json`)             |
-| 4d3fda04 | puni-saved-shelf-ordinary-v1/visibility22      | 22/0/332   | e29f202ccc0f (`/tmp/puni-saved-shelf-ordinary-v1/visibility22/native.receipt.json`)      |
-| 4d3fda04 | puni-saved-shelf-ordinary-v1/saved-routes      | 98/16/547  | 77b3813fc118 (`/tmp/puni-saved-shelf-ordinary-v1/saved-routes/native.receipt.json`)      |
-| 4d3fda04 | puni-saved-shelf-ordinary-v1/saved-repository  | 30/0/73    | a1caf0caab64 (`/tmp/puni-saved-shelf-ordinary-v1/saved-repository/native.receipt.json`)  |
-| 4d3fda04 | puni-saved-shelf-ordinary-v1/backend236        | 236/0/1387 | 50ab63851abd (`/tmp/puni-saved-shelf-ordinary-v1/backend236/native.receipt.json`)        |
-| 4d3fda04 | puni-saved-shelf-ordinary-v1/types7            | exit 0     | 263e2a2f4abf (`/tmp/puni-saved-shelf-ordinary-v1/types7/native.receipt.json`)            |
-| 4d3fda04 | puni-saved-shelf-ordinary-v1/lint14            | exit 1     | 2feef148c923 (`/tmp/puni-saved-shelf-ordinary-v1/lint14/native.receipt.json`)            |
-| 4d3fda04 | puni-saved-shelf-ordinary-v1/format14          | exit 0     | aa92a7523f83 (`/tmp/puni-saved-shelf-ordinary-v1/format14/native.receipt.json`)          |
-| 683163af | puni-saved-shelf-repair-checks-v1/saved-routes | 112/2/612  | 50e0b7d5b9a3 (`/tmp/puni-saved-shelf-repair-checks-v1/saved-routes/native.receipt.json`) |
-| 683163af | puni-saved-shelf-repair-checks-v1/types7       | exit 0     | dd5204962b22 (`/tmp/puni-saved-shelf-repair-checks-v1/types7/native.receipt.json`)       |
-| 545ed00c | puni-saved-shelf-final-ordinary-v1/connected2  | 2/0/106    | 72e799c25204 (`/tmp/puni-saved-shelf-final-ordinary-v1/connected2/native.receipt.json`)  |
-| 545ed00c | puni-saved-shelf-final-ordinary-v1/types7      | exit 0     | 11aaab8088fd (`/tmp/puni-saved-shelf-final-ordinary-v1/types7/native.receipt.json`)      |
-| 545ed00c | puni-saved-shelf-final-ordinary-v1/lint16      | exit 0     | f07341d5d8fd (`/tmp/puni-saved-shelf-final-ordinary-v1/lint16/native.receipt.json`)      |
-| 545ed00c | puni-saved-shelf-final-ordinary-v1/format16    | exit 0     | 815887d6a4f2 (`/tmp/puni-saved-shelf-final-ordinary-v1/format16/native.receipt.json`)    |
+[Recorded Work Package checks (15 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2218-L2234)
 
 The explicit bridges are 466 selected paths at `4d3fda04` → 468 at `683163af` (three fixture/test repairs plus two import-only orders) → `545ed00c` (one connected synthetic wire5 scope-key correction). The first 98/16 saved-route run and later 112/2 run remain failures. The final two owning connected cases actually passed 2/0/106; no fresh single 114/0 run is claimed. The first publication's five writes completed before its evidence loop rejected changed live preimages; its read-only recovery verified archives, candidates and all 468/371 pins rather than relabeling that publication clean. Earlier core20, SQL65, visibility22, repository30 and backend236 passes retain their 4d3 epoch. Current types7/lint16/format16 passed at 545; old lint14's two import-order failures remain recorded. No suites are silently replayed or promoted across epochs.
 
 Twenty finite single-effect experiments then each observed one selected baseline pass, one fault failure, exact source restoration and one canonical pass. The Root aggregate (`/tmp/puni-saved-shelf-twenty-root-adjudication-v1.json`) SHA-256 `f50fa1f4519e3c123a65173bce6f2a4e38442766bfb10adb080fc62857f7477b` binds all 60 originals and manual first-failure decisions. Astra's accepted observed audit (`/tmp/puni-saved-shelf-twenty-observed-astra-v1.md`) SHA-256 `aee2d74ab49e24d818abe0683f121dba0c12414a91b34dd8d2c9bdbd7ddbbf40` records the narrow limits. Exact command/evidence inventory (`/tmp/puni-saved-shelf-observed-comments-four-v2/observations.json`) retains every original full argv, receipt/raw/validation hash, count, Root claim and qualified limit; full hashes are not replaced by the table abbreviations. Printed expects include a failing expect when reached, not a count of passed prerequisites.
 
-| Local scope                                                                    | Printed expects baseline/fault/canonical | Actual first fault and limits                                                                                                                         |
-| ------------------------------------------------------------------------------ | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S1 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/S1/root-adjudication.json`)   | 7/7/7                                    | Forced legacy admission exposed three revoked-grant headers; earlier ordered, empty and absent controls passed. Local dispatch only.                  |
-| S2 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/S2/root-adjudication.json`)   | 4/3/4                                    | Absent legacy address became empty after two present positives. Later activation refusal unreached.                                                   |
-| S3 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/S3/root-adjudication.json`)   | 7/5/7                                    | Absent scoped address threw on row.organization_id during await; null equality and revoked-grant control unreached.                                   |
-| S4 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/S4/root-adjudication.json`)   | 9/2/9                                    | Owned missing map resolved; helper rejected=false. Payload and later parent/foreign controls unobserved; local mapping-reader forwarding only.        |
-| S5 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/S5/root-adjudication.json`)   | 6/4/6                                    | Valid foreign mapping reached own-parent validation and threw. Null equality unreached; local opacity only.                                           |
-| S6 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/S6/root-adjudication.json`)   | 7/7/7                                    | Ignored permission refusal exposed three revoked-grant headers. Actual decision enforcement, not shared authentication/cap/decoder proof.             |
-| S7 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/S7/root-adjudication.json`)   | 7/2/7                                    | First ordered equality included other-package and foreign-package headers. Later assertions unreached; no body/codec proof.                           |
-| S8 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/S8/root-adjudication.json`)   | 3/1/3                                    | Fresh header connection returned Changed, expected held Captured. Header dependency only; unchanged authority callback, later controls unreached.     |
-| S9 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/S9/root-adjudication.json`)   | 4/3/4                                    | Legacy predicate omission made missing address empty, distinct from S2. Later activation refusal unreached.                                           |
-| S10 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/S10/root-adjudication.json`) | 11/11/11                                 | Scoped predicate omission made missing address empty after four owned/readable positives and mapping/parent/FK premises; no row-order assumption.     |
-| S11 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/S11/root-adjudication.json`) | 9/2/9                                    | INNER mapping join discarded corrupt owned candidate; helper rejected=false. Payload and later controls unobserved.                                   |
-| S12 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/S12/root-adjudication.json`) | 9/7/9                                    | INNER parent join discarded corrupt owned candidate after missing-map rejection; helper rejected=false. Payload and final foreign control unobserved. |
-| S13 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/S13/root-adjudication.json`) | 9/7/9                                    | Whole local target-reader bypass preserved missing-map rejection but let missing-parent read resolve. No per-field/shared-codec credit.               |
-| R1 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/R1/root-adjudication.json`)   | 3/2/3                                    | Healthy 200 then nested observer caller mismatch. Top-level ID retained by endpoint binding; resolver equality unreached.                             |
-| R2 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/R2/root-adjudication.json`)   | 3/2/3                                    | Healthy 200 then captured ID changed; nested caller exact. Later resolver equality unreached.                                                         |
-| R3 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/R3/root-adjudication.json`)   | 4/1/4                                    | Initial 403/not_a_member became late 409/context_changed. Zero-call and late-refusal controls unreached.                                              |
-| R4 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/R4/root-adjudication.json`)   | 3/3/3                                    | Final resolver input mutated after healthy 200 and exact retained observer caller/ID passed. Argument forwarding only.                                |
-| R5 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/R5/root-adjudication.json`)   | 3/2/3                                    | Healthy 200 then expected scoped context became legacy. Not current grant authority; final resolver capture unreached.                                |
-| R6 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/R6/root-adjudication.json`)   | 4/2/4                                    | Initial 403/zero calls passed; late refusal became rows projection TypeError. Late 409 equality and final count unreached.                            |
-| R7 (`/tmp/puni-saved-shelf-finite-runner-v2/runs/R7/root-adjudication.json`)   | 7/2/7                                    | Populated/empty projections passed, then null rows.map threw. 404 equality, selected caller captures and old-service noninvocation unreached.         |
+[Recorded Work Package checks (20 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2240-L2261)
 
 SQL selected commands used `bun test ./libs/wbs/adapters/store-sqlite/src/work-package-observation.db.test.ts --test-name-pattern '<exact title>$' --timeout=30000` (one selected, 64 filtered); direct routes used `bun test ./libs/wbs/application/core/src/http/saved-plan.routes.test.ts --test-name-pattern '<exact title>$' --timeout=10000` (one selected, five filtered). All used the pinned Bun executable, AF5E cwd and 180000 ms outer deadline. Example exact vectors:
 
@@ -2277,12 +2065,7 @@ The 20 new adjacent comments identify only these observations. Removing their kn
 
 The reviewed V17 settings/UI/project cohort contains 158 source rows (156 changed), index `ddaf9820`. These checks ran in a disposable source tree while the historical canonical 475 remained pinned to `de908443`. [Commands, native hashes and custody](verification-settings-project-20261115.json) record:
 
-| V17 check                           | Actual outcome                                                  |
-| ----------------------------------- | --------------------------------------------------------------- |
-| Project repository + administration | 129 pass, 0 fail, 1063 expects; 70.67s                          |
-| Configured Prettier                 | 154 paths matched; exit 0                                       |
-| Configured ESLint                   | 149 distinct reports; 0 errors/warnings/fatals/messages; exit 0 |
-| Configured types                    | Seven roots, `--build --force`; exit 0, empty diagnostics       |
+[Recorded Work Package checks (4 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2280-L2285)
 
 The six prior child-privacy failures came from a retained creator project-manager grant legitimately granting package.read. The fixture verifies/removes that exact grant, retains current organization.create_project admission plus project.read, and proves no package.read and an empty real readable set before direct child grants. All original zero/one assertions and queued grant removal remain; corruption rollback and all-readable controls also pass. Production permission policy is unchanged by this repair.
 
@@ -2402,14 +2185,7 @@ Implemented the required Source observation for actual project rows, including e
 
 Evidence: [verification-space-project-read-20261121.json](verification-space-project-read-20261121.json).
 
-| Check                                                        | Observed                                                                                               |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| Explicit source core                                         | 2124 pass,0 fail;171 files;13072 assertions                                                            |
-| Actual Source reader/project reader/contents/membership HTTP | 87 pass,0 fail;4 files;830 assertions (27+46+8+6 cases)                                                |
-| Compiler / lint                                              | 331 explicit roots /7 changed TypeScript files, exit0                                                  |
-| Retired-consumer audit                                       | 6098 current TS/TSX files;0 retired shared consumers; unowned/frontend pins preserved                  |
-| Existing project tests                                       | 30 case definitions preserved by AST, except current full metadata key additions;46 runtime cases pass |
-| R5                                                           | 13 independent faults failed and restored; mutation state inactive                                     |
+[Recorded Work Package checks (6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2405-L2412)
 
 Faults: retained caller, resolver refusal, legacy ownership, absent/foreign space, project admission, readable package selection, project owner, foreign membership omission, named membership, project header decoding, management grant, virtual write authority and committed snapshot. Typed-refusal/foreign-member faults prove availability behavior; no unreached assertion is counted. The healthy restricted-child control fails before its private-corruption tail. Each production branch carries its adjacent observed Proof.
 
@@ -2421,16 +2197,7 @@ No browser, build, secrets scan, migration lint, full host gate, installed CLI p
 
 The actual production/harness compositions require the committed Source SpaceRead. GET now exposes project groups and rejects obsolete flat rows. The browser renders empty/admitted projects with one control set each and readable package links/figures beneath. Complete nested caller evidence survives initial resolution; current Source membership loss refuses. See [verification-space-groups-http-ui-20261121.json](verification-space-groups-http-ui-20261121.json).
 
-| Check                                 | Observed                                                                                    |
-| ------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Explicit source core                  | 2124 pass,0 fail;171 files;13039 assertions                                                 |
-| Mounted/API/contracts/MCP/performance | 72 pass,0 fail;8 files;550 assertions                                                       |
-| Component tests                       | 51 pass,0 fail;3 files                                                                      |
-| Compiler                              | 348 backend,6 frontend and4 browser roots, exit0                                            |
-| Retired-consumer source audit         | 6101 TS/TSX files;0 retired shared consumers; unowned source/frontend/E2E pins exact        |
-| MCP                                   | Generated document equals declarations;99 independently named tools                         |
-| Performance                           | 30 packages ×300 rows; space40.4ms under120; warm15.4ms under400; cold1292.8ms printed only |
-| R5                                    | 8 independent faults failed and restored, including4 count and9 private-field negatives     |
+[Recorded Work Package checks (8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2424-L2433)
 
 Faults cover deep principal retention, Source refusal forwarding, foreign-space404 forwarding, obsolete flat replies, project counts, exact parent shells, viewer controls and empty-project candidate admission. The first principal control proved only bind's existing shallow copy; real stored machine evidence and nested delegation mutation corrected that blind spot. The production guard archives and comment-free AST bridge are retained. Refusal faults prove typed response behavior only; no unreached assertion is credited.
 
@@ -2444,15 +2211,7 @@ OpenSpec parents4.6/4.6.4/4.6.5 remain open: per-project folded roll-up API/UI, 
 
 The bound Source captures complete authority, requested projects, readable package inputs/cache choices and live metadata on one committed loan. Local scheduling and canonical presentation finish after release. Actual project shells, readable children and ordered groups survive; absent/invisible/out-of-space projects or a required hidden endpoint refuse the whole query. Empty and unavailable aggregates are explicit. Dates span children only without child schedule errors; effort/status/leaf/wait counts fold. No invented engine, revision or sequence. Evidence: [verification-space-project-rollup-20261121.json](verification-space-project-rollup-20261121.json).
 
-| Check                                 | Observed                                                                                                    |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Core                                  | 2124 pass,0 fail;171 files;13068 assertions                                                                 |
-| Actual Source/grouped HTTP regression | 46 pass,0 fail;3 files;743 assertions                                                                       |
-| Domain                                | 1911 pass,3 skip,1 fail;127 files;69798 assertions; identity blocker below                                  |
-| Type/lint                             | 351 explicit compiler roots and10 changed TS owners, exit0                                                  |
-| Source audit                          | 6104 TS/TSX files,0 retired shared consumers; unowned Source/frontend/E2E pins exact                        |
-| R5                                    | 17 independent production-path faults failed and restored; native owners stopped/reaped, descriptors closed |
-| OpenSpec                              | 343 items valid;15/48 tasks complete;4.6/4.6.4/4.6.5 remain open                                            |
+[Recorded Work Package checks (7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2447-L2455)
 
 Source cases cover literal20-day totals, exact package-only shells, empty projects, unavailable engines, actual stored cycles, isolated/shared connected FS dates, shared singleton capture, snapshot rivalry, caller/request retention, loan release/expiry, Source closure and trusted-state failure recovery. Fault archives retain executable-statement/import-binding bridges; final lint changed only imports and a type alias to an interface in addition to Proof comments. Availability-only forwarding proofs and success-only expiry are qualified in the JSON.
 
@@ -2488,13 +2247,7 @@ Parents4.6/4.6.4/4.6.5 stay open, including people/team management UI, complete 
 
 The retained scheduling suite now constructs current cache publications and comparisons, finishes real catalogue-edit work before enabling optimization, and settles held launcher stand-ins during composed shutdown. No production implementation or historical identity was changed. Evidence: [verification-current-scheduling-fixtures-20261121.json](verification-current-scheduling-fixtures-20261121.json).
 
-| Check                        | Observed                                                             |
-| ---------------------------- | -------------------------------------------------------------------- |
-| Complete scheduling suite    | 74 pass,0 fail;408 assertions;1 file                                 |
-| Earlier selected regressions | 8 pass and5 pass,0 fail after their respective repairs               |
-| Types/lint/format            | 353 explicit backend roots compile;one changed fixture lints/formats |
-| Source inventory             | 6106 TS/TSX;0 retired shared consumers;all unowned pins exact        |
-| Performance                  | Still blocked;all production candidates restored exactly             |
+[Recorded Work Package checks (5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2491-L2497)
 
 Current18-version literals became the actual installed contract; comparison sides assert recorded project identity and local provenance. Creator authority is asserted instead of inserted twice. Explicit cursor upserts coexist with generated catalogue events; the no-write check preserves the complete pre-read ledger. Catalogue edits drain while optimization is disabled. Launcher handoffs stay pending during assertions and receive a terminal EOF/exit1 fixture child during cleanup; no external child is created, and this is not a successful-solver proof. All original case definitions remain.
 
@@ -2510,13 +2263,7 @@ Named active-organization spaces now show separate People and Teams sections wit
 
 Evidence: [verification-space-member-ui-20261121.json](verification-space-member-ui-20261121.json).
 
-| Check                  | Observed                                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------- |
-| UI and routing         | 83 pass,0 fail;5 files,including14 new membership cases                                     |
-| Chromium               | 4 pass,0 fail;375/1280px,both themes;real frontend with API fixtures                        |
-| Frontend/browser types | 8 frontend and5 browser roots compile                                                       |
-| Lint                   | 4 changed TypeScript owners pass after browser import/title fixes                           |
-| R5                     | 9 independent UI faults plus1 real mobile sizing fault fail as expected and restore exactly |
+[Recorded Work Package checks (5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2513-L2519)
 
 The browser covers both add/remove kinds, captured organization headers, bodyless transport, kit dimensions and long-name overflow. The bounded runner substitutes only the browser spec's two imports to run without ordinary-stack metadata; it starts the actual Vite frontend and stops its owned server. It does not prove the real backend, ordinary full-stack gate or installed PUNI process ownership. Expected Steps503 remains visibly rendered. Mobile dark and desktop light captures were inspected.
 
@@ -2532,14 +2279,7 @@ The Memory project twin now validates admitted raw revisions before rename confl
 
 Evidence: [verification-memory-project-revisions-20261121.json](verification-memory-project-revisions-20261121.json).
 
-| Check                                              | Observed                                                                                                       |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Final Memory project + complete Memory Source file | 195 pass,0 fail;2 files;12,763 assertions                                                                      |
-| Complete Memory Source alone                       | 115 pass,0 fail;12,339 assertions;221 certified cases,zero exclusions,three genuinely absent optional families |
-| Complete SQLite Source file                        | 129 pass,0 fail;13,990 assertions;351.14s;224 certified cases,zero exclusions or absent families               |
-| R5                                                 | Six independent omissions/order changes fail;exact source restored after each native owner settles             |
-| Types/lint                                         | 356 compiler roots and both changed Memory owners pass                                                         |
-| Broader three-file project cohort                  | 272 pass,1 fail;the SQLite combined-create fixture stops before required119 catalogue metadata                 |
+[Recorded Work Package checks (6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2535-L2542)
 
 The prior Memory84/2 observation is superseded by the fresh complete115-test file. The older SQLite180-second incomplete run remains historically incomplete; the fresh run uses the existing660-second owner and normal30-second test budget, retaining the certificate's explicit600-second allowance. Its original process finishes normally, reaps and closes descriptors. This is fresh whole-file evidence, not a timeout reinterpreted as success.
 
@@ -2559,15 +2299,7 @@ the retired step table. Historical producers and stored identities remain unchan
 
 Evidence: [verification-combined-project-catalogue-20261121.json](verification-combined-project-catalogue-20261121.json).
 
-| Check                                            | Observed                                                                                                                 |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| Memory project/catalogue and complete Source     | 293 pass,0 fail;4 files;15,548 assertions                                                                                |
-| SQLite project/catalogue/current birth/atomicity | 197 pass,0 fail;5 files;3,909 assertions                                                                                 |
-| Complete SQLite Source after writer retirement   | 129 pass,0 fail;13,990 assertions;388.22s                                                                                |
-| Source certificates                              | Memory221 cases,zero exclusions,three genuinely absent optional families;SQLite224 cases,zero exclusions/absent families |
-| Types/lint                                       | 365 explicit compiler roots and14 changed TypeScript owners pass                                                         |
-| Finite fault observations                        | Eight behavior faults and eight fixture custody faults across24 native observations;all sources restored                 |
-| Inventory                                        | 6138 TypeScript files;12 named existing source changes,two additions;685 curated pins                                    |
+[Recorded Work Package checks (7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L2562-L2570)
 
 Both SQL project fixtures now use actual116/report/verified-backup/private117/additive118/119
 storage. The shared Research case authors a current Research identity with minutes/25%
@@ -3116,12 +2848,7 @@ row and reason, and reverses the import transaction. A stored type assignment,
 an import that pre-staged the type, a retained history entry and client conflict
 wording were verified through their normal entry points.
 
-| Injected fault                                 | Observed failure                                                      |
-| ---------------------------------------------- | --------------------------------------------------------------------- |
-| Omit Project type admission                    | The mounted direct type edit commits and responds 200.                |
-| Only check when the type set differs           | The mounted import commits and responds 201.                          |
-| Ignore the replay conflict detail              | The mounted undo responds with `stale_undo`.                          |
-| Omit the edit or history refusal in the client | The corresponding typed client test throws at its unreachable branch. |
+[Recorded Work Package checks (4 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L3119-L3124)
 
 The source review found the import equality case and the history journal
 fallback. Both paths now have mounted regressions.
@@ -3156,13 +2883,7 @@ order even though one type occurs on both rows. The child-first import fixture
 verifies that the globally refused write reports the first offending file row
 despite inserting parents first.
 
-| Injected fault                                | Observed failure                                                                       |
-| --------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Skip the subtree type decision                | Cascade undo and authored duplication respond 200.                                     |
-| Journal the unlabelled promotion before-image | Promotion undo responds 200 without the parent's recorded type.                        |
-| Drop the retryable replay refusal             | Duplicate redo returns `stale_undo`.                                                   |
-| Skip rollback to the borrowed savepoint       | After the outer commit, candidate rows remain and the unrelated row has been respaced. |
-| Use insertion order for the import refusal    | The child-first fixture reports `workItems[1]` instead of `workItems[0]`.              |
+[Recorded Work Package checks (5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L3159-L3165)
 
 Astra reviewed the SQLite transaction, authoring, replay and import boundaries.
 The removed checks were restored before final verification.
@@ -3183,15 +2904,7 @@ requests without the ID, without a setting, or with malformed nested values.
 Other request alternatives may retain branch-specific constraints, references
 or dialects that the flat tool cannot preserve. Derivation refuses those inputs.
 
-| Injected fault                                                      | Observed failure                                                               |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Remove either marker scope predicate                                | The mounted Project response exposes the unexpected clear.                     |
-| Forward mutable Memory arguments into the queue                     | The queued edit returns `not_found` for the mutated target and removal.        |
-| Omit the borrowed or queued writer lifetime guard                   | The retained or late write answers after its owner closes.                     |
-| Omit the SQLite savepoint                                           | The caller's independent commit also persists the earlier deletion.            |
-| Omit the SQLite write receipts                                      | A trigger-suppressed insert, clear, or explicit removal resolves successfully. |
-| Insert all 36,000 points in one SQLite statement                    | SQLite reports too many SQL variables.                                         |
-| Drop the MCP field-equality, contextual-reference, or dialect guard | The SDK tool is registered despite the input schema change.                    |
+[Recorded Work Package checks (7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L3186-L3194)
 
 Astra reviewed the initial and revised adapter and MCP boundaries.
 
@@ -3219,12 +2932,7 @@ booking and recorded the downstream package's refresh. Omitting that capture
 left no downstream replay event. Changes to optimizer mode still use the
 package PATCH.
 
-| Injected fault                                      | Observed failure                                                                           |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Suppress a SQLite override UPSERT                   | The route reports success and commits a sibling marker while retaining the old override.   |
-| Suppress an override DELETE                         | The route reports success and commits a sibling marker while retaining the local override. |
-| Abort event insertion after the settings commit     | The route returns 500, but the settings, marker and package revision persist.              |
-| Suppress event insertion and omit the event receipt | The route reports success without a replayable refresh event.                              |
+[Recorded Work Package checks (4 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L3222-L3227)
 
 All four faults were exercised on the real mounted owner and the restored
 settings, markers, revision, sequence, log and live push snapshots were checked.
@@ -3249,11 +2957,7 @@ The generated MCP tool accepts setting edits without a caller-supplied
 organization ID. The mounted manage-settings-only role writes with
 `organization.manage_settings`; its GET still requires `organization.read`.
 
-| Injected fault                                | Observed failure                                         |
-| --------------------------------------------- | -------------------------------------------------------- |
-| Omit the mounted Organization settings routes | An authorized empty-organization read returns 404.       |
-| Require the read grant during PATCH           | A manage-settings-only caller gets 403 instead of 200.   |
-| Capture schedules before a fixed-key refusal  | A capture fault replaces the expected PERT 409 with 500. |
+[Recorded Work Package checks (3 rows)](https://github.com/Prosperous-Unification/puni-00/blob/f553511cd7b0c9aecc13b1a88f7743e118e953ca/openspec/changes/wbs-work-packages/verify.md?plain=1#L3252-L3256)
 
 Astra reviewed the Organization permission, settings eligibility and shared
 transaction and notification paths.

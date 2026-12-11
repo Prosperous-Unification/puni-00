@@ -1,8 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 
 import { expect, test } from 'bun:test';
 
+import { readIndexedJournal } from './historical-journal-location';
 import { journalRevision } from './read-journal-command';
 
 const revisions = [
@@ -33,4 +36,36 @@ test('the step-catalogue journal index resolves original sections and checked re
     },
   );
   expect(checked.status, checked.stderr).toBe(0);
+});
+
+test('the work-package journal links original tables in their observed sections', () => {
+  const checked = spawnSync(
+    process.execPath,
+    ['experiments/instruction-audit/work-package-journal.mjs'],
+    {
+      cwd: join(import.meta.dir, '../../..'),
+      encoding: 'utf8',
+    },
+  );
+  expect(checked.status, checked.stderr).toBe(0);
+  expect(JSON.parse(checked.stdout)).toEqual({ tables: 29, rows: 267, bytesRemoved: 63428 });
+});
+
+test('journal checks follow an archive when an active change reuses its name', () => {
+  const root = mkdtempSync(join(tmpdir(), 'indexed-journal-'));
+  const active = 'openspec/changes/example/verify.md';
+  const archive = 'openspec/changes/archive/2026-12-11-example/verify.md';
+  try {
+    mkdirSync(join(root, dirname(active)), { recursive: true });
+    mkdirSync(join(root, dirname(archive)), { recursive: true });
+    const pinned = 'Historical receipt marker\n';
+    writeFileSync(join(root, active), pinned);
+    expect(readIndexedJournal(root, 'example', pinned).path).toBe(active);
+    writeFileSync(join(root, archive), pinned);
+    expect(() => readIndexedJournal(root, 'example', pinned)).toThrow('Expected one indexed');
+    writeFileSync(join(root, active), 'New verification draft\n');
+    expect(readIndexedJournal(root, 'example', pinned)).toEqual({ path: archive, body: pinned });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
