@@ -15,7 +15,10 @@ const revision = '0d3cd30e30cbbab2202fdad57ce54cf5dd38f2a2';
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
 const original = git('show', `${revision}:${journal}`).split('\n');
 const headingPattern = /^#{1,6} \S/;
-const [header, ...rows] = readFileSync(join(import.meta.dir, 'catalogue-journal-ranges.tsv'), 'utf8')
+const [header, ...rows] = readFileSync(
+  join(import.meta.dir, 'catalogue-journal-ranges.tsv'),
+  'utf8',
+)
   .trimEnd()
   .split('\n');
 assert.equal(header, 'section\tbaseline_lines\tclass\tevidence_sha256\treceipt');
@@ -34,13 +37,25 @@ const sections = rows.map((row) => {
   assert.equal(heading.replace(/^#+ /, ''), title);
   assert.match(heading, headingPattern, title);
   assert.match(original[last], headingPattern, title);
-  assert.ok(body.every((line) => !headingPattern.test(line)), title);
-  assert.equal(createHash('sha256').update(body.join('\n') + '\n').digest('hex'), receivedDigest, title);
+  assert.ok(
+    body.every((line) => !headingPattern.test(line)),
+    title,
+  );
+  assert.equal(
+    createHash('sha256')
+      .update(body.join('\n') + '\n')
+      .digest('hex'),
+    receivedDigest,
+    title,
+  );
   const url = `https://github.com/Prosperous-Unification/puni-00/blob/${revision}/${journal}?plain=1#L${first}-L${last}`;
   let index = `${heading}\n\n[Original observations](${url})`;
   if (receipt !== '-') {
     assert.match(receipt, /^verification-[a-z0-9-]+\.json$/, title);
-    assert.ok(body.some((line) => line.includes(receipt)), receipt);
+    assert.ok(
+      body.some((line) => line.includes(receipt)),
+      receipt,
+    );
     const path = join(dirname(journal), receipt);
     const historical = git('show', `${revision}:${path}`);
     assert.equal(readFileSync(join(root, path), 'utf8'), historical, path);
@@ -66,5 +81,7 @@ if (process.argv[2] === '--render') {
     assert.ok(start >= 0, 'Historical catalogue journal links, order or headings changed');
     next = start + index.length;
   }
-  console.log(`Verified ${sections.length} indexed historical sections. Removed ${removed} inline bytes.`);
+  console.log(
+    `Verified ${sections.length} indexed historical sections. Removed ${removed} inline bytes.`,
+  );
 }
