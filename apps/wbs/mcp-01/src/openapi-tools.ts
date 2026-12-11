@@ -27,9 +27,16 @@ export interface DerivedTool {
   readonly name: string;
   readonly description: string;
   readonly inputSchema: ToolInputSchema;
+  readonly outputSchema?: ToolOutputSchema;
   readonly method: HttpMethod;
   readonly path: string;
   readonly locations: Readonly<Record<string, InputLocation>>;
+}
+
+interface ToolOutputSchema {
+  readonly type: 'object';
+  readonly oneOf: readonly Record<string, unknown>[];
+  readonly $schema?: string;
 }
 
 /**
@@ -61,12 +68,78 @@ interface OpenApiOperation {
   readonly operationId?: string;
   readonly summary?: string;
   readonly description?: string;
+  readonly responses?: Readonly<
+    Record<
+      string,
+      | { readonly content?: Readonly<Record<string, { readonly schema?: unknown } | undefined>> }
+      | undefined
+    >
+  >;
   readonly parameters?: readonly OpenApiParameter[];
   readonly requestBody?: {
     readonly description?: string;
     readonly content?: Readonly<
       Record<string, { readonly schema?: OpenApiBodySchema } | undefined>
     >;
+  };
+}
+
+// Limit duplication of structured and legacy text results to the workflow tools.
+const structuredWorkflowTools = new Set([
+  'getApiWorkPackagesById',
+  'getApiWorkPackagesByIdWork-item-rows',
+  'readProjectSteps',
+  'readProjectStepManifest',
+  'postApiWorkPackagesByIdCommands',
+  'readRuntimeState',
+  'acquireRuntimeAuthority',
+  'applyRuntimeCommands',
+  'lookupRuntimeReceipt',
+]);
+
+const workflowReadGuidance = new Map([
+  ['getApiWorkPackagesById', 'Use this when you only need the Work Package’s Step IDs and codes.'],
+  ['getApiWorkPackagesByIdWork-items', 'For Step IDs and codes use getApiWorkPackagesById.'],
+]);
+
+function needsDocumentContext(schema: unknown): boolean {
+  if (typeof schema !== 'object' || schema === null) return false;
+  return (
+    '$ref' in schema ||
+    '$dynamicRef' in schema ||
+    '$recursiveRef' in schema ||
+    Object.values(schema).some(needsDocumentContext)
+  );
+}
+
+function workflowOutputSchema(
+  name: string,
+  operation: OpenApiOperation,
+): ToolOutputSchema | undefined {
+  if (!structuredWorkflowTools.has(name)) return undefined;
+  const schema = operation.responses?.['200']?.content?.['application/json']?.schema;
+  if (typeof schema !== 'object' || schema === null || Array.isArray(schema)) return undefined;
+  // A reference in an external document may address a path outside the MCP envelope.
+  if (needsDocumentContext(schema)) return undefined;
+  const { $schema, ...result } = schema as Record<string, unknown>;
+  return {
+    type: 'object',
+    ...(typeof $schema === 'string' ? { $schema } : {}),
+    oneOf: [
+      { properties: { result }, required: ['result'], additionalProperties: false },
+      {
+        properties: {
+          status: { type: 'integer', minimum: 400, maximum: 499 },
+          refusal: {
+            type: 'object',
+            properties: { error: { type: 'string' } },
+            required: ['error'],
+          },
+        },
+        required: ['status', 'refusal'],
+        additionalProperties: false,
+      },
+    ],
   };
 }
 
@@ -278,6 +351,7 @@ function toTool(method: HttpMethod, path: string, operation: OpenApiOperation): 
     written === ''
       ? `${where} — the OpenAPI document carries no prose for this operation.`
       : written;
+  const outputSchema = workflowOutputSchema(name, operation);
 
   return {
     name,
@@ -285,6 +359,7 @@ function toTool(method: HttpMethod, path: string, operation: OpenApiOperation): 
     description: joinProse(
       headline,
       body?.description === undefined ? undefined : `Request body: ${body.description}`,
+      workflowReadGuidance.get(name),
     ),
     inputSchema: {
       // Proof: omitting these constraints made both/neither catalogue alternatives
@@ -299,6 +374,7 @@ function toTool(method: HttpMethod, path: string, operation: OpenApiOperation): 
       // permissiveness the caller would then hit a throw on.
       additionalProperties: false,
     },
+    ...(outputSchema === undefined ? {} : { outputSchema }),
     method,
     path,
     locations: Object.fromEntries(locations),

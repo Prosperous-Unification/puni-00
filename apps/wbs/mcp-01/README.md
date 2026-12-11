@@ -47,6 +47,23 @@ Retry a failed or corrupt optimized variant through its work package lifecycle t
 `applyRuntimeCommands` accepts one exact claim or a restricted claimed write, guarded by that
 authority and basis. `lookupRuntimeReceipt` reconciles a command through its immutable receipt.
 
+### Workflow clients
+
+Use `getApiWorkPackagesById` for Step IDs and codes, and
+`getApiWorkPackagesByIdWork-item-rows` for a bounded page of work items. Use
+`readProjectSteps` for Steps resolved for a specific work item type and
+`readProjectStepManifest` for a revision-bound view of Project applicability.
+The full work-item tree is available for export.
+
+These reads, `postApiWorkPackagesByIdCommands`, and the four runtime tools advertise an
+`outputSchema` in `tools/list`. The MCP response adds `structuredContent.result` for a
+successful call and `structuredContent` with `status` and `refusal` for a coded tool refusal.
+The `refusal` object retains the service’s fields, including `error` and any command index
+or kind. The existing text content and `isError` remain available. Transport failures
+may have no structured content. On an uncertain guarded write, use `lookupRuntimeReceipt`
+with the original command ID and ledger pin. An absent receipt only describes that read.
+Fence the prior dispatch before concluding that it could not commit.
+
 The marker and space writes are not batched with the rest: neither is a plan edit, so no `commands`
 command creates one. One call drafts a plan:
 

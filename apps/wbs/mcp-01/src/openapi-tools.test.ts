@@ -105,6 +105,31 @@ const byName = (tools: DerivedTool[], name: string): DerivedTool => {
 };
 
 describe('toolsFromDocument, on a fixture document', () => {
+  it('keeps text compatibility when an external workflow response uses a document reference', () => {
+    const document = fixture();
+    const route = '/api/work-packages/{id}';
+    const get = {
+      ...document.paths[route]?.['get'],
+      responses: {
+        '200': {
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: { steps: { $ref: '#/components/schemas/Steps' } },
+              },
+            },
+          },
+        },
+      },
+    };
+    const tool = byName(
+      derive({ paths: { ...document.paths, [route]: { get } } }),
+      'getApiWorkPackagesById',
+    );
+    expect(tool.outputSchema).toBeUndefined();
+  });
+
   it('names each tool after its operationId and keeps its method and path', () => {
     const band = byName(derive(fixture()), 'putBand');
     expect(band.method).toBe('put');
