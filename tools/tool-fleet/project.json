@@ -29,10 +29,14 @@
         "sharedGlobals",
         "{projectRoot}/project.json",
         "{projectRoot}/src/**/*",
+        "{workspaceRoot}/bin/heavy-lock-lib.sh",
+        "{workspaceRoot}/deploy/k8s/wbs/base/backend.yaml",
         "{workspaceRoot}/infra/access/policy.hujson",
         "{workspaceRoot}/infra/ansible/**/*",
-        "{workspaceRoot}/infra/placement/**/*",
+        "{workspaceRoot}/infra/fleet/desired.yaml",
+        "{workspaceRoot}/infra/platform/observability/production/otlp-ingress.yaml",
         "{workspaceRoot}/infra/versions/toolchain.json",
+        "{workspaceRoot}/tools/test/scratch/**/*",
         "{workspaceRoot}/openspec/changes/separate-node-roles/**/*.md"
       ],
       "options": {

@@ -120,6 +120,15 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
   ]) {
     expect(await select(path)).toEqual(['tool-fleet:p10-node-roles']);
   }
+  for (const path of [
+    'infra/fleet/desired.yaml',
+    'infra/platform/observability/production/otlp-ingress.yaml',
+    'deploy/k8s/wbs/base/backend.yaml',
+    'bin/heavy-lock-lib.sh',
+    'tools/test/scratch/preload.ts',
+  ]) {
+    expect(await select(path)).toContain('tool-fleet:p10-node-roles');
+  }
   const full = await selectSmokeTargets(graph, null, nx, pkg);
   expect([...full].sort()).toEqual(
     [
