@@ -72,10 +72,26 @@ CACHE_TASKS = {
         "libs/wbs/adapters/store-sqlite/src/optimized-cache.db.test.ts",
     ),
 }
-CACHE_TASK_BLOCK = re.compile(
-    rb"(?ms)^(- \[x\] (" + b"|".join(map(re.escape, CACHE_TASKS))
-    + rb") [^\n]*\n)(.*?)(?=^- \[[x ]\] |^#{1,3} |\Z)"
-)
+NODE_ROLE_BASE = "b039b95f223d3cf2529716e752ec0c7c13243657"
+NODE_ROLE_TASK_PATH = "openspec/changes/separate-node-roles/tasks.md"
+NODE_ROLE_TASKS = {
+    b"1.1": ("tools/tool-fleet/src/contracts.test.ts",),
+    b"1.2": (
+        "tools/tool-fleet/src/contracts.test.ts",
+        "tools/tool-fleet/src/placement.test.ts",
+        "tools/tool-fleet/src/node-access.test.ts",
+        "infra/ansible/tests/node-roles.test.ts",
+        "tools/tool-fleet/src/ansible.test.ts",
+    ),
+}
+
+
+def reviewed_task_blocks(owners):
+    return re.compile(
+        rb"(?ms)^(- \[x\] (" + b"|".join(map(re.escape, owners))
+        + rb") [^\n]*\n)(.*?)(?=^- \[[x ]\] |^#{1,3} |\Z)"
+    )
+
 
 
 def revised(change, original):
@@ -105,22 +121,23 @@ def pinned_task_file(revision, path):
     ])
 
 
-def restore_scheduler_cache_details(working):
-    pinned = pinned_task_file(SCHEDULER_CACHE_BASE, SCHEDULER_TASK_PATH)
-    originals = {block[2]: block for block in CACHE_TASK_BLOCK.finditer(pinned)}
+def restore_reviewed_task_details(working, revision, path, owners):
+    pinned = pinned_task_file(revision, path)
+    pattern = reviewed_task_blocks(owners)
+    originals = {block[2]: block for block in pattern.finditer(pinned)}
     seen = set()
 
     def restore(block):
         number = block[2]
         if number in seen or number not in originals:
-            raise ValueError(f"Ambiguous scheduler cache task {number.decode()}")
+            raise ValueError(f"Ambiguous reviewed task {path}:{number.decode()}")
         seen.add(number)
         original = originals[number]
         first = pinned.count(b"\n", 0, original.start(3)) + 1
         last = pinned.count(b"\n", 0, original.end(3))
         ref = (
-            f"https://github.com/Prosperous-Unification/puni-00/blob/{SCHEDULER_CACHE_BASE}/"
-            f"{SCHEDULER_TASK_PATH}?plain=1#L{first}-L{last}"
+            f"https://github.com/Prosperous-Unification/puni-00/blob/{revision}/"
+            f"{path}?plain=1#L{first}-L{last}"
         ).encode()
         body = block[3]
         if (
@@ -128,22 +145,38 @@ def restore_scheduler_cache_details(working):
             or len(body) >= len(original[3])
             or body.count(ref) != 1
             or any(("](/" + owner + ")").encode() not in body or not (REPO / owner).is_file()
-                   for owner in CACHE_TASKS[number])
+                   for owner in owners[number])
         ):
-            raise ValueError(f"Scheduler cache evidence differs at {number.decode()}")
+            raise ValueError(f"Task evidence differs at {path}:{number.decode()}")
         return original[0]
 
-    restored = CACHE_TASK_BLOCK.sub(restore, working)
-    if seen != CACHE_TASKS.keys() or restored != pinned:
-        raise ValueError("Scheduler replay changed text outside the approved completed tasks")
+    restored = pattern.sub(restore, working)
+    if seen != owners.keys() or restored != pinned:
+        raise ValueError(f"Replay changed text outside the approved completed tasks in {path}")
     return restored
+
+
+def observe_change(path, apply, openspec):
+    answer = apply()
+    for task in answer["tasks"]:
+        source = Path(task["sourcePath"])
+        line = source.read_bytes().splitlines()[task.pop("line") - 1]
+        task["sourceLine"] = line.decode()
+    change = path.parent.name
+    shown = json.loads(openspec("show", change, "--json"))
+    validated = json.loads(openspec("validate", change, "--json"))
+    for entry in validated["items"]:
+        entry.pop("durationMs", None)
+    return answer, shown, validated
 
 
 def check_withdrawal(path, working, apply, openspec):
     """Compare two closed TASK-260 paragraphs while preserving complete open task text."""
     previous = path.read_bytes()
     compressed = working
-    working = restore_scheduler_cache_details(working)
+    working = restore_reviewed_task_details(
+        working, SCHEDULER_CACHE_BASE, SCHEDULER_TASK_PATH, CACHE_TASKS,
+    )
     start = b"- [x] 1.7 **WITHDRAWN"
     end = b"- [x] 1.9 Extend"
 
@@ -160,27 +193,15 @@ def check_withdrawal(path, working, apply, openspec):
     if sha256(handoff).hexdigest() != "b0892232255f9be166f9c72accb8c7a37253385282d8e4c40255fad63ce69570":
         raise ValueError("The reviewed TASK-260 handoff changed")
 
-    def observed():
-        answer = apply()
-        for task in answer["tasks"]:
-            source = Path(task["sourcePath"])
-            line = source.read_bytes().splitlines()[task.pop("line") - 1]
-            task["sourceLine"] = line.decode()
-        change = path.parent.name
-        shown = json.loads(openspec("show", change, "--json"))
-        validated = json.loads(openspec("validate", change, "--json"))
-        for entry in validated["items"]:
-            entry.pop("durationMs", None)
-        return answer, shown, validated
 
     try:
         path.write_bytes(before_handoff)
-        before = observed()
+        before = observe_change(path, apply, openspec)
         path.write_bytes(working)
-        if observed() != before:
+        if observe_change(path, apply, openspec) != before:
             raise ValueError("Handoff changed the task registry, specification or validation")
         path.write_bytes(compressed)
-        if observed() != before:
+        if observe_change(path, apply, openspec) != before:
             raise ValueError("Cache task reductions changed native task or specification evidence")
         for number in (b"1.7", b"1.8"):
             checkbox = b"- [x] " + number + b" **WITHDRAWN"
@@ -306,6 +327,24 @@ def replay(bun, check_edits):
         paths = sorted(workspace.glob("openspec/changes/*/tasks.md"))
         with ThreadPoolExecutor(max_workers=4) as pool:
             rows = list(pool.map(inspect, paths))
+        if check_edits:
+            change_dir = Path(NODE_ROLE_TASK_PATH).parent
+            source = subprocess.check_output([
+                "git", "--no-replace-objects", "-C", REPO, "archive",
+                NODE_ROLE_BASE, str(change_dir),
+            ])
+            with tarfile.open(fileobj=io.BytesIO(source)) as frozen:
+                frozen.extractall(workspace, filter="data")
+            role_path = workspace / NODE_ROLE_TASK_PATH
+            working = (REPO / NODE_ROLE_TASK_PATH).read_bytes()
+            restore_reviewed_task_details(working, NODE_ROLE_BASE, NODE_ROLE_TASK_PATH, NODE_ROLE_TASKS)
+            def role_apply():
+                return json.loads(openspec("instructions", "apply", "--change", change_dir.name, "--json"))
+            before = observe_change(role_path, role_apply, openspec)
+            role_path.write_bytes(working)
+            if observe_change(role_path, role_apply, openspec) != before:
+                raise ValueError("Node Roles reductions changed native task or specification evidence")
+
     out = io.StringIO()
     writer = csv.writer(out, delimiter="\t", lineterminator="\n")
     writer.writerow(["path", "sha256", "bytes", "schema", "state", "total", "complete", "remaining",

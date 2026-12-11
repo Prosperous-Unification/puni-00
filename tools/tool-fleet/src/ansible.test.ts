@@ -1105,7 +1105,9 @@ describe('the Ansible host and k3s contract', () => {
     );
     // A strategic patch replaces `tolerations`, which has no merge key, and drops the packaged
     // CriticalAddonsOnly toleration a platform-services server needs (slice 1.2).
-    expect(String(task?.['ansible.builtin.command'])).toContain('--type=json');
+    // Proof: a malformed --type=json-extra flag passed the substring check.
+    const args = String(task?.['ansible.builtin.command']).trim().split(/\s+/);
+    expect(args).toContain('--type=json');
     expect(JSON.parse(task?.args?.stdin ?? 'null')).toEqual([
       {
         op: 'add',

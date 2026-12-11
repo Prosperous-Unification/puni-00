@@ -206,9 +206,8 @@ in the minimal profile.
   Slice 1.10 lists each old and scoped name before it changes one and renames what pull
   request #988 merged; a name first created by a later slice is created in its scoped form.
 
-- `platform-services` and `nonproduction` are new. Each is added to `CapabilitySchema`,
-  `fleetCapabilities`, `purposeCapabilities.platform` and `RequiredCapabilitiesSchema`.
-  `database` is added by the change `host-postgres`, which defines it.
+- The [fleet capability contract](/tools/tool-fleet/src/contracts.ts) defines `platform-services`
+  and `nonproduction`. The change `host-postgres` owns `database`.
 - **One trust class per host.** A host holds one of: the platform's secrets, control plane,
   registry and production database; production apps and their data; monitoring and
   non-production; branch code under a gate; agents; the operator's own sessions; the SSH
