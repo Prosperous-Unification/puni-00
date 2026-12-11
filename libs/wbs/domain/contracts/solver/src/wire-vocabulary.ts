@@ -313,77 +313,6 @@ function collectRequired(
 }
 
 /**
- * The four vocabularies this change defines that have no schema yet — there is
- * no cache table, no generation row and no plan-read DTO in the repository, so
- * these are literals carrying the tasks.md item that defines them.
- *
- * They exist so that rule (b) can attribute a table enumeration to the table it
- * describes. Without them every `workPackageId, inputHash, objective` run overlaps
- * the wire sets on `objective` alone and a check that does not know its own
- * vocabularies misattributes every table tuple to the wire.
- */
-export const TABLE_VOCABULARIES: readonly Vocabulary[] = [
-  {
-    name: 'cache-key',
-    members: new Set([
-      'workPackageId',
-      'inputHash',
-      'objective',
-      'contractVersion',
-      'budgetMs',
-      'generation',
-      'status',
-      'resultJson',
-      'failureReason',
-      'createdAt',
-    ]),
-    source: 'tasks.md 3.1 — optimized_schedule_cache, composite PK and columns',
-  },
-  {
-    name: 'optimization-generation',
-    members: new Set([
-      'workPackageId',
-      'contractVersion',
-      'generation',
-      'inputHash',
-      'cancelEpoch',
-      'admissionState',
-      'updatedAt',
-    ]),
-    source: 'tasks.md 3.2 — optimization_generation, PK and columns',
-  },
-  {
-    name: 'solver-queue',
-    members: new Set([
-      'workPackageId',
-      'contractVersion',
-      'objective',
-      'budgetMs',
-      'generation',
-      'admittedCancelEpoch',
-      'enqueuedAt',
-    ]),
-    source: 'tasks.md 3.2 — solver_queue, PK and columns',
-  },
-  {
-    name: 'plan-read-optimization',
-    members: new Set([
-      'enabled',
-      'engine',
-      'objective',
-      'inputHash',
-      'generation',
-      'contractVersion',
-      'budgetMs',
-      'displayed',
-      'variants',
-      'comparison',
-    ]),
-    source: 'tasks.md 7.10 — the plan-read optimization block',
-  },
-];
-
-/**
  * The four tuples this change names outside the wire and outside a table, each
  * read out of the artifact that defines it rather than out of the sentence that
  * mentions it. That direction is the whole discipline: a vocabulary asserted
@@ -423,9 +352,12 @@ export const NEIGHBOUR_VOCABULARIES: readonly Vocabulary[] = [
   },
 ];
 
-export function allVocabularies(schema: unknown): Map<VocabularyName, Vocabulary> {
+export function allVocabularies(
+  schema: unknown,
+  artifactVocabularies: readonly Vocabulary[],
+): Map<VocabularyName, Vocabulary> {
   const all = wireVocabularies(schema);
-  for (const v of TABLE_VOCABULARIES) all.set(v.name, v);
+  for (const v of artifactVocabularies) all.set(v.name, v);
   for (const v of NEIGHBOUR_VOCABULARIES) all.set(v.name, v);
   return all;
 }

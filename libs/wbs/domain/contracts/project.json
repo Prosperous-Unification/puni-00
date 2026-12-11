@@ -27,6 +27,8 @@
         "^production",
         "{projectRoot}/project.json",
         "{projectRoot}/solver/**/*",
+        "{workspaceRoot}/libs/wbs/adapters/store-sqlite/src/schema.ts",
+        "{workspaceRoot}/libs/wbs/application/core/src/ports/plan-tree.ts",
         "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/design.md",
         "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/specs/scheduler-optimization/spec.md",
         "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/tasks.md"
@@ -46,6 +48,11 @@
       "inputs": [
         "default",
         "^production",
+        "{workspaceRoot}/libs/wbs/adapters/store-sqlite/src/schema.ts",
+        "{workspaceRoot}/libs/wbs/application/core/src/ports/plan-tree.ts",
+        "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/design.md",
+        "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/specs/scheduler-optimization/spec.md",
+        "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/tasks.md",
         "{workspaceRoot}/apps/twilight-structure/twilight-dash/cli/src/mcp/testing/pool-keys.v1.json",
         "{workspaceRoot}/openspec/changes/wbs-work-packages/fixtures/legacy-runtime-acceptance1.txt",
         "{workspaceRoot}/openspec/changes/wbs-work-packages/fixtures",
@@ -62,6 +69,11 @@
       "inputs": [
         "default",
         "^production",
+        "{workspaceRoot}/libs/wbs/adapters/store-sqlite/src/schema.ts",
+        "{workspaceRoot}/libs/wbs/application/core/src/ports/plan-tree.ts",
+        "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/design.md",
+        "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/specs/scheduler-optimization/spec.md",
+        "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/tasks.md",
         "{workspaceRoot}/apps/twilight-structure/twilight-dash/cli/src/mcp/testing/pool-keys.v1.json",
         "{workspaceRoot}/openspec/changes/wbs-work-packages/fixtures/legacy-runtime-acceptance1.txt",
         "{workspaceRoot}/openspec/changes/wbs-work-packages/fixtures",

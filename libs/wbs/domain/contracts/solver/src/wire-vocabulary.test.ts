@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'bun:test';
+import ts from 'typescript';
 
 import {
   allVocabularies,
@@ -11,8 +12,8 @@ import {
   NEIGHBOUR_VOCABULARIES,
   report,
   scanEnumerations,
-  TABLE_VOCABULARIES,
   UNCOVERED_ARTIFACT,
+  type Vocabulary,
   wireVocabularies,
 } from './wire-vocabulary';
 
@@ -49,6 +50,86 @@ const repoRoot = new URL('../../../../../../', import.meta.url);
 const schema = JSON.parse(
   readFileSync(new URL('libs/wbs/domain/contracts/solver/solver-wire.v5.json', repoRoot), 'utf8'),
 ) as unknown;
+
+const storageSource = 'libs/wbs/adapters/store-sqlite/src/schema.ts';
+const planSource = 'libs/wbs/application/core/src/ports/plan-tree.ts';
+
+function readSource(path: string): ts.SourceFile {
+  return ts.createSourceFile(
+    path,
+    readFileSync(new URL(path, repoRoot), 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+}
+
+function fieldName(member: ts.ObjectLiteralElementLike | ts.TypeElement): string {
+  if (!member.name || !ts.isIdentifier(member.name)) {
+    throw new Error('Expected an explicit vocabulary field: ' + member.getText());
+  }
+  return member.name.text;
+}
+
+function storageVocabularies(): Vocabulary[] {
+  const source = readSource(storageSource);
+  const tables = source.statements
+    .filter(ts.isVariableStatement)
+    .flatMap((statement) => [...statement.declarationList.declarations]);
+  const declarations = [
+    ['cache-key', 'optimizedScheduleCache'],
+    ['optimization-generation', 'optimizationGeneration'],
+    ['solver-queue', 'solverQueue'],
+  ] as const;
+  return declarations.map(([name, declaration]) => {
+    const initializer = tables.find(
+      (table) => table.name.getText(source) === declaration,
+    )?.initializer;
+    if (
+      !initializer ||
+      !ts.isCallExpression(initializer) ||
+      initializer.expression.getText(source) !== 'sqliteTable'
+    ) {
+      throw new Error(
+        'Expected a sqliteTable declaration in ' + storageSource + ': ' + declaration,
+      );
+    }
+    const columns = initializer.arguments.at(1);
+    if (!columns || !ts.isObjectLiteralExpression(columns)) {
+      throw new Error('Expected explicit columns in ' + storageSource + ': ' + declaration);
+    }
+    return { name, members: new Set(columns.properties.map(fieldName)), source: storageSource };
+  });
+}
+
+function planVocabulary(): Vocabulary {
+  const source = readSource(planSource);
+  const union = source.statements.find(
+    (statement) =>
+      ts.isTypeAliasDeclaration(statement) && statement.name.text === 'PlanOptimization',
+  );
+  if (!union || !ts.isTypeAliasDeclaration(union) || !ts.isUnionTypeNode(union.type)) {
+    throw new Error('Expected the PlanOptimization union in ' + planSource);
+  }
+  const interfaces = new Map(
+    source.statements.filter(ts.isInterfaceDeclaration).map((entry) => [entry.name.text, entry]),
+  );
+  const pending = union.type.types.map((arm) => arm.getText(source));
+  const seen = new Set<string>();
+  const members = new Set<string>();
+  for (const name of pending) {
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const entry = must(interfaces.get(name), planSource + ': ' + name);
+    for (const field of entry.members) members.add(fieldName(field));
+    for (const clause of entry.heritageClauses ?? []) {
+      pending.push(...clause.types.map((parent) => parent.getText(source)));
+    }
+  }
+  return { name: 'plan-read-optimization', members, source: planSource };
+}
+
+const artifactVocabularies = [...storageVocabularies(), planVocabulary()];
+const vocabularies = allVocabularies(schema, artifactVocabularies);
 
 /**
  * 2.1's negative fixture, verbatim. It was live in spec.md until Sol r9
@@ -115,37 +196,36 @@ describe('the wire vocabularies come from the schema, not from prose', () => {
     expect(() => wireVocabularies(forked)).toThrow(/neverRequiredAnywhere/);
   });
 
-  /**
-   * Four of the eight vocabularies have no schema because they have no table
-   * yet. They are here so rule (b) can attribute a table tuple to its table:
-   * without them a `workPackageId, inputHash, objective` run overlaps the wire sets
-   * on `objective` alone and gets attributed to the wire.
-   */
-  it('knows the four table and DTO vocabularies that have no schema yet', () => {
-    expect(TABLE_VOCABULARIES.map((v) => v.name).sort()).toEqual([
-      'cache-key',
-      'optimization-generation',
-      'plan-read-optimization',
-      'solver-queue',
+  it('loads scheduler storage and plan-read vocabularies from their declarations', () => {
+    expect(artifactVocabularies.map((entry) => [entry.name, entry.source])).toEqual([
+      ['cache-key', storageSource],
+      ['optimization-generation', storageSource],
+      ['solver-queue', storageSource],
+      ['plan-read-optimization', planSource],
     ]);
-    expect(TABLE_VOCABULARIES.every((v) => v.source.includes('tasks.md'))).toBe(true);
-    expect(NEIGHBOUR_VOCABULARIES.map((v) => v.name).sort()).toEqual([
-      'canonical-row',
-      'domain-slice',
-      'fencing',
-      'objective-term-name',
-    ]);
-    expect(allVocabularies(schema).size).toBe(17);
+    expect(vocabularies.size).toBe(17);
+  });
+
+  it('rejects the removed comparison member and accepts the replacement fields', () => {
+    const old = 'The plan read carries `inputHash`, `displayed`, `variants` and `comparison`.';
+    const found = checkArtifact(old, 'fixture.md', vocabularies, ['b'], 'union');
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({
+      vocabulary: 'plan-read-optimization',
+      unexpected: ['comparison'],
+    });
+    const current = 'The summary includes `finishDays`, `sameOrderAsFast` and `scope`.';
+    expect(checkArtifact(current, 'fixture.md', vocabularies, ['b'], 'union')).toEqual([]);
+    const plan = must(vocabularies.get('plan-read-optimization'), planSource);
+    for (const field of ['finishDays', 'sameOrderAsFast', 'scope']) {
+      expect(plan.members.has(field)).toBe(true);
+    }
   });
 });
 
 describe('the watched red — 2.1 names one sentence the check SHALL reject', () => {
   it('rejects the superseded slice sentence, naming sliceKey', () => {
-    const divergences = checkArtifact(
-      SUPERSEDED_SLICE_SENTENCE,
-      'fixture.md',
-      allVocabularies(schema),
-    );
+    const divergences = checkArtifact(SUPERSEDED_SLICE_SENTENCE, 'fixture.md', vocabularies);
     expect(divergences).toHaveLength(1);
     const only = must(divergences[0], 'the only divergence');
     expect(only.rule).toBe('b');
@@ -208,16 +288,13 @@ describe('the brace form is the one both design.md and spec.md actually use', ()
       'status',
       'value',
     ]);
-    expect(checkArtifact(text, 'fixture.md', allVocabularies(schema))).toEqual([]);
+    expect(checkArtifact(text, 'fixture.md', vocabularies)).toEqual([]);
   });
 
   it('fails rule (a) with the symmetric difference when a braced list drifts', () => {
     const text =
       '<!-- wire-fields:objective-term -->reports `{ value, stageValue, bound, proof }` per term.';
-    const only = must(
-      checkArtifact(text, 'fixture.md', allVocabularies(schema))[0],
-      'the only divergence',
-    );
+    const only = must(checkArtifact(text, 'fixture.md', vocabularies)[0], 'the only divergence');
     expect(only.rule).toBe('a');
     expect(only.unexpected).toEqual(['proof']);
     expect(only.missing).toEqual(['status']);
@@ -233,20 +310,17 @@ describe('the brace form is the one both design.md and spec.md actually use', ()
 describe('rules (b) and (c), and the tags themselves', () => {
   it('says nothing about an untagged run overlapping one vocabulary by one name', () => {
     const text = 'The row carries `objective`, `alpha` and `beta`.';
-    expect(checkArtifact(text, 'f.md', allVocabularies(schema))).toEqual([]);
+    expect(checkArtifact(text, 'f.md', vocabularies)).toEqual([]);
   });
 
   it('allows a partial mention — a subset is legal', () => {
     const text = 'It carries `workPackageId`, `inputHash` and `contractVersion`.';
-    expect(checkArtifact(text, 'f.md', allVocabularies(schema))).toEqual([]);
+    expect(checkArtifact(text, 'f.md', vocabularies)).toEqual([]);
   });
 
   it('rejects a run mixing a vocabulary with a name that is not in it', () => {
     const text = 'It carries `workPackageId`, `inputHash`, `contractVersion` and `smuggled`.';
-    const only = must(
-      checkArtifact(text, 'f.md', allVocabularies(schema))[0],
-      'the only divergence',
-    );
+    const only = must(checkArtifact(text, 'f.md', vocabularies)[0], 'the only divergence');
     expect(only.rule).toBe('b');
     expect(only.unexpected).toEqual(['smuggled']);
   });
@@ -260,7 +334,7 @@ describe('rules (b) and (c), and the tags themselves', () => {
 
   it('fails a tag that names no known vocabulary, so a typo cannot disable rule (a)', () => {
     const text = '<!-- wire-fields:slize -->carries `key`, `width` and `personId`.';
-    const divergences = checkArtifact(text, 'f.md', allVocabularies(schema)) as {
+    const divergences = checkArtifact(text, 'f.md', vocabularies) as {
       rule: string;
       vocabulary: string;
     }[];
@@ -274,18 +348,16 @@ describe('rules (b) and (c), and the tags themselves', () => {
   it('ignores a span tagged as a quoted negative fixture', () => {
     const text = `<!-- wire-fields:${FIXTURE_TAG} -->${SUPERSEDED_SLICE_SENTENCE}`;
     expect(scanEnumerations(text, 'f.md')).toEqual([]);
-    expect(checkArtifact(text, 'f.md', allVocabularies(schema))).toEqual([]);
+    expect(checkArtifact(text, 'f.md', vocabularies)).toEqual([]);
   });
 
   it('does not read a tag written inside a code span as a tag', () => {
     const text = 'A span opens with `<!-- wire-fields:<set> -->` and runs to the sentence end.';
-    expect(checkArtifact(text, 'f.md', allVocabularies(schema))).toEqual([]);
+    expect(checkArtifact(text, 'f.md', vocabularies)).toEqual([]);
   });
 });
 
 describe('the repository check — three of four descriptive artifacts', () => {
-  const vocabularies = allVocabularies(schema);
-
   it.each(COVERED_ARTIFACTS.map((f) => [f]))(
     '%s: every tagged span equals its set and every untagged run is a subset',
     (file) => {

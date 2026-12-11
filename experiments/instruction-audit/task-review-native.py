@@ -21,6 +21,7 @@ CHANGES = {"dual-optimized-scheduler": "TASK-218", "work-item-deadline": "TASK-2
 
 SCHEDULER_CACHE_BASE = "0f4d8132564d7f8a17331e4a706f82b487b722df"
 SCHEDULER_TASK_PATH = "openspec/changes/dual-optimized-scheduler/tasks.md"
+WIRE_TASK_LABEL = b"- [x] 2.1 Use the current solver wire schema as the source for the contract.\n"
 OPTIMIZED_CACHE_TEST = "libs/wbs/adapters/store-sqlite/src/optimized-cache.db.test.ts"
 CACHE_TASKS = {
     b"1.3": (
@@ -30,6 +31,15 @@ CACHE_TASKS = {
     b"1.6": (
         "libs/wbs/domain/domain/src/fast-golden-corpus.test.ts",
         "libs/wbs/domain/contracts/solver/src/wire-contract-version.test.ts",
+    ),
+    b"2.1": (
+        "libs/wbs/domain/contracts/solver/solver-wire.v5.json",
+        "libs/wbs/domain/contracts/solver/src/wire-types.test.ts",
+        "libs/wbs/domain/contracts/solver/fixtures/manifest.json",
+        "libs/wbs/domain/contracts/solver/src/build-solver-request.test.ts",
+        "libs/wbs/adapters/solver-py/tests/test_validate.py",
+        "libs/wbs/domain/contracts/solver/src/solver-failure-disposition.test.ts",
+        "libs/wbs/domain/contracts/solver/src/wire-vocabulary.test.ts",
     ),
     b"2.2": (
         "libs/wbs/domain/contracts/solver/solver-wire.v5.json",
@@ -165,7 +175,8 @@ def pinned_task_file(revision, path):
     ])
 
 
-def restore_reviewed_task_details(working, revision, path, owners):
+def restore_reviewed_task_details(working, revision, path, owners, labels=None):
+    labels = labels or {}
     pinned = pinned_task_file(revision, path)
     pattern = reviewed_task_blocks(owners)
     originals = {block[2]: block for block in pattern.finditer(pinned)}
@@ -185,7 +196,7 @@ def restore_reviewed_task_details(working, revision, path, owners):
         ).encode()
         body = block[3]
         if (
-            block[1] != original[1]
+            block[1] != labels.get(number, original[1])
             or len(body) >= len(original[3])
             or body.count(ref) != 1
             or any(("](/" + owner + ")").encode() not in body or not (REPO / owner).is_file()
@@ -220,7 +231,9 @@ def check_withdrawal(path, working, apply, openspec):
     compressed = working
     working = restore_reviewed_task_details(
         working, SCHEDULER_CACHE_BASE, SCHEDULER_TASK_PATH, CACHE_TASKS,
+        {b"2.1": WIRE_TASK_LABEL},
     )
+    original_label = reviewed_task_blocks({b"2.1": ()}).search(working)[1].decode().rstrip("\n")
     start = b"- [x] 1.7 **WITHDRAWN"
     end = b"- [x] 1.9 Extend"
 
@@ -245,7 +258,17 @@ def check_withdrawal(path, working, apply, openspec):
         if observe_change(path, apply, openspec) != before:
             raise ValueError("Handoff changed the task registry, specification or validation")
         path.write_bytes(compressed)
-        if observe_change(path, apply, openspec) != before:
+        after = observe_change(path, apply, openspec)
+        new_label = WIRE_TASK_LABEL.decode().rstrip("\n")
+        reviewed = [
+            task for task in after[0]["tasks"]
+            if task["sourceLine"] == new_label and task["done"] is True
+        ]
+        if len(reviewed) != 1 or reviewed[0]["description"] != new_label.removeprefix("- [x] "):
+            raise ValueError("The reviewed wire task label differs")
+        reviewed[0]["sourceLine"] = original_label
+        reviewed[0]["description"] = original_label.removeprefix("- [x] ")
+        if after != before:
             raise ValueError("Cache task reductions changed native task or specification evidence")
         for number in (b"1.7", b"1.8"):
             checkbox = b"- [x] " + number + b" **WITHDRAWN"
