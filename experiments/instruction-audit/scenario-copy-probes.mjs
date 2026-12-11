@@ -1,4 +1,3 @@
-import { Glob } from 'bun';
 import { Buffer } from 'node:buffer';
 import console from 'node:console';
 import process from 'node:process';
@@ -18,6 +17,8 @@ import {
 } from '../../node_modules/@fission-ai/openspec/dist/core/parsers/requirement-blocks.js';
 import { buildUpdatedSpec } from '../../node_modules/@fission-ai/openspec/dist/core/specs-apply.js';
 
+import { deltaCapability } from './delta-path.mjs';
+
 const repository = resolve(import.meta.dir, '../..');
 const evidence = join(import.meta.dir, 'scenario-copy-probes.tsv.gz');
 const baseline = JSON.parse(readFileSync(join(import.meta.dir, 'protocol.json'), 'utf8')).baseline;
@@ -29,6 +30,17 @@ const fileIds = new Map(
     .map((row) => [row[2], row[0]]),
 );
 const digest = (source) => createHash('sha256').update(source).digest('hex');
+
+function git(args) {
+  return execFileSync('git', ['--no-replace-objects', ...args], {
+    cwd: repository,
+    maxBuffer: 32 * 1024 * 1024,
+  });
+}
+
+function baselineBlob(path) {
+  return git(['cat-file', 'blob', baseline + ':' + path]);
+}
 
 function scenarios(block) {
   const headings = fromMarkdown(block.raw).children.filter(
@@ -68,9 +80,21 @@ async function probe(directory) {
       'outcome',
     ],
   ];
+  const paths = git([
+    'ls-tree',
+    '-r',
+    '--name-only',
+    '-z',
+    baseline,
+    '--',
+    'openspec/specs',
+    'openspec/changes',
+  ])
+    .toString('utf8')
+    .split('\0');
   const canonical = new Map();
-  for (const path of new Glob('openspec/specs/**/spec.md').scanSync({ cwd: repository })) {
-    const content = readFileSync(join(repository, path), 'utf8');
+  for (const path of paths.filter((name) => /^openspec\/specs\/.+\/spec\.md$/.test(name))) {
+    const content = baselineBlob(path).toString('utf8');
     canonical.set(path, {
       content,
       requirements: new Map(
@@ -78,14 +102,14 @@ async function probe(directory) {
       ),
     });
   }
-  for (const path of [
-    ...new Glob('openspec/changes/*/specs/**/spec.md').scanSync({ cwd: repository }),
-  ].sort()) {
-    const main = 'openspec/specs/' + path.split('/specs/')[1];
+  for (const path of paths.sort()) {
+    const capability = deltaCapability(path);
+    if (!capability) continue;
+    const main = 'openspec/specs/' + capability + '/spec.md';
     const spec = canonical.get(main);
     if (!spec) continue;
-    let original;
-    const delta = parseDeltaSpec(readFileSync(join(repository, path), 'utf8'));
+    const original = baselineBlob(path);
+    const delta = parseDeltaSpec(original.toString('utf8'));
     for (const block of delta.modified) {
       const current = spec.requirements.get(block.name);
       if (!current) continue;
@@ -115,24 +139,23 @@ async function probe(directory) {
           );
           outcome = 'omission rejected';
         }
-        if (fileIds.has(path)) {
-          original ??= execFileSync('git', ['show', baseline + ':' + path], {
-            cwd: repository,
-            maxBuffer: 16000000,
-          });
-        }
         const bytes = Buffer.from(copy.text);
-        const start = original?.indexOf(bytes) ?? -1;
-        const located = start >= 0 && original.indexOf(bytes, start + 1) === -1;
+        const start = original.indexOf(bytes);
+        const fileId = fileIds.get(path);
+        assert(fileId, 'Missing baseline file identity for ' + path);
+        assert(
+          start >= 0 && original.indexOf(bytes, start + 1) === -1,
+          'Scenario does not have one exact baseline range: ' + path + ' · ' + copy.name,
+        );
         rows.push([
           path,
           block.name,
           copy.name,
           digest(copy.text),
           main,
-          ...(located
-            ? [fileIds.get(path), String(start), String(start + bytes.length)]
-            : ['', '', '']),
+          fileId,
+          String(start),
+          String(start + bytes.length),
           outcome,
         ]);
       }

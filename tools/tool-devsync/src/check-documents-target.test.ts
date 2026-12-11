@@ -74,12 +74,16 @@ async function invokeTarget(repository: string): Promise<{ code: number; output:
 
 // Proof: removing test.dependsOn in a clone failed this assertion on the missing replay target.
 test('both docs and Devsync integration schedule the evidence replay', async () => {
+  const commands: unknown = expect.arrayContaining([
+    'bun experiments/instruction-audit/scenario-copy-probes.mjs --verify',
+  ]);
   const project: unknown = JSON.parse(
     await readFile(join(CHECKOUT, 'tools/tool-devsync/project.json'), 'utf8'),
   );
   expect(project).toMatchObject({
     targets: {
       'check:docs': { dependsOn: ['check:docs:evidence'] },
+      'check:docs:evidence': { options: { commands } },
       test: { dependsOn: ['check:docs:evidence'] },
     },
   });
