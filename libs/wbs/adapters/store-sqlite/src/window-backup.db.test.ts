@@ -357,6 +357,21 @@ for (const artifact of ['snapshot', 'report'] as const) {
       expect(failure).toBeInstanceOf(Error);
       expect(filesystem.readFileSync(target, 'utf8')).toBe(competitor);
       expect(existsSync(request.reportPath)).toBe(artifact === 'report');
+      if (artifact === 'report') {
+        expect(existsSync(request.snapshotPath)).toBe(true);
+        const source = connections.openReadOnlyDatabase(request.sourcePath);
+        try {
+          const snapshot = connections.openReadOnlyDatabase(request.snapshotPath);
+          try {
+            const ledger = 'SELECT * FROM __drizzle_migrations ORDER BY id';
+            expect(snapshot.query(ledger).all()).toEqual(source.query(ledger).all());
+          } finally {
+            snapshot.close();
+          }
+        } finally {
+          source.close();
+        }
+      }
       expect(
         filesystem
           .readdirSync(join(request.sourcePath, '..'))

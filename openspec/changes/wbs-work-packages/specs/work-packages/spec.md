@@ -196,62 +196,53 @@ SHALL NOT automatically restore old-role authority.
 
 #### Scenario: An idle connection does not impersonate a checkpoint blocker
 
-- **WHEN** another connection is idle, the checkpoint completes and the WAL is empty
-- **THEN** report generation may succeed after the source and complete ledger rechecks
-- **AND** the stopped application and paused poller/heavy-lock procedure still supply the lasting writer barrier
+- **WHEN** an idle connection remains open during backup
+- **THEN** [the native tests distinguish idle, reader-blocked and active-writer outcomes](/libs/wbs/adapters/store-sqlite/src/window-backup.db.test.ts)
+- **AND** the stopped application, paused poller and heavy lock still supply the lasting writer barrier
 
 #### Scenario: Report publication preserves competing evidence
 
-- **WHEN** a snapshot or report destination exists or another producer wins its exclusive publication
-- **THEN** the competing bytes remain unchanged and the command fails without a successful report
-- **AND** a verified snapshot remains available if report publication later fails
+- **WHEN** an artifact already exists or another producer wins publication
+- **THEN** [the native tests preserve the competing bytes and keep a verified snapshot after report failure](/libs/wbs/adapters/store-sqlite/src/window-backup.db.test.ts)
 
 #### Scenario: A post-publication failure cannot erase another owner
 
-- **WHEN** report sync or close fails after its final link exists
-- **THEN** the wrapper performs no stage deletion or report unlink and preserves the operation and descriptor-close failures
-- **AND** possibly published/unknown artifacts and observed staging locations are returned as separate diagnostics, never as success or a promise of absence
-- **AND** an unknown snapshot-helper cleanup retains its staging evidence and exact original failure
+- **WHEN** native sync or close fails after publication
+- **THEN** [the native tests verify retained artifacts, exact failures and separate uncertainty diagnostics](/libs/wbs/adapters/store-sqlite/src/window-backup.db.test.ts)
 
 #### Scenario: Successful report mode makes retained storage visible
 
 - **WHEN** a window backup succeeds
-- **THEN** stdout and the report file contain the unchanged eight-field report
-- **AND** the operation returns separate artifact metadata and the CLI prints retention diagnostics to stderr for both snapshot and report staging locations
-- **AND** the verified snapshot remains usable; retained hard links keep its blocks allocated until explicit operator cleanup under exclusive namespace control
-- **AND** reported paths identify created or possibly retained locations, not current ownership or authority to delete a rebound pathname
+- **THEN** [the CLI test compares report stdout, the complete ledger and the separate stage diagnostics](/apps/wbs/be-01/src/backup-report.db.test.ts)
+- **AND** retained links keep disk blocks until explicit cleanup under exclusive namespace control
+- **AND** a reported pathname conveys no authority to delete a replacement
 
 #### Scenario: A staging pathname is replaced by another actor
 
-- **WHEN** a competing directory replaces an observed staging pathname during publication
-- **THEN** the wrapper preserves the competing directory and its bytes without destructive pathname cleanup
-- **AND** it reports the observed location conservatively, without claiming that the original inode still occupies it
+- **WHEN** a competing directory replaces an observed staging pathname
+- **THEN** [the native tests preserve the replacement and check conservative retention diagnostics](/libs/wbs/adapters/store-sqlite/src/window-backup.db.test.ts)
 - **AND** no-flag backup behavior remains unchanged
 
 #### Scenario: Verification never erases WAL evidence
 
-- **WHEN** the readonly verifier encounters a nonempty WAL
-- **THEN** it refuses before opening SQLite and does not checkpoint or truncate the WAL
+- **WHEN** readonly verification encounters a nonempty WAL
+- **THEN** [the native tests reject it before SQLite acquisition and compare the original bytes](/libs/wbs/adapters/store-sqlite/src/window-backup-observation.db.test.ts)
 
 #### Scenario: Snapshot sidecar evidence refuses without changing the report
 
-- **GIVEN** an actual generated backup report and unchanged main source/snapshot files
-- **AND** deliberately nonempty snapshot WAL sidecar evidence
-- **WHEN** the readonly verifier observes the report
-- **THEN** it refuses naming snapshot WAL before opening snapshot SQLite and preserves all evidence bytes
-- **AND** this physical artifact rule makes no claim that an ordinary writer leaves a VACUUM snapshot main-file header unchanged
+- **WHEN** a nonempty snapshot WAL accompanies an otherwise valid backup
+- **THEN** [the native tests reject it before snapshot SQLite acquisition and preserve the evidence](/libs/wbs/adapters/store-sqlite/src/window-backup-observation.db.test.ts)
+- **AND** this physical evidence check makes no claim about a writer preserving the snapshot main-file header
 
 #### Scenario: The candidate verifier cannot be shadowed by dev source
 
-- **WHEN** the Bun gate launches the one-off verification
-- **THEN** it uses the explicit immutable candidate image and only pinned readonly DB/report/snapshot mounts with the Bun entrypoint
-- **AND** a source bind, unknown image or mount, restarted application, malformed inspection or absent tool refuses the window
+- **WHEN** the gate launches its one-off verifier
+- **THEN** [the gate tests pin the Bun entrypoint, candidate image and readonly artifact mounts and refuse changed host state](/tools/tool-remote-scripts/src/lib/rename-window.test.ts)
 
 #### Scenario: A WAL-only write after the backup refuses the window
 
-- **WHEN** a connection with automatic checkpoints off writes one row after
-  `backup-db-cli.ts --report` produced the report, and keeps the connection open
-- **THEN** the gate exits 1 naming the non-empty `-wal`
+- **WHEN** an open writer adds a WAL-only row after the backup
+- **THEN** [the native verifier test refuses and preserves the pending WAL](/libs/wbs/adapters/store-sqlite/src/window-backup-observation.db.test.ts)
 
 #### Scenario: A checkpointed write after the backup refuses the window
 
@@ -267,33 +258,28 @@ SHALL NOT automatically restore old-role authority.
 
 #### Scenario: An unreadable state directory refuses even with a valid report
 
-- **WHEN** the report matches the live database and the state directory cannot be read
-- **THEN** the gate exits 1 as unreadable state
-- **AND** an absent state directory also refuses the window
+- **WHEN** the report is valid but host state storage cannot be read
+- **THEN** [the gate tests refuse absent, non-directory or unreadable state](/tools/tool-remote-scripts/src/lib/rename-window.test.ts)
 
 #### Scenario: A running application refuses the window
 
-- **WHEN** the report matches and the application container is still running
-- **THEN** the gate exits 1 naming the container
+- **WHEN** the application still runs despite a valid report
+- **THEN** [the gate identifies the running container and refuses the window](/tools/tool-remote-scripts/src/lib/rename-window.test.ts)
 
 #### Scenario: Two drops cannot pass as a compatible rebuild
 
-- **WHEN** slice 3a's `space_holds_projects_people_teams` shape, which drops `project` and
-  `space_work_package`, carries the compatible-rebuild marker instead of its waiver
-- **THEN** `migration-lint` refuses it on `DROP TABLE`; with its waiver and gate script
-  present it passes
-- **AND** no window migration may use the compatible-rebuild exemption
+- **WHEN** a two-drop window migration presents a compatible-rebuild marker
+- **THEN** [migration lint refuses the unwaived shape and accepts its exact qualified waiver](/tools/tool-git-hooks/src/hooks/migration-lint.test.ts)
 
 #### Scenario: The waiver needs its gate
 
-- **WHEN** `bin/assert-rename-window.ts` is deleted from the tree
-- **THEN** `migration-lint` refuses every waived window migration
+- **WHEN** the window admission script is absent
+- **THEN** [the migration lint test refuses the waived rename](/tools/tool-git-hooks/src/hooks/migration-lint.test.ts)
 
 #### Scenario: A window migration's down script refuses
 
-- **WHEN** `migrate-down-cli.ts` runs a window migration's `down.sql`
-- **THEN** it fails on its guard naming the restore step, and the schema and ledger are
-  unchanged
+- **WHEN** rollback runs the window migration's down script
+- **THEN** [the migrated-store test requires the snapshot restore diagnostic and exact durable rollback](/libs/wbs/adapters/store-sqlite/src/work-package-rename.db.test.ts)
 
 #### Scenario: A rehearsed rollback restores the snapshot
 
