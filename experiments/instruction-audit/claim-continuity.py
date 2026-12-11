@@ -25,7 +25,7 @@ def verify_tree(inventory, inventory_files):
     if not isinstance(revision, str) or len(revision) != 40 or any(c not in '0123456789abcdef' for c in revision):
         raise ValueError(f'Invalid inventory revision in {inventory}')
     tree = {}
-    for raw in subprocess.check_output(['git', 'ls-tree', '-rlz', revision]).split(b'\0'):
+    for raw in subprocess.check_output(['git', '--no-replace-objects', 'ls-tree', '-rlz', revision]).split(b'\0'):
         if not raw:
             continue
         header, path = raw.split(b'\t', 1)
@@ -119,7 +119,7 @@ def map_inventories(before, after, output):
     previous = claims(before, {old_files[path]['file_id'] for path in changed})
     current = claims(after, {new_files[path]['file_id'] for path in changed})
     counts = Counter()
-    with subprocess.Popen(['git', 'cat-file', '--batch'], stdin=subprocess.PIPE,
+    with subprocess.Popen(['git', '--no-replace-objects', 'cat-file', '--batch'], stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE) as git, output.open('x', newline='') as stream:
         writer = csv.writer(stream, delimiter='\t', lineterminator='\n')
         writer.writerow(['path', 'previous_file_id', 'old_start_byte', 'old_end_byte',
