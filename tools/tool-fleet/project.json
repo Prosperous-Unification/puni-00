@@ -20,6 +20,26 @@
     ]
   },
   "targets": {
+    "p10-node-roles": {
+      "metadata": { "priority": "p10", "smoke": true },
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "smokeSelection",
+        "sharedGlobals",
+        "{projectRoot}/project.json",
+        "{projectRoot}/src/**/*",
+        "{workspaceRoot}/infra/access/policy.hujson",
+        "{workspaceRoot}/infra/ansible/**/*",
+        "{workspaceRoot}/infra/placement/**/*",
+        "{workspaceRoot}/infra/versions/toolchain.json",
+        "{workspaceRoot}/openspec/changes/separate-node-roles/**/*.md"
+      ],
+      "options": {
+        "command": "bun test --preload ../test/scratch/preload.ts --timeout=30000 src/access-policy.test.ts src/ansible.test.ts src/contracts.test.ts src/node-access.test.ts src/placement.test.ts",
+        "cwd": "tools/tool-fleet"
+      }
+    },
     "test": {
       "executor": "nx:run-commands",
       "options": {

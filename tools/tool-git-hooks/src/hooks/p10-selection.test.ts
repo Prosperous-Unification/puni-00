@@ -112,6 +112,14 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
     'tool-devsync:p10-performance',
     'tool-deploy:p10-schema',
   ]);
+  for (const path of [
+    'infra/ansible/tests/node-roles.test.ts',
+    'infra/ansible/tasks/fresh-connection.yml',
+    'infra/access/policy.hujson',
+    'openspec/changes/separate-node-roles/tasks.md',
+  ]) {
+    expect(await select(path)).toEqual(['tool-fleet:p10-node-roles']);
+  }
   const full = await selectSmokeTargets(graph, null, nx, pkg);
   expect([...full].sort()).toEqual(
     [
@@ -125,6 +133,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
       'tool-deploy:p10-schema',
       'tool-git-hooks:p20-affected-policy',
       'wbs-contracts:p10-wire',
+      'tool-fleet:p10-node-roles',
     ].sort(),
   );
   for (const path of [
