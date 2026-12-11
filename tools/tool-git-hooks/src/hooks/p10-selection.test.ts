@@ -85,6 +85,9 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
   ]);
   expect(await select('apps/wbs/fe-01/src/main.tsx')).toEqual(['wbs-fe-01:p10-browser']);
   expect(await select('infra/jobs/catalogue.json')).toEqual(['twilight-burokrat:p10-catalogue']);
+  expect(await select('openspec/changes/wbs-step-catalogue/specs/step-catalogue/spec.md')).toEqual([
+    'wbs-be-01:p10-steps',
+  ]);
   expect(await select('tools/tool-devsync/src/performance-level.test.ts')).toEqual([
     'tool-devsync:p10-performance',
     'tool-deploy:p10-schema',

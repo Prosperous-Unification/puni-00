@@ -29,6 +29,7 @@
         "^default",
         "smokeSelection",
         "{workspaceRoot}/tools/tool-git-hooks/src/hooks/pr-functional-smoke.ts",
+        "{workspaceRoot}/openspec/changes/wbs-step-catalogue/specs/step-catalogue/spec.md",
         "{workspaceRoot}/libs/shared/domain/test-evidence/**/*"
       ],
       "options": {
