@@ -62,7 +62,12 @@ function journal(events: readonly Record<string, string>[]): string {
   return JSON.stringify({ schemaVersion: 1, events });
 }
 
-const firstEvent = { kind: 'import', id: 'EXAMPLE-001', source, title: 'First case' };
+const firstEvent = {
+  kind: 'import',
+  id: 'EXAMPLE-001',
+  source,
+  title: 'First case',
+};
 
 function nextCommit(repository: string, files: Record<string, string>): string {
   for (const [path, contents] of Object.entries(files)) write(repository, path, contents);
@@ -165,16 +170,23 @@ test('production check accepts an unchanged journal with an ancestor base and bi
 
 test('production check refuses a candidate pinned as its own base', async () => {
   const { repository, candidate } = fixture();
-  const response = await check(repository, candidate, { baseRevision: candidate });
+  const response = await check(repository, candidate, {
+    baseRevision: candidate,
+  });
   expect(response.exitCode).toBe(1);
   expect(response.verdict?.unevaluated).toEqual([
-    { ruleId: 'SPEC-SCENARIOS', reason: 'specifications base must precede candidate' },
+    {
+      ruleId: 'SPEC-SCENARIOS',
+      reason: 'specifications base must precede candidate',
+    },
   ]);
 });
 
 test('production check refuses an absent pinned commit', async () => {
   const { repository, candidate } = fixture();
-  const response = await check(repository, candidate, { baseRevision: '0'.repeat(40) });
+  const response = await check(repository, candidate, {
+    baseRevision: '0'.repeat(40),
+  });
   expect(response.exitCode).toBe(1);
   expect(JSON.stringify(response.verdict?.unevaluated)).toContain(
     'cannot verify specifications base',
@@ -195,7 +207,9 @@ test('production check refuses an annotated tag object pinned to the candidate',
   const { repository, candidate } = fixture();
   runGit(repository, ['tag', '-a', 'candidate-base', candidate, '-m', 'wrong base object']);
   const tagObject = runGit(repository, ['rev-parse', 'refs/tags/candidate-base']);
-  const response = await check(repository, candidate, { baseRevision: tagObject });
+  const response = await check(repository, candidate, {
+    baseRevision: tagObject,
+  });
   expect(response.exitCode).toBe(1);
   expect(JSON.stringify(response.verdict?.unevaluated)).toContain('must name a commit object');
 });
@@ -204,7 +218,9 @@ test('production check refuses an unrelated base', async () => {
   const { repository, base, candidate } = fixture();
   runGit(repository, ['checkout', '--orphan', 'elsewhere']);
   const unrelated = commit(repository, 'unrelated');
-  const response = await check(repository, candidate, { baseRevision: unrelated });
+  const response = await check(repository, candidate, {
+    baseRevision: unrelated,
+  });
   expect(response.exitCode).toBe(1);
   expect(JSON.stringify(response.verdict?.unevaluated)).toContain('not a candidate ancestor');
   expect(base).not.toBe(unrelated);
@@ -258,7 +274,9 @@ test('production staged selection refuses a policy pin different from its select
 test('production check refuses a removed or rewritten predecessor event', async () => {
   const { repository, base } = fixture();
   const removed = nextCommit(repository, { [journalPath]: journal([]) });
-  const removedResponse = await check(repository, removed, { baseRevision: base });
+  const removedResponse = await check(repository, removed, {
+    baseRevision: base,
+  });
   expect(removedResponse.exitCode).toBe(1);
   expect(JSON.stringify(removedResponse.verdict?.unevaluated)).toContain(
     'rewrote or removed base event',
@@ -266,7 +284,9 @@ test('production check refuses a removed or rewritten predecessor event', async 
   const rewritten = nextCommit(repository, {
     [journalPath]: journal([{ ...firstEvent, title: 'Changed case' }]),
   });
-  const rewrittenResponse = await check(repository, rewritten, { baseRevision: base });
+  const rewrittenResponse = await check(repository, rewritten, {
+    baseRevision: base,
+  });
   expect(rewrittenResponse.exitCode).toBe(1);
   expect(JSON.stringify(rewrittenResponse.verdict?.unevaluated)).toContain(
     'rewrote or removed base event',
@@ -275,8 +295,15 @@ test('production check refuses a removed or rewritten predecessor event', async 
 
 test('production check compares journal event values independent of JSON key order', async () => {
   const { repository, base } = fixture();
-  const sameEvent = { title: 'First case', source, id: 'EXAMPLE-001', kind: 'import' };
-  const candidate = nextCommit(repository, { [journalPath]: journal([sameEvent]) });
+  const sameEvent = {
+    title: 'First case',
+    source,
+    id: 'EXAMPLE-001',
+    kind: 'import',
+  };
+  const candidate = nextCommit(repository, {
+    [journalPath]: journal([sameEvent]),
+  });
   const response = await check(repository, candidate, { baseRevision: base });
   expect(response.exitCode, response.stderr).toBe(0);
 });
@@ -447,7 +474,9 @@ test.each([
 
 test('production check reports unidentified legacy headings as debt or refusal by mode', async () => {
   const { repository, base } = fixture();
-  const candidate = nextCommit(repository, { [source]: `${heading}#### Scenario: Legacy case\n` });
+  const candidate = nextCommit(repository, {
+    [source]: `${heading}#### Scenario: Legacy case\n`,
+  });
   const observed = await check(repository, candidate, { baseRevision: base });
   expect(observed.exitCode, observed.stderr).toBe(0);
   expect(observed.verdict?.findings).toEqual([
@@ -502,13 +531,17 @@ test('production check refuses absent and malformed candidate journals', async (
   const { repository, base } = fixture();
   rmSync(join(repository, journalPath));
   const absent = commit(repository, 'remove journal');
-  const absentResponse = await check(repository, absent, { baseRevision: base });
+  const absentResponse = await check(repository, absent, {
+    baseRevision: base,
+  });
   expect(absentResponse.exitCode).toBe(1);
   expect(JSON.stringify(absentResponse.verdict?.unevaluated)).toContain(
     'candidate scenario journal is absent',
   );
   const malformed = nextCommit(repository, { [journalPath]: '{broken' });
-  const malformedResponse = await check(repository, malformed, { baseRevision: base });
+  const malformedResponse = await check(repository, malformed, {
+    baseRevision: base,
+  });
   expect(malformedResponse.exitCode).toBe(1);
   expect(JSON.stringify(malformedResponse.verdict?.unevaluated)).toContain(
     'candidate scenario journal is unreadable or malformed',
@@ -597,8 +630,18 @@ test('production selector applies modified and added requirements without losing
       '#### Scenario: [EXAMPLE-003] New requirement case\n',
     [journalPath]: journal([
       firstEvent,
-      { kind: 'allocate', id: 'EXAMPLE-002', source: overlay, title: 'Added case' },
-      { kind: 'allocate', id: 'EXAMPLE-003', source: overlay, title: 'New requirement case' },
+      {
+        kind: 'allocate',
+        id: 'EXAMPLE-002',
+        source: overlay,
+        title: 'Added case',
+      },
+      {
+        kind: 'allocate',
+        id: 'EXAMPLE-003',
+        source: overlay,
+        title: 'New requirement case',
+      },
     ]),
   });
   const response = await check(repository, candidate, { baseRevision: base });
@@ -700,6 +743,8 @@ test('production selector still refuses a second active DI binding-origin operat
 const pointedCanonicalPath = 'openspec/specs/wbs-domain/spec.md';
 const pointedInkPath = 'openspec/changes/pointed-row-one-ink/specs/wbs-domain/spec.md';
 const pointedCostPath = 'openspec/changes/pointed-row-render-cost/specs/wbs-domain/spec.md';
+const pointedCostArchive =
+  'openspec/changes/archive/2026-12-11-pointed-row-render-cost/specs/wbs-domain/spec.md';
 const pointedTitles = [
   "One pointed row, and each face lights the other's answer",
   "A bar's focus points its row, and the pointer outranks it",
@@ -739,7 +784,7 @@ function pointedSources(): Record<string, string> {
   return {
     [pointedCanonicalPath]: readFileSync(join(sourceRoot, pointedCanonicalPath), 'utf8'),
     [pointedInkPath]: readFileSync(join(sourceRoot, pointedInkPath), 'utf8'),
-    [pointedCostPath]: readFileSync(join(sourceRoot, pointedCostPath), 'utf8'),
+    [pointedCostPath]: readFileSync(join(sourceRoot, pointedCostArchive), 'utf8'),
   };
 }
 
@@ -771,8 +816,16 @@ test('production selector composes exactly five pointed-row requirements and twe
   );
   expect(pointed?.reduce((count, requirement) => count + requirement.scenarios.length, 0)).toBe(20);
   expect(selection?.operations.filter(({ capability }) => capability === 'wbs-domain')).toEqual([
-    expect.objectContaining({ kind: 'MODIFIED', title: pointedTitles[0], source: pointedInkPath }),
-    expect.objectContaining({ kind: 'MODIFIED', title: pointedTitles[4], source: pointedCostPath }),
+    expect.objectContaining({
+      kind: 'MODIFIED',
+      title: pointedTitles[0],
+      source: pointedInkPath,
+    }),
+    expect.objectContaining({
+      kind: 'MODIFIED',
+      title: pointedTitles[4],
+      source: pointedCostPath,
+    }),
   ]);
 });
 
@@ -1105,7 +1158,9 @@ test('production selector keeps a renamed requirement between its canonical neig
   const candidate = nextCommit(repository, {
     'openspec/changes/rename/specs/example/spec.md': renamePair,
   });
-  const response = await check(repository, candidate, { baseRevision: canonical });
+  const response = await check(repository, candidate, {
+    baseRevision: canonical,
+  });
   expect(response.exitCode, response.stderr).toBe(0);
   expect(response.verdict?.scenarios?.selection?.effective.map(({ title }) => title)).toEqual([
     'Earlier',
@@ -1344,7 +1399,9 @@ test.each([
 
 test('production selector refuses duplicate canonical requirement titles', async () => {
   const { repository, base } = fixture();
-  const candidate = nextCommit(repository, { [source]: `${heading}${heading}` });
+  const candidate = nextCommit(repository, {
+    [source]: `${heading}${heading}`,
+  });
   const response = await check(repository, candidate, { baseRevision: base });
   expect(response.exitCode).toBe(1);
   expect(JSON.stringify(response.verdict?.unevaluated)).toContain(
@@ -1379,13 +1436,17 @@ test('production selector accepts a removed requirement after its identifier is 
 
 test('production selector retains unidentified canonical titles through modification', async () => {
   const { repository } = fixture();
-  const canonical = nextCommit(repository, { [source]: `${heading}#### Scenario: Legacy case\n` });
+  const canonical = nextCommit(repository, {
+    [source]: `${heading}#### Scenario: Legacy case\n`,
+  });
   const candidate = nextCommit(repository, {
     'openspec/changes/change-example/specs/example/spec.md':
       '## MODIFIED Requirements\n### Requirement: First requirement\n' +
       '#### Scenario: [EXAMPLE-001] First case\n#### Scenario: Renamed legacy case\n',
   });
-  const response = await check(repository, candidate, { baseRevision: canonical });
+  const response = await check(repository, candidate, {
+    baseRevision: canonical,
+  });
   expect(response.exitCode).toBe(1);
   expect(JSON.stringify(response.verdict?.unevaluated)).toContain('drops canonical scenario');
 });
@@ -1401,7 +1462,12 @@ test('production selector appends independent new requirements in stable title o
     [journalPath]: journal([
       firstEvent,
       { kind: 'allocate', id: 'EXAMPLE-002', source: zed, title: 'Zed case' },
-      { kind: 'allocate', id: 'EXAMPLE-003', source: alpha, title: 'Alpha case' },
+      {
+        kind: 'allocate',
+        id: 'EXAMPLE-003',
+        source: alpha,
+        title: 'Alpha case',
+      },
     ]),
   });
   const response = await check(repository, candidate, { baseRevision: base });

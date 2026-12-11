@@ -1323,7 +1323,7 @@ cards first (smallest, newest).
 ### 6 · Row-level render boundary for the cards face
 
 **Files** `components/wbs/plan-cards.tsx:1988–2557`,
-`openspec/changes/pointed-row-render-cost/design.md` (D2).
+[the archived pointed-row render design](/openspec/changes/archive/2026-12-11-pointed-row-render-cost/design.md) (D2).
 **Problem** `PlanCards` is unmemoised, holds `openActionsRowId` at the top, and
 its body makes ~1,080 per-row/per-step reader calls per render for a 60-row
 plan. Every `WbsTable` render re-renders every card; opening one row's `⋯` menu
