@@ -2,11 +2,9 @@
 
 ### Requirement: No surface names the old level "project"
 
-After slice 1, no route path, operationId, MCP tool name, realtime subscription or event
-name, audit vocabulary value, plan document field, saved-plan input key, SQLite table, view, column,
-index or trigger, fe-01 user-visible word or `CONTEXT.md` term SHALL use "project" for one
-WBS. The committed `tool-rename-work-package check` SHALL exit 0 on the tree and SHALL exit 1
-listing every residual outside its allow-list.
+After slice 1, route paths, operation IDs, MCP tool names, realtime subscriptions and events, audit vocabulary, plan fields, saved-plan inputs, SQLite tables, views, columns, indexes and triggers, fe-01 labels, and `CONTEXT.md` SHALL retire `project` as the name for one WBS. `tool-rename-work-package check` SHALL exit 0 when only allow-listed matches remain and exit 1 listing each residual otherwise.
+
+[Rename tool exit and diagnostic checks](/tools/tool-rename-work-package/src/cli.test.ts)
 
 #### Scenario: The generated OpenAPI document is renamed
 
@@ -19,11 +17,6 @@ listing every residual outside its allow-list.
 - **WHEN** a connection subscribes to `project:<id>` and another to `work-package:<id>`
 - **THEN** the first is refused by the subscription shape check and the second joins the work
   package's presence roster
-
-#### Scenario: A residual fails the check
-
-- **WHEN** a tracked file contains a residual
-- **THEN** `check` names its path and line and exits 1, or exits 0 when every match is allow-listed
 
 #### Scenario: New permission tokens do not hide an old argument
 
