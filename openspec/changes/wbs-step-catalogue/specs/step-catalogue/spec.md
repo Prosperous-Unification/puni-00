@@ -818,26 +818,18 @@ Import SHALL initialize only the newly born package's explicit units and allowan
 
 #### Scenario: Reuse preserves independent package values
 
-- **GIVEN** the destination already resolves a code whose default unit and allowance differ from the file
-- **WHEN** a permitted importer imports without settings permission or definition opt-in
-- **THEN** its facts use the existing definition id and its new explicit values use the file values
-- **AND** definition metadata and an existing sibling package's independent values remain exact
+- **WHEN** an import reuses a definition whose defaults differ from the file
+- **THEN** [the SQLite cases check reconciled fact identities, file values and unchanged definition and sibling values](/libs/wbs/adapters/store-sqlite/src/testing/catalogue-import.test.ts)
 
 #### Scenario: Unknown codes and project-scoped authoring remain distinct
 
-- **WHEN** a file names several unknown codes without definition opt-in
-- **THEN** the import returns their complete ordered code list without any persisted effects
-- **AND WHEN** a project manager explicitly opts in
-- **THEN** the actual project receives every-type bindings and definitions without requiring organization-wide settings permission
-- **AND** an importer lacking project settings permission can reuse existing bindings but cannot add missing ones
+- **WHEN** a file names unknown codes or needs a binding in the destination
+- **THEN** [the mounted cases check ordered refusals, transactional effects and exact project authority](/apps/wbs/be-01/src/controller/catalogue-import.controller.db.test.ts)
 
 #### Scenario: Own order and transactional refusal govern current imports
 
-- **GIVEN** two actual types order shared steps oppositely
-- **WHEN** an import's dependencies are cyclic only under those actual orders
-- **THEN** import refuses and preserves complete persistence and notifications
-- **AND** a graph that is lawful under actual orders is accepted even if uniform file order would be cyclic
-- **AND** a missing actual own-order capture, including for a legacy-only graph, throws and rolls back
+- **WHEN** an import validates dependencies against the current catalogue
+- **THEN** [the SQLite cases distinguish actual and file order and check rollback with missing legacy order evidence](/libs/wbs/adapters/store-sqlite/src/testing/catalogue-import.test.ts)
 
 ### Requirement: Retirement preserves step identity and authored history
 
@@ -1088,27 +1080,22 @@ An attempt admitted before a visible destination-project change SHALL retain its
 
 #### Scenario: Opt-in is captured once and reset
 
-- **GIVEN** a selected actual project and an explicitly checked definition option
-- **WHEN** one file is chosen and its read is held
-- **THEN** the option is disabled and its captured true value reaches the actual import request
-- **AND** success, refusal or read failure resets the option before a subsequent attempt
+- **WHEN** the caller chooses a file with definition creation enabled
+- **THEN** [the component cases capture opt-in, disable it during reading and reset it on settlement](/apps/wbs/fe-01/src/components/wbs/work-package-page.test.tsx)
 
 #### Scenario: A visible destination change preserves the admitted request
 
-- **GIVEN** project A and an explicitly checked definition option captured before file reading
-- **WHEN** the visible destination changes to B while that file is held
-- **THEN** the single admitted request still targets A with its captured true option
-- **AND** B is unchecked, remains busy until settlement, and admits no second file read
-- **AND** retained callbacks from A cannot start another attempt or change B's choice
+- **WHEN** the visible destination changes during a file read
+- **THEN** [the picker cases check captured intent and one busy admission across the change](/apps/wbs/fe-01/src/components/projects/project-picker.test.tsx)
+- **AND** retained callbacks from the former destination cannot start an import or edit the new choice
 
 #### Scenario: Publication loss still retires an admitted file
 
-- **WHEN** a held file's actual publication is withdrawn, replaced or unmounted
-- **THEN** completion does not submit, install a refreshed list, navigate or report through that retired publication
+- **WHEN** an import loses its owning publication
+- **THEN** [the component cases fence held reads, pending results and reloads](/apps/wbs/fe-01/src/components/wbs/work-package-page.test.tsx)
 
 #### Scenario: Refusals do not change definition authority
 
-- **WHEN** the server returns unknown or retired step codes
-- **THEN** the user sees the ordered codes and the appropriate distinct guidance
-- **AND** no retry occurs and definition creation remains unchecked
-- **AND** a project settings permission refusal explains why binding or creating steps requires that permission
+- **WHEN** the server refuses an import with unknown or retired codes
+- **THEN** [the component cases check ordered codes, distinct guidance and no automatic retry or opt-in](/apps/wbs/fe-01/src/components/wbs/work-package-page.test.tsx)
+- **AND** the permission refusal explains why binding or defining steps requires project settings authority

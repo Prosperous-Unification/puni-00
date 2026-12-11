@@ -33,10 +33,30 @@ const stepFiles = [
   'libs/wbs/domain/domain/src/step-catalogue/resolve-steps.test.ts',
   'apps/wbs/be-01/src/service/replay-orchestrator.test.ts',
 ];
-const catalogueFile =
-  'apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts';
-const catalogueCase =
-  'current global catalogue HTTP project manifest follows actual empty-project revision and ordered binding changes';
+const stepCatalogueCases = [
+  {
+    file: 'apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts',
+    names: [
+      'current global catalogue HTTP project manifest follows actual empty-project revision and ordered binding changes',
+    ],
+  },
+  {
+    file: 'apps/wbs/be-01/src/controller/catalogue-import.controller.db.test.ts',
+    names: [
+      'mounted import rejects malformed definition flags and groups unknown codes without writes',
+      'mounted import requires project settings for definition and binding, but reuse needs no extra edit grant',
+    ],
+  },
+  {
+    file: 'libs/wbs/adapters/store-sqlite/src/testing/catalogue-import.test.ts',
+    names: [
+      'actual SQLite catalogue import values',
+      'actual SQLite catalogue import own-cycle',
+      'actual SQLite catalogue import own-acyclic',
+      'actual SQLite catalogue import legacy-graph-fault',
+    ],
+  },
+];
 const backendCases = [
   'reads UTC until set, stores Europe/Kyiv, and the read carries it',
   'refuses Kyiv 422 invalid_timezone and keeps the zone',
@@ -171,16 +191,26 @@ async function runSmoke(lane: string): Promise<void> {
           );
       }
       console.log('Step contracts passed ' + String(cases.length) + ' cases across both files.');
-      const catalogue = await runBunCases([catalogueFile], join(directory, 'catalogue.xml'), [
-        '-t',
-        catalogueCase,
-      ]);
-      const reported = catalogue.filter(
-        (test) => test.outcome !== 'skipped' || test.name === catalogueCase,
+      const expected = stepCatalogueCases.flatMap(({ names }) => names);
+      const catalogue = await runBunCases(
+        stepCatalogueCases.map(({ file }) => file),
+        join(directory, 'catalogue.xml'),
+        ['-t', expected.join('|')],
       );
-      if (reported.some(({ file }) => file !== catalogueFile))
-        throw new Error('Step catalogue smoke reported another file');
-      assertSmokeCases('Step catalogue', [catalogueCase], reported);
+      const reported = catalogue.filter(
+        (test) => test.outcome !== 'skipped' || expected.includes(test.name),
+      );
+      if (
+        reported.some(
+          (test) =>
+            !stepCatalogueCases.some(
+              ({ file, names }) => test.file === file && names.includes(test.name),
+            ),
+        )
+      ) {
+        throw new Error('Step catalogue smoke reported a case outside its expected file');
+      }
+      assertSmokeCases('Step catalogue', expected, reported);
     } else if (lane === 'browser') {
       const { ordinaryBrowserConfig, runOrdinaryBrowser } =
         await import('@shared/browser-fixture/ordinary-browser');
