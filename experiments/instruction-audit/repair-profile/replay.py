@@ -43,7 +43,7 @@ root_file = root / "AGENTS.md"
 root_bytes = root_file.read_bytes()
 root_canary = "Disposable-repository-root-943e2c"
 minimal_root = "# Repository\n\nUse Bun and Nx for workspace commands."
-assert root_bytes == (minimal_root + "\n").encode()
+ordinary_root = root_bytes.decode().strip()
 names = set()
 for skill in [*(root / ".agents/skills").glob("*/SKILL.md"),
               *(root / ".claude/skills").glob("*/SKILL.md")]:
@@ -122,6 +122,18 @@ alias_files = sorted((root / ".claude/skills").glob("openspec-*/SKILL.md"))
 command_names = {name for name in names if name.startswith("opsx:")}
 assert len(command_names) == len(alias_files) > 0
 alias_headers = {path: path.read_text() for path in alias_files}
+command_paths = sorted((root / ".claude/commands").rglob("*.md"))
+authored_skills = {"domain-modeling", "grilling", "improve-codebase-architecture"}
+manual_headers = {path: path.read_text() for path in [*command_paths, *(
+    root / provider / "skills" / name / "SKILL.md"
+    for provider in (".agents", ".claude") for name in sorted(authored_skills)
+)]}
+manual_line = "disable-model-invocation: true\n"
+assert all(value.count(manual_line) == 1 for value in manual_headers.values())
+for path in command_paths:
+    name = ":".join(path.relative_to(root / ".claude/commands").with_suffix("").parts)
+    explicit[name] = ("/" + name, path.read_text().split("-->\n", 1)[1].strip())
+explicit.pop("syncCommand")
 for path, text in alias_headers.items():
     body = text.split("-->\n", 1)[1].strip()
     explicit[path.parent.name] = ("/" + path.parent.name, body)
@@ -167,11 +179,11 @@ class Endpoint(http.server.BaseHTTPRequestHandler):
                 "repositoryCatalogBulletBytes": sum(len(line.encode()) for _, line in bullets),
                 "architectureBodyBytes": len(architecture.encode()) if any(architecture in block for block in blocks) else 0,
                 "rootCanaryPresent": any(root_canary in block for block in blocks),
-                "minimalRootPresent": any(minimal_root in block for block in blocks),
+                "expectedRootPresent": any((minimal_root if mode in pairs else ordinary_root) in block for block in blocks),
                 "nativeToolNames": sorted(tool["name"] for tool in body.get("tools", [])),
                 "fixtureSourcePresentBeforeRead": any(old in block for block in blocks),
             }
-        if mode in {"descriptionControl", "ordinary", "ordinaryAfter"} and "catalogLineHashes" not in observed[mode]:
+        if mode in {"descriptionControl", "legacyCatalogControl", "ordinary", "ordinaryAfter"} and "catalogLineHashes" not in observed[mode]:
             observed[mode]["catalogLineHashes"] = {
                 name: hashlib.sha256(line.encode()).hexdigest() for name, line in bullets
             }
@@ -238,10 +250,16 @@ threading.Thread(target=endpoint.serve_forever, daemon=True).start()
 env = {**os.environ, "ANTHROPIC_API_KEY": "offline-fixture",
        "ANTHROPIC_BASE_URL": "http://127.0.0.1:" + str(endpoint.server_port),
        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
-for mode in ["duplicateControl", "descriptionControl", "ordinary", "rootControl", *pairs, *explicit, *manager_modes, "ordinaryAfter"]:
+legacy_controls = {"duplicateControl", "descriptionControl", "legacyCatalogControl"}
+modes = ["duplicateControl", "descriptionControl", "legacyCatalogControl", "ordinary",
+         "rootControl", *pairs, *explicit, *manager_modes, "ordinaryAfter"]
+for mode in modes:
     request_calls.clear()
     marked_root = mode == "rootControl" or mode in pairs
     root_file.write_bytes(root_bytes + ((root_canary + "\n").encode() if marked_root else b""))
+    if mode in legacy_controls:
+        for path, content in manual_headers.items():
+            path.write_text(content.replace(manual_line, "", 1))
     if mode == "descriptionControl":
         original_headers = {}
         for name in ("domain-modeling", "grilling"):
@@ -277,6 +295,9 @@ for mode in ["duplicateControl", "descriptionControl", "ordinary", "rootControl"
     if mode == "descriptionControl":
         for path, content in original_headers.items():
             path.write_text(content)
+    if mode in legacy_controls:
+        for path, content in manual_headers.items():
+            path.write_text(content)
     view = observed[mode]
     if mode == "duplicateControl":
         for path, content in alias_headers.items():
@@ -292,16 +313,16 @@ for mode in ["duplicateControl", "descriptionControl", "ordinary", "rootControl"
         assert calls == (manager_commands if mode == "managerControl" else ["bun --version"]), (mode, calls)
         view["requestedCommands"] = manager_commands
         view["executedCommands"] = calls
-    assert view["minimalRootPresent"], mode
+    assert view["expectedRootPresent"], mode
     assert view["rootCanaryPresent"] == (mode == "rootControl"), mode
     assert view["architectureBodyBytes"] == (len(architecture.encode()) if mode == "architectureCommand" else 0), mode
     if mode not in pairs:
-        assert "grill-me" not in view["repositoryCatalogNames"] and "grilling" in view["repositoryCatalogNames"]
+        expected_catalog = command_names | authored_skills if mode in legacy_controls else set()
+        if mode == "duplicateControl":
+            expected_catalog |= {path.parent.name for path in alias_files}
+        assert set(view["repositoryCatalogNames"]) == expected_catalog, (mode, view["repositoryCatalogNames"])
         if mode in explicit:
             assert view["invokedBodyPresent"], mode
-        assert command_names <= set(view["repositoryCatalogNames"])
-        present_aliases = {path.parent.name for path in alias_files} & set(view["repositoryCatalogNames"])
-        assert present_aliases == ({path.parent.name for path in alias_files} if mode == "duplicateControl" else set()), mode
     else:
         assert view["repositoryCatalogNames"] == [] and not view["fixtureSourcePresentBeforeRead"]
         assert set(view["nativeToolNames"]) - {"DeferredToolPlaceholder"} == {"Edit", "Glob", "Read"}, view
@@ -311,10 +332,11 @@ for mode in ["duplicateControl", "descriptionControl", "ordinary", "rootControl"
         subprocess.run(["git", "apply", "--check", "-"], cwd=root, input=done.stdout, text=True, check=True)
         view["nativeToolCalls"] = request_calls[:-1]
         view["patchAcceptedWithoutModifyingCheckout"] = True
-assert set(observed) == {"duplicateControl", "descriptionControl", "ordinary", "rootControl", *pairs, *explicit, *manager_modes, "ordinaryAfter"}
+assert set(observed) == set(modes)
 assert observed["ordinaryAfter"] == {k: v for k, v in observed["ordinary"].items() if k != "requestExposure"}, "ordinary catalog changed after scoped calls"
 control = observed["descriptionControl"]
-current = observed["ordinary"]
+current = observed["legacyCatalogControl"]
+assert observed["ordinary"]["repositoryCatalogBulletBytes"] == 0
 assert control["repositoryCatalogNames"] == current["repositoryCatalogNames"]
 assert {name for name in control["catalogLineHashes"] if control["catalogLineHashes"][name] != current["catalogLineHashes"][name]} == {"domain-modeling", "grilling"}
 assert current["repositoryCatalogBulletBytes"] < control["repositoryCatalogBulletBytes"]

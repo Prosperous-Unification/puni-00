@@ -1,6 +1,7 @@
 ---
 name: improve-codebase-architecture
 description: Review module boundaries, caller complexity and testability. Use for architecture reviews and refactoring candidates.
+disable-model-invocation: true
 ---
 
 # Review module boundaries
