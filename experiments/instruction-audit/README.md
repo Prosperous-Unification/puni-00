@@ -144,6 +144,8 @@ At integration base `0d3cd30e30`, the revised inventory records 21,440 tracked p
 
 The change ledger now shares file recognition with the baseline inventory. A scratch Git fixture caught omissions for a removed `.cursorrules` file, a new nested `.mdc` rule, an edited MDX page and a new reStructuredText document. It also checks that the footprint command handles changes with zero Markdown files. [Change census regression](changed-text.test.mjs)
 
+The continuity check matched 217,697 whole ranges across 1,030 changed governance paths. It verifies both Git inventories, identical wording, exact current range bounds and a unique surrounding context. Thirteen matched ranges acquired a different initial label. One import in the historical questions plan started matching an identical import in the unrelated calendar-marker adapter. Each match retains its earlier source coordinate for review. [Continuity check](claim-continuity.py)
+
 The remaining total below includes historical evidence and raw text captures. For the narrower instruction audit, all initially unresolved root, skill and workflow-schema spans have a recorded reading. All 466 active delta specs and 174 active designs have file inventories. Their claim reviews still include proposed checks and unverified readings. [Root and skill coverage](skill-span-review.md) · [Delta specifications](delta-contract-review.md) · [Active designs](change-design-review.md)
 
 <!-- coverage-from-ledger -->
