@@ -110,17 +110,20 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
     'tool-deploy:p10-schema',
   ]);
   const full = await selectSmokeTargets(graph, null, nx, pkg);
-  expect(full).toEqual([
-    'wbs-be-01:p10-http',
-    'wbs-fe-01:p10-browser',
-    'wbs-be-01:p10-steps',
-    'twilight-burokrat:p10-catalogue',
-    'wbs-mcp-01:p10-refresh',
-    'tool-remote-scripts:p10-exec',
-    'tool-devsync:p10-performance',
-    'tool-deploy:p10-schema',
-    'tool-git-hooks:p20-affected-policy',
-  ]);
+  expect([...full].sort()).toEqual(
+    [
+      'wbs-be-01:p10-http',
+      'wbs-fe-01:p10-browser',
+      'wbs-be-01:p10-steps',
+      'twilight-burokrat:p10-catalogue',
+      'wbs-mcp-01:p10-refresh',
+      'tool-remote-scripts:p10-exec',
+      'tool-devsync:p10-performance',
+      'tool-deploy:p10-schema',
+      'tool-git-hooks:p20-affected-policy',
+      'wbs-contracts:p10-wire',
+    ].sort(),
+  );
   for (const path of [
     'apps/wbs/mcp-01/src/oauth.ts',
     'apps/wbs/mcp-01/src/oauth.test.ts',
@@ -129,6 +132,16 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
     'openspec/changes/mcp-oauth-client-persistence/verify.md',
   ])
     expect(await select(path)).toEqual(['wbs-mcp-01:p10-refresh']);
+  for (const path of [
+    'openspec/changes/dual-optimized-scheduler/design.md',
+    'openspec/changes/dual-optimized-scheduler/specs/scheduler-optimization/spec.md',
+    'openspec/changes/dual-optimized-scheduler/tasks.md',
+  ]) {
+    expect(await select(path)).toEqual(['wbs-contracts:p10-wire']);
+  }
+  expect(await select('libs/wbs/domain/contracts/solver/solver-wire.v5.json')).toContain(
+    'wbs-contracts:p10-wire',
+  );
   const tags = structuredClone(graph);
   const tag = tags.nodes['wbs-be-01'].data.targets?.['p10-http'];
   if (tag === undefined) throw new Error('Missing HTTP fixture target');
@@ -155,6 +168,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
     'tool-remote-scripts:p10-exec',
     'tool-devsync:p10-performance',
     'tool-deploy:p10-schema',
+    'wbs-contracts:p10-wire',
   ]);
   expect(await select('tools/dev/setup.ts')).toContain('wbs-fe-01:p10-browser');
   expect(await select('apps/wbs/gw-01/src/main.ts')).toContain('wbs-fe-01:p10-browser');
