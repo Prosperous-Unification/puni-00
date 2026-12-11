@@ -326,31 +326,78 @@ const commands = {
   deleteMeasure: { kind: 'deleteMeasure', measureId: 'missing' },
 } satisfies Record<PlanCommandKind, PlanCommandWire>;
 
-const settings: ReadonlySet<PlanCommandKind> = new Set([
-  'freezeWorkPackage',
-  'unfreezeWorkPackage',
-  'setCapacity',
-  'setResourceCapacity',
-  'setStepAllowance',
-  'setPriorityBands',
-]);
-const budgets: ReadonlySet<PlanCommandKind> = new Set(['setBudget', 'clearBudget']);
-
-function permission(
-  kind: PlanCommandKind,
-):
-  | 'organization.manage_directory'
-  | 'project.manage_budgets'
-  | 'package.manage_settings'
-  | 'package.write' {
-  return commandDefinitions[kind].scope === 'directory'
-    ? 'organization.manage_directory'
-    : budgets.has(kind)
-      ? 'project.manage_budgets'
-      : settings.has(kind)
-        ? 'package.manage_settings'
-        : 'package.write';
-}
+const EXPECTED_COMMAND_PERMISSIONS = {
+  createWorkItem: 'package.write',
+  patchWorkItem: 'package.write',
+  moveWorkItem: 'package.write',
+  duplicateWorkItem: 'package.write',
+  deleteWorkItem: 'package.write',
+  setEstimate: 'package.write',
+  clearEstimate: 'package.write',
+  setActual: 'package.write',
+  clearActual: 'package.write',
+  setProgress: 'package.write',
+  setStepBlocked: 'package.write',
+  clearProgress: 'package.write',
+  startAttempt: 'package.write',
+  endAttempt: 'package.write',
+  removeAttempt: 'package.write',
+  setStatus: 'package.write',
+  setMeasure: 'package.write',
+  clearMeasure: 'package.write',
+  setAssignee: 'package.write',
+  assignSubtree: 'package.write',
+  claimWorkItem: 'package.write',
+  releaseWorkItem: 'package.write',
+  addDependency: 'package.write',
+  removeDependency: 'package.write',
+  addTypedDependency: 'package.write',
+  updateTypedDependency: 'package.write',
+  removeTypedDependency: 'package.write',
+  arrangeBySchedule: 'package.write',
+  unfreezeWorkItem: 'package.write',
+  setDemand: 'package.write',
+  setMeasureEstimate: 'package.write',
+  clearMeasureEstimate: 'package.write',
+  freezeWorkPackage: 'package.manage_settings',
+  unfreezeWorkPackage: 'package.manage_settings',
+  setCapacity: 'package.manage_settings',
+  setResourceCapacity: 'package.manage_settings',
+  setStepAllowance: 'package.manage_settings',
+  setPriorityBands: 'package.manage_settings',
+  setBudget: 'project.manage_budgets',
+  clearBudget: 'project.manage_budgets',
+  createTeam: 'organization.manage_directory',
+  patchTeam: 'organization.manage_directory',
+  deleteTeam: 'organization.manage_directory',
+  createPerson: 'organization.manage_directory',
+  patchPerson: 'organization.manage_directory',
+  deletePerson: 'organization.manage_directory',
+  createTag: 'organization.manage_directory',
+  patchTag: 'organization.manage_directory',
+  deleteTag: 'organization.manage_directory',
+  createService: 'organization.manage_directory',
+  patchService: 'organization.manage_directory',
+  deleteService: 'organization.manage_directory',
+  createWorkItemType: 'organization.manage_directory',
+  patchWorkItemType: 'organization.manage_directory',
+  deleteWorkItemType: 'organization.manage_directory',
+  createResource: 'organization.manage_directory',
+  patchResource: 'organization.manage_directory',
+  createMeasure: 'organization.manage_directory',
+  patchMeasure: 'organization.manage_directory',
+  deleteMeasure: 'organization.manage_directory',
+  deleteResource: 'organization.manage_directory',
+  setDirectoryCapacity: 'organization.manage_directory',
+} satisfies Readonly<
+  Record<
+    PlanCommandKind,
+    | 'organization.manage_directory'
+    | 'project.manage_budgets'
+    | 'package.manage_settings'
+    | 'package.write'
+  >
+>;
 
 async function batch(username: string, kind: PlanCommandKind) {
   return h.call(
@@ -364,63 +411,30 @@ async function batch(username: string, kind: PlanCommandKind) {
 }
 
 describe('persisted command permission matrix', () => {
-  it('covers exactly the current registry ids and matrix command mappings', async () => {
-    const matrix = await Bun.file(
-      new URL(
-        '../../../../../openspec/changes/wbs-permissions/permission-matrix.md',
-        import.meta.url,
-      ),
-    ).text();
-    const tables = matrix.slice(
-      matrix.indexOf('## Plan-command kinds'),
-      matrix.indexOf('`patchPerson` with'),
-    );
-    const mappings: [string, string][] = [];
-    for (const line of tables.split('\n')) {
-      if (!line.startsWith('|')) continue;
-      const cells = line.split('|');
-      const granted = /`([^`]+)`/.exec(cells[1] ?? '')?.[1];
-      if (granted === undefined || granted === 'package.claim_for_others') continue;
-      for (const match of (cells[2] ?? '').matchAll(/`([^`]+)`/g)) {
-        const kind =
-          match[1] === 'freezeWorkPackage'
-            ? 'freezeWorkPackage'
-            : match[1] === 'unfreezeWorkPackage'
-              ? 'unfreezeWorkPackage'
-              : match[1];
-        mappings.push([kind, granted]);
-      }
-    }
-    expect(Object.fromEntries(mappings)).toEqual(
-      Object.fromEntries(Object.entries(COMMAND_PERMISSIONS)),
-    );
+  it('covers exactly the current registry ids and their approved command permissions', () => {
+    expect(COMMAND_PERMISSIONS).toEqual(EXPECTED_COMMAND_PERMISSIONS);
     expect(Object.keys(commands).sort()).toEqual(Object.keys(commandDefinitions).sort());
-    expect(Object.fromEntries(Object.entries(COMMAND_PERMISSIONS))).toEqual(
-      Object.fromEntries(
-        Object.keys(commands).map((kind) => [kind, permission(kind as PlanCommandKind)]),
-      ),
-    );
   });
   for (const kind of Object.keys(commands) as PlanCommandKind[]) {
     it(`admits manager grants for ${kind} despite a viewer membership`, async () => {
       expect([200, 404, 409, 422]).toContain((await batch('manager', kind)).status);
     });
-    it(`names ${permission(kind)} when a viewer runs ${kind}`, async () => {
+    it(`names ${EXPECTED_COMMAND_PERMISSIONS[kind]} when a viewer runs ${kind}`, async () => {
       expect(await batch('viewer', kind)).toMatchObject({
         status: 403,
-        body: { error: 'forbidden', permission: permission(kind) },
+        body: { error: 'forbidden', permission: EXPECTED_COMMAND_PERMISSIONS[kind] },
       });
     });
-    if (permission(kind) === 'package.write') {
+    if (EXPECTED_COMMAND_PERMISSIONS[kind] === 'package.write') {
       it('admits contributor package.write grants for ' + kind, async () => {
         expect([200, 404, 409, 422]).toContain((await batch('contributor', kind)).status);
       });
     }
-    if (permission(kind) !== 'package.write') {
-      it(`refuses a work-package-contributor ${kind} naming ${permission(kind)}`, async () => {
+    if (EXPECTED_COMMAND_PERMISSIONS[kind] !== 'package.write') {
+      it(`refuses a work-package-contributor ${kind} naming ${EXPECTED_COMMAND_PERMISSIONS[kind]}`, async () => {
         expect(await batch('contributor', kind)).toMatchObject({
           status: 403,
-          body: { error: 'forbidden', permission: permission(kind) },
+          body: { error: 'forbidden', permission: EXPECTED_COMMAND_PERMISSIONS[kind] },
         });
       });
     }
@@ -575,12 +589,12 @@ describe('authenticated machine command permissions', () => {
           : '/api/work-packages/wp/commands',
         { commands: [commands[kind]] },
       );
-      if (permission(kind) === 'package.write')
+      if (EXPECTED_COMMAND_PERMISSIONS[kind] === 'package.write')
         expect([200, 404, 409, 422]).toContain(answer.status);
       else
         expect(answer).toMatchObject({
           status: 403,
-          body: { error: 'forbidden', permission: permission(kind) },
+          body: { error: 'forbidden', permission: EXPECTED_COMMAND_PERMISSIONS[kind] },
         });
     });
   }

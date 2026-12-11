@@ -21,35 +21,7 @@ membership and nothing else. Slices 3 to 7 enforce this matrix and run after #69
 
 ## Roles and the permissions they imply
 
-This table is the seed of `access_role_permission` (`wbs-custom-permissions` CP7): a "yes"
-cell is a row, a blank cell is absent, "shell only" is `organization.navigate`; a test
-asserts the seed equals the table cell by cell and that its permission ids equal
-`PERMISSIONS`' (ids, never a count; CP4).
-
-| Permission                               | org-super-admin | org-admin | org-viewer | project-manager | project-contributor | project-viewer | package-manager | package-contributor | package-viewer  |
-| ---------------------------------------- | --------------- | --------- | ---------- | --------------- | ------------------- | -------------- | --------------- | ------------------- | --------------- |
-| `organization.navigate`                  | yes             | yes       | yes        | yes             | yes                 | yes            | yes             | yes                 | yes             |
-| `organization.read`                      | yes             | yes       | yes        |                 |                     |                |                 |                     |                 |
-| `organization.manage_members`            | yes             | yes       |            |                 |                     |                |                 |                     |                 |
-| `organization.manage_directory`          | yes             | yes       |            |                 |                     |                |                 |                     |                 |
-| `organization.manage_spaces`             | yes             | yes       |            |                 |                     |                |                 |                     |                 |
-| `organization.create_project`            | yes             | yes       |            |                 |                     |                |                 |                     |                 |
-| `organization.manage_access`             | yes             | yes       |            |                 |                     |                |                 |                     |                 |
-| `organization.manage_organization_roles` | yes             |           |            |                 |                     |                |                 |                     |                 |
-| `organization.manage_security`           | yes             |           |            |                 |                     |                |                 |                     |                 |
-| `organization.manage_capacity_mode`      | yes             |           |            |                 |                     |                |                 |                     |                 |
-| `organization.recover_restricted`        | yes             |           |            |                 |                     |                |                 |                     |                 |
-| `project.read`                           | yes             | yes       | yes        | yes             | yes                 | yes            | shell only (P3) | shell only (P3)     | shell only (P3) |
-| `project.manage_settings`                | yes             | yes       |            | yes             |                     |                |                 |                     |                 |
-| `project.manage_budgets`                 | yes             | yes       |            | yes             |                     |                |                 |                     |                 |
-| `project.manage_dependencies` (reserved) | yes             | yes       |            | yes             |                     |                |                 |                     |                 |
-| `project.manage_packages`                | yes             | yes       |            | yes             |                     |                |                 |                     |                 |
-| `project.grant`                          | yes             | yes       |            | yes             |                     |                |                 |                     |                 |
-| `package.read`                           | yes             | yes       | yes        | yes             | yes                 | yes            | yes             | yes                 | yes             |
-| `package.write`                          | yes             | yes       |            | yes             | yes                 |                | yes             | yes                 |                 |
-| `package.manage_settings`                | yes             | yes       |            | yes             |                     |                | yes             |                     |                 |
-| `package.claim_for_others`               | yes             | yes       |            | yes             |                     |                | yes             |                     |                 |
-| `organization.manage_settings` (P19)     | yes             | yes       |            |                 |                     |                |                 |                     |                 |
+The [typed role matrix](/libs/wbs/domain/domain/src/permission-matrix.ts) records the independent seed expectations for `access_role_permission` (CP7). The [domain tests](/libs/wbs/domain/domain/src/access-role.test.ts) check every permission holder and the [migration tests](/apps/wbs/be-01/src/access-grant-migration.db.test.ts) check the actual SQLite seed. Project shell access uses `organization.navigate` (P3).
 
 A machine credential's row is the contributor row of the grants naming it (P12, P17); its
 bound account's grants, groups and the organization-members subject do not reach it. On a
@@ -58,7 +30,7 @@ restricted work package, organization-scope grants are skipped except `org-admin
 `org-super-admin` may also clear the flag through `organization.recover_restricted` (P5).
 A `package-*` or `project-*` role granted at organization scope counts only for the kinds
 it governs (P9). Sizes: 9 roles × 22 permissions (P19 added `organization.manage_settings`);
-61 command kinds and 159 endpoints below.
+the original inventory recorded 61 command kinds and 159 endpoints.
 
 _Implementation inventory, 2026-11-09 at d49fdad84:_ `commandDefinitions` currently has 62 kinds: 40 work-package commands and 22 directory commands. The dated counts above are historical observations; executable permission coverage must compare registry ids, never rely on those totals. `setDirectoryCapacity` is the additional directory operation and requires `organization.manage_directory`.
 
@@ -69,12 +41,7 @@ Each command is checked at the work package the batch addresses, `setBudget` and
 2), inside the batch's transaction; the batch is refused whole on the first short
 permission (P10).
 
-| Permission                 | Kinds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Today          |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
-| `package.write`            | `createWorkItem`, `patchWorkItem`, `moveWorkItem`, `duplicateWorkItem`, `deleteWorkItem`, `setEstimate`, `clearEstimate`, `setActual`, `clearActual`, `setProgress`, `setStepBlocked`, `clearProgress`, `startAttempt`, `endAttempt`, `removeAttempt`, `setStatus`, `setMeasure`, `clearMeasure`, `setAssignee`, `assignSubtree`, `claimWorkItem`, `releaseWorkItem`, `addDependency`, `removeDependency`, `addTypedDependency`, `updateTypedDependency`, `removeTypedDependency`, `arrangeBySchedule`, `unfreezeWorkItem`, `setDemand`, `setMeasureEstimate`, `clearMeasureEstimate` (32) | member+creator |
-| `package.manage_settings`  | `freezeWorkPackage`, `unfreezeWorkPackage`, `setCapacity`, `setResourceCapacity`, `setStepAllowance`, `setPriorityBands` (6)                                                                                                                                                                                                                                                                                                                                                                                                                                                               | member+creator |
-| `project.manage_budgets`   | `setBudget`, `clearBudget` (2)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | member+creator |
-| `package.claim_for_others` | additionally, `claimWorkItem` and `releaseWorkItem` naming a person not bound to the caller's account outside a delegated claim (the `isClaimAdmin` bypass)                                                                                                                                                                                                                                                                                                                                                                                                                                | admin          |
+The [mounted command matrix](/apps/wbs/be-01/src/controller/command-permission.controller.db.test.ts) checks every current command id and its expected permission. `claimWorkItem` and `releaseWorkItem` also require `package.claim_for_others` for another account’s person outside a delegated claim (`isClaimAdmin`).
 
 A typed dependency whose other end lies in another work package needs `package.write` at
 both ends until `project.manage_dependencies` gains behaviour. `createWorkItem` and
@@ -83,12 +50,7 @@ both ends until `project.manage_dependencies` gains behaviour. `createWorkItem` 
 
 ## Directory commands (`POST /api/directory/commands`, 22)
 
-| Permission                      | Kinds                                                                                                                                                                                                                                                                              | Today                                                                                          |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `organization.manage_directory` | `createTeam`, `patchTeam`, `deleteTeam`, `createPerson`, `patchPerson`, `deletePerson`, `createTag`, `patchTag`, `deleteTag`, `createService`, `patchService`, `deleteService`, `createWorkItemType`, `patchWorkItemType`, `deleteWorkItemType`, `createResource`, `patchResource` | member                                                                                         |
-| `organization.manage_directory` | `createMeasure`, `patchMeasure`, `deleteMeasure` (measure definitions)                                                                                                                                                                                                             | admin (`mayDefineMeasuresInOrganization`, `organization-access.ts:54`)                         |
-| `organization.manage_directory` | `deleteResource`                                                                                                                                                                                                                                                                   | admin (`mayRemoveResourceInOrganization`, `wbs-resources` R8a)                                 |
-| `organization.manage_directory` | `setDirectoryCapacity`                                                                                                                                                                                                                                                             | admin (`mayStateDirectoryCapacityInOrganization`; current registry reconciliation, 2026-11-09) |
+The mounted command matrix checks `organization.manage_directory` for every current directory command.
 
 `patchPerson` with `accountId` (binding) was admin-only and stays inside
 `organization.manage_directory`. A `deletePerson … cascade` that revokes machine

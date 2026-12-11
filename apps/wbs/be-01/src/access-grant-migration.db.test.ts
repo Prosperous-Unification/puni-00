@@ -1,12 +1,13 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
   type AccessObjectKind,
   BUILT_IN_ROLES,
+  EXPECTED_BUILT_IN_PERMISSION_HOLDERS,
+  EXPECTED_BUILT_IN_ROLE_ORDER,
   isPermission,
-  parsePermissionMatrix,
   PERMISSIONS,
   roleMayHold,
 } from '@wbs/domain';
@@ -20,12 +21,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 const THROUGH = '20261103110000_add_initial_access_offers';
 const MIGRATION = '20261102120000_add_access_grants';
 const BASELINE = '20261101120000_add_host_job_projection';
-const MATRIX = parsePermissionMatrix(
-  readFileSync(
-    new URL('../../../../openspec/changes/wbs-permissions/permission-matrix.md', import.meta.url),
-    'utf8',
-  ),
-);
 const TABLES = [
   'access_grant',
   'access_group',
@@ -166,7 +161,7 @@ describe(MIGRATION, () => {
     // Proof: one seed cell flipped in migration.sql (`package-contributor`'s
     // `package.write` row removed) failed this case on that cell; watched
     // 2026-10-25.
-    it('seeds every built-in role with exactly its permission-matrix.md column', () => {
+    it('seeds exactly the approved permissions for every built-in role', () => {
       const seeded = new Map<string, Set<string>>();
       for (const { role_id, permission } of db
         .query<{ role_id: string; permission: string }, []>(
@@ -174,15 +169,19 @@ describe(MIGRATION, () => {
         )
         .all())
         seeded.set(role_id, (seeded.get(role_id) ?? new Set()).add(permission));
-      expect([...seeded.keys()].sort()).toEqual([...MATRIX.roles.keys()].sort());
-      for (const [roleId, held] of MATRIX.roles)
-        for (const permission of MATRIX.permissions)
-          expect({
-            roleId,
-            permission,
-            seeded: seeded.get(roleId)?.has(permission) ?? false,
-          }).toEqual({ roleId, permission, seeded: held.has(permission) });
-      expect([...MATRIX.permissions].sort()).toEqual(PERMISSIONS.map(({ id }) => id).sort());
+      expect([...seeded.keys()].sort()).toEqual([...EXPECTED_BUILT_IN_ROLE_ORDER].sort());
+      for (const roleId of EXPECTED_BUILT_IN_ROLE_ORDER) {
+        const expected = PERMISSIONS.filter(({ id }) =>
+          EXPECTED_BUILT_IN_PERMISSION_HOLDERS[id].includes(roleId),
+        ).map(({ id }) => id);
+        expect({ roleId, permissions: [...(seeded.get(roleId) ?? [])].sort() }).toEqual({
+          roleId,
+          permissions: expected.sort(),
+        });
+      }
+      expect(Object.keys(EXPECTED_BUILT_IN_PERMISSION_HOLDERS).sort()).toEqual(
+        PERMISSIONS.map(({ id }) => id).sort(),
+      );
     });
 
     it('seeds the nine built-ins with their kind, display level and restricted read, and every row satisfies CP7', () => {
