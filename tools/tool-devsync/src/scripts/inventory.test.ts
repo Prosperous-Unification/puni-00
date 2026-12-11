@@ -79,12 +79,35 @@ it('catalogues known Node execution while retaining the remaining Bun conversion
 });
 it('refuses a newly discovered executable absent from the declarations', () => {
   const f = createFixture();
-  f.write('new/deep/new.xyz', '#!/usr/bin/env bun\n');
-  chmodSync(join(f.root, 'new/deep/new.xyz'), 0o755);
+  const path = 'new/deep/new.xyz';
+  f.write(path, '#!/usr/bin/env bun\n');
+  chmodSync(join(f.root, path), 0o755);
   expect(() => checkInventory(discoverConsumers(readWorkspace(f.root)), f.manifest)).toThrow(
-    'unclassified',
+    'script inventory consumer is unclassified: ' + JSON.stringify([path, { kind: 'file' }]),
   );
 });
+
+for (const { source, text, path } of [
+  {
+    source: 'new/package.json',
+    text: JSON.stringify({ scripts: { added: 'node -e "0"' } }),
+    path: ['scripts', 'added'],
+  },
+  {
+    source: '.github/workflows/new.yml',
+    text: 'name: CI\non: push\njobs:\n  verify:\n    runs-on: ubuntu-latest\n    steps:\n      - run: bash -c "true"\n',
+    path: ['jobs', 'verify', 'steps', 0, 'run'],
+  },
+]) {
+  it('names an undeclared command location in ' + source, () => {
+    const f = createFixture();
+    f.write(source, text);
+    expect(() => checkInventory(discoverConsumers(readWorkspace(f.root)), f.manifest)).toThrow(
+      'script inventory consumer is unclassified: ' +
+        JSON.stringify([source, { kind: 'property', path }]),
+    );
+  });
+}
 it('refuses stale and duplicate declaration identities', () => {
   const f = createFixture();
   expect(() =>

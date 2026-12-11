@@ -65,10 +65,7 @@ and require the container store path `/data/mcp-session.sqlite`.
 
 The installed `puni dash dev-probe mcp ORIGIN --exposure 0|1` operation and its `d` alias SHALL verify both protected-resource documents, the authorization server document, and the anonymous HTTP 401 challenge using Bun. Requests SHALL omit credentials, refuse redirects and have a per-exchange bound. Success SHALL require completed transfers and exact discovery fields and challenge.
 
-#### Scenario: Disabled exposure skips network observation
-
-- **WHEN** the caller supplies exposure 0
-- **THEN** the installed command prints the skip label and issues no HTTP requests
+[MCP probe checks](/apps/puni/cli/src/development/mcp-probe.test.ts)
 
 #### Scenario: Positive exposure observes bounded convergence
 
@@ -87,24 +84,15 @@ The installed `puni dash dev-probe mcp ORIGIN --exposure 0|1` operation and its 
 
 ### Requirement: Backend deployment probes execute through PUNI
 
-The installed `puni dash dev-probe be ORIGIN` operation and its `d` alias SHALL
-request the anonymous `/api/auth/me` endpoint using Bun, without a checkout, shell,
-Node, curl, credentials or redirect following. Each request SHALL have a15-second
-bound. Success SHALL require HTTP200, an explicit null user, boolean onboarding
-and organizations features, and onboarding enabled whenever organizations is enabled.
-Malformed JSON, transport failure and other response shapes SHALL fail visibly.
+Installed `puni dash dev-probe be ORIGIN` and its `d` alias SHALL fetch anonymous `/api/auth/me` through Bun in 15 seconds without a checkout, shell, Node, curl, credentials or redirects. Success SHALL require HTTP 200, explicit null `user` and boolean `onboarding` and `organizations` features. Enabled organizations SHALL require onboarding. Invalid responses and transport failures SHALL fail visibly.
+
+[Backend probe checks](/apps/puni/cli/src/development/probe.test.ts)
 
 #### Scenario: Both namespace spellings verify the actual anonymous application response
 
 - **WHEN** the source or installed root receives a valid anonymous backend response
 - **THEN** both spellings print the existing backend-mounted success label and exit0
 - **AND** no authorization or cookie header is sent
-
-#### Scenario: A proxy or authenticated response cannot pass the deployment probe
-
-- **WHEN** the endpoint redirects, replies with another status, names a signed-in user,
-  omits features or supplies invalid feature types or dependencies
-- **THEN** the operation fails without following a redirect or printing a success label
 
 #### Scenario: Deployment refuses an unavailable selected backend probe before effects
 

@@ -4,3 +4,79 @@ Final current-chain report and preflight — 2026-11-15	45-73	X	187972c4223c82d2
 Private catalogue persistence and nullable-code rollback — 2026-11-17	74-81	X	2ebaa4fb016c07af7523b8004bcb7834bfdf4d579fa08f60edc9334d92a521b5	verification-private-catalogue-kernel-20261117.json
 Private SC13 saved-history reader observations — 2026-11-18	82-105	X	7e805577520dbf49d880580786197234e617193fc64b27418c57ed8df9b8093a	-
 Private connected SC13 comparison and paired identity gates — 2026-11-18	106-130	X	755baa2795f640095f0a96f3e21182b30155ba53ae00691a774db1e814d09097	verification-private-sc13-connected-20261118.json
+Private catalogue reader and observed finite checks — 2026-11-18	131-136	X	5b99fc67100ab23c6dfc99780a3dce22764638b70daf58e250029220efeb7e0d	verification-private-catalogue-reader-20261118.json
+Private estimate writer and lifetime observations — 2026-11-18	137-148	X	3fe6c3800978c5e0f987cbebf43b95377bffac2cc4400917a6a516a07e1ae031	verification-private-estimate-writers-20261118.json
+Private current readers and required Source callers — 2026-11-18	149-156	X	eda1f5b24d05bfe24ecb3b5febb22e25aa1b4aa37a5442742ce5e50a2e039277	verification-private-readers-20261118.json
+Private current facts, bulk refusal and observed rollback dependencies — 2026-11-18	157-168	X	9b0c316204207f9bbd2aad26be8941f38a594550e5d1cf2145088b68de17c728	verification-private-current-facts-20261118.json
+Point writers, atomic restoration and current admission — 2026-11-18	199-214	X	9989ff3e12abb41e4e0260e1f134772a157dd755d90d10c34b7b4eb2c0b22d8b	verification-private-point-safety-20261118.json
+Current sparse readers and census guard proofs — 2026-11-18	215-238	X	c4f4955ff16852fa1255cf284dd9ac96988a42852328da8fe21b0dbc235eb07d	verification-current-sparse-census-20261118.json
+SQLite Source lifetime controls — 2026-11-18	239-251	X	5cf94d8dc2637e269d4d8b8f69cf7d2a01cdf657b08ab18d66a487ffa9ed08a9	verification-sqlite-source-lifetime-20261118.json
+Organization catalogue read surface — 2026-11-19	252-257	X	deaa487193f39293dc75c812250429f39f7010cf1f9a3e2cee829c4b96737e29	verification-settings-read-20261119.json
+Current MCP catalogue consumer — 2026-11-19	258-263	X	0328b6e0d000096e2feff2e9fe6ff1697b3da8723b44456d6f1c914c4e321fc7	verification-mcp-catalogue-20261119.json
+Safe binding removal and current callers — 2026-11-19	264-271	X	ac015ded0d237ea0575e49a1aa020afdbc42e71e25120896550ed9e251c1c9a9	verification-unbind-20261119.json
+Exact scoped binding reorder — 2026-11-19	272-281	X	4cdcd5c256439dbdc74a11979ef595025e720c0739d8dd2460c80303532d7685	verification-reorder-20261119.json
+Scoped reorder Source lifetime and native failure — 2026-11-19	282-303	X	0af5b6bc38dadc64b8f0294e5c3e38deff31fb728007552c14397e0b79aa66ad	verification-reorder-lifetime-20261119.json
+Project resolved-step read — 2026-11-19	304-313	X	0a4d1468c06e34d1cca8a5f15a3c183af07a07d877e2f564c2b05498733bd480	verification-project-step-read-20261119.json
+Project-shell read parity — 2026-11-19	314-323	X	bd980fc04c9b6f31fe1203b98d0c967b1f0be6fcaab6886b9e53aae3b6927e62	verification-project-shell-read-20261119.json
+Project protected-step usage read — 2026-11-19	324-337	X	2546724be41482c6820f6c9975856375fd3d5bf2867171a677ac1b021a411ef4	verification-project-usage-read-20261119.json
+Revision-bound project manifest producer — 2026-11-19	338-355	X	45055a3e2373efdfcdf4d5c0340ed5a7bd33943b1ce28950858a65d3d6f1045b	verification-project-manifest-20261119.json
+Nonnegative catalogue write counters — 2026-11-19	356-363	X	c69c632153f4f27e13c122c7b82ef995628138396df2227d5bbab60f5eeecf2b	verification-catalogue-negative-revisions-20261119.json
+Offline revision-bound workflow manifest consumer — 2026-11-19	364-379	X	a24865a6960ba5abd34ccfdcc563b4ac7a03cffc7776d17e0699fcacce4f6c6e	verification-workflow-manifest-20261119.json
+Current staged-memory transactions and incident identities — 2026-11-19	394-401	X	09367d43541db1bb00082713a0bbbb2d76324b2ab4b04bc25e1fa5bd4839e613	verification-staged-memory-current-20261119.json
+Current Source unit-of-work contract — 2026-11-19	402-409	X	40f5ec2cf576343d0370215052957332787a13c9c45bb2c0a9aa056b65495138	verification-current-uow-20261119.json
+Current package ownership in measure conformance — 2026-11-19	410-419	X	c454aecd9ceffa9a71d1a02a18c62788d0a5d0977b424a62d7cfcee65e289022	verification-owned-measures-20261119.json
+Current Source package creation contract — 2026-11-19	420-427	X	e10b6ff4b4c9e95ab2c98b357c75df41e18ebf7cfe8f59aa1e0a55f870f9df46	verification-current-package-creation-20261119.json
+Current Source step-reader certification — 2026-11-19	428-439	X	cb8b07c73a6cb87e7d133a75df7d88c4bea1aeb195d86de3a3e110aad60c18c3	verification-current-step-readers-20261119.json
+Actual SQLite progress seed fault owner — 2026-11-19	440-447	X	27aa0558eb2373cb69535d588e82daa445ba1010ec0b4b117a547cf6c32a98c0	verification-current-progress-seed-20261119.json
+Current saved-read identity in Memory and shared Source contracts — 2026-11-19	448-457	X	aabbbe8c3c11fb5a6c0d674c6bb62289a137b337b5c3cd4f8d57fd09f3b2f65f	verification-current-saved-identity-20261119.json
+Saved alias order agrees with actual SQLite UTF8 — 2026-11-19	458-463	X	adafb72e27951b2adb5415127b7829278eee8c448939e1ca205937dd9d99f550	verification-current-saved-identity-order-20261119.json
+SQLite fault prerequisites and aggregate diagnostics — 2026-11-19	464-471	X	61f2e637c05cc2d87ae4c0ef36a3679e0dad0a2d56414672c6576442285d74b5	verification-current-sqlite-followups-20261119.json
+Current rank, access and typed fixture ownership — 2026-11-19	472-477	X	e2c2939d2966dda1d9f863583b1cc2da193ad9da70204225e05d070aa81a4e0b	verification-current-sqlite-organizations-20261119.json
+Two-organization current fixtures and directory membership — 2026-11-19	478-485	X	5de528b843a597de5aa5dc908e522617f0a0c2816c4cfe456ad6de592bcbee34	verification-current-sqlite-scoped-20261119.json
+Current directory catalogue usage and removal reads — 2026-11-19	486-493	X	67043938cb56e034c8c13a79b0d6ae9f833058ba2c68120eeb629dc6d3385022	verification-current-directory-20261119.json
+Current claim observations and per-leaf order — 2026-11-19	494-505	X	badd9e2020f1e6e97e4fe2f52e9f916c249f975c3b2d60b3a80c42bf25a0715e	verification-current-claims-20261119.json
+Current creation replies share their birth owner — 2026-11-19	506-517	X	0d7543b2b53e27ef541afd7fb9777a1d530208bbe3177f92e6764c73ee8d0c76	verification-current-birth-20261119.json
+Organization-limits HTTP fixture uses current catalogue — 2026-11-19	518-529	X	789faa05ffbd32eba76017afd312ae3c797e084f3433704e7209598d6547c76d	verification-current-organization-http-20261119.json
+Broader core diagnostic and value ownership repair — 2026-11-19	530-539	X	991fe1e41f9514fe25ec616e341f6f08dcfd1416517556217a5f726b37291da5	verification-current-core-integration-20261119.json
+Current service fixture authoring and source-only discovery — 2026-11-19	540-551	X	e79df447216c97b640718856e94fc9d6e3b31992911c0284076b2966e20c66fd	verification-current-service-fixtures-20261119.json
+Shared catalogue identities and current command fixtures — 2026-11-19	552-567	X	f77caa7c9346d5129f7c6647af727c8c9bdbda8a7204db011af6888e650d5c1d	verification-current-package-commands-20261119.json
+Current runner catalogue fixtures and populated-group ordering — 2026-11-19	568-581	X	41f208d4e3361a20af3ef21a05c975ee3cbdffb4a01c5cd1a10c46f1b0cafd8e	verification-current-runner-fixtures-20261119.json
+Current structural and retained-plan fixtures — 2026-11-19	582-597	X	dc8346bd129c55adec446ab7ab7bab59d489cb0b7d45e2692041da65aa2092f7	verification-current-structural-fixtures-20261119.json
+Move topology comparison component — 2026-11-19	598-611	X	9d9c2273f8cdd21c0c7d20dc5ea758f4744d0b3df8074a4e2a3e107302f28148	verification-current-move-usage-20261119.json
+Actual Source-owned move primitive — 2026-11-19	612-625	X	cad38b2f173898af162cbeaa9e234f67a30a87255126e4bfd9f5f4303e4e3dca	verification-current-owned-move-20261119.json
+Current application move and replay cutover — 2026-11-20	626-639	X	474d2af61b45593e5f31bbf6eb8717397817fdd329dc36c73bef23a89a1d7ff1	verification-current-move-service-20261120.json
+Genuine legacy producers and parent-point admission — 2026-11-20	640-651	X	bfbf17c0237061026480e119e45991ba3856483432755fa1c7596fb90c7a55dc	verification-legacy-parent-admission-20261120.json
+Genuine historical deletion undo — 2026-11-20	652-663	X	025db76e73944d7af350635a5d5b0a45549b91c69211d1e2e2a9a1010ce41b1e	verification-historical-parent-undo-20261120.json
+Current catalogue API integration and browser gap — 2026-11-20	664-673	X	aa9993e784c20998872e73ebe95e56390e36618c1d0adbe0abe35fac174bcda3	verification-current-api-catalogue-20261120.json
+Organization definition management and browser history refusals — 2026-11-20	674-685	X	059a0382850faf610e8f018839fd1e4252a8acd583fcb302c22f99a74eeb2e66	verification-step-definition-ui-20261120.json
+Organization binding management — 2026-11-20	686-699	X	8d0fe7b22467ce18b7c0789ac7de54d92eaa67649f9fa84b325b84dc0097a190	verification-step-binding-ui-20261120.json
+Actual space/project step settings — 2026-11-20	700-711	X	2bd239683bf3e992dd7e3165e282beee113b406a9e9d0fccf6da98938f31c944	verification-scoped-step-settings-20261120.json
+Retained package step-value fake boundary — 2026-11-20	712-723	X	b6f839be129a0315d48484622b1481a759c12f4202a6866500b8f6ce0a6b2ba4	verification-step-values-boundary-20261120.json
+Browser package-definition retirement — 2026-11-20	724-757	X	83bdb33d97af2ceb522c2b48576e4e0fb025d9cab951e809c66222bdea274ba4	verification-package-step-retirement-20261120.json
+Current scoped browser fixtures — 2026-11-20	758-771	X	f675a31a28cc4738d36509787fd01be94a916e1834820acfd2de88926cf7700e	verification-package-step-e2e-20261120.json
+Shared Step contract retirement and current history — 2026-11-20	772-781	X	101f43f8a83cddf88d3d8f68af4b315c55c09bcb0f17eab68ef1afbba5f611f2	verification-shared-step-history-retirement-20261120.json
+Current command applicability after configuration edits — 2026-11-20	782-793	X	ee8998c8c409a7fa1644a7300d268a78bef3c91d15bf4fcf5c0c07752dad95fe	verification-current-step-applicability-20261120.json
+All current point command admission — 2026-11-20	794-805	X	555af26643968c643a9e42844805b817ba1ac08fe63c45d279059b6835f7d129	verification-all-point-command-admission-20261120.json
+Current per-leaf tree metadata — 2026-11-20	806-815	X	f2f6e7fdc7819dbe13c58cb3c368098b0fcb60c6f81a335f6c3f6e15f621e1ca	verification-current-step-tree-20261120.json
+Current leaf-local addresses and revisions — 2026-11-20	816-825	X	22ad66b7cffbe7577fd9a3e87bc118c98d5301bb863a6758fc431651688a5d42	verification-current-leaf-addresses-20261120.json
+Current qualified address capture and paging — 2026-11-20	826-841	X	f64c5e19c4ab0f3803d612cd4d0eee1dce9c706fe44c175bee99d8b98bc56bf2	verification-current-qualified-addresses-20261120.json
+Current attempt and connected endpoint labels — 2026-11-20	842-859	X	3f928a47c94a44766bf9a6c6f4a9cd3b2538a3a99046f3d1fd0e60540c928051	verification-current-leaf-labels-20261120.json
+Per-leaf scheduling kernel — 2026-11-20	860-875	X	4add32918b839e8a53b78542116c38a469d2ae646018f1cc0a80e1f982af2893	verification-per-leaf-kernel-20261120.json
+Resolved current plan capture — 2026-11-20	876-895	X	b5239074aabc9ee1fb7734e803925b3da13717fdcfa83946793a23ff33e388e5	verification-resolved-plan-capture-20261120.json
+Explicit input13 reader and comparison — 2026-11-20	896-969	X	e6b96735ef70206c00b04bd83695f32a81fdf99b63860e8c7ad1906b8fe10c8c	verification-input13-20261120.json
+Current writer13 and own preparation — 2026-11-20	970-1043	X	d62957f86e2799a8a7481bbc5d51028f4ef84749f6464d915d12d0f425364081	verification-current-writer13-20261120.json
+Current tree node readings/resources — 2026-11-20	1044-1100	X	930552ecbc2af5f243b62a00f1cc3cab557e81821d9ff58775b1ba86bfbf41f2	verification-current-node-projection-20261120.json
+Current execution, claim targets and by-person order — 2026-11-20	1101-1163	X	a262d5ff0c26313613579e3425605ffcd11ad1b05f19abfb5fd9676d962a42b1	verification-current-execution-20261120.json
+Current status recipes and conflict refusals — 2026-11-20	1164-1233	X	f8db6c8ad43977f4bd54f502eda22d7a0e8f80cebba966782008a26eb2f12ea7	verification-current-status-20261120.json
+Current catalogue regression closure — 2026-11-20	1252-1272	X	1a8eab46d80f935cac70ec3bb2e667b6d90e3e7692a8387ad7cdd18695a17148	verification-core-closure-20261120.json
+Current catalogue import and retired-code contract — 2026-11-21	1273-1326	X	3f085a066d01fc5233bf3af94286778422780cb3b762c91ae7e249369784811d	verification-catalogue-import-20261121.json
+Browser import and retired-code Source census — 2026-11-21	1327-1376	X	a8144a2902d1da85f8ed712412986bad85e3fab3ba0eb20ff982c64fc1e22825	verification-catalogue-browser-20261121.json
+Memory reference guards and actual space census — 2026-11-21	1377-1436	X	c35952eb96f69fb3d81d275cb31132ebb3eff1277d1a6f5cb9bb616e266eb4f2	verification-memory-references-20261121.json
+2026-11-21 — current shared import Source contract	1437-1480	X	bf81d29c53fd00480f5c12cbabffea3e00ea386a93cc80575aa6e80a5dc25138	verification-shared-import-source-20261121.json
+2026-11-21 — remaining current Memory safety contracts	1481-1527	X	3647ac6f0954b73bf3db461e876ea227f684e8e82f71e8db20efa30117288ca7	verification-current-memory-contracts-20261121.json
+2026-11-21 — genuine predecessor move replay	1528-1582	X	390ef2f51d37e32ae90eb07f177298f06130da10cb2ab1ffca7f1bca90e5bad6	verification-genuine-move-history-20261121.json
+2026-11-21 — genuine historical replay and current test cutover	1583-1638	X	d3872955f201d878f2d1582b5d8ab230e4360d528dd384429f0ea9c1cafac4b8	verification-genuine-replay-cutover-20261121.json
+2026-11-21 — genuine Memory history owner and green core	1639-1693	X	af5bcbb0968bb27a5e23c5c3a565fd80f1e3448cb4f5b485bbe2972c5341e6b8	verification-genuine-memory-history-20261121.json
+2026-11-21 — mounted entity API and current fixture migration	1694-1748	X	c39bc5903f63ccefdfa3d07168f6c196473e0c6c2e42378ccc8eaa7d8720bb47	verification-mounted-entity-api-20261121.json
+2026-11-21 — current organization and project-space fixtures	1749-1809	X	5fdfb972144b5121ee973c5e2b1ef0306ed203290b0286680b3747b29cc0c59b	verification-current-organization-space-20261121.json
+2026-11-21 — Memory HTTP catalogue arrangements and uncoded evidence	1810-1862	X	65eb556db8aa52f0b6b611c873da35c26cffe8dcbd1720243db48e37fe67ce6d	verification-current-memory-http-20261121.json
