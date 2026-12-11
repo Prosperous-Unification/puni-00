@@ -184,154 +184,36 @@ step's receipt also includes `tool-fleet:health`'s reading of the store's audit 
       when the agent restarts. Then the play's rewrite of the configuration file is what
       holds it, and the restart is part of the test.
 - [x] 1.8 Private access on hosts (design decision 12, R47, R49, R52). Lock the Tailscale
-      package and its repository key in `infra/versions/toolchain.json`. The `base` role
-      installs it and joins the host with the single-use key from `$OPS`, with the tag of
-      the host's trust class from the inventory, and reads back that the device is tagged
-      and its key does not expire; a second run joins nothing and prints `changed=0`. Every
-      run, the first one included, arrives through the bastion on the server's private
-      address with the admin key (R55); the tailnet carries no SSH. The same holds for the
-      CI server and the operator host. Add to the `network` role an input for the public ports a host may
-      serve; for the new inventories anything else that arrives on the public interface is
-      dropped in the prerouting hook, before destination NAT, so that a forwarded port such
-      as a NodePort is covered and not only what the host itself listens on; the two
-      NodePorts of the `otel-gateway` Service are admitted from the enrolled private
-      addresses and the CI server's, and from nowhere else; SSH is admitted on the private
-      interface from the bastion's address alone and on no other interface; the Kubernetes
-      API is admitted on the tailnet interface; the cluster's own ports keep today's rule,
-      from the set of enrolled node addresses alone, which never holds the bastion; and for
-      the new inventories two rules in a stateful prerouting chain at priority −150, after
-      connection tracking and before destination NAT, which accepts
-      `ct state established,related` first, then drops `ct state invalid`, and drops new
-      connections only, as the public
-      drop does: from
-      the bastion's address on the private interface everything is dropped but TCP 22 to
-      the host's own address, and from a private address that is not an enrolled node,
-      traffic to the cluster CIDR, the service CIDR or a NodePort is dropped, the
-      `otel-gateway` NodePorts for the CI server and the store's private listener
-      excepted by name (design decision 12). The default for existing inventories is
-      today's behaviour. Create a local console account that
-      `sshd` refuses, its password from `$OPS` (R49). Add `infra/access/policy.hujson` and
-      a test that parses it. Tests: the rendered firewall of each new host; the policy
-      test. Negatives: a rendered firewall of a new host that admits port 22 on the public
-      interface is refused (fault: keep the "retain SSH recovery" rule); one that admits
-      SSH on the private interface from an address other than the bastion's is refused
-      (fault: admit the whole private range); one that admits SSH on the tailnet interface
-      is refused (fault: check the private interface's rules alone); one that admits
-      10250 or 8472 from a private address that is not an enrolled node, the bastion
-      included, is refused (fault: widen the source to the private range, as an earlier
-      draft of this slice did); one that lets the bastion's address reach any port but
-      TCP 22, the node exporter's among them, is refused (fault: drop the bastion rule); in
-      the rehearsal of 2.7, from a stand-in host on the private network that routes the
-      cluster CIDR and the service CIDR via the node, a pod address and a ClusterIP do not
-      answer, and from an enrolled node they do (fault: put both rules in the input chain,
-      and watch the pod answer); a connection from a server to the bastion's port 22
-      completes, and a server's outbound connection to a package mirror on the public
-      interface completes (fault: drop without the state match); a non-production
-      namespace's egress allow that covers 10.10.1.12 fails rule 2.4(k) (fault: read
-      ingress rules alone);
-      in the rehearsal of
-      2.7 a NodePort Service on a new host does not answer on the public interface and the
-      `otel-gateway` ports answer from an enrolled private address only (fault: drop in the
-      input hook alone, and watch the forwarded port answer); a host without
-      `ingress` that admits 80 or 443 is refused (fault: render the list for every host);
-      an old inventory's rendering is byte-equal to today's (fault: change the default); a
-      policy file in which a server tag may reach another device, or `tag:ci-trigger`
-      anything but the CI cluster's proxy, or in which the Kubernetes operator's tag or its
-      proxies' tag may open a connection to another device, is refused (fault: compare tag
-      names only); a
-      policy file that names a person is refused (fault: skip the check for groups); the
-      console account can log in over SSH (fault: drop the `DenyUsers` line).
-      Done 2026-11-22 for source and tests. Left at their owners' boundaries: every rehearsal
-      negative (2.7); the egress negative of rule 2.4(k) (slice 2.4); the store's private
-      listener's exception (pull request #935 defines it); the controller's `ProxyJump` (2.5).
-      Amended 2026-11-22 after review. The public side is the declared
-      `puni_public_interfaces` (m1plat1: `enp3s0`, its default-route device); the `network` role
-      refuses any interface that is not loopback, private, tailnet, pod network (`cni0`,
-      `flannel.1`, `veth*`), declared public or a container bridge (`docker0`, `br-*`, whose
-      new outbound connections are allowed: the coordinator's decision). New IPv6 on the private interface is dropped by
-      the prerouting chain; IPv6 is not switched off by sysctl, because networkd resets
-      `disable_ipv6` whenever it configures the link and the role would then refuse to run
-      (the coordinator's decision of 2026-11-22, after a second review). Before it limits SSH
-      the role requires the private interface to carry the node's address and the play's own
-      connection to come from the bastion; the firewall then goes through `tasks/confirmed-firewall.yml`: a
-      marker holds the sha256 of the ruleset a fresh controller login confirmed, and whenever
-      it differs or the table is not loaded the run saves the live table, arms a timer that
-      restores the last confirmed file (or, with none, removes the new one and reloads the
-      saved table), loads the rules, and only the fresh login cancels the timer and writes the
-      marker. The fresh login is `puni_fresh_user` (the operator) with `puni_fresh_key_file`,
-      never `ansible_user`, which is root on a first run; the key file is an input in `$OPS`
-      (`puni_operator_private_key_file`, `puni_bastion_admin_private_key_file`), and its
-      public half must be one the run installs. A reboot before the timer fires loads the
-      unconfirmed file with no timer; the next run finds no marker and arms again. A run that
-      finds the revert timer still active stops before it saves anything, because the live
-      table is then the unconfirmed one. The operator the fresh login uses comes from
-      `roles/base/tasks/operator.yml`, which `playbooks/firewall.yml` runs for a separated
-      inventory before the `network` role, so A26 can confirm before A3. The console account comes after a drop-in
-      that refuses it and every password, read back from `sshd -T`. Every key list is staged
-      from a template loop and counted with `ssh-keygen -lf` before it is installed. Whether
-      the public interface uses DHCPv6 or MLD was not read (the read was refused on
-      2026-11-22), so only neighbour discovery is accepted there; A26 reads it. The tailnet
-      address in the server's certificate names (`tls-san`) is slice 2.5's: the controller
-      adds it from the join's read-back before `k3s_server` first runs. Not run on a host: the
-      join, the second run's `changed=0`, the timer and the fresh login, and the console
-      account's refusal by a live `sshd`.
-
+      package and repository key in the [controller toolchain](/infra/versions/toolchain.json).
+      The [offline role cases](/infra/ansible/tests/node-roles.test.ts) and
+      [playbook checks](/tools/tool-fleet/src/ansible.test.ts) cover local access and rollback.
+      The [host renders](/tools/tool-fleet/src/node-access.test.ts),
+      [inventory checks](/tools/tool-fleet/src/placement.test.ts) and
+      [tailnet policy cases](/tools/tool-fleet/src/access-policy.test.ts) check the resulting policy.
+      A26 confirms the separated firewall through the bastion before A3 and reads the public
+      link for DHCPv6 and MLD before applying the filter. The public link currently admits
+      IPv6 neighbor discovery only. The private link filters IPv6 in prerouting because
+      networkd can reset the interface sysctl when it configures the link. A reboot before
+      rollback can load the unconfirmed file without its timer. The next run rearms it.
+      The live join, second run, revert timer, fresh operator
+      login and console-account refusal still need host evidence. The existing panel
+      firewall covers the boot window until the host rules load, as recorded in A26.
+      The rehearsal negatives remain in 2.7, the egress negative in 2.4 and the private
+      listener exception in PR #935. Slice 2.5 owns the controller jump with single-key
+      selection and adds the tailnet certificate name from read-back before the first server run.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/b039b95f223d3cf2529716e752ec0c7c13243657/openspec/changes/separate-node-roles/tasks.md?plain=1#L231-L322).
 - [x] 1.9 The bastion as code (R55, design decision 12), after the first revision of 1.3,
-      which creates the inventory file, and before A26. m2bast1 was set up by hand on
-      2026-11-22. Add it to `infra/ansible/inventory/production-hosts.yml` in a group
-      `bastion`, with its private address and its `ansible_host` from `$OPS`, in no k3s
-      group and not in `gate_hosts`. Add a role `bastion` and `playbooks/bastion.yml`: the
-      user `jump` with the shell `/usr/sbin/nologin` and the jump key alone, which is not
-      the servers' admin key; an `sshd` drop-in, named so that it is read before any other,
-      that refuses passwords for every user and, for `jump`, sets `PermitTTY no`,
-      `AllowAgentForwarding no`, `X11Forwarding no`, `AllowStreamLocalForwarding no`,
-      `PermitTunnel no`, `AllowTcpForwarding local` and `PermitOpen` to each server's
-      private address and port 22, rendered from the inventory's k3s groups and its hosts
-      outside the cluster, a temporary server of A6 included while it exists; the
-      operator's own login with a shell, by the bastion's admin key, which is neither the
-      jump key nor the servers' admin key (A2), on the same public port; a
-      console account as slice 1.8 makes one; and an nftables set that admits TCP 22 on the
-      public interface with new connections limited per source address, TCP 22 on the
-      private interface from the observability node's address alone, established traffic
-      and nothing else inbound, and sends anything out. The play reads `sshd -T -C user=jump,...` back and compares every option above
-      with the render. The placement check of 1.2 refuses a `bastion` host in a k3s group or
-      in `gate_hosts`, and slice 3.2's outside probes include the bastion, with an alert
-      when it stops answering on port 22 (R16); until stage 3 brings the prober, the
-      bastion is unprobed. Tests: the role's rendering for the
-      production inventory; the play's contract test. Negatives, each with its own fault: a
-      `PermitOpen` entry for any port but 22 is refused (fault: render without the port
-      check); a server of the inventory missing from `PermitOpen` fails (fault: render from
-      a literal list); the `jump` user with a login shell fails the role test (fault: drop
-      the shell line); a rendered public port set other than exactly {22} is refused, an
-      empty set included (fault: check that 22 is present rather than that it is alone); a
-      rendering without the per-source limit on public 22 is refused (fault: drop the
-      meter); private 22 admitted from any address but the prober's is refused (fault:
-      admit the private range); a
-      bastion in `k3s_agents` is refused (fault: skip the `bastion` group in the
-      comparison); a fixture host with an earlier drop-in that sets another `PermitOpen` for
-      `jump` fails the read-back (fault: compare the rendered file rather than `sshd -T`);
-      `AllowTcpForwarding` other than `local` for `jump` is refused (fault: check
-      `PermitOpen` alone). Stop: `sshd -T` on the live bastion differs from the render after
-      the play; then the difference is reported and nothing is enrolled through it.
-      Done 2026-11-22 for source and tests; the outside probe is slice 3.2's and the first run
-      is A26. The read-back was tested against a stand-in `sshd`, not a live one. The drop-in
-      names the operator and `jump` in `AllowUsers` and refuses root, and the role removes the
-      hand-made `10-puni-jump.conf`, whose `AllowUsers root jump` would accumulate; the hand-made
-      nftables rules are left for A26 to read and remove.
-      Amended 2026-11-22 after review. The sshd change copies aside both drop-ins the
-      host has (`00-puni-bastion.conf` of a previous run and the hand-made
-      `10-puni-jump.conf`) and is a block whose rescue puts back exactly those, removes the
-      new drop-in only where none existed, and reloads; it is entered when validation, the
-      read-back (every option, and the `AllowUsers` and `DenyUsers` lines exactly) or a fresh
-      controller login as the operator fails. A run that changed nothing fails without
-      touching sshd. Tested with a stand-in `sshd` and `ssh`, across two runs. The firewall
-      goes through the same confirmed-firewall file as the servers'; its unit is shaped like `nftables.service` and passes `systemd-analyze verify`.
-      `MaxAuthTries` is 6, and the controller's fresh login sets `IdentitiesOnly=yes` with one
-      key (`tasks/fresh-connection.yml`); slice 2.5's `ProxyJump` settings should set the same.
-      IPv6 arriving on the bastion's private interface is dropped; that interface,
-      `puni_bastion_private_interface`, is assumed `enp8s0` and the role refuses it unless the
-      facts show it carrying 10.10.1.12.
-
+      which creates the inventory file, and before A26. The
+      [offline role cases](/infra/ansible/tests/node-roles.test.ts),
+      [bastion renders](/tools/tool-fleet/src/node-access.test.ts),
+      [inventory checks](/tools/tool-fleet/src/placement.test.ts) and
+      [playbook checks](/tools/tool-fleet/src/ansible.test.ts) cover forwarding scope,
+      operator-key selection, SSH policy read-back and restoration on failure.
+      A26 owns the first live run and removal of the hand-made firewall rules. The outside
+      probe starts in slice 3.2. Include the temporary server in the inventory while A6
+      needs it. If live SSH policy read-back differs from the rendered
+      policy, report the difference and stop enrollment.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/b039b95f223d3cf2529716e752ec0c7c13243657/openspec/changes/separate-node-roles/tasks.md?plain=1#L324-L378).
 - [ ] 1.10 Scoped names (design decision 1, R8, R34), before A3 and before any other slice
       writes a capability label. The owner's rule of 2026-11-24: a name PUNI defines carries
       `puni-` and `-pv<N>`. Pull request #988 merged the short names; this slice renames
