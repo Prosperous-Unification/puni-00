@@ -873,6 +873,8 @@ async function prepareEmpty() {
 
 test('[TEST-AXES-125] explicit empty preserves complete report sources and noncertifying identity', async () => {
   const setup = await prepareEmpty();
+  writeFileSync(join(setup.root, `${declarationPath}.example`), '{}');
+  await commit(setup);
   publishCases(setup, [
     { title: 'a passed', status: 'passed' },
     { title: 'b failed', status: 'failed' },
@@ -882,6 +884,7 @@ test('[TEST-AXES-125] explicit empty preserves complete report sources and nonce
   setup.authority.reportObservationDigest = setup.report['observationDigest'];
   writeAuthority(setup, emptyAuthority(setup));
   const observed = await facts(setup);
+  expect(observed['schemaVersion']).toBe(1);
   expect(observed['memberships']).toEqual({
     performance: { kind: 'reviewed-empty' },
     manual: { kind: 'unknown' },
@@ -965,6 +968,7 @@ test('[TEST-AXES-127] v2 committed preserves v1 complete membership', async () =
     performance: { kind: 'committed', declaration: declarationPin, config: configPin, project },
   });
   const explicit = await facts(setup);
+  expect(explicit['schemaVersion']).toBe(1);
   expect(explicit['memberships']).toEqual(legacy['memberships']);
   expect(explicit['sources']).toEqual(legacy['sources']);
   expect(explicit['report']).toEqual(legacy['report']);
