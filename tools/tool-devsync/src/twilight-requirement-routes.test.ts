@@ -126,3 +126,70 @@ test('the personal delivery profile requires staging and acceptance before publi
   expect(profile.releaseEnvelope.decidedBy).toBe('human');
   expect(profile.releaseEnvelope.activity).toBe('release.production');
 });
+
+const lifecycleTargetKinds: Readonly<Record<string, 'stage' | 'activity' | 'either' | 'wildcard'>> =
+  {
+    beforeStage: 'stage',
+    afterStage: 'stage',
+    beforeActivity: 'activity',
+    afterActivity: 'activity',
+    beforeTool: 'activity',
+    afterTool: 'activity',
+    onFinding: 'either',
+    onApproval: 'either',
+    onRework: 'either',
+    onFailure: 'either',
+    onCancel: 'either',
+    onTrigger: 'wildcard',
+    onProfileChange: 'wildcard',
+    onBudgetThreshold: 'wildcard',
+    onReconciling: 'wildcard',
+  };
+
+test('Twilight policies and hooks use declared lifecycle points and trigger kinds', () => {
+  const profile = type({
+    stages: type({ id: 'string' }).array(),
+    activities: type({ id: 'string' }).array(),
+    policies: { '[string]': 'unknown' },
+    hooks: type({ at: 'string[]' }).array(),
+  }).assert(
+    Bun.YAML.parse(
+      readFileSync(resolve(root, 'openspec/schemas/twilight-v1/execution.yaml'), 'utf8'),
+    ),
+  );
+  const stageIds = new Set(profile.stages.map(({ id }) => id));
+  const activityIds = new Set(profile.activities.map(({ id }) => id));
+  const targets: Readonly<Record<'stage' | 'activity' | 'either', ReadonlySet<string>>> = {
+    stage: stageIds,
+    activity: activityIds,
+    either: new Set([...stageIds, ...activityIds]),
+  };
+  function checkPoint(point: string) {
+    const parts = /^([^.]+)\.(.+)$/.exec(point);
+    const event = parts?.[1];
+    const target = parts?.[2];
+    const kind =
+      event !== undefined && Object.hasOwn(lifecycleTargetKinds, event)
+        ? lifecycleTargetKinds[event]
+        : undefined;
+    if (kind === undefined || target === undefined)
+      throw new Error(`Unknown lifecycle point ${point}`);
+    if (target === '*') return;
+    if (kind === 'wildcard') throw new Error(`Lifecycle point ${point} requires a wildcard`);
+    if (!targets[kind].has(target)) throw new Error(`Invalid ${kind} target in ${point}`);
+  }
+
+  for (const point of [
+    ...Object.keys(profile.policies),
+    ...profile.hooks.flatMap(({ at }) => at),
+  ]) {
+    checkPoint(point);
+  }
+  const triggerPolicy = profile.policies['onTrigger.*'];
+  if (triggerPolicy !== undefined) {
+    const { triggerKinds } = type({
+      triggerKinds: type("'manual' | 'schedule' | 'webhook'").array(),
+    }).assert(triggerPolicy);
+    expect(triggerKinds.length).toBeGreaterThan(0);
+  }
+});

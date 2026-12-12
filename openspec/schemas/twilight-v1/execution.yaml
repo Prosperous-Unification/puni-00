@@ -200,13 +200,6 @@ activities:
       resources: { build: 1 },
     }
 
-# Lifecycle points are `<event>.<stage or activity id>`; `*` matches every
-# valid subject. Wildcard-only events use `*`; triggerKinds selects
-# declared trigger kinds (manual, schedule, webhook), never a fictitious stage.
-# Events: beforeStage, afterStage, beforeActivity,
-# afterActivity, beforeTool, afterTool, onFinding, onApproval, onRework,
-# onFailure, onCancel, onTrigger, onProfileChange, onBudgetThreshold,
-# onReconciling.
 policies:
   beforeStage.implementation:
     approval: { required: true, decidedBy: human, subject: execution-envelope }
