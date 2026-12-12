@@ -147,6 +147,7 @@ test('published later-review coordinates resolve in the repository', () => {
     ['test-axes-lineage-performance-source-receipt-claims.tsv.gz', 544],
     ['observability-binding-source-receipt-claims.tsv.gz', 251],
     ['cross-project-coordinator-source-receipt-claims.tsv.gz', 563],
+    ['observability-cronjob-source-receipt-claims.tsv.gz', 271],
     ['observability-route-source-receipt-claims.tsv.gz', 289],
     ['registry-journal-source-receipt-claims.tsv.gz', 29],
     ['registry-capacity-native-source-receipt-claims.tsv.gz', 72],
@@ -161,6 +162,18 @@ test('published later-review coordinates resolve in the repository', () => {
   ]) {
     expect(receiptsByLedger.get(name)).toHaveLength(count);
   }
+  const activeCron = rows.filter(({ ledger }) =>
+    ledger.endsWith('/observability-cronjob-active-review-claims.tsv.gz'),
+  );
+  expect(activeCron).toHaveLength(65);
+  expect(
+    activeCron.filter(({ disposition }) => disposition === 'restates-executable-arithmetic'),
+  ).toHaveLength(2);
+  expect(
+    activeCron.some(
+      ({ disposition }) => disposition === 'mechanical-provenance-with-external-obligations',
+    ),
+  ).toBe(true);
   const env = repositoryGitEnvironment();
   const hooks = JSON.parse(readFileSync(join(root, 'tools/tool-git-hooks/project.json'), 'utf8'));
   const smokeInputs = hooks.targets['p10-audit-revision-ledgers'].inputs;

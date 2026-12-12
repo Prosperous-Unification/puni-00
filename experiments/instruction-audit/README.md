@@ -225,6 +225,10 @@ Five registry checkpoints link their original physical storage, fencing, publica
 
 The Test Axes checkpoint links the original level-runner, Browser and Architecture fixture records. The Architecture runner accepted testcases containing a failure or error when the producer exited zero. Both regressions now refuse, and affected smoke runs the adopted rule fixtures. The ledger pins 498 reviewed source ranges. [Original ranges](test-axes-level-runner-source-receipt-claims.tsv.gz)
 
+- **CronJob source verification.** The original oracle, calendar and horizon records retain effective and masked fault results, registered digests and the single committed-adapter run. Runtime acceptance remains separate. [Original ranges](observability-cronjob-source-receipt-claims.tsv.gz) · [Native CronJob tests](../../tools/tool-fleet/src/observability-native-cronjob.test.ts)
+
+The active [CronJob claim trace](observability-cronjob-active-review-claims.tsv.gz) records which syntax, source binding and slot claims have executable witnesses. Host and controller observation remains an external condition.
+
 The historical Velero verification links to the original source-control receipts, capture hashes and excluded fixture outcomes. The short record preserves the live acceptance boundary. [Original ranges](velero-source-receipt-claims.tsv.gz)
 
 The Test Axes diagnostic and source-ownership checkpoint distinguishes the lost Notes trace, the bounded Phase B Performance runs, and the planning-only proof matrix from observed Browser and lineage cases. The ledger pins 425 original ranges. [Original ranges](test-axes-diagnostic-ownership-source-receipt-claims.tsv.gz)
