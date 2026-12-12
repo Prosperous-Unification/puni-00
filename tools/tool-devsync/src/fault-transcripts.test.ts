@@ -1872,3 +1872,68 @@ test('fault matrices keep the exact failing assertion, restored run and source d
     [],
   );
 });
+
+test('shared-people verification links preserve each complete recorded table in its original section', async () => {
+  const change = 'share-people-across-projects';
+  const path = `openspec/changes/${change}/verify.md`;
+  const sourceRevision = '6db46bae81162f9d9aaa9f30b3205d6357e25f80';
+  const original = execFileSync(
+    'git',
+    ['--no-replace-objects', 'cat-file', 'blob', sourceRevision + ':' + path],
+    {
+      cwd: root,
+      encoding: 'utf8',
+    },
+  );
+  const { gfmTable } = await import('micromark-extension-gfm-table');
+  const { gfmTableFromMarkdown } = await import('mdast-util-gfm-table');
+  const document = fromMarkdown(original, {
+    extensions: [gfmTable()],
+    mdastExtensions: [gfmTableFromMarkdown()],
+  });
+  const sections = reportSections(document);
+  const tables = new Map(
+    document.children.flatMap((node) =>
+      node.type === 'table' && node.position ? ([[node.position.start.line, node]] as const) : [],
+    ),
+  );
+  const [header, ...ranges] = readFileSync(
+    join(root, 'tools/tool-devsync/fixtures/shared-people-verification-tables.tsv'),
+    'utf8',
+  )
+    .trimEnd()
+    .split('\n');
+  expect(header).toBe('start_line\tend_line\trows\tkind\tsource_sha256');
+  expect(ranges).toHaveLength(57);
+  let last = 0;
+  let rows = 0;
+  const expected = ranges.map((range) => {
+    const columns = range.split('\t');
+    expect(columns).toHaveLength(5);
+    const [firstText, lastText, countText, kind, checksum] = columns;
+    for (const value of [firstText, lastText, countText]) expect(value).toMatch(/^[1-9]\d*$/);
+    const [first, endLine, count] = [firstText, lastText, countText].map(Number);
+    expect(first).toBeGreaterThan(last);
+    last = endLine;
+    expect(kind).toMatch(/^(checks|faults)$/);
+    const table = tables.get(first);
+    if (!table?.position)
+      throw new Error(`Missing original shared-people evidence table at line ${firstText}`);
+    const { start, end } = table.position;
+    expect(end.line).toBe(endLine);
+    expect(table.children).toHaveLength(count + 1);
+    expect(
+      createHash('sha256').update(original.slice(start.offset, end.offset)).digest('hex'),
+    ).toBe(checksum);
+    const section = sections.get(first);
+    expect(section).toBeDefined();
+    rows += count;
+    return {
+      section,
+      label: `Shared-people verification (${kind}, ${countText} rows)`,
+      url: `https://github.com/Prosperous-Unification/puni-00/blob/${sourceRevision}/${path}?plain=1#L${firstText}-L${lastText}`,
+    };
+  });
+  expect(rows).toBe(488);
+  checkReceiptLinks(path, change, 'Shared-people verification ', expected);
+});

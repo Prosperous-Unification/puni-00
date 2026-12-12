@@ -8648,6 +8648,15 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/shared-people-verification-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned shared-people verification tables and claim ranges in the instruction-audit report. Changes require review of the original source."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/work-package-rename-sql-claims.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/README.md",
