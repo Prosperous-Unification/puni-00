@@ -6,8 +6,7 @@ The installed command SHALL be `puni`. `navigator`, `nav` and `n` SHALL invoke P
 
 #### Scenario: Canonical and alias invocations agree
 
-- **WHEN** a valid command is invoked through each spelling of its namespace
-- **THEN** its typed request, output, side effects and exit status are equivalent, and generated future invocations use the canonical PUNI namespace
+- **THEN** the [root dispatch checks](/apps/puni/cli/src/cli.test.ts) verify equivalent operations and the [installation checks](/apps/puni/cli/src/packaging/build.test.ts) verify canonical generated commands.
 
 ### Requirement: Optique describes the complete command tree
 
@@ -15,13 +14,11 @@ The root and all client-facing command arguments SHALL use typed Optique grammar
 
 #### Scenario: Nested discovery and refusal are complete
 
-- **WHEN** a client requests root or nested help/completion, or supplies unknown, duplicate, missing, blank or malformed arguments
-- **THEN** help/completion describe the selected real grammar and aliases, and invalid input prints one plain error line without invoking an operation
+- **THEN** the [parser checks](/apps/puni/cli/src/cli-parser.test.ts) and [leaf discovery checks](/apps/puni/cli/src/leaf-discovery.test.ts) verify help, completion and refusal before operation IO.
 
 #### Scenario: Dash coherence guards survive composition
 
-- **WHEN** a production release requests the development-only fast profile or account-outcomes inputs violate their existing coherence rules
-- **THEN** the invocation refuses before an executor performs an operation
+- **THEN** the [parser checks](/apps/puni/cli/src/cli-parser.test.ts) verify the production profile and account-outcomes refusals.
 
 ### Requirement: The root preserves each tool's authority and refusal contracts
 
@@ -29,13 +26,11 @@ The root SHALL preserve Navigator's offline behavior, Burokrat's explicit time a
 
 #### Scenario: Refusal status follows the selected namespace
 
-- **WHEN** malformed requests are sent through canonical names and aliases, including `dash ops` and `dash ops release`
-- **THEN** each exits with its specified status and no operation occurs, including when ambient process arguments differ from the parsed invocation
+- **THEN** the [root dispatch checks](/apps/puni/cli/src/cli.test.ts) verify status through each spelling independently of ambient arguments.
 
 #### Scenario: Typed operations return their own status
 
-- **WHEN** reusable Dash operations succeed, return a modeled nonzero status, or run sequentially or overlap in one process
-- **THEN** each returns its numeric status only after its work settles, without reading or writing the executable's global exit status; a later success returns0 independently from an earlier failure, and only the executable assigns its exit code
+- **THEN** the [Dash status checks](/apps/twilight-structure/twilight-dash/cli/src/dispatch-status.test.ts) verify settled, independent results. The [installed entrypoint](/apps/puni/cli/src/entrypoint.ts) assigns the executable status.
 
 ### Requirement: An installed artifact contains the client operations
 
@@ -43,8 +38,7 @@ Every first-party operation exposed by current client instructions, generated he
 
 #### Scenario: Installation works without the repository or shell runtimes
 
-- **WHEN** the packaged artifact runs from a path containing spaces with no source checkout, Bash or Node on PATH
-- **THEN** its help, completion and representative file/state operations succeed with Bun and their declared utilities, and a missing required utility refuses visibly
+- **THEN** the [installed package checks](/apps/puni/cli/src/packaging/build.test.ts) verify startup and operations from outside the checkout. A missing required utility must produce a visible refusal.
 
 ### Requirement: MCP deployment preflight runs through the installed PUNI root
 
@@ -106,8 +100,7 @@ The MCP token command SHALL use the same protected startup as the installed entr
 
 #### Scenario: A generated helper executes from an installed path
 
-- **WHEN** pool import runs through `puni d` from an installed path containing spaces and its stored helper is executed outside the checkout
-- **THEN** it reaches `puni dash mcp token`, prints only the intended header response, preserves arguments and meets the startup obligation
+- **THEN** the [installed package checks](/apps/puni/cli/src/packaging/build.test.ts) run the generated canonical helper from an installation path containing spaces.
 
 ### Requirement: Renaming does not counterfeit trusted historical identities
 
@@ -124,8 +117,7 @@ Root grammar composition SHALL import only the designated provider grammar facad
 
 #### Scenario: Composition allowances do not expose provider internals
 
-- **WHEN** controlled files import an approved facade, a provider-private path, a runtime from the grammar consumer, or a facade from an unapproved neighboring file
-- **THEN** only the approved consumer/facade combinations pass the actual production lint policy, without parser errors concealing a boundary failure
+- **THEN** the [production lint checks](/tools/tool-devsync/src/puni-boundaries.test.ts) admit only the approved consumer and provider facade pairs.
 
 ### Requirement: Burokrat typed execution preserves the verified process boundary
 
