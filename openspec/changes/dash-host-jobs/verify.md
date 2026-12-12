@@ -65,20 +65,7 @@ memoryGib, tmpDiskGib }, recordIds }` with as many unique ids as the count. The 
 Run 2026-11-01 on the laptop (load average 6 to 12, a peer worker's tests sharing it), with
 `CLAUDECODE` and `CLAUDE_CODE_ENTRYPOINT` unset for every test run. Outputs trimmed.
 
-| Command                                                                                                                                                          | Result                                                                                                                                                                                       |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD`                                                                      | exit 0; the four new Burokrat files are members of `apps/twilight-structure/twilight-burokrat/cli/README.md`                                                                                 |
-| `bunx nx run twilight-burokrat:test --skip-nx-cache`                                                                                                             | `2568 pass`, `1 fail`, `Ran 2569 tests across 103 files. [4055.73s]`; the one failure was `rules.test.ts` pinning the complete-check rule list without `JOB-CATALOGUE`, fixed in `e13bba0d2` |
-| `bun test src/rules/rules.test.ts src/rules/job-catalogue.test.ts src/contracts/job-catalogue.test.ts` (Burokrat cwd, target's preload and budget) after the fix | `89 pass`, `0 fail`                                                                                                                                                                          |
-| `bunx nx run twilight-burokrat:typecheck --skip-nx-cache`                                                                                                        | `Successfully ran target typecheck`                                                                                                                                                          |
-| `bunx nx run twilight-burokrat:lint:source --skip-nx-cache`                                                                                                      | `Successfully ran target lint:source`                                                                                                                                                        |
-| `TOOL_WIKI_TRUSTED_NODE_MODULES=$PWD/node_modules bun test apps/twilight-structure/twilight-burokrat/cli/src/policy/pilot-policy.test.ts`                        | `24 pass`, `0 fail`                                                                                                                                                                          |
-| `bunx nx run tool-devsync:test --skip-nx-cache`                                                                                                                  | `981 pass`, `1 fail`, `Ran 982 tests across 50 files. [1284.68s]`; the failure is pre-existing (below)                                                                                       |
-| `bunx nx run tool-devsync:typecheck --skip-nx-cache`                                                                                                             | `Successfully ran target typecheck`                                                                                                                                                          |
-| `bunx prettier --check` on every touched file                                                                                                                    | clean (`bin/*.sh` are not Prettier files; `shellcheck bin/h2puni-gate.sh bin/publish-release.sh` exit 0)                                                                                     |
-| `./node_modules/.bin/openspec validate dash-host-jobs --json`                                                                                                    | `"valid": true`, `passed: 1`, `failed: 0`                                                                                                                                                    |
-| `bun …/cli.ts check committed . HEAD <policy copy outside the tree> --rule JOB-CATALOGUE --now 2026-11-01T16:00:00.000Z`                                         | exit 0, `"findings":[]`, `"unevaluated":[]`                                                                                                                                                  |
-| the same at `--now 2026-12-02T00:00:00.000Z`                                                                                                                     | four `estimated envelope expired: until 2026-12-01 …` findings, `effect: debt` (observe mode)                                                                                                |
+[Recorded host-job commands (12 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L68-L81)
 
 The new rule tests pass alone: `bun test …/rules/job-catalogue.test.ts --timeout=60000` gave
 `16 pass, 0 fail`; `bun test …/contracts/job-catalogue.test.ts` gave `9 pass, 0 fail`.
@@ -88,24 +75,7 @@ The new rule tests pass alone: `bun test …/rules/job-catalogue.test.ts --timeo
 Each fault was applied by a scratch script, the named test file run with
 `bun test <file> --timeout=60000` (CLAUDECODE unset), and the source restored.
 
-| Fault injected                                                        | Test that observed it                                                                                                 | Result             |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| `until` comparison replaced with `false` (task 1.2 negative)          | `fails every estimate on 2026-12-02`: exit 0 where 1 expected; 15 others passed                                       | red, then restored |
-| entrypoint presence replaced with `false`                             | `names an entrypoint absent at the revision`, `names a package script entrypoint …`                                   | red, then restored |
-| p95 compared with `<=`                                                | `names an envelope below its own calibrated p95` (at-p95 half)                                                        | red, then restored |
-| p95 comparison replaced with `false`                                  | `names an envelope below its own calibrated p95`                                                                      | red, then restored |
-| containers errors folded into malformed                               | `names containers that are neither none nor a bound`                                                                  | red, then restored |
-| malformed entries push nothing                                        | `names a malformed entry …`, `names an entry that is not an object …`, containers case                                | red, then restored |
-| duplicate ids judged over `[]`                                        | `names a duplicate id`                                                                                                | red, then restored |
-| absent catalogue reported not-evaluated                               | `has nothing to judge in a candidate without a catalogue`                                                             | red, then restored |
-| instant guard disabled                                                | `cannot judge without the evaluation instant`: reason `undefined is not an object (evaluating 'evaluatedAt.getTime')` | red, then restored |
-| verdict `evaluatedAt` dropped (review fix 2)                          | `passes the four job types of this repository before their until date`: verdict lacked `evaluatedAt`                  | red, then restored |
-| entrypoint blob read moved back inside the parse `try` (review fix 3) | `cannot judge an entrypoint blob the repository cannot supply`: exit 0 where 1 expected (absence finding)             | red, then restored |
-| `until` comparison replaced with `false`, architecture level          | `job-catalogue.architecture.test.ts`: exit 0 where 1 expected                                                         | red, then restored |
-| `--now` not forwarded by `writeCheckCommand`, after review fixes      | 14 of 17 rule cases, now including `passes on the last millisecond of the until date` (review fix 5)                  | red, then restored |
-| `--now` not forwarded by `writeCheckCommand`                          | 12 of 16 rule cases, every one that supplies `--now`                                                                  | red, then restored |
-| `--now`-without-dated-rule refusal disabled                           | `check refuses --now without a dated rule`: empty stderr                                                              | red, then restored |
-| `parseJobArguments` always matches                                    | `refuses arguments outside the argument profile`, `the empty profile takes no arguments`                              | red, then restored |
+[Recorded host-job faults (16 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L91-L108)
 
 Each is recorded as a `Proof:` comment beside the check it breaks.
 
@@ -337,32 +307,13 @@ Every fault from the first table was rerun against this code; see the Commands s
 
 Fresh on 2026-11-01, worktree root, final code; trimmed.
 
-| Command                                                                                      | Result                                                                                                                                                                                                                                                                                         |
-| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT bunx nx run twilight-dash:test --skip-nx-cache` | exit 0, `Successfully ran target test for project twilight-dash` (28m47s on the loaded host); `host-jobs.test.ts in a private Linux namespace` ✓ 10.1 s, `host-jobs.model.test.ts in a private Linux namespace` ✓ 17.7 s, `managed resource runtime real Linux namespace integration` ✓ 46.7 s |
-| inside the namespace, `host-jobs.test.ts`                                                    | 22 pass, 0 fail                                                                                                                                                                                                                                                                                |
-| inside the namespace, `host-jobs.model.test.ts`, 11 consecutive runs                         | each exit 0; one run reached `admitted 95, barrierHeld 2, severalBarriers 4, treeBound 2, calibration 20, reclaimed 69, budgetRefused 14, waitZeroRefused 4, oversize 10, surviving 3, neverLaunched 29, released 20`                                                                          |
-| `bunx nx run twilight-dash:typecheck`                                                        | `Successfully ran target typecheck`                                                                                                                                                                                                                                                            |
-| `bunx nx run twilight-dash:lint`                                                             | `Successfully ran target lint`                                                                                                                                                                                                                                                                 |
-| `bunx nx run twilight-dash:build`                                                            | `Successfully ran target build`                                                                                                                                                                                                                                                                |
-| `bunx nx run wbs-be-01:typecheck` (smoke script changed)                                     | `Successfully ran target typecheck for project wbs-be-01 and 1 task it depends on`                                                                                                                                                                                                             |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD`  | exit 0; no Burokrat index covers twilight-dash `src/resources`, so no index entry was due; review debt listed is pre-existing (store-memory, plan-commands)                                                                                                                                    |
-| `TOOL_WIKI_TRUSTED_NODE_MODULES=$PWD/node_modules bun test …/pilot-policy.test.ts`           | `24 pass, 0 fail, 430 expect() calls, Ran 24 tests across 1 file. [331.34s]`                                                                                                                                                                                                                   |
-| `bunx prettier --check` on the 15 touched files                                              | `All matched files use Prettier code style!`                                                                                                                                                                                                                                                   |
-| `./node_modules/.bin/openspec validate dash-host-jobs --json`                                | `passed: 1, failed: 0`                                                                                                                                                                                                                                                                         |
+[Recorded host-job commands (11 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L340-L352)
 
 The baseline flake `unknown surviving child identities stay blocked…` passed inside this run: its namespace wrapper passes only when every inner test does.
 
 After the review fixes (fresh, same host):
 
-| Command                                                                                      | Result                                                                                                                                                                                                                                                             |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT bunx nx run twilight-dash:test --skip-nx-cache` | exit 0, `Successfully ran target test for project twilight-dash` (31m52s); `host-jobs.test.ts in a private Linux namespace` ✓ 11.5 s (34 tests inside), `host-jobs.model.test.ts …` ✓ 21.2 s, `managed resource runtime real Linux namespace integration` ✓ 45.2 s |
-| `bunx nx run twilight-dash:typecheck`, `:lint`, `:build`                                     | `Successfully ran target …` each                                                                                                                                                                                                                                   |
-| `check-indexes working . HEAD`                                                               | exit 0                                                                                                                                                                                                                                                             |
-| `bunx prettier --check` on the 16 touched files                                              | `All matched files use Prettier code style!`                                                                                                                                                                                                                       |
-| `./node_modules/.bin/openspec validate dash-host-jobs --json`                                | `passed: 1, failed: 0`                                                                                                                                                                                                                                             |
-| fault table, all 46 faults rerun against this code                                           | 44 red; the two single removal-check faults stay green as recorded (each check backs up the other)                                                                                                                                                                 |
+[Recorded host-job commands (6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L358-L365)
 
 `wbs-be-01:typecheck` and `pilot-policy.test.ts` were not rerun: nothing they cover changed in the
 review fixes.
@@ -478,24 +429,7 @@ Each fault was applied by exact text replacement from a scratch script outside t
 the named file run (`bun test`, CLAUDECODE unset; the namespace wrapper reruns the file
 inside), and the file restored byte for byte, its SHA-256 checked. All against the final code.
 
-| Fault injected                                                              | Test that went red                                                                           | Observed                                                             |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| scope probe result ignored (stub `systemd-run`: "Failed to connect to bus") | `refuses 70 when the user manager is unavailable, nothing reserved`                          | job admitted; refused only at launch, "launch identity … unrecorded" |
-| `systemd-run` absence unchecked                                             | `refuses 70 before admission when systemd-run is absent`                                     | `Executable not found in $PATH: "null"`, no 70                       |
-| gate-sample refusal skipped (`memory.peak` mode 000 in the real scope)      | `refuses 70 when memory.peak is unreadable at the gate, the payload never runs`              | no refusal: the payload ran unmeasured                               |
-| observation boundary dropped (`read done <&3` → `:`)                        | `a one-second job is still measured`, `a gate is measured`                                   | exit sample `scope … torn down before the exit sample`               |
-| container memory and cpu bound checks dropped                               | `an unbounded container makes the run's attribution incomplete`                              | `attributionIncomplete` false                                        |
-| `ops job audit` added to the parser, not to `opsHandlers`                   | `every ops command the parser declares has a handler, and every handler a command`           | `+ "job audit"`                                                      |
-| catalogue read from the working tree                                        | `reads the catalogue at HEAD, not the working tree`                                          | the uncommitted type was found, no refusal                           |
-| unknown-type check dropped                                                  | `an uncatalogued type exits 64 …`, `reads the catalogue at HEAD …`                           | `undefined is not an object (evaluating 'jobType.argumentProfile')`  |
-| run records recreated beside a ledger with host jobs                        | `refuses 70 run records missing beside a ledger with host jobs`                              | no refusal: records recreated and the job run                        |
-| `docker` absence unchecked for a declared bound                             | `refuses 70 before admission when docker is absent and a bound is declared`                  | `Executable not found in $PATH: "null"`                              |
-| `runOps` handler guard dropped                                              | `runOps refuses ops words no handler takes`                                                  | `handler is not a function`                                          |
-| entrypoint exits 1 for an `ops` usage refusal                               | `an ops usage refusal exits 64; other commands still exit 1`                                 | expected 64, received 1                                              |
-| status peak dropped                                                         | `one running, one waiting: the gate with its tree and peak, then the build`                  | running line read `peak unmeasured`                                  |
-| sample timer left uncleared                                                 | `the installed entrypoint runs a job and passes its status`                                  | 15.49 s for a payload that exits at once (bound 9.5 s)               |
-| exit sample's empty-scope check never refuses (scope torn down underneath)  | `a scope torn down early is a recorded telemetry failure; the status is still the payload s` | `telemetryFailure` null                                              |
-| ledger write failure rethrown (payload opens the managed root to 0755)      | `a ledger write failure is recorded apart; the status is still the payload's`                | rejected `resource root must be owner-only` instead of returning 4   |
+[Recorded host-job faults (16 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L481-L498)
 
 The negatives the brief named map to rows 1 (stub `systemd-run`), 3 (`memory.peak`), 15 (scope
 torn down early: the payload's 3 still returned), 5 (bound check) and 6 (parser without
@@ -505,19 +439,7 @@ handler).
 
 Fresh on 2026-11-01/02, worktree root, final code (after the lint boundary fix); trimmed.
 
-| Command                                                                                                            | Result                                                                                                                                                                                                                                                               |
-| ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT bunx nx run twilight-dash:test --skip-nx-cache`                       | exit 0, `Successfully ran target test for project twilight-dash` (28m26s): `4186 pass, 0 fail, Ran 4186 tests across 126 files`; `job-run.test.ts in a private Linux namespace` ✓ 25.5 s (24 inside), `status.test.ts …` ✓ 4.2 s (3 inside), `host-jobs.test.ts …` ✓ |
-| first run of the same target, before the lint fix                                                                  | exit 1: `4185 pass, 1 fail`, the slice-2 test `a replaced tmp directory or symlink stays charged and untouched` (see below); it passed 3 of 3 runs alone and in the rerun                                                                                            |
-| `bunx nx run twilight-dash:typecheck`                                                                              | `Successfully ran target typecheck`                                                                                                                                                                                                                                  |
-| `bunx nx run twilight-dash:lint`                                                                                   | `Successfully ran target lint` (it first failed `ops/catalogue.ts:4 Imports of apps are forbidden`; fixed by an exact entry in `twilight-dash/eslint.product.mjs`)                                                                                                   |
-| `bunx nx run twilight-dash:build`                                                                                  | `Successfully ran target build`                                                                                                                                                                                                                                      |
-| `bun test tools/tool-devsync/src/eslint-boundaries.test.ts src/lint-policy-cache.test.ts` (product policy changed) | `54 pass, 0 fail`                                                                                                                                                                                                                                                    |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD`                        | exit 0; no Burokrat index covers twilight-dash `src/ops`, as none covers `src/resources`; review debt listed is pre-existing (store-memory, plan-commands)                                                                                                           |
-| `TOOL_WIKI_TRUSTED_NODE_MODULES=$PWD/node_modules bun test …/pilot-policy.test.ts`                                 | `24 pass, 0 fail, 430 expect() calls, Ran 24 tests across 1 file. [329.89s]`                                                                                                                                                                                         |
-| `bunx prettier --check` on the 20 touched files                                                                    | `All matched files use Prettier code style!`                                                                                                                                                                                                                         |
-| `./node_modules/.bin/openspec validate dash-host-jobs --json`                                                      | `passed: 1, failed: 0`                                                                                                                                                                                                                                               |
-| `systemd-run --user --scope -p MemoryHigh=100M …` reading its own counters (before writing code)                   | exit 0; `memory.peak 1417216`, `memory.high 104857600`, `cpu.stat usage_usec 8626`; also inside the test namespace                                                                                                                                                   |
+[Recorded host-job commands (11 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L508-L520)
 
 ### Skipped or unverified
 
@@ -585,34 +507,11 @@ All of F1–F13 were applied on `feat/dash-host-jobs-3-run`. The plan head was s
 
 Same method as above: exact replacement, the named file run, restore byte for byte with the digest checked.
 
-| Fault injected                                      | Test that went red                                                             | Observed                                                                                                              |
-| --------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| scope branch dropped in `inspectHolds`              | `a non-dumpable process outside the job scope does not hold its tmp directory` | `blocked`; the inside test also saw this laptop's own `(sd-pam)` (PID 2327) refuse first, the real condition F1 named |
-| `outsideScope` always true                          | `… inside the job scope still holds its tmp directory`                         | `released`                                                                                                            |
-| interruption check before the gate dropped          | `a SIGINT while the scope starts refuses 130, the payload never runs`          | refused 70 "did not start scope", not 130                                                                             |
-| null-cgroup refusal dropped                         | `refuses 70 when the scope never starts, the payload never runs`               | misattributed `scope counters unreadable … "paths[1]" … got object`                                                   |
-| HEAD re-check dropped                               | `refuses 64 when the checkout moved while waiting`                             | no refusal: the payload ran                                                                                           |
-| `records.begin` failure rethrown                    | `refuses 70 when the run record cannot be written at the gate`                 | rejected after the 10 s busy timeout                                                                                  |
-| launch-identity failure rethrown                    | `refuses 70 when the launch identity cannot be recorded`                       | bare `resource root must be owner-only`                                                                               |
-| ESRCH rethrown in `killSession`                     | `killing a session already gone is not an error`                               | threw                                                                                                                 |
-| unstarted-leader check dropped                      | `refuses 70 when systemd-run vanishes before the launch`                       | `host job gate pipes unavailable`                                                                                     |
-| owner-only refusal removed                          | `refuses run records that are not an owner-only regular file`                  | the symlink opened (removing only the link test stayed green: `!isFile()` also refuses a link)                        |
-| schema-version check dropped                        | `refuses run records of another schema version`                                | version 7 opened                                                                                                      |
-| docker daemon check dropped (`DOCKER_HOST` nowhere) | `refuses 70 before admission when the docker daemon does not answer`           | no refusal                                                                                                            |
-| replay failure treated as empty                     | `a failed docker events replay is an unverified verdict`                       | no verdict                                                                                                            |
-| other labels never judged                           | `a container labelled with no live job is unlabelled …`                        | no verdict                                                                                                            |
-| stream rejection uncaught                           | `a failing docker events stream is an unverified verdict`                      | unhandled `an event line exceeds 1048576 bytes`                                                                       |
-| status opens records for writing                    | `status refuses 70 when the run records are missing, creating nothing`         | exit 0, records created                                                                                               |
-| `recordHostJobLaunchFailure` guard dropped          | `a job whose payload never ran says so`                                        | a second record accepted                                                                                              |
+[Recorded host-job faults (17 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L588-L606)
 
 #### Commands (fresh, review fixes; the full target was not rerun, CI carries it)
 
-| Command                                                                                       | Result                                                                                                                                                                   |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `bun test src/ops src/resources/host-job-holds.test.ts` (CLAUDECODE unset, project directory) | `7 pass, 0 fail` outer; inside `job-run.test.ts` `43 pass, 0 fail`, inside `status.test.ts` `5 pass, 0 fail`; `containers.test.ts` 3 and `host-job-holds.test.ts` 2 pass |
-| `bun test src/cli.test.ts src/resources/host-jobs.test.ts`                                    | `56 pass, 0 fail`                                                                                                                                                        |
-| `bunx nx run twilight-dash:typecheck`, `:lint`                                                | `Successfully ran target …` each                                                                                                                                         |
-| `bunx prettier --check` on touched files, `openspec validate dash-host-jobs --json`           | see the PR body                                                                                                                                                          |
+[Recorded host-job commands (4 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L610-L615)
 
 #### Skipped or unverified (review fixes)
 
@@ -648,13 +547,7 @@ All of R1–R9 are applied. The plan head is still `056466709`.
 
 #### Fault injection (second pass)
 
-| Fault injected                                               | Test that went red                                                                                                                                             | Observed                                                |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| start comparison removed in `outsideScope`                   | `a non-dumpable process started after the job, outside its scope, still holds`; `a non-dumpable process that left for another scope after the job still holds` | both `released` with the file open                      |
-| event-loop yields before the last interruption check removed | `a SIGINT during the synchronous gate work refuses 130`                                                                                                        | no refusal: the payload ran and its status was returned |
-| outside-scope cap removed                                    | `the outside-scope note names three and counts the rest`                                                                                                       | 11 names                                                |
-| remedy dropped from the blocked message                      | `a non-dumpable process inside the job scope still holds its tmp directory`                                                                                    | no `systemctl --user stop …`                            |
-| `recordHostJobExit` accepts an exit after a launch failure   | `the admission queue and settlement follow the model under every interleaving` (model `LaunchFailure`)                                                         | exit accepted                                           |
+[Recorded host-job faults (5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L651-L657)
 
 #### Commands (second pass, fresh; no full target)
 
@@ -787,18 +680,7 @@ Each fault went in as an exact text replacement through a scratch script outside
 repository. The script ran the named test, restored the file and checked its SHA-256. Every
 fault ran against the final code.
 
-| Fault injected                                             | Test that went red                                                                                                       | Observed                                           |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| reservations overwrite `usageUnits` in `reportInput`       | `reports the ledger's reservation beside the measured usage` (report-capacity.host-pool.test.ts)                         | `usageUnits` 12 for 8                              |
-| ledger change subscription dropped from `reportInstance`   | `re-observes on the ledger's change, outside its cadence`                                                                | `waited out the cadence`                           |
-| dimension/measure pairing check disabled                   | `refuses a host pool binding the loader cannot honour, config_malformed`                                                 | configuration loaded, no refusal                   |
-| `projectId` made required in `resourceRuntimeHostJobUse`   | `projects two gates with no planning link…` (be-01); both tests of host-job-publication.test.ts                          | 400 on registration; Dash's move refused the event |
-| host-job rows moved newest first                           | `a gate run while WBS is down publishes registered then returned, in order`; `a job still held…`                         | outbox `release_verified` ahead of `registered`    |
-| `returned`-only-for-host-jobs check made `false` (store)   | `refuses what a host job cannot be…` (host-job-use.controller.db.test.ts)                                                | `removed` host job answered 200 for 400            |
-| declaration comparison dropped from the host-job return    | same                                                                                                                     | return under another label 200 for 409             |
-| `stored !== undefined` dropped from host-job registration  | same                                                                                                                     | second registration 500 (primary key) for 409      |
-| rollback guard count replaced by `0` (`down.sql`)          | `refuses rollback over one host job, keeping it` (host-job-projection-migration.db.test.ts)                              | rollback exit 0                                    |
-| reserved figure dropped from the measured headline (fe-01) | `reads reserved units and both job names…` (compute-provider-words.test.ts); `renders reserved units and the two gates…` | headline `Measured 15 GiB, 8 in use`               |
+[Recorded host-job faults (10 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L790-L801)
 
 Not fault-injected: the "planning never reads `reservedUnits`" check
 (`changes no schedule and no claim…`, compute-provider.controller.db.test.ts). It asserts that
@@ -812,23 +694,7 @@ Fresh on 2026-11-01/02 on the 24-core workstation. Another worker shared it (loa
 Run from the worktree root against commit `79f525520` plus the lint-only test fix. `CLAUDECODE`
 was unset for every test. Output is trimmed.
 
-| Command                                                                                                                                                                                                                     | Result                                                                                                                                                                                                                                           |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD`                                                                                                                                 | exit 0. Review debt listed is pre-existing (store-memory 53/40, plan-commands 48/40)                                                                                                                                                             |
-| `bunx nx run-many -t typecheck,typecheck:module -p wbs-core,wbs-store-sqlite,wbs-contracts,wbs-store-memory,wbs-domain,wbs-auth,wbs-gw-01,wbs-mcp-01,wbs-realtime,wbs-runtime-portable,wbs-conformance,wbs-be-01,wbs-fe-01` | every library target ✔. `wbs-be-01:typecheck` first failed on Dash's `declaration()` return type (S5-A18); after the fix, `bunx tsc -p apps/wbs/be-01/tsconfig.{lib,spec}.json` was clean                                                        |
-| `bunx nx run wbs-store-sqlite:test --skip-nx-cache`                                                                                                                                                                         | exit 0, `Ran 2016 tests across 151 files [981.46s]`, `Successfully ran target test`. The first run failed 4: three table-list filters lacked `resource_host_job` (fixed), and the performance certification saw my `git add -N` mid-run          |
-| `bunx nx run wbs-contracts:test --skip-nx-cache`                                                                                                                                                                            | exit 0                                                                                                                                                                                                                                           |
-| `bunx nx run wbs-be-01:test --skip-nx-cache`                                                                                                                                                                                | `Ran 3862 tests across 266 files [2665.74s]`, 3 fail, all in `runtime-dispatch.boot.db.test.ts` (inner-deadline timing under load). Run alone: `14 pass, 0 fail`                                                                                 |
-| `bunx nx run wbs-fe-01:test:unit --skip-nx-cache`                                                                                                                                                                           | `Tests 1 failed / 1079 passed`; the failure is `playwright-config.test.ts` `spawnSync bun ETIMEDOUT`. Run alone with `src/test-tiers.test.ts`: `2 passed, 25 tests`. The first attempt died on an Nx DB `FOREIGN KEY` error before any test      |
-| `bunx nx run wbs-mcp-01:test --skip-nx-cache`                                                                                                                                                                               | exit 0. The tool count is unchanged (no route added), so the README's `76 tools in all` stands                                                                                                                                                   |
-| `bunx nx run twilight-dash:test --skip-nx-cache`                                                                                                                                                                            | `Ran 4183 tests across 126 files [1956.61s]`, 2 fail, in `src/runs/testing/store-directory-cleanup.db.test.ts` (cleanup budget) and `src/runs/sqlite/snapshot.db.test.ts` (timeout). Both rerun alone with the target's flags: `15 pass, 0 fail` |
-| `bun test src/compute src/resources/host-job-publication.test.ts src/resources/runtime-wbs.test.ts` (Dash, after the lint fix)                                                                                              | `81 pass, 0 fail`                                                                                                                                                                                                                                |
-| `bunx nx run twilight-dash:typecheck --skip-nx-cache`, `:lint`                                                                                                                                                              | `Successfully ran target …` each (after the TS2698 and dot-notation fixes in report-capacity.host-pool.test.ts)                                                                                                                                  |
-| `bunx nx run tool-devsync:test --skip-nx-cache`                                                                                                                                                                             | exit 0, `Ran 982 tests across 50 files [1167.91s]`                                                                                                                                                                                               |
-| migration lint (`tools/tool-git-hooks/src/hooks/migration-lint.ts` on the pair; lefthook on commit)                                                                                                                         | clean; lefthook `migration-lint` ✔                                                                                                                                                                                                               |
-| `TOOL_WIKI_TRUSTED_NODE_MODULES=$PWD/node_modules bun test …/pilot-policy.test.ts`                                                                                                                                          | `24 pass, 0 fail, 430 expect() calls, Ran 24 tests across 1 file. [325.24s]`                                                                                                                                                                     |
-| `bunx prettier --check` on the touched files                                                                                                                                                                                | `All matched files use Prettier code style!` (the 75 non-SQL files of the diff)                                                                                                                                                                  |
-| `./node_modules/.bin/openspec validate dash-host-jobs --json`                                                                                                                                                               | `passed: 1, failed: 0`                                                                                                                                                                                                                           |
+[Recorded host-job commands (15 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L815-L831)
 
 `docs/code-organization/kinds.json`: no file under a backend `service/` directory was added.
 `audit.test.ts`: the one new `tx.update` targets the exempt `resourceHostJobRecord`, whose
@@ -978,38 +844,14 @@ namespace wrapper reruns `calibrate.test.ts` inside), then the file was restored
 and its SHA-256 compared with the original: equal in every row. Proof comments were reworded
 afterwards, with no code change, to match what was observed.
 
-| Fault injected                                                     | Test that went red                                                                                       | Observed                                             |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| minimum records lowered to one (`measures.ts`)                     | `too few records`                                                                                        | expected `refused`, received `proposed`              |
-| throttled runs taken into memory (`propose.ts`)                    | `a throttled run does not lower the proposal`                                                            | memoryGib expected 6, received 5                     |
-| overruns aged out after five later runs of the type (`audit.ts`)   | `an overrun is drift eight runs later` (and the superseded-by-envelope test)                             | the overrun line missing: no drift                   |
-| `until` judged from the start of its day                           | `an expired estimate is drift, valid through its until day`                                              | `estimate_expired` named at 2026-12-01T23:59:59.999Z |
-| `waste` never named                                                | `a p95 below half the envelope over ten runs is waste`                                                   | no drift                                             |
-| `attribution_incomplete` never named                               | `a run with an unbounded container is attribution_incomplete …`                                          | no drift                                             |
-| unit path check returns at once (`audit-units.ts`)                 | `refuses a unit path with a systemd specifier`                                                           | `/home/%u/bun` rendered, no throw                    |
-| existing-file pre-check dropped                                    | `writes both files and replaces neither`                                                                 | the service written beside the operator's timer      |
-| CPU of a run shorter than one window left null (`measures.ts`)     | `three calibrations record calibration records; propose …`, `propose refuses naming the count …`         | propose exit 1, not 0; the count line changed        |
-| calibration scope keeps `MemoryHigh`/`MemoryMax` (`scope.ts`)      | `a calibration scope sets no memory bound …`, real-scope `a calibration runs with no MemoryHigh`         | `MemoryHigh=6G`, `MemoryMax=6G` present              |
-| any `bun --revision` answer accepted (`catalogue.ts`)              | `a bun that cannot name its revision refuses 70 before anything is reserved`                             | no refusal: the job ran                              |
-| `--now` unchecked (`commands.ts`)                                  | `--now must be an ISO instant`                                                                           | exit 0, not 64                                       |
-| calibration admitted on the envelope fit, no drain (`runtime.ts`)  | `a calibration waits for the pool to drain`, `a calibration measures an envelope larger than the pool …` | expected `waiting`, received `admitted`              |
-| calibration charged its envelope, not `allocatable` (`runtime.ts`) | `a calibration holds the whole allocatable vector`                                                       | reserved 2 cores, 0 disk units, not 8 and 16         |
-| calibration claims only its envelope's units (`runtime.ts`)        | `… waits for the pool to drain`, `… holds the whole allocatable vector`, the end-to-end calibrate test   | units `[]`, not both gate trees                      |
+[Recorded host-job faults (15 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L981-L997)
 
 The brief's negatives are rows 1 (minimum one), 2 (throttled run included: the proposal drops)
 and 3 (overruns aged out after five runs: the eight-runs-later fixture passes without drift).
 
 ### Commands (fresh, 2026-11-02, `CLAUDECODE` and `CLAUDE_CODE_ENTRYPOINT` unset for tests)
 
-| Command                                                                                                                                                     | Result                                                                                       |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `bun test src/ops/propose.test.ts src/ops/audit.test.ts src/ops/audit-units.test.ts src/ops/calibrate.test.ts src/cli.test.ts src/no-ambient-clock.test.ts` | 76 pass, 0 fail (6 files); the namespace rerun of `calibrate.test.ts`: 9 pass, 0 fail        |
-| `bun test` on `status`, `job-run`, `containers`, `host-jobs`, `host-job-holds`, `host-jobs.model` (callers of the changed runtime and launcher)             | 5, 44, 3 pass; the namespaced `host-jobs`, `host-job-holds`, `host-jobs.model` wrappers pass |
-| `bunx nx run twilight-dash:test --skip-nx-cache`                                                                                                            | 4213 pass, 0 fail, 132 files, 1751.92 s; no flake rerun needed                               |
-| `bunx nx run twilight-dash:typecheck --skip-nx-cache`, `:lint --skip-nx-cache`, `:build --skip-nx-cache`                                                    | each `Successfully ran target`                                                               |
-| `bunx prettier --check` on every touched file                                                                                                               | `All matched files use Prettier code style!`                                                 |
-| `bunx openspec validate dash-host-jobs --json`                                                                                                              | `valid: true`, 1 passed, 0 failed (the existing compute-provider warning only)               |
-| `bun …/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD`                                                                                       | exit 0; review debt only the two existing WBS indexes                                        |
+[Recorded host-job commands (7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1004-L1012)
 
 ### Skipped or unverified
 
@@ -1098,33 +940,7 @@ true`, a gate naming `gate_tree`). It is admitted only on a drained model pool, 
 Same method as above: scratch-script replacement, the named file run with `CLAUDECODE` and
 `CLAUDE_CODE_ENTRYPOINT` unset, byte-for-byte restore with SHA-256 equal in every row.
 
-| Fault injected                                                                        | Test that went red                                                                              | Observed                                                                                                             |
-| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| A1 calibrated-entry disjunct restored                                                 | `a calibrated entry that does not cover the peak keeps the overrun`                             | the overrun line missing                                                                                             |
-| A2 audit reads each record's own checkout                                             | `three calibrations …; audit reads them` (vanished-checkout record)                             | exit 64, expected 0                                                                                                  |
-| A3 `reservations()` sums the envelope's cores                                         | `a calibration holds the whole allocatable vector`                                              | cpuCores 4, expected 8                                                                                               |
-| A3 admission persists the envelope for a calibration                                  | `… holds the whole allocatable vector`, `… waits for the pool to drain`                         | the gate's envelope, not `allocatable`                                                                               |
-| A3 legacy-row fallback dropped                                                        | `a ledger row written before reserved was persisted reads it from its descriptor`               | no reservation read                                                                                                  |
-| A4 drain fit skipped (model)                                                          | `the admission queue and settlement follow the model under every interleaving`                  | property failed after 3 tests: `waiting` expected, `admitted`                                                        |
-| A5 a calibration claims none of its ids' units                                        | `a calibration of a gate holds every gate tree`, `… whole allocatable vector`, end-to-end tests | neither tree held                                                                                                    |
-| A5 drain checks every unit of the pool                                                | `a calibration of a type naming no unit holds none and ignores a dirty tree`                    | refused, expected admission                                                                                          |
-| A13a unit readiness dropped from `drained()`                                          | `a calibration waits while a unit of its type is dirty`                                         | `host pool unit vanished during admission`                                                                           |
-| A13a free space dropped from `drained()`                                              | `a calibration waits for free space for the whole disk budget, naming the shortfall`            | `admitted`, expected `refused`                                                                                       |
-| A13a starting/held dropped from `drained()`                                           | none: stayed green                                                                              | see below                                                                                                            |
-| A6 shortfall text silent                                                              | `… naming the shortfall`                                                                        | refusal without the free-space clause                                                                                |
-| A7 `calibration` word dropped                                                         | `a second calibration waits behind the first; status names both`                                | running line without it                                                                                              |
-| A8 other-catalogue record skipped silently                                            | `a record from another catalogue is named and left out`                                         | no `excluded` line                                                                                                   |
-| A9 every source cited                                                                 | `a throttled run does not lower the proposal`                                                   | `throttled` in recordIds                                                                                             |
-| A11 units written 0644                                                                | `writes both files owner-only and replaces neither`                                             | modes 644                                                                                                            |
-| A13d capped branch dropped                                                            | `a capped run is left out of memory, named`                                                     | memoryGib 3, expected 2                                                                                              |
-| A13e each of telemetry, ledger, attribution, exit-sample branches dropped (four runs) | `each kind of incomplete record is named and left out`                                          | memoryGib 12, expected 5, each time                                                                                  |
-| A13f each of the four `readCommittedCatalogue` refusals dropped (four runs)           | `propose refuses a checkout without a usable catalogue, and an uncatalogued type`               | exit 1 outside a checkout; "does not exist" for no HEAD; 70 for no catalogue; the contract's own error for malformed |
-| A13f uncatalogued-type refusal dropped                                                | same test                                                                                       | threw from `proposeEnvelope`, no 64                                                                                  |
-| A13g `isFinite` dropped                                                               | `--now must be an ISO instant`                                                                  | `RangeError: Invalid Date` for `2026-13-45T00:00:00Z`                                                                |
-| A13g round trip dropped                                                               | `--now must be an ISO instant`                                                                  | exit 0 for `2026-02-30T00:00:00Z`                                                                                    |
-| A13h zero-container coverage allowed                                                  | `a later run that started no container does not clear attribution_incomplete`                   | no drift                                                                                                             |
-| A13i version pattern dropped (exit status kept)                                       | `a bun that answers its revision with garbage refuses 70`                                       | no refusal: the job ran                                                                                              |
-| A13b drain fit and whole-vector reservation both dropped                              | `a second calibration waits behind the first; status names both`                                | `admitted` (either alone stayed green)                                                                               |
+[Recorded host-job faults (25 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1101-L1127)
 
 Not provable alone from the production path, so stated rather than tested:
 
@@ -1141,10 +957,7 @@ an exclusive id with no units is refused 73` (an example, not a new check).
 
 #### Commands (fresh, review fixes; no full target, as the coordinator asked)
 
-| Command                                                                                                                                                                                   | Result                                                                                                                                                       |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `bun test` `src/ops/propose`, `audit`, `audit-units`, `calibrate`, `status`, `job-run`, `src/cli`, `src/no-ambient-clock`, `src/resources/host-jobs`, `host-jobs.model`, `host-job-holds` | 8, 11, 3, 18 (namespace), 5, 44, 55, 2 pass; the namespaced `host-jobs`, `host-jobs.model`, `host-job-holds` wrappers pass (`host-job-holds` 5 pass); 0 fail |
-| `bunx nx run twilight-dash:typecheck --skip-nx-cache`, `:lint --skip-nx-cache`                                                                                                            | each `Successfully ran target`                                                                                                                               |
+[Recorded host-job commands (2 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1144-L1147)
 
 #### After #811: the WBS mapping reads the persisted reservation (A3, second half)
 
@@ -1258,25 +1071,7 @@ design.md after J18.
 
 ### Commands (fresh, `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT`)
 
-| Command                                                                                                              | Result                                                                                 |
-| -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `bash bin/heavy-lock.test.sh`                                                                                        | `all heavy-lock checks passed` (cases 1-28 unchanged, 40-45 new)                       |
-| `bash bin/h2puni-gate.test.sh`                                                                                       | `all cases passed` (44a-44h, 45a-45d new)                                              |
-| `bun test src/heavy-lock.test.ts src/main.test.ts` with `DASH_JOB_ID=x` (from `tools/tool-dagger`)                   | 54 pass, 0 fail                                                                        |
-| `bun test ./src/policy/gate-entrypoints.test.ts` (Burokrat CLI, the project test command's environment)              | 58 pass, 0 fail                                                                        |
-| `publication-entrypoints.test.ts`, `host-pool-mode.test.ts`, `status.test.ts`                                        | all pass, 0 fail                                                                       |
-| `shellcheck -x` on every edited or new `bin/*.sh`; `shellcheck -s bash apps/wbs/be-01/scripts/solver-image-smoke.sh` | exit 0                                                                                 |
-| `bun test src/ops/launchers.test.ts` (namespace)                                                                     | 7 inner pass, outer pass                                                               |
-| `bun test` resource-holds, host-job-holds, host-jobs, host-jobs.model, host-pool, runtime, no-ambient-clock          | 22 pass after renaming a `self` local the clock detector flagged                       |
-| `bun test scripts/solver-image-smoke.test.ts` (be-01)                                                                | 40 pass                                                                                |
-| `bun test src/heavy-lock.test.ts` (tool-dagger)                                                                      | 9 pass                                                                                 |
-| `bun test src/policy/gate-entrypoints.test.ts` (Burokrat)                                                            | 56 pass, 2 fail; the same 2 fail on untouched `origin/plan/dash-host-jobs` (see below) |
-| `bunx nx run tool-devsync:test --skip-nx-cache`                                                                      | 982 pass, 0 fail                                                                       |
-| `bunx nx run twilight-dash:typecheck` / `:lint` (`--skip-nx-cache`)                                                  | both succeeded                                                                         |
-| `bunx prettier --check` on every touched `.ts`, `.md`, `.json`                                                       | all formatted                                                                          |
-| `bunx openspec validate dash-host-jobs --json`                                                                       | 1 passed, 0 failed                                                                     |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD` (files staged)           | exit 0                                                                                 |
-| `bunx nx run twilight-dash:test --skip-nx-cache`                                                                     | 4202 pass, 0 fail across 130 files, 28m 15s; no flake this run                         |
+[Recorded host-job commands (17 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1261-L1279)
 
 ### Fault injection
 
@@ -1286,30 +1081,7 @@ equal before and after (`restored=yes` for every row).
 SHA-256 is the first 12 hex digits of the file at fault time; four proof comments were reworded
 afterwards, so the current files hash differently.
 
-| Fault injected                                                          | File (SHA-256 before = after)                    | Went red                                                                                                 | Observed                                                                    |
-| ----------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| ledger check in `read_host_pool_enrollment` → `if false`                | `bin/heavy-lock-lib.sh` `f72dd976338a`           | heavy-lock 40a                                                                                           | `want exit 70, got 0`; ran on the legacy lock beside the ledger             |
-| readability check dropped (`-r`)                                        | same                                             | heavy-lock 40c                                                                                           | still 70, but `names no root` (jq) instead of `is not a readable file`      |
-| root check → `if false`                                                 | same                                             | heavy-lock 40e, 40c-40f                                                                                  | `want exit 70, got 0`; Dash ran over a foreign root                         |
-| `read_path_presence` unknown → `absent`                                 | same                                             | heavy-lock 41                                                                                            | `want exit 70, got 0`; legacy lock beside a hidden ledger                   |
-| `HEAVY_LOCK_MECHANISM=legacy` chooses the legacy lock                   | same                                             | heavy-lock 42b                                                                                           | `want 'dash', got 'legacy'`                                                 |
-| type refusal → `if false`                                               | same                                             | heavy-lock 43a, 43b                                                                                      | `want exit 64, got 0`; the payload ran without a type                       |
-| `env -u HEAVY_LOCK_WAIT_SECONDS -u HEAVY_LOCK_POLL_SECONDS` → `env`     | same                                             | heavy-lock 44c, 44d                                                                                      | payload saw `1800 7`                                                        |
-| TERM forwarding trap → `trap ':' TERM`                                  | same                                             | heavy-lock 45b                                                                                           | `want exit 143, got 97`; Dash never got TERM                                |
-| enrolled refusal in `resolve_gate_tree` → gate the launcher checkout    | `bin/h2puni-gate-lib.sh` `bdd9e16bcba3`          | gate 44a                                                                                                 | `want exit 64, got 0`                                                       |
-| unenrolled refusal → `if false`                                         | same                                             | gate 44d                                                                                                 | `want exit 64, got 0`                                                       |
-| launcher-checkout refusal → `if false`                                  | same                                             | gate 44c                                                                                                 | `want exit 64, got 0`                                                       |
-| `restore` read as `keep` in `run_pinned_checkout`                       | same                                             | gate 45a, 45b                                                                                            | tree left detached at the gated commit                                      |
-| `DASH_JOB_UNIT_<ID>` not set by `jobEnvironment` (`src/ops/job-run.ts`) | `job-run.ts` `39c47189ebba`                      | launchers: two gates, gate beside release, failing gate                                                  | every enrolled gate exited 64 (`Received: 64`)                              |
-| enrolled refusal removed (end to end)                                   | `bin/h2puni-gate-lib.sh` `bb77be6616df`          | launchers: `the enrolled payload run without an admission refuses 64`                                    | exit 0                                                                      |
-| `restore` read as `keep` (end to end)                                   | same                                             | launchers: two gates (unit not at resting commit), gate beside release and failing gate (120 s timeouts) | units stayed charged, so later gates waited for a tree                      |
-| solver smoke registry run without the bound                             | `solver-image-smoke.sh` `46dad3701e46`           | both J16 cases in `solver-image-smoke.test.ts`                                                           | registry `run` lacked `--memory 1g --cpus 1`                                |
-| label dropped                                                           | same                                             | `runs every container it starts bounded and labelled`                                                    | no `puni.job=`                                                              |
-| `initScopeOf` owns every cgroup (the old refusal)                       | `runtime.ts` `a70da101351b` (rerun after rename) | resource-holds: the three pool-init cases                                                                | refused on this host's own `systemd --user`, PID 2327                       |
-| start comparison dropped in `outsideScope`                              | `runtime.ts` `171ad7972b39`                      | resource-holds: init-after, cleanup-after; host-job-holds: started-after, left-for-another-scope         | released / initialized beside a later holder                                |
-| session test dropped                                                    | same                                             | resource-holds: another use's process group                                                              | released                                                                    |
-| owned-scope test dropped                                                | same                                             | resource-holds: pool init and cleanup beside a `dash-job-*` scope                                        | exit 0 / released                                                           |
-| `useScope` owns every cgroup (the old refusal)                          | same                                             | resource-holds: the four cleanup cases                                                                   | every cleanup blocked on this host's own `systemd --user` before the holder |
+[Recorded host-job faults (22 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1289-L1312)
 
 ### Skipped or unverified
 
@@ -1403,49 +1175,11 @@ a Git checkout with a job catalogue`.
 
 Each fault was applied by script, watched red, and restored with SHA-256 equal before and after.
 
-| Fault                                               | Went red                                                                                | Observed                                             |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| login-session test removed (`outsideScope`)         | resource-holds: init and cleanup login-session cases; host-job-holds login-session case | `blocked` / refused                                  |
-| login-session test also matches user-manager scopes | the three "in the user manager" / "outside its scope, still holds" cases                | released                                             |
-| resting-commit remedy dropped                       | host-jobs `a dirty tree is not returned`                                                | no `git -C … checkout`                               |
-| `HEAVY_JOB_ENROLLMENT` export removed               | launchers `a configuration that appears while a gate is queued …`                       | payload refused `DASH_JOB_UNIT_GATE_TREE is not set` |
-| shim flag renamed `--wait`                          | launchers: shim argv, two gates, gate beside release, failing gate                      | `Unexpected option or subcommand: --wait`, 64        |
-| `--cgroup` removed from runtime.test.ts             | `existing account runs work despite an unreadable process …`                            | released                                             |
-| entrypoint check removed                            | heavy-lock 46a                                                                          | `want exit 70, got 0`                                |
-| `bun` check removed                                 | heavy-lock 46b                                                                          | `got 127` (`env: ‘bun’: No such file`)               |
-| `jq` check removed                                  | heavy-lock 46c                                                                          | refused as `names no root`                           |
-| `--` made optional                                  | heavy-lock 46d                                                                          | `want exit 64, got 0`                                |
-| solver launcher usage removed                       | heavy-lock 47a                                                                          | `got 1` (unset `$1`)                                 |
-| solver payload 40-hex test removed                  | heavy-lock 47b                                                                          | `got 0`                                              |
-| solver payload absolute-path test removed           | heavy-lock 47e                                                                          | `got 1`, `Module not found`                          |
-| test-queued launcher refusal removed                | heavy-lock 47c                                                                          | `got 70` (went to the lock)                          |
-| test-queued payload refusal removed                 | heavy-lock 47d                                                                          | `got 0`                                              |
-| fetch removed from `resolve_gate_commit`            | gate 44g                                                                                | `got ''`                                             |
-| `resolve_gate_commit` refusal → print the sha       | gate 44h                                                                                | `want exit 64, got 0`                                |
-| "neither" enrollment refusal removed                | gate 44i                                                                                | `want exit 64, got 0`                                |
-| launcher non-commit refusal removed                 | gate 47                                                                                 | `want exit 64, got 70`                               |
-| enrolled exit-66 remedy removed                     | gate 46                                                                                 | told to rerun with `H2PUNI_GATE_REPAIR_MODES=1`      |
-| solver bound applied unconditionally                | `leaves its containers unbounded outside a Dash job`                                    | bound present outside a job                          |
-| registry run without the bound                      | `runs every container it starts bounded and labelled inside a Dash job`                 | no bound                                             |
-| label dropped                                       | same                                                                                    | no `puni.job=`                                       |
+[Recorded host-job faults (23 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1406-L1430)
 
 #### Commands (review fixes, fresh)
 
-| Command                                                                                                                                  | Result                                       |
-| ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `bash bin/heavy-lock.test.sh`                                                                                                            | `all heavy-lock checks passed` (1–28, 40–47) |
-| `bash bin/h2puni-gate.test.sh`                                                                                                           | `all cases passed` (44a–i, 45a–d, 46, 47)    |
-| `bun test src/heavy-lock.test.ts src/main.test.ts` with `DASH_JOB_ID=x` (from `tools/tool-dagger`)                                       | 54 pass, 0 fail                              |
-| `bun test ./src/policy/gate-entrypoints.test.ts` (Burokrat CLI, the project test command's environment)                                  | 58 pass, 0 fail                              |
-| `publication-entrypoints.test.ts`, `host-pool-mode.test.ts`, `status.test.ts`                                                            | all pass, 0 fail                             |
-| shellcheck on every edited or new script                                                                                                 | exit 0                                       |
-| `bun test src/ops src/cli.test.ts src/no-ambient-clock.test.ts` plus host-jobs, host-jobs.model, host-job-holds, resource-holds, runtime | exit 0, no `(fail)`                          |
-| `solver-image-smoke.test.ts`, tool-devsync `poller` + `solver-binding-runtime`, tool-dagger `heavy-lock`, Burokrat `whole tree`          | 40, 39, 9, 1 pass                            |
-| `twilight-dash:typecheck`, `:lint`                                                                                                       | succeeded                                    |
-| prettier on touched files                                                                                                                | clean                                        |
-| `openspec validate dash-host-jobs`                                                                                                       | 1 passed, 0 failed                           |
-| `check-indexes working . HEAD`                                                                                                           | exit 0                                       |
-| `bunx nx run twilight-dash:test --skip-nx-cache` at `1173437ce` (after the re-merge)                                                     | 4230 pass, 0 fail across 136 files, 29m 8s   |
+[Recorded host-job commands (13 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1434-L1448)
 
 ### Second review pass (Fable on `1173437ce`, DO NOT MERGE AS IS)
 
@@ -1626,35 +1360,7 @@ the test), then writes the original bytes back and compares SHA-256. Every fault
 red and every file was restored byte for byte. The SHA-256 values below are those of the
 committed files.
 
-| File (SHA-256 before and after)                        | Fault injected                                                       | Test that went red                                                                     | Observed                                    |
-| ------------------------------------------------------ | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `src/ops/propose.ts` `118c5f2d…752227a`                | Fa: `take()`'s null branch does not mark the record partial          | `a record not measured in one dimension is not cited` (propose.test.ts)                | `calibration-4` in `recordIds`              |
-| `src/resources/runtime.ts` `edc1b820…ba798eee`         | Fb: a calibration row without `reserved` derives `wholePool()` again | `a calibration row without its reservation is refused` (calibrate.test.ts)             | did not throw                               |
-| runtime.ts                                             | F1: intake fence dropped from admission                              | `stops intake, queued waiters included, …` (host-pool-mode.test.ts)                    | `expected a refusal`: the job ran           |
-| runtime.ts                                             | F2: guard check dropped from admission                               | `without the guard a job waits, then is refused 75 naming it`                          | admitted, not `waiting`                     |
-| runtime.ts                                             | F2b: the same, end to end                                            | `two eligible Dash jobs overlap while the guard holds; …`                              | holder line not `dash-singleton`            |
-| runtime.ts                                             | F3: guard trusts the recorded identity alone                         | `a guard whose holder record names another pid is not held`                            | admitted                                    |
-| runtime.ts                                             | F4: guard record cleared under demand                                | `the guard record is not cleared while a ticket is queued or compute is held`          | `true`, expected `false`                    |
-| runtime.ts                                             | F5: a second switch takes the fence over                             | `stops intake, … and refuses a second switch while the first drains`                   | second switch not refused 75                |
-| runtime.ts                                             | F6: flip without the in-transaction drain check                      | `switch-mode concurrent refuses while a host job is admitted, and reopens intake`      | exit 0, expected 75                         |
-| `src/ops/job-run.ts` `3f4031be…3d64b6e4`               | F7: a shell-lock refusal does not withdraw the job                   | `a legacy deadline withdraws the Dash job: 75, nothing reserved, no ticket left`       | job `starting`, expected `released`         |
-| runtime.ts                                             | F8: withdrawal accepts a prepared job                                | `a withdrawal of a prepared job is refused`                                            | did not throw                               |
-| runtime.ts                                             | F9: concurrency-eligibility rule dropped                             | `an ineligible type beside an eligible one is serialised`                              | the runs overlapped                         |
-| `src/ops/switch-mode.ts` `24ed6f40…5da1945b`           | F10: switch ignores waiters queued behind it                         | `refuses while a legacy waiter queues behind it, and reopens intake`                   | exit 0, expected 75                         |
-| switch-mode.ts                                         | F11: `run_heavy_job` check dropped                                   | `refuses a launcher checkout without the shim, or whose working library differs …`     | exit 0, expected 70                         |
-| switch-mode.ts                                         | F12: working-file-equals-HEAD check dropped                          | the same                                                                               | exit 0, expected 70                         |
-| switch-mode.ts                                         | F13: empty eligibility accepted                                      | `refuses an empty eligibility list unless --allow-empty, and an eligible id …`         | exit 0, expected 64                         |
-| switch-mode.ts                                         | F14: eligible ids not checked against the catalogues                 | the same                                                                               | exit 0, expected 64                         |
-| `src/ops/commands.ts` `ae72e4fa…5652d667`              | F15: `ops pool init` skips the eligibility check                     | `ops pool init refuses an eligible type no catalogue names, creating nothing`          | exit 0, expected 64                         |
-| `src/resources/command.ts` `e1e8f996…c61c925`          | F16: `watch` does not tick the guard                                 | `resources watch holds the guard for a queued job and lets go when the pool empties`   | failed after 32.0 s; no assertion line kept |
-| `src/resources/singleton-guard.ts` `02378860…b965100c` | F17: guard never records its holder                                  | `two eligible Dash jobs overlap while the guard holds; …`                              | `timed out waiting for both payloads`       |
-| singleton-guard.ts                                     | F18: a dead switch-mode's hold is kept                               | `watch ends an orphaned observe-mode hold once the job settles, and a dead …`          | holder never exited (60 s timeout)          |
-| singleton-guard.ts                                     | F19: a settled job's hold is kept                                    | the same                                                                               | holder never exited (60 s timeout)          |
-| job-run.ts                                             | F20: observe mode skips the shell lock                               | `a Dash job never overlaps a legacy holder, and two Dash jobs serialise`               | the runs overlapped                         |
-| job-run.ts                                             | F21: the shell lock released with compute outstanding                | `a surviving child keeps the shell lock until its compute settles, then watch lets go` | holder gone while the child lived           |
-| runtime.ts                                             | F22: version-1 table check dropped                                   | `refuses a version-1 ledger with unexpected tables` (host-jobs.test.ts)                | migrated it                                 |
-| runtime.ts                                             | F23: launcher checkout named-twice check dropped                     | `the pool shape refuses each malformed statement` (host-jobs.test.ts)                  | loaded                                      |
-| runtime.ts                                             | F24: eligible id named-twice check dropped                           | the same                                                                               | loaded                                      |
+[Recorded host-job faults (27 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1629-L1657)
 
 Two first-cut negatives stayed green and were replaced; the table shows the final ones:
 
@@ -1674,18 +1380,11 @@ Not provable alone, so stated rather than tested:
 
 ### Commands (fresh, 2026-11-02, `CLAUDECODE` and `CLAUDE_CODE_ENTRYPOINT` unset for tests)
 
-| Command                                                                                                                                                                                                                                  | Result                                                                                                                         |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `bun test src/ops src/resources/{legacy-lock,host-jobs,host-jobs.model,host-job-holds,host-job-publication}.test.ts src/cli.test.ts src/no-ambient-clock.test.ts` (in `apps/twilight-structure/twilight-dash/cli`, the target's preload) | exit 0; 103 pass, 0 fail across 15 files (outer); the namespaced files' inner runs all pass, `host-pool-mode.test.ts` 23 of 23 |
-| `bash bin/heavy-lock.test.sh` (unchanged)                                                                                                                                                                                                | exit 0, `all heavy-lock checks passed`                                                                                         |
+[Recorded host-job commands (2 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1677-L1680)
 
 [Recorded command run (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/dash-host-jobs/verify.md?plain=1#L1675-L1677)
 
-| Command                                                                                     | Result                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bunx openspec validate dash-host-jobs --json`                                              | `passed: 1, failed: 0`                                                                                                                                                                                                                                                                                                                                                            |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD` | exit 0                                                                                                                                                                                                                                                                                                                                                                            |
-| `bunx nx run twilight-dash:test --skip-nx-cache`                                            | exit 0; 4229 pass, 0 fail, 136 files, 1793.71 s (on `263bdab9e`). The first run, on `f9ca0768c`, found two failures, both fixed and not flakes: `report-capacity.host-pool.test.ts` (slice 5's read-only ledger port pinned version 1; it now reads version 2) and `a gate is measured` over the real scope (the claim line said `waited 1s`; it is now matched as `waited <n>s`) |
+[Recorded host-job commands (3 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1684-L1688)
 
 ### Skipped or unverified
 
@@ -1816,39 +1515,7 @@ The method is the one above (`faults_g.py`). Every fault was watched red except 
 file was restored byte for byte. The SHA-256 values are those of commit `da4b4680a`.
 `legacy-lock.ts` changed afterwards only in the comment that G19 corrects (now `f00857fb…`).
 
-| File (SHA-256)                                        | Fault                                             | Test that went red                                                              |
-| ----------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `src/resources/legacy-lock.ts` `9b611153…87e771`      | G1 holder output back on pipes to Dash            | `Dash killed while its holder queues …` (legacy-lock.test.ts)                   |
-| `src/resources/command.ts` `b2fe3e4c…615d4e0`         | G2 `resources sweep` releases no hold             | `resources sweep releases the orphan hold of a settled job`                     |
-| `src/ops/status.ts` `8ad45c96…99eb1bf`                | G3 status drops the Dash hold note                | `a legacy caller arriving during a Dash job …; status names the job first`      |
-| `src/ops/switch-mode.ts` `d76d5d75…b22ccc4`           | G4 leftover switch hold not checked               | `a switch-mode hold left behind refuses the next switch 75, naming it`          |
-| switch-mode.ts                                        | G5 a cancelled switch not refused as interrupted  | `a switch-mode interrupted while it queues …`                                   |
-| `src/resources/runtime.ts` `10497141…aac81c604`       | G6 any fence row treated as live                  | `a fence naming a dead switcher is void: intake proceeds`                       |
-| runtime.ts                                            | G7 enqueue not fenced                             | `switch-mode stops intake; queued waiters keep their place …`                   |
-| `src/resources/singleton-guard.ts` `14cbb347…7342f59` | G8 lost guard marks no job                        | `a guard holder lost mid-run marks the running jobs, and audit names it`        |
-| `src/ops/job-run.ts` `194abb4d…c9c85a57`              | G9 lost guard not `attribution_incomplete`        | the same                                                                        |
-| runtime.ts                                            | G10 no guard re-check before launch               | `a guard lost between admission and launch refuses 75`                          |
-| switch-mode.ts                                        | G11 eligibility checked at init only              | `a typo added to concurrencyEligible after init refuses ops job run 64`         |
-| runtime.ts                                            | G12 eligibility rule dropped                      | `concurrent mode overlaps only eligible types under every interleaving` (model) |
-| switch-mode.ts                                        | G13 dubious ownership not named                   | `refuses a launcher checkout git distrusts, saying so`                          |
-| switch-mode.ts                                        | G14 unreadable checkout not named                 | `refuses a launcher checkout that is missing or not a work tree`                |
-| switch-mode.ts                                        | G15 not-top-of-tree check dropped                 | the same                                                                        |
-| switch-mode.ts                                        | G16 `bin/` cleanliness check dropped              | `refuses a launcher checkout whose bin/ holds an untracked launcher, or …`      |
-| switch-mode.ts                                        | G17 launcher script check dropped                 | the same                                                                        |
-| legacy-lock.ts                                        | G18 a silent exit 0 counted as a refusal of 0     | `a holder that ends 0 without holding is refused 70`                            |
-| legacy-lock.ts                                        | G19 no-pid early exit skipped                     | none: stayed green (see below)                                                  |
-| job-run.ts                                            | G20 an unreadable compute entry releases the lock | `an unreadable compute entry keeps the shell lock`                              |
-| runtime.ts                                            | G21 an unreadable guard record read as absent     | `an unreadable guard record refuses admission rather than guess`                |
-| runtime.ts                                            | G22 a second live holder is recorded              | `a second watch adopts the live guard holder rather than queue another`         |
-| runtime.ts                                            | G23 holder recorded outside the guard             | `recording a guard holder outside concurrent mode is refused`                   |
-| runtime.ts                                            | G24 flip accepts another switcher's fence         | `the fence answers only its own switch`                                         |
-| runtime.ts                                            | G25 abandon clears any fence                      | the same                                                                        |
-| runtime.ts                                            | G26 `releaseGuard` ignores a live fence           | `releaseGuard refuses 75 under a live fence`                                    |
-| runtime.ts                                            | G27 withdrawal for another launcher accepted      | `a withdrawal for another launcher is refused`                                  |
-| singleton-guard.ts                                    | G28 corruption never recorded                     | `a stray file in the legacy hold directory stops concurrent admission`          |
-| runtime.ts                                            | G29 admission ignores corruption                  | the same                                                                        |
-| status.ts                                             | G30 status omits corruption                       | the same                                                                        |
-| status.ts                                             | G31 status omits the switching line               | `switch-mode stops intake; queued waiters keep their place …`                   |
+[Recorded host-job faults (31 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1819-L1851)
 
 **G19** is not a check of its own. A holder that never started has no pid; without the early
 exit, the general path answers the same 70 once `exited` rejects. Its comment now says so
@@ -1937,16 +1604,7 @@ nor ends …` exercises.
 The method is the one above (`faults_k.py`). Every fault was watched red and every file was
 restored byte for byte. Hashes are those of commit `ea02d2986`.
 
-| File (SHA-256)                                         | Fault                                  | Test that went red                                                                    |
-| ------------------------------------------------------ | -------------------------------------- | ------------------------------------------------------------------------------------- |
-| `src/ops/switch-mode.ts` `7df1e67f…6ad7a6e9`           | K1 lenient eligibility refuses again   | `a launcher checkout parked at a pre-catalogue commit does not stop ops job run`      |
-| `src/resources/legacy-lock.ts` `253997e8…6e6d4900`     | K2a held decided by the log line again | `a holder whose log cannot be written still holds, by the lock record itself`         |
-| legacy-lock.ts                                         | K2b no bound                           | `a holder that neither claims nor ends is ended at its bound` (test timeout)          |
-| `src/resources/runtime.ts` `616a5044…cf278b9`          | K3a drains count dead tickets          | `a ticket of a dead launcher holds neither the switch nor the guard`                  |
-| `src/resources/singleton-guard.ts` `6072ac7c…e16e47af` | K3b tick reclaims no dead ticket       | the same (no removal line)                                                            |
-| `src/ops/job-run.ts` `b3f6ba8f…474bf943`               | K4 no guard re-check at exit           | `a guard lost mid-run with no watch is still recorded`                                |
-| switch-mode.ts                                         | K5 hold-file liveness by pid alone     | `a switch-mode hold left behind refuses the next switch 75, naming it` (recycled pid) |
-| switch-mode.ts                                         | K6 git in the caller's locale          | `refuses a launcher checkout git distrusts, saying so, in any locale`                 |
+[Recorded host-job faults (8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1940-L1949)
 
 #### Commands (fresh, second pass)
 
@@ -2198,17 +1856,7 @@ may hold the job's files`. `wc`, a short-lived child of the other gate's steps, 
 
 ### Commands (fresh, `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT`, this workstation)
 
-| Command                                                                                                       | Result                                                                                                                                                                                                               |
-| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun test … src/ops/gate-host-pool.test.ts` (twilight-dash)                                                   | 10 pass, 0 fail: nine cases plus the namespace rerun, which runs `ResourceRuntime.initialize` on the rendered configuration with two fixture gate trees and the token unit the role's own command made               |
-| `bun test … gate-host-pool audit-units host-pool-mode launchers host-jobs` (twilight-dash, the 6a + 6b merge) | 15 pass, 1 fail: `launchers.test.ts` (6a's), whose three concurrent-gate cases fail on the merged 6a + 6b tree (`heavy lock:` in a gate's stderr; exit 143 after the 120 s case timeout). See S6C-A14                |
-| `bunx nx run tool-fleet:check --skip-nx-cache`                                                                | exit 0; `ansible: 15 playbooks syntax-checked`, `yaml: 231 files parsed strictly`, `shellcheck 0.11.0: 12 scripts`, `every family passed`; its `tool-fleet:test` (with `ansible.test.ts`), lint and typecheck passed |
-| `ansible-playbook --syntax-check -i localhost, playbooks/gate-host.yml` in the fleet controller image         | rc 0 (`Could not match supplied host pattern … gate_hosts`, as for every playbook)                                                                                                                                   |
-| `shellcheck -S style` on the 14 inline `bash -c` scripts of the role's three task files                       | only SC1091 (info, a sourced `~/.bashrc` or library not followed), as the existing probes have; nothing on the new scripts' own code                                                                                 |
-| `bunx eslint …/gate-host-pool.test.ts`, `bunx tsc --build --force …/twilight-dash/cli/tsconfig.json`          | clean; exit 0                                                                                                                                                                                                        |
-| `bunx prettier --check` on every touched file                                                                 | `All matched files use Prettier code style!`                                                                                                                                                                         |
-| `bunx openspec validate dash-host-jobs --json`                                                                | valid; 11 warnings, the same 11 as before this slice (long requirements, text before the first requirement)                                                                                                          |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD`                   | exit 0; two pre-existing review-debt entries                                                                                                                                                                         |
+[Recorded host-job commands (9 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L2201-L2211)
 
 `ansible-lint` is not pinned in this repository (no toolchain entry and no binary on this
 workstation), so it was not run.
@@ -2219,22 +1867,7 @@ Each fault was applied by script to the real role file, the suite was run, and t
 restored. Its SHA-256 matched before and after in every row. "Red" lists the failing tests in
 `gate-host-pool.test.ts`; each fault also failed the namespace rerun.
 
-| Fault                                                                  | Red                                                                                    |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| 6c-F1 `enrollmentId` line dropped from `host-pool.json.j2`             | the loader case, the shape-probe case, the namespace init                              |
-| 6c-F2 `KillMode=process` dropped from the watch unit                   | the watch unit case                                                                    |
-| 6c-F3 `Restart=on-failure` dropped from the watch unit                 | the watch unit case                                                                    |
-| 6c-F4 disk refusal `((avail >= need)) \|\| exit 75` replaced by `true` | the disk probe case                                                                    |
-| 6c-F5 linger probe's `&& [[ $linger == yes ]]` dropped                 | the linger case                                                                        |
-| 6c-F6 token probe's `rev-parse -q --verify HEAD` dropped               | the token unit case (the unborn tree passed)                                           |
-| 6c-F7 token command's commit dropped                                   | the token unit case, the namespace init                                                |
-| 6c-F8 shape probe's `.root == $root` dropped                           | the shape-probe case (`another root` exited 0)                                         |
-| 6c-F9 shape probe's key-set check dropped                              | the shape-probe case (`an extra mode key` exited 0)                                    |
-| 6c-F10 audit timer `OnCalendar=weekly` → `daily`                       | the audit units case (template no longer equals the renderer)                          |
-| 6c-F11 pool root default renamed to `.../dash/pool`                    | the shim-paths, loader and watch unit cases, the namespace init                        |
-| 6c-F12 checkout probe's `installed=` line dropped                      | the checkout probe case                                                                |
-| 6c-F13 shape probe's mode and owner check dropped                      | the shape-probe case (the group-readable copy passed)                                  |
-| 6c-F14 a second module added to the linger task in `host-pool.yml`     | `ansible-playbook --syntax-check playbooks/gate-host.yml` rc 4, naming the task's line |
+[Recorded host-job faults (14 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L2222-L2237)
 
 ### Review fixes (Fable, PR #819): commands and evaluator
 
@@ -2566,15 +2199,7 @@ puni_gate_authorized_keys lists 3`. With the count condition removed both bad fi
 
 ### Commands (fresh, 2026-11-05, `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT` for tests)
 
-| Command                                                                             | Result                                        |
-| ----------------------------------------------------------------------------------- | --------------------------------------------- |
-| evaluator (`gate-host-assertions.py`, controller `@sha256:372f6f43…`, `--user 0:0`) | 96 `ok`, `{"failures": 0}`, exit 0            |
-| `bun test src/ops/gate-host-pool.test.ts` (twilight-dash)                           | 12 pass, 0 fail                               |
-| `bunx nx run tool-fleet:check --skip-nx-cache`                                      | 604 pass, 0 fail; every family passed, exit 0 |
-| `bunx nx format:check --all`                                                        | exit 0                                        |
-| `bunx openspec validate --all --json`                                               | 328 passed, 0 failed, exit 0                  |
-| Burokrat `check-indexes working <worktree> origin/main`                             | exit 0 (two pre-existing review-debt rows)    |
-| `bunx nx affected -t lint typecheck test --base=origin/main --parallel=2`           | 8 projects, exit 0                            |
+[Recorded host-job commands (7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L2569-L2577)
 
 No host was touched: the converging apply of this change on h2puni and h4claw is owed (task 6.3e).
 
@@ -2749,21 +2374,7 @@ refuses, and removing `failed_when` lets it through. The run's lines are in the 
 
 ### Commands (fresh, 2026-11-05, `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT`, this workstation)
 
-| Command                                                                                                 | Result                                                                           |
-| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `bash bin/heavy-lock.test.sh`                                                                           | `all heavy-lock checks passed`, cases 49a–49g included                           |
-| `bash bin/gate-launcher-refresh.test.sh`                                                                | `all gate launcher refresh checks passed`                                        |
-| `bash bin/h2puni-gate.test.sh`                                                                          | exit 0, `all cases passed`                                                       |
-| `bun test src/heavy-lock.test.ts src/main.test.ts` with `DASH_JOB_ID=x` (from `tools/tool-dagger`)      | 54 pass, 0 fail                                                                  |
-| `bun test ./src/policy/gate-entrypoints.test.ts` (Burokrat CLI, the project test command's environment) | 58 pass, 0 fail                                                                  |
-| `publication-entrypoints.test.ts`, `host-pool-mode.test.ts`, `status.test.ts`                           | all pass, 0 fail                                                                 |
-| evaluator (`gate-host-assertions.py`, controller `@sha256:372f6f43…`, `--user 0:0`)                     | 102 `ok`, `{"failures": 0}`, exit 0                                              |
-| `bunx nx run twilight-dash:test --skip-nx-cache`                                                        | 5714 pass, 53 skip, 0 fail across 183 files; exit 0                              |
-| `bunx nx run tool-fleet:check --skip-nx-cache`                                                          | 604 pass, 0 fail; `shellcheck 0.11.0: 14 scripts`, `every family passed`, exit 0 |
-| `bunx nx format:check --all`                                                                            | exit 0                                                                           |
-| `bunx openspec validate --all --json`                                                                   | 328 passed, 0 failed, exit 0                                                     |
-| Burokrat `check-indexes working <worktree> origin/main`                                                 | exit 0 (two pre-existing review-debt rows)                                       |
-| `bunx nx affected -t lint typecheck --base=origin/main --parallel=2`                                    | 10 projects, exit 0                                                              |
+[Recorded host-job commands (13 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L2752-L2766)
 
 Not done: no host apply, so the units are not installed on h2puni or h4claw. That apply is owed
 with 6.3e's converging apply, and the timer starts at step 5 of the enrollment. No gate ran on a
@@ -2887,22 +2498,7 @@ namespace.
 
 ### Commands (fresh, 2026-11-05, `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT`, this workstation)
 
-| Command                                                                                                 | Result                                                                           |
-| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `bun test src/resources/host-jobs.test.ts` (twilight-dash cli)                                          | 39 pass, 0 fail inside the namespace; outer wrapper 1 pass                       |
-| `bun test src/ops/admission.test.ts src/cli.test.ts`                                                    | 5 pass in the namespace; 127 pass with `no-ambient-clock.test.ts`, 0 fail        |
-| `bunx nx run twilight-dash:test --skip-nx-cache`                                                        | 5717 pass, 53 skip, 0 fail across 184 files (3129 s); exit 0                     |
-| `bash bin/heavy-lock.test.sh`                                                                           | `all heavy-lock checks passed`, cases 49a–49k included                           |
-| `bash bin/h2puni-gate.test.sh`                                                                          | exit 0                                                                           |
-| `bun test src/heavy-lock.test.ts src/main.test.ts` with `DASH_JOB_ID=x` (from `tools/tool-dagger`)      | 54 pass, 0 fail                                                                  |
-| `bun test ./src/policy/gate-entrypoints.test.ts` (Burokrat CLI, the project test command's environment) | 58 pass, 0 fail                                                                  |
-| `publication-entrypoints.test.ts`, `host-pool-mode.test.ts`, `status.test.ts`                           | all pass, 0 fail                                                                 |
-| `bun test tools/tool-dagger/src/heavy-lock.test.ts`                                                     | 9 pass, 0 fail                                                                   |
-| `bunx nx run tool-fleet:check --skip-nx-cache`                                                          | 604 pass, 0 fail; `shellcheck 0.11.0: 14 scripts`, `every family passed`, exit 0 |
-| `bunx nx format:check --all`                                                                            | exit 0                                                                           |
-| `bunx openspec validate --all --json`                                                                   | 328 passed, 0 failed, exit 0                                                     |
-| Burokrat `check-indexes working <worktree> origin/main`                                                 | exit 0 (two pre-existing review-debt rows)                                       |
-| `bunx nx affected -t lint typecheck --base=origin/main --parallel=2`                                    | 8 projects, exit 0                                                               |
+[Recorded host-job commands (14 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L2890-L2905)
 
 Not done: no host apply and no gate on a host. The admission check takes effect on h2puni and
 h4claw when their launcher checkouts move to a commit carrying it (the hourly refresh, S6D-A4).
@@ -3012,14 +2608,7 @@ Each fault went in as an exact text replacement through a scratch script outside
 repository. The script ran the named tests, restored the file and checked its SHA-256. Every
 fault ran against the final code.
 
-| Fault injected                                                                   | Test that went red                                                                                                                                                                                                                            | Observed                                                          |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `settlementEvidence` treats the gate entry as absent                             | `a gate run while WBS is down publishes registered then returned, in order` (host-job-publication.test.ts, 7 pass 1 fail); `a returned gate digests its run record's gate entry under the record's locator` (job-run.test.ts, 35 pass 1 fail) | `toEqual` failed: `not_created` and the absence digest            |
-| S5-A11's ledger-row evidence restored in `moveHostJobEvents`                     | publication: the wbs-down case, `a job withdrawn before its gate publishes not_created…`, `run records missing beside a returned host job…` (5 pass 3 fail); job-run.test.ts: both 6.8 cases (34 pass 2 fail)                                 | `dash-host-job://…` locator; the missing records `"synchronized"` |
-| missing run records read as "no record" (`return null` on `ENOENT`)              | `run records missing beside a returned host job stop the move, publishing nothing` (7 pass 1 fail)                                                                                                                                            | `Received value: "synchronized"`                                  |
-| be-01 locator comparison made `true` (`namesRunRecord`)                          | `keeps the run record as a returned job's evidence and refuses the ledger-row shape` (host-job-use.controller.db.test.ts, 4 pass 1 fail)                                                                                                      | `Expected: 400`, `Received: 200`                                  |
-| be-01 absence digest comparison made `true`                                      | same test (4 pass 1 fail)                                                                                                                                                                                                                     | `Expected: 400`, `Received: 200`                                  |
-| be-01 disposition check made `false` (the S5 proof, rewritten for `not_created`) | `refuses what a host job cannot be, accepting nothing and advancing no sequence` (4 pass 1 fail)                                                                                                                                              | `Expected: 400`, `Received: 200`                                  |
+[Recorded host-job faults (6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3015-L3022)
 
 The negative the task names is the be-01 case: S5-A11's evidence, the ledger row's digest under
 `dash-host-job://dash-h2puni/<jobId>/5`, answers `400` and `accepted_sequence` stays 1. On the
@@ -3032,16 +2621,7 @@ Fresh on 2026-11-05 on the 24-core workstation, from the worktree root, `CLAUDEC
 `CLAUDE_CODE_ENTRYPOINT` unset. The suites ran against `bd5bdc844` with this section's assumptions
 and fault table already in the working tree; the commit after it changes this file only.
 
-| Command                                                                            | Result                                                                                                                  |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `bunx nx run twilight-dash:test --skip-nx-cache`                                   | 5717 pass, 53 skip, 0 fail, `Ran 5770 tests across 184 files. [3120.48s]`, exit 0                                       |
-| `bunx nx affected -t test --base=origin/main --exclude=twilight-dash --parallel=1` | `Successfully ran target test for 20 projects and 2 tasks they depend on`, exit 0 (be-01 3909 tests, store-sqlite 2049) |
-| `bun test src/controller/host-job-use.controller.db.test.ts` (be-01)               | 5 pass, 0 fail; red first (`Expected: 400`, `Received: 200`) before the store change                                    |
-| `host-job-publication.test.ts` inside its namespace                                | 8 pass, 0 fail; red first (3 fail) before the runtime change                                                            |
-| `bunx nx affected -t lint typecheck --base=origin/main --parallel=2`               | `Successfully ran targets lint, typecheck for 21 projects and 3 tasks they depend on`, exit 0                           |
-| `bunx nx format:check --all`                                                       | exit 0                                                                                                                  |
-| `bunx openspec validate --all --json`                                              | 328 passed, 0 failed, exit 0                                                                                            |
-| Burokrat `check-indexes working <worktree> origin/main`                            | exit 0 (the two existing review-debt rows: store-memory 53/40, plan-commands 48/40)                                     |
+[Recorded host-job commands (8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3035-L3044)
 
 `twilight-dash:test` is excluded from the affected run because it ran on its own above. Its
 53 skips are the real-scope cases (`systemd-run --user --scope`: `Failed to connect to bus`
@@ -3138,17 +2718,7 @@ Each fault went in as an exact text replacement through a scratch script outside
 repository. The script ran the named test file (the ops file inside its private namespace),
 restored the file and checked its SHA-256. Every fault ran against the final code.
 
-| Fault injected                                           | Test that went red (file result)                                                        | Observed                                                              |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| absent refusal defaulted to a `400` of the event's bytes | `an event WBS has not refused is not dropped` (5 pass 1 fail)                           | `"code": 0`, stdout `dropped event … the outbox is now empty`         |
-| refusal check made to pass an absent record              | same test (5 pass 1 fail)                                                               | `TypeError: undefined is not an object (evaluating 'refusal.status')` |
-| missing-row check removed                                | `an id not in the outbox is not dropped` (5 pass 1 fail)                                | `TypeError: undefined is not an object (evaluating 'row.sequence')`   |
-| same-use check removed                                   | `a refused event its own use still follows is not dropped` (5 pass 1 fail)              | `"code": 0`                                                           |
-| later events left at their sequences                     | `a refused event is dropped, journalled, and the next one publishes` (5 pass 1 fail)    | `ResourceWbsRefusal: resource publication HTTP 409 conflict`          |
-| `marked.changes !== 1` check removed                     | `a drop racing the publication of the same event stops the publication` (5 pass 1 fail) | `Received value: "synchronized"`                                      |
-| `recordRefusal` call removed                             | the drop, same-use and race tests (3 pass 3 fail)                                       | no refusal row; the drops refused `has no recorded WBS refusal`       |
-| version-2 table check skipped                            | `refuses a version-2 ledger with unexpected tables` (host-jobs.test.ts, 42 pass 1 fail) | `Received function did not throw`                                     |
-| `--reason` parsed with `flagValue('NAME')`               | `the grammar takes an event id, an operator and a reason` (5 pass 1 fail)               | `Received function did not throw` for a blank reason                  |
+[Recorded host-job faults (9 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3141-L3151)
 
 The task's negative is the second test: an unrefused head (`release_verified`, nothing of its
 use behind it) refuses 64 and leaves the outbox and journal as they were. With the record
@@ -3159,15 +2729,7 @@ treated as present, the same command exits 0 and empties the outbox.
 Fresh on 2026-11-05/06 on the workstation, from the worktree root, `CLAUDECODE` and
 `CLAUDE_CODE_ENTRYPOINT` unset, against `33ec53979` (this section's text was added after).
 
-| Command                                                                                           | Result                                                                                      |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `bun test src/ops/outbox-drop.test.ts` (inside its namespace)                                     | 6 pass, 0 fail; red first (0 pass 6 fail: `Unexpected option or subcommand: outbox`)        |
-| targeted: cli, host-jobs, admission, host-job-publication, report-capacity.host-pool, outbox-drop | 131 pass, 0 fail                                                                            |
-| `bunx nx run twilight-dash:test --skip-nx-cache`                                                  | 5720 pass, 53 skip, 0 fail, `Ran 5773 tests across 185 files. [3064.22s]`, exit 0           |
-| `bunx nx affected -t lint typecheck --base=origin/main --parallel=2`                              | `Successfully ran targets lint, typecheck for 7 projects and 1 task they depend on`, exit 0 |
-| `bunx nx format:check --all`                                                                      | exit 0                                                                                      |
-| `bunx openspec validate --all --json`                                                             | 328 passed, 0 failed, exit 0                                                                |
-| Burokrat `check-indexes working <worktree> origin/main`                                           | exit 0 (the two existing review-debt rows: store-memory 53/40, plan-commands 48/40)         |
+[Recorded host-job commands (7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3162-L3170)
 
 The 53 skips are the real-scope cases (`systemd-run --user --scope`: `Failed to connect to bus`)
 and the PostgreSQL fixtures, as on `main`. No WBS change, so no be-01 run; no migration lint
@@ -3263,16 +2825,7 @@ Each fault went in as an exact text replacement through a scratch script outside
 repository. The script ran the named test file inside its private namespace, restored the file
 and checked its content. Every fault ran against the final code (`5478879f7`).
 
-| Fault injected                                             | Test that went red (file result)                                                                            | Observed                                                                                             |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| re-send replaced by the stored `400` (the task's negative) | `an event WBS accepted before a crash is published by the re-send, not dropped`, and 3 more (8 pass 4 fail) | `dropped event …`, next in line renumbered to sequence 2, which WBS holds; the 409 test exited 0 too |
-| `409` check removed                                        | `a re-send WBS answers 409 refuses the drop, naming the sequence state` (11 pass 1 fail)                    | `code: 70`, `could not confirm … HTTP 409 conflict`                                                  |
-| exit-70 mapping in `ops/commands.ts` removed               | `a re-send WBS does not answer, or refuses but 400 or 409, …` (11 pass 1 fail)                              | `ResourceWbsUnavailable: resource publication not completed: server_error` thrown out of `runOps`    |
-| `cause.status !== 400` check removed                       | same test (11 pass 1 fail)                                                                                  | the `403` stored as the refusal, `code: 64` `has no recorded WBS refusal`, not 70                    |
-| fresh `recordRefusal` removed                              | `a refused event is dropped, journalled, and the next one publishes` (11 pass 1 fail)                       | journal `refusals: 2`, `lastRefusedAt` the last watch refusal                                        |
-| commit reuses the checks made before the re-send           | `two drops of the same event drop it once` and the happy path (10 pass 2 fail)                              | both drops exit 0; the journal kept the stale refusal                                                |
-| `markPublished` on `2xx` removed                           | `an event WBS accepted before a crash is published by the re-send, not dropped` (11 pass 1 fail)            | next in line printed as the accepted event itself (sequence 2)                                       |
-| guard check removed                                        | `a live singleton guard refuses the drop` (host-pool-mode.test.ts, 44 pass 1 fail)                          | stderr `… is not in the outbox of authority runtime-one`                                             |
+[Recorded host-job faults (8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3266-L3275)
 
 The red run before the implementation: 7 pass 4 fail (the happy path's stdout, the `2xx`, `409`
 and unavailable tests).
@@ -3282,15 +2835,7 @@ and unavailable tests).
 Fresh on 2026-11-06 on the workstation, from the worktree root, `CLAUDECODE` and
 `CLAUDE_CODE_ENTRYPOINT` unset, against `5478879f7` (code; this section's text was added after).
 
-| Command                                                                                                                   | Result                                                                                      |
-| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `bun test src/ops/outbox-drop.test.ts` (inside its namespace)                                                             | 12 pass, 0 fail; red first (7 pass 4 fail)                                                  |
-| targeted: cli, host-jobs, admission, host-job-publication, report-capacity.host-pool, outbox-drop, host-pool-mode, status | 133 pass, 0 fail across 8 files                                                             |
-| `bunx nx run twilight-dash:test --skip-nx-cache`                                                                          | 5720 pass, 53 skip, 0 fail, `Ran 5773 tests across 185 files. [3068.05s]`, exit 0           |
-| `bunx nx affected -t lint typecheck --base=origin/main --parallel=2`                                                      | `Successfully ran targets lint, typecheck for 7 projects and 1 task they depend on`, exit 0 |
-| `bunx nx format:check --all`                                                                                              | exit 0                                                                                      |
-| `bunx openspec validate --all --json`                                                                                     | 328 passed, 0 failed, exit 0                                                                |
-| Burokrat `check-indexes working <worktree> origin/main`                                                                   | exit 0 (the two existing review-debt rows: store-memory 53/40, plan-commands 48/40)         |
+[Recorded host-job commands (7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3285-L3293)
 
 The 53 skips are the real-scope cases and the PostgreSQL fixtures, as on `main`. A first full
 run was stopped and discarded because the fault script edited sources while it ran; the run above
@@ -3516,37 +3061,14 @@ then `bunx nx run-many -t test`, with `NX_DAEMON=false` so no daemon keeps a cwd
 
 ### Fault injection
 
-| Fault                                                              | Observed failure                                                                                                                                |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| launcher argument count check `if false`                           | heavy-lock `47c … refuses none: want exit 64, got 1`; `47c … refuses two: want exit 64, got 65`                                                 |
-| launcher `resolve_gate_commit` replaced by `test_sha=$1`           | heavy-lock `47c: the refusal did not name the target, or came after the lock: heavy lock: waited 0s behind 0 tickets`                           |
-| payload argument count check `if false`                            | heavy-lock `47d … refuses none: want exit 64, got 1`; `47d … refuses two: want exit 64, got 65`                                                 |
-| catalogue `test-queued` exclusive back to `[]`                     | heavy-lock `49l … want exit 70, got 0`, the payload ran as `gate:abc/test-queued`                                                               |
-| payload `tree=$(resolve_gate_tree …)` replaced by `tree=$checkout` | launchers.test.ts: inherited unit unenrolled `Expected: 64 Received: 0`; enrolled run recorded the launcher checkout; bare enrolled payload `0` |
-| payload `settle=restore` replaced by `settle=keep`                 | launchers.test.ts `test-queued runs pinned in an admitted gate tree`: `Expected: "resting commit" Received: "launcher checkout"`                |
-| payload `bun install … \|\| :`                                     | launchers.test.ts `a failed frozen install refuses test-queued before the tests`: `Expected: not 0`                                             |
+[Recorded host-job faults (7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3519-L3527)
 
 ### Commands
 
 Fresh on 2026-11-12 on the workstation, from `/home/df/wd/puni/wt-tq`, `CLAUDECODE` and
 `CLAUDE_CODE_ENTRYPOINT` unset.
 
-| Command                                                                                                        | Result                                                                                                           |
-| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `bash bin/heavy-lock.test.sh`                                                                                  | `all heavy-lock checks passed`, exit 0                                                                           |
-| `bash bin/h2puni-gate.test.sh`                                                                                 | `all cases passed`, exit 0                                                                                       |
-| `bun test src/heavy-lock.test.ts src/main.test.ts` with `DASH_JOB_ID=x` (from `tools/tool-dagger`)             | 54 pass, 0 fail                                                                                                  |
-| `bun test ./src/policy/gate-entrypoints.test.ts` (Burokrat CLI, the project test command's environment)        | 58 pass, 0 fail                                                                                                  |
-| `publication-entrypoints.test.ts`, `host-pool-mode.test.ts`, `status.test.ts`                                  | all pass, 0 fail                                                                                                 |
-| `bun test …/ops/launchers.test.ts`                                                                             | exit 1: `mkdir: cannot create directory '/home/puni1/.config': Permission denied` (this host's root-owned path)  |
-| the same file's inner suite under `unshare` with `/home/puni1` left unbound (`DASH_LAUNCHER_TEST_NAMESPACE=1`) | 15 pass, 0 fail, exit 0                                                                                          |
-| `bunx nx run twilight-dash:typecheck --skip-nx-cache`, `twilight-dash:lint`                                    | exit 0, exit 0                                                                                                   |
-| `shellcheck -x` on the changed scripts                                                                         | exit 0                                                                                                           |
-| Burokrat `check … --rule JOB-CATALOGUE --now 2026-11-12T12:00:00.000Z`                                         | `allowed: true`, no finding, exit 0                                                                              |
-| Burokrat `bun test` of the job-catalogue rule, contract and architecture tests                                 | pass; `gate-entrypoints.test.ts` 2 fail (`trusted TypeScript runtime modules are not provisioned`), same on main |
-| `bunx openspec validate --all --json`                                                                          | 342 passed, 0 failed, exit 0                                                                                     |
-| Burokrat `check-indexes working . HEAD`                                                                        | exit 0                                                                                                           |
-| `bunx prettier --check` on the changed non-shell files                                                         | exit 0                                                                                                           |
+[Recorded host-job commands (14 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3534-L3549)
 
 Not done: no host apply, no enrollment change, no h2puni or h4claw gate, no real `test:queued`
 run. `concurrencyEligible` is unchanged: the suite's containers are still unbounded.
@@ -3568,34 +3090,13 @@ host and the lifecycle proc test), `caddy/command.ts` (Caddy in `mcp-body-limit.
 
 ### Fault injection (2026-11-12, each restored after)
 
-| Fault                                                         | Observed                                                                                       |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| helper always builds flags                                    | 4 fail: every "outside a Dash job" case (helper, supervisor builder, lifecycle, Caddy command) |
-| helper never builds flags                                     | 5 fail: every "inside a Dash job" case                                                         |
-| helper memory comparison removed                              | 2 fail: `Received function did not throw`                                                      |
-| `hostJobAttributionFlags` spread removed from the builder     | 2 fail (builder, lifecycle)                                                                    |
-| lifecycle passes `{}` instead of `process.env`                | 1 fail: `labels the managed container inside a Dash job`                                       |
-| `hostJobContainerFlags` removed from `caddy/command.ts`       | unit fail; real Caddy with `DASH_JOB_ID=abc`: `Received: "<no value> 0 0"`, 2 fail             |
-| flags removed from `host-job-docker-run.ts`                   | launcher test fail; real smoke orphan proof: caller `Received: "<no value> 0 0"`, exit 1       |
-| `hostJobAttributionFlags` removed, real smoke with job id set | orphan proof: managed child `Received: "<no value> 536870912 0"`, exit 1                       |
+[Recorded host-job faults (8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3571-L3580)
 
 ### Commands
 
 Workstation, worktree root, `CLAUDECODE` and `CLAUDE_CODE_ENTRYPOINT` unset.
 
-| Command                                                                                             | Result                                                                                         |
-| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `bun test` of the six touched tool-remote-scripts unit files                                        | 39 pass, 0 fail, exit 0                                                                        |
-| `bun run tools/tool-remote-scripts/caddy/run.ts` without and with `DASH_JOB_ID=abc` (real Docker)   | 2 pass, 0 fail each, exit 0                                                                    |
-| `WBS_RUN_SOLVER_ORPHAN_PROC=1 bash apps/wbs/be-01/scripts/solver-image-smoke.sh`, `DASH_JOB_ID=abc` | orphan + lifecycle proc tests 3 pass, cleanup complete, exit 0                                 |
-| the same without `DASH_JOB_ID`                                                                      | 3 pass, cleanup complete, exit 0 (29 s)                                                        |
-| `bunx nx run wbs-be-01:test --skip-nx-cache`                                                        | 5091 tests across 327 files, `Successfully ran target test`, exit 0                            |
-| `bunx nx run tool-remote-scripts:test --skip-nx-cache`                                              | **incomplete**: killed by the worker's own 60 min `timeout` in the canonical batch, 0 failures |
-| `bunx nx run {tool-remote-scripts,wbs-be-01}:{lint,typecheck} --skip-nx-cache`                      | exit 0 each                                                                                    |
-| Burokrat `check working . HEAD <policy copy> --rule JOB-CATALOGUE --now 2026-11-12T12:00:00.000Z`   | `allowed: true`, no findings, exit 0                                                           |
-| Burokrat `check-indexes working . HEAD`                                                             | exit 0                                                                                         |
-| `bunx openspec validate --all --json`                                                               | 342 passed, 0 failed, exit 0                                                                   |
-| `bunx prettier --check` on changed files                                                            | exit 0                                                                                         |
+[Recorded host-job commands (11 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3586-L3598)
 
 Owed: the full tool-remote-scripts target (CI and the host gate carry it); the peaks of the
 now-bounded containers (task 6.4) and `docker build` attribution before `gate` can be eligible.
