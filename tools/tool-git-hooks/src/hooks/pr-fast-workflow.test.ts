@@ -180,6 +180,39 @@ test('Step smoke requires both contract files and each named case from its own f
     'actual SQLite catalogue import own-acyclic',
     'actual SQLite catalogue import legacy-graph-fault',
   ];
+  const slicing = join(root, 'libs/wbs/application/core/src/service/per-leaf-slices.test.ts');
+  const sliceCases = [
+    'current slices follow each leaf order and keep a zero-step boundary',
+    'current slicing refuses a missing required leaf inventory',
+    'current slicing refuses unestimated step identities outside package policies',
+    'current slicing refuses repeated identities within a leaf',
+    'current slicing refuses a package-owned estimate outside its leaf resolution',
+    'Fast and solver request share mixed descendant edges and zero-step boundaries',
+    'holding every matching descendant suppresses that constraint without hiding its authored input',
+    'held reduction does not hide a selector with no original matching descendants',
+    'held reduction refuses a missing descendant owner instead of dropping an invalid constraint',
+    'held reduction keeps remaining matching descendants as constraints',
+    'held reduction refuses absent descendant slices even when another descendant matches',
+  ];
+  const memoryBirth = join(
+    root,
+    'libs/wbs/adapters/store-memory/src/testing/current-birth-response.test.ts',
+  );
+  const sqliteBirth = join(
+    root,
+    'libs/wbs/adapters/store-sqlite/src/testing/current-birth-response.db.test.ts',
+  );
+  const combinedBirth = join(
+    root,
+    'libs/wbs/adapters/store-sqlite/src/testing/current-project-birth.db.test.ts',
+  );
+  const emptyBirth =
+    'current SQLite service birth returns actual catalogue steps (catalogue=false)';
+  const sqliteBirthCases = [
+    emptyBirth,
+    'current SQLite service birth returns actual catalogue steps (catalogue=true)',
+    'current SQLite service birth preserves its reply across an actual later catalogue rename',
+  ];
   const writeCases = (file: string, names: string[], extra = '') => {
     writeFileSync(
       file,
@@ -196,7 +229,17 @@ test('Step smoke requires both contract files and each named case from its own f
       stderr: 'pipe',
     });
   try {
-    for (const file of [domain, backend, catalogue, mountedImport, sourceImport])
+    for (const file of [
+      domain,
+      backend,
+      catalogue,
+      mountedImport,
+      sourceImport,
+      slicing,
+      memoryBirth,
+      sqliteBirth,
+      combinedBirth,
+    ])
       mkdirSync(dirname(file), { recursive: true });
     writeCases(domain, ['step identity']);
     writeCases(backend, ['step identity']);
@@ -207,8 +250,26 @@ test('Step smoke requires both contract files and each named case from its own f
     );
     writeCases(mountedImport, [orderedRefusal, authority]);
     writeCases(sourceImport, sourceCases);
+    writeCases(slicing, sliceCases);
+    writeCases(memoryBirth, [
+      'current Memory service birth preserves its reply across an actual later catalogue rename',
+    ]);
+    writeCases(sqliteBirth, sqliteBirthCases);
+    writeCases(combinedBirth, [
+      'current combined project birth returns actual inherited organization steps and creator authority',
+      'current combined project birth rolls back its entire owner when newborn explicit values disappear',
+    ]);
     const complete = run();
     expect(complete.exitCode, complete.stderr.toString()).toBe(0);
+    writeCases(
+      sqliteBirth,
+      sqliteBirthCases.slice(1),
+      `test.skip(${JSON.stringify(emptyBirth)}, () => {});`,
+    );
+    const skippedEmptyBirth = run();
+    expect(skippedEmptyBirth.exitCode).not.toBe(0);
+    expect(skippedEmptyBirth.stderr.toString()).toContain(emptyBirth);
+    writeCases(sqliteBirth, sqliteBirthCases);
     const [values, ...otherSourceCases] = sourceCases;
     writeCases(sourceImport, otherSourceCases, `test.skip(${JSON.stringify(values)}, () => {});`);
     const skippedValues = run();
