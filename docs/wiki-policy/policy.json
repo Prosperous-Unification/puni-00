@@ -8261,6 +8261,51 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/registry-capacity-native-source-receipt-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/registry-census-native-source-receipt-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/registry-deployment-native-source-receipt-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/registry-publication-native-source-receipt-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/registry-storage-native-source-receipt-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/registry-policy-source-receipt-claims.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/README.md",
