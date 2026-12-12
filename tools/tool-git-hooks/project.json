@@ -5,6 +5,13 @@
   "projectType": "library",
   "tags": ["scope:infra", "type:scripts", "runtime:bun", "ring:adapter"],
   "targets": {
+    "test:window-lint": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "bun test --preload ./tools/test/scratch/preload.ts ./tools/tool-git-hooks/src/hooks/migration-lint.test.ts -t 'work-package window full SQL shapes'"
+      }
+    },
     "p20-affected-policy": {
       "executor": "nx:run-commands",
       "cache": true,

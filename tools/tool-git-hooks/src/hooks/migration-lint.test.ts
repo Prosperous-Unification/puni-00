@@ -677,6 +677,17 @@ describe('work-package window full SQL shapes', () => {
       },
     );
   }
+  it('checks the actual Work Package window migrations on disk', async () => {
+    const root = WORKSPACE.pathname.replace(/\/$/, '');
+    const folders = [
+      ...cases.map(([folder]) => folder),
+      '20261110110100_widen_organization_audit_projects',
+    ];
+    for (const folder of folders) {
+      const path = join(root, 'apps/wbs/be-01/drizzle', folder, 'migration.sql');
+      expect(await lintMigration(path, root), folder).toBeNull();
+    }
+  });
   it('keeps complete audit CHECK widening unwaived in compatible rebuild form', async () => {
     const fixture = checkout(
       '20261110110100_widen_organization_audit_projects',

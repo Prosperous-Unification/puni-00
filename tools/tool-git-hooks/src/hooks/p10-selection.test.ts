@@ -94,7 +94,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
   ).toEqual(['wbs-store-sqlite:p10-rename-migration']);
   expect(graph.nodes['tool-rename-work-package'].data.targets?.['p10-rename']).toMatchObject({
     executor: 'nx:noop',
-    dependsOn: ['test'],
+    dependsOn: ['test', { projects: ['tool-git-hooks'], target: 'test:window-lint' }],
   });
   expect(await select('openspec/changes/wbs-step-catalogue/specs/step-catalogue/spec.md')).toEqual([
     'wbs-be-01:p10-steps',
