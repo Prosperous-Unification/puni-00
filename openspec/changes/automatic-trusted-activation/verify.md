@@ -2336,291 +2336,33 @@ commit. No host gate or CI ran on this unpublished local SHA.
 
 ### 1.2f finite observation tick, local composition only
 
-The observation-only tick composes the protected scheduled owner, GitHub source
-and controller under one monotonic deadline and caller signal. It refuses
-incomplete success, keeps earlier committed subjects, waits for its controller
-continuation before closing SQLite or releasing the process lock, and exits a
-supervised child with status 124 if local cleanup cannot settle. CLI statuses
-for complete/busy/deadline/SIGINT/SIGTERM are 0/75/124/130/143. A complete
-tick leaves its request `observed`, without a lease, obligation, attempt,
-review-dispatch or check-dispatch row. A mounted fetch spy records no outbound
-effect call. No service/timer, live GitHub read, worker, reviewer, publisher,
-admission, merge or WBS integration is claimed.
+The local observation-only tick exercised the same deadline across provider reads,
+persistence and cleanup. Mounted cases kept prior committed work, refused incomplete
+success and held the process lock during unfinished cleanup. The historical run did
+not establish live provider or deployed scheduler behavior.
 
-Mounted tests cover abort-ignoring held list/current reads, already-cancelled
-preflight, cancellation during response validation, stale source-version retry,
-cancellation just after one subject commits, synchronous transaction overrun,
-retention of an earlier subject commit, cleanup aggregation, and real
-SIGINT/SIGTERM children. A separate real child holds the process lock until
-exit 124 after cleanup expiry; a second process sees `busy` before that exit.
-
-The isolated source substitutions are retained as
-`/tmp/activation-f10-<fault>-{red,green}.log`. Each log includes the literal
-`bun test <source file> --test-name-pattern <witness>` command, exit and named
-assertion. Every accepted row below is RED exit 1 / restored GREEN exit 0.
-Each GREEN log records the restored source SHA-256. These are historical
-mutation hashes, not claims about subsequently formatted bytes.
-
-| Fault                                                     | Mounted RED with only that dependency changed                                                                       |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `controller_pre_read`                                     | Already-cancelled tick called `readyCandidates` once instead of zero.                                               |
-| `controller_post_list`                                    | Cancelled discovery still queried durable active subjects once.                                                     |
-| `controller_next_read`                                    | Stale retry called current twice instead of once after cancellation.                                                |
-| `controller_post_read`                                    | Abort-ignoring current response started `BEGIN IMMEDIATE` after abort.                                              |
-| `controller_transaction_entry`                            | Cancellation at `BEGIN` attempted two subject writes before rollback.                                               |
-| `controller_final_commit`                                 | Synchronous over-budget transaction committed one request instead of rolling back.                                  |
-| `controller_final_outcome`                                | Abort after a subject COMMIT returned complete instead of refusing while retaining that commit.                     |
-| `controller_deadline_shape`                               | A NaN fence completed a provider scan instead of refusing.                                                          |
-| `source_pre_cancel`                                       | Already-aborted discovery called its reader once instead of zero.                                                   |
-| `source_list_signal`, `source_parent_signal`              | Each list/get signal omission left the held reader signal un-aborted.                                               |
-| `source_cancel_reject`                                    | An abort-ignoring list read hit the mounted watchdog instead of settling.                                           |
-| `source_list_final_cancel`, `source_current_final_cancel` | Cancellation during consumed-response validation returned a complete list or ready selection.                       |
-| `tick_pre_cancel`                                         | Already-aborted tick returned complete and called the provider.                                                     |
-| `tick_await_settle`                                       | Omitting await closed SQLite while the controller continuation still used it.                                       |
-| `cleanup_fatal`                                           | Omitting fatal cleanup-budget exit left the held child alive until the watchdog.                                    |
-| `cleanup_aggregate`                                       | Dropping one cleanup cause lost the provider/close dual-error assertion.                                            |
-| `cli_busy_exit`                                           | Busy mapped to success 0 instead of 75.                                                                             |
-| `cleanup_bound`                                           | Zero cleanup budget completed instead of refusing malformed policy.                                                 |
-| `forbidden_claim`, `forbidden_dispatch`                   | Injected evaluation claim set `lease_owner=forbidden-probe`; injected fetch raised the zero-effect-call spy to one. |
-
-The first `source_cancel_race` trial is **disqualified**: dropping the race
-member left its cancellation promise rejecting without an observer, so the
-test failed on an unhandled rejection rather than liveness. The corrected
-`source_cancel_reject` watch fails at the named watchdog assertion. An initial
-`forbidden_claim` trial used the wrong `identity` property and failed at
-`request absent`; its log was replaced by the correct `requestIdentity` trial.
-`tick_bound` is diagnostic only: removing this duplicate pre-lock validation
-changed the refusal to the existing state-policy parser's error, without
-admitting work. Its RED/GREEN logs are retained but it is not credited as a
-safety bypass.
-
-Final local validation used the explicit eight-file command
-`bun test apps/twilight-structure/twilight-burokrat/cli/src/activation-controller/{bootstrap.test.ts,request.test.ts,ingress.test.ts,controller.db.test.ts,github-reader.db.test.ts,github-source.db.test.ts,observation-state.db.test.ts,observation-tick.db.test.ts}`:
-**572/572**, 2,474 assertions, exit 0 at `/tmp/activation-f10-final-eight.log`.
-Uncached Nx `twilight-burokrat:lint:source`, `typecheck` and `build` each
-printed `Successfully ran target` and exit 0 at
-`/tmp/activation-f10-nx-{lint-final,typecheck,build}.log`. The first lint
-attempt failed on fixture method typing; direct ESLint named the lines,
-they were corrected, and the declared target then passed. Pinned OpenSpec
-strict passed 1/1 and all passed 143/143 at
-`/tmp/activation-f10-openspec-{strict,all}.json`. Changed-path Prettier and
-`git diff --check` passed. Normal commit hooks follow with the local commit.
-The host gate cannot validate this unpublished SHA until it exists on the
-target host; no CI, host-wide lock or deployment ran here.
+[Original observation tick and recovery verification](https://github.com/Prosperous-Unification/puni-00/blob/4bac96d5e23bc18a5b8c41a076e602fe219081d6/openspec/changes/automatic-trusted-activation/verify.md?plain=1#L2337-L2623)
 
 #### 1.2f bounded cleanup, subject policy and CLI diagnostic correction
 
-After the 65a53a8 local checkpoint, mounted corrections prove that a synchronous
-controller close cannot return a successful tick after the monotonic whole-tick
-deadline or release the process lock after the absolute cleanup deadline. The
-real controller-close and scheduler-database-close children each write
-`close-entered`, hold the lock while synchronous close runs, and exit 124
-before `close-returned`; another owner observes `busy`. A separate
-witness crosses only the tick deadline within cleanup grace and returns
-`cancelled`, not `complete`. Timer callbacks are wakeups, never deadline authority.
-
-The required protected `maxSubjects` policy is an integer in 1..10,000 and is
-included in the existing configuration identity. The controller bounds the
-ready-plus-durable-active subject union before any authoritative current read;
-a disjoint ready/active overflow leaves all request rows unchanged. The durable
-active query itself reads at most `maxSubjects + 1` rows. There is no policy
-default or successful truncation. The CLI reports thrown tick failures through
-a required typed diagnostic callback with a fixed action and code; a provider
-`Bearer harmless-sentinel-token` error never reaches the reporter. Busy and
-cancelled retain their modeled exit statuses.
-
-The isolated mutation harness `/tmp/activation-f10-correction-watch.py` ran each
-`bun test <file> --test-name-pattern <name>` command and retained its literal
-command, stdout/stderr, exit and restored source SHA-256 in
-`/tmp/activation-f10-correction-<fault>-{red,green}.log`. All ten accepted
-rows below are RED exit 1 and restored GREEN exit 0.
-
-| Fault          | Exact mounted RED observation                                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `fence_cap`    | A NaN subject budget called discovery once instead of refusing before a provider read; a later SQLite datatype mismatch also refused. |
-| `ready_cap`    | Two ready subjects were accepted instead of the named `subject limit` refusal.                                                        |
-| `union_cap`    | One ready plus one disjoint durable subject was accepted instead of refusal.                                                          |
-| `sync_cleanup` | Both controller-close and scheduler-close children wrote `close-returned` before fatal exit; each required absence assertion failed.  |
-| `lock_release` | Skipping the lock-held final deadline callback let scheduler closure write `close-returned`; the absence assertion failed.            |
-| `post_close`   | Synchronous close returned `complete` instead of `cancelled` inside cleanup grace.                                                    |
-| `cli_report`   | Failure returned exit 1 but the required diagnostic array was empty.                                                                  |
-| `cli_redact`   | The reported action contained `Bearer harmless-sentinel-token`.                                                                       |
-| `policy_cap`   | Policy with `maxSubjects=10,001` initialized instead of refusing.                                                                     |
-| `policy_lower` | Policy with `maxSubjects=0` initialized instead of refusing.                                                                          |
-
-The initial ready-cap omission was disqualified: a second, redundant map-size
-guard still refused, so it did not prove the first guard. The redundant
-candidate-count guard was removed; the retained map-size guard produced the
-listed RED. The first post-close omission was likewise masked by a second
-final fence; the redundant inner fence was removed and the final fence
-produced the listed RED. No worker, reviewer, publisher, admission, merge,
-WBS write, installed service or host gate was exercised by this correction.
-
-Final local eight-file run on the corrected bytes: `bun test
-apps/twilight-structure/twilight-burokrat/cli/src/activation-controller/{bootstrap.test.ts,request.test.ts,ingress.test.ts,controller.db.test.ts,github-reader.db.test.ts,github-source.db.test.ts,observation-state.db.test.ts,observation-tick.db.test.ts}`
-passed **579/579**, 2,510 assertions, exit 0 at
-`/tmp/activation-f10-correction-final-eight-fixed.log`. Two preceding full
-runs had one unrelated selected-check fixture failure: a global `/proc/self/fd`
-count fell 15→13 and 15→14 while source-root descriptors were already closed;
-the exact test passed in isolation. Its assertion now checks that no descriptor
-targets either owned source tree, so unrelated descriptor closure cannot mask
-the intended lifecycle observation. Uncached Nx lint:source, typecheck and
-build each exited 0; pinned OpenSpec strict passed 1/1 and all passed 143/143;
-changed-path Prettier and `git diff --check` passed. Normal commit hooks run
-with the local commit. The h2puni gate, CI and installed service were not run
-on this unpublished SHA.
+The correction bounded the ready and durable subject sets and propagated fatal
+cleanup outcomes. The original fault receipts retain early fixture mismatches and
+separate refusal specificity from the controls that proved no provider read or
+premature close.
 
 #### Exact-review 1.2f proof follow-up
 
-The previous `fence_cap` log only changed refusal specificity: without the
-preflight a NaN `LIMIT` caused a SQLite datatype error after discovery. The
-corrected mounted test asserts zero discovery calls before checking the named
-refusal. Omitting only that preflight now fails `Expected: 0; Received: 1`;
-RED exit 1/restored GREEN exit 0 at
-`/tmp/activation-f10-review-fence_cap-{red,green}.log`. It does **not** claim
-that a current read or durable admission occurred.
-
-A composed `runObservationTick` test uses protected `maxSubjects=1` and two
-ready PRs. Omitting only `maxSubjects: config.state.policy.maxSubjects` from
-the controller call lets the tick reconcile both and resolve successfully;
-the required rejection assertion fails. The exact command, RED exit 1,
-restored GREEN exit 0 and source SHA-256 are at
-`/tmp/activation-f10-review-tick_cap-{red,green}.log`. This proves the
-protected policy reaches the installed tick boundary, not only a direct
-controller method.
-
-The selected-check staging test now captures descriptor numbers and targets
-at the trusted root/file diagnostic boundary, including `/`, `/tmp`, both
-source roots and both files. It asserts all captured source-owned descriptors
-no longer point at those objects after successful staging. Omitting only the
-last two ancestor-directory closes leaves `/` open and fails the exact
-lifecycle assertion; RED exit 1/restored GREEN exit 0 are at
-`/tmp/activation-f10-review-ancestor_close-{red,green}.log`. This replaces
-the earlier global FD-count fixture, whose count could shrink when unrelated
-runtime descriptors closed.
-
-The exact follow-up eight-file run passed **580/580**, 2,526 assertions,
-exit 0 at `/tmp/activation-f10-review-final-eight-final.log`. An immediately
-preceding run exposed a masked fixture assumption: a descriptor number already
-present at baseline can be reused for a different owned source object. The
-capture now compares the number **and** target; the ancestor-only close fault
-still fails at the open `/` descriptor assertion. This follows the
-historical 579/579 correction run above; both are retained as separate
-checkpoints. The follow-up remains local and uninstalled: host gate, CI,
-external reviewer, publisher and service activation were not run.
+Follow-up tests isolated cancellation and cleanup timing. They keep the original
+narrower proof and the corrected assertion as separate observations. The final local
+component count was 580 passing cases.
 
 #### 1.2g local provider timing and durable recovery candidate
 
-The reader now carries a validated absolute retry minimum for numeric or
-canonical HTTP-date Retry-After and integer reset epoch. Malformed present
-timing refuses; two valid bounds use the later one. No raw response header,
-body or credential is retained. A first mounted test failed with expected
-1,015,000ms versus undefined before this parser existed
-(`/tmp/activation-f11-first-red.log`).
-
-An explicit additive v9→v10 transaction installs a bound recovery singleton
-and attempt journal. The v9 sequence/burst/start remain an unclassified
-watermark; no historical outcome is invented. A nonzero watermark gets a
-conservative configured recovery delay. Scheduled ticks require exact v10
-schema and never migrate on open. Reservation and terminal facts commit in
-separate short transactions around provider work under one process lock;
-there is no SQLite transaction across the GET await. A real child died after
-reservation with the lock held and left attempt 1 pending. Reopen sealed it
-interrupted, deferred without GET, and later began attempt 2. Provider
-failure, local failure, cancellation, interruption and complete success have
-distinct terminal facts. Burst exhaustion retains failed health and slower
-recovery probes; only complete recovery restores healthy status and resets
-the burst, while sequence and journal history remain. Clock rollback refuses,
-and valid provider minimums beyond the local horizon remain absolute.
-
-The literal focused command
-`bun test apps/twilight-structure/twilight-burokrat/cli/src/activation-controller/{bootstrap.test.ts,request.test.ts,ingress.test.ts,controller.db.test.ts,github-reader.db.test.ts,github-source.db.test.ts,observation-state.db.test.ts,observation-tick.db.test.ts}`
-passed **614/614**, 2,677 assertions, exit 0 before formatting at
-`/tmp/activation-f11-preformat-eight.log`. On the final source bytes, the
-same eight-file command passed **614/614**, 2,686 assertions, exit 0.
-`NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run
-twilight-burokrat:lint:source --outputStyle=static`, the corresponding
-`typecheck` and `build` targets each exited 0 with an Nx target-success
-summary. `bunx @fission-ai/openspec@1.12.0 validate
-automatic-trusted-activation --strict --json` passed 1/1, and the same
-version's `validate --all --json` passed 143/143. The final test assertion
-count includes typed rollback-fixture assertions added after the preformat
-run; neither command claims host installation or external acceptance.
-
-The watched mutation harnesses `/tmp/activation-f11-reader-watch.py`,
-`watch.py`, `watch-state.py`, `watch-journal.py`, `watch-policy.py`,
-`watch-atomic.py` and `watch-terminal.py` each ran the exact named
-`bun test <file> --test-name-pattern <name>` under one source omission,
-restored the source SHA-256, and reran the same test. All **33 accepted**
-faults below have RED exit 1 and restored GREEN exit 0 at
-`/tmp/activation-f11-<fault>-{red,green}.log`.
-
-| Faults                                                                                                                  | Observed RED                                                                                                                                                                                                 |
-| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `reader-clock`, `reader-numeric`, `reader-date`, `reader-retry_overflow`, `reader-reset_shape`, `reader-reset_overflow` | Named invalid-response refusal became ordinary rate-limit handling after the respective clock, grammar or overflow check was omitted.                                                                        |
-| `reader-provider_max`                                                                                                   | Chose the earlier 1,005,000ms bound instead of 1,015,000ms.                                                                                                                                                  |
-| `cooldown`, `provider_minimum`, `clock_rollback`                                                                        | Reopened tick read again during cooldown; provider minimum shortened to fallback; 3,100ms clock after 3,200ms success resolved.                                                                              |
-| `failed_health`, `success_health`                                                                                       | Exhaustion did not retain failed health; complete recovery did not restore healthy health.                                                                                                                   |
-| `cancel_terminal`, `tick_final_cancel`                                                                                  | Cancelled held reader or synchronous post-close cancellation wrote a false complete journal fact. The latter required a persisted-journal assertion because the outer outcome fence masked its return value. |
-| `journal_count`, `terminal_classification`, `terminal_history`                                                          | Deleted earlier attempt, changed provider classification or cleared last-failure pointer issued one forbidden GET.                                                                                           |
-| `v10_version`, `v10_schema`, `v10_binding`                                                                              | Wrong version marker, CHECK-free recovery table or mismatched configuration each reached the provider reader.                                                                                                |
-| `burst_mode`, `sequence_overflow`                                                                                       | Corrupt exhausted burst or unsafe sequence each issued one forbidden GET.                                                                                                                                    |
-| `migration_split`                                                                                                       | COMMIT before injected late fault retained version 10 rather than restoring version 9.                                                                                                                       |
-| `missing_initial`, `zero_initial`, `initial_order`, `max_order`, `recovery_order`, `fallback_order`, `horizon_ceiling`  | Each malformed trusted retry policy migrated v10 when only its missing/lower/order/ceiling predicate was omitted.                                                                                            |
-| `reservation_insert`, `reservation_split`                                                                               | Real child entered provider work without a pending journal row; journal insertion fault left sequence/burst 1 committed instead of rolling back to 0.                                                        |
-| `terminal_split`                                                                                                        | Singleton write fault left provider-failure and 1700ms minimum committed while recovery state remained pending.                                                                                              |
-
-The first post-close mutation was disqualified because the outer return fence
-masked it; the persisted journal assertion made the second trial decisive.
-A redundant v9 migration preflight was removed because the transaction's
-versioned source reader already enforces it. This checkpoint does not install
-a timer/service or use live credentials, workers, reviewer, publisher,
-admission, merge, WBS writes, host gate or CI.
-
-Astra's read-only public-path probe found three defects in this candidate:
-cancelled final-burst reservation retained idle burst mode, delayed scheduler
-close let a complete journal precede a cancelled tick outcome, and a missing
-`next_attempt_at` bypassed a retained provider minimum. Three mounted tests
-first failed 0/3 with exactly those observations. The correction moves the
-reservation connection close before provider work, records the terminal fact
-after controller settlement under the same process lock, puts an exhausted
-cancelled burst into recovery mode, and refuses a null cooldown alongside a
-retained provider minimum. No transaction spans a provider await. Independent
-source omissions in `/tmp/activation-f11-review-watch.py` each failed the
-named public-path assertion and restored GREEN: `cancel_exhausted`,
-`scheduler_close_order`, `missing_provider_next`, with RED exit 1/GREEN exit 0
-and exact restored source hashes in
-`/tmp/activation-f11-review-<fault>-{red,green}.log`. A previous full-suite
-run reached 616 passes and one fixture assertion that expected the reservation
-connection to stay open during a held reader; the fixture now asserts the
-reviewed close order and separately retains the lock-held unsettled-child
-proof.
-
-The terminal journal COMMIT is the irreversible completion point. A monotonic
-check immediately before it rolls back proposed complete and seals cancelled
-if finalization itself crossed the tick deadline. A terminal close that
-crosses only the tick deadline returns the already committed complete outcome;
-a close error instead reports cleanup failure while retaining that fact. A
-real child whose terminal close exceeded the cleanup budget exited 124 while
-the process lock remained owned. The two additional independent omissions,
-`terminal_precommit` and `terminal_postcommit`, each failed its named
-durable-state/outcome assertion (RED exit 1, restored GREEN exit 0) at
-`/tmp/activation-f11-<fault>-{red,green}.log`. All five correction faults
-were rerun before final Prettier formatting; each GREEN log gives the exact
-historical restored source SHA-256. Formatting then changed only
-`observation-state.ts` source bytes (from `c96f62...` to `cd7478...`);
-`observation-tick.ts` remains `305e3d...`. The corrected, formatted-byte
-eight-file suite passed **621/621**, 2,719 assertions,
-exit 0 on the formatted source. Nx `twilight-burokrat:lint:source`,
-`typecheck` and `build` each exited 0 with a target-success summary;
-the corrected final-source lint receipt is
-`/tmp/activation-f11-final-corrected-lint.log` (exit 0, cache 0/1), superseding
-the earlier failed `/tmp/activation-f11-final-lint3.log` from the pre-fix
-test-fixture bytes;
-`@fission-ai/openspec@1.12.0 validate automatic-trusted-activation --strict
---json` passed 1/1 and `validate --all --json` passed 143/143. Changed-path
-Prettier check and `git diff --check` exited 0. Host gate, CI and installed
-service remain unrun.
+The durable recovery fixture retained the provider retry minimum, separated
+reservation from provider work and recorded distinct terminal outcomes after
+interruption. Review reproduced three state and timing defects and the corrected
+fixture exercised the terminal commit boundary. The final formatted-source suite
+passed 621 cases. Installed service acceptance remained open.
 
 ## 1.2h uninstalled observation-service artifact (2026-10-08)
 
