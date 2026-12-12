@@ -5,6 +5,25 @@
   "projectType": "library",
   "tags": ["scope:shared", "ring:adapter", "runtime:bun", "product:wbs"],
   "targets": {
+    "p10-rename-migration": {
+      "metadata": { "priority": "p10", "smoke": true },
+      "executor": "nx:run-commands",
+      "cache": false,
+      "inputs": [
+        "smokeSelection",
+        "{projectRoot}/project.json",
+        "{projectRoot}/src/work-package-rename.db.test.ts",
+        "{projectRoot}/src/migrate.ts",
+        "{projectRoot}/src/migrate-down.ts",
+        "{workspaceRoot}/apps/wbs/be-01/drizzle/**/*",
+        "{workspaceRoot}/openspec/changes/wbs-work-packages/design.md",
+        "{workspaceRoot}/openspec/changes/wbs-work-packages/fixtures/**/*"
+      ],
+      "options": {
+        "command": "bun test --timeout=30000 ./src/work-package-rename.db.test.ts",
+        "cwd": "libs/wbs/adapters/store-sqlite"
+      }
+    },
     "lint": {
       "executor": "nx:run-commands",
       "options": {

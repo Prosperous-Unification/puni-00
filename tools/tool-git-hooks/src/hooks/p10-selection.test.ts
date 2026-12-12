@@ -87,7 +87,11 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
   expect(await select('infra/jobs/catalogue.json')).toEqual(['twilight-burokrat:p10-catalogue']);
   expect(await select('openspec/changes/wbs-work-packages/design.md')).toEqual([
     'tool-rename-work-package:p10-rename',
+    'wbs-store-sqlite:p10-rename-migration',
   ]);
+  expect(
+    await select('openspec/changes/wbs-work-packages/fixtures/schema-exceptions.json'),
+  ).toEqual(['wbs-store-sqlite:p10-rename-migration']);
   expect(graph.nodes['tool-rename-work-package'].data.targets?.['p10-rename']).toMatchObject({
     executor: 'nx:noop',
     dependsOn: ['test'],
@@ -153,6 +157,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
       'wbs-contracts:p10-wire',
       'tool-fleet:p10-node-roles',
       'tool-rename-work-package:p10-rename',
+      'wbs-store-sqlite:p10-rename-migration',
     ].sort(),
   );
   for (const path of [
@@ -214,6 +219,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
     'tool-remote-scripts:p10-exec',
     'tool-devsync:p10-performance',
     'tool-deploy:p10-schema',
+    'wbs-store-sqlite:p10-rename-migration',
     'wbs-contracts:p10-wire',
   ]);
   expect(await select('tools/dev/setup.ts')).toContain('wbs-fe-01:p10-browser');
