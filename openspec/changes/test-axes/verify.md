@@ -1349,6 +1349,10 @@ The production selector added exact rename pairs and caught missing canonical pr
 
 The [historical inventory](/experiments/instruction-audit/historical-test-axes-overlays.mjs) rebuilds the operation inventory from commit `21c2cf8a0` with the production parser. It records 12 unmatched MODIFIED rows and eight overlap groups. The production selector owns acceptance.
 
+```sh
+bun experiments/instruction-audit/historical-test-axes-overlays.mjs
+```
+
 ### Task 2.2a bounded source reconciliation — 2026-10-09
 
 The source retained the accepted hint fragments and eight scenarios. Four new requirement titles became ADDED without changing their bodies. The whole-tree committed check still refused the DI overlap. The three Gantt holds, remaining overlaps and task checkboxes stayed open.
