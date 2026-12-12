@@ -1638,6 +1638,69 @@ test('byte census evidence pairs 26 watched faults and six final checks with ori
   }
 });
 
+test('budget review findings retain complete original tables and section order', async () => {
+  const { gfmTableFromMarkdown } = await import('mdast-util-gfm-table');
+  const { gfmTable } = await import('micromark-extension-gfm-table');
+  const revision = '6db46bae81162f9d9aaa9f30b3205d6357e25f80';
+  const change = 'wbs-measure-budgets';
+  const path = `openspec/changes/${change}/verify.md`;
+  const prefix = 'Recorded budget review findings';
+  const [header, ...rows] = readFileSync(
+    join(root, 'tools/tool-devsync/fixtures/wbs-measure-review-tables.tsv'),
+    'utf8',
+  )
+    .trimEnd()
+    .split('\n');
+  expect(header).toBe('pr\tstart_line\tend_line\tfindings\tsha256');
+  const entries = rows.map((row) => row.split('\t'));
+  expect(entries.map(([pr]) => pr)).toEqual(['665', '673', '675', '676', '679', '680', '681']);
+
+  const original = execFileSync(
+    'git',
+    ['--no-replace-objects', 'cat-file', 'blob', `${revision}:${path}`],
+    { cwd: root, encoding: 'utf8' },
+  );
+  const document = fromMarkdown(original, {
+    extensions: [gfmTable()],
+    mdastExtensions: [gfmTableFromMarkdown()],
+  });
+  const sections = reportSections(document);
+  const lines = original.split('\n');
+  let priorEnd = 0;
+  const expected = entries.map((entry) => {
+    expect(entry).toHaveLength(5);
+    const [pr, start, end, findings, digest] = entry;
+    for (const decimal of [start, end, findings]) {
+      expect(decimal).toMatch(/^[1-9]\d*$/);
+    }
+    const first = Number(start);
+    const last = Number(end);
+    expect(first).toBeGreaterThan(priorEnd);
+    const table = document.children.find(
+      (block) => block.type === 'table' && block.position?.start.line === first,
+    );
+    if (table?.type !== 'table') throw new Error(`Missing original review table for PR #${pr}`);
+    expect(table.position?.end.line, `PR #${pr} table end`).toBe(last);
+    expect(table.children).toHaveLength(Number(findings) + 1);
+    const columns = table.children[0].children.map((cell) => headingText(cell));
+    expect(columns.slice(0, 2)).toEqual(['Finding', 'Fix']);
+    expect(columns[2]).toMatch(/^Proof\b/);
+    expect(columns).toHaveLength(3);
+    priorEnd = last;
+    expect(
+      createHash('sha256')
+        .update(lines.slice(first - 1, last).join('\n'))
+        .digest('hex'),
+    ).toBe(digest);
+    return {
+      section: sections.get(first),
+      label: `${prefix} (PR #${pr})`,
+      url: `https://github.com/Prosperous-Unification/puni-00/blob/${revision}/${path}?plain=1#L${start}-L${end}`,
+    };
+  });
+  checkReceiptLinks(path, change, prefix, expected);
+});
+
 test('the retained TypeScript owner report links to the exact compiler faults and restored check', () => {
   const change = 'automatic-trusted-activation';
   const evidence = 'evidence/retained-typescript-owner-2026-10-17/';
