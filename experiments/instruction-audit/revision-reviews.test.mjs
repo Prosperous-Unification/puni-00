@@ -151,6 +151,15 @@ test('published later-review coordinates resolve in the repository', () => {
       ({ disposition }) => disposition === 'superseded-local-timing-removed',
     ),
   ).toHaveLength(1);
+  const checkLaunch = rows.filter(({ ledger }) =>
+    ledger.endsWith('/inert-check-launch-design-review-claims.tsv.gz'),
+  );
+  expect(checkLaunch).toHaveLength(17);
+  expect(
+    checkLaunch.filter(
+      ({ disposition }) => disposition === 'judgment-installed-isolation-and-launch-fence-retained',
+    ),
+  ).toHaveLength(2);
   const sourceOwnership = rows.filter(({ ledger }) =>
     ledger.endsWith('/test-axes-diagnostic-ownership-source-receipt-claims.tsv.gz'),
   );
