@@ -134,3 +134,46 @@ test('CI caps proposals newly governed by an inherited project schema', () => {
   const unchanged = check(base);
   expect(unchanged.exitCode, unchanged.stderr.toString()).toBe(0);
 }, 20_000);
+
+test('CI checks unchanged intent text when its template stops exempting words', () => {
+  const { repo, git, change, check, commit } = intentFixture();
+  const templatePath = join(repo, 'openspec/schemas/sdd-lean/templates/proposal.md');
+  const template = readFileSync(templatePath, 'utf8');
+  const comment = /<!--[\s\S]*?-->/.exec(template)?.[0];
+  if (!comment) throw new Error('Missing intent template comment');
+  writeFileSync(join(repo, 'openspec/config.yaml'), 'schema: sdd-lean\n');
+  change('template-bound-intent', 400, 'sdd-lean', comment);
+  change('inherited-intent', 400, 'sdd-lean', comment);
+  unlinkSync(join(repo, 'openspec/changes/inherited-intent/.openspec.yaml'));
+  change('independent-intent', 430, 'twilight-v1');
+  let base = commit();
+  writeFileSync(templatePath, template + '\nExtra template guidance.\n');
+  commit();
+  const allowed = check(base);
+  expect(allowed.exitCode, allowed.stderr.toString()).toBe(0);
+
+  base = git('rev-parse', 'HEAD');
+  writeFileSync(templatePath, template.replace(comment, '<!-- Updated template. -->'));
+  commit();
+  const refused = check(base);
+  expect(refused.exitCode, refused.stderr.toString()).toBe(1);
+  expect(refused.stderr.toString()).toContain('template-bound-intent/proposal.md');
+  expect(refused.stderr.toString()).toContain('inherited-intent/proposal.md');
+  expect(refused.stderr.toString()).not.toContain('independent-intent');
+}, 20_000);
+
+test('CI checks unchanged proposals that a local schema newly treats as intents', () => {
+  const { repo, change, check, commit } = intentFixture();
+  const schemaPath = join(repo, 'openspec/schemas/sdd-lean/schema.yaml');
+  const schema = readFileSync(schemaPath, 'utf8');
+  writeFileSync(schemaPath, schema.replace(/\bintent\b/g, 'proposal'));
+  writeFileSync(join(repo, 'openspec/config.yaml'), 'schema: spec-driven\n');
+  change('new-policy-intent', 401, 'sdd-lean');
+  const base = commit();
+  writeFileSync(schemaPath, schema);
+  commit();
+
+  const refused = check(base);
+  expect(refused.exitCode, refused.stderr.toString()).toBe(1);
+  expect(refused.stderr.toString()).toContain('new-policy-intent/proposal.md');
+}, 20_000);

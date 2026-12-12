@@ -2,7 +2,7 @@
 
 ### Requirement: Agent conventions have executable checks
 
-The repository SHALL detect new forbidden production TypeScript bindings, oversized active intents whose [text or effective schema changed](/tools/tool-git-hooks/src/hooks/intent-cap.ts), and a root instruction alias that loses its canonical target. TypeScript lint SHALL reject a proof label that explicitly describes its observation as pending.
+The repository SHALL detect new forbidden production TypeScript bindings, oversized active intents whose [text or governing schema policy changed](/tools/tool-git-hooks/src/hooks/intent-cap.ts), and a root instruction alias that loses its canonical target. TypeScript lint SHALL reject a proof label that explicitly describes its observation as pending.
 
 #### Scenario: Change an existing project
 
