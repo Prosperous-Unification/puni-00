@@ -300,11 +300,11 @@ test('published later-review coordinates resolve in the repository', () => {
       ({ disposition }) => disposition === 'historical-storage-slice-status-removed',
     ),
   ).toHaveLength(2);
-  const hostJobTables = rows.filter(({ ledger }) =>
-    ledger.endsWith('/dash-host-jobs-verification-table-claims.tsv.gz'),
+  const verificationTables = rows.filter(({ ledger }) =>
+    ledger.endsWith('/historical-verification-table-claims.tsv.gz'),
   );
-  expect(hostJobTables).toHaveLength(628);
-  expect(new Set(hostJobTables.map(({ disposition }) => disposition))).toEqual(
+  expect(verificationTables).toHaveLength(1459);
+  expect(new Set(verificationTables.map(({ disposition }) => disposition))).toEqual(
     new Set(['historical-record-retained-by-checked-table-link']),
   );
   const dedicatedOwner = rows.filter(({ ledger }) =>

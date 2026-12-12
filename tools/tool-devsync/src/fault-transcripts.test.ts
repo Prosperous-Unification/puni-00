@@ -251,6 +251,21 @@ const commandRuns = readFileSync(
   .slice(1)
   .map((line) => line.split('\t'));
 
+const [verificationTableHeader, ...verificationTableRanges] = readFileSync(
+  join(root, 'tools/tool-devsync/fixtures/historical-verification-tables.tsv'),
+  'utf8',
+)
+  .trimEnd()
+  .split('\n');
+const verificationTables = new Map<string, string[][]>();
+for (const line of verificationTableRanges) {
+  const range = line.split('\t');
+  const [change] = range;
+  const ranges = verificationTables.get(change);
+  if (ranges) ranges.push(range);
+  else verificationTables.set(change, [range]);
+}
+
 function reportPaths(path: string, change: string) {
   const reports = [
     ...new Bun.Glob(path).scanSync({ cwd: root }),
@@ -401,6 +416,7 @@ for (const [prefix, names] of [
       .map(({ change }) => change),
   ],
   ['Recorded command run', commandRuns.map(([change]) => change)],
+  ['Recorded verification', [...verificationTables.keys()]],
   [
     'Recorded command outcomes',
     [...new Set(commandTables.map((row) => basename(dirname(row[1]))))],
@@ -445,64 +461,64 @@ for (const [change, tableStarts] of commandRuns) {
   });
 }
 
-test('host-job verification links preserve complete observed tables in their original sections', () => {
-  const change = 'dash-host-jobs';
-  const path = `openspec/changes/${change}/verify.md`;
+test('verification links preserve complete observed tables in their original sections', () => {
   const sourceRevision = '6db46bae81162f9d9aaa9f30b3205d6357e25f80';
-  const original = execFileSync(
-    'git',
-    ['--no-replace-objects', 'cat-file', 'blob', sourceRevision + ':' + path],
-    { cwd: root, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 },
-  );
-  const document = fromMarkdown(original, {
-    extensions: [gfmTable()],
-    mdastExtensions: [gfmTableFromMarkdown()],
-  });
-  const sections = reportSections(document);
-  const tables = new Map(
-    document.children.flatMap((node) =>
-      node.type === 'table' && node.position ? ([[node.position.start.line, node]] as const) : [],
-    ),
-  );
-  const [header, ...ranges] = readFileSync(
-    join(root, 'tools/tool-devsync/fixtures/historical-host-job-tables.tsv'),
-    'utf8',
-  )
-    .trimEnd()
-    .split('\n');
-  expect(header).toBe('start_line\tend_line\trows\tkind\tsource_sha256');
-  expect(ranges).toHaveLength(39);
-  let prior = 0;
+  expect(verificationTableHeader).toBe('change\tstart_line\tend_line\trows\tkind\tsource_sha256');
+  expect(verificationTableRanges).toHaveLength(93);
+  expect(verificationTables.size).toBe(16);
   let rows = 0;
-  const expected = ranges.map((range) => {
-    const [firstText, lastText, countText, kind, checksum] = range.split('\t');
-    for (const value of [firstText, lastText, countText]) expect(value).toMatch(/^[1-9]\d*$/);
-    const [first, last, count] = [firstText, lastText, countText].map(Number);
-    expect(first).toBeGreaterThan(prior);
-    prior = last;
-    const table = tables.get(first);
-    if (!table?.position)
-      throw new Error('Missing original host-job evidence table at ' + firstText);
-    expect(table.position.end.line).toBe(last);
-    expect(table.children).toHaveLength(count + 1);
-    const { start, end } = table.position;
-    expect(
-      createHash('sha256').update(original.slice(start.offset, end.offset)).digest('hex'),
-    ).toBe(checksum);
-    const section = sections.get(first);
-    expect(kind).toMatch(/^(commands|faults)$/);
-    expect(section?.headings.at(-1)).toMatch(
-      kind === 'commands' ? /^Commands\b/ : /^Fault injection\b/,
+  for (const [change, ranges] of verificationTables) {
+    expect(change).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    const path = `openspec/changes/${change}/verify.md`;
+    const original = execFileSync(
+      'git',
+      ['--no-replace-objects', 'cat-file', 'blob', sourceRevision + ':' + path],
+      { cwd: root, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 },
     );
-    rows += count;
-    return {
-      section,
-      label: `Recorded host-job ${kind} (${countText} rows)`,
-      url: `https://github.com/Prosperous-Unification/puni-00/blob/${sourceRevision}/${path}?plain=1#L${firstText}-L${lastText}`,
-    };
-  });
-  expect(rows).toBe(460);
-  checkReceiptLinks(path, change, 'Recorded host-job ', expected);
+    const document = fromMarkdown(original, {
+      extensions: [gfmTable()],
+      mdastExtensions: [gfmTableFromMarkdown()],
+    });
+    const sections = reportSections(document);
+    const tables = new Map(
+      document.children.flatMap((node) =>
+        node.type === 'table' && node.position ? ([[node.position.start.line, node]] as const) : [],
+      ),
+    );
+    let prior = 0;
+    const expected = ranges.map((range) => {
+      expect(range).toHaveLength(6);
+      const [, firstText, lastText, countText, kind, checksum] = range;
+      for (const value of [firstText, lastText, countText]) expect(value).toMatch(/^[1-9]\d*$/);
+      const [first, last, count] = [firstText, lastText, countText].map(Number);
+      expect(first).toBeGreaterThan(prior);
+      prior = last;
+      const table = tables.get(first);
+      if (!table?.position)
+        throw new Error(`Missing original evidence table in ${change} at ${firstText}`);
+      expect(table.position.end.line).toBe(last);
+      expect(table.children).toHaveLength(count + 1);
+      const { start, end } = table.position;
+      expect(
+        createHash('sha256').update(original.slice(start.offset, end.offset)).digest('hex'),
+      ).toBe(checksum);
+      const section = sections.get(first);
+      expect(kind).toMatch(/^(commands|faults)$/);
+      expect(section?.headings.at(-1)).toMatch(
+        kind === 'commands'
+          ? /\b(?:commands?|verification|checks?)\b/i
+          : /\b(?:faults?|mutations?|negative|r5)\b/i,
+      );
+      rows += count;
+      return {
+        section,
+        label: `Recorded verification (${kind}, ${countText} rows)`,
+        url: `https://github.com/Prosperous-Unification/puni-00/blob/${sourceRevision}/${path}?plain=1#L${firstText}-L${lastText}`,
+      };
+    });
+    checkReceiptLinks(path, change, 'Recorded verification ', expected);
+  }
+  expect(rows).toBe(1053);
 });
 
 test('only adjacent literal commands with unqualified recorded successes can be archived together', () => {

@@ -65,7 +65,7 @@ memoryGib, tmpDiskGib }, recordIds }` with as many unique ids as the count. The 
 Run 2026-11-01 on the laptop (load average 6 to 12, a peer worker's tests sharing it), with
 `CLAUDECODE` and `CLAUDE_CODE_ENTRYPOINT` unset for every test run. Outputs trimmed.
 
-[Recorded host-job commands (12 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L68-L81)
+[Recorded verification (commands, 12 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L68-L81)
 
 The new rule tests pass alone: `bun test …/rules/job-catalogue.test.ts --timeout=60000` gave
 `16 pass, 0 fail`; `bun test …/contracts/job-catalogue.test.ts` gave `9 pass, 0 fail`.
@@ -75,7 +75,7 @@ The new rule tests pass alone: `bun test …/rules/job-catalogue.test.ts --timeo
 Each fault was applied by a scratch script, the named test file run with
 `bun test <file> --timeout=60000` (CLAUDECODE unset), and the source restored.
 
-[Recorded host-job faults (16 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L91-L108)
+[Recorded verification (faults, 16 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L91-L108)
 
 Each is recorded as a `Proof:` comment beside the check it breaks.
 
@@ -307,13 +307,13 @@ Every fault from the first table was rerun against this code; see the Commands s
 
 Fresh on 2026-11-01, worktree root, final code; trimmed.
 
-[Recorded host-job commands (11 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L340-L352)
+[Recorded verification (commands, 11 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L340-L352)
 
 The baseline flake `unknown surviving child identities stay blocked…` passed inside this run: its namespace wrapper passes only when every inner test does.
 
 After the review fixes (fresh, same host):
 
-[Recorded host-job commands (6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L358-L365)
+[Recorded verification (commands, 6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L358-L365)
 
 `wbs-be-01:typecheck` and `pilot-policy.test.ts` were not rerun: nothing they cover changed in the
 review fixes.
@@ -429,7 +429,7 @@ Each fault was applied by exact text replacement from a scratch script outside t
 the named file run (`bun test`, CLAUDECODE unset; the namespace wrapper reruns the file
 inside), and the file restored byte for byte, its SHA-256 checked. All against the final code.
 
-[Recorded host-job faults (16 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L481-L498)
+[Recorded verification (faults, 16 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L481-L498)
 
 The negatives the brief named map to rows 1 (stub `systemd-run`), 3 (`memory.peak`), 15 (scope
 torn down early: the payload's 3 still returned), 5 (bound check) and 6 (parser without
@@ -439,7 +439,7 @@ handler).
 
 Fresh on 2026-11-01/02, worktree root, final code (after the lint boundary fix); trimmed.
 
-[Recorded host-job commands (11 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L508-L520)
+[Recorded verification (commands, 11 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L508-L520)
 
 ### Skipped or unverified
 
@@ -507,11 +507,11 @@ All of F1–F13 were applied on `feat/dash-host-jobs-3-run`. The plan head was s
 
 Same method as above: exact replacement, the named file run, restore byte for byte with the digest checked.
 
-[Recorded host-job faults (17 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L588-L606)
+[Recorded verification (faults, 17 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L588-L606)
 
 #### Commands (fresh, review fixes; the full target was not rerun, CI carries it)
 
-[Recorded host-job commands (4 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L610-L615)
+[Recorded verification (commands, 4 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L610-L615)
 
 #### Skipped or unverified (review fixes)
 
@@ -547,7 +547,7 @@ All of R1–R9 are applied. The plan head is still `056466709`.
 
 #### Fault injection (second pass)
 
-[Recorded host-job faults (5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L651-L657)
+[Recorded verification (faults, 5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L651-L657)
 
 #### Commands (second pass, fresh; no full target)
 
@@ -680,7 +680,7 @@ Each fault went in as an exact text replacement through a scratch script outside
 repository. The script ran the named test, restored the file and checked its SHA-256. Every
 fault ran against the final code.
 
-[Recorded host-job faults (10 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L790-L801)
+[Recorded verification (faults, 10 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L790-L801)
 
 Not fault-injected: the "planning never reads `reservedUnits`" check
 (`changes no schedule and no claim…`, compute-provider.controller.db.test.ts). It asserts that
@@ -694,7 +694,7 @@ Fresh on 2026-11-01/02 on the 24-core workstation. Another worker shared it (loa
 Run from the worktree root against commit `79f525520` plus the lint-only test fix. `CLAUDECODE`
 was unset for every test. Output is trimmed.
 
-[Recorded host-job commands (15 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L815-L831)
+[Recorded verification (commands, 15 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L815-L831)
 
 `docs/code-organization/kinds.json`: no file under a backend `service/` directory was added.
 `audit.test.ts`: the one new `tx.update` targets the exempt `resourceHostJobRecord`, whose
@@ -844,14 +844,14 @@ namespace wrapper reruns `calibrate.test.ts` inside), then the file was restored
 and its SHA-256 compared with the original: equal in every row. Proof comments were reworded
 afterwards, with no code change, to match what was observed.
 
-[Recorded host-job faults (15 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L981-L997)
+[Recorded verification (faults, 15 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L981-L997)
 
 The brief's negatives are rows 1 (minimum one), 2 (throttled run included: the proposal drops)
 and 3 (overruns aged out after five runs: the eight-runs-later fixture passes without drift).
 
 ### Commands (fresh, 2026-11-02, `CLAUDECODE` and `CLAUDE_CODE_ENTRYPOINT` unset for tests)
 
-[Recorded host-job commands (7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1004-L1012)
+[Recorded verification (commands, 7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1004-L1012)
 
 ### Skipped or unverified
 
@@ -940,7 +940,7 @@ true`, a gate naming `gate_tree`). It is admitted only on a drained model pool, 
 Same method as above: scratch-script replacement, the named file run with `CLAUDECODE` and
 `CLAUDE_CODE_ENTRYPOINT` unset, byte-for-byte restore with SHA-256 equal in every row.
 
-[Recorded host-job faults (25 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1101-L1127)
+[Recorded verification (faults, 25 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1101-L1127)
 
 Not provable alone from the production path, so stated rather than tested:
 
@@ -957,7 +957,7 @@ an exclusive id with no units is refused 73` (an example, not a new check).
 
 #### Commands (fresh, review fixes; no full target, as the coordinator asked)
 
-[Recorded host-job commands (2 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1144-L1147)
+[Recorded verification (commands, 2 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1144-L1147)
 
 #### After #811: the WBS mapping reads the persisted reservation (A3, second half)
 
@@ -1071,7 +1071,7 @@ design.md after J18.
 
 ### Commands (fresh, `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT`)
 
-[Recorded host-job commands (17 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1261-L1279)
+[Recorded verification (commands, 17 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1261-L1279)
 
 ### Fault injection
 
@@ -1081,7 +1081,7 @@ equal before and after (`restored=yes` for every row).
 SHA-256 is the first 12 hex digits of the file at fault time; four proof comments were reworded
 afterwards, so the current files hash differently.
 
-[Recorded host-job faults (22 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1289-L1312)
+[Recorded verification (faults, 22 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1289-L1312)
 
 ### Skipped or unverified
 
@@ -1175,11 +1175,11 @@ a Git checkout with a job catalogue`.
 
 Each fault was applied by script, watched red, and restored with SHA-256 equal before and after.
 
-[Recorded host-job faults (23 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1406-L1430)
+[Recorded verification (faults, 23 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1406-L1430)
 
 #### Commands (review fixes, fresh)
 
-[Recorded host-job commands (13 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1434-L1448)
+[Recorded verification (commands, 13 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1434-L1448)
 
 ### Second review pass (Fable on `1173437ce`, DO NOT MERGE AS IS)
 
@@ -1360,7 +1360,7 @@ the test), then writes the original bytes back and compares SHA-256. Every fault
 red and every file was restored byte for byte. The SHA-256 values below are those of the
 committed files.
 
-[Recorded host-job faults (27 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1629-L1657)
+[Recorded verification (faults, 27 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1629-L1657)
 
 Two first-cut negatives stayed green and were replaced; the table shows the final ones:
 
@@ -1380,11 +1380,11 @@ Not provable alone, so stated rather than tested:
 
 ### Commands (fresh, 2026-11-02, `CLAUDECODE` and `CLAUDE_CODE_ENTRYPOINT` unset for tests)
 
-[Recorded host-job commands (2 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1677-L1680)
+[Recorded verification (commands, 2 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1677-L1680)
 
 [Recorded command run (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/dash-host-jobs/verify.md?plain=1#L1675-L1677)
 
-[Recorded host-job commands (3 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1684-L1688)
+[Recorded verification (commands, 3 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1684-L1688)
 
 ### Skipped or unverified
 
@@ -1515,7 +1515,7 @@ The method is the one above (`faults_g.py`). Every fault was watched red except 
 file was restored byte for byte. The SHA-256 values are those of commit `da4b4680a`.
 `legacy-lock.ts` changed afterwards only in the comment that G19 corrects (now `f00857fb…`).
 
-[Recorded host-job faults (31 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1819-L1851)
+[Recorded verification (faults, 31 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1819-L1851)
 
 **G19** is not a check of its own. A holder that never started has no pid; without the early
 exit, the general path answers the same 70 once `exited` rejects. Its comment now says so
@@ -1604,7 +1604,7 @@ nor ends …` exercises.
 The method is the one above (`faults_k.py`). Every fault was watched red and every file was
 restored byte for byte. Hashes are those of commit `ea02d2986`.
 
-[Recorded host-job faults (8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1940-L1949)
+[Recorded verification (faults, 8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L1940-L1949)
 
 #### Commands (fresh, second pass)
 
@@ -1856,7 +1856,7 @@ may hold the job's files`. `wc`, a short-lived child of the other gate's steps, 
 
 ### Commands (fresh, `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT`, this workstation)
 
-[Recorded host-job commands (9 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L2201-L2211)
+[Recorded verification (commands, 9 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L2201-L2211)
 
 `ansible-lint` is not pinned in this repository (no toolchain entry and no binary on this
 workstation), so it was not run.
@@ -1867,7 +1867,7 @@ Each fault was applied by script to the real role file, the suite was run, and t
 restored. Its SHA-256 matched before and after in every row. "Red" lists the failing tests in
 `gate-host-pool.test.ts`; each fault also failed the namespace rerun.
 
-[Recorded host-job faults (14 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L2222-L2237)
+[Recorded verification (faults, 14 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L2222-L2237)
 
 ### Review fixes (Fable, PR #819): commands and evaluator
 
@@ -2199,7 +2199,7 @@ puni_gate_authorized_keys lists 3`. With the count condition removed both bad fi
 
 ### Commands (fresh, 2026-11-05, `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT` for tests)
 
-[Recorded host-job commands (7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L2569-L2577)
+[Recorded verification (commands, 7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L2569-L2577)
 
 No host was touched: the converging apply of this change on h2puni and h4claw is owed (task 6.3e).
 
@@ -2374,7 +2374,7 @@ refuses, and removing `failed_when` lets it through. The run's lines are in the 
 
 ### Commands (fresh, 2026-11-05, `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT`, this workstation)
 
-[Recorded host-job commands (13 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L2752-L2766)
+[Recorded verification (commands, 13 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L2752-L2766)
 
 Not done: no host apply, so the units are not installed on h2puni or h4claw. That apply is owed
 with 6.3e's converging apply, and the timer starts at step 5 of the enrollment. No gate ran on a
@@ -2498,7 +2498,7 @@ namespace.
 
 ### Commands (fresh, 2026-11-05, `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT`, this workstation)
 
-[Recorded host-job commands (14 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L2890-L2905)
+[Recorded verification (commands, 14 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L2890-L2905)
 
 Not done: no host apply and no gate on a host. The admission check takes effect on h2puni and
 h4claw when their launcher checkouts move to a commit carrying it (the hourly refresh, S6D-A4).
@@ -2608,7 +2608,7 @@ Each fault went in as an exact text replacement through a scratch script outside
 repository. The script ran the named tests, restored the file and checked its SHA-256. Every
 fault ran against the final code.
 
-[Recorded host-job faults (6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3015-L3022)
+[Recorded verification (faults, 6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3015-L3022)
 
 The negative the task names is the be-01 case: S5-A11's evidence, the ledger row's digest under
 `dash-host-job://dash-h2puni/<jobId>/5`, answers `400` and `accepted_sequence` stays 1. On the
@@ -2621,7 +2621,7 @@ Fresh on 2026-11-05 on the 24-core workstation, from the worktree root, `CLAUDEC
 `CLAUDE_CODE_ENTRYPOINT` unset. The suites ran against `bd5bdc844` with this section's assumptions
 and fault table already in the working tree; the commit after it changes this file only.
 
-[Recorded host-job commands (8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3035-L3044)
+[Recorded verification (commands, 8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3035-L3044)
 
 `twilight-dash:test` is excluded from the affected run because it ran on its own above. Its
 53 skips are the real-scope cases (`systemd-run --user --scope`: `Failed to connect to bus`
@@ -2718,7 +2718,7 @@ Each fault went in as an exact text replacement through a scratch script outside
 repository. The script ran the named test file (the ops file inside its private namespace),
 restored the file and checked its SHA-256. Every fault ran against the final code.
 
-[Recorded host-job faults (9 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3141-L3151)
+[Recorded verification (faults, 9 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3141-L3151)
 
 The task's negative is the second test: an unrefused head (`release_verified`, nothing of its
 use behind it) refuses 64 and leaves the outbox and journal as they were. With the record
@@ -2729,7 +2729,7 @@ treated as present, the same command exits 0 and empties the outbox.
 Fresh on 2026-11-05/06 on the workstation, from the worktree root, `CLAUDECODE` and
 `CLAUDE_CODE_ENTRYPOINT` unset, against `33ec53979` (this section's text was added after).
 
-[Recorded host-job commands (7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3162-L3170)
+[Recorded verification (commands, 7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3162-L3170)
 
 The 53 skips are the real-scope cases (`systemd-run --user --scope`: `Failed to connect to bus`)
 and the PostgreSQL fixtures, as on `main`. No WBS change, so no be-01 run; no migration lint
@@ -2825,7 +2825,7 @@ Each fault went in as an exact text replacement through a scratch script outside
 repository. The script ran the named test file inside its private namespace, restored the file
 and checked its content. Every fault ran against the final code (`5478879f7`).
 
-[Recorded host-job faults (8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3266-L3275)
+[Recorded verification (faults, 8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3266-L3275)
 
 The red run before the implementation: 7 pass 4 fail (the happy path's stdout, the `2xx`, `409`
 and unavailable tests).
@@ -2835,7 +2835,7 @@ and unavailable tests).
 Fresh on 2026-11-06 on the workstation, from the worktree root, `CLAUDECODE` and
 `CLAUDE_CODE_ENTRYPOINT` unset, against `5478879f7` (code; this section's text was added after).
 
-[Recorded host-job commands (7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3285-L3293)
+[Recorded verification (commands, 7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3285-L3293)
 
 The 53 skips are the real-scope cases and the PostgreSQL fixtures, as on `main`. A first full
 run was stopped and discarded because the fault script edited sources while it ran; the run above
@@ -3061,14 +3061,14 @@ then `bunx nx run-many -t test`, with `NX_DAEMON=false` so no daemon keeps a cwd
 
 ### Fault injection
 
-[Recorded host-job faults (7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3519-L3527)
+[Recorded verification (faults, 7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3519-L3527)
 
 ### Commands
 
 Fresh on 2026-11-12 on the workstation, from `/home/df/wd/puni/wt-tq`, `CLAUDECODE` and
 `CLAUDE_CODE_ENTRYPOINT` unset.
 
-[Recorded host-job commands (14 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3534-L3549)
+[Recorded verification (commands, 14 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3534-L3549)
 
 Not done: no host apply, no enrollment change, no h2puni or h4claw gate, no real `test:queued`
 run. `concurrencyEligible` is unchanged: the suite's containers are still unbounded.
@@ -3090,13 +3090,13 @@ host and the lifecycle proc test), `caddy/command.ts` (Caddy in `mcp-body-limit.
 
 ### Fault injection (2026-11-12, each restored after)
 
-[Recorded host-job faults (8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3571-L3580)
+[Recorded verification (faults, 8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3571-L3580)
 
 ### Commands
 
 Workstation, worktree root, `CLAUDECODE` and `CLAUDE_CODE_ENTRYPOINT` unset.
 
-[Recorded host-job commands (11 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3586-L3598)
+[Recorded verification (commands, 11 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/dash-host-jobs/verify.md?plain=1#L3586-L3598)
 
 Owed: the full tool-remote-scripts target (CI and the host gate carry it); the peaks of the
 now-bounded containers (task 6.4) and `docker build` attribution before `gate` can be eligible.

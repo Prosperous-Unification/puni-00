@@ -7820,7 +7820,7 @@
         }
       },
       {
-        "path": "experiments/instruction-audit/dash-host-jobs-verification-table-claims.tsv.gz",
+        "path": "experiments/instruction-audit/historical-verification-table-claims.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/README.md",
         "regenerationAuthority": {
