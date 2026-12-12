@@ -164,14 +164,7 @@ Its `dev-sweep-report` verifier binds observed environment, source, configuratio
 and scenario identities without inventing candidate/artifact identities. The
 separate staging `cloud-browser-report` verifier remains candidate-bound.
 
-Lifecycle points are the one key space for policies and hooks. A point is
-`<event>.<stage or activity id>`, with `*` matching all. Events: `beforeStage`,
-`afterStage`, `beforeActivity`, `afterActivity`, `beforeTool`, `afterTool`,
-`onFinding`, `onApproval`, `onRework`, `onFailure`, `onCancel`, `onTrigger` and
-`onProfileChange`. Artifact ids are never policy keys. `onTrigger` and
-`onProfileChange` take `*` only; a trigger policy selects `triggerKinds` from
-`manual`, `schedule`, `webhook`. Other targets must name a declared stage/activity
-of the event's kind. `onTrigger.schedule` is invalid: schedule is a trigger kind.
+The [lifecycle point requirement](specs/twilight/control-plane/spec.md#requirement-lifecycle-points-are-the-one-key-space) defines event targets. The [Docs check](/tools/tool-devsync/src/twilight-requirement-routes.test.ts) verifies the declared policies and hooks.
 
 A hook registration names an implementation and version, the points it attaches
 to, whether it is mandatory, its timeout and timeout behaviour, its declared
