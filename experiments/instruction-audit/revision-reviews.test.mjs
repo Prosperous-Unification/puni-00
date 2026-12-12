@@ -84,6 +84,7 @@ test('published later-review coordinates resolve in the repository', () => {
   ).toBe(true);
   for (const [name, count] of [
     ['velero-source-receipt-claims.tsv.gz', 96],
+    ['test-axes-level-runner-source-receipt-claims.tsv.gz', 498],
     ['registry-policy-source-receipt-claims.tsv.gz', 17],
     ['registry-journal-source-receipt-claims.tsv.gz', 29],
     ['registry-capacity-native-source-receipt-claims.tsv.gz', 72],

@@ -212,6 +212,8 @@ The registry policy and journal checkpoints link to the original regression runs
 
 Five registry checkpoints link their original physical storage, fencing, publication, deployment and manifest census receipts. The summaries retain the observed ownership, permit, receiving and fixture failures, plus the limits of installed and live evidence. Smoke checks the five links against 293 reviewed source ranges. [Physical storage](registry-storage-native-source-receipt-claims.tsv.gz) · [Write fencing](registry-capacity-native-source-receipt-claims.tsv.gz) · [Publication](registry-publication-native-source-receipt-claims.tsv.gz) · [Deployment](registry-deployment-native-source-receipt-claims.tsv.gz) · [Census](registry-census-native-source-receipt-claims.tsv.gz)
 
+The Test Axes checkpoint links the original level-runner, Browser and Architecture fixture records. The Architecture runner accepted testcases containing a failure or error when the producer exited zero. Both regressions now refuse, and affected smoke runs the adopted rule fixtures. The ledger pins 498 reviewed source ranges. [Original ranges](test-axes-level-runner-source-receipt-claims.tsv.gz)
+
 The historical Velero verification links to the original source-control receipts, capture hashes and excluded fixture outcomes. The audit index verifies the 96 original ranges and the link to their pinned section. The short record preserves the live acceptance boundary. [Original ranges](velero-source-receipt-claims.tsv.gz)
 
 ### What is in the remaining inventory

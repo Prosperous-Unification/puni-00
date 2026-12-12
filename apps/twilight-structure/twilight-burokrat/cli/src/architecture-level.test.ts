@@ -3,7 +3,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, spyOn, test } from 'bun:test';
+
+import { runArchitectureLevel } from './architecture-level';
 
 const runner = join(import.meta.dir, 'architecture-level.ts');
 const roots: string[] = [];
@@ -207,6 +209,29 @@ test('refuses a missing mapped fixture and a failed fixture run without stale JU
   const failed = run(root, report);
   expect(failed.exitCode).not.toBe(0);
   expect(readFileSync(report, 'utf8')).toContain('fixture failed');
+});
+
+test.each(['failure', 'error'])('refuses JUnit %s even when Bun exits zero', (outcome) => {
+  const { root, report, architectureFile } = fixture();
+  const success = Bun.spawnSync([process.execPath, '-e', 'void 0'], {
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  expect(success.exitCode).toBe(0);
+  const reporter = spyOn(Bun, 'spawnSync').mockImplementation(() => {
+    writeFileSync(
+      report,
+      `<testsuite><testcase file="${architectureFile}"><${outcome}/></testcase></testsuite>`,
+    );
+    return success;
+  });
+  try {
+    expect(() => {
+      runArchitectureLevel(root, report);
+    }).toThrow(`Architecture JUnit outcome ${outcome} for ${architectureFile}`);
+  } finally {
+    reporter.mockRestore();
+  }
 });
 
 test('refuses a suite with only skipped cases', () => {
