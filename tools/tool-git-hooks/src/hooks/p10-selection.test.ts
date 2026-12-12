@@ -107,6 +107,15 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
       'tool-fleet:p10-velero-policy',
     );
   }
+  for (const path of [
+    '.agents/skills/openspec-apply-change/agents/openai.yaml',
+    '.agents/skills/source-command-opsx-apply/agents/openai.yaml',
+    '.claude/skills/openspec-apply-change/SKILL.md',
+    '.claude/commands/opsx/apply.md',
+    'tools/tool-workflows/src/generate.ts',
+  ]) {
+    expect(await select(path)).toContain('tool-workflows:check');
+  }
   expect(await select('experiments/instruction-audit/revision-reviews.mjs')).toEqual([
     'tool-git-hooks:p10-audit-revision-ledgers',
   ]);
@@ -187,6 +196,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
       'wbs-store-sqlite:p10-rename-migration',
       'tool-git-hooks:p10-audit-revision-ledgers',
       'tool-git-hooks:p10-intent-cap',
+      'tool-workflows:check',
     ].sort(),
   );
   for (const path of [
