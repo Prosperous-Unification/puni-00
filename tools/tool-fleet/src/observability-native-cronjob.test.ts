@@ -473,6 +473,22 @@ for (const [from, to, ticks] of [
       });
   });
 }
+test('CronJob pre-epoch horizon excludes the lower tick and includes the upper tick', () => {
+  const packet = horizonFixture({ jobTemplate: jobTemplate({ backoffLimit: 1 }) });
+  packet.horizons.windows[0].fromExclusive = '1969-12-31T23:30:00.001Z';
+  packet.horizons.windows[0].toInclusive = '1969-12-31T23:45:00.000Z';
+  const ledger = deriveHorizon(packet);
+  expect(ledger.cronJobLifecycles[0]).toMatchObject({ nominalTicks: 1, maximumPodSlots: 2 });
+  expect(
+    ledger.entries
+      .filter((charge) => charge.owner === 'CronJob:dev:later')
+      .map((charge) => charge.concurrency),
+  ).toMatchObject([
+    { tick: 0, retry: 0, nominalTime: '1969-12-31T23:45:00.000Z' },
+    { tick: 0, retry: 1, nominalTime: '1969-12-31T23:45:00.000Z' },
+  ]);
+});
+
 for (const [backoff, expected] of [
   [127, 256],
   [128, 0],

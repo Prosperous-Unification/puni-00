@@ -857,8 +857,8 @@ The native-only capacity companion SHALL bind optional declared CronJob horizons
 
 - **GIVEN** an unsuspended source CronJob with supported serial NonIndexed Job policy, declared source or controller UTC, cadence `*/d * * * *` for a positive divisor d of60 or `* * * * *`, and bound interval `(L,U]`
 - **WHEN** the conditional lifecycle is calculated
-- **THEN** ticks equal `floor(U/P)-floor(L/P)`, where P is60000d milliseconds
-- **AND** it reserves N times B+1 full normalized Pod slots for N ticks and effective backoff B, including failed/terminating attempts
+- **THEN** it counts every [scheduled tick in the declared interval](/tools/tool-fleet/src/observability-native-cronjob.ts)
+- **AND** each tick reserves full normalized Pod slots for the first attempt and every allowed retry, including failed or terminating attempts
 - **AND** Forbid, deadlines, TTL/history and cleanup assumptions do not discount those charges
 - **AND** slots and provenance remain accounting coordinates rather than observed Job or Pod identities
 
