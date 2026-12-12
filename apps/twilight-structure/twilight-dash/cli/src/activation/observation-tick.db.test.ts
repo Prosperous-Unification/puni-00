@@ -222,6 +222,57 @@ test('an exhausted burst remains failed until a complete recovery probe', async 
   expect(reads).toBe(4);
 });
 
+test.each(['inaccessible', 'invalid-response'] as const)(
+  'observation refusal %s spends no additional burst attempt',
+  async (classification) => {
+    const source = fixture();
+    let clock = 1000;
+    const state = { ...source.state, clock: () => clock };
+    await initializeObservationState(state);
+    await migrateObservationRecoveryState(state);
+    let reads = 0;
+    const reader = {
+      listOpenPullRequests: () => {
+        reads += 1;
+        return Promise.reject(new GitHubReadFailure(classification, 'permanent provider refusal'));
+      },
+      getPullRequest: () => Promise.reject(new Error('unexpected current read')),
+    };
+    const tick = () =>
+      runObservationTick({
+        monotonic: monotonicClock(),
+        state,
+        reader,
+        signal: new AbortController().signal,
+        cleanupMs: 100,
+      });
+
+    await expectTickRefusal(tick(), 'observation tick failed');
+    const database = new Database(source.databasePath, { create: false, strict: true });
+    try {
+      expect(
+        database
+          .query(
+            'SELECT outcome, classification FROM activation_observation_attempt WHERE sequence = 1',
+          )
+          .get(),
+      ).toEqual({ outcome: 'local-failure', classification });
+      expect(
+        database
+          .query('SELECT health, mode, next_attempt_at FROM activation_observation_recovery')
+          .get(),
+      ).toEqual({ health: 'failed', mode: 'recovery', next_attempt_at: 6000 });
+    } finally {
+      database.close();
+    }
+
+    clock = 5999;
+    expect(await tick()).toEqual({ kind: 'deferred' });
+    expect(reads).toBe(1);
+    expect(requestCount(source.databasePath)).toBe(0);
+  },
+);
+
 test('provider minimum beyond the local horizon is never shortened', async () => {
   const source = fixture();
   await initializeObservationState(source.state);
