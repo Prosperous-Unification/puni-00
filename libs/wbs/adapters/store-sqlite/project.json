@@ -5,6 +5,25 @@
   "projectType": "library",
   "tags": ["scope:shared", "ring:adapter", "runtime:bun", "product:wbs"],
   "targets": {
+    "p10-address-evidence": {
+      "metadata": { "priority": "p10", "smoke": true },
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "smokeSelection",
+        "{projectRoot}/src/work-package-address-search*.ts",
+        "{projectRoot}/src/work-package-abbreviation*.ts",
+        "{projectRoot}/src/schema.ts",
+        "{projectRoot}/src/testing/**/*",
+        "{workspaceRoot}/apps/wbs/be-01/drizzle/**/*",
+        "{workspaceRoot}/libs/wbs/domain/domain/src/work-package-address.ts",
+        "{workspaceRoot}/openspec/changes/cross-project-dependencies/specs/project-addresses/spec.md"
+      ],
+      "options": {
+        "command": "bun test --timeout=30000 ./src/work-package-address-search.db.test.ts",
+        "cwd": "libs/wbs/adapters/store-sqlite"
+      }
+    },
     "p10-rename-migration": {
       "metadata": { "priority": "p10", "smoke": true },
       "executor": "nx:run-commands",

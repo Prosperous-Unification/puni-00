@@ -316,16 +316,31 @@ it('changes revision for leafhood and catalogue binding order but keeps label-on
   ).toMatchObject({ status: 204 });
   expect((await candidates(selected)).addressRevision).not.toBe(second.addressRevision);
 });
-it('fails missing abbreviation evidence visibly even outside the discovery match', async () => {
-  const selected = await create('ada', 'Broken', 'BROKEN');
-  h.sqlite.run('DELETE FROM work_package_abbreviation WHERE work_package_id=?', [selected]);
-  expect(
-    (await h.call('ada', 'GET', '/api/work-package-addresses/work-packages?q=unrelated')).status,
-  ).toBe(500);
-  expect(
-    (await h.call('ada', 'GET', `/api/work-packages/${selected}/address-candidates`)).status,
-  ).toBe(500);
-});
+it.each(['missing', 'malformed'])(
+  'fails %s abbreviation evidence visibly even outside the discovery match',
+  async (kind) => {
+    const selected = await create('ada', 'Broken', 'BROKEN');
+    if (kind === 'missing') {
+      h.sqlite.run('DELETE FROM work_package_abbreviation WHERE work_package_id=?', [selected]);
+    } else {
+      h.sqlite.run('PRAGMA ignore_check_constraints=ON');
+      try {
+        h.sqlite.run(
+          "UPDATE work_package_abbreviation SET abbreviation='bad.code' WHERE work_package_id=?",
+          [selected],
+        );
+      } finally {
+        h.sqlite.run('PRAGMA ignore_check_constraints=OFF');
+      }
+    }
+    expect(
+      (await h.call('ada', 'GET', '/api/work-package-addresses/work-packages?q=unrelated')).status,
+    ).toBe(500);
+    expect(
+      (await h.call('ada', 'GET', `/api/work-packages/${selected}/address-candidates`)).status,
+    ).toBe(500);
+  },
+);
 it('viewer can discover a restricted work package and leaf steps belong to that work package', async () => {
   const selected = await create('ada', 'Restricted', 'P');
   const other = await create('ada', 'Other', 'Q');

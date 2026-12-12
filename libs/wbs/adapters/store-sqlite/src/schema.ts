@@ -41,6 +41,8 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
 
+import { workPackageAbbreviationGrammar } from './work-package-abbreviation-sql';
+
 /**
  * The audit columns every stored record carries: when it was made, when it last
  * changed, and who made it. ADR 0012 is the decision; the acting user reaches
@@ -3682,10 +3684,7 @@ export const workPackageAbbreviation = sqliteTable(
   (t) => [
     uniqueIndex('work_package_abbreviation_namespace_code').on(t.namespace, t.abbreviation),
     index('work_package_abbreviation_code').on(t.abbreviation),
-    check(
-      'work_package_abbreviation_grammar',
-      sql`length(${t.abbreviation}) BETWEEN 1 AND 20 AND ${t.abbreviation} GLOB '[A-Z]*' AND ${t.abbreviation} NOT GLOB '*[^A-Z0-9_-]*' AND instr(${t.abbreviation}, char(0)) = 0`,
-    ),
+    check('work_package_abbreviation_grammar', workPackageAbbreviationGrammar(t.abbreviation)),
   ],
 );
 
