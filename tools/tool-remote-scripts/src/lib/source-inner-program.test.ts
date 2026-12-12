@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { expect, test } from 'bun:test';
 
-import { sourceNodeTestNamespace, sourceNodeTestRuntime } from '../fixtures/source-node-runtime';
+import { sourceNodeTestCommand, sourceNodeTestRuntime } from '../fixtures/source-node-runtime';
 
 test('source immutable Node program runs in its owned numeric1000 namespace', async () => {
   const node = await sourceNodeTestRuntime();
@@ -13,14 +13,10 @@ test('source immutable Node program runs in its owned numeric1000 namespace', as
   try {
     const child = Bun.spawn(
       [
-        ...sourceNodeTestNamespace(directory),
-        process.execPath,
-        'test',
-        'test/source-inner-program-child.test.ts',
+        ...sourceNodeTestCommand(directory, 'source-inner-program-child.test.ts'),
         '--timeout=10000',
       ],
       {
-        cwd: new URL('../..', import.meta.url).pathname,
         env: { ...process.env, TMPDIR: directory, SOURCE_NODE_TEST_BINARY: node, FORCE_COLOR: '0' },
         stdin: 'ignore',
         stdout: 'pipe',
@@ -49,8 +45,9 @@ test('source immutable Node program runs in its owned numeric1000 namespace', as
     expect(child.signalCode).toBeNull();
     expect(exit.value).toBe(0);
     expect(stderr.value).toContain('source Node owning namespace actual UID/GID1000:1000 observed');
-    expect(stderr.value).toMatch(/49 pass/);
-    expect(stderr.value).toMatch(/0 fail/);
+    expect(stderr.value).toMatch(/^ 49 pass$/m);
+    expect(stderr.value).toMatch(/^ 0 fail$/m);
+    expect(stderr.value).toMatch(/^Ran 49 tests across 1 file\./m);
   } finally {
     if (settled) await rm(directory, { recursive: true });
   }
