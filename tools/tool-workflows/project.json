@@ -14,7 +14,19 @@
     },
     "check": {
       "executor": "nx:run-commands",
+      "metadata": { "priority": "p10", "smoke": true },
       "cache": false,
+      "inputs": [
+        "smokeSelection",
+        "{projectRoot}/project.json",
+        "{projectRoot}/src/generate.ts",
+        "{workspaceRoot}/.agents/skills/openspec-*/**/*",
+        "{workspaceRoot}/.agents/skills/source-command-opsx-*/**/*",
+        "{workspaceRoot}/.claude/skills/openspec-*/**/*",
+        "{workspaceRoot}/.claude/commands/opsx/**/*",
+        "{workspaceRoot}/.prettierrc.json",
+        "{workspaceRoot}/bun.lock"
+      ],
       "options": {
         "command": "bun tools/tool-workflows/src/generate.ts --check"
       }
