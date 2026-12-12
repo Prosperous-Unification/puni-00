@@ -8216,6 +8216,15 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/shared-bun-puni-doc-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned source ranges in revision 6db46bae81162f9d9aaa9f30b3205d6357e25f80 and the unchanged canonical passages in the Bun and PUNI documents."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/suite-move-inputs.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/build-index.mjs",
