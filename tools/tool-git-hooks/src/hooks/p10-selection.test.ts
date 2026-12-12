@@ -251,6 +251,9 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
   expect(
     await select('apps/twilight-structure/twilight-burokrat/cli/src/architecture-level.ts'),
   ).toContain('twilight-burokrat:p10-architecture-report');
+  expect(await select('openspec/changes/automatic-trusted-activation/verify.md')).toContain(
+    'tool-git-hooks:p10-audit-revision-ledgers',
+  );
   expect(select('docs/findings/unrelated.md')).rejects.toThrow('No affected p10 target');
   const malformed = structuredClone(graph);
   Object.assign(malformed.nodes['wbs-be-01'].data.targets!['p10-http'], { inputs: null });

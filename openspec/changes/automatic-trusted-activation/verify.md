@@ -3928,218 +3928,39 @@ and independent successor review remain the parent integration owner's work.
 
 ## 2026-10-14 bounded 2.1d.1.3a — retained declaration extraction
 
-Implemented in an isolated clone based exactly on reviewed #451 head
-`2642d153a975b6911e9ce33784e4bf02e9b16827`; the root workspace and #451 branch were not
-edited. Burokrat owns one `DeclarationSource` and common selector core; its existing
-Git/filesystem adapter preserves the public API and per-document diagnostic order.
-The judge facade exposes the shared core, extractor identity helper, types and a narrow
-legacy adapter export for permitted parity testing. Dash accepts only the branded retained
-candidate, selected relationship request, explicit verified extractor bytes/identity, explicit
-Nx relationships and a pinned Git format validated from unknown at its boundary.
+The retained declaration adapter reused the judge's selector core with explicit
+retained Git provenance, chosen extractor identity, and bounded inputs. The bounded
+checkpoint preserved legacy selection results. Installed runtime closure and
+external authority remained open.
 
-The retained wrapper reuses the current symlink resolver and retained historical read,
-requires complete historical selector/provenance/digest/proof census, and refuses legacy
-`history: null` even for empty historical work. Declaration discovery, parser read count/bytes
-and canonical output bytes obey explicit positive safe-integer ceilings. Current generated/
-vendored facts hash the resolved selected bytes with the Git object header; historical
-symlink facts keep raw `git show revision:path` semantics. Exact SHA-256 filenames and BOM
-symlink targets remain intact. Extractor identity still uses the legacy implementation-byte
-formula; independently installing/verifying the full runtime closure remains parent work.
+[Original retained declarations fixtures, scope and CI evidence](https://github.com/Prosperous-Unification/puni-00/blob/4bac96d5e23bc18a5b8c41a076e602fe219081d6/openspec/changes/automatic-trusted-activation/verify.md?plain=1#L3929-L4142)
 
 ### RED, GREEN and watched faults
 
-Initial RED was a missing retained extraction module. The missing pin/census/boundary guards
-then produced 24 failing cases after the first parity implementation. A fixture family typo,
-an unclassified BOM filename and overlapping fixture classification rules were corrected;
-these are setup failures, not accepted R5 proofs. The focused restored suite passed 50 tests
-and 58 assertions before the combined final check below.
-
-Forty-one independent source omissions or injected byte/effect dependencies each exited 1
-with the named production test assertion below. Every source was restored in `finally` before
-the next trial; the final combined GREEN proves restoration. Each trial ran
-`bun test apps/twilight-structure/twilight-dash/cli/src/activation/review-declarations.test.ts --test-name-pattern '<named test fragment>'`.
-The adjacent production `Proof:` comments name the accepted faults. Local raw outputs and
-trial details are `/tmp/declarations-fault-01.log` through `/tmp/declarations-fault-40.log`,
-`/tmp/declarations-mutations.json` and `/tmp/declarations-blob-mutation.json` (the separately
-run blob substitution rewrote `declarations-fault-41.log`). These temporary files are diagnostic
-copies, not production provenance or a substitute for this record.
-
-| Fault                               | Exact omitted check or injected dependency                                                                                                                           | Observed failing production assertion                                                                                                                                                                                |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| invalid maximumReads                | `if (!Number.isSafeInteger(value) &#124;&#124; value < 1)` → `if (name !== 'maximumReads' && (!Number.isSafeInteger(value) &#124;&#124; value < 1))`                 | retained declarations refuse invalid maximumReads                                                                                                                                                                    |
-| invalid maximumReadBytes            | `if (!Number.isSafeInteger(value) &#124;&#124; value < 1)` → `if (name !== 'maximumReadBytes' && (!Number.isSafeInteger(value) &#124;&#124; value < 1))`             | retained declarations refuse invalid maximumReadBytes                                                                                                                                                                |
-| invalid maximumOutputBytes          | `if (!Number.isSafeInteger(value) &#124;&#124; value < 1)` → `if (name !== 'maximumOutputBytes' && (!Number.isSafeInteger(value) &#124;&#124; value < 1))`           | retained declarations refuse invalid maximumOutputBytes                                                                                                                                                              |
-| invalid maximumDeclarationPaths     | `if (!Number.isSafeInteger(value) &#124;&#124; value < 1)` → `if (label !== 'maximumDeclarationPaths' && (!Number.isSafeInteger(value) &#124;&#124; value < 1))`     | retained declarations refuse invalid maximumDeclarationPaths                                                                                                                                                         |
-| invalid maximumDeclarationBytes     | `if (!Number.isSafeInteger(value) &#124;&#124; value < 1)` → `if (label !== 'maximumDeclarationBytes' && (!Number.isSafeInteger(value) &#124;&#124; value < 1))`     | retained declarations refuse invalid maximumDeclarationBytes                                                                                                                                                         |
-| invalid maximumDeclarationFacts     | `if (!Number.isSafeInteger(value) &#124;&#124; value < 1)` → `if (label !== 'maximumDeclarationFacts' && (!Number.isSafeInteger(value) &#124;&#124; value < 1))`     | retained declarations refuse invalid maximumDeclarationFacts                                                                                                                                                         |
-| invalid maximumHistoricalSelections | `if (!Number.isSafeInteger(value) &#124;&#124; value < 1)` → `if (label !== 'maximumHistoricalSelections' && (!Number.isSafeInteger(value) &#124;&#124; value < 1))` | retained declarations refuse invalid maximumHistoricalSelections                                                                                                                                                     |
-| format allowlist                    | `if (format !== 'sha1' && format !== 'sha256')` → `if (false)`                                                                                                       | retained declarations refuse an invalid pinned Git format                                                                                                                                                            |
-| format metadata                     | `revision.length !== width` → `false`                                                                                                                                | retained declarations refuse a Git format differing from selected metadata                                                                                                                                           |
-| extractor identity                  | `serializeCanonical(identifyDeclarationExtractor(extractorBytes)) !==     serializeCanonical(input.extractor)` → `false`                                             | retained declarations refuse changed extractor bytes; retained declarations refuse changed extractor id; retained declarations refuse changed extractor version; retained declarations refuse changed extractor blob |
-| legacy history                      | `if (candidate.history === null)` → `if (false)`                                                                                                                     | retained declarations refuse legacy null history before reading                                                                                                                                                      |
-| read count                          | `if (readCount >= limits.maximumReads)` → `if (false)`                                                                                                               | retained declarations enforce maximumReads                                                                                                                                                                           |
-| read bytes                          | `if (nextBytes > limits.maximumReadBytes)` → `if (false)`                                                                                                            | retained declarations enforce maximumReadBytes                                                                                                                                                                       |
-| output bytes                        | `if (Buffer.byteLength(serializeCanonical(extracted)) > limits.maximumOutputBytes)` → `if (false)`                                                                   | retained declarations enforce maximumOutputBytes                                                                                                                                                                     |
-| census                              | `serializeCanonical(selections) !== serializeCanonical(history.selections) \|\|` → `false \|\|`                                                                      | retained declarations refuse changed history census; retained declarations refuse changed history provenance                                                                                                         |
-| selector digest                     | `hashBytes(serializeCanonical(selections)) !== history.historicalSelectionsIdentity \|\|` → `false \|\|`                                                             | retained declarations refuse changed history digest                                                                                                                                                                  |
-| proof count                         | `history.proofs.length !== selections.length \|\|` → `false \|\|`                                                                                                    | retained declarations refuse changed history proofs                                                                                                                                                                  |
-| proof revision                      | `proof.revision !== selections.at(index)?.revision \|\|` → `false \|\|`                                                                                              | retained declarations refuse a changed history proof revision                                                                                                                                                        |
-| proof path                          | `proof.path !== selections.at(index)?.path,` → `false,`                                                                                                              | retained declarations refuse a changed history proof path                                                                                                                                                            |
-| declaration paths                   | `if (paths.length > limits.maximumDeclarationPaths)` → `if (false)`                                                                                                  | retained declarations enforce maximumDeclarationPaths                                                                                                                                                                |
-| declaration bytes                   | `if (bytes.length > limits.maximumDeclarationBytes)` → `if (false)`                                                                                                  | retained declarations enforce maximumDeclarationBytes                                                                                                                                                                |
-| declaration facts                   | `if (!Number.isSafeInteger(factCount) &#124;&#124; factCount > limits.maximumDeclarationFacts)` → `if (false)`                                                       | retained declarations enforce maximumDeclarationFacts                                                                                                                                                                |
-| historical pairs                    | `if (bySelector.size > limits.maximumHistoricalSelections)` → `if (false)`                                                                                           | retained declarations enforce the historical selection ceiling                                                                                                                                                       |
-| BOM target                          | `target = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })` → `target = new TextDecoder('utf-8', { fatal: true })`                                         | retained declarations preserve BOM filenames through current symlinks                                                                                                                                                |
-| symlink cycle                       | `if (seen.has(path))` → `if (false)`                                                                                                                                 | retained declarations refuse a current symlink cycle without ambient reads                                                                                                                                           |
-| symlink escape                      | `if (resolved.pop() === undefined)` → `if ((resolved.pop(), false))`                                                                                                 | retained declarations refuse a current symlink escape without ambient reads                                                                                                                                          |
-| symlink absolute                    | `target.startsWith('/') \|\|` → `false \|\|`                                                                                                                         | retained declarations refuse a current symlink absolute without ambient reads                                                                                                                                        |
-| symlink empty                       | `target.length === 0 \|\|` → `false \|\|`                                                                                                                            | retained declarations refuse invalid current symlink target ""                                                                                                                                                       |
-| symlink nul                         | `target.includes('\0')` → `false`                                                                                                                                    | retained declarations refuse invalid current symlink target "nul\u0000target"                                                                                                                                        |
-| symlink utf8                        | `target = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })` → `target = new TextDecoder('utf-8', { fatal: false, ignoreBOM: true })`                       | retained declarations refuse a current symlink malformed without ambient reads                                                                                                                                       |
-| zero maximumReads                   | `!Number.isSafeInteger(value) &#124;&#124; value < 1` → `!Number.isSafeInteger(value) &#124;&#124; false`                                                            | retained declarations refuse zero maximumReads                                                                                                                                                                       |
-| zero maximumReadBytes               | `!Number.isSafeInteger(value) &#124;&#124; value < 1` → `!Number.isSafeInteger(value) &#124;&#124; false`                                                            | retained declarations refuse zero maximumReadBytes                                                                                                                                                                   |
-| zero maximumOutputBytes             | `!Number.isSafeInteger(value) &#124;&#124; value < 1` → `!Number.isSafeInteger(value) &#124;&#124; false`                                                            | retained declarations refuse zero maximumOutputBytes                                                                                                                                                                 |
-| zero maximumDeclarationPaths        | `!Number.isSafeInteger(value) &#124;&#124; value < 1` → `!Number.isSafeInteger(value) &#124;&#124; false`                                                            | retained declarations refuse zero maximumDeclarationPaths                                                                                                                                                            |
-| zero maximumDeclarationBytes        | `!Number.isSafeInteger(value) &#124;&#124; value < 1` → `!Number.isSafeInteger(value) &#124;&#124; false`                                                            | retained declarations refuse zero maximumDeclarationBytes                                                                                                                                                            |
-| zero maximumDeclarationFacts        | `!Number.isSafeInteger(value) &#124;&#124; value < 1` → `!Number.isSafeInteger(value) &#124;&#124; false`                                                            | retained declarations refuse zero maximumDeclarationFacts                                                                                                                                                            |
-| zero maximumHistoricalSelections    | `!Number.isSafeInteger(value) &#124;&#124; value < 1` → `!Number.isSafeInteger(value) &#124;&#124; false`                                                            | retained declarations refuse zero maximumHistoricalSelections                                                                                                                                                        |
-| ambient current fallback            | replace current byte port with `require('node:fs').readFileSync(path)`                                                                                               | both `retained %s declarations equal legacy after source removal without ambient reads` fail at the forbidden ambient read sentinel                                                                                  |
-| ambient history fallback            | replace historical byte port with `Bun.spawnSync(['git', 'show', revision + ':' + path]).stdout`                                                                     | the same SHA-1/SHA-256 parity tests fail at the forbidden execution sentinel                                                                                                                                         |
-| ambient extractor fallback          | replace extractor byte port with `require('node:fs').readFileSync(import.meta.path)`                                                                                 | the same SHA-1/SHA-256 parity tests fail at the forbidden ambient read sentinel                                                                                                                                      |
-| current symlink Git ID substitution | replace current generated/vendored blob hashing with the selected entry Git ID                                                                                       | both SHA-1/SHA-256 parity tests fail with `fact blob authority-selector mismatch`, proving resolved current bytes differ from Git symlink text                                                                       |
-
-Disqualified trials: first, omitting the Git format allowlist still satisfied an overly broad
-`Git object format` assertion through the metadata-format check; the expectation now names
-`unsupported` and the independent omission fails. Second, a duplicate declaration-path
-fixture failed request-schema validation before the path ceiling; it was replaced with two
-distinct selected declaration paths, then omission lost the named path-ceiling refusal.
-An initial mutation locator matched both current-symlink and historical-tree UTF-8 decoders;
-that trial never ran, was not counted, and was corrected to target only the current resolver.
+The extraction tests recorded 41 independent refusals with exact source restoration.
+The original record distinguishes earlier fixture failures and an unrun mutation
+locator from credited failures. The final focused restoration passed 50 tests.
 
 ### Fresh scoped verification
 
-- `TOOL_WIKI_TRUSTED_NODE_MODULES=$PWD/node_modules bun test --preload ./tools/test/scratch/preload.ts apps/twilight-structure/twilight-dash/cli/src/activation/review-declarations.test.ts apps/twilight-structure/twilight-dash/cli/src/activation/review-selection-objects.test.ts apps/twilight-structure/twilight-dash/cli/src/activation/review-selection-preparation.test.ts apps/twilight-structure/twilight-burokrat/cli/src/relationships/selectors.test.ts apps/twilight-structure/twilight-burokrat/cli/src/judge-facade.test.ts --timeout=60000` — 249 passed, zero failures, 940 assertions; 46.48 seconds. The legacy production CLI explicitly passed separate absent/unreadable/malformed authority and declaration checks.
-- `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run twilight-dash:lint --outputStyle=stream` — passed, uncached; 16.3 seconds.
-- `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run twilight-burokrat:lint:source --outputStyle=stream` — passed, uncached; 17.9 seconds.
-- `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many --target=typecheck --projects=twilight-dash,twilight-burokrat --parallel=1 --outputStyle=stream` — both targets passed, uncached; 2.8 seconds.
-- `bunx prettier --check apps/twilight-structure/twilight-burokrat/cli/src/relationships/declarations.ts apps/twilight-structure/twilight-burokrat/cli/src/judge-facade.ts apps/twilight-structure/twilight-burokrat/cli/src/judge-facade.test.ts apps/twilight-structure/twilight-dash/cli/src/activation/review-declarations.ts apps/twilight-structure/twilight-dash/cli/src/activation/review-declarations.test.ts apps/twilight-structure/twilight-dash/cli/src/activation/review-selection-history.ts openspec/changes/automatic-trusted-activation/tasks.md openspec/changes/automatic-trusted-activation/verify.md` — all eight matched files use Prettier style.
-- `bunx --package @fission-ai/openspec@1.12.0 openspec validate automatic-trusted-activation --strict --json` — one change passed, zero issues.
-- `bunx --package @fission-ai/openspec@1.12.0 openspec validate --all --json` — all 196 entries passed (178 changes, 18 specs), zero failures.
-- `git diff --check` — no whitespace errors.
-
-The first unconfigured Nx attempt reported denied daemon/plugin sockets and no executed
-target; its exit zero was rejected as evidence. Explicit daemon/plugin isolation settings
-produced the actual target outputs above. Earlier source lint findings (import/export sorting,
-a test-only cross-project internal import, an unused import and a runtime union check) and
-the filesystem sentinel's overloaded `realpathSync.native` test typing were corrected before
-these successful checks.
-
-Full canonical `bin/h2puni-gate.sh <sha>`, full monorepo tests/build, CI-only secrets/migration
-checks, independent exact-SHA review, compiler/process/runtime closure, all eleven documents,
-external provider acceptance and deployed authority were not run by this bounded worker.
-The parent integration owner retains the exact-SHA review and canonical gate. Only
-2.1d.1.3a is checked; 2.1d.1.3 and all encompassing tasks remain open. Trusted-wiki CI remains
-disabled and no publication, push, merge, activation, external authority or WBS completion is claimed.
+The combined retained and legacy fixture suites exercised the component boundary.
+The first Nx exit zero collected no target and was discarded. The successful rerun
+used explicit isolation. Full release and externally authenticated authority
+remained pending.
 
 ### Astra correction: preserve current fact membership and intermediate directories
 
-Review of `eba7f669112eab3851376e4069ff3df7f51f4bd9` found two retained/legacy
-refusal differences. A tracked symlink `env-link -> .env.example/../.env.example`
-traversed a regular file before normalization, and a fact naming the unselected
-`alias/.env.example` traversed a tracked directory symlink to selected `nested/.env.example`.
-The legacy adapter refuses both. Its actual first diagnostic is `authority absent: env-link`
-(`existsSync` maps the underlying ENOTDIR to false), and its second is
-`authority outside selected candidate: alias/.env.example`; the tests record these observed
-outputs without asserting an unreadable diagnostic the CLI did not produce.
-
-The current fact port now checks original selected-path membership and Gitlink exclusion
-before resolution. The shared current resolver rejects intermediate regular/Gitlink entries
-before processing `..`, and requires implicit directory prefixes to exist in the retained
-entry namespace. The latter also prevents `missing/../.env.example` from acquiring selected
-bytes through a nonexistent parent. Declaration discovery retains its existing directory-alias
-semantics; original fact membership applies specifically to executable fact selectors.
-
-Six production regressions (three faults under both real Git formats) were RED before the
-fix with twelve assertions, then GREEN. A separate original-fact Gitlink boundary test and
-two positive declaration-directory-alias parity controls were added. All retained extractions
-run after source deletion with the filesystem/Git execution sentinels mounted.
-
-Observed R5 proofs: independently omit each exact source condition below, run
-`bun test apps/twilight-structure/twilight-dash/cli/src/activation/review-declarations.test.ts --test-name-pattern '<named test fragment>'`,
-then restore the source in `finally`. All four trials exited 1 at the named assertions.
-Adjacent production `Proof:` comments identify these faults.
-
-| Omitted check                                                                                                                                                      | Observed assertion failure                                                                                                                                                          |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entry !== undefined && remaining.length > 0` → `false`                                                                                                            | both `retained %s refuses traversal through a regular file before parent normalization` tests stop throwing and incorrectly extract the selected PORT                               |
-| remove the `!candidate.snapshot.entries.some((selected) => selected.path.startsWith(path + '/'))` intermediate prefix condition, retaining terminal absence checks | both `retained %s refuses traversal through a missing directory before parent normalization` tests stop throwing and incorrectly extract the selected PORT                          |
-| `entry === undefined` from the original fact guard, retaining `entry?.mode === '160000'`                                                                           | both `retained %s refuses an unselected original fact path through a selected directory symlink` tests stop throwing and extract through the alias                                  |
-| `entry.mode === '160000'` from the original fact guard, retaining `entry === undefined`                                                                            | `retained declarations refuse a Gitlink at the original fact membership boundary` loses its named fact-membership refusal and reaches the later generic unsupported-mode diagnostic |
-
-Restored focused GREEN: seven negative tests passed with fourteen assertions; both positive
-alias controls passed with four assertions. Local trial copies are
-`/tmp/declarations-parity-red.log`, `/tmp/declarations-parity-green.log`,
-`/tmp/declarations-parity-fault-1.log` through `-4.log`,
-`/tmp/declarations-parity-mutations.json` and `/tmp/declarations-parity-restored.log`.
-
-Fresh successor verification:
-
-- Repeated the exact five-file Bun command in the preceding entry with the trusted-runtime
-  environment, scratch preload and 60000 ms timeout: **258 passed, zero failures, 958 assertions**,
-  49.77 seconds. This includes the updated retained extractor, retained capture/reopen, legacy
-  production CLI selectors and judge facade. Raw output: `/tmp/declarations-parity-final-tests.log`.
-- `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run twilight-dash:lint --outputStyle=stream`
-  — passed, uncached; 14.3 seconds.
-- `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run twilight-dash:typecheck --outputStyle=stream`
-  — passed, uncached; 1.3 seconds.
-- `bunx --package @fission-ai/openspec@1.12.0 openspec validate automatic-trusted-activation --strict --json`
-  — one change passed with zero issues.
-- `bunx prettier --check apps/twilight-structure/twilight-dash/cli/src/activation/review-declarations.ts apps/twilight-structure/twilight-dash/cli/src/activation/review-declarations.test.ts apps/twilight-structure/twilight-dash/cli/src/activation/review-selection-history.ts openspec/changes/automatic-trusted-activation/verify.md`
-  — all four matched files use Prettier style; `git diff --check` reported no whitespace errors.
-
-This restores the precise current-selection contract within checked bounded component
-2.1d.1.3a; parent 2.1d.1.3 remains open. Burokrat source was unchanged in this correction;
-its selectors/facade tests are included above and its source lint/typecheck were not repeated.
-Full canonical gate, monorepo build, CI-only checks, independent successor review and external
-authority remain unrun by this worker. Trusted-wiki workflow, root/#451 branch, publication,
-merge, activation and WBS state were not changed; no push was performed.
+Review found differences between retained and legacy resolution. The corrected
+reader preserves current fact membership and historical diagnostics and proves each
+intermediate directory. The scoped rerun passed 258 cases. The parent extraction
+task remained open.
 
 ### Hosted CI correction: declare Dash's CI workflow test input
 
-At clean #451 head `c99a0c2606fbe76b7d257dc2374f117baa25584a`, the parent reported
-hosted CI run `38518267917` failing `tool-devsync:test` because
-`twilight-dash:test does not declare .github/workflows/ci.yml`. The existing workflow
-reader detector conservatively recognizes workflow names in test source, including the
-CI fixture/selector paths in `review-declarations.test.ts`. Dash's test target declared
-`trusted-wiki.yml` but omitted `ci.yml`.
-
-The correction adds only `{workspaceRoot}/.github/workflows/ci.yml` to Dash's test inputs.
-The detector and assertion remain unchanged; an adjacent `Proof:` comment records the
-watched omission. This restores the existing workspace-input contract and adds no new
-OpenSpec task or activation behavior.
-
-- `bun test --preload ./tools/test/scratch/preload.ts tools/tool-devsync/src/workspace-targets.test.ts --test-name-pattern 'every suite that reads a CI workflow declares it' --timeout=30000`
-  — RED at the exact missing-input assertion (one failure, nine assertions), then GREEN
-  (one pass, nine assertions). Removing only the new input after GREEN reproduced the
-  exact same diagnostic with exit 1; the manifest was restored in `finally`.
-  Local diagnostic copies: `/tmp/declarations-ci-input-green.log` and
-  `/tmp/declarations-ci-input-omission.log`.
-- `bun test --preload ./tools/test/scratch/preload.ts tools/tool-devsync/src/workspace-targets.test.ts --timeout=30000`
-  — restored full file GREEN: 23 passed, zero failures, 84 assertions; 4.36 seconds.
-- `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run tool-devsync:lint --outputStyle=stream`
-  — passed, uncached; 11.5 seconds.
-- `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run tool-devsync:typecheck --outputStyle=stream`
-  — passed, uncached; 668 ms.
-- `bunx prettier --check apps/twilight-structure/twilight-dash/cli/project.json tools/tool-devsync/src/workspace-targets.test.ts openspec/changes/automatic-trusted-activation/verify.md`
-  — all three matched files use Prettier style; `git diff --check` found no whitespace errors.
-- `bunx --package @fission-ai/openspec@1.12.0 openspec validate automatic-trusted-activation --strict --json`
-  — one change passed, zero issues.
-
-Dash source/tests were unchanged and its suites/lint/typecheck were not repeated in this
-manifest-only correction. Hosted CI retry, full monorepo checks/build, canonical host gate,
-external authority, push, merge and deployment were not performed by this worker. The
-parent retains successor review, publication of the follow-up and gate requeue ownership;
-parent extraction tasks and external acceptance remain open.
+A hosted run detected a missing GitHub workflow input in the Dash test declaration.
+Adding the existing dependency made the exact detector pass and removing it
+reproduced the failure. The manifest correction left feature and release acceptance
+open.
 
 ## 2026-10-17 bounded 2.1d.1.4 — retained artifact graph
 
