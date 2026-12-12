@@ -55,3 +55,37 @@ test('the scheduled development sweep resolves a human allowance and a distinct 
   expect(profile.profiles[envelope.profile]).toBeObject();
   expect(envelope.allowance.tokens).toBeGreaterThan(0);
 });
+
+test('every delivery profile configures the complete activity catalog', () => {
+  const schema = type({
+    activities: type({ id: 'string', executor: '"agent" | "tool"' }).array(),
+    profiles: { default: 'string', '[string]': 'unknown' },
+  });
+  const profileSchema = type({
+    activities: { '[string]': { enabled: 'boolean' } },
+  });
+  const { activities, profiles: allProfiles } = schema.assert(
+    Bun.YAML.parse(
+      readFileSync(
+        resolve(import.meta.dir, '../../../openspec/schemas/twilight-v1/execution.yaml'),
+        'utf8',
+      ),
+    ),
+  );
+  const { default: defaultProfile, ...profiles } = allProfiles;
+  expect(Object.hasOwn(profiles, defaultProfile), 'default delivery profile').toBe(true);
+  const activityIds = activities.map(({ id }) => id).sort();
+  const toolIds = new Set(
+    activities.filter(({ executor }) => executor === 'tool').map(({ id }) => id),
+  );
+
+  for (const [name, profile] of Object.entries(profiles)) {
+    const settings = profileSchema.assert(profile).activities;
+    expect(Object.keys(settings).sort(), name).toEqual(activityIds);
+    for (const [id, setting] of Object.entries(settings)) {
+      if (toolIds.has(id)) {
+        expect(Object.hasOwn(setting, 'model'), `${name}: ${id} tool model`).toBe(false);
+      }
+    }
+  }
+});

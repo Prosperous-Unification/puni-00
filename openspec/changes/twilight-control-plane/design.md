@@ -137,8 +137,8 @@ requires its human command; readiness alone cannot trigger it.
 Each catalog activity names its stage, class and `executor: agent | tool`. A tool
 names a registered implementation; an enabled agent resolves a model from its
 activity override or class default. The compiler emits a total resolved activity
-plan for the selected delivery profile. Adding an activity requires settings in
-each profile, not another Markdown artifact. Conditional applicability is evaluated
+plan for the selected delivery profile.
+Conditional applicability is evaluated
 before admission with its reason recorded; it never removes a floor obligation.
 The catalog's `resources` vector is augmented by the registered executor's minimum
 requirements and resolved provider/model rate limits. The compiler emits this
@@ -584,8 +584,7 @@ The compiler then overlays the selected floor by enabling its required activitie
 this is an explicit origin in the resolved map, not normalization of a forbidden
 override. A request or epoch override that tries to disable a selected-floor
 activity is rejected. `review.critic.count`
-is positive when enabled and zero when disabled; tool activities cannot carry model
-settings. `verification.gate` invokes the repository's full integrated gate;
+is positive when enabled and zero when disabled. `verification.gate` invokes the repository's full integrated gate;
 the browser work required by factory-core uses configurable
 `verification.browser.scope`. Cloud acceptance is
 disabled under M1's `factory-core` floor and forced on only after Task 13 publishes
