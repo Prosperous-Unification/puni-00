@@ -5,6 +5,23 @@
   "projectType": "application",
   "tags": ["scope:app", "type:app", "runtime:bun", "ring:adapter", "product:twilight-burokrat"],
   "targets": {
+    "p10-architecture-report": {
+      "metadata": { "priority": "p10", "smoke": true },
+      "executor": "nx:run-commands",
+      "cache": true,
+      "dependsOn": ["test:architecture:level"],
+      "inputs": [
+        "smokeSelection",
+        "sharedGlobals",
+        "{projectRoot}/project.json",
+        "{projectRoot}/src/**/*",
+        "{workspaceRoot}/openspec/changes/test-axes/verify.md"
+      ],
+      "options": {
+        "command": "bun test src/architecture-level.test.ts --timeout=30000",
+        "cwd": "apps/twilight-structure/twilight-burokrat/cli"
+      }
+    },
     "p10-catalogue": {
       "metadata": { "priority": "p10", "smoke": true },
       "executor": "nx:run-commands",

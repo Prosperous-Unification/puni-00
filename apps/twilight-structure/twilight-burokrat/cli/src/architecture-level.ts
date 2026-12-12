@@ -94,7 +94,12 @@ export function runArchitectureLevel(root: string, report: string): void {
       }
       current = { file, skipped: false };
     }
-    if (tag.name === 'skipped' && current !== undefined) current.skipped = true;
+    if (current === undefined) return;
+    // Proof: a zero-exit runner with a failed or errored testcase used to publish green Architecture evidence.
+    if (tag.name === 'failure' || tag.name === 'error') {
+      throw new Error(`Architecture JUnit outcome ${tag.name} for ${current.file}`);
+    }
+    if (tag.name === 'skipped') current.skipped = true;
   });
   parser.on('closetag', (tag) => {
     if (tag.name === 'testcase' && current !== undefined) {

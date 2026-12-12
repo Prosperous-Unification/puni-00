@@ -159,6 +159,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
       'wbs-fe-01:p10-browser',
       'wbs-be-01:p10-steps',
       'twilight-burokrat:p10-catalogue',
+      'twilight-burokrat:p10-architecture-report',
       'wbs-mcp-01:p10-refresh',
       'wbs-mcp-01:p10-workflow-budget',
       'tool-remote-scripts:p10-exec',
@@ -243,6 +244,13 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
       'tool-git-hooks:p10-audit-revision-ledgers',
     ]);
   }
+  expect((await select('openspec/changes/test-axes/verify.md')).sort()).toEqual([
+    'tool-git-hooks:p10-audit-revision-ledgers',
+    'twilight-burokrat:p10-architecture-report',
+  ]);
+  expect(
+    await select('apps/twilight-structure/twilight-burokrat/cli/src/architecture-level.ts'),
+  ).toContain('twilight-burokrat:p10-architecture-report');
   expect(select('docs/findings/unrelated.md')).rejects.toThrow('No affected p10 target');
   const malformed = structuredClone(graph);
   Object.assign(malformed.nodes['wbs-be-01'].data.targets!['p10-http'], { inputs: null });
