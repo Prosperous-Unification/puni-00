@@ -239,7 +239,11 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
   expect(await select('tools/dev/setup.ts')).toContain('wbs-fe-01:p10-browser');
   expect(await select('apps/wbs/gw-01/src/main.ts')).toContain('wbs-fe-01:p10-browser');
   expect(selectSmokeTargets(graph, [], nx, pkg)).rejects.toThrow('No affected p10 target');
-  for (const change of ['observability-environment-parity', 'bound-registry-storage']) {
+  for (const change of [
+    'observability-environment-parity',
+    'bound-registry-storage',
+    'cross-project-dependencies',
+  ]) {
     expect(await select(`openspec/changes/${change}/verify.md`)).toEqual([
       'tool-git-hooks:p10-audit-revision-ledgers',
     ]);

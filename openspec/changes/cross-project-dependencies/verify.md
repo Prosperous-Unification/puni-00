@@ -2133,562 +2133,101 @@ completed output and the required isolated host gate before release.
 
 ## Private connected coordinator lifecycle slice (2026-10-22)
 
-Base: `169c816db9feb7b257c39bd5ed4e25eaf5321d42`; isolated clone
-`/tmp/puni-optimizer-lifecycle`. This is bounded slice 2 of the optimizer
-activation plan. Tasks 7.3/7.4 remain open. `services.ts` still does not install
-connected readers or connected admission; DTO/frontend connected presentation and
-external authoring remain dormant.
-
-`connected-publication.test.ts` composes the real SQLite repository, source UoW
-observation/outcome/initial-reservation/Retry/dequeue owners, real connected
-question preparation, strict durable codecs and actual child lifecycle with
-controlled output. Its tests cover fractional preflight contradiction without a
-child, independently solver-proven terminal output, exact terminal storage/release,
-Q1→Q2 (C=1.25)→Q1 admission/Retry without generation or event mutation, stale and
-old-budget queue restart, retained terminal suppression before queue launch,
-connected edit capture, a diagnostic Retry including queued restart, a competing
-terminal between observation and initial reservation, revoked enablement, required
-runtime digest/contract, held terminal storage and real event-insert rollback.
-The launcher port is now discriminated; existing local fixtures explicitly narrow
-before inspecting local-only materialization fields.
-
-The queue retains the existing complete address: stage input hash, objective,
-contract and budget. Quantum/wire are fixed by the installed contract and current
-connected preparation; objective question hashes are deterministically rebuilt
-from this tuple and canonical captured stage bytes. No schema or second
-coordinator was introduced. Connected capture never falls back to `inputOf`.
-Expected failed/corrupt evidence can launch only a queued explicit Retry newer
-than that evidence; retained boundary terminals cannot retry.
-
-Watched production faults were injected separately, restored and rerun green.
-Logs live in `evidence/task-7-slice2-lifecycle-proofs/`:
+The private coordinator tests connected real SQLite reservations, Retry and dequeue
+with a controlled child lifecycle. The archived record retains its preflight,
+shared-stage publication and refusal evidence. Production connected readers and
+external authoring remained dormant.
 
 [Recorded fault injections (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2248-L2255)
 
-Proof development limits: splitting the transaction after the complete outcome
-function was ineffective because its event insert had already thrown; the final
-fault splits immediately after certificate storage and fails the durable snapshot
-assertion. Merely checking final certificate/event counts also failed to expose
-temporary duplicate reservation; the strengthened test observes actual committed
-reservation decisions and fails when the terminal recheck is removed. The queued
-Retry regression first failed with only two original launches, then passed with
-the third connected launch after the eligibility fix. No independent mutation of
-already-proved lower-level token/cancel/input fences or solver FS/SS/FF validators
-was repeated in this slice.
-
-Verification:
-
 [Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2270-L2276)
 
-Final connected suite: **15 passed, 0 failed / 60 assertions**. The combined
-lifecycle/dormant CLI run before adding the final target-refusal case passed
-**97 tests, 0 failed / 559 assertions**. Mounted local fixtures and installed
-source-owner regressions passed **210 tests, 0 failed / 1221 assertions**.
-Configured core/backend typechecks, module prerequisites and lint passed; core's
-two unchanged checks used valid Nx cache while backend checks executed fresh.
-A preceding type narrowing cleanup initially failed TypeScript; grouping the
-connected question with its read outcome removed the impossible boundary branch
-and final configured checks passed. Initial backend lint findings were import
-ordering and test promise typing, corrected before the final run. Default Nx
-socket startup was sandbox-denied; in-process Nx supplied the checks. OpenSpec
-all reports **268 passed, 0 failed**, with existing advisory warnings. Changed-file
-Prettier and `git diff --check` passed. Summary output is retained in
-`evidence/task-7-slice2-lifecycle-proofs/verification.log.txt`. Dependencies are
-linked from the source workspace, not freshly installed frozen. Normal lefthook
-hooks are installed and run without bypass.
-
-The initial lifecycle packet used legacy ownership. The scoped review follow-up
-below now proves connected foreign-member invalidation in the source-owned
-publication and generation-eviction turns. Post-close live installation still
-needs slice 3's production binding and remains unverified here. The existing local fan-out paths remain
-installed and are not replaced. Controlled solver output proves lifecycle and
-publication handling, not a real CP-SAT execution. Solver Python tests, frontend
-/browser, full build, frozen install, CI/secrets/migration full gate and isolated
-h2/h4 host gate are not run here. Parent integration owns review and the final
-exact-SHA host gate. No deployment, push or external authoring activation occurs.
+[Original coordinator, saved-history and frontend verification](https://github.com/Prosperous-Unification/puni-00/blob/4bac96d5e23bc18a5b8c41a076e602fe219081d6/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2134-L2867)
 
 ### Scoped connected fan-out review correction (2026-10-22)
 
-Independent review reproduced a selected connected B placement moving from
-[2,3] to [1,2] through the durable decoder while C received no invalidation.
-The source-owned outcome and generation-observation owners addressed a direct
-cause only through `localFacts`. Connected members live in `dependency.projects`,
-whose authoring fingerprint does not encode optimizer selection. Both owners now
-recognize that captured membership and pass the explicit cause to the existing
-old/new component traversal. No new connection, recursive read, source binding,
-DTO/frontend installation or global production opt-in is introduced.
-
-Four new activated/scoped tests in `connected-publication.test.ts` compose the
-actual source UoW, dependency capture and event writer. The success test pins the
-pre-solve B placement at [2,3], verifies the strict durable decoder chooses the
-optimized [1,2] placement, and checks persisted plus delivered C←B invalidation.
-The eviction test checks that advancing the question removes the selected cache
-and records C←B. Real C-recipient insertion triggers separately verify rollback
-of the complete outcome/cache/event/sequence snapshot and of generation
-replacement/cache eviction/recipient events. Generation is seeded before the
-success test so initial allocation fan-out cannot hide a missing outcome cause.
-
-The four tests first failed **0 passed / 4 failed** before the two owner
-predicates changed, then passed **4 passed / 0 failed**. Four separate watched
-production mutations also failed and restored green:
+An independently reproduced selected-placement change failed to invalidate a
+downstream member. The correction propagated the explicit cause through captured
+connected membership and the existing component traversal. Four scoped cases
+exercised both owner paths.
 
 [Recorded fault injections (4)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2330-L2335)
 
-Adjacent `Proof:` comments and `scoped-*.log.txt` files in
-`evidence/task-7-slice2-lifecycle-proofs/` retain these observations. The original
-scoped regression output is retained as `scoped-red.log.txt`.
-
-Final follow-up verification:
-
 [Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2343-L2348)
-
-Focused lifecycle: **100 passed, 0 failed / 564 assertions**. Installed
-`services.db.test.ts`: **138 passed, 0 failed / 962 assertions**. Fresh configured
-backend typecheck, module prerequisite and lint: **all passed, no cache hits**.
-OpenSpec: **268 passed, 0 failed**. Changed-file formatting and `git diff --check`
-passed. Normal lefthook hooks run without bypass. Summary output is retained in
-`scoped-verification.log.txt` beside the watched fault evidence. The global
-connected production reader/admission binding, live connected DTO/frontend path
-and exact-SHA host gate remain open. No external authoring is enabled outside the
-synthetic trusted storage fixtures.
 
 ### Bounded downloaded-v11 integration slices 1–2 (2026-10-22)
 
-The synthetic transfer importer is an explicitly requested test-harness-only second service over the same process source, `commandAccess`, writer/UoW and durable fanout. Production `services.imports` and mounted routes remain unchanged/inactive. Synthetic storage receipts prove neither public activation nor participant fencing. Parent 8.1/8.2 and slices 3–5 remain open.
-
-`connected-transfer-fixture.ts` creates four actual mounted projects with parent/leaf trees, local/remote distinct step UUIDs with coincident labels/codes, internal typed/legacy links, five incoming links (whole/node/descendant-step, FS/SS/FF including two step-specific FS links), an outgoing link and another component member's link. A restricted remote project belongs to a different account; current readable authority suffices. The synthetic round trip additionally clears a remote step code and proves UUID resolution. Fresh project/row/step/link identities and exact remapped/local and unchanged external tuples are asserted, alongside original relationship rows and untouched history/journal tables.
-
-The frontend JSON fixture is an actual mounted source export from that fixture, captured with the remote start date removed to preserve explicit `dependency_calendar_missing` evidence and bound fixture size. It is unedited producer JSON; generated client validation, the toolbar Blob and page archival projection consume the same bytes. Runtime-generated UUIDs and capture times in this test-only artifact carry no authority.
-
-Initial red: the new harness capability tests failed because `syntheticImports` was absent (2 failures), then passed after the test-only seam. Existing production behavior already satisfies the new integration assertions; no product behavior was changed to manufacture a red. Initial richer-fixture failures exposed invalid test parent readiness and mismatched test expectations (partial array matching, read-only step project IDs, button role and exact refusal wording); those fixtures/assertions were corrected without changing production behavior.
-
-Watched independent faults, each restored byte-for-byte before its selected control passed:
+Mounted downloaded-v11 fixtures exercised synthetic successor-owned import and
+retained missing-calendar evidence. The production importer remained outside the
+synthetic seam. The pinned observations distinguish the fixture proof from
+deployment and public write evidence.
 
 [Recorded fault injections (8)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2372-L2381)
 
-Commands for each fault/control: `bun test ./apps/wbs/be-01/src/controller/cross-project-import.controller.db.test.ts --timeout=30000 -t '<selected name>'`, selecting `downloaded successor-owned`, `mounted incoming artifact stays inactive`, or `mounted outgoing-only`. Experiment logs are `/tmp/puni-v11-{incident-export,retain-connected,retain-schedule,retain-dates,preserve-row,preserve-step,preserve-link,production-active,gate-v11}{,-control}.log` in the implementation environment. No mutated production file is retained. Existing production `Proof:` comments were not expanded to claim these fresh experiments. Independent import-of-history, project-identity preservation, selected positions/candidate cache identity faults and planned slices 3–5 remain unproved by these new mounted transfer tests; narrower pre-existing tests are not promoted into whole-transfer evidence.
-
-Fresh checks from the isolated `/tmp/puni-v11-import-work` clone at feature base `cca86df06da8e5afd4b0656d61887872ce3fcdbd`:
-
-- `bun test` over mounted export/import, current-authority, organization transfer, route import and scoped SQLite dependency suites (`--timeout=30000`): **159 pass, 0 fail, 1010 assertions**. This includes the necessary adjacent correction of the stale route test's old `(document, actorId, access)` expectation to the retained human `CommandCaller` contract; its initial failure was witnessed in the preceding 158/159 run.
-- Focused frontend Vitest over `wbs-api.test.ts`, `plan-toolbar.test.tsx` and `project-page.test.tsx`: **216 pass**; after lint-only edits the three mounted-v11 cases were rerun: **3 pass, 213 filtered**. Full configured frontend all-file and alternate-timezone targets were not run in this bounded packet.
-- Both app configured Nx typecheck targets ran uncached and passed, including module checks. Changed-file ESLint and explicit changed-path Prettier checks passed. Configured full app lint targets were attempted separately and uncached; final outcomes are recorded below.
-- `openspec validate cross-project-dependencies --json`: valid, no errors; five existing long-requirement warnings. `git diff --check` passed. Normal hooks were installed through the repository installer before committing.
-
-Dependencies reuse the existing feature checkout's `node_modules` through a symlink; a fresh frozen dependency installation was not performed. No h2/h4 gate, full CI/build, browser/E2E, mounted active external success, old-binary, MCP, installation, rollout or deployment check was run. These slices add integration evidence without declaring release readiness or closing the remaining task 8.1/8.2 work.
-
-Final configured checks: uncached `nx run wbs-be-01:lint` and `nx run wbs-fe-01:lint` both passed, using separate task cache/workspace directories after earlier attempts. Direct full backend ESLint exposed the earlier hidden failure as one new test's untyped `Reflect.get`; annotating that test value as `unknown` fixed it. Final `nx run-many -t typecheck -p wbs-be-01 wbs-fe-01 --parallel=1 --skipNxCache --outputStyle=static` passed both projects and their module prerequisites (28.4 s). No lint suppression or production change was needed. A final selected synthetic round trip checks link-ID freshness before Bun's mutating partial matcher inspects the row.
-
 ### Astra review correction: include real plan-event history (2026-10-22)
 
-The original history-name regex omitted the real `plan_event` table. Both round-trip snapshots now use one explicit selection of `command_journal`, `plan_event`, `saved_plan`, `saved_plan_body` and `saved_plan_organization`. This closes a test gap; production import behavior is unchanged.
-
-Watched negative: temporarily installed an `AFTER INSERT ON project` trigger immediately before the real synthetic import. It inserted `plan_event(id='injected-import-history', project_id=NEW.id, user_id=NEW.owner_id, kind='create_work_item', label='Injected import history', before='{}', after='{}', created_at=1)`. The old regex test incorrectly passed with the extra imported-project event. With the explicit snapshot, the same selected round-trip test failed at `expect(snapshotHistory()).toEqual(histories)`, displaying precisely the additional `injected-import-history` event. The transient trigger injection was removed from the test source; the restored selected control passed (1 pass, 49 assertions). The throwaway test DB and trigger were closed and deleted by the normal harness teardown.
-
-All three runs used `bun test ./apps/wbs/be-01/src/controller/cross-project-import.controller.db.test.ts --timeout=30000 -t 'downloaded successor-owned'`. Logs: `/tmp/puni-v11-history-before-fix.log`, `/tmp/puni-v11-history-after-fix.log`, `/tmp/puni-v11-history-control.log`. The earlier preserved-link proof description is corrected above: the refusal comes from connected graph `addEffective` before typed persistence, not a late storage refusal.
-
-Follow-up validation: mounted import/export suites passed **12 tests / 117 assertions**. Uncached configured `nx run-many -t lint typecheck -p wbs-be-01 --parallel=1 --skipNxCache --outputStyle=static` passed lint, typecheck and the module prerequisite (1m 9s). OpenSpec validation passed with the same five existing long-requirement warnings; `git diff --check` passed. Frontend tests and host/full CI gates were not repeated for this backend-test/documentation-only correction.
+The original comparison omitted the real plan-event table. The revised round-trip
+snapshot includes command journal, plan events and saved records. The deliberate
+history-row insertion failed the amended test, then the restored mounted suites
+passed.
 
 ### Task 7.3/7.4 — detached connected optimization view prerequisite (2026-10-22)
 
-This bounded Slice A prerequisite adds `projectConnectedOptimization` to the
-actual `projectConnectedTree` producer as `optimizationView`. It does not attach
-the view to the public `PlanTree`, widen the local optimization union, install a
-connected source/runtime or enable external relationship authoring. Existing
-internal selections, stage bytes, history versions and final placement remain
-available unchanged. Tasks 7.3 and 7.4 remain unchecked.
-
-The real domain connected selection fixture visits A→B→C with distinct anchors,
-A/C optimized and B Fast. Both objective alternatives compare target-owned slices
-against their retained stage baseline. A retains C's captured common-axis start
-8 although final C starts at 6 (target-relative 4). Fast B stays at common-axis 5
-while its alternative compares at 3. Null generation remains null. Pending and
-boundary-infeasible retain dates without candidate comparisons; quantisation-floor
-compares the published baseline. Idle/disabled/unavailable views remain absent.
-Captured foreign project, row and step labels come from the same detached read.
-
-TDD: initial new producer suite was **0 pass / 6 fail** because the view was absent
-and foreign C labels were unchecked; after implementation **6 pass / 0 fail**.
-Expanded final producer suite: **10 pass / 0 fail**, 24 assertions.
+A detached internal optimization view retained captured scopes and earlier stage
+baselines in a real mixed-engine projection. Public PlanTree and connected runtime
+adoption remained open at this checkpoint.
 
 [Recorded fault injections (8)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2428-L2437)
 
-Each mutation ran `bun test
-libs/wbs/application/core/src/service/connected-optimization-view.test.ts`, exited 1,
-and was restored independently. These are actual detached producer-path proofs;
-**they do not prove a public HTTP producer→decoder path**.
-
-Fresh verification:
-
-- `bun test libs/wbs/application/core/src/service/connected-optimization-view.test.ts libs/wbs/application/core/src/service/connected-tree.test.ts libs/wbs/application/core/src/service/connected-optimization.test.ts libs/wbs/application/core/src/service/connected-plan.test.ts`: **129 pass / 0 fail**, 314 assertions after restoring all faults.
-- `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-core:typecheck`:
-  succeeds, including required `typecheck:module`; no cache hits.
-- `./node_modules/.bin/openspec validate --all --json`: **268 passed / 0 failed**.
-
-- `bun test libs/wbs/application/core/src/module/work-item/work-item.resource.test.ts libs/wbs/application/core/src/module/plan-document/connected-document.test.ts`:
-  **138 pass / 0 fail**, 376 assertions.
-- `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-core:lint`:
-  succeeds uncached. Initial changed-test lint found two unnecessary indexed-array
-  absence checks; using `.at(0)` makes their actual optional boundary explicit.
-
-The isolated clone reuses feature checkout dependencies through a node_modules
-symlink; a fresh frozen dependency installation was not performed. Initial Nx
-socket-restricted invocations did not execute targets; the explicit daemon/plugin
-settings above produced actual target commands and success output.
-
-Remaining Slice A work: closed local/connected public optimization union; public
-presentation attachment without local optimized selection; strict response,
-client and generated-client decoding of this actual payload; rejection of missing
-scope/certificate identity, mismatched target/stage and unknown connected union
-arms. The terminal-as-local and missing-public-scope R5 faults remain unverified.
-Frontend Slice B, installed C/D/E, solver execution, browser checks, full
-CI/build/secrets/migration checks and canonical host gate were not run by this
-prerequisite. No release or activation claim follows.
-
 ### Saved history Slice 2 — dormant versioned readers (2026-10-22)
 
-Input9 and connected schedule2 are reserved independently of plan-document v11.
-The current `canonicalisePlanInput` writer, default normalizer and local/shared
-schedule writer remain v8/v1 with their original bytes. `canonicalisePlanInputV9`
-is an explicit future-capture fold requiring converted context.
-`readSavedPlanInput` upgrades frozen local inputs to9 in memory and validates new
-input shape plus captured history; it never edits the source. The historical
-normalizer's existing default remains8 so the active legacy comparison does not
-mix normalized9 stored input with a still-v8 current side.
-
-`verifySavedPlanBodies` validates new input/schedule shapes and their connected
-identity/evidence relationship after the caller's hash/link checks. Its new
-`SavedPlanBodyInvalid` has stable body/path/code fields. This helper is **not yet
-called by SavedPlanResource**; runtime/HTTP corruption unions, connected save,
-current and comparison integration belong to the later slices. No claim is made
-that current direct resource reads reject malformed v9/v2 bodies. The v9/v2
-version whitelist alone is not semantic read validation.
-
-Frozen fixtures were emitted by the actual historical v1–v8 builder revisions
-listed in `saved-plan/fixtures/manifest.json`; each committed compact byte string
-has a pinned SHA-256. The v8 writer still emits exactly the frozen bytes. The
-legacy schedule1 fixture also preserves a retired algorithm identity. These are
-historical-builder test fixtures, not production captures.
-
-The initial reader tests failed **2 passed / 11 failed**, and the integrity helper
-failed **0 passed / 4 failed** before implementation. Additional test-first gaps
-in direct-fact validation and history collection order each failed before their
-fix. Watched faults were restored after every run:
+Dormant readers accepted frozen local input through in-memory normalization and
+validated the newer connected schedule without rewriting its bytes. The v8/v1
+production writers kept their captured contract. Resource integration remained open.
 
 [Recorded fault injections (7)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2501-L2509)
 
-These are **reader/helper-level mutation observations only**, retained under
-`evidence/task-8-slice2-readers/`. They are provisional R5 evidence until a mounted
-save/read integration observes each fault through the production resource path;
-no new `Proof:` claim is attached. Task8.3 stays unchecked.
-
-Final focused command:
-
 [Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2518-L2520)
-
-Observed: **184 passed / 0 failed / 578 assertions**, including real legacy local
-save/read and v1 schedule-body regressions. Exact output is retained in
-`restored-tests.log.txt`. No SQL migration or stored-body backfill is needed.
-Full canonical host gate, live deployment, public activation, connected runtime
-capture and production-path R5 proofs are intentionally unverified in this slice.
-
-Scoped verification uses `NX_DAEMON=false NX_ISOLATE_PLUGINS=false` because the
-sandbox denies daemon/plugin sockets. Fresh uncached domain lint and typecheck
-passed after correcting test-only unsafe JSON expectations. OpenSpec validation
-(`./node_modules/.bin/openspec validate --all --json`) passed **268 / 268**.
-
-Fresh uncached core lint, full typecheck and its module-typecheck prerequisite
-also passed. Commands and output are retained in `domain-nx.log.txt` and
-`slice2-core-final-nx.log.txt`; log trailing whitespace is normalized. Normal
-lefthook installation is active and no hooks are bypassed.
 
 ### Saved history Slice 2 — Astra High review corrections (2026-10-22)
 
-The review found two reader gaps: a well-hashed v2 body could omit target slice
-identity or contradict its captured composite, and v1/v2 normalization could
-erase explicit scoped claims before the v8→v9 local guard saw them.
-
-`readSavedPlanInput` now checks the original legacy body before any historical
-upgrade, retaining the v8 guard as well. Frozen v1/v2 scoped claims, owner claims
-and external-history markers refuse without editing the parsed body. These two
-new tests first failed **16 passed / 2 failed**, then passed after the preflight.
-
-The frozen v2 slice reader now requires its complete identity and scheduling
-field set. `verifySavedPlanBodies` invokes `validateSavedConnectedTarget` after
-the existing connected evidence validator. It checks exact target work-item and
-slice key membership using captured ownership, stable slice identity, preserved
-slice facts and spans, the four common-axis offsets translated through the
-target's own captured anchor, calendar text and stage-anchor consistency, and
-target waiting counts. The v2 UTC/weekend/ordinal/snap/day-inclusion arithmetic
-is frozen beside that validator and imports no live scheduler or calendar
-implementation. It validates stored evidence without replacing stored dates.
-
-The new target regression tests first failed **5 passed / 4 failed**; the empty
-component waiting-count test also failed before that predicate was moved ahead
-of the legitimate empty-component return. Valid A and B bodies use distinct
-October 1/2 anchors, including Friday→Monday calendar projection; a genuinely
-empty component keeps a null axis and no invented stage. The original Slice 1
-fixture has abstract ordinals inconsistent with its date labels and remains
-unchanged as structural-only evidence. Core complete-body fixtures explicitly
-use the matching calendar ordinals throughout every stage and question byte.
-
-Eight watched reader/helper faults each failed, then restored green:
+Review found that a well-hashed v2 body could omit target identity and earlier
+normalization could erase scoped legacy claims. The reader checks original claims
+before upgrade and reconciles target evidence to the captured composite. The
+original test failures and restoration are pinned.
 
 [Recorded fault injections (8)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2570-L2579)
 
-Logs are retained in `evidence/task-8-slice2-review/` with trailing whitespace
-normalized. These remain reader/helper-level observations until the resource
-path is wired; no production-path `Proof:` claim is made. The active v8 input
-writer, v1 schedule writer, default v8 normalizer, raw legacy readers and public
-activation state remain unchanged. SavedPlanResource and HTTP wiring remain
-deferred; task8.3 and the canonical host gate remain open.
-
-Follow-up verification passed: the same ten-file scoped saved-plan/codec/legacy
-and database regression command above observed **193 passed / 0 failed / 639
-assertions**. Fresh uncached `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx
-run-many -t typecheck,lint -p wbs-domain wbs-core --parallel=1 --skip-nx-cache
---output-style=static` passed both libraries and the core module prerequisite.
-OpenSpec `validate --all --json` passed **268 / 268**. Outputs are retained as
-`regression.log.txt`, `nx.log.txt` and `openspec.log.txt` in the review evidence
-directory. The unchanged active-writer golden tests passed; no host gate,
-deployment, public activation or runtime resource wiring is claimed.
-
-Kubernetes prepared-only ownership evidence is recorded in [verify-k8s-storage-ownership.md](verify-k8s-storage-ownership.md). It adds no controller mutation, drain, release journal field or release dispatch, and does not complete B2 or tasks 10.1/10.2. Conditional suspension, post-patch crash acknowledgment, exact-owned Job/Pod drain and all release interval/restoration/admission work remain open.
-
 ### Bounded public optimization contract prerequisite (2026-10-22)
 
-This packet follows private projection `e3e5d92df`. `PlanOptimization` now closes
-local and connected alternatives: local has no scope and cannot contain a
-boundary certificate; connected requires captured stage scope and structurally
-complete objective certificates. `presentConnectedTree` attaches the existing
-detached view without invoking a local optimizer or rebuilding earlier stages
-from final pins. The shared HTTP declaration and shape-generated client preserve
-that payload. Existing local response tests remain unchanged.
-
-The frontend API explicitly throws
-`connected_optimization_presentation_unavailable` for the connected arm before
-creating its local presentation read. This is a temporary, tested refusal until
-Slice B supplies scoped presentation. No production connected source is installed,
-no authoring capability is activated, and no saved-history writer/version changes.
-
-This is **not completion of Slice A or tasks 7.3/7.4**. The wire declaration checks
-field types and required scope/certificate evidence; it does not compare a
-certificate's project/objective/stage bytes/hash/version/budget/quantum fields
-against its sibling scope and optimization fields, nor enforce variant-state
-consistency with optional finish/order entries. The existing core selection
-validates captured certificate identity, but that does not establish a semantic
-wire decoder. A dedicated runtime wire identity guard and its watched negatives
-remain required before connected public activation. Browser, mounted installed
-production binding, CP-SAT execution and host-gate acceptance remain unverified.
-
-TDD and R5 evidence:
-
-- Adding the actual presentation/response/client fixture first returned missing
-  optimization in all four ready/pending/terminal/floor cases: 10 passed, 4 failed.
-- Frontend API refusal first failed because the connected pending tree resolved:
-  75 passed, 1 failed. With the explicit boundary guard restored: 76 passed.
-- Thirty-three independently injected faults made each newly required
-  terminal/certificate/question/scope/fixed-slice property optional, widened the
-  local arm to accept terminal state, or removed its scope exclusion. Each run of
-  `bun test libs/wbs/application/core/src/service/connected-optimization-view.test.ts --test-name-pattern 'public connected'`
-  failed at `issues` unexpectedly undefined. Three further independent faults
-  made boundary `format`, `version`, or `canonical` optional and failed the same
-  production response path. Missing-field payloads were serialized through JSON
-  before validation so they represent absent wire properties.
-- Every fault was restored. Focused restored run:
-  `bun test libs/wbs/application/core/src/service/connected-optimization-view.test.ts libs/wbs/application/core/src/service/connected-optimization.test.ts libs/wbs/domain/contracts/src/http/work-item-response.test.ts libs/wbs/domain/contracts/src/http/client.test.ts`
-  — **95 passed, 0 failed, 507 assertions**. This exercises the actual connected
-  producer, Standard Schema response boundary and portable shape-generated client;
-  it does not claim malformed sibling identities are semantically rejected.
-
-Additional restored checks:
-
-- `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -t lint,typecheck -p wbs-core,wbs-contracts,wbs-fe-01 --parallel=2 --skip-nx-cache`
-  — passed all eight tasks, including core/frontend module typechecks.
-- `./node_modules/.bin/openspec validate --all --json` — 268 passed, 0 failed.
-- Initial unrestricted `wbs-fe-01:test` exited nonzero in `test:unit` without
-  diagnostic output; that attempt does not establish a passing frontend target.
-- Repeating the frontend target with `VITEST_MAX_WORKERS=1` inside the sandbox
-  still failed its node prerequisite. A direct diagnostic node run showed five
-  failures in `playwright-config.test.ts`, `vitest-budget.test.ts`,
-  `src/node-tier.test.ts`, and `src/components/wbs/short-date.test.ts`; the same
-  four suites on unchanged base `e3e5d92df` reproduced 5 failed/28 passed,
-  including `spawnSync bun EPERM` and `spawnSync sh EPERM`. The diagnostic full
-  node run was cancelled after collecting these failures (exit 130).
-- `VITEST_MAX_WORKERS=1 TZ=UTC bunx vitest run --config vitest.config.ts src/lib/wbs-api.test.ts src/testing/refusing-api.test.ts --maxWorkers=1`
-  from `apps/wbs/fe-01` — **111 passed, 0 failed**.
-- Outside the sandbox, the full target's node tier passed 79 files/995 tests.
-  Its DOM tier exposed an actual test-facade regression: materializing
-  `optimization: undefined` instead of preserving absence made nested reads
-  fail `fake_invalid_response`. The exact fifty-card index fixture failed on
-  this packet and passed on the unchanged base; the import/toast fixture also
-  failed in the full run. The stale full run was stopped (exit 130), omission
-  was restored, and the two exact DOM fixtures then passed together (2 passed,
-  246 skipped). This facade is test-only; the observed regression is recorded
-  here without claiming an additional production safety proof.
-- After the facade omission fix, repeated frontend `lint`, `typecheck:module`
-  and `typecheck` passed via
-  `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -p wbs-fe-01 -t lint,typecheck --parallel=2 --skip-nx-cache`.
-- The restarted outside-sandbox full frontend run passed its node tier again
-  (79 files/995 tests). Its DOM alias-parity test failed because the existing
-  expected map omits `@wbs/domain/project-address` and
-  `@wbs/domain/typed-dependency` (actual 32 entries versus expected 30).
-  Running only that alias test on unchanged base `e3e5d92df` reproduced the same
-  failure (1 failed, 17 skipped). Neither Vite config nor that unrelated test
-  is changed by this packet.
-- Final outside-sandbox full frontend command:
-  `VITEST_MAX_WORKERS=4 NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-fe-01:test --skip-nx-cache --output-style=stream`.
-  Node tier: **79 files, 995 passed**. DOM tier: **223 files passed, 1 file
-  failed; 4,438 tests passed, 1 failed**. Its only failure is the reproduced
-  unchanged-base alias expectation above, so the configured target exits 1 and
-  is **not green**. Both restored card/import fixtures pass in this full run.
-- Since the target's `&&` skips its zoned command after that failure, ran the
-  exact configured zoned command separately outside the sandbox:
-  `TZ=Pacific/Auckland bunx vitest run --config vitest.zoned.config.ts --no-file-parallelism --maxWorkers=1 --testTimeout=30000 --hookTimeout=30000`
-  from `apps/wbs/fe-01` — **4 files, 5 passed, 0 failed**.
-- Latest focused Bun confirmation after test naming cleanup: **95 passed,
-  0 failed, 507 assertions**. Changed-file format and `git diff --check` pass.
-  No full build, host gate, browser E2E, installed solver or full CI/migration/
-  secrets gate was run here; normal commit hooks still apply.
+The public response contract distinguished local optimization from captured
+connected scope and certificates. The frontend still refused the connected arm. The
+historical full frontend DOM run retained one failure and the separate focused
+results.
 
 ### Saved history resource integration (2026-10-22)
 
-This bounded packet adopts the Slice 2 readers in the production saved resource;
-it does not complete task 8.3 or the connected save/current slice. The resource
-first verifies stored body hashes and schedule-input linkage, then validates new
-v9/v2 structure, captured ownership, stage questions, cross-body meaning and
-selected target placement. Failures return `body_invalid` with saved plan, body,
-path and code through both direct read and either saved comparison side. Stored
-bytes and hashes are returned unchanged. Legacy v1–v8/v1 resource treatment,
-unknown-version refusal and default v8 normalization remain unchanged.
-
-Saved comparison input now admits v9 explicitly while older input keeps its
-legacy normalizer. A mounted connected self-comparison succeeds, and changing a
-captured external project name produces a `dependencyHistory.projects`
-difference. These tests never create the fixture's foreign project in SQLite;
-reading and comparing complete history succeeds without that live dependency.
-This is stored-record inspection evidence, not evidence of production connected
-capture. Mixed v8/v9 comparisons remain readable but can report format/context
-differences: this packet does not normalize both sides to semantic v9 equivalence. Tests install complete bodies through deliberate SQL fault fixtures;
-active writers remain input8/schedule1.
-
-Mounted SQLite cases cover missing context/external label/graph ownership/stage
-packet/target membership, mismatched candidate question, altered target offset,
-body/header version mismatch and connected schedule against local input. Every
-malformed case checks direct read and both comparison positions. Separate cases
-cover malformed JSON for either body, missing selected schedule, and legitimate
-explicitly unavailable context with no schedule. HTTP response validation rejects
-malformed `body_invalid` refusals missing path or code.
-
-The initial mounted run failed 9/9 before resource/comparison wiring: malformed
-records incorrectly returned 200, and the complete v9 self-comparison returned
-422 through the legacy normalizer. Six watched production-path faults failed
-with the following observations, then were restored:
+The saved resource validated captured history, stage questions and cross-body
+placement after stored-body hash checks. Direct reads and saved comparison returned
+modeled failures for invalid bodies and preserved stored bytes. The current writer
+remained v8/v1.
 
 [Recorded fault injections (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2730-L2737)
 
-Exact outputs are under `evidence/task-8-saved-resource/`. Adjacent `Proof:`
-comments name those injected faults. Earlier Slice 2 primitive checks without
-matching mounted fault injection remain provisional; this packet does not claim
-that every historical-codec safety check has its final production proof.
-
-The first full focused run found six existing controller-fixture failures.
-Running the original controller source from `92d75f32b` reproduced all six
-(`baseline-controller.log.txt`): its unsupported-version expectation omitted the
-already supported input9, and restriction setup through an unrelated project
-PATCH used a counting unit of work whose missing dependency stores throw. The
-expectation now includes 9; saved-route permission/broadcast tests seed restriction
-through the real project repository, leaving all six route assertions intact.
-
-Final focused regression command:
-
 [Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2754-L2756)
-
-Observed **298 passed / 0 failed / 1,091 assertions**, including the restored
-six baseline controller failures. Expected error logs in refusal/rollback tests
-are deliberate injected boundary failures. OpenSpec command
-`./node_modules/.bin/openspec validate --all --json` passed **268/268**.
-
-Scoped uncached Nx command:
 
 ```sh
 NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -t typecheck,lint -p wbs-domain wbs-core wbs-contracts wbs-be-01 --parallel=1 --skip-nx-cache --output-style=static
 ```
 
-Domain, core and contracts lint/typecheck plus module prerequisites passed. The
-backend typecheck exposed one existing current-plan test that serialized a
-`PlanSide` without proving its now-versioned input was 8. That test now explicitly
-requires the still-active v8 current writer; its focused run passed **10/10**.
-The backend uncached typecheck then passed. Backend lint first exited nonzero
-without an actionable diagnostic; a retry capped at 2 GiB diagnosed JavaScript
-heap exhaustion. The same uncached Nx lint target with an 8 GiB heap also exited nonzero
-without diagnostics (`backend-full-lint.log.txt`). Full backend lint therefore
-**did not pass**; its remaining failure is unverified beyond the observed resource
-exhaustion on the 2 GiB retry. A diagnostic-only direct ESLint debug run was
-cancelled after that heap exhaustion was established. Scoped lint of the three changed backend files with a 2 GiB heap also
-exited nonzero without diagnostics (`backend-scoped-lint.log.txt`); no backend
-lint success is claimed. The full backend target remains for the integrator's
-canonical host gate.
-
-Normal pre-commit initially found two `prefer-optional-chain` errors in new test
-guards. Both were converted to equivalent optional-chain guards; their three
-focused tests passed. The final normal commit reruns changed-file lint, format,
-plaintext-secrets, private-nesting and the tool-wiki entrypoint. Tool-wiki reports
-`inactive` because no external activation root is provisioned; that output is
-not a content certification.
-
-Not verified by this packet: connected save/current writer and transaction/cache
-capture lifecycle, whole external rename/delete lifecycle after a production
-connected save, rendered side provenance, live deployment, semantic activation,
-semantic mixed-format comparison equivalence, full build/secrets/migration CI
-and canonical h2puni/h4claw host gate. No optimizer
-or Kubernetes files are changed. Dependencies come from the existing installed
-workspace through a node_modules symlink; no fresh frozen install is claimed.
-
 ### Saved history resource review correction (2026-10-22)
 
-Astra's mounted review rejected `1e94094b6`: its supposed complete fixture held
-input rows `w1/w2` and steps `s1/s2`, while captured history and schedule held
-`root/a` and `design/test`. The resource returned 200 because only project identity
-was linked across those inputs. The existing positive fixture therefore did not
-establish coherent target identity.
-
-`readSavedPlanInput` now checks the connected target at the versioned historical
-input boundary used by both the explicit v9 builder and saved resource reads.
-Target work-item and step membership is exact in both directions, including
-unscheduled branches and unused steps. Missing, extra or duplicate members and
-contradictory parentage refuse. Target value/measure/assignment references,
-team/service row references, and legacy/typed dependency endpoints must belong
-to those same target rows and steps. No collection is filtered or repaired.
-Legacy input readers and the active input8/schedule1 writers remain unchanged.
-
-The domain, core and mounted positive fixtures now construct canonical target
-rows from the captured target project, retaining its work/step identities and
-parents. A narrow fixture alias follows the existing connected-benchmark fixture
-convention; it shares test construction without adding a production barrel
-export. The mounted complete control explicitly asserts `a/root` and
-`design/test`, returns exact bytes and compares captured labels. A separate
-negative recreates unrelated `w1/w2,s1/s2` input identities against the captured
-component, then verifies direct read and both saved comparison positions refuse.
-
-The first mounted identity tests failed **0 passed / 3 failed** before the new
-check; the expanded coherent-fixture negatives failed **0 passed / 12 failed**.
-Two added team/legacy relationship negatives also failed before their guards.
-A precise legacy-dependency path test first failed on `$.typedDependencies`,
-then passed after reporting `$.dependencies` for that input collection.
-
-Five watched guard omissions each failed the mounted production path:
+Mounted review exposed a fixture whose input members differed from captured target
+members. The reader now requires exact work-item and step membership in both
+directions, including unused or unscheduled entries. The mounted fixture and its
+negative controls retain the original refusal evidence.
 
 [Recorded fault injections (5)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/cross-project-dependencies/verify.md?plain=1#L2833-L2839)
-
-Each guard was restored, with adjacent `Proof:` comments. Exact red, mutation
-and restored output is under `evidence/task-8-saved-resource-review/`.
-
-Final verification repeated the prior resource's focused regression command
-with `apps/wbs/be-01/src/service/saved-plan-current.db.test.ts` included:
-**327 passed / 0 failed / 1,258 assertions across 16 files**. The targeted mounted
-identity run passed **19/19**. A valid owned-facts decoder case retains values,
-measures, assignments and row facts unchanged.
 
 ```sh
 NODE_OPTIONS=--max-old-space-size=8192 NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -t typecheck -p wbs-domain wbs-core wbs-be-01 --parallel=1 --skip-nx-cache --output-style=static
@@ -2696,175 +2235,32 @@ NODE_OPTIONS=--max-old-space-size=8192 NX_DAEMON=false NX_ISOLATE_PLUGINS=false 
 ./node_modules/.bin/openspec validate --all --json
 ```
 
-All three commands passed, including both module typecheck prerequisites and
-OpenSpec **268/268**. Changed-file lint is also rerun by the normal commit hooks.
-This remains a bounded reader correction: connected capture/writer/current, broader cross-format semantic
-comparison, rendered provenance, activation and canonical host gate remain open.
-The prior full backend lint resource failures are not reclassified as passing;
-this correction uses focused changed-file lint plus the domain lint target.
-
-Project drain refusal and atomic successor cleanup evidence: [task-4-project-drain.md](evidence/task-4-project-drain.md). This bounded packet does not complete task 4.4 or activate external authoring.
-
 ### Semantic tree response prerequisite A — 2026-10-22
 
-Isolated clone `/tmp/puni-semantic-wire`, based on `3f665cf15`. Added runtime
-relations only to `getWorkItems`; its structural descriptor remains unchanged.
-`questionHash` is preserved, not equated to input hash or verified as a digest.
-The frontend continues refusing connected presentation pending B.
-
-- Baseline: `bun test libs/wbs/application/core/src/service/connected-optimization-view.test.ts libs/wbs/domain/contracts/src/http/work-item-response.test.ts libs/wbs/domain/contracts/src/http/schema-shape.test.ts`: 34 passed.
-- Tests first: the producer suite reported 13 failures (eight well-typed question mutations and five comparison mutations accepted). The API suite reported 76 passed/one failed: foreign URL expected `connected_optimization_project_mismatch`, received presentation refusal.
-- Independent runtime faults: for each `projectId`, `objective`, `inputHash`, `contractVersion`, `budgetMs`, `quantum`, `wireVersion`, `stageBytes`, bypassed only that equality in the production wrapper. Ran `bun test libs/wbs/application/core/src/service/connected-optimization-view.test.ts -t 'connected terminal rejects semantic question mismatch: <field>'`. Each failed with generated client returning `kind: success` instead of `invalid_response`. Logs `/tmp/puni-semantic-fault-<field>.log`; production restored after every sweep.
-- Independently removed displayed-ready, finish-presence and order-presence checks. Ran the same suite with `-t 'connected comparisons reject semantic mismatch: <fault>'` for `displayed`, `ready-finish`, `ready-order`, `nonready-finish`, `nonready-order`. Each generated client accepted the malformed projected response and the assertion failed. Logs `/tmp/puni-semantic-fault-<fault>.log`.
-- Bypassed only the frontend URL equality. `TZ=UTC bunx vitest run src/lib/wbs-api.test.ts --no-file-parallelism --maxWorkers=1 --testTimeout=30000` from fe-01 failed for foreign URL: presentation refusal replaced required project mismatch. Restored production guard. Log `/tmp/puni-semantic-url-fault.log`.
-- Restored green: the three Bun suites passed 48 tests, 390 assertions.
-
-Full host gate, browser, live optimizer activation and CI are unrun in this bounded
-packet. Shared frontend union support is completed by B before integrated frontend
-typecheck can pass; A deliberately keeps the presentation refusal.
-
-Focused verification details:
-
-- `TZ=UTC bunx vitest run src/lib/wbs-api.test.ts --no-file-parallelism --maxWorkers=1 --testTimeout=30000` from fe-01: 77 passed.
-- `bunx eslint` over the five changed TypeScript files: passed after replacing an issue-path `join` assertion (Standard Schema path segments may be objects) with precise JSON path equality.
-- `NX_DAEMON=false NX_ISOLATE_PLUGINS=false NX_TUI=false bunx nx run wbs-contracts:typecheck --outputStyle=stream`: passed.
-- `bunx tsc --build --force libs/wbs/application/core/tsconfig.json`: passed.
-- Broad Nx lint/typecheck attempt was interrupted after socket/recursive-task invocation problems; it is not evidence of a passing broad gate. Single-target contracts typecheck and the configured direct core compiler command above supply focused evidence.
-- `bunx tsc --build --force apps/wbs/fe-01/tsconfig.json`: fails pending B1's connected cue reading/words handling and local-only test fixture annotation. The public union is intentional; this packet must integrate with B1 before claiming frontend typecheck passes.
-- `openspec validate --all --json` after the spec addition: passed (18/18).
-- Strengthened URL fixture to cover pending and a correctly paired terminal certificate for both matching/foreign URL IDs: 79 API tests passed. Bypassing URL binding then failed exactly the two foreign-project cases (pending/terminal), receiving presentation refusal instead of project mismatch; `/tmp/puni-semantic-url-fault-final.log`. Matching IDs pass semantic/contextual validation and reach the deliberately retained presentation refusal.
-- Full contracts lint command `bunx eslint libs/wbs/domain/contracts/src libs/wbs/domain/contracts/solver/src`: passed. A subsequent standalone `nx run wbs-core:typecheck --outputStyle=stream` with daemon/plugin isolation disabled passed both module and core compiler tasks.
-- Normal commit hooks passed lint, format, plaintext secrets, private nesting and author trailers; tool-wiki returned its explicit inactive/noncertified state because the external activation root is not provisioned. Migration/doc-cap hooks had no matching files.
+The getWorkItems response joined semantic question, stage and comparison identity
+without changing its structural descriptor. The mounted and client-side fault cases
+retain the malformed identities that the old path admitted. Connected presentation
+was still held.
 
 ### Connected cue B1 pure presentation packet (2026-10-22)
 
-This bounded packet derives captured-scope presentation from the generated
-connected optimization type. It preserves local output, distinguishes terminal
-rounded-bounds evidence from initial-model infeasibility, retains the selected
-sibling's label, qualifies comparisons, suppresses stale arithmetic, and throws
-for unknown internal state/proof/evidence/scope discriminators. The HTTP connected
-refusal stays in place; this does not enable mounted connected presentation.
-
-TDD command, from `apps/wbs/fe-01`:
-`bunx vitest run --config vitest.node.config.ts src/components/wbs/optimization-cue-reading.test.ts`.
-Initial run: 10 failed, 33 passed (43 collected). The failures named missing
-scope/details/floor/retention/stale wording, absent discriminator throws and the
-silent displayed-finish fallback. Restored implementation: 44 passed after adding
-complete `chartReadOf` optimization equality.
-
-Independent production faults, each run with that exact command and restored
-before the next experiment, all exited 1 with the intended assertion:
-
-- Replace the unknown state throw with `return null`: unknown internal state no longer throws.
-- Replace the unknown proof throw with `return null`: unknown internal proof no longer throws.
-- Replace the unknown evidence throw with empty words: unknown internal evidence no longer throws.
-- Replace the unknown scope throw with `return null`: unknown internal scope no longer throws.
-- Restore Fast fallback for missing displayed connected finish: contradiction no longer throws.
-- Add `boundary-infeasible` to aggregate Retry admission: both terminal cases receive a forbidden Retry objective.
-- Replace non-ready row refusal with null: both terminal selection refusal assertions fail.
-- Omit optimization propagation in `chartReadOf`: full captured optimization equality receives undefined.
-
-Session fault outputs: `/tmp/cue-b1-proof-{state,proof,evidence,scope,finish,retry,selection,chart}.log`.
-These are pure reader/adapter proofs. Mounted action/HintLayer/focus/browser
-geometry, real producer integration, Retry reconciliation, live runtime and host
-gate verification remain unrun for this packet; B2–B5 and parent 7.3/7.4/9.2 remain
-open. Ready scope currently carries no question hash; terminal details preserve
-the certificate question hash that exists on the wire.
-
-Fresh configured frontend typecheck passed with the semantic packet's generated
-`LocalPlanOptimizationView` / `ConnectedPlanOptimizationView` union applied:
-`NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-fe-01:typecheck`.
-The B1 commit depends on those exports, supplied separately by the semantic-wire
-packet. The existing local integration fixture import is narrowed to the local
-arm to prevent unrelated spread helpers from manufacturing a mixed union.
-
-The initial Nx lint invocation exited 1 after 5m12s without diagnostic stdout;
-changed-file ESLint subsequently identified and corrected the import sort/type
-syntax and the intentional singleton-discriminator runtime check. The initial
-configured Nx pure target exited 1 without collected test output, so it is not
-counted as a passing test run. A serialized configured full-tier investigation
-also reported infrastructure/date child-process failures in `playwright-config`,
-`vitest-budget`, `node-tier` and `short-date`; these do not establish a clean
-full-tier baseline. Exact session investigation logs are `/tmp/cue-b1-unit.log`
-and `/tmp/cue-b1-nx-unit.log`. Full lint/test and the canonical host gate remain
-required on the combined candidate.
-
-Final bounded verification: `TZ=UTC bunx vitest run --config vitest.node.config.ts
-src/components/wbs/optimization-cue-reading.test.ts
-src/components/wbs/plan-chart-input.test.ts` passed 62 tests in 2 files (44 cue,
-18 chart-input). Explicit ESLint over the five changed frontend files exited 0.
-`openspec validate --all --json` passed. Serialized broad investigations were
-interrupted with exit 130 after the failures above; no broad passing claim is
-made. Normal commit hooks and combined-candidate host/CI checks are separate.
+The pure cue projection kept captured-scope caveats, initial-model and boundary
+distinctions, stale-data arithmetic and existing local output. Its fixtures left
+HTTP connected presentation gated.
 
 ### B2 bounded mounted cue renderer (2026-10-22)
 
-`optimization-cue.tsx` now renders the B1 connected overview (including its
-scope and displayed-schedule retention) and each row's captured details through
-the existing fact-card string. Connected algorithm words explain fixed foreign
-positions and the retained stage baseline. Boundary infeasibility uses the
-warning token independently of whole-plan infeasibility; a pending sibling still
-wins the solving dot. Menu selection and Retry continue to consume B1's existing
-refusals/admission without a second renderer policy. The HTTP refusal is intact.
-
-Initial configured Nx test attempt could not use sandbox sockets and exited 0
-without collecting tests; this is **not** test evidence. With
-`NX_DAEMON=false NX_ISOLATE_PLUGINS=false`, the configured full test target stopped at
-its node-tier dependency without collected test output and did not reach the mounted selection
-(`/tmp/cue-red.log`). The bounded DOM command uses the same checked-in Vitest
-config directly, with explicit file selection and collected counts:
+The mounted cue consumed B1 evidence for captured facts and warnings. The first
+sandboxed command collected no cases; revised configured verification exercised the
+196 focused cue and plan-card cases. HTTP connected presentation remained gated.
 
 ```sh
 TZ=UTC bunx vitest run --config vitest.config.ts src/components/wbs/optimization-cue.test.tsx src/components/wbs/plan-cards.test.tsx --no-file-parallelism --maxWorkers=1
 ```
 
-Run from `apps/wbs/fe-01`. Before implementation, the cue suite had 4 failures
-and 49 passing tests: both terminal forms lacked target/captured facts, the
-pending-sibling card lacked its question hash, and the stale card lacked its
-boundary caveat. After implementation the two selected files passed 195 tests;
-keyboard and additional stale-ready assertions were then added for final
-verification below. Existing plan-card tests are regression coverage only; this
-packet does not claim a connected producer/HTTP/cards retained-date oracle.
-
-Each fault below was injected independently into the production branch, run
-with the command below, observed exiting 1 at its named mounted assertion, and
-restored before the next fault. Type errors are not the proof:
-
 ```sh
 TZ=UTC bunx vitest run --config vitest.config.ts src/components/wbs/optimization-cue.test.tsx --no-file-parallelism --maxWorkers=1 --testNamePattern 'the connected captured cue'
 ```
-
-- Drop `row.details`: captured target/labels/positions and question-hash assertions fail.
-- Drop the connected overview: retained-stage and stale-boundary facts disappear.
-- Drop the terminal dot arm: both terminal warning-dot assertions fail.
-- Admit boundary-infeasible into `reading.retryable`: forbidden Retry entries appear.
-- Allow boundary-infeasible row selection: both unavailable-entry assertions fail.
-- Hardcode Fast retention for a selected ready sibling: sibling/floor negative-text assertions fail.
-- Retain stale ready figures/comparisons: the stale card contains forbidden figures.
-- Return null for unknown state: no application alert appears.
-- Return null for unknown proof: no application alert appears.
-- Return empty words for unknown evidence: no application alert appears.
-- Return null for unknown scope: no application alert appears.
-
-Fault outputs are `/tmp/cue-b2-proof-{details,scope,dot,retry,selection,retention,stale,unknown-state,unknown-proof,unknown-evidence,unknown-scope}.log`.
-Mounted tests also inspect both evidence meanings, selected-ready retention,
-selected floor, failed-sibling Retry identity, terminal open/close/reopen without
-Retry, read-only fact focus and the application's alert/Reload fallback. These
-are jsdom state/action proofs. Browser HintLayer geometry, live focus behavior,
-producer-bound dates, B3 enabling, B4 reconciliation, host gate and live runtime
-verification remain unrun for this packet.
-
-Final bounded verification:
-
-- The two-file configured DOM command above passed **196 tests in 2 files**, including 54 cue tests and 142 existing plan-card tests (`/tmp/cue-b2-final-tests.log`).
-- `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-fe-01:lint` passed uncached (`/tmp/cue-b2-lint.log`).
-- `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-fe-01:typecheck` passed both the module prerequisite and application build, uncached (`/tmp/cue-b2-typecheck.log`).
-- `./node_modules/.bin/openspec validate --all --json` passed all 268 items, with existing advisory warnings (`/tmp/cue-b2-openspec.log`).
-- Explicit ESLint on both changed frontend files and `git diff --check` passed.
-- `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-fe-01:test --skipNxCache --args='src/components/wbs/optimization-cue.test.tsx'` exited 130: its `test:unit` prerequisite exited nonzero without collected test names/counts. This does not establish a frontend full-suite pass or identify a specific failing assertion. The targeted command above establishes the mounted assertions only.
-
-Hooks were installed through `bunx nx run tool-git-hooks:install`; the bounded
-commit uses normal pre-commit, prepare-commit-msg and commit-msg hooks.
 
 ## Packet A — bounded admission and graph acceptance, 2026-10-22
 
