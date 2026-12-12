@@ -214,6 +214,8 @@ Five registry checkpoints link their original physical storage, fencing, publica
 
 The historical Velero verification links to the original source-control receipts, capture hashes and excluded fixture outcomes. The audit index verifies the 96 original ranges and the link to their pinned section. The short record preserves the live acceptance boundary. [Original ranges](velero-source-receipt-claims.tsv.gz)
 
+The Test Axes diagnostic and source-ownership checkpoint distinguishes the lost Notes trace, the bounded Phase B Performance runs, and the planning-only proof matrix from observed Browser and lineage cases. The ledger pins 425 original ranges. [Original ranges](test-axes-diagnostic-ownership-source-receipt-claims.tsv.gz)
+
 ### What is in the remaining inventory
 
 A preregistered stratified draw reviewed 90 ranges from the original 299,204-range pending population. Weighted estimates included 40.5% historical observations, 16.7% mechanical checks, 11.1% duplication, 7.7% judgment and 12.0% with partial evidence. The file-by-file pending view identifies where review is unfinished. The sample supplies no file-level deletion verdict. [Registration](pending-sample-registration.json) · [Adjudications](pending-sample-adjudications.tsv) · [Results by stratum](pending-sample-summary.tsv)
