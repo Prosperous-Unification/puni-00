@@ -121,6 +121,44 @@ it('uses bounded metadata SQL without work item trees and captures only selected
     'where "work_item"."work_package_id" = ?',
   );
 });
+it.each([
+  ['empty', ''],
+  ['lowercase', 'lower'],
+  ['punctuation', 'BAD.CODE'],
+  ['initial digit', '1A'],
+  ['too long', 'A'.repeat(21)],
+  ['NUL', 'A\0B'],
+  ['binary', new Uint8Array([65, 66])],
+] as const)(
+  'refuses %s trusted abbreviation even outside the discovery filter',
+  async (_, abbreviation) => {
+    const writer = openDatabase(path);
+    try {
+      writer.run('PRAGMA ignore_check_constraints=ON');
+      writer.run('UPDATE work_package_abbreviation SET abbreviation=? WHERE work_package_id=?', [
+        abbreviation,
+        fixture.seed.workPackageId,
+      ]);
+    } finally {
+      writer.close();
+    }
+    await repository()
+      .withSnapshot({ id: 'catalogue-author' }, (reader) =>
+        reader.searchWorkPackages('unrelated', null, 2),
+      )
+      .then(
+        () => {
+          throw new Error('discovery hid malformed abbreviation evidence');
+        },
+        (cause: unknown) => {
+          expect(cause).toEqual(
+            new Error(`work package ${fixture.seed.workPackageId} abbreviation is malformed`),
+          );
+        },
+      );
+  },
+);
+
 it('rejects malformed trusted step evidence at capture before returning detached facts', async () => {
   const writer = openDatabase(path);
   try {

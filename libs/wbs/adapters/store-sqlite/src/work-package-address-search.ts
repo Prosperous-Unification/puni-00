@@ -6,7 +6,7 @@ import type {
   WorkPackageAddressSearchStore,
   WorkPackageAddressSnapshot,
 } from '@wbs/core';
-import { and, asc, eq, gt, isNull, ne, or, type SQL, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, ne, not, or, type SQL, sql } from 'drizzle-orm';
 
 import { type Connection, type Drizzle, drizzleReadTransaction } from './db';
 import { type ActiveOrganizationOf, SqliteOrganizationAccess } from './organization-access';
@@ -14,6 +14,7 @@ import { workItem, workPackage, workPackageAbbreviation, workPackageOrganization
 import { readCatalogueStepsIn } from './step';
 import { readSqliteStepTreeIn } from './step-tree-reads';
 import { decodeWorkPackageAbbreviation } from './work-package-abbreviation';
+import { workPackageAbbreviationGrammar } from './work-package-abbreviation-sql';
 export interface WorkPackageAddressSearchOptions {
   readonly openConnection: () => Connection;
   readonly activeOrganizationOf: (db: Drizzle) => ActiveOrganizationOf;
@@ -92,11 +93,13 @@ class AddressReader implements WorkPackageAddressSnapshot {
   }
   searchWorkPackages(search: string, after: AddressWorkPackageKey | null, limit: number) {
     this.assertActive();
-    // An authorized broken row must fail before a filter can hide absent code evidence.
+    // Check authorized code integrity before the search can filter a damaged row out.
     const anomaly = this.workPackages(
       or(
         isNull(workPackageAbbreviation.abbreviation),
         isNull(workPackageAbbreviation.namespace),
+        sql`typeof(${workPackageAbbreviation.abbreviation}) != 'text'`,
+        not(workPackageAbbreviationGrammar(workPackageAbbreviation.abbreviation)),
         ne(
           workPackageAbbreviation.namespace,
           sql`CASE WHEN ${workPackageOrganization.organizationId} IS NULL THEN 'legacy' ELSE 'org:' || ${workPackageOrganization.organizationId} END`,

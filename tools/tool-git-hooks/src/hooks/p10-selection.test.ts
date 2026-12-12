@@ -152,6 +152,12 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
   ]) {
     expect(await select(path)).toContain('tool-fleet:p10-node-roles');
   }
+  expect(
+    await select('openspec/changes/cross-project-dependencies/specs/project-addresses/spec.md'),
+  ).toEqual(['wbs-store-sqlite:p10-address-evidence']);
+  expect(
+    await select('libs/wbs/adapters/store-sqlite/src/work-package-abbreviation-sql.ts'),
+  ).toContain('wbs-store-sqlite:p10-address-evidence');
   const full = await selectSmokeTargets(graph, null, nx, pkg);
   expect([...full].sort()).toEqual(
     [
@@ -170,6 +176,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
       'tool-fleet:p10-node-roles',
       'tool-fleet:p10-velero-policy',
       'tool-rename-work-package:p10-rename',
+      'wbs-store-sqlite:p10-address-evidence',
       'wbs-store-sqlite:p10-rename-migration',
       'tool-git-hooks:p10-audit-revision-ledgers',
     ].sort(),
@@ -233,6 +240,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
     'tool-remote-scripts:p10-exec',
     'tool-devsync:p10-performance',
     'tool-deploy:p10-schema',
+    'wbs-store-sqlite:p10-address-evidence',
     'wbs-store-sqlite:p10-rename-migration',
     'wbs-contracts:p10-wire',
   ]);

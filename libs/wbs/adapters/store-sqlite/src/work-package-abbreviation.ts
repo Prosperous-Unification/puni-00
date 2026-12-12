@@ -1,3 +1,4 @@
+import { parseWorkPackageAbbreviation } from '@wbs/domain';
 import { eq } from 'drizzle-orm';
 import type { SQLiteBunDatabase } from 'drizzle-orm/bun-sqlite';
 
@@ -49,7 +50,11 @@ export function decodeWorkPackageAbbreviation(stored: {
   if (stored.abbreviation === null || stored.namespace === null)
     throw new Error(`work package ${stored.workPackageId} abbreviation is missing`);
   // Proof: disabling this guard returned bad.code in `storage read refuses malformed trusted code` (2026-10-22).
-  if (!/^[A-Z][A-Z0-9_-]{0,19}$/.test(stored.abbreviation))
+  const parsed =
+    typeof stored.abbreviation === 'string'
+      ? parseWorkPackageAbbreviation(stored.abbreviation)
+      : null;
+  if (!parsed?.ok || parsed.abbreviation !== stored.abbreviation)
     throw new Error(`work package ${stored.workPackageId} abbreviation is malformed`);
   // Proof: the guard's absence returned org:b for org:a in `storage read refuses forged trusted namespace` (2026-10-22).
   const namespace = stored.organizationId === null ? 'legacy' : `org:${stored.organizationId}`;

@@ -40,7 +40,7 @@ Version-10 plan documents SHALL accept absent abbreviation metadata and validate
 
 ### Requirement: Manual abbreviation edits preserve project identity
 
-Manual input SHALL normalize ASCII lowercase to uppercase and match `^[A-Z][A-Z0-9_-]{0,19}$`. Invalid input or an explicit same-organization collision SHALL refuse without writing. Abbreviation edits SHALL require project edit access and preserve its stable identity; changing only its name SHALL preserve its abbreviation.
+Manual input SHALL follow the [domain abbreviation parser](/libs/wbs/domain/domain/src/work-package-address.ts). Invalid input or an explicit same-organization collision SHALL refuse without writing. Abbreviation edits SHALL require project edit access and preserve its stable identity; changing only its name SHALL preserve its abbreviation.
 
 #### Scenario: Allocate and override an abbreviation
 
@@ -74,7 +74,7 @@ A project created by an older writer that omits abbreviation fields SHALL receiv
 
 ### Requirement: Abbreviation storage rejects invalid ownership state
 
-Storage SHALL prevent invalid abbreviations and same-organization collisions across abbreviation and ownership writes. New readers SHALL reject missing or malformed trusted abbreviation state rather than invent a display fallback.
+Storage SHALL enforce the [persisted abbreviation grammar](/libs/wbs/adapters/store-sqlite/src/work-package-abbreviation-sql.ts) and organization uniqueness across abbreviation and ownership writes. Readers SHALL reject missing or malformed trusted state, including damaged records outside the search filter.
 
 #### Scenario: Ownership would create a collision
 
