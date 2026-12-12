@@ -360,8 +360,9 @@ async function createIsolatedView() {
     await readFile('/proc/self/mountinfo', 'utf8'),
   );
   await writeFile(join(proof.proc, '42/mountinfo'), '');
-  await symlink(proof.directory, join(proof.proc, '42/root'));
-  await symlink(proof.directory, join(proof.proc, '42/cwd'));
+  // Keep the real root and cwd descriptors on the host root filesystem when scratch uses tmpfs.
+  await symlink('/', join(proof.proc, '42/root'));
+  await symlink('/', join(proof.proc, '42/cwd'));
   await writeFile(
     join(proof.proc, '42/status'),
     unprivileged + 'State:\tS (sleeping)\nThreads:\t1\n',
