@@ -952,59 +952,19 @@ Separate retained candidate-manifest capacity from the journal's 64 KiB manifest
 current retention implementation's hard-coded 64 KiB candidate limit is a partial-slice bound,
 not proof of full-repository fit. Version its storage/configuration contract before increasing it.
 
-An installed owner opens `RetainedCandidate` from a selected retained manifest plus expected
-canonical request and policy/runtime identities. It validates exact repository/head/base/tree,
-full entry tuple/order/classification and every referenced raw digest; reclassification uses the
-same installed classification document that enters the eleven inputs. Expose immutable metadata
-and reads keyed by `(path, gitObjectId, rawIdentity)`, never a repository path or arbitrary host
-filename. A private index joins the exact path tuple to owned byte copies; every read checks
-membership and SHA-256 and returns an owned copy. Independently validate Git blob identity as
-hash of the Git object header plus exact bytes using the pinned object format. Multiple paths
-may share one blob, but conflicting tuple/content bindings refuse. Caller mutation cannot alter
-this capability, policy or retained documents. Do not expose a mutable shared Map as authority.
-The ordinary Git CLI adapter may retain its public API by constructing the same internal input
-ports; the activation composition accepts only the installed retained capability.
+**Retained candidate and history.** The [candidate owner](/apps/twilight-structure/twilight-dash/cli/src/activation/review-selection-objects.ts)
+and [historical manifest](/apps/twilight-structure/twilight-dash/cli/src/activation/review-selection-history.ts)
+validate the exact retained tuples, object proofs, and complete declaration-derived
+selector census. The [mounted declaration tests](/apps/twilight-structure/twilight-dash/cli/src/activation/review-declarations.test.ts)
+exercise third-commit selectors, empty and incomplete history, and distinct
+current and historical symlink semantics.
 
-**Historical closure before extraction.** The finite acquisition seed is exactly the installed
-`RelationshipRequest.declarationPaths`; no recursive discovery or model-added paths. First bound
-path count by `maximumDeclarationPaths`, read each through the retained head's validated current
-symlink resolver, bound each document by `maximumDeclarationBytes`, and enforce the aggregate
-retained/preparation byte limits before parsing. Bind requested declaration path, actual resolved
-entry and raw identity; reject missing/cyclic/escaping declarations. Decode under pinned schemas,
-count all facts against `maximumDeclarationFacts`, then collect every historical fact's exact `(revision, path)` selector, including duplicates'
-fact/declaration provenance. No model response, current branch name or receipt may add selectors.
-Canonical `HistoricalSelectionV1` has exactly `{ revision, path, uses }`, where `uses` is a
-sorted unique array of `{ declarationPath, declarationIdentity, factId }`. Sort selectors by
-revision then UTF-8 path and hash the complete canonical array. Its digest binds the selector
-set into the retained history manifest. This is phase one of retention; only phase two acquires the complete derived historical set
-while the private pinned Git store still exists. Count every selected pair/revision before acquisition;
-empty history is valid only when complete declaration enumeration derives none.
-
-Before deleting the private acquired Git store, verify each selected revision as a commit and
-resolve the exact path/mode/blob through its tree. Retain strict `RetainedHistoryManifestV1`:
-`{ schemaVersion: 1, kind: 'retained-review-history', requestIdentity, snapshotIdentity,
-retainedContentPolicyIdentity, historicalSelectionsIdentity, selections, proofs }`.
-`selections` is the complete array above. Each proof is exactly `{ revision, path, commit,
-trees, terminal }`; `commit` and each root-to-parent ordered `trees` entry are
-`{ gitObjectId, rawIdentity }`, and `terminal` is `{ mode, gitObjectId, rawIdentity }`.
-Retain the exact uncompressed Git commit/tree/blob object bodies by SHA-256. Validate the commit
-object's Git ID and tree header, each tree object's Git ID and exact path-component child edge,
-and terminal mode/blob/body identity. A pinned bounded object-proof decoder verifies these links
-again on reopen without the source repository. Reject duplicate/extra/unrequested proofs,
-missing commit/tree/path, non-blob terminals, unsupported modes, conflicting bodies and tree-depth
-or byte/count overflow. Historical symlink selectors preserve existing `git show revision:path`
-raw-target semantics; they do not silently resolve to head or host files. Current symlink reads
-retain the existing validated candidate-target semantics.
-
-Capture all selected history, not just base/head: existing declarations may name another exact
-commit. Availability may require the configured acquisition adapter to acquire that exact commit
-under its existing read credential boundary; a locally unavailable revision is a named refusal,
-not permission for the parser to access a remote. No Git/network authority remains in extraction.
-Git object IDs, SHA-256 raw identities and canonical manifest identities remain distinct. The
-historical manifest digest is a required versioned selection-preparation provenance binding;
-it cannot replace the existing candidate `snapshotIdentity`. Retain all proof objects and the
-manifest durably before selecting references. Legacy head-only captures cannot be relabeled as
-complete history; explicitly capture the missing closure or replan without modifying old bytes.
+The acquisition adapter obtains missing exact commits under its read credential
+boundary before extraction. Keep Git object, raw-byte, history-manifest and
+candidate snapshot identities distinct. An unavailable exact commit requires a
+named refusal. Legacy head-only captures require explicit recapture or replanning.
+The ordinary Git entry point can keep its public API through the shared input
+ports. Activation uses the installed retained capability.
 
 Bounds count full head entries and historical selector occurrences for semantic work; retained
 storage counts unique SHA-256 objects once. Cap the sum of all proof tree edges by `maximumHistoricalProofEdges`, each path depth by
@@ -1023,120 +983,20 @@ core; do not replace extraction with caller-supplied relationship labels. Cleanu
 private workspace, preserves primary plus cleanup failures and never supplies a successful
 manifest after incomplete work.
 
-The bounded static Nx prerequisite shares `NxSource` and the unchanged `nx.project-json`
-extractor identity between the legacy filesystem wrapper and the retained adapter. The latter
-requires exact installed ownership, enumerates the frozen selected metadata and reads exact
-path/blob tuples, with explicit entry/read/byte/output ceilings. An installed pre-selector
-callback charges serialized selector bytes before hashing/appending, bounding shared-default
-amplification; a final exact envelope-byte check includes the extractor and array wrappers.
-The additive `extractRetainedNxDeclarations` composition derives target authority itself and
-then calls the existing declaration core. It does not supply TypeScript selectors or establish
-compiler/runtime closure, all eleven documents, preparation V4 or external authority.
+**Installed extraction prerequisites.** The [retained Nx declaration adapter](/apps/twilight-structure/twilight-dash/cli/src/activation/review-declarations.ts)
+derives target authority from retained bytes. The [bounded TypeScript core](/apps/twilight-structure/twilight-burokrat/cli/src/relationships/typescript-core.ts)
+takes explicit compiler IO ports. Their shared cores preserve selector semantics
+and extractor identities for the ordinary filesystem wrappers. The source
+ports own bounded return allocations.
 
-The bounded TypeScript prerequisite shares `extractTypeScriptRelationshipsFromSource` with
-its preserved filesystem wrapper. `TypeScriptSource` provides narrow path-kind, text-read,
-file/directory enumeration, realpath, current-directory, case-sensitivity and compiler-library
-ports. A complete compiler host is constructed explicitly; no default host or `ts.sys` route
-backs its project-reference/config/compiler/resolution reads. Missing namespace probes return
-modeled absence before delegation. This compatibility fence is not retained namespace authority.
-The source entrypoint snapshots and validates all five finite nonnegative safe-integer limits
-before IO. It counts repeated probes, UTF-8 read bytes, enumerated entries and declaration/selector
-observations before compiler accumulation, then checks the complete canonical returned envelope
-against its exact final byte ceiling. A separately discriminated internal legacy policy preserves
-the prior filesystem wrapper's unbounded contract and is absent from the judge facade. Source
-implementations still own bounded return allocation. No retained adapter, running compiler/runtime
-pin, compiler read manifest or bounded parser-process settlement is established by this seam.
-
-Strict `ReviewRuntimeClosureV1` contains exactly `{ schemaVersion: 1,
-kind: 'review-runtime-closure', parserProgramIdentity, compilerHostIdentity,
-resolutionPolicyIdentity, files }`. Each file is `{ path, role, identity, byteLength }`, with
-normalized virtual path, role `program` or `dependency`, SHA-256 identity and safe nonnegative
-length; paths are unique and byte-sorted. Pin the canonical closure digest independently as
-`runtimeClosureIdentity`; retain/hash every file, including TypeScript implementation/default
-libs/package manifests and all parser dependencies. Ambient env selection or symlinked package
-metadata cannot authenticate a runtime. A bootstrap loader may inspect the configured tree only
-to verify this complete closure; candidate parsers receive its owned bytes, never an ambient
-`TOOL_WIKI_TRUSTED_NODE_MODULES` value. Refuse absent/mutated/unreadable/foreign dependency files,
-symlink substitution or candidate overlap. Candidate code, package scripts and Nx plugins do not
-execute. A package version string is not a dependency-closure pin.
-
-**Retained namespace prerequisite (2.1d.1.3e1).** `createRetainedNamespace` consumes only
-an exact owned `RetainedCandidate` and `ReviewRuntime`. The candidate provenance lookup and
-new `readReviewRuntimeProvenance` WeakMap lookup both precede census inspection. Runtime
-provenance retains its admitted closure identity, the opaque closure `resolutionPolicyIdentity`
-and `runtimeTrust: 'unverified'`. `readRetainedNamespaceProvenance` requires the exact frozen
-published index. Spread copies, copied methods and false-empty metadata confer no authority.
-
-V1 maps candidate `p` to `/__puni_review__/candidate/p`. Only runtime role `dependency` paths
-beginning `node_modules/` map to that same prefix; programs and other declared runtime files
-remain outside compiler visibility. The working directory is `/__puni_review__/candidate`;
-the configured library directory is `/__puni_review__/candidate/node_modules/typescript/lib`,
-without a claim that it exists. Paths are case-sensitive POSIX. The immutable canonical recipe
-in `review-namespace.ts` is hashed as `namespacePolicyIdentity`; it is independent of and never
-joined to the closure's opaque resolution-policy identity. The recipe and its arrays remain
-private and frozen; hashing occurs once per constructor after ownership and limit validation,
-rather than at module load. An independent literal canonical UTF-8 vector (with terminal LF)
-and externally computed SHA-256 assert the exact hash operand and emitted pin. See
-[the recipe vector](evidence/retained-namespace-review-2026-10-17/namespace-policy.canonical.txt).
-
-Nodes contain only directory paths or copied exact candidate path/mode/blob and runtime
-path/role/identity/byteLength tuples. Directory prefixes, including root and the fixed working
-directory ancestors, are derived without content reads. UTF-8 byte sorting is deterministic;
-symlinks remain opaque nodes and cannot be ancestors. Reject malformed Unicode, NUL,
-backslash, empty/dot/traversal/noncanonical paths, candidate `.git`/`node_modules` components,
-unsupported modes/Gitlinks, visible runtime `.git` components, duplicate mounts and
-file/symlink ancestors, including nonadjacent prefixes. No Unicode normalization creates aliases.
-
-Capture all four positive safe-integer limits once with no defaults. `maximumEntries` counts
-candidate plus every declared runtime entry before filtering; `maximumNodes` counts every
-emitted node including root. `maximumPathBytes` checks each source and virtual path before
-concatenation or UTF-8 buffer allocation, first bounding source code units then UTF-8 bytes.
-`maximumTotalPathBytes` charges every retained node path and every source tuple path using
-subtraction checks before accumulation. Hidden runtime source paths still undergo grammar and
-individual path bounds. Nodes, tuples, arrays, index and provenance are frozen; no mutable map
-is exposed. The constructor has no content, compiler, parsing, symlink-resolution, glob,
-history, read-manifest, physical-root, environment or caller-mount API. Compiler mounting and
-runtime trust/completeness require subsequent specified work.
-
-**Declared runtime admission prerequisite (2.1d.1.3d).** Dash's `readReviewRuntime`
-accepts raw canonical closure bytes (the existing canonical serializer includes a terminal LF)
-and an independently installed exact SHA-256 pin. It validates the closed schema, requires a
-nonempty program inventory, and captures every declared file by raw byte identity and exact
-length. Relative virtual paths are well-formed Unicode, unique and UTF-8-byte sorted, with
-no empty/dot/traversal components, NUL, backslash, leading slash or file-ancestor conflicts.
-No Unicode normalization supplies aliases. The bootstrap snapshots each top-level root, raw-byte reference, expected pin and limits object
-once before checks, copies the limits, checks/copies the captured byte reference, and publishes
-only the captured pin. Absolute physical roots must be well-formed UTF-8 round trips and lexically canonical;
-resolved candidate and runtime roots cannot overlap in either component-boundary direction.
-Physical root byte ceilings precede UTF-8 round-trip allocation and filesystem probes.
-The Linux bootstrap reader traverses each ancestor through pinned directory descriptors with
-`O_NOFOLLOW`, opens each leaf with `O_NOFOLLOW|O_NONBLOCK`, checks regular-file status and
-length before content allocation, reads at most declared length plus one byte, and reconciles
-raw digest, length and stable metadata. OS read denial is unreadability; no UID, private mode
-or single-link installation policy is inferred for installed dependency files. All descriptors
-close before publication; read and cleanup failures remain together and publish no capability.
-
-Installed positive safe-integer limits separately bound raw manifest bytes (before copy/decode),
-entry count (before schema array copying), UTF-8 physical-root/virtual-path bytes, filesystem
-probes, content reads, read bytes, retained content allocation and lifetime content allocation.
-JSON decoding itself is bounded by the raw manifest cap. Probe accounting includes candidate
-realpath, directory/leaf opens and fstats; read accounting includes each syscall and each owned
-copy. Each content read reserves its entire requested byte count against remaining read bytes
-before IO, then charges returned bytes; EOF probes count as reads. Retained allocation includes
-one overflow-detection byte per file. Lifetime content allocation charges each capture buffer
-and copy returned to callers; manifest decoding and metadata are covered separately by manifest,
-path and entry caps. Bounds are snapshotted before IO, arithmetic uses remaining allowance,
-and allocation is refused before a buffer is created. Failed operations may consume allowance.
-
-The frozen capability has exact-object ownership and returns fresh bytes only for complete
-`{ path, role, identity, byteLength }` tuples. Copied methods or spread objects grant no authority.
-Extra installed files are permitted but unauthenticated and inaccessible: no discovery,
-enumeration, fallback, resolution or read operation can reach them. Unknown tuples refuse before
-filesystem IO; post-capture reads never revisit the root. Here a foreign dependency means a
-substituted declared file or an unauthorized tuple. This prerequisite does not establish that a
-manifest names every transitive executable dependency, protect installation ownership, load the
-compiler, authenticate executing code or emit a compiler-read manifest. Those obligations and
-the full retained TypeScript adapter remain open under 2.1d.1.3.
+The [retained namespace tests](/apps/twilight-structure/twilight-dash/cli/src/activation/review-namespace.test.ts)
+check provenance, visibility and path budgets against the
+[canonical recipe vector](evidence/retained-namespace-review-2026-10-17/namespace-policy.canonical.txt).
+The [runtime admission tests](/apps/twilight-structure/twilight-dash/cli/src/activation/review-runtime.test.ts)
+check canonical closure bytes, independent pins, descriptor-bound reads and
+allocation budgets. These prerequisites establish the declared bytes and virtual
+namespace. An installed owner must still verify complete transitive dependency
+coverage and the identity of the executing parser and compiler loader.
 
 Provide a closed TypeScript `ParseConfigHost`, `CompilerHost` and module/type resolution host
 covering `fileExists`, `readFile`, `readDirectory`, `directoryExists`, `getDirectories`,
@@ -1162,84 +1022,20 @@ byte against execution bounds, including repeated reads. Record actual selected 
 not guessed library membership. Missing-history and missing-file observations retain their typed
 failure; failed extraction cannot publish a complete read ledger or freeze documents.
 
-**Deterministic artifact graph, not inferred digest strings.** `validateArtifacts` currently
-checks supplied descriptors, references, roots and reachability; it does not derive edges from
-record fields. Introduce pinned `ArtifactGraphRuleV1` with exactly `{ schemaVersion: 1,
-kind: 'review-artifact-graph-rule', algorithm: 'record-dependencies.v1', decoderIdentity,
-additionalEdges }`. Each additional rule is `{ ruleId, source, target }`; each endpoint is
-`{ recordKind, pathSelector }` using the installed classification selector grammar. Rules and
-IDs are unique and sorted. Rules select only actual evidence records; require nonempty source
-and target matches for every installed rule, derive the complete bounded Cartesian edges and
-refuse self/cyclic/foreign dependencies. This is protected policy, not a candidate graph file.
-The canonical rule hash is `artifactGraphRuleIdentity`, required in selector provenance.
+**Deterministic artifact graph.** The
+[artifact dependency specification](specs/automatic-trusted-activation/spec.md#requirement-derived-artifact-dependency-semantics)
+defines the record semantics. The [Burokrat graph tests](/apps/twilight-structure/twilight-burokrat/cli/src/evidence/artifact-graph.test.ts)
+exercise exact decoder and recipe identities, bounded edge derivation and
+independent verification. The [Dash graph tests](/apps/twilight-structure/twilight-dash/cli/src/activation/review-artifact-graph.test.ts)
+check the selected candidate and classification authority. The producer derives
+edges from decoded commitments and installed rules. An externally retained
+response needs a versioned authenticated graph boundary. Account for that
+constraint when assessing full-repository fit.
 
-Decode every selected evidence record under its exact allowlisted schema. Artifact IDs hash
-original record bytes, not reserialized JSON; descriptors retain exact path, Git blob and kind.
-The fixed per-record dependency mapping is:
-
-| Record kind           | Intrinsic artifact edges and semantic identities                                                                                                                                                                                                                                                                                                                            |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `candidate-inventory` | No intrinsic artifact edge. Entry blobs/selection tree/revision are Git identities; protocol and classification blobs are input bindings, not graph IDs.                                                                                                                                                                                                                    |
-| `benchmark-corpus`    | No intrinsic artifact edge. Repository/inventory/outcome/acceptance identifiers are semantic fields.                                                                                                                                                                                                                                                                        |
-| `experiment-manifest` | No intrinsic artifact edge. Mapping/protocol/prompt/tool/price identities and receipt journal name are semantic pins; embedded corpus is not an artifact pointer.                                                                                                                                                                                                           |
-| `opaque-transcript`   | No intrinsic artifact edge. Payload remains opaque; never parse prose/JSON-looking payload or scan it for digest strings.                                                                                                                                                                                                                                                   |
-| `review-receipt`      | `rawResponseArtifact` is the SHA-256 of raw response payload, not the containing JSON artifact. Bind it to exactly one selected `opaque-transcript` with equal invocation ID and `hashBytes(UTF8(payload))`, then add that container's artifact ID. Supplied-context/observed-read/executor/price identities remain typed semantic bindings, not automatically graph edges. |
-
-A missing or ambiguous response container refuses graph derivation; no raw-payload digest is
-silently promoted to an artifact ID. An externally retained response needs an explicitly
-versioned graph boundary and authenticated binding before this producer can accept it; current
-`ArtifactGraph` represents selected committed records only. Report this as a concrete corpus
-compatibility constraint in full-repository fit, not a fabricated external node or skipped edge.
-Any genuinely required record dependency not expressible by the fixed table uses an installed
-additional edge rule; changing the recipe changes its pin and requires a new preparation.
-
-References are the sorted unique union of intrinsic and installed-rule edges. Derive roots as
-all actual artifact IDs with zero incoming edges, sorted by ID, after validating the entire
-finite graph as acyclic; every artifact must be reachable. Empty artifacts/roots are legal only
-when the complete retained classification contains no evidence records. Enforce artifact/edge
-caps before traversal and use existing finite validation. Generate `validationId` deterministically
-from snapshot and rule identities. Independently recompute descriptors, edges and roots from
-retained records and installed rules before accepting the generated graph; merely validating a
-caller graph cannot detect a false-empty reference list. No candidate-provided list is authority.
-
-**Graph V1 mechanical choices (2.1d.1.4).** The pure Burokrat graph source is the complete
-installed-policy classification and an exact retained blob reader; Dash reclassifies the branded
-`RetainedCandidate` snapshot through that reader. A module-private WeakMap joins graph access
-to the exact owner-created frozen candidate plus its authenticated snapshot and owned
-classification-policy identities; spreading the Symbol-branded object grants no graph authority. No graph operation opens Git or a path.
-`validationId` is `artifact-graph.v1.` followed by SHA-256 canonical JSON of
-`{ schemaVersion: 1, snapshotIdentity, artifactGraphRuleIdentity }`. Snapshot identity is an
-explicit retained manifest pin, never derived from a candidate-supplied graph. Rule identity
-hashes its complete canonical closed V1 document. Decoder identity hashes canonical
-`{ algorithm: 'evidence-record-decoder.v1', files }`, where `files` binds exact installed
-`contracts/records.ts` and `contracts/decode-record.ts` byte hashes. Supplied decoder bytes
-must reconcile this pin; this does not independently authenticate the running compiler or
-transitive runtime closure. Graph output explicitly reports `runtimeTrust: 'unverified'`;
-2.1d.1.3 remains open. Full-runtime installation is the later authority boundary.
-
-Installed positive safe-integer ceilings additionally bound raw recipe bytes before UTF-8/JSON
-decode or hashing, rule count, selector count and UTF-8 selector length before edge expansion.
-A concrete conservative installation may use 1 MiB recipe bytes, 256 rules, 512 selectors and
-1024 bytes per selector; limits are explicit installed inputs, with no implicit defaults.
-Recipe input is exact bytes rather than an already parsed unknown object so the boundary can
-refuse an oversized recipe before parsing it. Canonical rule identity remains independent of
-whitespace in those bytes. Independent verification also accepts raw serialized graph-document
-bytes, with an explicit installed verification-byte cap before UTF-8/JSON/schema parsing; a
-conservative installation may use 2 MiB. Its envelope includes the graph, exact graph bytes,
-identity, rule pin and unverified runtime-trust claim. Counts and selector lengths are checked after strict decoding; the
-raw recipe cap bounds the decoder and uniqueness hashing themselves.
-
-Installed positive safe-integer ceilings cover candidate entries scanned, blob reads,
-aggregate read bytes, artifacts, selector comparisons, edges and canonical output bytes.
-The wrapper charges classification reads and record reads to one shared read budget.
-Count and work ceilings are checked before loops/reads/edge insertion; byte ceilings are
-checked immediately after each retained read. Additional selectors use the existing strict
-classification grammar, including component-aware prefixes. Cartesian work is charged even
-for duplicate edges. Duplicate artifact byte IDs refuse because ArtifactGraph V1 requires
-unique identities. Graph roots follow incoming edges (receipt is root, response is dependency).
-The independent verifier rebuilds the decoded evidence census and expected relations, then
-compares each descriptor, each complete adjacency list, exact zero-indegree root set, and exact
-canonical graph bytes/identity; it does not invoke the producer or trust caller roots.
+Suggested installation ceilings are 1 MiB of recipe bytes, 256 rules,
+512 selectors, 1,024 bytes per selector and 2 MiB of verification bytes.
+Install explicit limits. Graph output reports unverified runtime trust until
+an installed owner authenticates the complete executing closure.
 
 **Freeze/replay parity.** Generate all eleven documents listed above, with existing exact byte
 bindings and canonical-LF rules. The new core consumes retained snapshot/read capabilities,
