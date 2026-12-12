@@ -426,33 +426,33 @@ Ordered TDD and verification are bounded to this correction: new production-read
 
 ### Shared Flux bootstrap scratch policy — Task62 intent
 
-The shared [Flux overlay](../../../infra/platform/flux/kustomization.yaml) owns the scratch allowances. Its [policy tests](../../../tools/tool-fleet/src/platform.test.ts) check the additive overlay against the pinned vendor input. [Retained-source checks](../../../tools/tool-fleet/src/observability-rehearsal-sources.test.ts) and [bootstrap checks](../../../tools/tool-fleet/src/observability-rehearsal-bootstrap.test.ts) verify the vendor and overlay identities and preserve historical vendor-only receipts.
+The shared [Flux overlay](/infra/platform/flux/kustomization.yaml) owns the scratch allowances. Its [policy tests](/tools/tool-fleet/src/platform.test.ts) check the additive overlay against the pinned vendor input. [Retained-source checks](/tools/tool-fleet/src/observability-rehearsal-sources.test.ts) and [bootstrap checks](/tools/tool-fleet/src/observability-rehearsal-bootstrap.test.ts) verify the vendor and overlay identities and preserve historical vendor-only receipts.
 
 The allowances use tracked source-tree size as a planning basis. Live initialization, effective storage, and host admission still require separate evidence. [Recorded source and render evidence](verify.md#task62-shared-flux-policy-source-slice--2026-10-28)
 
 ### Standalone claim reservations — Task64 intent
 
-The [standalone claim reader](../../../tools/tool-fleet/src/observability-source-claims.ts) owns source eligibility and declaration provenance. [Combined capacity tests](../../../tools/tool-fleet/src/observability-rehearsal-capacity.test.ts) check the added disk charge, consumer joins and collision refusals alongside native and generated accounting.
+The [standalone claim reader](/tools/tool-fleet/src/observability-source-claims.ts) owns source eligibility and declaration provenance. [Combined capacity tests](/tools/tool-fleet/src/observability-rehearsal-capacity.test.ts) check the added disk charge, consumer joins and collision refusals alongside native and generated accounting.
 
 A reservation describes one declared logical claim in a fresh attempt with unchanged declarations. Effective bindings, devices, writers, retention, runtime history and physical admission require separate evidence. [Recorded comparison](verify.md#task64-independent-approval-and-reviewed-publication--2026-10-28)
 
 ### Retained DaemonSet ephemeral policy — Task66 intent
 
-[Candidate validation](../../../tools/tool-fleet/src/platform-common-resources.test.ts) checks the collector and node-agent bounds and accepts historical absence. [Rendered correspondence](../../../tools/tool-fleet/src/observability-common-propagation.test.ts) and the [pinned Velero render](../../../tools/tool-fleet/src/observability-velero-render.test.ts) check the named roles and bounded scratch.
+[Candidate validation](/tools/tool-fleet/src/platform-common-resources.test.ts) checks the collector and node-agent bounds and accepts historical absence. [Rendered correspondence](/tools/tool-fleet/src/observability-common-propagation.test.ts) and the [pinned Velero render](/tools/tool-fleet/src/observability-velero-render.test.ts) check the named roles and bounded scratch.
 
 The initial allowances require backup, collection and recovery validation. Persistent writable paths have separate capacity and ownership requirements. The collector's per-database limit cannot bound the directory across databases and other writers. [Recorded scope and review](verify.md#task66-retained-agent-ephemeral-source-policy--2026-10-28)
 
 ### Resource history through the existing observer — Task74
 
-The existing SSH route avoids adding a daemon or giving the collector Docker access. The [resource contract](../../../tools/tool-observability-stack/src/dev/resources.ts) encodes measured values, observation time and execution generation. [Mounted provider tests](../../../tools/tool-observability-stack/src/dev/resources-ssh.test.ts) check real cgroup reads, bounded observation, checkpoint compatibility and OTLP publication.
+The existing SSH route avoids adding a daemon or giving the collector Docker access. The [resource contract](/tools/tool-observability-stack/src/dev/resources.ts) encodes measured values, observation time and execution generation. [Mounted provider tests](/tools/tool-observability-stack/src/dev/resources-ssh.test.ts) check real cgroup reads, bounded observation, checkpoint compatibility and OTLP publication.
 
 Use measured histories for concurrency and sizing decisions. Retained attempt and replacement allowances represent conditional capacity. Live rollout requires fresh preflight and preservation of the current release. [Dated measurements and runtime evidence](verify.md#resource-coverage-phase-findings-and-task74-actual-pipeline--2026-10-31)
 
 ### Immutable observer revision selection — Task75
 
-The [observer renderer tests](../../../tools/tool-observability-stack/src/dev/runtime.test.ts) check full revision validation, immutable executable selection, and byte-identical defaults. The historical bootstrap preflight covers its original release.
+The [observer renderer tests](/tools/tool-observability-stack/src/dev/runtime.test.ts) check full revision validation, immutable executable selection, and byte-identical defaults. The historical bootstrap preflight covers its original release.
 
-For a live replacement, authenticate fresh owned state, preserve the current unit, release and checkpoints, and refuse immutable path collisions. Limit the change to the observer unit and restore the saved unit and release if verification fails. Full parity, recovery and Kubernetes/Flux admission remain open. [Recorded rollout and evidence](verify.md#task75-source-review-and-actual-autonomous-dev-resource-history--2026-10-31)
+For a live replacement, authenticate fresh owned state, verify the observer account's h3 access, preserve the current unit, release and checkpoints, and refuse immutable path collisions. Limit the change to the observer unit and restore the saved unit and release if verification fails. Full parity, recovery and Kubernetes/Flux admission remain open. [Recorded rollout and evidence](verify.md#task75-source-review-and-actual-autonomous-dev-resource-history--2026-10-31)
 
 ### Retained observations before route operations — Task77
 

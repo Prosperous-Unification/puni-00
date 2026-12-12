@@ -191,7 +191,7 @@ The byte reduction above measures governance text. The study also adds worker an
 
 **Observability route verification.** Seven historical checkpoints retain the initial canary failures, exact guard restorations, Linux recovery arbitration and the distinction between settled cleanup and recoverable uncertainty. The archived CI record separates a workspace bootstrap failure from the controller image failure. The reviewed source checkpoint recorded four of eleven runtime milestones. [Original claim ranges](observability-route-source-receipt-claims.tsv.gz) · [Observer route suite](../../tools/tool-observability-stack/src/dev/route.test.ts) · [Fleet route suite](../../tools/tool-fleet/src/observability-route.test.ts)
 
-The [observability runtime-policy trace](observability-runtime-policy-claims.tsv.gz) accounts for 189 frozen design ranges. Five sections link to the Flux overlay, claim reader, DaemonSet validation, observer provider and immutable renderer. The design is 13,307 bytes shorter. Live rollout and capacity decisions remain explicit.
+The [observability runtime-policy trace](observability-runtime-policy-claims.tsv.gz) accounts for 189 frozen design ranges. Five sections link to the Flux overlay, claim reader, DaemonSet validation, observer provider and immutable renderer. The design is 13,362 bytes shorter. Live rollout and capacity decisions remain explicit.
 
 ## Inventory coverage and open work
 
