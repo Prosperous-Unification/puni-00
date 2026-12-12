@@ -17,13 +17,7 @@ Bun tests ran under `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT`; e2e with `E2E
 
 ## Commands
 
-| Command                                                                                                  | Result                                                                                                                                          |
-| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bunx nx run-many -t lint:fast typecheck -p wbs-contracts wbs-core wbs-store-sqlite wbs-be-01 wbs-fe-01` | Successfully ran (after `eslint --fix` sorted two imports)                                                                                      |
-| `bunx nx run-many -t typecheck -p wbs-mcp-01 wbs-gw-01 wbs-conformance wbs-store-memory`                 | Successfully ran                                                                                                                                |
-| `bunx nx run-many -t test -p wbs-be-01 wbs-contracts wbs-core wbs-store-sqlite`                          | contracts, core, store-sqlite green; be-01 2258 pass, 1 fail (`oidc.integration.test.ts` expected the old `/me` body), fixed and rerun: 57 pass |
-| `bunx nx run wbs-fe-01:test` (with `test:unit`)                                                          | 74 + 194 + 4 test files passed                                                                                                                  |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                 | 190 items, 190 passed                                                                                                                           |
+[Completed command results (5)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/session-features/verify.md?plain=1#L20-L26)
 
 ## Integration restack (2026-10-14)
 

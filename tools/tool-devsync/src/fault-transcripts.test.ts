@@ -7,7 +7,9 @@ import { type } from 'arktype';
 import { expect, test } from 'bun:test';
 import type { Root } from 'mdast';
 import { fromMarkdown } from 'mdast-util-from-markdown';
+import { gfmTableFromMarkdown } from 'mdast-util-gfm-table';
 import { toString as headingText } from 'mdast-util-to-string';
+import { gfmTable } from 'micromark-extension-gfm-table';
 import { visit } from 'unist-util-visit';
 
 import { historicalCommandRuns } from './historical-command-runs';
@@ -240,6 +242,16 @@ const commandTables = readFileSync(
   .slice(1)
   .map((line) => line.split('\t'));
 
+const completedCommandPrefix = 'Completed command results';
+const [completedCommandHeader, ...completedCommandRows] = readFileSync(
+  join(root, 'tools/tool-devsync/fixtures/completed-command-tables.tsv'),
+  'utf8',
+)
+  .trimEnd()
+  .split('\n');
+const completedCommandTables = completedCommandRows.map((line) => line.split('\t'));
+const completedCommandPaths = [...new Set(completedCommandTables.map((row) => row[1]))];
+
 const commandRuns = readFileSync(
   join(root, 'tools/tool-devsync/fixtures/historical-command-runs.tsv'),
   'utf8',
@@ -403,6 +415,7 @@ for (const [prefix, names] of [
     'Recorded command outcomes',
     [...new Set(commandTables.map((row) => basename(dirname(row[1]))))],
   ],
+  [completedCommandPrefix, completedCommandPaths.map((path) => basename(dirname(path)))],
 ] as const)
   test(`all reports containing ${prefix} are registered`, () => {
     // Proof: dropping add-spaces from the index used to remove its CI case silently.
@@ -488,6 +501,71 @@ for (const path of new Set(commandTables.map((row) => row[1]))) {
     });
     // Proof: substituting the second permissions table URL for the first passed all 93 former tests.
     checkReceiptLinks(path, change, 'Recorded command outcomes', expected);
+  });
+}
+
+test('completed command receipts use fixed Git coordinates and SHA-256 identities', () => {
+  expect(completedCommandHeader).toBe('revision\tpath\tfirst_line\tlast_line\trows\tsource_sha256');
+  expect(completedCommandTables.length).toBeGreaterThan(0);
+  for (const row of completedCommandTables) {
+    expect(row).toHaveLength(6);
+    const [sourceRevision, path, first, last, rows, digest] = row;
+    expect(sourceRevision).toMatch(/^[a-f0-9]{40}$/);
+    expect(path).toMatch(/^openspec\/changes\/[a-z0-9]+(?:-[a-z0-9]+)*\/verify\.md$/);
+    for (const coordinate of [first, last, rows]) expect(coordinate).toMatch(/^[1-9]\d*$/);
+    expect(digest).toMatch(/^[a-f0-9]{64}$/);
+  }
+});
+
+for (const path of completedCommandPaths) {
+  const entries = completedCommandTables.filter((row) => row[1] === path);
+  const change = basename(dirname(path));
+  test(`completed command receipts preserve whole tables for ${change}`, () => {
+    const [sourceRevision] = entries[0];
+    expect(entries.every(([entryRevision]) => entryRevision === sourceRevision)).toBe(true);
+    const original = execFileSync(
+      'git',
+      ['--no-replace-objects', 'cat-file', 'blob', sourceRevision + ':' + path],
+      { cwd: root, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 },
+    );
+    const document = fromMarkdown(original, {
+      extensions: [gfmTable()],
+      mdastExtensions: [gfmTableFromMarkdown()],
+    });
+    const sections = reportSections(document);
+    const lines = original.split('\n');
+    let previousEnd = 0;
+    const expected = entries.map(([, , first, last, count, digest]) => {
+      const start = Number(first);
+      const end = Number(last);
+      expect(start).toBeGreaterThan(previousEnd);
+      previousEnd = end;
+      const table = document.children.find(
+        (node) => node.type === 'table' && node.position?.start.line === start,
+      );
+      if (table?.type !== 'table') throw new Error(`Expected a command table at ${path}:${first}`);
+      expect(table.position?.end.line).toBe(end);
+      const [header, ...rows] = table.children;
+      expect(header.children.map((cell) => headingText(cell).trim())).toEqual([
+        'Command',
+        'Result',
+      ]);
+      expect(rows).toHaveLength(Number(count));
+      expect(
+        createHash('sha256')
+          .update(lines.slice(start - 1, end).join('\n'))
+          .digest('hex'),
+      ).toBe(digest);
+      const section = sections.get(start);
+      expect(section).toBeDefined();
+      expect(sections.get(end)).toEqual(section);
+      return {
+        section,
+        label: `${completedCommandPrefix} (${count})`,
+        url: `https://github.com/Prosperous-Unification/puni-00/blob/${sourceRevision}/${path}?plain=1#L${first}-L${last}`,
+      };
+    });
+    checkReceiptLinks(path, change, completedCommandPrefix, expected);
   });
 }
 

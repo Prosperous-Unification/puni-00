@@ -502,16 +502,7 @@ token and identity-recheck refusals remain silent.
 Evidence is retained under `/tmp/puni-codex-resume-20260921/040-9-task5`; every transcript has a
 same-stem `.exit` sidecar containing the real process status.
 
-| Command                                                                                                  | Result                                                                                                                            |
-| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Six-file focused gateway group                                                                           | exit 0; 58 pass, 0 fail, 273 assertions                                                                                           |
-| `NX_DAEMON=false bunx nx run wbs-gw-01:typecheck --skip-nx-cache`                                        | exit 0; cache skipped                                                                                                             |
-| `NX_DAEMON=false bunx nx run wbs-gw-01:lint --skip-nx-cache`                                             | exit 0; cache skipped; only the existing `NO_COLOR`/`FORCE_COLOR` warning                                                         |
-| `NX_DAEMON=false bunx nx run wbs-gw-01:build --skip-nx-cache`                                            | exit 0; cache skipped; 981 modules bundled                                                                                        |
-| `NX_DAEMON=false bunx nx run wbs-gw-01:test --skip-nx-cache`                                             | exit 0; 128 pass, 0 fail, 3,567 assertions across 17 files; cache skipped                                                         |
-| Downstream structured-field `rg` from the execution packet                                               | exit 0; Promtail maps `connection_id`; no deployed consumer assumes legacy `err` fields or needs a gateway-specific schema change |
-| `OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate adopt-failure-reporting --strict --json` | exit 0; exactly the named change is valid with no issues; parsed JSON assertion exit 0                                            |
-| `bunx prettier --check` on the two closure documents                                                     | exit 0                                                                                                                            |
+[Completed command results (8)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/adopt-failure-reporting/verify.md?plain=1#L505-L514)
 
 The whole target emitted the expected schema-valid health-probe error record while testing an
 unreachable backend; it did not fail the target. The repository-level h2puni gate is deferred to

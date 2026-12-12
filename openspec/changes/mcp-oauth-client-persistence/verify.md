@@ -3,15 +3,7 @@
 Run 2026-10-21 in a worktree off `origin/main` 2bec392b, on the laptop, with only
 `wbs-mcp-01` targets (the laptop RAM cap forbids the full workspace gate there).
 
-| Command                                                                                                                    | Result                                                                                                                   |
-| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `env -u CLAUDECODE bunx nx run wbs-mcp-01:test --skip-nx-cache`                                                            | 458 pass, 0 fail, 2001 `expect()` calls, 19 files (baseline before the change: 443 pass)                                 |
-| `bunx nx run wbs-mcp-01:typecheck --skip-nx-cache`                                                                         | succeeded                                                                                                                |
-| `bunx nx run wbs-mcp-01:lint --skip-nx-cache`                                                                              | succeeded, 0 problems                                                                                                    |
-| `bunx nx run wbs-mcp-01:build --skip-nx-cache`                                                                             | succeeded (`main.js` 2.49 MB, migration SQL bundled as text)                                                             |
-| `bunx prettier --check` over mcp-01, this change, `CONTEXT.md`, `docs/auth-integration.md`                                 | all formatted                                                                                                            |
-| `bun run tools/tool-git-hooks/src/hooks/migration-lint.ts apps/wbs/mcp-01/drizzle/20261021120000_mcp_client/migration.sql` | exit 0; the same command on a probe folder holding `DROP TABLE` and no `down.sql` exited 1 naming the missing `down.sql` |
-| `bunx openspec validate --all --json`                                                                                      | 266 items, 266 passed, 0 failed; `mcp-oauth-client-persistence` valid with no issues                                     |
+[Completed command results (7)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/mcp-oauth-client-persistence/verify.md?plain=1#L6-L14)
 
 Not run here: `bunx nx format:check --all` and `bunx nx run-many -t test lint typecheck build`
 across the workspace, and `bin/h2puni-gate.sh`. CI on the PR head is the full gate for this

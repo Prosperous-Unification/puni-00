@@ -6,16 +6,7 @@ events). All output below is fresh, taken 2026-08-09 on darwin/arm64.
 
 ## Commands
 
-| Command                                                                      | Result                                                                            |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `bun install` (adding `@tanstack/react-router@1.170.24`)                     | `10 packages installed`                                                           |
-| `bun run dev:setup`                                                          | wrote all three `.env` files; `apps/be-01/.env` carries `JWT_SIGNING_KEY_CURRENT` |
-| `bunx nx format:check --all`                                                 | green, no output, exit 0                                                          |
-| `bunx nx run-many -t test lint typecheck build --parallel=2 --skip-nx-cache` | `Successfully ran targets test, lint, typecheck, build for 21 projects`, exit 0   |
-| `bunx openspec validate --all --json`                                        | `{"items": 57, "passed": 57, "failed": 0}`                                        |
-| `bunx vitest run` in `apps/fe-01`                                            | `Test Files 45 passed (45)`, `Tests 978 passed (978)`                             |
-| the browser gate, whole, through the shifted config                          | `92 passed (1.9m)` — 85 that were there plus this change's 7                      |
-| `bunx nx run fe-01:e2e-packaged` (built `dist/` under `caddy:2-alpine`)      | `2 passed (2.3s)`                                                                 |
+[Completed command results (8)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/directory-page/verify.md?plain=1#L9-L18)
 
 `nx format:write --all` was run once, on the six files this change touched or added, before the
 check above.

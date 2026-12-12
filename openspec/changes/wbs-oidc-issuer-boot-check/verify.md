@@ -3,15 +3,7 @@
 Run on the Linux laptop, on `fix/wbs-local-activated-org`, every Bun test with
 `env -u CLAUDECODE`, one heavy target at a time. Second round after the Fable review of #716.
 
-| Command                                                                                          | Result                                                                                                                        |
-| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `nx run-many -t typecheck -p wbs-auth wbs-core wbs-be-01 wbs-gw-01 wbs-mcp-01 --skip-nx-cache`   | succeeded                                                                                                                     |
-| `nx run-many -t lint -p wbs-auth wbs-core wbs-be-01 wbs-gw-01 --skip-nx-cache`                   | succeeded                                                                                                                     |
-| `nx run wbs-auth:test`, `wbs-core:test`, `wbs-gw-01:test`, `wbs-mcp-01:test` (`--skip-nx-cache`) | 125, 1326, 154, 517 pass; 0 fail each                                                                                         |
-| `nx run wbs-be-01:test --skip-nx-cache`                                                          | 3446 pass, 3 skip, 1 fail: `test-tiers` (the dev-server smoke test was named `.db.test.ts` without opening a database itself) |
-| be-01 `test-tiers` and `dev/activated-organization-server.test.ts`, after renaming it            | 4 pass, 0 fail                                                                                                                |
-| `bunx openspec validate --all --json`                                                            | 284 passed, 0 failed                                                                                                          |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD`      | exit 0                                                                                                                        |
+[Completed command results (7)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-oidc-issuer-boot-check/verify.md?plain=1#L6-L14)
 
 The first round's full be-01 run (3440 pass, 1 fail, the old-order assertion in `boot.db.test.ts`)
 is superseded by the run above.

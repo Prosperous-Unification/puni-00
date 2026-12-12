@@ -22,17 +22,7 @@ are **not run**.
 
 Also observed on this branch:
 
-| Command                                                                                                                                                      | Result              |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
-| `bun test …/policy/check-runs.test.ts`                                                                                                                       | 13 pass, 0 fail     |
-| `bun test …/policy/check-run-golden.test.ts`                                                                                                                 | 2 pass, 0 fail      |
-| `bun test …/policy/relocation-activation.test.ts`                                                                                                            | 32 pass, 0 fail     |
-| `bun test …/policy/release.test.ts`                                                                                                                          | 13 pass, 0 fail     |
-| `bun test …/policy/pilot-policy.test.ts` (with `TOOL_WIKI_TRUSTED_NODE_MODULES`)                                                                             | 23 pass, 0 fail     |
-| `bun test twilight-dash/cli/src/check-runs/ …/packaging/` (`FORCE_COLOR=1`)                                                                                  | 13 pass, 0 fail     |
-| tool-devsync oracles (eslint-boundaries, adr-index, repo-namespacing-handoff, workspace-targets, workspace-projects, burokrat-consumer, product-constraints) | 89 pass, 0 fail     |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                                                                     | 184 items, 0 failed |
-| `bunx eslint` over both products' `src`; `tsc` lib and spec configs for both                                                                                 | clean               |
+[Completed command results (9)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/checkrun-receipts/verify.md?plain=1#L25-L35)
 
 ## R5 proofs (each fault injected, the named test watched failing, then restored)
 
