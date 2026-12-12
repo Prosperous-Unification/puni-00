@@ -116,12 +116,12 @@ test('published later-review coordinates resolve in the repository', () => {
   for (const [name, count] of [
     ['velero-source-receipt-claims.tsv.gz', 96],
     ['test-axes-performance-collector-source-receipt-claims.tsv.gz', 262],
-    ['observability-cronjob-source-receipt-claims.tsv.gz', 271],
     ['test-axes-level-runner-source-receipt-claims.tsv.gz', 498],
     ['registry-policy-source-receipt-claims.tsv.gz', 17],
     ['test-axes-lineage-performance-source-receipt-claims.tsv.gz', 544],
     ['observability-binding-source-receipt-claims.tsv.gz', 251],
     ['cross-project-coordinator-source-receipt-claims.tsv.gz', 563],
+    ['observability-cronjob-source-receipt-claims.tsv.gz', 271],
     ['observability-route-source-receipt-claims.tsv.gz', 289],
     ['registry-journal-source-receipt-claims.tsv.gz', 29],
     ['registry-capacity-native-source-receipt-claims.tsv.gz', 72],
