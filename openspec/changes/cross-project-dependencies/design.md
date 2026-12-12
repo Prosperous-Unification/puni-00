@@ -454,11 +454,7 @@ and a mounted successful external import remain task 8.1 debts.
 
 ### D8. Picker and implementation boundaries
 
-The active empty or numeric token searches locally only. An alphabetic initial
-character enables bounded, debounced project autocomplete while preserving
-local title matches. Selecting a project scopes remote work-item/step lookup.
-Cancel or ignore stale answers after token changes, including a return to a
-numeric token. Model loading, no matches and query failure explicitly.
+[Mounted picker checks](/apps/wbs/fe-01/src/components/wbs/dependency-search.test.tsx) cover local tokens, scoping, stale responses and retry.
 
 Remote result DTOs contain only the authorized identity/label/step metadata
 needed for the picker. A step-cell default cannot compare step UUIDs across
@@ -467,17 +463,7 @@ unavailable and require an explicit endpoint selection. Use qualified labels
 on chips/cards and a navigation affordance instead of drawing an arrow to a row
 which is not present in the current Gantt.
 
-The additive lookup operations are `GET /api/project-addresses/projects`,
-`GET /api/projects/:id/address-candidates` and
-`GET /api/projects/:id/address-references`. The selected path ID is the observed
-stable project identity; resolution never follows an abbreviation to a different
-holder. Existing local `/step-references` and its `ar1` contract stay unchanged.
-New candidate and resolution operations use `qar1:` plus the injected SHA-256
-of `JSON.stringify(['qar1', projectId, abbreviation,
-describeAddressSpace(projectId, space)])`. Parse syntax before comparing the
-revision; compare revision before resolving a changed prefix. Missing endpoints
-or a current prefix mismatch return generic 404; stale observations return 409;
-malformed, parent-step or ambiguous/alias-mismatched references return typed 422.
+The [HTTP route contracts](/libs/wbs/domain/contracts/src/http/work-package-address-shapes.ts) define lookup paths. The [address specification](./specs/project-addresses/spec.md) owns revision and resolution behavior.
 
 Discovery and candidates default to 25 entries, at most 200. Discovery has no
 work-item reads and uses scoped SQL keyset chunks ordered by abbreviation/ID.

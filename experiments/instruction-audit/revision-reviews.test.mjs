@@ -134,6 +134,13 @@ test('published later-review coordinates resolve in the repository', () => {
       env: repositoryGitEnvironment(),
     });
   }
+  const picker = rows.filter(({ ledger }) =>
+    ledger.endsWith('/dependency-picker-active-review-claims.tsv.gz'),
+  );
+  expect(picker).toHaveLength(75);
+  expect(
+    picker.filter(({ disposition }) => disposition === 'obsolete-design-route-removed'),
+  ).toHaveLength(1);
   const receiptsByLedger = Map.groupBy(
     rows.filter(({ ledger }) => ledger.endsWith('-source-receipt-claims.tsv.gz')),
     ({ ledger }) => ledger.split('/').at(-1),
