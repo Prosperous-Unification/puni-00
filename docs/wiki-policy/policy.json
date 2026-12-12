@@ -7523,6 +7523,15 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/scheduler-model-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/scheduler-staging-claims.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/README.md",

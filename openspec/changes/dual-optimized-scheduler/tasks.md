@@ -661,218 +661,35 @@ predecessor | stepOrder | notBefore | person | capacity | optimizer`; the
 
 ## 5. The `wbs-solver` Python package
 
-- [x] 5.1 New versioned package with a lock file, OR-Tools CP-SAT declared, one
-      `solve` entrypoint over stdin/stdout. No import surface, no daemon, no
-      port. Version readable by the coordinator for `contractVersion`. The
-      entrypoint calls `prctl(PR_SET_PDEATHSIG, SIGKILL)` before reading stdin.
-      It remains defence in depth for the direct-spawn package smoke only;
-      production runs behind Docker and does not rely on this relationship.
-      The host supervisor's disconnect kill and persistent deadline timer own
-      production orphan handling (`supervisor-amendment.md`).
+- [x] 5.1 Ship a versioned, locked solver package with a one-request CLI.
+      The package declares its console scripts and dependency pins. The CLI tests cover version output, request handling and parent-death setup before reading.
 
-      **Landed** at `libs/solver-py/`, distribution `wbs-solver`, import
-      package `wbs_solver`. Three things this item left open had to be decided,
-      because nothing in these artifacts names them, and they are recorded in
-      the task log with what would falsify each: the **location** (`libs/`, with
-      no `project.json` yet — 5.11 owns the Nx target, and a half-wired target
-      that runs nothing is worse than an absent one); the **runtime**, CPython
-      3.14 exactly, since design.md's packaging paragraph says the image
-      installs "the pinned Python runtime" and h2puni runs 3.14.4 with ortools
-      9.15.6755 publishing cp314 wheels; and the **lock format**, pip
-      `--require-hashes` rather than `uv.lock`, because `uv` is absent from the
-      gate host and `pip install --dry-run --report` already emits the exact
-      resolution with hashes.
+      [Package metadata](/libs/wbs/adapters/solver-py/pyproject.toml)
+      [Version and hash-locked dependencies](/libs/wbs/adapters/solver-py/tests/test_version.py)
+      [CLI contract](/libs/wbs/adapters/solver-py/tests/test_cli.py)
+      [Original review](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L2691-L2740)
 
-      **The version was not a choice.** `0.1.0` is what the golden request
-      corpus was checked in spending, before this package existed
-      (`solverVersion: "0.1.0"`, `contractVersion: "7+0.1.0"`).
-      `wire-contract-version.test.ts` deliberately asserts only the
-      `contractVersion` **prefix** because the suffix belongs to this package;
-      `tests/test_version.py` is the other half of that pin and reads the same
-      two fixtures from Python.
+- [x] 5.2 Build the model and solve one objective term per stage.
+      The model exposes each term to the staging loop so it can constrain earlier results. Runtime configuration stays at the process boundary. The stage-status matrix in [design.md](design.md) describes the outcomes.
 
-      **`--version` is the coordinator's read.** Bare, newline-terminated,
-      nothing else on stdout, and it does not touch stdin — proved against a
-      pipe nobody writes to, since a `--version` that read stdin would block a
-      probe rather than answer it.
+      [Solver model and constraints](/libs/wbs/adapters/solver-py/tests/test_model.py)
+      [Staging and cost arithmetic](/libs/wbs/adapters/solver-py/tests/test_solve.py)
+      [TypeScript result validation](/libs/wbs/domain/contracts/solver/src/revalidate-solver-result.test.ts)
+      [Original review](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L2742-L2795)
 
-      **The lock is installed, not merely resolved:**
-      `pip install --require-hashes -r requirements.lock` exits 0 and
-      `ortools 9.15.6755` imports from that environment.
+- [x] 5.3 Verify request parsing, objective arithmetic and response serialization.
+      The parser tests compare with the standard JSON decoder and inspect the leaf types. Equality alone misses integer-to-float conversion in Python.
 
-      **Watched reds, all measured:** `set_parent_death_signal()` moved to after
-      `read_request` fails both ordering cases; `__version__` bumped fails both
-      corpus fixtures; a deleted `--hash=` line fails the lock check. The real
-      `prctl` call is exercised against the real libc in a fourth case, so the
-      ordering pair cannot pass over a function that does nothing.
+      [Fixture round-trip and validation](/libs/wbs/adapters/solver-py/tests/test_validate.py)
+      [Term values and serialized response](/libs/wbs/adapters/solver-py/tests/test_solve.py)
+      [Original review](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L2797-L2846)
 
-      **`solve.solve_request` raises and is 5.2's.** A stub that answered would
-      make 5.2 green against nothing; the entrypoint exits 70 with the message
-      on stderr and **nothing** on stdout, which is the rule
-      `solver-wire.v1.json`'s response `$comment` states for every outcome the
-      schema cannot encode.
+- [x] 5.4 Check small scheduling oracles against exact placements.
+      The release, shared-capacity and step-order fixtures constrain the answer under both objectives. The staging fixture gives the two objectives different optima.
 
-- [x] 5.2 Objectives, stated as executable mathematics rather than prose:
-      `MAKESPAN = max finish`; `PRIORITY = Σ priorityWeight(s) · finish(s)`;
-      `MOVEMENT = Σ |start(s) − baselineOffsets[s]|`. PRI minimizes
-      `(PRIORITY, MAKESPAN, MOVEMENT)`, Time minimizes
-      `(MAKESPAN, PRIORITY, MOVEMENT)`, each by **staged optimization** —
-      optimize a term, then constrain it for the later stages **exactly as
-      the design's stage-status matrix says and never otherwise**: an equality
-      only when the stage proved OPTIMAL, `term <= incumbent` for FEASIBLE and
-      for UNKNOWN-with-incumbent, stop-and-publish-the-previous-incumbent for
-      UNKNOWN-without at a later stage, `no-solution` for UNKNOWN-without at
-      the first stage, `plan-infeasible` for INFEASIBLE at the first stage, and
-      `invalid-output` for INFEASIBLE at any later one. That
-      matrix is the single authority; this task restates none of it. Never a
-      weighted sum, which overflows on realistic horizons. Neither is a total order; ties
-      exist and are not broken reproducibly in production.
-
-      **Landed** as `libs/solver-py/src/wbs_solver/model.py` (the constraint
-      system and the three terms) and `solve.py` (the staging). The split is not
-      tidiness: the matrix _constrains_ a term after a stage has proved
-      something about it, so the terms have to be addressable objects before any
-      staging code can exist.
-
-      **The constraint set is read off `revalidate-solver-result.ts`, not
-      invented.** A rule the model is missing is a solve thrown away as
-      `invalid-output`; a rule it adds is a plan reported infeasible that Bun
-      would have accepted. Six clauses in that file's own order, each naming the
-      clause it mirrors, plus the one it does not carry —
-      `finish <= deadlineUnits`, whose own header assigns it to 2.4, and which is
-      what makes the matrix's `INFEASIBLE, k = 1` row a property of the plan.
-
-      **Three decisions this item did not name**, recorded in the task log with
-      what would falsify each: zero-duration slices get no interval at all
-      (matching the re-validator's sweep, which drops zero-length placements
-      before counting); the three terms are `IntVar`s pinned by equalities
-      rather than `LinearExpr`s, because an equality against a relaxation is not
-      an equality and `MOVEMENT` needs `AddAbsEquality` for the same reason; and
-      `num_search_workers`/`random_seed` are a `SolverConfig` constructor
-      argument rather than a wire field, since `solver-wire.v1.json` is closed
-      and its own `$comment` already treats process-level settings —
-      `childDeadlineAt`, `attemptToken` — as arguments rather than message
-      members. Reading that config at the process boundary is 5.4b's.
-
-      **`stage_disposition(status, stage, has_incumbent)` is pure**, because
-      four of the six rows are unreachable through a real solve of an instance
-      small enough to be an oracle: a budget that reliably exhausts is the flake
-      5.6 exists to avoid, and a later-stage INFEASIBLE cannot be produced
-      without a wrong model. Every row is asserted as an argument; the reachable
-      rows are also driven end to end.
-
-      **`UNKNOWN` with an incumbent is honoured and never occurs here.** CP-SAT
-      answers `FEASIBLE` whenever the search found a solution and stopped early,
-      and `UNKNOWN` only when it found none. The two rows prescribe the
-      identical constraint and the identical per-term status, so the collapse is
-      a property of this solver rather than of the table.
-
-- [x] 5.3 **Proven by** the Python suite (CI only) — unit: each of the three
-      cost terms computed on a hand-built instance, both stagings, request
-      parse round-trip, response serialization.
-
-      **All four clauses have a home, and the last one to get it was the parse
-      round-trip** — `tests/test_validate.py::TheParseIsLossless`. The other
-      three were already standing: the cost terms in
-      `test_solve.py::TermArithmeticAgreesWithTheModel` (each term recomputed
-      from the published offsets and compared against the model's own value),
-      both stagings in `test_solve.py::BothStagings`, and response
-      serialization in `test_solve.py::TheResponse`.
-
-      **The round trip is a different kind of check from everything else in
-      that file, and that is the reason it needed writing.** The four
-      cross-field checks are about *refusing* a bad request; this one is about
-      not quietly altering a good one. That failure has no symptom at the wire —
-      it surfaces much later as a wrong plan or a `TypeError` inside CP-SAT — so
-      nothing else in the suite was positioned to see it.
-
-      **Its oracle is plain `json.loads`, deliberately without
-      `parse_request`'s `object_pairs_hook`.** Comparing the hook's output
-      against itself would prove nothing; comparing it against the stdlib's own
-      reading of the same bytes is what makes a sanitising hook visible.
-
-      **Four cases, and the number-kind one is not redundant with the equality
-      one.** `10 == 10.0` in Python, so a `parse_int=float` parse round-trips
-      *equal* and is still wrong — the model builds `IntVar` domains from
-      `durationUnits`. The leaf-type walk is what catches it, and the measured
-      reds below are the proof that the equality case alone would have missed
-      it. The opposite direction is asserted too: `stageBudgetSplit` is
-      fractions of a budget, and truncating those to `int` is a stage with no
-      time.
-
-      **Three watched reds, each measured on the gate host and reverted**
-      (`validate.py`, suite of 110):
-
-      | mutation | new-class reds | total |
-      |---|---|---|
-      | keys sanitised to `wi-1::step-a` | all 4 | 8 fail / 3 error |
-      | `parse_int=float` | `test_the_number_kinds_survive` only | 3 fail / 1 error |
-      | `None` values dropped from the hook | all 4 | 9 fail / 4 error |
-
-      The first mutation also stops `negative-printable-key.json` being refused
-      by `KeySetEquality`, which is the shape of the defect this fixture was
-      checked in for: one mutation, a red in the round trip *and* a red in the
-      check that exists to catch it.
-
-      **The fixture list is read from the corpus manifest, not written out
-      here**, so a request fixture added to `manifest.json` is round-tripped
-      without anyone remembering to add it twice.
-
-- [x] 5.4 **Proven by** the oracle cases: 2–6 slice hand-verified instances with
-      known optimal offsets per objective, including one where PRI and Time
-      disagree, one exercising `notBeforeUnits`, one exercising a two-pool
-      slice, and one exercising an intra-item step-order edge. The solver
-      reproduces each exactly.
-
-      **Landed** as `libs/solver-py/tests/test_oracles.py`, three cases, plus
-      the disagreement case which stays in `test_solve.py`. Splitting it that
-      way is deliberate: `1,1,1,3` exists to separate the two **stagings**, and
-      it is tested beside the staging loop. The three here are pinned by a
-      **constraint** instead, which is why each is solved under *both*
-      objectives and asserted to give the same answer — agreement is the claim.
-
-      | case | constraint | offsets | PRI / MAKE / MOVE |
-      |---|---|---|---|
-      | `NotBeforeUnits` | release time | `early:0, late:5` | 10 / 8 / 5 |
-      | `TwoPoolSlice` | tighter of two pools | `both:0, only1:0, only2:2` | 10 / 4 / 2 |
-      | `IntraItemStepOrder` | one edge | `step-a:0, step-b:2` | 7 / 5 / 2 |
-
-      **Every number was worked out by hand in the case's docstring before the
-      solver was run on it**, and each instance is small enough that the optimum
-      is _unique_, so the offsets are asserted whole rather than by their
-      objective values. Two of the three needed a weight to make it unique, and
-      the docstring shows the runner-up placement the weight excludes — in
-      `TwoPoolSlice` the two orders are symmetric at `PRIORITY 8` until `both`
-      weighs 2, which separates them 10 against 12.
-
-      **Each case carries its own relaxation**, because an instance that
-      satisfies a constraint by accident proves nothing about it: the same
-      instance with the second pool membership dropped, the edge removed, or
-      `notBeforeUnits` back to 0, each with its own hand-computed optimum
-      (8/2/0, 5/3/0, 7/5/2). A model ignoring the constraint returns the relaxed
-      answer for both, and `TheInstancesAreNotAccidentallyIdentical` asserts the
-      pair differs in exactly one request field — `horizonUnits` is derived from
-      `notBeforeUnits` by the builder, so `NotBeforeUnits` pins it rather than
-      letting the contrast change two things.
-
-      **`notBeforeUnits` is stated twice in `build_model`, and that is why the
-      first mutation of it was green.** The start variable's lower bound is
-      `floor` and the end variable's is `floor + duration`; with
-      `end == start + duration` posted between them, either one alone implies
-      the release time. Deleting **one** site leaves all 119 tests green in both
-      directions — a genuine equivalence, not a gap. Only the two-site deletion
-      is a removal, and it takes `NotBeforeUnits` red under both objectives
-      along with six older cases. Watched reds, measured on the gate host and
-      reverted (`/home/puni1/mut2-t219-r17.py`, `mut3-t219-r17.py`;
-      `model.py` byte-compared afterwards):
-
-      | mutation | result |
-      |---|---|
-      | start bound `floor` → `0` | **green**, 119/0 — equivalent |
-      | end bound `floor + duration` → `duration` | **green**, 119/0 — equivalent |
-      | both bounds together | 8 fail, incl. `NotBeforeUnits` × 2 |
-      | pool members = first `poolIds` entry only | 3 fail, incl. `TwoPoolSlice` × 2 |
-      | edge constraint deleted | 6 fail, incl. `IntraItemStepOrder` × 2 |
+      [Constraint oracles](/libs/wbs/adapters/solver-py/tests/test_oracles.py)
+      [Objective disagreement](/libs/wbs/adapters/solver-py/tests/test_solve.py)
+      [Original review](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L2848-L2902)
 
 - [ ] 5.4b **Bounded CPU and memory per child, with values.** Implement the
       host-owned boundary in `supervisor-amendment.md`: production requests 2
@@ -892,165 +709,24 @@ predecessor | stepOrder | notBefore | person | capacity | optimizer`; the
       propagation, or the host-owned request caps and the corresponding case
       alone fails. Record the worst case: 32 search workers and ~8 GiB solver
       RSS at the full 16.
-- [x] 5.5 **Proven by** the determinism case under the pinned config only —
-      `num_search_workers=1`, fixed `random_seed`, and CP-SAT's
-      **deterministic** time limit, never a wall-clock assertion. Production is
-      multi-worker wall-clock and explicitly not reproducible; the case asserts
-      the pinned config alone.
+- [x] 5.5 Verify reproducibility under the pinned test configuration.
+      The test fixture admits multiple optimal placements. The test claim applies under one worker, a fixed seed and a deterministic limit. Production may choose any tied placement.
 
-      **Landed** as `libs/solver-py/tests/test_determinism.py`. The mechanism
-      already existed — `SolverConfig.deterministic_time_per_stage` selects
-      `max_deterministic_time` in `_configure`, added with 5.2 — so this item
-      was only ever the case, and the case is where the interesting parts are.
+      [Determinism and production defaults](/libs/wbs/adapters/solver-py/tests/test_determinism.py)
+      [Original review](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L2922-L2978)
 
-      **The instance has to be tied or the whole file is vacuous.** `tied()` is
-      two interchangeable slices in a capacity-1 pool: both orders carry
-      `PRIORITY 6 / MAKESPAN 4 / MOVEMENT 2`, so the placement is a free choice
-      the search makes rather than something the arithmetic forces. On an
-      instance with a unique optimum, "the same answer twice" would hold under
-      any configuration at all, including the ones 5.5 says are not
-      reproducible.
+- [x] 5.6 Verify that a truncated solve publishes a feasible incumbent.
+      The same instance reaches a proved optimum with a larger deterministic limit. This isolates budget exhaustion from inability to solve the fixture.
 
-      **Three claims, and the third is the one 5.5 words carefully:** repeated
-      pinned solves return the identical _whole response_ (bounds and per-term
-      statuses too, not only offsets); the objective _values_ are seed- and
-      worker-independent, because an optimum is a number and that is what
-      production still promises when the placement does not; and the limit in
-      force is read off `solver.parameters`, never measured. There is no
-      `time.monotonic()` in the file — a determinism test that timed something
-      would be the first place 5.6's flake appeared.
+      [Tight and generous deterministic limits](/libs/wbs/adapters/solver-py/tests/test_budget.py)
+      [Original review](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L2980-L3041)
 
-      **`test_no_case_here_requires_two_production_solves_to_place_alike` is
-      deliberately not an assertion about two production solves agreeing _or_
-      differing.** Asserting nondeterminism would fail exactly when the solver
-      got more stable. It asserts only that a production solve is still a valid
-      answer.
+- [x] 5.7 Verify sensitivity to baseline movement and weighted objectives.
+      The small constraint oracles can select a unique optimum before comparing movement. Use the cost-term cases for baseline dependence and the staging fixture in 5.10 for the weighted objective.
 
-      **An unset CP-SAT limit is `inf`, not `0`, and the first version of this
-      file went red proving it.** `0` there means "stop immediately", while
-      `_configure`'s own comment records that a zero-length _budget_ would read
-      as no limit — the opposite convention one layer away. So "in force" means
-      **finite**, and `assertTrue(math.isinf(...))` is the assertion that the
-      other limit does not bind.
-
-      **Watched reds** (`/home/puni1/mut4-t219-r17.py`, `solve.py` restored and
-      byte-compared), against the 127-test suite:
-
-      | mutation | result |
-      |---|---|
-      | `num_search_workers` never set | 2 fail — both parameter cases |
-      | deterministic branch never taken | 1 fail — the pinned parameter case |
-      | `num_search_workers` forced to 8 | 2 fail — parameter cases **only** |
-
-      **That last row is the honest limit of this case.** Forcing eight search
-      workers does _not_ red `ThePinnedConfigurationRepeats`: a two-slice model
-      is too small for CP-SAT's parallel search to diverge on, so the pin is
-      proved by the parameters it sets and not by an observed divergence. An
-      instance large enough to diverge would be an instance whose runtime is a
-      measurement, which is the trade 5.5 and 5.6 both refuse. Recorded rather
-      than papered over.
-
-- [x] 5.6 **Proven by** the budget case, built to be flake-free: a deterministic
-      limit small enough that the instance is provably unsolved at it (an
-      instance whose search tree is measured, not guessed) returns `feasible`,
-      never `optimal`, and never crashes. A wall-clock "too small" budget is not
-      a guarantee and is not used.
-
-      **Landed** as `libs/solver-py/tests/test_budget.py`, nine cases, no
-      `time.monotonic()` anywhere in it.
-
-      **The instance was measured, one candidate at a time.** Eleven slices of
-      coprime durations sharing a capacity-2 pool, so stage 1 is a
-      weighted-completion-time problem. Probed on the gate host through the same
-      `build_model` + `minimize` + `solve` stage 1 makes, one worker, seed 0,
-      ortools `9.15.6755`:
-
-      | deterministic limit | stage-1 `priority` outcome |
-      | --- | --- |
-      | unbounded | `OPTIMAL` at **4.1573** deterministic units, 1.97s wall |
-      | 8.0 (`GENEROUS`) | `optimal`, value 1221 |
-      | 0.5 / 0.25 | `feasible` |
-      | **0.1 (`BUDGET`)** | **`feasible`**, bound 681 against incumbent 1234 |
-      | 0.05 / 0.02 / 0.01 / 0.005 / 0.001 | `feasible` |
-
-      **The band matters in both directions, and the lower one is the flake.**
-      `BUDGET` is 41× below the measured proof and 100× above the smallest limit
-      probed. A budget that is too small does not produce `optimal` — it
-      produces `UNKNOWN` with no incumbent, which stage 1 reports as
-      `no-solution` and which would leave this file asserting on an empty
-      response. Every limit from 0.001 upward returned a stage-1 incumbent, so
-      that side of the band is four orders of magnitude wide.
-
-      **Twelve slices did not prove within 20 deterministic units**, and run
-      17's 10-to-20-slice candidates printed nothing in 500 wall seconds.
-      Eleven is where the proof is expensive relative to the budget and the
-      whole file still costs ~6s.
-
-      **`test_the_generous_limit_proves_the_same_instance` is not decoration.**
-      Without it, `feasible` at a small limit is equally consistent with an
-      instance nothing can prove, and the case would assert nothing about the
-      limit at all. With it, the only difference between `feasible` and
-      `optimal` is the number in `deterministic_time_per_stage`.
-
-      Only two numbers are asserted: `PROVEN_OPTIMUM` (arithmetic, not a search
-      outcome) and the two inequalities true of any correct truncated
-      minimisation — the incumbent is no better than the optimum, the dual bound
-      no worse. The 1229/681 the probe saw are recorded above and deliberately
-      not asserted; pinning one ortools build's search order would make a
-      dependency bump a meaningless red.
-
-      Watched reds (`/home/puni1/mut-t219-r18-solve.py.orig`, `solve.py`
-      byte-compared after each):
-
-      | mutation | result |
-      | --- | --- |
-      | `deterministic_time_per_stage` never applied | 4 fail — 3 here + `test_determinism`'s parameter case; suite 12s → **45s** |
-      | every found stage claims a proof (`ROW_EQUALITY` always) | 8 fail — 2 here + 6 in `test_solve`'s matrix |
-
-      The first mutation's runtime is itself the evidence that the deterministic
-      limit, not the instance, is what keeps this case cheap. `test_the_gap_is_
-      open_which_is_what_unproved_means` stays green under the second — the
-      status lies there while the bound is still honest, which is the right
-      split.
-
-- [x] 5.7 **Negative check, watched red** — let the solver read the wall clock
-      instead of `baselineOffsets` and watch 5.4's oracle case fail; separately
-      collapse the staged optimization into a weighted sum and watch the
-      PRI/Time-disagree oracle fail. `Proof:` comment names each fault. Any
-      input the hash does not cover breaks cache identity, and a weighted sum
-      silently reorders the terms.
-
-      **Both faults injected and measured; both `Proof:` comments landed. Each
-      half of the clause's own prediction was wrong, and that is the result.**
-
-      **Fault one — `build_model`'s `baseline` read from `time.time()` instead
-      of `request["baselineOffsets"]`.** Reds **3** cases, all in
-      `test_model.CostTerms`, and **not one case in `test_oracles.py`**.
-      `MOVEMENT` is the last tie-breaker under both stagings and every 5.4
-      oracle instance has a unique optimum on an earlier term, so a corrupted
-      baseline never reaches their placements. `CostTerms` is the whole of the
-      suite's defence against an input the request hash does not cover; the
-      `Proof:` comment says so there.
-
-      **Fault two — the staged loop collapsed into one weighted sum.** The
-      weights decide whether the fault exists at all:
-
-      | mutation | result |
-      | --- | --- |
-      | `1000·T₁ + 100·T₂ + T₃` | 2 fail, both in `test_budget` — `BothStagings` **green** |
-      | `T₁ + T₂ + T₃` | 3 fail, incl. `BothStagings` ×2 — the predicted red |
-
-      Every term on the four-slice disagreement oracle is far below 100, so the
-      dominating sum **is** the lexicographic order and is not a reordering at
-      all. Only the naive equal-weight sum reorders the terms, and only it reds
-      the PRI/Time-disagree oracle. A watched red on "a weighted sum" that does
-      not name its weights proves nothing.
-
-      **A by-product worth keeping:** the dominating sum was caught only by
-      `test_budget`, and the equal-weight sum's third failure is also
-      `test_budget`'s generous-limit case. 5.6's file is currently the suite's
-      only check on staging that survives a weight choice designed to look
-      harmless.
+      [Movement from the request baseline](/libs/wbs/adapters/solver-py/tests/test_model.py)
+      [Lexicographic and weighted objectives](/libs/wbs/adapters/solver-py/tests/test_lexicographic.py)
+      [Original review](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L3043-L3080)
 
 - [x] 5.8 Verify staged optimization and publish the last incumbent on timeout.
       The stage-status matrix in [design.md](design.md) defines the outcomes. The wire schema defines the per-term payload. The budget cases cover allocation and donation, and the solve cases cover the published offsets and incomplete term rows.
