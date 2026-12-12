@@ -99,6 +99,15 @@ test('published later-review coordinates resolve in the repository', () => {
         wording.includes('ALTER TABLE'),
     ),
   ).toBe(true);
+  const clientPreflight = rows.filter(({ ledger }) =>
+    ledger.endsWith('/dependency-client-preflight-active-review-claims.tsv.gz'),
+  );
+  expect(clientPreflight).toHaveLength(99);
+  expect(
+    clientPreflight.filter(
+      ({ disposition }) => disposition === 'historical-mcp-header-scope-removed',
+    ),
+  ).toHaveLength(1);
   const activeEligibility = rows.filter(({ ledger }) =>
     ledger.endsWith('/dependency-eligibility-active-review-claims.tsv.gz'),
   );
