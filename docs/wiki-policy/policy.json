@@ -7748,6 +7748,15 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/registry-pressure-observation-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned registry pressure design wording and reviewed current executable owners. Changes require review of the original source."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/emdash-evaluation-ranges.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/build-index.mjs",

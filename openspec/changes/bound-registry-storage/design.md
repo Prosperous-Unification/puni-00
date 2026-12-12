@@ -334,196 +334,23 @@ suspended platform alert stages remain suspended until their separate activation
 
 ### Fresh local pressure reporting prerequisite
 
-Preserve the ten-second authority renewal and unchanged healthy canonical journal.
-Capture the actual successful check's capacity through its measurement port, without
-changing the authenticated command response. Publish a validated bounded observation
-on startup, pressure/fence transitions and at least once per minute. Bind identity,
-boot, observation time, sequence and canonical semantic snapshot hash; no cached
-measurement may acquire a new measurement time.
+The [pressure report implementation](/tools/tool-fleet/src/registry-pressure-report.ts) owns the volatile cache. [Mounted report checks](/tools/tool-fleet/src/registry-pressure-report.test.ts) exercise fresh measurement, valid empty state, stale identity and replacement refusal. [Chronology tests](/tools/tool-fleet/src/registry-chronology.test.ts) cover numeric ordering at accepted instant boundaries.
 
-The first integrated status slice uses a volatile cache at
-`/run/puni-registry-pressure/report.json`, provisioned by the existing pressure unit's
-owner-only RuntimeDirectory. Two fixed files hold at most 16 KiB each, with validated
-allocation and inode headroom; unknown entries and unresolved replacement refuse.
-An installed directory missing or unreadable is an error. A valid empty runtime
-directory is explicitly never-reported. This cache is not durable notification state.
-It stays outside both captured roots and introduces no journal sibling.
-
-Status reads one bounded, fully validated atomic canonical snapshot without taking
-the command flock or gaining mutation authority. It joins a report only on matching
-identity, revision and semantic hash. Old, previous-boot or mismatched observations
-remain stale/unavailable. Physical protected/eligible bytes, physical backup usage
-and absent completion evidence remain explicit unavailable dimensions. Existing
-verified backup timestamps retain their original age.
-
-Reservation status contains count, byte/inode totals and entries from the fully
-validated canonical state; its enforced zero-or-one reservation invariant preserves
-safe-integer arithmetic. Backup verification retains original registry/storage/path
-identities beside the current/historical classification. Report ordering and future
-refusal compare epoch time, including expanded-year canonical ISO timestamps.
-
-Canonical publication, pressure and maintenance receipts use the same chronological
-rule. Persisted backup, retirement, deployment and reclamation provenance compare
-accepted instants numerically; wire strings and each existing schema remain unchanged.
-This restores existing chronology guarantees without narrowing accepted year formats.
-
-Installed durable delivery spooling, the actual configured destination, independently
-hosted five-minute missing-check delivery, cleanup/backup notification outcomes and live
-receipts remain required before Task 5.1 completion. Local status and process tests
-cannot satisfy destination delivery. No unit activation is part of this prerequisite.
+The local report stays separate from durable notification and backup evidence. Physical usage and missing completion evidence remain explicit unavailable dimensions. Task 5.1 still requires installed delivery and an independently hosted missing-report path. [Local scope and verification](verify.md#fresh-local-pressure-reporting-prerequisite--reviewed-local-scope)
 
 ### Source alert capture and delivery prerequisite
 
-The local source pipeline connects actual pressure and maintenance entrypoints to
-a persistent outbox and sender CLI. Capture precedes replaceable report publication
-and retry clearing durable failure. Periodic sender ticks recover uncaptured durable canonical failures before deciding
-delivery is idle, without requiring another maintenance invocation or repeating its
-effects. Network IO stays outside the authority renewal loop. Critical incidents retain their first evidence through healthy samples,
-restarts and uncertain requests. Owner scope, omitted counts and unavailable physical
-census remain explicit; local receiver tests cannot satisfy real destination proof.
+[Process capture tests](/tools/tool-fleet/src/registry-alert-capture.test.ts) cover capture before volatile publication, durable failure recovery and preservation of the original error. The [outbox store](/tools/tool-fleet/src/registry-alert-store.ts) owns enrollment, allocation bounds, and replacement barriers. [Sender tests](/tools/tool-fleet/src/registry-alert.test.ts) cover state transitions, bounded recovery and acknowledgement through local receivers.
 
-A pressure episode ends only at an observed normal, unfenced state. Moving between
-warning and cleanup pressure cannot rearm an acknowledged warning; each threshold's
-first occurrence remains distinct, and ending an episode does not erase undelivered alerts.
-
-The candidate store has 32 event slots of at most 4 KiB each, including one reserved
-critical slot. Current/pending snapshots are at most 256 KiB each, fault records
-4 KiB each. Fixed state/send locks separate short state transactions from the
-request lifetime. Runtime requires explicit immutable pre-enrollment, stable lock
-identity, strict fixed-file/schema bounds and actual filesystem accounting. The
-selected dedicated profile caps the filesystem at 16 MiB and 4,096 inodes and
-retains replacement, allocation and 64 KiB metadata/failure headroom. No root-filesystem
-fallback or missing-state genesis is permitted. Native provisioning/format/ownership
-proof remains required before activation; modeled test counters do not establish it.
-
-Snapshot replacement retains pre-existing refusal evidence through every
-commit-critical IO operation. After syncing and renaming the new JSON, the vacated
-`pending.json` slot becomes a second bounded marker while `fault.pending` still
-protects the transaction. Its content, directory entry and descriptor are settled
-before removing `fault.pending`; the existing final directory sync occurs while
-`pending.json` still blocks readers. Publication descriptors close before the last
-marker is released. Final `pending.json` unlink must succeed, but persistence of
-that cleanup is not a commit requirement: the snapshot is already durable, and a
-marker reappearing after a crash causes conservative refusal. There is no required
-unprotected sync after that last unlink. Regaining directory write permission
-alone cannot resolve an uncertain replacement. This uses the same six file names
-and allocation bounds; it does not rely on allocating recovery evidence after IO
-has already failed.
-
-One explicitly configured conditional Slack incoming-webhook adapter is staged,
-without claiming that it matches the installed destination. Three persisted attempts
-and a ten-minute horizon survive restart. Requests have a ten-second deadline,
-8 KiB request and 4 KiB response limits, no redirects and at least one-second spacing.
-Exact HTTP 200/body `ok` is protocol acknowledgement. Valid Retry-After is respected
-within the remaining horizon; correctable rejection and uncertain network/ack outcomes
-retain bounded failure state. Credential/destination changes cannot reuse stale success.
-Only the sender receives the selected secret reference; no URL enters logs or state.
-
-Actual destination, independent-host acquisition and observer remain unselected.
-The installed status CLI's UID59001 requirement does not create remote authentication.
-The full five-minute independent path, real warning/cutoff/cleanup/backup receipts,
-complete protected-owner evidence and host/native checks remain Task 5.1 obligations.
-This local prerequisite adds no remote/root route, root helper verb, platform stage
-activation or product migration.
+Local acceptance leaves actual provider election, native storage enrollment and deployment open. Task 5.1 requires receipts from the configured destination and independent host. The selected credential remains sender-owned. [Recorded local acceptance](verify.md#source-alert-prerequisite-accepted-locally)
 
 ### Independent observation availability through Prometheus
 
-Intent: preserve the original five-minute reporting deadline through source and
-scrape loss in the existing monitoring stack. This integration stages a pure
-configuration renderer and native rule verifier. Producer qualification,
-authenticated acquisition, private serving, installation and delivery remain open.
+The [pressure renderer tests](/tools/tool-observability-stack/src/registry/pressure.test.ts) cover the private enrollment, opaque identity, scrape bounds and environment labels. The [pinned native validator](/tools/tool-observability-stack/src/registry/pressure-rules.ts) checks the actual configuration and rule behavior across deadline equality, source and scrape loss, duplicate evidence and recovery. [Native runner tests](/tools/tool-observability-stack/src/registry/pressure-rules.test.ts) verify the engine pin, isolated input and visible failure.
 
-The renderer accepts exactly one `{target, enrolledAt, environment, address}`.
-Target is exactly `{machineId, registryId, storageId, registryPath}`: machineId is
-32 lowercase hexadecimal characters and each remaining field is1..256characters.
-enrolledAt is a canonical JavaScript Date string; environment is1..64ASCII
-characters matching `[a-z][a-z0-9-]*`. Derive the opaque key as SHA-256 of JSON
-serialization of `[machineId, registryId, storageId, registryPath, enrolledAt]`.
-Only this derived key may expose identity in metric labels or alert annotations.
+Preserve the original five-minute reporting deadline. Visibility can fail earlier as unknown, and resolution establishes reporting availability only. Capacity recovery, writer state and notification delivery require their own evidence.
 
-The independently specified wire requires the gauges
-`registry_pressure_evaluation_timestamp_milliseconds`,
-`registry_pressure_baseline_timestamp_milliseconds` and
-`registry_pressure_has_measurement`, each with only `enrollment="<derived key>"`
-as its exporter label. Timestamp values retain original integer epoch milliseconds;
-the measurement flag is0or1. Scraping never advances those values. Historical
-pressure gauges do not confirm reporting health or replace durable pressure
-incidents. Synthetic wire fixtures establish consumer semantics; they do not
-establish a producer, accepted measurement or authenticated observation.
-
-A separate opt-in renderer consumes one exact exporter enrollment, actual
-environment, and an explicit monitoring-private IPv4 address/port. Accept RFC1918
-IPv4 unicast plus1..5 decimal port digits whose value is1..65535; shorter
-zero-padded forms are allowed. No URL, hostname, path, credentials, redirect,
-wildcard, loopback or public target. It emits candidate Prometheus configuration,
-a separate registry rule file and the exact additional read-only Prometheus mount.
-It adds no service, network, credentials or runtime apply path. Existing default
-dev files, admission, topology and Alertmanager configuration remain unchanged.
-Runtime adoption must separately attest this mount and qualified private route.
-
-The scrape job is `registry-pressure-observer`, path `/metrics`, interval30s,
-timeout5s, body limit16KiB, sample limit16, label limit8, label-name limit64 and
-label-value limit256. It adds fixed static `target=<derived key>`; the exported
-`enrollment` must independently match that key. Honor labels and client timestamps
-are false. Every registry alert carries the actual environment, service=registry,
-target and fixed severity=warning, including expected-only fallback; it cannot
-inherit the stack's external environment=dev label accidentally.
-
-The one alert `RegistryPressureObservationUnavailable` has no extra `for` delay.
-Inline an expected `vector(1)` with that fixed target, independent of scrape
-discovery and recording-rule success. Subtract only confirming visible evidence
-using `unless on(target)`. Confirmation requires exactly one expected up series
-with up=1 and scrape age between0and90s, exactly one complete core gauge of each
-name with the expected job/instance/target/enrollment, has_measurement0or1,
-nonfuture evaluation age at most90000ms, baseline no later than evaluation and
-`scalar(round(vector(time()*1000))) < baseline_ms + 300000`. Count conflicting instances and
-enrollments under that target rather than selecting one apparently healthy copy.
-All comparisons filter, without `bool`. Plain instant selectors intrinsically
-exclude scrape samples newer than the rule evaluation; the explicit scrape-age
-predicate therefore needs only its90s upper bound. Keep production selectors free
-of `@` and offset modifiers. Prometheus3.14.0 vectorSelectorSingle selects the
-previous sample when a seek lands after its reference time; the pinned native
-future-sample fixture preserves the old timestamp until the future sample's time.
-The arbitrary evaluation gauge still needs explicit lower and upper age predicates.
-Scope target identity through the independent expected target and `on(target)`
-joins rather than duplicate target literals on every selector. Exact job, instance
-and enrollment selectors plus cardinality counted across all series under each
-target remain mandatory. Gate each metric operand by its singleton cardinality
-before a vector comparison, so duplicates yield unavailable instead of a
-many-to-many query error. Set the new scrape's follow_redirects=false; it must not
-turn its enrolled private address into a redirect-selected destination.
-Do not depend on stale intermediate recording rules. Missing core values and stale/future values cannot confirm health.
-
-At the first evaluation on/after the original five-minute source deadline the
-alert fires. Observer/exporter visibility failure can fire it earlier as unknown.
-Source-missing then scrape loss keeps exactly the same alert labels/fingerprint.
-Restart with the same checkpoint cannot extend grace. A later accepted report,
-including a fenced report, can restore reporting availability. The description
-must say that resolution means reporting is visible within its original deadline,
-not that capacity recovered, writes reopened or Slack received anything. The
-description begins `Enrollment <derived key>.` using the fixed lowercase-hex key,
-so the unchanged Slack template's rendered text identifies the expected target.
-Do not insert raw registry IDs, paths or reasons into notification annotations. Pressure
-metrics do not replace distinct durable warning/cutoff/maintenance incidents.
-
-Prove native results with the repository-pinned Prometheus3.14.0 image and an
-explicit non-cached Bun/Nx target. Required Docker/image/tool failures throw.
-Include deadline equality and millisecond precision, never-reported enrollment,
-cached/restarted state, scrape absence/loss, simultaneous source/exporter loss,
-frozen/future evaluation, missing or duplicate core members, wrong enrollment,
-extra instances, visibility-only return, and a new accepted fenced report after
-known source expiry. Rule removal/query failure, stopped Prometheus, notification
-lease expiry and outages between samples cannot be solved by this expression;
-installed rule inventory and independent monitoring-health evidence remain required.
-Prometheus resolution is never a correlated registry-recovery or delivery receipt.
-
-The pure Prometheus renderer and native rule fixtures can be implemented from
-the explicit wire contract independently of the producer's file-admission helper.
-That source-only consumer acceptance grants no producer qualification. The producer implementation retained outside this integration
-has an unresolved admission race; its stopped correction remains stopped.
-Do not execute or transfer that helper as part of rule testing. Real producer
-integration, authenticated acquisition, scheduling and actual missing-report
-destination receipts remain mandatory before adoption.
+The staged consumer can be verified with synthetic wire input. Producer qualification, authenticated independent acquisition, installation, native storage and actual delivery remain open. The unresolved producer admission race blocks reuse of the earlier stopped producer work. [Independent consumer evidence](verify.md#independent-reporting-availability-consumer--2026-11-20)
 
 ## Risks / Trade-offs
 
