@@ -981,14 +981,6 @@ describe('what the deadline change must not do to the cache key', () => {
         'contract_version',
         'budget_ms',
       ]);
-
-      // NOT load-bearing, and saying so is the point: the equality above is
-      // exact, so it reds on a sixth column first and this line cannot fail on
-      // its own. It is a grep target — the string a later reader adding
-      // `deadline` to the key will land on — and it survives only because
-      // naming the negative is cheaper than the review that rediscovers why the
-      // key stops where it does.
-      expect(primaryKeyColumns(db.path, 'optimized_schedule_cache')).not.toContain('deadline');
     } finally {
       db.cleanup();
     }

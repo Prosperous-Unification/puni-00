@@ -6929,6 +6929,15 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/deadline-transport-task-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned task ranges in revision 6db46bae81162f9d9aaa9f30b3205d6357e25f80 and the current executable owners."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/screen-design-claims.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/design-ledgers.mjs",
