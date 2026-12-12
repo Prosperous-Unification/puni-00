@@ -21,6 +21,7 @@
         "{workspaceRoot}/openspec/changes/bound-registry-storage/verify.md",
         "{workspaceRoot}/openspec/changes/cross-project-dependencies/verify.md",
         "{workspaceRoot}/openspec/changes/test-axes/verify.md",
+        "{workspaceRoot}/openspec/changes/automatic-trusted-activation/verify.md",
         "{workspaceRoot}/tools/test/scratch/**/*"
       ],
       "options": {
