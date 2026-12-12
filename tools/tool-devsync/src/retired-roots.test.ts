@@ -64,7 +64,6 @@ const VERIFICATION_RECORD = /^openspec\/changes\/(?:archive\/)?[^/]+\/verify\.md
 const DATED_MENTIONS: readonly (readonly [path: string, occurrences: number])[] = [
   ['apps/twilight-structure/twilight-burokrat/cli/src/policy/pilot-policy.test.ts', 2],
   ['docs/plans/2026-09-13-tool-wiki-precedents-and-extraction.md', 1],
-  ['openspec/changes/adopt-di-composition/tasks.md', 1],
   ['openspec/changes/trusted-activation-relocation/design.md', 2],
   ['openspec/changes/twilight-burokrat-package/design.md', 4],
   ['openspec/changes/twilight-burokrat-package/proposal.md', 2],

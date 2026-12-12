@@ -183,6 +183,16 @@ NODE_ROLE_TASKS = {
     ),
 }
 
+MODULE_ALIGNMENT_BASE = "0faf66e04eef18f02b0d9bf40c337fad37795d1f"
+MODULE_ALIGNMENT_TASK_PATH = "openspec/changes/adopt-di-composition/tasks.md"
+MODULE_ALIGNMENT_TASKS = {
+    b"7.5": (
+        "apps/twilight-structure/twilight-burokrat/cli/src/policy/pilot-policy.test.ts",
+        "tools/tool-devsync/src/module-labels.test.ts",
+    ),
+    b"7.6": ("tools/tool-devsync/src/module-labels.test.ts",),
+}
+
 
 def reviewed_task_blocks(owners):
     return re.compile(
@@ -374,6 +384,26 @@ def check_deadline_checkpoint(path, working, apply):
         path.write_bytes(previous)
 
 
+def check_reviewed_change(workspace, revision, task_path, owners, openspec):
+    change_dir = Path(task_path).parent
+    source = subprocess.check_output([
+        "git", "--no-replace-objects", "-C", REPO, "archive", revision, str(change_dir),
+    ])
+    with tarfile.open(fileobj=io.BytesIO(source)) as frozen:
+        frozen.extractall(workspace, filter="data")
+    path = workspace / task_path
+    working = (REPO / task_path).read_bytes()
+    restore_reviewed_task_details(working, revision, task_path, owners)
+
+    def apply():
+        return json.loads(openspec("instructions", "apply", "--change", change_dir.name, "--json"))
+
+    before = observe_change(path, apply, openspec)
+    path.write_bytes(working)
+    if observe_change(path, apply, openspec) != before:
+        raise ValueError(f"Reviewed reductions changed native task evidence in {task_path}")
+
+
 def replay(bun, check_edits):
     cli = REPO / "node_modules/@fission-ai/openspec/bin/openspec.js"
     with tempfile.TemporaryDirectory(prefix="openspec-task-review-") as directory:
@@ -444,22 +474,11 @@ def replay(bun, check_edits):
         with ThreadPoolExecutor(max_workers=4) as pool:
             rows = list(pool.map(inspect, paths))
         if check_edits:
-            change_dir = Path(NODE_ROLE_TASK_PATH).parent
-            source = subprocess.check_output([
-                "git", "--no-replace-objects", "-C", REPO, "archive",
-                NODE_ROLE_BASE, str(change_dir),
-            ])
-            with tarfile.open(fileobj=io.BytesIO(source)) as frozen:
-                frozen.extractall(workspace, filter="data")
-            role_path = workspace / NODE_ROLE_TASK_PATH
-            working = (REPO / NODE_ROLE_TASK_PATH).read_bytes()
-            restore_reviewed_task_details(working, NODE_ROLE_BASE, NODE_ROLE_TASK_PATH, NODE_ROLE_TASKS)
-            def role_apply():
-                return json.loads(openspec("instructions", "apply", "--change", change_dir.name, "--json"))
-            before = observe_change(role_path, role_apply, openspec)
-            role_path.write_bytes(working)
-            if observe_change(role_path, role_apply, openspec) != before:
-                raise ValueError("Node Roles reductions changed native task or specification evidence")
+            for revision, task_path, owners in (
+                (NODE_ROLE_BASE, NODE_ROLE_TASK_PATH, NODE_ROLE_TASKS),
+                (MODULE_ALIGNMENT_BASE, MODULE_ALIGNMENT_TASK_PATH, MODULE_ALIGNMENT_TASKS),
+            ):
+                check_reviewed_change(workspace, revision, task_path, owners, openspec)
 
     out = io.StringIO()
     writer = csv.writer(out, delimiter="\t", lineterminator="\n")
