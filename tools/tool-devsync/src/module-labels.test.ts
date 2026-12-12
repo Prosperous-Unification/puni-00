@@ -331,17 +331,31 @@ test('indexes every module under its stable identifier', async () => {
   expect(mismatches).toEqual([]);
 });
 
-test('registers every module in the pilot under that identifier', async () => {
-  const modules = await discoverModuleDirectories();
-  const rows = await recordsOf('docs/wiki-policy/modules.json', 'modules');
-  const boundaries = await recordsOf('docs/wiki-policy/policy.json', 'boundaries');
+function selectsDirectory(selector: unknown, directory: string): boolean {
+  return (
+    typeof selector === 'object' &&
+    selector !== null &&
+    'kind' in selector &&
+    selector.kind === 'prefix' &&
+    'value' in selector &&
+    selector.value === directory
+  );
+}
+
+function pilotRegistrationMismatches(
+  modules: readonly ModuleDirectory[],
+  rows: readonly JsonRecord[],
+  boundaries: readonly JsonRecord[],
+): string[] {
   const mismatches: string[] = [];
   const unregistered: string[] = [];
   for (const { directory, moduleId } of modules) {
     const boundaryId = `boundary.${moduleId.slice('module.'.length)}`;
     const row = rows.filter((candidate) => textOf(candidate, 'moduleId') === moduleId);
     const boundary = boundaries.filter(
-      (candidate) => textOf(candidate, 'boundaryId') === boundaryId,
+      (candidate) =>
+        textOf(candidate, 'boundaryId') === boundaryId ||
+        selectsDirectory(candidate['selector'], directory),
     );
     if (row.length === 0 && boundary.length === 0) {
       unregistered.push(moduleId);
@@ -359,8 +373,8 @@ test('registers every module in the pilot under that identifier', async () => {
     // policy.json does not select it once as boundary.application.capacity` (4 pass, 1 fail).
     if (
       boundary.length !== 1 ||
-      JSON.stringify(boundary[0]['selector']) !==
-        JSON.stringify({ kind: 'prefix', value: directory })
+      textOf(boundary[0], 'boundaryId') !== boundaryId ||
+      !selectsDirectory(boundary[0]['selector'], directory)
     ) {
       mismatches.push(`${directory}: policy.json does not select it once as ${boundaryId}`);
     }
@@ -378,13 +392,35 @@ test('registers every module in the pilot under that identifier', async () => {
     }
   }
 
-  expect(mismatches).toEqual([]);
-  // Proof (2026-09-24): dropping Capacity's `modules.json` row and `policy.json` boundary failed
-  // the same test here, the received list gaining `module.application.capacity` (4 pass, 1 fail).
-  // Every module registers: one created after the pilot's frozen `sourceRevision` names a
-  // `creationRevision` instead of a predecessor.
-  // Proof (2026-10-22): omitting dependency-lookup's row and boundary named that module here.
-  expect(unregistered).toEqual([]);
+  return [...mismatches, ...unregistered];
+}
+
+test('registers every module in the pilot under that identifier', async () => {
+  const modules = await discoverModuleDirectories();
+  const rows = await recordsOf('docs/wiki-policy/modules.json', 'modules');
+  const boundaries = await recordsOf('docs/wiki-policy/policy.json', 'boundaries');
+  expect(pilotRegistrationMismatches(modules, rows, boundaries)).toEqual([]);
+});
+
+test('refuses a second boundary under a different identifier for the same module', () => {
+  const directory = 'libs/wbs/application/core/src/module/plan-document';
+  const modules = [
+    { directory, moduleId: 'module.application.plan-document', label: 'application.plan-document' },
+  ];
+  const rows = [
+    { moduleId: 'module.application.plan-document', indexPath: `${directory}/README.md` },
+  ];
+  const selector = { kind: 'prefix', value: directory };
+  const boundary = { boundaryId: 'boundary.application.plan-document', selector };
+  expect(pilotRegistrationMismatches(modules, rows, [boundary])).toEqual([]);
+  expect(
+    pilotRegistrationMismatches(modules, rows, [
+      boundary,
+      { boundaryId: 'boundary.application.document-alias', selector },
+    ]),
+  ).toEqual([
+    `${directory}: policy.json does not select it once as boundary.application.plan-document`,
+  ]);
 });
 
 /** What {@link shimRowMismatches} found: the rows naming a module, and every row it refuses. */

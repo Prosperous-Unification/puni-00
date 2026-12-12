@@ -58,6 +58,7 @@
           "bun test --timeout=10000 ./libs/wbs/application/core/src/module-boundaries.test.ts -t 'closed feature modules|resources cannot open a UnitOfWork'",
           "bun test --timeout=10000 ./libs/wbs/adapters/store-sqlite/src/table-ownership.db.test.ts",
           "bun tools/tool-devsync/src/check-namespaced-migrations.ts",
+          "bun test --timeout=30000 ./tools/tool-devsync/src/module-labels.test.ts",
           "bun tools/tool-devsync/src/module-consumers.ts"
         ],
         "parallel": false

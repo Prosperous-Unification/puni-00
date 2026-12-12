@@ -353,126 +353,15 @@
       export (it changes `AppOptions`) and task 6.1. The contracts' "tracked under task 7.4"
       sentences resolve to that table.
 - [x] 7.5 Register each sealed module's directory as a wiki index: a `<!-- module-index -->` block
-      naming every module file by path, and full membership in `docs/wiki-policy/modules.json`'s
-      content-review pilot (a `modules.json` row matched one-to-one by a `policy.json` boundary).
-      This keeps a declared mapping row, boundary and README index mutually consistent, checked
-      by `apps/wiki/cli/src/policy/pilot-policy.test.ts`'s own production `lint()` call — a
-      narrower guarantee than "every sealed DI module has a pilot registration": that stronger
-      claim, and label agreement, are both out of this task's scope (packet D's "Deferred: label
-      agreement"). Landed 2026-09-22 for Plan history as
-      `libs/wbs/application/core/src/module/plan-history/README.md`,
-      `docs/wiki-policy/modules.json`'s `module.application.plan-history` row and
-      `docs/wiki-policy/policy.json`'s `boundary.application.plan-history`, using a
-      `sourceSelector` bound to the pre-move `libs/core/src/service/history.service.ts` this
-      directory was extracted from — the same mechanism `boundary.application.use-cases` and
-      `boundary.domain.saved-plan` already use for their own renamed directories. Whether the
-      index block's `moduleId` names the same label the module's own `buildModule` call seals its
-      bag under is explicitly **not** checked by this task: four review rounds against a
-      machine-checked version of that specific claim each found a new compile- or runtime-valid
-      bypass (040.6 packet D's "Deferred: label agreement"), so that check is a later task with its
-      own design, not part of 7.5. Each future module ticks 7.5 for its own directory. Landed
-      again 2026-09-23 for Bounded replay sweep as
-      `libs/wbs/application/core/src/module/bounded-replay-sweep/README.md`,
-      `docs/wiki-policy/modules.json`'s `module.application.bounded-replay-sweep` row and
-      `docs/wiki-policy/policy.json`'s `boundary.application.bounded-replay-sweep`, using a
-      `sourceSelector` bound to the pre-move `libs/core/src/use-cases/retention-sweep.ts` alone —
-      the file `kinds.json` classified `capability: bounded-replay-sweep` before the move.
-      `retention-timer.ts` and `retention-job.ts` have no separate baseline entry: 7.5's guarantee
-      names one predecessor per module directory, not one per file it holds, exactly as Plan
-      history's single `history.service.ts` predecessor did not separately name a
-      `contract.ts`/`module.ts`/`check.ts` predecessor either. Landed again 2026-09-23 for
-      Realtime as `libs/wbs/application/core/src/module/realtime/README.md`,
-      `docs/wiki-policy/modules.json`'s `module.application.realtime` row and
-      `docs/wiki-policy/policy.json`'s `boundary.application.realtime`, using a `sourceSelector`
-      bound to the pre-move `libs/core/src/use-cases/replay.ts` alone — the file `kinds.json`
-      classified `capability: realtime` before the move. `gateway-broadcaster.ts`,
-      `replay-buffer.ts` and `replay-orchestrator.ts` have no separate baseline entry, for the same
-      reason. Landed again 2026-09-23 for Authentication as
-      `libs/wbs/application/core/src/module/authentication/README.md`,
-      `docs/wiki-policy/modules.json`'s `module.application.authentication` row and
-      `docs/wiki-policy/policy.json`'s `boundary.application.authentication`, using a
-      `sourceSelector` bound to the pre-namespacing `libs/core/src/service/auth.service.ts`
-      alone — the file `kinds.json` classified `capability: authentication` before the move.
-      `login-throttle.ts` has no separate baseline entry, for the same reason as Realtime's own
-      satellite files above. This withdraws review round 1's own finding that a multi-file
-      module cannot register (040-6 packet E4, first revision): Realtime's own precedent above
-      already refutes it, and the second rehearsed experiment's own failure was a missing
-      `pilotPaths` overlay entry — packet D's own lesson — not a mechanism limit.
-      Landed again 2026-09-23 for Saved plans as
-      `libs/wbs/application/core/src/module/saved-plans/README.md`,
-      `docs/wiki-policy/modules.json`'s `module.application.saved-plans` row and
-      `docs/wiki-policy/policy.json`'s `boundary.application.saved-plans`, using a
-      `sourceSelector` bound to the pre-namespacing `libs/core/src/service/saved-plan.service.ts`
-      alone — the file `kinds.json` classified as the Saved plans feature before the move.
-      `save-plan.ts`, `saved-plan-integrity.ts` and `saved-plan-schedule.ts` have no separate
-      baseline entry, for the same reason.
-      Landed again 2026-09-23 for the Solver launcher, the first backend module, as
-      `apps/wbs/be-01/src/module/solver-launcher/README.md`, `docs/wiki-policy/modules.json`'s
-      `module.backend.solver-launcher` row and `docs/wiki-policy/policy.json`'s
-      `boundary.backend.solver-launcher`, using a `sourceSelector` bound to the pre-namespacing
-      `apps/be-01/src/service/solver-launcher-process.ts` alone. Its index names
-      `check.be-01.test`, a new `docs/wiki-policy/relationships.json` fact for `wbs-be-01:test`,
-      because the pilot requires every index to name an applicable check.
-      Landed again 2026-09-24 for the six per-admission resource modules of task 5.1 — Calendar
-      marker, Capacity, Directory, Priority band, Project and Step — as each module's `README.md`,
-      a `docs/wiki-policy/modules.json` row `module.application.<name>` and a
-      `docs/wiki-policy/policy.json` boundary `boundary.application.<name>`, each using a
-      `sourceSelector` bound to that module's own pre-namespacing `<name>.service.ts` predecessor
-      alone; the moved `calendar-marker.resource.test.ts` has no separate baseline entry.
-      Landed again 2026-09-24 for Work item, the seventh resource of task 5.1, as
-      `module.application.work-item` and `boundary.application.work-item`, bound to the
-      pre-namespacing `work-item.service.ts` alone; the moved `work-item.resource.test.ts` has no
-      separate baseline entry.
-      Landed again 2026-09-24 for Plan commands (task 5.2) as `module.application.plan-commands`
-      and `boundary.application.plan-commands`, bound to the pre-namespacing `plan-commands.ts`
-      alone; `run-command-batch.ts`'s own predecessor stays in `boundary.application.use-cases`'s
-      baseline, and the other moved files have no separate baseline entry.
-      Landed again 2026-09-24 for Optimization (task 3.6) and the Solver supervisor (task 4.2) as
-      `module.backend.optimization` and `module.backend.solver-supervisor`, with
-      `boundary.backend.optimization` and `boundary.backend.solver-supervisor` bound to the
-      pre-namespacing `apps/be-01/src/service/optimization-coordinator.ts` and
-      `apps/be-01/src/service/solver-supervisor-client.ts` alone. Both indexes name
-      `check.be-01.test`, and `pilot-policy.test.ts`'s prose-refusal pin now names the Optimization
-      index, the first offending index in path order.
-      **Not landed for Plan document (task 4.1)**, for Plan import's reason below:
-      `libs/core/src/service/plan-document.ts` was introduced at commit `8c34a33f` and renamed
-      `R100` at `7c5dee9e`, both after the pilot's frozen `sourceRevision`.
-      **Not landed for Plan import (task 3.4).** Every existing pilot boundary under the
-      namespaced tree is registered through a `sourceSelector` bound to a pre-namespacing
-      predecessor file that existed at the pilot's frozen `sourceRevision`. Both of Plan import's
-      own files existed before namespacing — `libs/core/src/service/import.service.ts` introduced
-      at commit `56a8776b`, `libs/core/src/service/prepare-import.ts` introduced separately at
-      commit `3188852c`, both renamed `R100` into `libs/wbs/application/core/src/service/` at the
-      same commit `7c5dee9e` — but all three commits postdate the pilot's frozen `sourceRevision`,
-      so the frozen tree still holds neither predecessor and no `sourceSelector` yields even one
-      matching entry. The production loader refuses any boundary whose `baselineEntries` come back
-      empty (`trusted boundary baseline is empty: <id>`, observed 2026-09-23 against a
-      deliberately empty baseline). The module still carries a `<!-- module-index -->` block and a
-      `contract.ts`, satisfying the Burokrat rule model's own module-layout requirement
-      independently of the pilot: `check-indexes committed` against this packet's own slice-3
-      commit reports `module.application.plan-import` among its indexes. Registering the wiki
-      boundary needs either the pilot's `sourceRevision` moved forward or a documented exemption
-      for a boundary with no predecessor, neither of which this packet decides; see
-      `docs/superpowers/plans/2026-09-21-batch-6/040-6-e3-plan-import.md`.
-      Landed 2026-09-27 for Plan import and Plan document through change
-      `trusted-boundary-creation-revision`: each boundary names a `creationRevision`, the commit
-      that first added its directory (`5a99d244` and `b53693a2`), instead of a `sourceSelector`.
+      that carries the module identifier and files. The [pilot policy tests](/apps/twilight-structure/twilight-burokrat/cli/src/policy/pilot-policy.test.ts) check the mapping, selected boundary and index together.
+      The [registration check](/tools/tool-devsync/src/module-labels.test.ts) requires a matching pilot row and boundary for every discovered module. A newly created directory without a frozen predecessor uses its creation revision.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0faf66e04eef18f02b0d9bf40c337fad37795d1f/openspec/changes/adopt-di-composition/tasks.md?plain=1#L356-L459).
+
 - [x] 7.6 Label agreement: every sealed module's DI Bag label, the identifier its location implies,
-      its README index, its wiki pilot row and boundary, and every `kinds.json` shim row naming it
-      agree. Landed 2026-09-24 as `tools/tool-devsync/src/module-labels.test.ts`, which reads the
-      label from an installation of the one value `module.ts` exports, requires every private
-      binding to be named `<label>/<identifier>`, compares shim exports to module exports by
-      identity, and names Plan document and Plan import as the two unregistered modules, so a module
-      that skips task 7.5 now fails. WBS 040.10 added Plan event and Event log to that explicit
-      unregistered list because the frozen pilot has no predecessor for either new directory.
-      Proof: twenty-four faults, each watched failing its named test
-      — among them Capacity's contract label renamed, which Capacity's own module tests did not
-      notice. Known limits, stated in the design's "Label agreement": a module that drops its label
-      and either spells `<label>/<key>` into a private key or installs an inner module sealed under
-      that label reads as labelled until di-bag exposes a label itself; a be-01 owner row rewritten
-      into the `@wbs/core directly` or `@wbs/runtime-portable directly` form is skipped until
-      forwarding rows are compared by identity against the library's index, the kind rules owning
-      the wording; and `apps/wbs/fe-01/src/modules` is outside this change.
+      its README index, pilot registration and named shims must agree. The
+      [runtime module tests](/tools/tool-devsync/src/module-labels.test.ts) read the sealed module's own label and check registration and shim ownership.
+      Library-forwarding shims still have a separate form and target-existence check. See the design for that limit.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0faf66e04eef18f02b0d9bf40c337fad37795d1f/openspec/changes/adopt-di-composition/tasks.md?plain=1#L461-L476).
 
 ## 2026-09-26 follow-up
 

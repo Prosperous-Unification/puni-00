@@ -79,60 +79,20 @@ shim and none for a file whose name declares its kind by suffix, because
 
 ## Not decided here
 
-The K2 feature owners for the resources delivery reaches directly remain outside this change's
-claim. Wiki registration of each new module, by contrast, is adopted scope, but only its
-pilot-mapping half: task 7.5 requires a `module-index` block naming every module file, and full
-membership in the wiki's content-review pilot — both a `modules.json` row and a matching
-`policy.json` boundary, required together (`trust.ts:1224-1230` refuses a mapped module without
-exactly one matching boundary) — keeping a declared registration's mapping row, boundary and index
-mutually consistent, checked by the pilot's own production `lint()` call. That is narrower than
-"every sealed DI module has a pilot registration". Whether an index block's `moduleId` names the
-same label its module's own `buildModule` call seals its bag under is **not** checked by task 7.5:
-four review rounds against a source-reading version of that claim each found a new bypass (040.6
-packet D's "Deferred: label agreement"). Task 7.6 checks it instead, as the next section says.
+K2 feature ownership for resources that delivery calls directly is outside this change. Tasks
+7.5 and 7.6 cover wiki registration and runtime label agreement.
 
 ## Label agreement
 
-`tools/tool-devsync/src/module-labels.test.ts` derives each module's identifier from where it lives
-(`module.application.<name>` under the core's `src/module`, `module.backend.<name>` under be-01's)
-and requires everything that names the module to agree with it. The label is read from the running
-library, never from source: `module.ts` must export exactly one value, which is installed into an
-empty builder, and every private binding `inspectGraph()` reports — a binding with no public key —
-must be named `<label>/<identifier>`, so every module keeps at least one private binding by
-convention. That defeats both of packet D's cut cases: a decoy export is a second exported value,
-and an exported key containing a slash is not a private binding. The README must hold exactly one
-HTML comment (in prose, a code span or a fence alike), its index line in the one spelling the check
-reads, with no code fence opening above it, and that line must carry the identifier. The wiki reads
-any comment containing `module-index`, so the check and the wiki read the same identifier or the
-check refuses: a block inside a fence is refused, and a block the wiki reads across several lines is
-refused as not a module-index line. A `modules.json` row and a `policy.json` boundary must both name
-the module and its directory, or neither exists and the module is named by the check as
-unregistered (Plan document, Plan import, Plan event and Event log; the latter two were added by
-040.10 because the frozen pilot has no predecessor for their new directories). Every `kinds.json` shim row that names a
-module must name one whose files export every value the shim re-exports, by identity; any other row
-mentioning a shim must be one of the three library-forwarding forms on a be-01 path, and a forwarded
-core service file must exist.
+The [runtime module tests](/tools/tool-devsync/src/module-labels.test.ts) check each
+discovered module's directory-derived identifier against its own sealed label, README index and
+pilot registration. The [pilot policy tests](/apps/twilight-structure/twilight-burokrat/cli/src/policy/pilot-policy.test.ts)
+exercise the trusted registration against a committed candidate tree.
 
-Three limits are stated rather than chased. di-bag 0.4.0 exposes a label only as the prefix of
-private binding names, so a module that drops its label and either spells `<label>/<key>` into a
-private key or installs an inner module sealed under that label reads as labelled; a library-exposed
-label, the di-bag migration's, closes it. A be-01 owner row rewritten into the `@wbs/core directly`
-or `@wbs/runtime-portable directly` form is skipped until forwarding rows are compared by identity
-against the library's index; the kind rules own the wording. The frontend's
-`apps/wbs/fe-01/src/modules` is outside this change and carries no index block yet.
-
-Amended 2026-09-25 by `migrate-di-bag`: di-bag 0.5.0 still exposes a label only as that prefix —
-`buildModule`'s `moduleLabel` (0.4.0's `label`) is write-only, held in a private `WeakMap` — so the
-first limit stands, tracked as WBS 040.13; `inspectGraph()` is now `graphSnapshot()`, whose private
-bindings carry an empty `serviceKeys` and a `bindingLabel`.
-
-Amended 2026-09-26 by `di-bag-label-surface`: di-bag 0.5.1 exposes each sealed module's exact
-label through its read-only `moduleLabel` getter. The label-agreement check reads the scanned
-module itself, closing the forged-prefix and borrowed-inner limit above. Its private-binding
-convention is no longer needed for label agreement. `graphSnapshot().moduleInstallations`
-records empty and unlabelled installations with identity and parentage; bindings carry
-`moduleInstallationId`, so a container-only consumer need not parse slash-delimited labels.
-Capacity's own private-binding and failure-label tests retain their separate contract.
+A named shim's exports must have the same identity as its owning module's exports. Direct library
+forwarding has a form and target-existence check. Binding attribution by installation is specified
+in the [DI Bag label contract](/openspec/changes/di-bag-label-surface/specs/di-composition/spec.md).
+[Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0faf66e04eef18f02b0d9bf40c337fad37795d1f/openspec/changes/adopt-di-composition/design.md?plain=1#L80-L136).
 
 ## Layering debt ledger
 
