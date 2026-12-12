@@ -131,8 +131,11 @@ test('published later-review coordinates resolve in the repository', () => {
     expect(receiptsByLedger.get(name)).toHaveLength(count);
   }
   const env = repositoryGitEnvironment();
+  const hooks = JSON.parse(readFileSync(join(root, 'tools/tool-git-hooks/project.json'), 'utf8'));
+  const smokeInputs = hooks.targets['p10-audit-revision-ledgers'].inputs;
   for (const receipts of receiptsByLedger.values()) {
     const { ledger, revision, path, firstLine } = receipts[0];
+    expect(smokeInputs, ledger).toContain('{workspaceRoot}/' + path);
     const lastLine = Math.max(
       ...receipts.map((review) => review.firstLine + review.wording.split('\n').length - 1),
     );
