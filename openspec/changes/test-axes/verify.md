@@ -396,21 +396,10 @@ Scoped `NX_CACHE_PROJECT_GRAPH=false bunx eslint` on the portable config and new
 
 ## Performance declaration and empty-target checkpoint — 2026-10-09
 
-This is an intermediate Task 2.1 slice. The candidate-owned declaration is valid and empty.
-`wbs-fe-01:test:performance:level` clears prior JUnit and binding files, validates the
-declaration, and exits nonzero with `no-cases: no performance fixtures declare thresholds`
-before Playwright. A nonempty declaration currently exits with the explicit
-`Performance runner execution is not yet implemented` error; it does not emit a pass.
-
-| Check                                                                                                                   | Fresh observation                                                                                                                                                                                                                                                                                                                                                        |
-| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `bun test src/performance-level.test.ts` in `tools/tool-devsync`                                                        | Exit 0; 8 pass, 0 fail, 30 assertions. These call the production adapter and distinguish absent `ENOENT`, unreadable directory `EISDIR`, malformed JSON, absent/unreadable config, path/threshold/schema/identity faults and stale report removal.                                                                                                                       |
-| `bun test src/index.test.ts` in `libs/shared/domain/test-evidence`                                                      | Exit 0; 5 pass, 0 fail, 13 assertions.                                                                                                                                                                                                                                                                                                                                   |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false NX_SOCKET_DIR=/tmp/puni-nx-axes bunx nx run wbs-fe-01:test:performance:level` | Exit 1; actual Nx target invoked `bun tools/tool-devsync/src/performance-level.ts` and printed the named `no-cases` error. Neither `tmp/junit/wbs-fe-01.performance.xml` nor its companion manifest existed afterward. An earlier Nx invocation without the three environment settings exited 0 after socket warnings without running any target, so it is not evidence. |
-| Scoped TypeScript for devsync, shared evidence and frontend E2E tsconfigs                                               | Exit 0.                                                                                                                                                                                                                                                                                                                                                                  |
-| Scoped ESLint after generating the Nx project graph                                                                     | Exit 0. Immediately after `nx reset`, ESLint warned that it skipped the module boundary rule for lack of a cached graph; that run is excluded.                                                                                                                                                                                                                           |
-
-Production-path fault probes were restored after each observed failure:
+The explicitly empty Performance declaration refused with no-cases and cleared stale
+JUnit and binding artifacts. The original checkpoint records named schema, path,
+identity and threshold controls. A reviewed real case and trusted admission remained
+open.
 
 | Disabled check                                             | Named test failure observed                                                                                                      |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -429,153 +418,32 @@ Production-path fault probes were restored after each observed failure:
 | Fixed config and fixed project identity guards, separately | Each changed identity reached the later runner error instead of its named refusal.                                               |
 | Selected config readability check                          | A missing config reached `no-cases` instead of `ENOENT`; the absent/unreadable-config test failed.                               |
 
-The next required slice is strict Playwright JSON discovery, same-selection execution,
-fresh finite observations, independent Burokrat comparison, trusted-policy/candidate binding,
-JUnit plus companion manifest, and a real reviewed Performance fixture/run. No
-Performance pass or Task 2.1 completion is claimed here. `OPENSPEC_TELEMETRY=0 bunx @fission-ai/openspec@1.12.0 validate test-axes --strict` exited 0 with `Change 'test-axes' is valid`. Bare `bunx openspec` could not determine an executable and is excluded. The h2puni gate remains unrun.
+[Original declaration, judge and collector verification record](https://github.com/Prosperous-Unification/puni-00/blob/1ced4612aff5da90def89e0d5c7825632ac2c59c/openspec/changes/test-axes/verify.md?plain=1#L397-L752)
 
 ### Astra P2 corrections to the empty/refusal checkpoint
 
-The declaration now decodes raw bytes with fatal UTF-8 handling. The focused adapter tests exit 0 with 8 passes and 30 assertions; scoped TypeScript and ESLint exit 0 after restoration. Before the fix, a single
-`0xff` byte in the candidate declaration caused `SyntaxError: JSON Parse error: Unrecognized
-token '�'`; the production test expected a UTF-8 refusal and failed. With fatal decoding it
-passes. Turning `fatal` back off made the same named test fail with the replacement-character
-JSON error; the fault was restored.
-
-Both explicit `wbs-fe-01:lint` and `lint:fast` command lists include the dedicated
-`playwright.performance.config.ts`. The owning `wbs-fe-01:lint --skip-nx-cache` baseline
-exited 0 in 56.2 seconds. Injecting `const injectedLintFault = ;` into that config made the
-same Nx target exit 1 in 56.5 seconds; direct scoped ESLint named the file at `3:26` with
-`Parsing error: Expression expected`. The syntax fault was restored, and a fresh owning `wbs-fe-01:lint --skip-nx-cache` rerun exited 0 in 56.7 seconds. `lint:fast` execution
-has not yet been independently run; its explicit command list contains the same path.
+Invalid UTF-8 first reached JSON parsing. Fatal decoding corrected the refusal. The
+owning frontend lint target rejected a syntax fault in the dedicated config and
+passed after restoration. The fast lint command listed the same config.
 
 ### Performance policy and pure judge checkpoint — 2026-10-09
 
-The existing external `RulePolicy` has an optional `performance` record that the registered
-`PERF-THRESHOLD` rule requires in every mode. It pins declaration/config paths, config bytes,
-project, runner version and domain-separated case digests. The candidate declaration is
-required; an empty reviewed selection is `no-cases` and unevaluated. A synthetic nonempty
-scratch candidate passed through the production `check --rule PERF-THRESHOLD
---performance-evidence <json>` path, which validates candidate, policy and declaration
-digests, selection, exact reviewed/executed cases and observations, then independently
-recomputes comparisons. This JSON transport is caller-supplied and **untrusted**; the verdict
-has `certifies:false`. It does not prove Playwright ran or close Task 2.1.
-
-Focused observations: `bun test src/evidence/performance.test.ts --timeout=30000` passed
-16/16 (114 assertions) after the final production registry negatives were added. The shared
-`test-evidence` suite passed 8/8 (24 assertions). Changed-file ESLint, Burokrat spec
-TypeScript and shared evidence TypeScript each exited 0. The full
-`src/rules/rules.test.ts` suite initially had 62 passes and two failures because ambient
-graph fixtures lack a Performance declaration; both tests were changed to expect the new
-unevaluated rule, and the focused ambient group then passed 2/2. Fresh full-suite results
-then passed 64/64 (565 assertions) with
-`TOOL_WIKI_TRUSTED_NODE_MODULES=/tmp/puni-test-axes-080-34/node_modules`.
-Without that trust environment, the suite's TypeScript graph cases are unavailable;
-the no-env run is excluded. `bunx tsc -p
-apps/twilight-structure/twilight-burokrat/cli/tsconfig.spec.json --noEmit` passed after
-fixing readonly fixture titles, possibly absent process pipes and indexed JSON access.
-
-Observed fault removal, each restored: absent-declaration and empty no-cases guards made
-their named CLI tests exit 0; candidate, policy and declaration digest guards made the
-changed-identity CLI test accept stale evidence; disabling fatal evidence decoding changed
-the UTF-8 refusal to malformed JSON; mutating unreadable/malformed diagnostics and the
-evidence schema error branch failed the named boundary test. Every pure judge guard for
-reviewed config/path/project, selected config/project/digest/version/args/environment,
-runner exit, review set/digest, execution set and observation presence/count/unit was
-individually disabled and made its named judge test fail. A duplicated registry comparison
-of candidate config bytes to selection digest was removed: the candidate bytes already
-equal the reviewed policy digest, and the judge separately requires selection digest to
-equal that same reviewed digest. Its removal did not weaken the negative.
-The production missing-evidence, missing-config, changed-config and changed-declaration
-selection guards also each failed their named CLI test when disabled. Removing the
-failed/skipped status predicate made those cases appear passing in the judge test.
-
-Pending: strict Playwright discovery and run adapter, trusted runner-produced manifest,
-JUnit, same-selection reconciliation, real reviewed Performance fixture/run and operational
-proof. The h2puni gate remains unrun because Task 2.1 is incomplete.
+The scratch judge exercised policy identity, finite measurements and the empty
+reviewed selection. The original record retains the ambient CLI failures and the
+corrected unevaluated behavior. A real reviewed execution remained pending.
 
 ### Astra Performance judge proof correction
 
-A production scratch run with observation 220 ms against a reviewed `lte 200 ms`
-threshold now reaches the registered rule. In enforce mode it returns one
-`PERF-THRESHOLD` refusal, `allowed:false`, exit 1; in observe mode it returns the
-same finding as debt, `allowed:true`, exit 0, and `certifies:false` in both modes.
-Replacing the registered rule's failed-case filter with an empty selection made this
-named test fail (the finding disappeared). This probes the actual comparison-to-finding
-path while preserving the rule model's observe semantics.
-
-The changed-reviewed-case test updates the evidence policy digest after mutating the
-external policy, so it now reaches `Performance reviewed digest mismatch` rather than
-stopping at policy identity. Disabling that case-digest guard made the named production
-test fail because the expected mismatch disappeared. The nine-argument CLI flag and
-evidence-without-PERF selected-rule guards each have a production negative: `--other-evidence`
-and `--rule MOD-INDEX --performance-evidence` exit 1 with distinct diagnostics.
-Disabling either guard made the same named test fail. All four mutations were restored.
-
-After restoring the guards, the focused Performance judge suite passed 18/18 with 139
-assertions (`TOOL_WIKI_TRUSTED_NODE_MODULES=/tmp/puni-test-axes-080-34/node_modules bun
-test src/evidence/performance.test.ts --timeout=30000`). Burokrat spec TypeScript,
-changed-file ESLint, Prettier check and `git diff --check` each exited 0. The broader
-rules suite was not rerun for this proof-only correction; its last run was 64/64 at
-`13637f19c`.
-
-The threshold-breach production case also ran in ratchet mode with its fixture directory
-inside the adopted set (finding `refusal`, exit 1) and outside it (finding `debt`, exit 0).
-Both verdicts remain non-certifying. Disabling the failed-case filter removed the finding;
-replacing the finding path with the declaration path changed adoption and made the named
-ratchet test fail. Both mutations were restored.
-The final focused Performance suite passed 18/18 with 149 assertions; Burokrat spec
-TypeScript, changed-file ESLint, Prettier check and `git diff --check` exited 0.
+The registered judge classified a threshold breach as refusal or debt depending on
+the selected policy mode and ratchet coverage. The digest test now reaches the
+changed reviewed-case check. The focused correction preserved noncertifying results.
 
 ### Performance Playwright collector checkpoint — 2026-10-09
 
-The candidate declaration remains empty. A scratch-only committed candidate with one
-reviewed `lte 200 ms` case exercised the production adapter: Burokrat candidate identity
-and preflight, detached checkout, Playwright JSON `--list`, Playwright execution, fresh
-attachment decoding, independent Burokrat comparison, JUnit and a non-certifying digest
-manifest. An observed 180 ms run produced one passing testcase. A scratch 280 ms run
-caused a nonzero target with `failures="1"` and a `<failure>` testcase in JUnit; before
-the report fix the same test failed with `ENOENT` for the absent JUnit file. The target
-and manifest still say `certifies:false`; this scratch proof is not a repository
-Performance obligation.
-
-The Playwright process uses bounded asynchronous invocation with JSON, stdout and
-stderr redirected to separate files. Direct diagnostic runs of `node
-node_modules/playwright/cli.js` and the executable shebang, each with `--workers=1`,
-exited 0 in 0.8 and 0.7 seconds respectively, emitted 3183 and 3170 JSON bytes and
-empty stderr. The prior `Bun.spawnSync` run hung. A scratch fixture deliberately waiting
-60 seconds was killed after the 20-second bound; the production test passed in 22.37
-seconds and found no reusable JUnit, binding or evidence. Disabling the timeout refusal
-made that named test fail: it received `JSON reporter output is unavailable` instead of
-`timed out`. Playwright receives only PATH, HOME, TMPDIR, LANG and its JSON output path.
-The scratch config reads `PLAYWRIGHT_GREP`; injecting a nonmatching value into the parent
-environment left the normal run passing. Inheriting the parent environment while
-preserving the reporter path made that test fail before collection, so the isolation
-dependency is observed. The runner evidence records an empty selection-affecting
-environment.
-
-The Burokrat `candidate-identity` command returns the same candidate hash as `check`,
-changes after a committed content change and refuses an absent revision. Its response
-includes tool name, project version `0.1.0`, schema version, selected revision and
-`certifies:false`; the adapter validates these before Playwright. Changing the response
-version to `0.0.0` made the scratch target fail with `Burokrat candidate identity tool
-version mismatch`. The shared declaration digest now uses portable noble SHA-256. Bun
-and Node both produced the fixed canonical vector
-`8c1df4f0bb152a042cad1b463d284d99740391ce7561ad6db969bdb0bf64b670`.
-
-Parser guard-to-negative map, using `decodePlaywrightReport` on the production parser
-entrypoint. Every listed guard was disabled individually and its named test failed;
-the adjacent source `Proof:` comments name the observed fault. The discovery/report
-schema fixtures additionally test the remaining field-level malformed records.
-
-Named tests below are all in `tools/tool-devsync/src/performance-playwright.test.ts`:
-**D** = “refuses malformed discovery records at each runner boundary”; **C** =
-“refuses malformed report, config, project and paths”; **S** = “refuses unknown,
-duplicate and missing collection identities”; **R** = “refuses list execution and
-altered run outcomes or observation attachments”; **M** = “refuses malformed
-execution and measurement transport records”. Each mutant command used `bun test
-tools/tool-devsync/src/performance-playwright.test.ts --test-name-pattern '<named
-test>'`; each exited 1 and was restored before the fresh suite.
+A scratch reviewed case exercised Playwright discovery, execution, JUnit publication
+and the 20-second bound. The original guard table separates direct acceptance from
+later failures. A local digest manifest left execution authentication and real
+repository acceptance open.
 
 | Boundary                                | Named test | Negative fixture                               | Guard-removal observation                                                   |
 | --------------------------------------- | ---------- | ---------------------------------------------- | --------------------------------------------------------------------------- |
@@ -590,166 +458,22 @@ test>'`; each exited 1 and was restored before the fresh suite.
 | Observation attachment count and format | R, M       | absent attachment, text/plain                  | later invalid record; text/plain accepted                                   |
 | Base64 and measurement identity         | R          | malformed base64, foreign case ID              | later JSON error; foreign measurement accepted                              |
 
-Fresh focused outputs after restoring all mutants: `bun test
-tools/tool-devsync/src/performance-playwright.test.ts
-tools/tool-devsync/src/performance-level.test.ts
-libs/shared/domain/test-evidence/src/index.test.ts --timeout=60000` passed
-29/29 with 135 assertions in 30.20 seconds. With
-`TOOL_WIKI_TRUSTED_NODE_MODULES=/tmp/puni-test-axes-080-34/node_modules`,
-`bun test apps/twilight-structure/twilight-burokrat/cli/src/evidence/performance.test.ts
---timeout=30000` passed 20/20 with 166 assertions in 29.79 seconds.
-`bunx tsc -p tools/tool-devsync/tsconfig.spec.json --noEmit`, `bunx tsc -p
-libs/shared/domain/test-evidence/tsconfig.spec.json --noEmit` and `bunx tsc -p
-apps/twilight-structure/twilight-burokrat/cli/tsconfig.spec.json --noEmit`
-each exited 0 with empty output. Changed-file ESLint exited 0; Prettier check
-reported `All matched files use Prettier code style!`; `git diff --check`
-exited 0. The full h2puni gate and a real repository Performance target run
-were not attempted because Task 2.1 and trusted certification remain open.
-
-Certification is **not implemented**. A digest manifest cannot attest execution:
-the current Burokrat transport still accepts caller-supplied JSON and does not recompute
-JUnit/discovery/run artifact bytes. Astra's required next boundary is an externally
-authenticated receipt binding manifest digest, invocation, candidate and trusted
-collector/runtime identity, plus Burokrat verification of those bytes, case sets and
-comparisons. The manifest also needs raw discovery/run artifact digests. A real reviewed
-nonempty repository fixture and run remain mandatory before Task 2.1 can be complete.
-
 ### Performance collector boundary corrections after Astra review
 
-The adapter invokes Burokrat from a fresh empty directory outside the candidate and
-passes only PATH, HOME, TMPDIR and LANG. A committed scratch `bunfig.toml` preload writes
-a sentinel if Bun starts in the candidate; the normal target left it absent. Mutating
-the Burokrat CWD back to the candidate made the named scratch success test exit 1:
-its final `ENOENT` sentinel assertion received “operation unexpectedly succeeded”.
-The externally selected policy path is supplied by the trusted caller or an operator
-environment value, never by the candidate declaration. Burokrat performs the trusted
-policy read; the adapter binds the bytes by digest but cannot itself authenticate the
-caller. A missing policy selection refused with `externally selected`; removing that
-guard made the named policy test receive a generic `resolve(undefined)` TypeError.
-An unreadable path refused with `ENOENT`. A policy omitting `performance` was refused
-at preflight with `preflight unavailable`, before Playwright.
-
-The detached checkout is checked for pinned HEAD, clean Git status and exact
-declaration/config bytes before discovery, after discovery, before execution and after
-execution. Candidate HEAD is checked after both phases. The real scratch target
-refused an untracked file written during discovery (`checkout changed after discovery`),
-an untracked file written during execution (`checkout changed after execution`), an
-empty commit in the checkout (`checkout HEAD changed after execution`), a modified
-config hidden with Git `assume-unchanged` (`checkout inputs differ after execution`)
-and an original-candidate commit during execution (`candidate revision changed`).
-No JUnit was emitted for these refusals. Removing the status guard made the dirty-run
-named test exit 1 because `runPerformanceLevel` unexpectedly succeeded; removing HEAD,
-content and original-revision guards made their named tests exit 1 after the expected
-identity refusal was replaced by a later Burokrat `Performance runner exited 1`
-unevaluated verdict. Removing the clean-candidate guard made its named test fail
-because the target unexpectedly succeeded on an untracked candidate file. Removing
-the repository-root guard changed the nested-root test's named refusal to a later
-dirty-status refusal. Persistent changes are covered; transient write-and-restore
-between snapshots is unverified and cannot certify this runner.
-
-JUnit output is now checked by the repository's `saxes` XML parser in the scratch
-production test. A measured case title containing U+0001 was refused before JUnit;
-disabling the XML 1.0 character guard made that named target unexpectedly succeed.
-A measured title with tab, newline and CR round-tripped exactly through parsed JUnit
-attributes because those characters use numeric entities. Removing tab entity
-encoding made the named test fail: the parsed tab became a space. A scratch config
-also appended `0xff` to the actual Playwright JSON reporter file on process exit;
-the target refused `reporter output is not valid UTF-8` before JSON parsing. Turning
-off fatal UTF-8 decoding made the same named test fail with `malformed Playwright
-discovery JSON` instead.
-
-The production `readVerdict` decoder accepts only schema 1, the selected
-`PERF-THRESHOLD` rule, shaped findings/unevaluated records and coherent `allowed`
-with process exit 0/1. Its named malformed-verdict test accepts a debt finding as
-allowed and a refusal finding as disallowed; wrong schema, foreign rule/finding,
-foreign unevaluated record and mismatched allowed/exit each refuse. Disabling each
-of schema, selected-rule, finding, unevaluated and allowed/exit guards made the named
-test exit 1, respectively accepting schema 2 or MOD-INDEX, reaching only a later
-status error, or accepting an incoherent exit-0 `allowed:false`. `assertPreflight`
-requires the selected candidate and exactly one missing-run Performance obligation;
-its named test failed when candidate equality or the missing-run reason check was
-disabled. Exact finding reconciliation also has a named missing/foreign/duplicate
-finding negative; disabling it made the missing-finding test accept no Burokrat
-finding for a measured failure. The production scratch target refuses failed and
-skipped Playwright cases even when their attachments report passing numbers.
-
-Fresh post-correction scoped verification: `bun test
-tools/tool-devsync/src/performance-playwright.test.ts
-tools/tool-devsync/src/performance-level.test.ts
-libs/shared/domain/test-evidence/src/index.test.ts --timeout=60000` exited 0 with
-44 passes, 269 assertions across three files in 69.61 seconds.
-`TOOL_WIKI_TRUSTED_NODE_MODULES=/tmp/puni-test-axes-080-34/node_modules bun test
-apps/twilight-structure/twilight-burokrat/cli/src/evidence/performance.test.ts
---timeout=30000` exited 0 with 20 passes, 166 assertions in 29.73 seconds.
-Changed-file ESLint, devsync spec TypeScript and Prettier check exited 0.
-The real repository Performance target still has no reviewed case; no full gate or
-operational certification claim is made.
+The boundary correction used an external policy selection, restricted the child
+environment, checked persistent Git changes and refused malformed JSON, XML-
+incompatible titles and inconsistent verdicts. The proof scope excludes transient
+write-and-restore changes. The real Performance declaration was still empty.
 
 ### Performance collector final guard audit
 
-Further scratch runner negatives use the actual `runPerformanceLevel` production
-entrypoint. `exit-list` exits 7 after Playwright writes valid JSON; it refuses
-`discovery failed`. `empty-list` exits 0 with a zero-byte reporter file; it
-refuses `discovery emitted no JSON`. A discovery-stage alteration of the original
-candidate's Git HEAD refuses `candidate revision changed after discovery`; a run
-JSON version altered to `0.0.0` refuses `discovery and execution selection changed`.
-Both a missing result record and a missing observation attachment refuse at the
-strict parser boundary before JUnit. A changed tracked fixture hidden with either
-`assume-unchanged` or `skip-worktree` refuses `tracked input index flags changed
-after execution`. The index scan conservatively requires normal `H` entries for
-all tracked checkout files at every snapshot. Persistent tracked changes with
-masked index flags are therefore rejected; write-and-restore between boundaries
-remains outside this non-certifying adapter's guarantee.
-
-Each mutation below changed only the named production guard, ran `bun test
-tools/tool-devsync/src/performance-level.test.ts --test-name-pattern '<name>'
---timeout=60000`, observed exit 1, then restored source:
+The final collector checkpoint refused changes in reporter status, revision,
+selected results and tracked-input flags. The registered fault receipt preserves the
+named controls. The final run passed 51 focused tests, including refusal of foreign
+candidate and unevaluated verdicts before JUnit publication. The real repository run
+and trusted certification remained open.
 
 [Recorded fault injections (10)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/test-axes/verify.md?plain=1#L783-L794)
-
-The two-case finding test first failed against the old membership-only implementation:
-`Expected substring: "findings differ"; Received function did not throw`. The
-new one-to-one consumption passes the same test. Direct production decoder
-negatives also distinguish empty, malformed JSON, and malformed Burokrat verdict
-records. The earlier selected-policy preflight target negative asserts
-`preflight unavailable` with no JUnit; it cannot silently start Playwright.
-
-Fresh post-audit suite: `bun test tools/tool-devsync/src/performance-playwright.test.ts
-tools/tool-devsync/src/performance-level.test.ts
-libs/shared/domain/test-evidence/src/index.test.ts --timeout=60000` exited 0:
-49 passes, 0 failures, 331 assertions across three files in 93.95 seconds.
-`TOOL_WIKI_TRUSTED_NODE_MODULES=/tmp/puni-test-axes-080-34/node_modules bun test
-apps/twilight-structure/twilight-burokrat/cli/src/evidence/performance.test.ts
---timeout=30000` exited 0: 20 passes, 0 failures, 166 assertions in 30.27
-seconds. No real repository Performance case or trusted certification was run.
-After the test type refinement, `bunx tsc -p tools/tool-devsync/tsconfig.spec.json
---noEmit` exited 0 with empty output; the shared and Burokrat spec TypeScript
-checks also exited 0 with empty output. Changed-file ESLint exited 0 with empty
-output. Prettier check reported `All matched files use Prettier code style!`;
-`git diff --check` exited 0 with empty output. The full h2puni gate was skipped
-because Task 2.1 and trusted Performance certification remain open.
-
-A final selected-verdict transport test substitutes only the real Burokrat
-`check` process output while the scratch production target runs. Empty preflight
-stdout refuses `preflight unavailable`; `{` refuses malformed preflight JSON;
-`{}` refuses a malformed preflight verdict. After a valid measured run, a
-foreign 64-character candidate SHA and a coherent exit-1 PERF unevaluated
-obligation each refuse `judge refused the measured run`, with no JUnit.
-`readVerdict` already rejects exit codes outside 0/1, so a duplicate outer
-exit-code predicate was removed. Disabling the post-run candidate predicate
-made the named foreign-candidate/unevaluated test exit 1 because its first
-target unexpectedly succeeded; disabling the unevaluated predicate made its
-second target unexpectedly succeed. Both source guards were restored.
-After restoration, the affected preflight/post-run target command with
-`--test-name-pattern 'missing or malformed Burokrat preflight transport|foreign
-candidate or unevaluated obligation' --timeout=60000` exited 0: 2 passes,
-0 failures, 35 assertions in 15.36 seconds. Devsync spec TypeScript,
-changed devsync ESLint, Prettier check and `git diff --check` each exited 0.
-The root agent independently reran the final-tree focused collector/parser/shared
-suite after the two additional target tests: 51 passes, 0 failures, 366
-assertions in 109.22 seconds. `openspec validate --all --json` validated
-158/158 changes and exited 0. These results do not certify actual repository
-Performance execution, and Tasks 2.1, 2.2 and 3.1 remain open.
 
 ## B3 specifications rule checkpoint
 
