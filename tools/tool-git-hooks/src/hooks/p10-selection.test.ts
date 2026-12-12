@@ -99,6 +99,14 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
   expect(await select('openspec/changes/wbs-step-catalogue/specs/step-catalogue/spec.md')).toEqual([
     'wbs-be-01:p10-steps',
   ]);
+  expect(await select('openspec/changes/observability-environment-parity/design.md')).toEqual([
+    'tool-fleet:p10-velero-policy',
+  ]);
+  for (const environment of ['local', 'production']) {
+    expect(await select(`infra/platform/backup/velero/${environment}/velero.yaml`)).toContain(
+      'tool-fleet:p10-velero-policy',
+    );
+  }
   expect(await select('experiments/instruction-audit/revision-reviews.mjs')).toEqual([
     'tool-git-hooks:p10-audit-revision-ledgers',
   ]);
@@ -159,6 +167,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
       'tool-git-hooks:p20-affected-policy',
       'wbs-contracts:p10-wire',
       'tool-fleet:p10-node-roles',
+      'tool-fleet:p10-velero-policy',
       'tool-rename-work-package:p10-rename',
       'wbs-store-sqlite:p10-rename-migration',
       'tool-git-hooks:p10-audit-revision-ledgers',

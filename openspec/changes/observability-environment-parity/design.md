@@ -234,17 +234,24 @@ The sixth missing map, Velero's AWS-plugin init, remains required together with 
 
 ### Bind the Velero volume patch to Flux and offline rendering
 
-Task25c3d closes Velero's coupled init/ephemeral/scratch source gap. Keep the original Velero chart archive, versions and image pins unchanged; use one exact standard Flux `postRenderers.kustomize.patches` entry in both existing releases. Do not append duplicate volumes, silently ignore post-renderers, amend an archive under its existing identity or add a general patch framework.
+Task25c3d closes the init, ephemeral storage and scratch declaration gap. Keep the
+pinned chart and image identities. The [local release](/infra/platform/backup/velero/local/velero.yaml)
+and [production release](/infra/platform/backup/velero/production/velero.yaml) declare
+the candidate ceilings and shared Flux patch. Candidate ceilings require installation,
+backup and load acceptance before they can support sizing. Node-agent hostPath
+obligations remain separate.
 
-Candidate policy remains explicit and unmeasured. Preserve server CPU/memory requests and limits; add server ephemeral request 128Mi / limit 1Gi. The AWS plugin init requests CPU 50m, memory 64Mi and ephemeral 16Mi, with limits CPU '1', memory 256Mi and ephemeral 128Mi. CPU limits stay quoted quantities for the strict native normalizer. Bound existing plugins emptyDir at 256Mi and scratch at 1Gi. These are ceilings for a candidate requiring actual installation/backup/load acceptance, not measured requirements, physical quotas or host sizing. The node-agent branch and its separate hostPath obligations are unchanged.
+The [patch decoder](/tools/tool-fleet/src/platform-velero-patch.ts) owns the single target,
+ordered volume precondition and two permitted additions. Historical decoding grants
+no current admission. The [renderer tests](/tools/tool-fleet/src/observability-velero-render.test.ts) exercise locked
+tools, target selection, exact semantic output and refusal of unintended changes.
+The pinned helm-controller and kubectl share the Kustomize API and kyaml 0.21.1.
+Confirm equivalence in Flux and runtime rehearsal, since a target miss can silently succeed.
 
-Use one shared strict decoder in a dedicated platform adapter module. Require one post-renderer, one Kustomize patches entry and the exact apps/v1 Deployment target velero in puni-backup. Its inline string contains exactly three JSON6902 operations: test `/spec/template/spec/volumes` against the complete pinned ordered array (cloud-credentials Secret referencing velero-credentials, plugins emptyDir {}, scratch emptyDir {}), then add only `/spec/template/spec/volumes/1/emptyDir/sizeLimit` and `/spec/template/spec/volumes/2/emptyDir/sizeLimit` with positive quantity strings. Reject unknown fields, alternate selectors/identities, extra/reordered operations, malformed or multiple documents, duplicate keys, external references and arbitrary patches. Snapshot validated input rather than retaining mutable caller authority. Current candidate validation requires this policy; optional historical structural decoding remains distinct and nonauthorizing.
-
-The direct offline renderer independently enforces the same contract and existing sourceRef/chart/image-role identities. Decode actual Helm output first and require exactly one matching non-hook Deployment with the pinned volume precondition. Apply the original validated patch through the prepared verified locked kubectl in private fixed local Kustomization files. Reuse/factor existing executable/archive/version authentication without introducing a renderer/inventory cycle, changing public wrappers, bypassing preparation or fetching missing tools. Do not synthesize patched output in JavaScript.
-
-After Kustomize, compare the complete parsed resource identity set/cardinality and every semantic field: only the two intended sizeLimit additions may differ. Missing target, duplicates, a failed precondition, ignored patch, wrong sizes, changed images/references or any extra/unrelated mutation refuse. Preserve hooks/CRDs in inventory while excluding them from this target. The pinned helm-controller and kubectl use the same Kustomize API/kyaml 0.21.1; source inspection supports this bounded inline contract, while actual Flux/runtime equivalence still requires rehearsal. JSON target misses can silently no-op in Kustomize, making the explicit offline target/effect checks necessary.
-
-Ordered TDD uses narrow fixtures for decoder/production boundary, exact application and negative output/tool faults. One actual pinned render per distinct local/production declaration is justified; reuse the canonical local capture for its component evidence and render production only where the differing declaration needs proof. Then run one clean committed canonical current-source control, retaining raw frames/receipts before assertions and keeping prior captures immutable. Reuse validated decoding/normalization and current test capture helpers. No old proof matrices or already-passing full render replay. Source patch success does not waive other native/generated/writer/helper/transient/host accounting, admission gates or any stored-signal/view/isolation/history/recovery/live criterion.
+Use a clean committed control and one pinned render per distinct declaration.
+Reuse the local capture for component evidence, retain raw frames before assertions
+and preserve prior captures.
+Patch success leaves the capacity, admission and live acceptance criteria in force.
 
 ### Derive conditional serial Job attempt contributions
 
