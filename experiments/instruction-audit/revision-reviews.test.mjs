@@ -129,6 +129,7 @@ test('published later-review coordinates resolve in the repository', () => {
     ['registry-deployment-native-source-receipt-claims.tsv.gz', 52],
     ['registry-publication-native-source-receipt-claims.tsv.gz', 87],
     ['registry-storage-native-source-receipt-claims.tsv.gz', 45],
+    ['activation-tick-source-receipt-claims.tsv.gz', 193],
     ['retained-declaration-source-receipt-claims.tsv.gz', 162],
     ['registry-volume-pressure-source-receipt-claims.tsv.gz', 593],
   ]) {
