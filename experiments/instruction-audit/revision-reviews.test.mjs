@@ -247,6 +247,13 @@ test('published later-review coordinates resolve in the repository', () => {
       ({ disposition }) => disposition === 'obsolete-empty-gateway-claim-removed',
     ),
   ).toHaveLength(2);
+  const connectedCapture = rows.filter(({ ledger }) =>
+    ledger.endsWith('/connected-capture-optimization-claims.tsv.gz'),
+  );
+  expect(connectedCapture).toHaveLength(129);
+  expect(
+    connectedCapture.filter(({ disposition }) => disposition.startsWith('restates-')),
+  ).toHaveLength(100);
   const capability = rows.filter(({ ledger }) =>
     ledger.endsWith('/dependency-capability-active-review-claims.tsv.gz'),
   );
