@@ -22,6 +22,13 @@ CHANGES = {"dual-optimized-scheduler": "TASK-218", "work-item-deadline": "TASK-2
 SCHEDULER_CACHE_BASE = "0f4d8132564d7f8a17331e4a706f82b487b722df"
 SCHEDULER_TASK_PATH = "openspec/changes/dual-optimized-scheduler/tasks.md"
 SCHEDULER_REVIEWED_LABELS = {
+    b"5.1": b"- [x] 5.1 Ship a versioned, locked solver package with a one-request CLI.\n",
+    b"5.2": b"- [x] 5.2 Build the model and solve one objective term per stage.\n",
+    b"5.3": b"- [x] 5.3 Verify request parsing, objective arithmetic and response serialization.\n",
+    b"5.4": b"- [x] 5.4 Check small scheduling oracles against exact placements.\n",
+    b"5.5": b"- [x] 5.5 Verify reproducibility under the pinned test configuration.\n",
+    b"5.6": b"- [x] 5.6 Verify that a truncated solve publishes a feasible incumbent.\n",
+    b"5.7": b"- [x] 5.7 Verify sensitivity to baseline movement and weighted objectives.\n",
     b"4.9": b"- [x] 4.9 Materialise solver offsets through the shared scheduling pass.\n",
     b"5.8": b"- [x] 5.8 Verify staged optimization and publish the last incumbent on timeout.\n",
     b"5.9": b"- [x] 5.9 Use a feasible quantised Fast baseline as a hint and stage-one upper bound.\n",
@@ -40,6 +47,34 @@ SCHEDULER_REVIEWED_LABELS = {
 }
 OPTIMIZED_CACHE_TEST = "libs/wbs/adapters/store-sqlite/src/optimized-cache.db.test.ts"
 CACHE_TASKS = {
+    b"5.1": (
+        "libs/wbs/adapters/solver-py/pyproject.toml",
+        "libs/wbs/adapters/solver-py/tests/test_version.py",
+        "libs/wbs/adapters/solver-py/tests/test_cli.py",
+    ),
+    b"5.2": (
+        "libs/wbs/adapters/solver-py/tests/test_model.py",
+        "libs/wbs/adapters/solver-py/tests/test_solve.py",
+        "libs/wbs/domain/contracts/solver/src/revalidate-solver-result.test.ts",
+    ),
+    b"5.3": (
+        "libs/wbs/adapters/solver-py/tests/test_validate.py",
+        "libs/wbs/adapters/solver-py/tests/test_solve.py",
+    ),
+    b"5.4": (
+        "libs/wbs/adapters/solver-py/tests/test_oracles.py",
+        "libs/wbs/adapters/solver-py/tests/test_solve.py",
+    ),
+    b"5.5": (
+        "libs/wbs/adapters/solver-py/tests/test_determinism.py",
+    ),
+    b"5.6": (
+        "libs/wbs/adapters/solver-py/tests/test_budget.py",
+    ),
+    b"5.7": (
+        "libs/wbs/adapters/solver-py/tests/test_model.py",
+        "libs/wbs/adapters/solver-py/tests/test_lexicographic.py",
+    ),
     b"4.9": (
         "libs/wbs/domain/contracts/solver/src/materialise-optimized.test.ts",
         "libs/wbs/domain/domain/src/schedule-annotate.test.ts",
