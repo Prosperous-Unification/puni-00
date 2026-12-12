@@ -996,3 +996,58 @@ test('the plan filters select one passing test per complete fault record', () =>
     stdio: 'pipe',
   });
 }, 30_000);
+
+test('shared Vitest replay records both outcomes and restores before accepting or stopping', () => {
+  for (const scenario of ['red-green', 'false-green', 'multi-file']) {
+    reviewedCheckout(({ tree, report }) => {
+      mkdirSync(join(tree, 'apps/wbs/fe-01'), { recursive: true });
+      mkdirSync(join(report, 'evidence'));
+      mkdirSync(join(report, 'mutations'));
+      writeFileSync(join(report, 'check-summary'), 'vitest\n');
+      writeFileSync(join(report, 'proofs.txt'), 'first\ntracked\nsuite.test.ts\nexact title\n');
+      const patch =
+        'diff --git a/tracked b/tracked\n--- a/tracked\n+++ b/tracked\n@@ -1 +1 @@\n-reviewed\n+injected\n';
+      const second =
+        'diff --git a/.gitignore b/.gitignore\n--- a/.gitignore\n+++ b/.gitignore\n@@ -1 +1 @@\n-node_modules/\n+other/\n';
+      writeFileSync(
+        join(report, 'mutations/first.diff'),
+        scenario === 'multi-file' ? patch + second : patch,
+      );
+      writeFileSync(
+        join(report, 'bunx'),
+        [
+          '#!/usr/bin/env bash',
+          '[[ "$*" == "vitest run suite.test.ts -t exact title" && "$TZ" == UTC ]] || exit 9',
+          'read -r value < ../../../tracked',
+          'printf "   Tests %s\\n" "$value"',
+          scenario === 'red-green' ? '[[ "$value" == reviewed ]]' : 'exit 0',
+          '',
+        ].join('\n'),
+        { mode: 0o755 },
+      );
+      const result = spawnSync('bash', [join(plans, 'checks/replay-vitest-faults.sh')], {
+        cwd: tree,
+        env: { ...process.env, PATH: report + ':' + (process.env.PATH ?? ''), TMPDIR: report },
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(scenario === 'red-green' ? 0 : 1);
+      expect(readFileSync(join(tree, 'tracked'), 'utf8')).toBe('reviewed\n');
+      expect(readFileSync(join(tree, '.gitignore'), 'utf8')).toBe('node_modules/\n');
+      if (scenario === 'multi-file') {
+        expect(result.stderr).toContain('expected a content-only patch');
+        expect(readdirSync(join(report, 'evidence'))).toEqual([]);
+      } else if (scenario === 'false-green') {
+        expect(result.stderr).toContain('injected test did not exit 1');
+        expect(readdirSync(join(report, 'evidence')).sort()).toEqual(['first.log', 'first.patch']);
+      } else {
+        expect(result.stdout).toBe('first |    Tests injected\n');
+        expect(readFileSync(join(report, 'evidence/first.log'), 'utf8')).toBe(
+          '   Tests injected\nstatus=1\n',
+        );
+        expect(readFileSync(join(report, 'evidence/first.green.log'), 'utf8')).toBe(
+          '   Tests reviewed\nstatus=0\n',
+        );
+      }
+    });
+  }
+});
