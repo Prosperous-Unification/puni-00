@@ -743,63 +743,13 @@ cover retained barriers across tier selections.
 
 ### Bounded managed Compose backend exclusion prerequisite (2026-10-23)
 
-Intent: retain the backend half of the physical managed-cohort exclusion interval
-before a future activation owner can establish continuous participant exclusion.
-Outcome: a dedicated attended backend fence and read-only inspection under the
-same deploy lock as gateway exclusion and ordinary deployment. Non-goals:
-migration, semantic activation, restart, evidence clearance, ordinary swap bypass,
-MCP/ingress/browser/background/host-process exclusion or external supervisor control.
-An empty backend cohort refuses because it cannot identify a database family.
-
-The operation requires freshly verified gateway exclusion and binds the exact
-marker/intent/completion byte hashes into its closed backend intent and completion.
-The public gateway inspector continues to own its lock; its narrow under-lock
-variant shares the backend owner's deadline without nested flock. Shared managed
-inventory primitives preserve the gateway contract. Every backend observation
-uses a complete unfiltered full-ID Docker inventory, validates both cohorts from
-that same inventory, resolves installed image IDs, and compares current gateway
-evidence. Both backend colours bind exact IDs, image references/IDs, process/start
-and restart identity, fixed security/network/Compose prerequisites, and explicit
-absences. Exactly one DB_PATH per member must resolve through an ordinary writable
-directory bind to the same canonical main/WAL/SHM/journal family. The directory
-and main-file dev/inode identities are retained; sidecar presence may change as
-SQLite writers stop. Unmanaged writable mounts overlapping that directory refuse,
-including stopped foreign containers. This conservative mount check does not scan
-host processes or alternative namespaces controlled by external administrators.
-
-Exclusive fsynced/readback marker and intent publication precede effects. Disable
-restart for every exact backend ID with independent complete readbacks before any
-stop; stop each exact ID under the shared deadline and freshly verify identities,
-PID zero and no restart. Completion binds the exact intent bytes and gateway
-hashes. A final joint inventory after publication is mandatory; inspection repeats
-it. Failure retains all evidence and current Docker state without recovery effects.
-Ordinary execution also refuses backend marker and orphan companions. This receipt
-is bounded historical evidence, never an activation authority or an exclusive-store
-claim. Operator procedure: `docs/runbook-prod-deploy.md#managed-compose-backend-exclusion`.
-
-The unmanaged-mount adapter additionally reuses the existing
-`verifyContainerNamespace()` initialized metadata protocol. Canonical host path
-and inode overlap are early refusal evidence only. Host Source EACCES/ENOENT
-supplies no exclusion evidence; every unmanaged persistent mount, including
-Docker-read-only mounts, requires its exact inspected ID, all declared destinations,
-the canonical SQLite family and a pinned backend image to pass actual namespace
-admission under the shared fence deadline. Unsupported privilege/capabilities/PID
-or init state, missing tools, unreadable or incomplete/malformed census, timeout
-and unproved scanner cleanup refuse. After namespace audits, a second complete
-joint inventory must match membership, mount/config/security/network identities
-and process/PID/start/restart identity before intent can be published. Source
-rebinds, hardlinks and nested writable aliases are covered by the existing census
-contract; it retains its documented trusted-quiescence/static-namespace limits.
-No BuildKit/controller exemption or automatic stop is authorized.
-
-Before publication every running managed backend additionally proves its actual
-mounted main file and parent directory against the captured canonical family with
-the shared managed-mode namespace census. Host source resolution alone is not
-evidence: a running bind can retain an old directory after Source replacement.
-Captured host main/directory identities are checked before and after each census;
-parent directory identity and a complete directory receipt are required even if
-all current files are hardlinks. Host directory readback closes the census race.
-This continues to prove only the managed backend/gateway DB cohort.
+The [managed backend runbook](/docs/runbook-prod-deploy.md#managed-compose-backend-exclusion)
+owns the attended procedure and trust assumptions. The
+[exclusion tests](/tools/tool-remote-scripts/src/lib/backend-exclusion.test.ts)
+exercise joint gateway/backend identity, durable intent, restart readback and
+fresh inspection. The [namespace tests](/tools/tool-remote-scripts/src/lib/mount-audit.test.ts)
+cover opaque Source paths and retained directories, including hardlinked SQLite
+families.
 
 ## MCP startup document preparation
 

@@ -227,6 +227,15 @@ test('published later-review coordinates resolve in the repository', () => {
   expect(
     capability.filter(({ disposition }) => disposition === 'obsolete-empty-backend-claim-removed'),
   ).toHaveLength(1);
+  const backendFence = rows.filter(({ ledger }) =>
+    ledger.endsWith('/compose-backend-exclusion-active-review-claims.tsv.gz'),
+  );
+  expect(backendFence).toHaveLength(74);
+  expect(
+    backendFence.filter(
+      ({ disposition }) => disposition === 'executable-replaced-source-refuses-before-effects',
+    ),
+  ).toHaveLength(2);
   const receiptsByLedger = Map.groupBy(
     rows.filter(({ ledger }) => ledger.endsWith('-source-receipt-claims.tsv.gz')),
     ({ ledger }) => ledger.split('/').at(-1),
