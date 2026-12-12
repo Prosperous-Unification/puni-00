@@ -328,6 +328,33 @@ class StoppingRowsEndToEnd(unittest.TestCase):
         )
         self.assertEqual(solve_request(request, PINNED)["status"], "infeasible")
 
+    def test_unknown_after_an_incumbent_publishes_recomputed_values_with_null_stage_fields(
+        self,
+    ) -> None:
+        request = a_request([a_slice("a", duration=2, weight=1)], horizon=10)
+        first_stage = solve_module._configure(PINNED, 1000)
+        unfinished_stage = mock.Mock(wall_time=0)
+        unfinished_stage.solve.return_value = cp_model.UNKNOWN
+        with mock.patch.object(
+            solve_module, "_configure", side_effect=[first_stage, unfinished_stage]
+        ) as configure:
+            response = solve_request(request, PINNED)
+
+        self.assertEqual(configure.call_count, 2)
+        self.assertEqual(response["status"], "feasible")
+        self.assertEqual(response["offsets"], {"a": 0})
+        recomputed = evaluate_terms(request, response["offsets"])
+        self.assertEqual(response["objectiveValues"][PRIORITY]["status"], "optimal")
+        for term in (MAKESPAN, MOVEMENT):
+            with self.subTest(term=term):
+                self.assertEqual(response["objectiveValues"][term], {
+                    "value": recomputed[term],
+                    "stageValue": None,
+                    "bound": None,
+                    "status": "unknown",
+                })
+        validate_against_schema(response, "response")
+
     def test_a_solvable_corpus_fixture_returns_its_baseline_placement(self) -> None:
         """`valid-quantised-baseline.json` is a three-link chain whose baseline
         is already both makespan-optimal and movement-zero, so the published

@@ -598,107 +598,14 @@ review`, no self-merge.
       is a case about this function, and there are six of them besides the
       spawn count.
 
-- [x] 4.9 `materialiseOptimized(canonicalInput, offsets)` in `libs/domain`
-      is what produces the `schedule` member of `resultJson`; the offsets map
-      is never persisted or
-      returned as a schedule. Fast has **no** annotation-only pass to call, so
-      **this task begins** by splitting `placeSlices` into
-      `chooseStarts(canonicalInput)` and `annotate(canonicalInput, starts)`,
-      proved behaviour-preserving by the existing Fast golden corpus **before**
-      anything optimized is built on it; `materialiseOptimized` is then
-      `annotate` over the dequantised
-      offsets. `annotate` replays the person and pool ledgers in ascending
-      start with ties broken by the canonical slice order, calling the
-      **existing** `jointWindowFor(poolIds, …)` and `reserve(poolIds, …)`
-      unchanged — the whole width in **every** named pool, which is what
-      `Slice.poolIds` and Dany's 2026-08-13 decision 3 say and what Fast does
-      (Sol r7 Critical 3). "First pool in sorted `poolIds` with free capacity"
-      is struck: it was a different resource model that could accept a
-      materialised schedule overbooking a second team, and a different
-      resource-successor graph, float and wait count. **The floor is
-      resolved by Fast's own loop, not by comparing the joint window to the
-      pinned start (Sol r8 Critical 1, kimi r8 Critical 1):** build
-      `[predecessor, stepOrder, notBefore, person, capacity=w.start]` in that
-      order and take a candidate only when it is **strictly** later than the
-      running answer, so a tie keeps the floor named first and `capacity`,
-      last, loses every tie — `schedule.ts` 1234–1252 verbatim. Only then
-      compare `pinnedStart` to the resolved start: equal keeps the resolved
-      `boundBy`; strictly later is `optimizer`, asserting
-      `jointWindowFor(…, pinnedStart).start === pinnedStart`; strictly earlier
-      is `invalid-output`. The struck three-way split reported `capacity` for
-      the common unmoved slice — where `jointWindowFor` returns `binding: []`
-      by construction, so `capacityTeamId` had no rule and
-      `capacityPredecessorIds` was empty beside `boundBy: 'capacity'`,
-      violating the render invariant — and reported `optimizer` for a slice
-      merely pinned at its predecessor floor. `capacityPredecessorIds` is
-      `jointWindowFor`'s accumulated blocking set across rounds and pools
-      **filtered by `finishesByStart` (`placed[b].finish <= start`)**, which is what
-      `placeSlices` does at 1271–1308: the scan is conservative and records
-      reservations that may legally continue alongside the slice, and
-      promoting one into the backward graph gives it a late finish before its
-      early finish and negative public float. The same filter applies to each
-      binding pool's candidate set before `capacityTeamId` is chosen — the
-      pool whose **valid** blockers hold the latest finisher, ties by pool id —
-      and to the resource-successor edges. `annotate` derives from those
-      ledgers the resource-successor edges `lateTimes` consumes — so `duration`, `estimated`, earliest/latest, `float`,
-      `critical`, `boundBy`, `resourcePredecessorId`, `capacityPredecessorIds`,
-      `capacityTeamId`, `width`, `effort`, the work-item projections and both
-      wait counters come out of the one code path that produces them today,
-      with resource edges and late times derived from the **optimized**
-      placement rather than copied from Fast.
-      **FOUR SEAMS EXIST NOW (run 38), so `annotate` is a composition rather
-      than a fifth transcription.** `placeSlices` no longer decides any
-      per-slice fact inline: `resolveFloor(candidates)` is the floor rule
-      verbatim — the whole point of it being one function is that the struck
-      three-way split cannot come back through a second copy;
-      `annotateCapacity(key, boundBy, start, window, finishOf, placedAtOf)`
-      returns `capacityPredecessors`, `capacityTeamId` and the referent, with
-      both invariants and the `finish <= start` filter, and reaches the ledgers
-      through accessors precisely so a caller holding different arrays can use
-      it; `tileFinish(anchor, start, at, offsets)` is the anchor and the exact
-      `held.start + (offsets[at + 1] - offsets[held.at])` finish, which a
-      materialiser accumulating `start + days` would get wrong in the last bits
-      with nothing watching (seed 260); and
-      `resourcePredecessorOf(boundBy, busy, referent)` is the bar's one named
-      resource. Each is mutation-proved in the run-38 log.
-      **DO NOT BUILD THE SPLIT AS A PRODUCTION COMPOSITION.** `placeSlices`
-      stays ONE pass and `annotate` is a separate replay the materialiser
-      calls. Running `annotate(input, chooseStarts(input))` inside
-      `placeSlices` doubles Fast's placement loop, and the 600-slice benchmark's
-      20ms budget is modelled at a 3.81ms geometric mean with p99.99 13.3ms, so
-      doubling puts the extrapolated p99.99 past it. (That benchmark
-      plan names no pools, so what doubles is the loop, not the joint-window
-      search; the conclusion is an extrapolation of the recorded model, not a
-      measured two-pass run.) The behaviour-preservation proof 4.9 asks for is
-      therefore a **test** asserting `annotate(input, chooseStarts(input))`
-      equals `placeSlices(input)` over the Fast golden corpus.
-      **BUILT AND PROVED (run 39), except its name.** `placeSlices` takes an
-      optional `pinnedStarts: readonly number[]` and `schedule()` an optional
-      `pinnedStarts: ReadonlyMap<string, number>` keyed by slice key; the loop
-      stays one loop and the four seams above run unchanged and once. The fifth
-      seam, `pinFloor(key, resolved, pinned, windowFrom)`, holds the whole
-      three-way comparison — equal keeps the resolved `boundBy`, strictly later
-      is `'optimizer'` after `jointWindowFor(…, pinned)` answers `pinned`, and
-      strictly earlier is `ScheduleInvalidOptimizedStartError`. **Both of those
-      comparisons are `withinDrift`, not `===`** (run 40 chunk 2 for the floor,
-      run 41 chunk 1 for the pool re-ask), and the accepted start on each equal
-      branch is the PLAN's own double — the floor's, and the pool release's —
-      never the pin's, so the schedule stays on one axis. The re-ask on the
-      later branch also **replaces** the window with the one asked from that
-      accepted instant, whose `binding` is empty because the search is then its
-      own fixpoint, which is what keeps `annotateCapacity`'s render invariant
-      true under a non-`capacity` floor.
-      The behaviour-preservation test is green over all eight corpus cases,
-      comparing `slices`, `workItems` and both wait counters rather than the
-      dates. **The entry point closed in run 40:**
-      `materialiseOptimized` exists by that name in
-      `libs/contracts/solver/src/materialise-optimized.ts` — **not** in
-      `libs/domain`, deliberately: `schedule()` already owns the one placement
-      pass and the quantum is a fact about CP-SAT the domain is kept clear of.
-      It takes Fast's own six arguments plus the wire `offsets`, which are keyed
-      by `sliceKey` already, so there is no node-id resolution step and the
-      whole conversion is one division plus two refusals. Details and both
-      refusals: 4.11.
+- [x] 4.9 Materialise solver offsets through the shared scheduling pass.
+      Fast and optimized placement share one scheduling pass. The solver contract owns offset conversion and keeps quantisation out of the domain.
+
+      [Materialisation and Fast corpus](/libs/wbs/domain/contracts/solver/src/materialise-optimized.test.ts)
+      [Floor precedence and drift](/libs/wbs/domain/domain/src/schedule-annotate.test.ts)
+      [Joint pool reservations](/libs/wbs/domain/domain/src/schedule-joint-capacity.test.ts)
+      [Original review](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L2047-L2146)
+
 - [x] 4.10 The floor precedence is the complete ordered list `projectStart |
 predecessor | stepOrder | notBefore | person | capacity | optimizer`; the
       earlier list stopped at `notBefore` and would have labelled a
@@ -1145,243 +1052,28 @@ predecessor | stepOrder | notBefore | person | capacity | optimizer`; the
       only check on staging that survives a weight choice designed to look
       harmless.
 
-- [x] 5.8 Staged optimization implements the exact anytime rule:
-      `STAGE_BUDGET_SPLIT = [0.60, 0.25, 0.15]` with early remainder donated
-      forward; OPTIMAL fixes an equality; FEASIBLE or UNKNOWN-with-incumbent
-      adds `term <= incumbent` (**never** an equality — fixing an unproven
-      incumbent is not lexicographic minimisation). **Every remaining outcome
-      defers literally to design.md's stage-status matrix, which is the single
-      authority** (Sol r7 Critical 2); this task states no rule of its own,
-      because the two that were stated here contradicted it. In particular:
-      UNKNOWN with no incumbent reports `no-solution` **only at stage 1** and at
-      `k > 1` publishes the previous stage's incumbent, and INFEASIBLE reports
-      the typed state `plan-infeasible` **at stage 1 only** — effective
-      deadlines enter before the objective terms, so stage 1 is the one stage
-      whose infeasibility can be the user's plan — and `invalid-output` at
-      every later stage, since stage 1 already produced a deadline-satisfying
-      incumbent and every later stage only adds inequalities to a
-      feasible model. The published result is the last stage's incumbent,
-      feasible by construction. <!-- wire-fields:objective-term -->`objectiveValues` reports the
-      **four**-field per-term shape `{ value, stageValue, bound, status }` exactly as
-      `solver-wire.v1.json` and design.md's matrix define it; `value` is the
-      term on the published offsets (2.4), `stageValue`/`bound`/`status`
-      describe the stage **and are null where the stage produced none** — the
-      matrix's `k > 1` UNKNOWN-without-incumbent row writes
-      `{ value: <recomputed>, stageValue: null, bound: null, status: 'unknown' }`
-      for `Tₖ` and every later term, so "describe the stage" is never a
-      requirement that they be populated. **This task previously wrote a three-field shape and
-      deferred `value` to a nonexistent 5.8b (Sol r8 Critical 4)** — an
-      implementation instruction that contradicted 2.4 and the schema on both
-      the field list and, in the long-form note, on the accepted outcome set.
-      No task, design paragraph or note prose spells an alternate request or
-      response field list; 2.1 is the single normative definition and every
-      other mention points at it.
+- [x] 5.8 Verify staged optimization and publish the last incumbent on timeout.
+      The stage-status matrix in [design.md](design.md) defines the outcomes. The wire schema defines the per-term payload. The budget cases cover allocation and donation, and the solve cases cover the published offsets and incomplete term rows.
 
-      **Verified clause by clause against what already exists, and one gap
-      closed.** Almost all of 5.8 was implemented across runs 3–14; this run
-      checked each clause against a named test rather than re-deriving the
-      loop.
+      [Wire schema](/libs/wbs/domain/contracts/solver/solver-wire.v5.json)
+      [Stage budget](/libs/wbs/domain/contracts/solver/src/stage-budget.test.ts)
+      [Deterministic budget](/libs/wbs/adapters/solver-py/tests/test_budget.py)
+      [Stage matrix and response](/libs/wbs/adapters/solver-py/tests/test_solve.py)
+      [Original review](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L3082-L3145)
 
-      | clause | where it lives | what proves it |
-      | --- | --- | --- |
-      | `STAGE_BUDGET_SPLIT = [0.60, 0.25, 0.15]`, exported | `libs/contracts/solver/src/stage-budget.ts` | `stage-budget.test.ts`; defaulted at `build-solver-request.ts:194` |
-      | early remainder donated forward | `donated_budget_ms` + `solve_request`'s `carry_ms` | `test_solve.TheBudgetSplit` ×4 |
-      | OPTIMAL fixes an equality | `stage_disposition` → `ROW_EQUALITY` | `test_optimal_installs_an_equality_at_every_stage` |
-      | FEASIBLE / UNKNOWN-with-incumbent adds `<=`, never `=` | → `ROW_BOUND` | `test_feasible_installs_a_bound_at_every_stage`, `test_unknown_with_an_incumbent_installs_the_same_bound` |
-      | UNKNOWN, no incumbent: `no-solution` at stage 1 only | → `ROW_STOP_NO_SOLUTION` / `ROW_STOP_PUBLISH` | the two `unknown_without_an_incumbent` cases |
-      | INFEASIBLE: `plan-infeasible` at stage 1 only | → `ROW_STOP_PLAN_INFEASIBLE` / `ROW_STOP_INVALID` | the two `infeasible` cases |
-      | four-field `{ value, stageValue, bound, status }` | `_term_row` | `test_all_three_terms_are_always_present`, `test_every_response_validates_against_the_wire_schema` |
-      | `value` recomputed on the published offsets | `evaluate_terms` | `test_value_is_recomputed_on_the_published_offsets` |
+- [x] 5.9 Use a feasible quantised Fast baseline as a hint and stage-one upper bound.
+      The bound applies in the quantised model. The publication guard checks the domain guarantee after conversion. The model test pins a feasible worse placement so the search hint cannot hide a missing constraint.
 
-      **THE GAP WAS THE NULL SHAPE ITSELF.** Every matrix row above is asserted
-      against `stage_disposition`, which is a pure function over a status, and
-      the *populated* side is asserted end to end by
-      `test_a_fully_staged_run_reports_a_stage_for_every_term`. Nothing asserted
-      that a term the matrix leaves unproved is actually **emitted** as
-      `{ stageValue: null, bound: null, status: 'unknown' }` beside a non-null
-      recomputed `value`. Closed by
-      `test_budget.TheBudgetedSolve.test_an_unknown_term_carries_nulls_and_
-      still_carries_a_value`, which is phrased over whichever terms come out
-      unknown rather than naming one — which later stage exhausts its budget
-      first shifts with the limit, and the matrix's rule does not depend on
-      which it is.
+      [Feasibility and bound](/libs/wbs/adapters/solver-py/tests/test_bound.py)
+      [Domain publication guard](/libs/wbs/domain/domain/src/publication-guard.test.ts)
+      [Original review](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L3147-L3198)
 
-      Watched red: `_term_row(values[term_name], None, None, TERM_UNKNOWN)`
-      changed to pass `values[term_name], 0` reds **exactly that one case** and
-      nothing else in 137. It carries the clause alone, which is why it exists.
+- [x] 5.10 Verify lexicographic staging and objective representability.
+      The staging fixture lets the second term outweigh the first under a weighted sum. The ceiling cases check both arithmetic and CP-SAT validation, which can reject a model even when the sum fits int64. The priority preflight bounds finishes.
 
-- [x] 5.9 The **quantised** Fast baseline is supplied as both a CP-SAT solution
-      hint and an upper bound on stage 1's term. That bound holds **only in the
-      quantised model** (Sol r10 Critical 3): it guarantees the solver never
-      returns a quantised primary worse than quantised Fast's, and it says
-      nothing about the real domain, because rounding `days / width` up can
-      itself cost more than the search wins. The real no-worse-than-Fast
-      guarantee is made by **task 4.11b's publication guard**, not here.
-      **Watched red:** remove the bound and run a fixture where the search's
-      first incumbent is worse than quantised Fast on that term.
-
-      **Closed run 19 chunk 1** (`b0453bb5`, 151 green). Hint half was already
-      in `model.py`; this added `baseline_bound` in `solve.py`, installed on
-      stage 1's term before the staging loop.
-
-      **The watched red above is UNREACHABLE, and 5.9's own hint half is why.**
-      Measured on the gate host, bound removed, one worker, seed 0, against a
-      baseline worth 1221: stage 1's incumbent is 1221 at every deterministic
-      limit from 0.001 to 0.5. The hint delivers the baseline as the first
-      incumbent, so "the search's first incumbent is worse than quantised Fast"
-      does not occur. Confirmed from the other side: against a mediocre serial
-      baseline worth 4045 the unbounded search returns 1875 at 0.001 and 1273 at
-      0.1 — it improves on the hint immediately. Building the fixture anyway
-      would mean emitting a request the request `$comment`'s invariant 1 forbids
-      (`fastHint` == `baselineOffsets`, enforced by `check_cross_field`).
-      Recorded as unreachable, not faked — run 17's `num_search_workers`
-      disposition.
-
-      **Asserted instead, at the model rather than at the search:** no placement
-      worse than the baseline on stage 1's term is a *solution*, which is
-      design.md's guarantee stated as a property of the solution set and is
-      decidable with no search and no clock. `test_bound.admits()` pins every
-      start to a feasible-but-worse placement and asks whether the model takes
-      it — no with the bound, yes without.
-
-      **THE BOUND IS UNSOUND ON A REQUEST THIS PACKAGE ACCEPTS.** design.md has
-      the baseline feasible "by construction", but that is a **builder**
-      invariant and the wire does not carry it: the request `$comment`'s eight
-      cross-field invariants say nothing about whether the baseline can be
-      placed. The all-zero baseline `a_request` defaults to is infeasible over
-      eleven slices sharing a capacity-2 pool, with a `priority` of **678
-      against a true optimum of 1221** — so an unguarded bound excludes every
-      solution and stage 1 reports `INFEASIBLE, k = 1`, which the matrix hands
-      to the coordinator as a property of the *user's plan*. `baseline_bound`
-      therefore returns `None` unless `baseline_is_feasible` proves the
-      placement is admitted; that probe is `build_model` with every start
-      pinned, deliberately the model itself rather than a second implementation
-      of the six clauses. Measured at 1.1–1.6 ms.
-
-      **Guard's watched red:** `if not baseline_is_feasible(request):` → `if
-      False:` reds **41 cases** across `test_determinism`, `test_oracles`,
-      `test_model` and `test_bound`. It protects most of the corpus, not one
-      case.
-
-- [x] 5.10 Replace 5.7's weighted-sum mutation, which could stay green: on a
-      bounded 2-6 slice fixture, sufficiently large coefficients encode the
-      same lexicographic order exactly, so PRI/Time disagreement proves
-      nothing about staged versus weighted. The mutation instead substitutes
-      the implementation's **own** coefficient constants into a fixture built
-      so the second term's swing exceeds the first term's coefficient gap —
-      an answer that necessarily changes — plus a separate integer-overflow
-      guard test for the weighted form's bound.
-
-      **Mutation half closed run 19 chunk 2** (`e6c2256a`, 160 green);
-      **the integer-overflow guard is NOT done and is what keeps this
-      unticked.**
-
-      `test_lexicographic.py`. Under `pri` the coefficients under test are
-      `1000 / 100 / 1`, so one unit of PRIORITY is worth ten of MAKESPAN and the
-      instance must make one unit of PRIORITY cost **more than ten**. `W` (d=15,
-      w=1) and `S` (d=1, w=0) share a person so they serialise; `S` heads a
-      twenty-link chain, so delaying `S` delays the whole tail by `W`'s fifteen
-      units. `W` is the only weighted slice, so PRIORITY is its own finish.
-      Every number below is hand-computed and every solve proved OPTIMAL
-      (ortools 9.15.6755, one worker, seed 0):
-
-      | placement | PRIORITY | MAKESPAN |
-      | --- | --- | --- |
-      | `W` first (`W`@0, `S`@15) | 15 | 36 |
-      | `S` first (`S`@0, `W`@1) | 16 | 21 |
-
-      | objective minimised | answer |
-      | --- | --- |
-      | the shipped staged loop | `W`@0 — PRIORITY 15, MAKESPAN 36 |
-      | `1000·T₁ + 100·T₂ + T₃` | **`S`@0 — PRIORITY 16, MAKESPAN 21** |
-      | `1·T₁ + 1·T₂ + 1·T₃` | `S`@0 — on MOVEMENT, see below |
-      | `10⁶·T₁ + 10³·T₂ + T₃` | `W`@0 |
-
-      **The dominating sum is the finding.** On 5.7's oracle `1000/100/1` stayed
-      green; here it is red, and a sum a thousand times larger is green again. So
-      "the coefficients are big" is not the rule — only whether the coefficient
-      gap exceeds the term's swing is. A mutation whose coefficients are not
-      named, and whose fixture is not built against them, is a coin flip.
-
-      **5.9's bound made this file blind, and chunk 3 measured it.** Chunk 2
-      baselined on `w_first`, the lexicographic answer, so the bound was
-      `PRIORITY ≤ 15` and excluded the `S`-first placement (PRIORITY 16)
-      outright — correctly, but it meant the collapse could not move
-      `solve_request`'s answer. Injecting that collapse (stage 1 minimising
-      `1000·T₁ + 100·T₂ + T₃`, stages 2–3 unchanged) reddened `test_budget` ×2
-      and `test_solve.BothStagings` ×2 and left `test_lexicographic` **green** —
-      the file built to catch a weighted collapse did not catch one. The baseline
-      is now `s_first` (PRIORITY 16): the bound admits both placements, is
-      present without being decisive, and the same mutation reds
-      `TheStagedLoopIsLexicographic` as well — 5 reds, not 4.
-
-      **Third finding, forced by that change and measured rather than
-      predicted:** the equal-weight row flipped. `1/1/1` answers `S`@0 against
-      `s_first` and answered `W`@0 against `w_first`, because **MOVEMENT is the
-      only term defined relative to the baseline** — it scores W-first at
-      15 + 36 + 316 and S-first at 16 + 21 + 0 and decides on the movement alone.
-      A weighted form therefore has a failure mode no fixture designs away: two
-      of its terms are properties of the schedule and the third is a property of
-      the *question*. The staged loop is immune, because MOVEMENT is last under
-      both objectives and only ever breaks ties the first two terms left open.
-
-      **Overflow guard closed run 20 chunk 1** (`be3bfa29`, 171 green), and
-      **5.10 is now ticked.** Eleven cases in the same file, on one slice at the
-      wire's own ceilings: `horizonUnits` 2³¹ − 1 (the schema's stated maximum)
-      and weight 2²² − 1, the largest that keeps invariant 8's PRIORITY worst
-      case under MAX_SAFE_INTEGER. The request is proved wire-legal against the
-      schema and the cross-field checks, and each term's own domain ceiling is
-      inside MAX_SAFE_INTEGER — so the staged loop, which minimises one term at
-      a time and whose objective is therefore a single variable, is exactly what
-      invariant 8 already protects. `CpModel.validate()` accepts it and the
-      solve proves OPTIMAL.
-
-      **THE FINDING, and run 20 predicted it wrong: fitting in int64 is not the
-      same as being solvable.** `LARGER` (10⁶/10³/1) has a worst case of
-      9007197109406975131647 and is past int64 outright, as expected. But
-      `DOMINATING` (1000/100/1) has a worst case of **9007197324153192447**,
-      comfortably *inside* int64 — and CP-SAT refuses it too, with "Possible
-      integer overflow in objective". Its check is over the model's declared
-      domains and is more conservative than the exact arithmetic. The
-      prediction and the measurement are both asserted, because the arithmetic
-      bound is what a reader would otherwise trust.
-
-      **The general statement, asserted rather than illustrated:** a weighted
-      form is faithful only while one unit of the first term outweighs the whole
-      range of the rest, so the smallest faithful `c₁` at `c₂ = c₃ = 1` is
-      `ub(MAKESPAN) + ub(MOVEMENT) + 1` = 4294967296 — and that times PRIORITY's
-      own ceiling lands four orders of magnitude past int64. At the wire's
-      ceilings, faithfulness and representability are not both available. This
-      is why the staged loop is not merely one implementation of the weighted
-      one.
-
-      **TOOLING, resolved.** Run 19's `IntVar.proto.domain[-1]` reading 0 was
-      not a wrong field: `.proto.domain` is a protobuf repeated-scalar *view*,
-      and a **negative index into it returns 0** instead of the last element
-      (ortools 9.15.6755, measured on a variable whose domain is `[0, 140]`:
-      `[-1]` → 0, `list(...)[-1]` → 140). Use `list(var.proto.domain)[-1]` or
-      `var.domain.max()`; a case asserts the two agree, so reaching for `[-1]`
-      again is a red rather than a zero.
-
-      **A DEFECT FOUND WHILE BUILDING THE GUARD — since fixed, in both arms.**
-      The old invariant 8 bounded `Σ w × horizonUnits`; the model bounds
-      PRIORITY by `Σ w × (horizonUnits + durationUnits)`, because the horizon
-      bounds the *start* and the term is over *finishes*. The difference,
-      `Σ w × durationUnits`, the old bound did not mention. At weight 2²² the
-      request satisfied it (9007199250546688 ≤ MAX_SAFE_INTEGER) and a placement
-      at the horizon — **proved OPTIMAL, not a domain ceiling** — publishes
-      `priority.value` = 9007199254740992, exactly one past the response
-      schema's own `safeInteger`; Bun would refuse the response it asked for.
-      Filed as TASK-254, then closed inline: run 20 landed the finish-based
-      bound in `preflightSolverRequest`, and run 21 landed the Python arm
-      (`check_cross_field` re-derives it from the `horizonUnits` on the wire,
-      raising `objective-overflow`) plus the corrected wire text in both schema
-      copies. `Invariant8DoesNotBoundThePublishedPriority` became
-      `Invariant8BoundsThePublishedPriority` and split in two: the request is
-      refused, and — deliberately unchanged — CP-SAT still proves that placement
-      OPTIMAL at `MAX_SAFE_INTEGER + 1` when handed the request directly, which
-      is what makes the guard load-bearing rather than decorative. Nothing in
-      `model.py` was widened or clamped.
+      [Staging and objective ceilings](/libs/wbs/adapters/solver-py/tests/test_lexicographic.py)
+      [Finish-based preflight](/libs/wbs/domain/contracts/solver/src/solver-preflight.test.ts)
+      [Original review](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L3200-L3318)
 
 - [x] 5.11 Packaging into the deployed artifact: the Dagger/image path installs
       the pinned Python runtime and the locked OR-Tools environment, copies

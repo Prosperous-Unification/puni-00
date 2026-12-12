@@ -22,6 +22,10 @@ CHANGES = {"dual-optimized-scheduler": "TASK-218", "work-item-deadline": "TASK-2
 SCHEDULER_CACHE_BASE = "0f4d8132564d7f8a17331e4a706f82b487b722df"
 SCHEDULER_TASK_PATH = "openspec/changes/dual-optimized-scheduler/tasks.md"
 SCHEDULER_REVIEWED_LABELS = {
+    b"4.9": b"- [x] 4.9 Materialise solver offsets through the shared scheduling pass.\n",
+    b"5.8": b"- [x] 5.8 Verify staged optimization and publish the last incumbent on timeout.\n",
+    b"5.9": b"- [x] 5.9 Use a feasible quantised Fast baseline as a hint and stage-one upper bound.\n",
+    b"5.10": b"- [x] 5.10 Verify lexicographic staging and objective representability.\n",
     b"2.1": b"- [x] 2.1 Use the current solver wire schema as the source for the contract.\n",
     b"3.1": b"- [x] 3.1 Define the migrated optimization cache and versioned payload.\n",
     b"3.2": b"- [x] 3.2 Persist release-scoped generations, solver slots and queue entries.\n",
@@ -36,6 +40,25 @@ SCHEDULER_REVIEWED_LABELS = {
 }
 OPTIMIZED_CACHE_TEST = "libs/wbs/adapters/store-sqlite/src/optimized-cache.db.test.ts"
 CACHE_TASKS = {
+    b"4.9": (
+        "libs/wbs/domain/contracts/solver/src/materialise-optimized.test.ts",
+        "libs/wbs/domain/domain/src/schedule-annotate.test.ts",
+        "libs/wbs/domain/domain/src/schedule-joint-capacity.test.ts",
+    ),
+    b"5.8": (
+        "libs/wbs/domain/contracts/solver/solver-wire.v5.json",
+        "libs/wbs/domain/contracts/solver/src/stage-budget.test.ts",
+        "libs/wbs/adapters/solver-py/tests/test_budget.py",
+        "libs/wbs/adapters/solver-py/tests/test_solve.py",
+    ),
+    b"5.9": (
+        "libs/wbs/adapters/solver-py/tests/test_bound.py",
+        "libs/wbs/domain/domain/src/publication-guard.test.ts",
+    ),
+    b"5.10": (
+        "libs/wbs/adapters/solver-py/tests/test_lexicographic.py",
+        "libs/wbs/domain/contracts/solver/src/solver-preflight.test.ts",
+    ),
     b"1.3": (
         "libs/wbs/domain/domain/src/canonical-schedule-input.test.ts",
         "libs/wbs/adapters/store-sqlite/src/schedule-input-hash.test.ts",
