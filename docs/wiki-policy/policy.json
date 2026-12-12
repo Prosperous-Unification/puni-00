@@ -7415,6 +7415,15 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/cross-project-command-import-startup-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned cross-project design ranges and their reviewed executable owners. Changes require review of the original source."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/bulk-archive-ranges.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/build-index.mjs",

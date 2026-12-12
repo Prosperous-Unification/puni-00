@@ -44,6 +44,8 @@ In the six full-context runs, workers received body text from **9 of the 989 cha
 
 The ordinary root has 208 bytes, down from 6,786. Its affected smoke and final commands invoke the repository wrappers, which own selection and deadlines. The repair launchers use the tested 53-byte root and omit the skill catalog. The latest ordinary Claude and Codex measurements each advertised zero repository skill entries. The comparison restored 13 entries in 970 bytes. Both OpenSpec invocation forms and the named judgment skills delivered their bodies on demand. The ablation scores apply to the two repair tasks. [Root dispositions](root-claims.tsv) · [Skill decisions](skill-decisions.tsv) · [Native launcher checks](repair-profile/README.md)
 
+The [cross-project command, import, and startup trace](cross-project-command-import-startup-claims.tsv.gz) accounts for 72 frozen design ranges. The design is 4,515 bytes shorter and links to the command admission, scoped import, and generated MCP document tests. The feature activation and deployment decisions stay in the design.
+
 <!-- bytes-from-ledger -->
 
 The 989 changed Markdown, authoring YAML, skill-policy and client settings files shed **9,052,115 bytes net**, including new governance documents and the policies needed to keep commands callable. Research receipts are excluded. [File sizes and Git identities](text-changes.tsv) · [Byte-count verifier](changed-text.mjs)
