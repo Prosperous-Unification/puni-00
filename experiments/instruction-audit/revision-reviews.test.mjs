@@ -86,6 +86,11 @@ test('published later-review coordinates resolve in the repository', () => {
     ['velero-source-receipt-claims.tsv.gz', 96],
     ['registry-policy-source-receipt-claims.tsv.gz', 17],
     ['registry-journal-source-receipt-claims.tsv.gz', 29],
+    ['registry-capacity-native-source-receipt-claims.tsv.gz', 72],
+    ['registry-census-native-source-receipt-claims.tsv.gz', 37],
+    ['registry-deployment-native-source-receipt-claims.tsv.gz', 52],
+    ['registry-publication-native-source-receipt-claims.tsv.gz', 87],
+    ['registry-storage-native-source-receipt-claims.tsv.gz', 45],
   ]) {
     const receipts = rows.filter(({ ledger }) => ledger.endsWith('/' + name));
     expect(receipts).toHaveLength(count);
