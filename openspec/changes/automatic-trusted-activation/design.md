@@ -2045,49 +2045,16 @@ cgroup and filesystem isolation remains unverified until that separate slice.
 
 #### Anchored execution-tree staging before worker admission
 
-The snapshot identity commits to a versioned canonical complete-tree manifest
-selected by trusted authority for the exact request and head. The runtime
-descriptor's executable-tree identity similarly commits to a complete trusted
-toolchain manifest. Each inventory names every directory and regular file by
-relative component path, expected mode and file-content SHA-256; no candidate
-file supplies or amends it. A source root is only a trusted locator, never
-proof of the selected bytes. Missing, unreadable, malformed, noncanonical or
-identity-mismatched manifests refuse staging. A prior descriptor without a
-complete inventory cannot be promoted by guessing entries.
+Trusted authority selects the complete candidate and toolchain manifests for the
+request. A candidate-supplied manifest or source path cannot confer that authority.
+The [staging implementation](/apps/twilight-structure/twilight-dash/cli/src/activation/check-stage.ts)
+owns the encoding and descriptor contract. The
+[mounted tests](/apps/twilight-structure/twilight-dash/cli/src/activation/controller.db.test.ts)
+exercise identity, bounded inventories, retained descriptors, private staged bytes
+and unchanged dispatch state.
 
-The candidate manifest is canonical UTF-8
-`{schemaVersion:1,kind:'candidate-snapshot',requestIdentity,headSha,entries}`;
-the runtime manifest is canonical UTF-8
-`{schemaVersion:1,kind:'executable-tree',entries}`. Each identity is SHA-256 of
-its exact canonical bytes. An entry is a directory with mode `0755`, or a
-regular file with mode `0644` or `0755`, safe-integer size and lowercase
-SHA-256. Root is implicit. All other directories, including empty ones, are
-explicit and every parent is present. Entries are unique and sorted by UTF-8
-byte order. Relative POSIX components reject empty, `.`, `..`, slash within a
-component, backslash, NUL and normalization aliases. Source roots remain
-external trusted locators. The pinned profile declares positive safe-integer
-limits for manifest bytes, entry count, depth, path bytes, file bytes and total
-bytes; Linux components also stay within 255 bytes and paths within 4096.
-
-The supervisor traverses each root and child one validated basename at a time
-under retained directory descriptors with no-follow opens. It checks file type,
-mode and content hash from opened descriptors, enumerates directories to refuse
-unexpected entries, and keeps the opened sources until their verified bytes and
-modes have been materialized into a fresh private supervisor-owned staging
-tree. It never reopens an original pathname after validation. The same
-procedure stages the toolchain closure. A rename, symlink substitution,
-modified leaf, wrong full-tree hash or closed/reused descriptor must result in
-the exact verified bytes or refusal, with every descriptor closed on refusal.
-The staging module exclusively owns source descriptors: diagnostic callbacks
-receive paths and a callback-scoped, one-shot file-close control, never a raw
-descriptor number. Closing through that control invalidates ownership before
-the syscall; cleanup skips the released entry and still closes the rest. A
-dev/inode match is not treated as proof that a reused number is the same open
-file description.
-Only the immutable staged trees may become later worker mount inputs; this
-step remains inert and launches no worker. Filesystem races after enumeration
-cannot add bytes to the staged tree, but installed launcher containment and
-host namespace/cgroup capability still require separate acceptance.
+A later worker can mount only verified staged output. Launcher containment and
+host namespace and cgroup acceptance remain separate prerequisites.
 
 #### Required worker capability target before launch
 
