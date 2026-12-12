@@ -1,4 +1,4 @@
-import { mkdir, readFile, symlink, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, symlink, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -124,12 +124,26 @@ async function createLintWorkspace(): Promise<string> {
   return workspace;
 }
 
-async function runLint(workspace: string): Promise<LintRun> {
-  const environment: Record<string, string | undefined> = {
-    ...process.env,
+function fixtureEnvironment(
+  workspace: string,
+  inheritedEnvironment: NodeJS.ProcessEnv = process.env,
+): NodeJS.ProcessEnv {
+  // Proof: inheriting the parent graph path overwrote the caller's graph and
+  // failed the calling workspace ownership test.
+  return {
+    ...inheritedEnvironment,
+    NX_CACHE_DIRECTORY: join(workspace, '.nx', 'cache'),
+    NX_WORKSPACE_DATA_DIRECTORY: join(workspace, '.nx', 'workspace-data'),
     NX_DAEMON: 'false',
     NX_ISOLATE_PLUGINS: 'false',
   };
+}
+
+async function runLint(
+  workspace: string,
+  inheritedEnvironment: NodeJS.ProcessEnv = process.env,
+): Promise<LintRun> {
+  const environment = fixtureEnvironment(workspace, inheritedEnvironment);
   delete environment['NX_SKIP_NX_CACHE'];
   delete environment['NX_DISABLE_NX_CACHE'];
   const nxCli = fileURLToPath(import.meta.resolve('nx/bin/nx.js'));
@@ -157,6 +171,7 @@ async function runDirectLint(workspace: string): Promise<LintRun> {
     ],
     {
       cwd: workspace,
+      env: fixtureEnvironment(workspace),
       stdout: 'pipe',
       stderr: 'pipe',
     },
@@ -218,6 +233,34 @@ describe('production lint policy cache inputs', () => {
     expect(inputs).toContain('{workspaceRoot}/libs/*/eslint.product.mjs');
     expect(inputs).toContain('{workspaceRoot}/tools/tool-devsync/product-policies.mjs');
   });
+
+  it('keeps the calling workspace project graph and task cache untouched', async () => {
+    const parent = await scratchAsync('repo-namespacing-lint-parent-');
+    const parentData = join(parent, 'workspace-data');
+    const parentCache = join(parent, 'cache');
+    const parentGraph = join(parentData, 'project-graph.json');
+    const graph = '{"nodes":{"parent-only":{"name":"parent-only"}}}\n';
+    await mkdir(parentData);
+    await mkdir(parentCache);
+    await writeFile(parentGraph, graph);
+
+    const workspace = await createLintWorkspace();
+    const inherited = {
+      ...process.env,
+      NX_WORKSPACE_DATA_DIRECTORY: parentData,
+      NX_CACHE_DIRECTORY: parentCache,
+    };
+    const first = await runLint(workspace, inherited);
+    expect(first.code, first.output).toBe(0);
+    expect(await readFile(parentGraph, 'utf8')).toBe(graph);
+    expect(await readdir(parentCache)).toEqual([]);
+    expect(
+      await readFile(join(workspace, '.nx', 'workspace-data', 'project-graph.json'), 'utf8'),
+    ).toContain('"config"');
+    const cached = await runLint(workspace, inherited);
+    expect(cached.code, cached.output).toBe(0);
+    expect(cached.output).toContain('existing outputs match the cache');
+  }, 30_000);
 
   it('reruns cached lint when only the generated policy module changes', async () => {
     const workspace = await createLintWorkspace();
