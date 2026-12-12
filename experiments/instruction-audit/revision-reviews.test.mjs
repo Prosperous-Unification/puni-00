@@ -168,6 +168,15 @@ test('published later-review coordinates resolve in the repository', () => {
       env: repositoryGitEnvironment(),
     });
   }
+  const kubeBackup = rows.filter(({ ledger }) =>
+    ledger.endsWith('/kubernetes-backup-lifecycle-active-review-claims.tsv.gz'),
+  );
+  expect(kubeBackup).toHaveLength(84);
+  expect(
+    kubeBackup.filter(
+      ({ disposition }) => disposition === 'historical-lifecycle-slice-status-removed',
+    ),
+  ).toHaveLength(1);
   const picker = rows.filter(({ ledger }) =>
     ledger.endsWith('/dependency-picker-active-review-claims.tsv.gz'),
   );
