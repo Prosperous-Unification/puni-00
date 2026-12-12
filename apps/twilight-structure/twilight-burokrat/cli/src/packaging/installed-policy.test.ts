@@ -33,10 +33,11 @@ import {
   writeActivation,
 } from '../testing/trusted-policy.test.fixture';
 
-const roots: string[] = [];
+const toolkitRoots: string[] = [];
+const caseRoots: string[] = [];
 let directory: string, validator: string, snapshotter: string, toolkitIdentity: string;
 beforeAll(async () => {
-  const fixture = await createCapturedWorkspace(roots);
+  const fixture = await createCapturedWorkspace(toolkitRoots);
   const built = await buildPuniAssets(fixture.source, fixture.request, fixture.context);
   if (built.kind !== 'built')
     throw new Error('actual current policy package unexpectedly cancelled');
@@ -47,7 +48,8 @@ beforeAll(async () => {
 }, 180000);
 afterEach(() => {
   for (const path of scratchPaths.splice(0)) rmSync(path, { recursive: true, force: true });
-});
+  for (const path of caseRoots.splice(0)) rmSync(path, { recursive: true, force: true });
+}, 180_000);
 // Proof: hosted Twilight 45081960543 removed relocation and installed toolkit trees in 73.22s and
 // failed the inherited 60s hook. Copying this callback and delaying the first removal
 // by 62s reproduced the hook timeout with the named case still passing.
@@ -55,7 +57,7 @@ afterEach(() => {
 // timeout. With 180 seconds, the named case passed and the fixture roots were removed.
 afterAll(() => {
   disposeRelocationFixtures();
-  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+  for (const root of toolkitRoots.splice(0)) rmSync(root, { recursive: true, force: true });
 }, 180_000);
 function bind(fixture: ReturnType<typeof createFixture>, path = validator) {
   const binding = JSON.parse(readFileSync(fixture.bindingPath, 'utf8')) as {
@@ -250,7 +252,7 @@ for (const transport of ['root', 'standalone'] as const)
     () => {
       const candidate = createRelocationCandidate({ reproducible: true });
       const root = mkdtempSync(join(tmpdir(), 'puni real semantic preparation '));
-      roots.push(root);
+      caseRoots.push(root);
       const strata = join(root, 'strata.json'),
         review = join(root, 'review.json'),
         checks = join(root, 'check-runs');
@@ -382,7 +384,7 @@ for (const transport of ['root', 'standalone'] as const)
       const candidate = createRelocationCandidate({ reproducible: true }),
         base = prepareBaseActivation(candidate);
       const root = mkdtempSync(join(tmpdir(), 'puni real semantic relocation '));
-      roots.push(root);
+      caseRoots.push(root);
       cpSync(validator, join(candidate.repository, 'src/new/cli.ts'));
       cpSync(
         join(directory, 'toolkit/launcher.mjs'),
