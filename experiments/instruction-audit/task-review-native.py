@@ -23,6 +23,10 @@ SCHEDULER_CACHE_BASE = "0f4d8132564d7f8a17331e4a706f82b487b722df"
 SCHEDULER_TASK_PATH = "openspec/changes/dual-optimized-scheduler/tasks.md"
 SCHEDULER_REVIEWED_LABELS = {
     b"2.1": b"- [x] 2.1 Use the current solver wire schema as the source for the contract.\n",
+    b"3.1": b"- [x] 3.1 Define the migrated optimization cache and versioned payload.\n",
+    b"3.2": b"- [x] 3.2 Persist release-scoped generations, solver slots and queue entries.\n",
+    b"3.1b": b"- [x] 3.1b Add the durable deletion marker to the optimizer tables migration.\n",
+    b"3.7": b"- [x] 3.7 Verify rollback and reapplication of the optimizer tables migration.\n",
     b"3b.1": b"- [x] 3b.1 Add the optimizer settings through the additive migration.\n",
     b"3b.2": b"- [x] 3b.2 Read and update optimizer settings through the Work Package contract.\n",
     b"3b.3": b"- [x] 3b.3 Broadcast a Work Package settings change after a persisted update.\n",
@@ -90,6 +94,18 @@ CACHE_TASKS = {
         "libs/wbs/domain/contracts/solver/src/golden-request.test.ts",
         "libs/wbs/adapters/solver-py/tests/test_bound.py",
     ),
+    b"3.1": (
+        "libs/wbs/adapters/store-sqlite/src/optimized-schedule-cache.db.test.ts",
+        "libs/wbs/adapters/store-sqlite/src/optimized-cache.db.test.ts",
+        "apps/wbs/be-01/src/services.db.test.ts",
+    ),
+    b"3.2": (
+        "libs/wbs/adapters/store-sqlite/src/optimization-generation.db.test.ts",
+        "libs/wbs/adapters/store-sqlite/src/optimization-queue.db.test.ts",
+        "libs/wbs/adapters/store-sqlite/src/optimized-schedule-cache.db.test.ts",
+    ),
+    b"3.1b": ("libs/wbs/adapters/store-sqlite/src/optimized-schedule-cache.db.test.ts",),
+    b"3.7": ("libs/wbs/adapters/store-sqlite/src/optimized-schedule-cache.db.test.ts",),
     b"3.8": ("libs/wbs/adapters/store-sqlite/src/optimizer-rows.db.test.ts",),
     b"4.1": (
         OPTIMIZED_CACHE_TEST,
