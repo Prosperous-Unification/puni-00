@@ -314,293 +314,41 @@ No live object, source pin, suspension, credential, volume, workload or route ch
 
 ## Task 6b source portion — authenticated binding and read-only observation (2026-10-26)
 
-Parent-approved scope: exact-artifact Git binding and read-only reconciliation observation;
-actual authenticated bootstrap handoff and full Task6b/canonical3.1 runtime acceptance remain
-OPEN. No canonical checkbox changed. Base `fffc6cdef1ccad0c4f391a026c9ec25a104fbae1`.
-
-`validateFluxPacket` invokes the existing complete packet validator and retains verified bytes
-in an in-process capability. `bindObservabilitySource` authenticates Git transport with bounded
-owner-only identity/trust inputs, fetches the exact external commit, and compares full repository
-root closure and every blob including `rehearsal.json`. It records original source SHA, generator
-provenance, artifact commit and graph path separately. Artifact root is `.`, graph root is
-`./infra/clusters/platform/local`. No URL, credential bytes or invented review proof is emitted.
-The bootstrap descriptor preserves `puni-platform`/`puni-cluster` and the existing prerequisite
-contract; it does not execute that handoff or create Secrets.
-
-`observeFluxReconciliation` reuses the existing lab record, creation journal, name derivation
-and closed Kubernetes resource projections. It checks current daemon/immutable marker identity,
-source UID/revision/digest/current generation, exact root/stage revisions and dependency graph,
-nine deployed Helm histories/native source references, native/controller workloads and ECK/
-Prometheus/Alertmanager children. Source, marker and daemon are reread before success; replacement
-UIDs refuse. One deadline bounds reads/retries. Receipts preserve source/target/observed resource
-UIDs and safe states, or a fixed failure category; exclusive synchronized creation preserves the
-first receipt. Creation-journal attribution is explicitly **resourceOwnership:unproven**;
-capacity admission and full runtime acceptance are not certified. No mutation path is added.
+The binding fixture exercised real Git upload-pack, fetched blob closure, receipt
+creation and read-only kubectl projections. The pinned record distinguishes the 28
+watched controls, timing and diagnostic failures, and the corrected non-disclosure
+check. SSH and Kubernetes endpoints were fixtures. Actual authentication, bootstrap,
+ownership, capacity and canonical runtime acceptance remained open. [Operator CLI
+usage](/docs/infra/local.md)
 
 [Recorded command results (5)](https://github.com/Prosperous-Unification/puni-00/blob/d19be768ed3abc015e376260772c3e698994952d/openspec/changes/observability-environment-parity/verify.md?plain=1#L414-L420)
 
-Useful positives use actual Git fetch/upload-pack and blob reads, actual files and subprocesses,
-the full CLI binding entrypoint, and pinned kubectl Go templates over a read-only loopback HTTP
-fixture. Only the SSH network endpoint and Kubernetes observations are fixtures. This is not
-actual remote authentication, deployment or Kubernetes acceptance. The parent's separate managed-
-host Git read and live inventory are distinct evidence; this worker performed no remote operation.
-
-Watched proofs:28 isolated mutations,all exit1,173.813s total; each restored before the next.
-Removing permissions,size,exclusive receipt,parent mode,file closure,blob comparison,capability,
-output cap,marker,daemon,source identity/current readiness,journal,root UID,stage current/revision,
-Helm history/source,ECK/workload/child readiness or final source reread accepted the corresponding
-invalid operation. Removing NOFOLLOW changed the symlink refusal category; removing NONBLOCK
-blocked the actual FIFO until the1.5s harness deadline. Removing replacement detection lost its
-specific category and reached later source-stale refusal. Delaying the process deadline by1s
-failed the elapsed bound at1056.67ms. These distinctions are retained, not reported as uniformly
-fail-open. The first raw-diagnostic experiment failed formatting only, **not privacy**; the
-corrected required-packet-read experiment exposed `PRIVATE-MARKER` in raw ENOENT output and
-failed the explicit non-disclosure assertion. Adjacent production Proof comments cite observed
-faults. Exact commands, logs, test names and per-fault timings are retained in ignored
-`.superpowers/sdd/observability-environment-parity/task-6b-evidence/`.
-
-Failure lineage retained: missing module/CLI REDs; first binding run12pass/1fail7.16s because
-mode000 correctly raised actual EACCES/input-unreadable instead of the test's permissions category;
-observer15pass/13fail6.97s because ConfigMaps have no spec; corrected discrimination then exposed
-fixture UID collisions across kinds (1pass/12fail6.11s). After fixing fixture UIDs,14pass/1fail9.21s
-identified downstream stage mismatch overwriting source-stale diagnostics; source priority fixed.
-The first kubectl projection fixture omitted HelmRelease/StatefulSet API discovery; its corrected
-read-only discovery made the new templates pass. Initial lint/type issues (bounded ArkType syntax,
-optional narrowed values, imports and Bun assertion typings) were corrected before final checks.
-
-Not run: old51-test packet suite, old renders/proof batches, full host gates, wider app/browser
-checks, publication, persistent credentials, cluster lifecycle, authenticated bootstrap handoff,
-actual candidate reconciliation or stored-signal/UI/isolation/history/recovery acceptance. Full
-budget, complete created-resource identities, actual material/network prerequisites and owned
-candidate remain unresolved. Read-only binding/observation adds no admission override; the
-unchanged16GiB mutation floor and existing admission refusal remain binding. The controller's
-artifact digest is observed; this source portion verifies fetched Git blobs, not a separately
-downloaded source-controller archive. Actual deployed chart/CRD/native compatibility and complete
-runtime readiness still require the original full acceptance path.
-
-CLI usage and managed-host execution assumptions are in `docs/infra/local.md`. Source execution
-needs a complete implementation checkout/Git metadata with the original source commit, matching
-generator revision/bytes, Bun dependencies, Git/tar/SSH/ssh-keygen and pinned kubectl. The artifact-
-only branch cannot run the CLI, and a standalone compiled binary is not implemented.
+[Original binding, observation and controller-ordering evidence](https://github.com/Prosperous-Unification/puni-00/blob/1ced4612aff5da90def89e0d5c7825632ac2c59c/openspec/changes/observability-environment-parity/verify.md?plain=1#L315-L603)
 
 ### Task 6b fix round1 — condition freshness and stable attribution (2026-10-26)
 
-Base `5d473d4cb271a8d5fc370aea1847a02050d3c311`; only the three accepted Important
-findings from the scoped review and their directly related controls are changed. Full Task6b,
-authenticated bootstrap execution, ownership/capacity admission and canonical3.1 runtime
-acceptance remain OPEN. No canonical checkbox changes.
-
-I1: Prometheus/Alertmanager use their condition-level generation, preserving the reused generic
-resource projection's absent-root value0. The Fleet adapter requires **both Available and
-Reconciled to be True at the current metadata generation**. A fresh unrelated Ready condition
-cannot substitute for either. Confirmed the condition fields in the two committed CRDs from
-`infra/platform/charts/kube-prometheus-stack-91.4.1.tgz` using `tar -xzOf ...` plus focused `rg`
-reads; no chart render was run. The operator's [status-subresource contract](https://prometheus-operator.dev/docs/proposals/implemented/status-subresource/)
-explains these two conditions. The existing pinned-kubectl/HTTP fixture now projects supported
-monitoring shapes without invented status-root generation and supplies those real projected
-resources/states to the production observer. Four current CRs pass; eight stale/unhealthy
-Available/Reconciled cases refuse despite a fresh unrelated Ready condition.
-
-I2: Source and target requests are structured-cloned after validation and before the first
-await, following the existing preflight decoder boundary. A controlled SSH fixture pause lets
-the real Git fetch begin against A before the caller changes its URL to B; the binding remains
-attributed to A. A target mutation during Docker observation cannot substitute a foreign marker,
-and the failure receipt preserves the original target UID.
-
-I3: The first nonempty child identity set is pinned per parent UID (kind/namespace/name/UID).
-Every later complete resource snapshot checks that set before readiness filtering, so a renamed
-replacement or disappeared child refuses even if its parent has become unready. An initially
-empty set can acquire its first children; once attributed, later additions, disappearance or
-replacement refuse. This is observation consistency, not creation ownership or rollout authority.
-
-Focused RED/GREEN: initial6fail/0pass7.846s exposed false monitoring currentReady and the wrong
-repository attribution hash. Corrected realistic monitoring fixtures also caused initial target/
-child negatives to reach the known native-generation blocker; those initial categories are not
-reported as isolated exploit proofs. I1 passed1 test/61assertions10.626s; I2 passed2 tests6.459s;
-initial I3 controls passed3 tests6.231s. A directly related unready-parent disappearance control
-then failed6.014s (resource-unready instead of child-identity refusal), revealing readiness
-filtering still masked continuity. Moving the check before that filter passed in6.266s. There
-were no failed harness/tool attempts in this round; these failed runs are retained as their
-actual production/control lineage.
-
-Nine new mutations were watched, all exit1, total59.014s; each restored before the next.
-Removing any of four condition status/generation checks produced currentReady:true for its
-stale/unhealthy fixture. Bypassing the observer's monitoring gate accepted stale readiness.
-Removing the source snapshot emitted B's hash after fetching A; removing the target snapshot
-accepted the substituted marker. Removing child-set continuity accepted a renamed replacement;
-disappearance controls instead reached later bounded readiness refusals (fixed-category proofs).
-Pinning an initially empty set broke the valid first-appearance positive. Adjacent Proof comments
-name the observed failures. Only these new proof cases ran, not the earlier28-proof batch.
+The correction required both monitoring conditions at the current generation,
+retained the original source and target request across awaits, and pinned the first
+nonempty child set. The pinned record separates the nine watched failures from the
+inherited fixture and readiness blockers. Full acceptance remained open.
 
 [Recorded command results (5)](https://github.com/Prosperous-Unification/puni-00/blob/d19be768ed3abc015e376260772c3e698994952d/openspec/changes/observability-environment-parity/verify.md?plain=1#L515-L521)
 
-This was the single necessary covering pass for the amended adapter and corrected shared fixture,
-not an unchanged45-test rerun. The earlier packet51-test/render/proof/fullhost/app/browser batches
-were not repeated. Exact commands/logs/timings and proof script are in ignored
-`.superpowers/sdd/observability-environment-parity/task-6b-fix-1-evidence/`.
-Actual adapter SSH authentication, candidate Kubernetes deployment, bootstrap/material/network
-handoff, complete ownership/full capacity, stored-signal/UI/isolation/history/recovery acceptance
-remain unverified and required. No managed-host operation, live credentials, source publication,
-cluster lifecycle, push, merge or branch switch occurred. Generic Fleet observations and the
-existing CLI/full-checkout assumptions are unchanged. Parent scoped re-review follows the normal
-hook fix commit and source stop.
-
 ### Task 6b fix round 2 — initial-unready child attribution (2026-10-26)
 
-Scoped re-review accepted I1/I2 but retained the initial-unready I3 path. The first snapshot
-contained stale parent P and child A; the next contained current P and renamed/replaced child B.
-First attribution previously followed the parent's readiness continue, so B was accepted.
-The first nonempty child set is now attributed for each expected native parent before readiness
-filtering or continuity checks. Empty-to-first appearance remains allowed; attributed sets still
-refuse disappearance/replacement. This is read-only observation consistency, not creation ownership.
-
-The exact new regression failed before the change: `Expected refusal but operation resolved`
-(0 pass/1 fail, 6.170s wall). The focused child family then passed 5/5 tests and 5 assertions
-(6.88s runner/6.916s wall): renamed replacement, disappearance, later-unready disappearance,
-initially-unready replacement, and legitimate first appearance. Its command was
-`bun test --timeout=30000 tools/tool-fleet/src/observability-flux.test.ts --test-name-pattern 'attributed controller child|initially absent controller child|initially unready parent'`.
-The new RED and mutation selected only `--test-name-pattern 'initially unready parent'`.
-
-R5: moving attribution back after readiness reproduced the same false acceptance (exit1,
-6.147s wall). The production file was restored byte-for-byte before static checks. The adjacent
-Proof comment identifies the moved-attribution fault. No test-harness failures occurred; the two
-failing test runs are the intended baseline RED and watched production-path mutation. Final
-document formatting initially failed (0.516s) on an extra blank line in the appended section;
-Prettier corrected it (0.310s), without changing prior evidence. Final formatting was rechecked.
-
-Fresh amended-path checks: `bunx eslint` on `observability-flux-observation.ts` and
-`observability-flux.test.ts` passed (4.107s); `bunx tsc --build --force tools/tool-fleet/tsconfig.json`
-passed (1.548s); `bunx prettier --check` on those files passed (0.648s);
-`bunx --no-install openspec validate observability-environment-parity --strict --json`
-passed with zero issues (0.765s). Exact commands/logs/timings and the proof script are retained in
-ignored `.superpowers/sdd/observability-environment-parity/task-6b-fix-2-evidence/`.
-No unchanged 51-test suite, earlier 9/28 proofs, schema work, render, full-host or app/browser
-checks were repeated. I1/I2 source, CLI arguments and full-checkout/runtime-file assumptions are
-unchanged. Normal-hook source commit and original reviewer's scoped re-review follow.
-
-Full Task6b/bootstrap handoff/canonical3.1 remain OPEN: actual adapter authentication against a
-published candidate, complete creation ownership and capacity admission (including the unchanged
-16GiB floor), material/network prerequisites, actual candidate Flux/Helm/ECK readiness, stored
-signals/UI/native health/isolation/history and outage/backup/recovery acceptance remain required
-and unverified here. No live, remote, credential, lifecycle, publication, push or branch operation
-occurred. Resource ownership remains unproven; fixture results are component evidence only.
+The initial-unready parent case reproduced a false acceptance after the first child
+was replaced. Attributing the first nonempty set before readiness filtering made
+that case refuse while allowing legitimate first appearance. The full child-control
+group passed five cases. This was local read-only evidence.
 
 ### Task 6c — normal Flux API ordering prerequisite (2026-10-27)
 
-At base `24622cd5025c1fb00b70932ccf439d4a5bf50de1`, the generated application stage
-mixed the sole ServiceMonitor CRD provider with four native consumers. This is the pinned
-Flux/SSA source prediction documented in `flux-order-research.md`, not a measured live failure.
-The approved shape adds exactly `flux-system/observability-controllers`, rooted at
-`./infra/platform/observability/rehearsal-controllers`, moving only
-`observability/prometheus-controller`. It inherits platform/certificates dependencies,
-GitRepository/puni-platform, platform-local-kubeconfig, SOPS/sops-age, prune, wait:true and
-20m timeout. Observability keeps platform/certificates and gains the controller-stage edge.
-The stage waits for the actual HelmRelease through normal Flux health checking; custom health
-expressions cannot override this stage's built-in health semantics. ECK and application
-HelmRelease dependencies, downstream alerts/backup, service/claim identities and pins stay intact.
-No selected `infra/` source file changed.
-
-The earlier policy stage creates observability; its generated namespace document also creates
-observability-dev. Both platform and certificates transitively depend on policy/secrets;
-the new stage preserves that chain. Existing KPS Helm hooks produce kps-admission TLS;
-the disabled Prometheus/Alertmanager workloads do not introduce an early material consumer.
-Global default denies cover wbs/workers/website-dev, not the operator namespace; application
-policies select application pods. No concrete cycle was found in callers and saved pinned-chart
-material. No operator networking changes were made. The cost is one extra health-gated stage
-and an explicit reference contract for the two inspected directories.
-
-Changed interfaces are `dependencies`, `buildPacket`, `requireGraph`,
-`requireProtectedResources`, new `requireControllerOrder`, and `validateBuilds` in
-`tools/tool-fleet/src/observability-parity-rehearsal.ts`; and `expectResources` in
-`tools/tool-fleet/src/observability-flux-observation.ts`. Existing public functions/CLI arguments
-are unchanged; receipts now enumerate 11 stages, and the observer expects 12 Kustomizations
-including puni-cluster. The readyObservations fixture, stage paths/dependencies, sole controller
-Helm owner and relocated webhook-producer fault fixture moved together. Previously accepted
-monitoring condition freshness, source/target snapshots and child continuity code are unchanged.
-
-Actual packet validation first checks regular-file/symlink provenance, then inspects only packet
-Map entries under infra, using explicit relative Kustomize resources. Absolute/remote/escaping,
-duplicate/missing references and transforms outside apiVersion/kind/resources refuse; no external
-loader or filesystem reference resolution runs in that inspection. It requires one early provider,
-no application-stage provider and exactly two native monitors per namespace. A separate literal
-main-stage dependency invariant does not trust the factory dependency table. File/path/hash safety
-ordering remains intact; actual pinned kubectl Kustomize builds run after trusted bytes and check
-controller-only output, exact stage closure, global duplicates and combined Helm owner closure.
-
-The prepared CLI packet from the exact base source has 75 files, artifact SHA-256
-`cab20a253675a437e9f2e32b5be740233a757c0bcb5ac6f00a7246f0059c03ad`.
-Source and generator revisions both identify the base; generator dirty:true/reviewStatus:unobserved
-truthfully records amended, uncommitted generator bytes. This is a source-only sample, not a
-published artifact. It contains nine Helm identities split 1 early/8 application, 51 external
-Secret declarations, 10 controller Secret declarations and 92 references. Authored template
-accounting remains 13 claims/133120 MiB, includes disabled templates, and does not admit capacity.
-The unchanged 16384 MiB floor still cannot authorize unknown full-stack/coexistence demand.
-The early pinned Kustomize output is one document/no ServiceMonitor, SHA-256
-`2f01254e8bc7cb6cc75a14287fcddb968ddc0ad670815d179521b308c8d6f662`;
-application output is 86 documents/eight HelmReleases/four ServiceMonitors, SHA-256
-`f53b3ae53e93b7c920e6460026baa9515bf1f21bcd3dfb9bf2ba1a82f48a44b0`.
-The moved controller's exact bytes match the saved Task6a packet:
-`e131e26cfcbfd1a03e16f27e7168b0c917221d5470effb11c55e45a374c6814a`.
-The saved packet is older source 9d08fb1; its separately absent external declaration inventory
-file is prior source work, not an extra controller-stage change. All shared application/native
-and remaining release files compare unchanged with that saved packet.
-
-TDD/focused commands and measured wall times:
-
-- `bun test --timeout=30000 tools/tool-fleet/src/observability-parity-rehearsal.test.ts --test-name-pattern 'controller barrier builds'`: RED 0/1, missing new stage, 3.385s.
-- `bun test --timeout=30000 tools/tool-fleet/src/observability-parity-rehearsal.test.ts tools/tool-fleet/src/observability-flux.test.ts --test-name-pattern 'controller barrier|observes exact source'`: initial 11 pass/1 fail, 18.464s. The same-stage fault fixture copied instead of moving its provider, so the existing Secret producer guard refused first. Correcting the fixture to move the sole provider yielded 19/19, 38 assertions, 28.768s.
-- `bun test --timeout=30000 tools/tool-fleet/src/observability-parity-rehearsal.test.ts tools/tool-fleet/src/observability-flux.test.ts --test-name-pattern 'controller barrier|observes exact source|packages exact two-instance|same revision and generator|source receipt inventories|prepare preserves the selected|packet file closure refuses|complete packet receipt|Secret reference closure refuses webhook-producer|CLI prepare and validate'`: one selected covering pass, 33/33, 105 assertions, 61.020s. It covers exact graph/determinism, file closure, CLI bridge, claim accounting, full material inventory and the relocated webhook producer; old45/51 suites were not rerun wholesale.
-- `bun test --timeout=30000 tools/tool-fleet/src/observability-parity-rehearsal.test.ts --test-name-pattern 'matching broken-factory bytes without'`: further independent-edge RED, 0/1, 8.699s, factory/expected bytes both omitted the edge and child exit0 exposed false acceptance. Added the literal edge invariant.
-- Final focused command above: 24/24, 44 assertions, 39.689s, after the edge invariant and typed YAML/Bun-expect corrections. It includes unready controller-stage/Helm, wrong-stage path/owner, prehash wait/dependency/timeout/health override, same-stage provider, extra consumer, missing monitor and bounded reference controls.
-
-Seven distinct watched R5 controls restore production files byte-for-byte. Semantic-category
-proofs: bypassing prehash membership loses nine expected early categories (16.457s);
-bypassing requireGraph changes the four new stage-contract refusals to hash refusals (8.952s);
-bypassing the empty actual build guard changes that refusal to Helm owner closure (7.660s);
-omitting the new directory from release-path protection changes a foreign namespace to Secret
-closure (4.925s corrected proof). These are not fail-open claims. Fail-open proofs: forcing the
-observer's controller Helm owner back to observability accepts the wrong owner (5.990s);
-bypassing both order guards accepts matching same-stage broken-factory bytes (7.358s);
-removing the independent edge check accepts matching missing-edge factory bytes (7.431s).
-The final edge-only restored regression passes 1/1, two assertions, 6.496s. Adjacent Proof comments
-name the faults. Matching-factory controls execute modified copies of the real production module,
-so prepare and validation regenerate the same bad expected bytes; they do not mock validation.
-
-Failed attempts/limits: initial same-stage fixture error is recorded above. The first early-path
-proof harness expected an ordering diagnostic but observed the earlier existing Secret closure;
-its assertion failed (4.669s), was corrected, then the watched production negative passed.
-Initial ESLint failed 20 localized new-test diagnostics (6.491s) and typecheck failed YAML generic/
-unknown annotation errors (2.160s). Precise YAML schemas, parsed-document callback inference and
-existing Bun rejects style fixed these; final lint/typecheck passed. One edge-proof log filename
-collided with its outer runner log; the same single mutation/restored regression was recaptured
-under distinct names (first pair 10.020s/8.452s; retained pair 7.431s/6.496s), without a broader
-rerun. Logs, scripts, receipts and exact mutation replacements live in ignored
-`.superpowers/sdd/observability-environment-parity/task-6c-evidence/`.
-
-Fresh amended-path static commands: `bunx eslint tools/tool-fleet/src/observability-parity-rehearsal.ts tools/tool-fleet/src/observability-parity-rehearsal.test.ts tools/tool-fleet/src/observability-flux-observation.ts tools/tool-fleet/src/observability-flux.test.ts`
-passed (5.454s); `bunx tsc --build --force tools/tool-fleet/tsconfig.json` passed (1.375s).
-The final source hashes are recorded below. Final formatting/strict OpenSpec and normal-hook
-commit receipts follow in the task report; no success is inferred for unrun checks.
-
-Final source/test SHA-256:
-
-- `tools/tool-fleet/src/observability-parity-rehearsal.ts`: `b92db8f2318ea77bd8f17304f973c3cc7e1f8e0ed7b638af4614727aaa94a859`.
-- `tools/tool-fleet/src/observability-parity-rehearsal.test.ts`: `25580c6bba354a0ecb1a5e652d294453de23e693b7ef7af63d9998ee5962fe8b`.
-- `tools/tool-fleet/src/observability-flux-observation.ts`: `f4e4fc50b35d92cb744b05bb3a71bcdb3ea329afe16fb603116aade3c9c5baf6`.
-- `tools/tool-fleet/src/observability-flux.test.ts`: `9e6743caf4aeaff8ebb5d0dcf78de7ca7b50a509c97a7e3367b7dd74efb4fd79`.
-
-This completes only the bounded source ordering prerequisite pending independent review.
-Canonical3.1, full Task6b handoff and runtime acceptance remain OPEN. Actual empty-cluster Flux
-must still prove the controller stage Ready and the ServiceMonitor CRD Established before main
-reconciliation. Full creation accounting/ownership, capacity, authenticated real binding,
-material/network/CNI, stored signals, operator UI, history, outage/recovery/backup and live
-acceptance remain required and unverified. Kustomize and fixture success cannot prove them.
-No unchanged chart rendering, prior45/51/proof batches, full-host gate, app/browser test, live/
-cluster/remote operation, real credential access, source publication/push/merge or branch switch
-ran. Dev and withheld production source/observation/alerts/backup were untouched. No canonical
-checkbox changed. Normal-hook source commit and SOURCESTOP for fresh independent review follow.
-
-Final Task6c source format check passed (0.632s) on the four amended TS files and verify.md; `bunx --no-install openspec validate observability-environment-parity --strict --json` passed with zero issues (0.230s); `git diff --check` passed (0.010s). The final mutation restoration hashes match the four source/test hashes recorded above. Normal-hook source commit is the next step; full runtime acceptance remains OPEN.
+The source packet introduced a separate controller stage before application of
+dependent monitoring resources. The 24 focused cases exercised foreign paths, the
+controller barrier and an independent check for the required graph edge. The
+original captures retain the fixture and lint failures. An empty-cluster run still
+needed to prove controller readiness and CRD establishment before main
+reconciliation. The 16 GiB floor and complete runtime acceptance stayed open.
 
 ## h3mon sizing clarification — 2026-10-27
 
