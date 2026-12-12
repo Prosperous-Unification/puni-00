@@ -115,6 +115,15 @@ test('published later-review coordinates resolve in the repository', () => {
       .filter(({ disposition }) => disposition === 'authorization-conflict-observed')
       .map(({ firstLine }) => firstLine),
   ).toEqual([129, 130, 131]);
+  const addressObservation = rows.filter(({ ledger }) =>
+    ledger.endsWith('/address-observation-active-review-claims.tsv.gz'),
+  );
+  expect(addressObservation).toHaveLength(76);
+  expect(
+    addressObservation.filter(
+      ({ disposition }) => disposition === 'design-cursor-and-capture-restatement',
+    ),
+  ).toHaveLength(15);
   const sourceOwnership = rows.filter(({ ledger }) =>
     ledger.endsWith('/test-axes-diagnostic-ownership-source-receipt-claims.tsv.gz'),
   );
