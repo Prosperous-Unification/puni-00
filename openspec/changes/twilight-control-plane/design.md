@@ -119,10 +119,7 @@ compiler and the first durable loop show what is missing.
 
 ## Stages, activities and the execution profile
 
-`execution.yaml` owns the stage vocabulary and its `stages[].after` DAG;
-[SDLC stages](/docs/twilight-structure/sdlc-stages.md) explains each boundary.
-The compiler checks stage and artifact graphs independently: artifact mappings are
-inputs/evidence, never stage edges. It expands deliverable-scoped stages per stable
+[SDLC stages](/docs/twilight-structure/sdlc-stages.md) explains each boundary. The [Docs graph check](/tools/tool-devsync/src/twilight-requirement-routes.test.ts) validates declared dependencies and artifact mappings independently. The compiler expands deliverable-scoped stages per stable
 deliverable ID. Their edges wait only for that deliverable; integration candidates
 join explicit member sets, while handoff joins all required accepted outcomes.
 Stage state and hooks carry scope identity, so a slow sibling does not block a
@@ -150,8 +147,7 @@ agent slot. The organization snapshot declares the `agent`, `secretary`,
 repository may request bounded values for them but cannot create capacity authority.
 Unknown resource kinds or unsatisfied executor requirements fail.
 
-Scheduled environment sweeps are not candidate stages. `triggerWorkflows` declares
-their own acyclic activity DAGs; each activity still names an agent class or
+Scheduled sweeps use separate trigger workflows. Each activity names an agent class or
 registered tool and a resource vector. The selected profile resolves agent models,
 and `requiredByFloor` makes the whole trigger workflow mandatory only for runs and
 repositories using that floor. The compiler validates these activities separately

@@ -67,8 +67,18 @@ test.each([
 });
 
 const executionProfile = type({
-  stages: type({ id: 'string', after: 'string[]', 'command?': 'string' }).array(),
+  stages: type({
+    id: 'string',
+    after: 'string[]',
+    'command?': 'string',
+    'scope?': "'run' | 'deliverable' | 'candidate'",
+    'artifact?': 'string',
+    'artifacts?': 'string[]',
+  }).array(),
   activities: type({ id: 'string', stage: 'string' }).array(),
+  triggerWorkflows: {
+    '[string]': { activities: type({ id: 'string', 'after?': 'string[]' }).array() },
+  },
   repositoryFloor: {
     revisions: {
       'personal-delivery': {
@@ -81,25 +91,66 @@ const executionProfile = type({
   releaseEnvelope: { decidedBy: 'string', activity: 'string' },
 });
 
-test('the personal delivery profile requires staging and acceptance before publication and human-commanded release', () => {
-  const profile = executionProfile.assert(
-    Bun.YAML.parse(
-      readFileSync(resolve(root, 'openspec/schemas/twilight-v1/execution.yaml'), 'utf8'),
-    ),
-  );
-  const stages = new Map(profile.stages.map((stage) => [stage.id, stage]));
-  expect(stages.size).toBe(profile.stages.length);
-  function prerequisites(id: string, visiting = new Set<string>()): Set<string> {
-    const stage = stages.get(id);
-    if (stage === undefined || visiting.has(id)) throw new Error('Invalid stage dependency: ' + id);
+function dependencyClosure(
+  entries: readonly { id: string; after?: readonly string[] }[],
+  graph: string,
+): ReadonlyMap<string, ReadonlySet<string>> {
+  const nodes = new Map(entries.map((entry) => [entry.id, entry]));
+  if (nodes.size !== entries.length) throw new Error(`Duplicate ID in ${graph}`);
+  const visiting = new Set<string>();
+  const complete = new Map<string, ReadonlySet<string>>();
+  function visit(id: string): ReadonlySet<string> {
+    const cached = complete.get(id);
+    if (cached) return cached;
+    const node = nodes.get(id);
+    if (!node) throw new Error(`Unknown dependency ${id} in ${graph}`);
+    if (visiting.has(id)) throw new Error(`Dependency cycle through ${id} in ${graph}`);
     visiting.add(id);
-    const needed = new Set(stage.after);
-    for (const prior of stage.after) {
-      for (const ancestor of prerequisites(prior, visiting)) needed.add(ancestor);
+    const needed = new Set(node.after);
+    for (const prior of node.after ?? []) {
+      for (const ancestor of visit(prior)) needed.add(ancestor);
     }
     visiting.delete(id);
+    complete.set(id, needed);
     return needed;
   }
+  for (const id of nodes.keys()) visit(id);
+  return complete;
+}
+
+const twilightSchema = resolve(root, 'openspec/schemas/twilight-v1');
+const readTwilightYaml = (name: string): unknown =>
+  Bun.YAML.parse(readFileSync(resolve(twilightSchema, name), 'utf8'));
+
+test('Twilight artifact, delivery and trigger graphs validate every node in their own namespace', () => {
+  const schema = type({
+    artifacts: type({ id: 'string', requires: 'string[]' }).array(),
+  }).assert(readTwilightYaml('schema.yaml'));
+  const artifacts = dependencyClosure(
+    schema.artifacts.map(({ id, requires }) => ({ id, after: requires })),
+    'artifact graph',
+  );
+  const profile = executionProfile.assert(readTwilightYaml('execution.yaml'));
+  const stages = dependencyClosure(profile.stages, 'delivery stage graph');
+  for (const stage of profile.stages) {
+    const mappings = stage.artifact === undefined ? (stage.artifacts ?? []) : [stage.artifact];
+    expect(stage.artifact === undefined || stage.artifacts === undefined).toBe(true);
+    for (const id of mappings)
+      expect(artifacts.has(id), `${stage.id} maps unknown artifact ${id}`).toBe(true);
+  }
+  expect(new Set(profile.activities.map(({ id }) => id)).size).toBe(profile.activities.length);
+  for (const { id, stage } of profile.activities) {
+    expect(stages.has(stage), `${id} maps unknown stage ${stage}`).toBe(true);
+  }
+  for (const [name, workflow] of Object.entries(profile.triggerWorkflows)) {
+    dependencyClosure(workflow.activities, `trigger workflow ${name}`);
+  }
+});
+
+test('the personal delivery profile requires staging and acceptance before publication and human-commanded release', () => {
+  const profile = executionProfile.assert(readTwilightYaml('execution.yaml'));
+  const stages = new Map(profile.stages.map((stage) => [stage.id, stage]));
+  const prerequisites = dependencyClosure(profile.stages, 'delivery stage graph');
 
   const floor = profile.repositoryFloor.revisions['personal-delivery'];
   const required = [
@@ -116,7 +167,7 @@ test('the personal delivery profile requires staging and acceptance before publi
       profile.activities.filter((entry) => entry.id === activity).map((entry) => entry.stage),
     ).toEqual([stage]);
     expect(floor.activities).toContain(activity);
-    if (previous !== undefined) expect(prerequisites(stage).has(previous)).toBe(true);
+    if (previous !== undefined) expect(prerequisites.get(stage)?.has(previous)).toBe(true);
     previous = stage;
   }
   expect(floor.terminalStage).toBe('release');
