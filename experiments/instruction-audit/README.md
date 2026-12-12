@@ -236,6 +236,8 @@ The historical Velero verification links to the original source-control receipts
 
 The Test Axes diagnostic and source-ownership checkpoint distinguishes the lost Notes trace, the bounded Phase B Performance runs, and the planning-only proof matrix from observed Browser and lineage cases. The ledger pins 425 original ranges. [Original ranges](test-axes-diagnostic-ownership-source-receipt-claims.tsv.gz)
 
+The [Compose dormant-store trace](compose-dormant-active-review-claims.tsv.gz) pins scanner, applied-set and pre-exposure evidence. It records the limits of controlled Docker transport for live filesystem and recovery behavior.
+
 The [dependency eligibility trace](dependency-eligibility-active-review-claims.tsv.gz) ties FS, SS and FF decisions, claim atomicity and replay to domain and mounted tests. It records gaps around the broader notification and execution boundaries.
 
 The [address observation trace](address-observation-active-review-claims.tsv.gz) records SQLite snapshot lifetime, scoped candidate cursors and typed refusals. Exact number reuse, consumer-side legacy disambiguation across pages and generated MCP authority are marked with their narrower evidence.
