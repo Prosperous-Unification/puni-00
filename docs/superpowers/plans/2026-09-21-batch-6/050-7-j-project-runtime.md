@@ -1067,31 +1067,10 @@ section=8.1 # this slice's subsection: 8.1 for slice 1, 8.2 for slice 2, 8.3 for
 python3 docs/superpowers/plans/checks/select-proof-tests.py "$packet" "$section"
 ```
 
-**Then every fault, in order**, with the README's patch form — save the passing bytes, inject, write
-the patch, run the named test, restore, compare, and only then assert; then rerun it green:
+Run the [shared Vitest fault replay](../checks/replay-vitest-faults.sh) after selecting the slice.
 
 ```sh
-set -euo pipefail
-while IFS= read -r id && IFS= read -r file && IFS= read -r suite && IFS= read -r title; do
-  test -f "$file"
-  cp "$file" "$TMPDIR/$id.passing"
-  git apply --check "$TMPDIR/mutations/$id.diff" < /dev/null
-  git apply "$TMPDIR/mutations/$id.diff" < /dev/null
-  if diff -u "$TMPDIR/$id.passing" "$file" > "$TMPDIR/evidence/$id.patch"
-  then echo "$id: nothing was injected" >&2; exit 1; else test $? -eq 1; fi
-  if (cd apps/wbs/fe-01 && TZ=UTC bunx vitest run "$suite" -t "$title") \
-    > "$TMPDIR/evidence/$id.log" 2>&1 < /dev/null
-  then status=0; else status=$?; fi
-  echo "status=$status" >> "$TMPDIR/evidence/$id.log"
-  cp "$TMPDIR/$id.passing" "$file"
-  cmp "$file" "$TMPDIR/$id.passing"
-  test "$status" -eq 1
-  if (cd apps/wbs/fe-01 && TZ=UTC bunx vitest run "$suite" -t "$title") \
-    > "$TMPDIR/evidence/$id.green.log" 2>&1 < /dev/null
-  then status=0; else status=$?; fi
-  test "$status" -eq 0
-  printf '%s | %s\n' "$id" "$(grep -E '^ +Tests ' "$TMPDIR/evidence/$id.log")"
-done < "$TMPDIR/proofs.txt"
+bash docs/superpowers/plans/checks/replay-vitest-faults.sh
 ```
 
 Expected: one line per fault with the `Tests …` line its table gives, and exit 0. The loop stops at
