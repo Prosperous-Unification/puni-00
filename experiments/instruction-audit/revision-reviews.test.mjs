@@ -115,6 +115,16 @@ test('published later-review coordinates resolve in the repository', () => {
   expect(
     activeEligibility.filter(({ disposition }) => disposition === 'superseded-design-gap-removed'),
   ).toHaveLength(2);
+  const validationReports = rows.filter(({ ledger }) =>
+    ledger.endsWith('/batch-six-openspec-evidence-reports-claims.tsv.gz'),
+  );
+  expect(validationReports).toHaveLength(30);
+  expect(new Set(validationReports.map(({ path }) => path)).size).toBe(13);
+  expect(
+    validationReports.filter(
+      ({ disposition }) => disposition === 'executable-validated-compact-totals',
+    ),
+  ).toHaveLength(9);
   const dormantCompose = rows.filter(({ ledger }) =>
     ledger.endsWith('/compose-dormant-active-review-claims.tsv.gz'),
   );

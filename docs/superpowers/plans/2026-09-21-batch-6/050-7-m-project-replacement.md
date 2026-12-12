@@ -442,9 +442,7 @@ And the OpenSpec baseline with the README's strict block (section 9.2):
 
 ```sh
 set -euo pipefail
-report=$(mktemp "$TMPDIR/evidence/openspec-base.XXXXXX.json")
-bash docs/superpowers/plans/checks/validate-openspec.sh "$report"
-jq -c '.summary.totals' "$report"
+bash docs/superpowers/plans/checks/validate-openspec.sh --evidence base --totals
 ```
 
 **Record every number.** Every later count in a slice is that slice's own step-0 number plus or minus
@@ -1370,8 +1368,7 @@ commit plus that slice's test side (section 6 gives each one's diagnostics).
 ```sh
 set -euo pipefail
 mkdir -p "$TMPDIR/evidence"
-report=$(mktemp "$TMPDIR/evidence/openspec-validation.XXXXXX.json")
-bash docs/superpowers/plans/checks/validate-openspec.sh "$report"
+bash docs/superpowers/plans/checks/validate-openspec.sh --evidence validation
 ```
 
 The rehearsal command guard refused `rm -f`.

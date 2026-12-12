@@ -281,9 +281,7 @@ And the OpenSpec baseline, with the README's strict block (reproduced in section
 
 ```sh
 set -euo pipefail
-report=$(mktemp "$TMPDIR/evidence/openspec-base.XXXXXX.json")
-bash docs/superpowers/plans/checks/validate-openspec.sh "$report"
-jq -c '.summary.totals' "$report"
+bash docs/superpowers/plans/checks/validate-openspec.sh --evidence base --totals
 ```
 
 Expected: the block exits 0 and prints one totals object. **Record `passed`.** Every later OpenSpec
@@ -977,8 +975,7 @@ is `false` rather than `0` must be rejected, which is exactly what `type == "num
 ```sh
 set -euo pipefail
 mkdir -p "$TMPDIR/evidence"
-report=$(mktemp "$TMPDIR/evidence/openspec-validation.XXXXXX.json")
-bash docs/superpowers/plans/checks/validate-openspec.sh "$report"
+bash docs/superpowers/plans/checks/validate-openspec.sh --evidence validation
 ```
 
 The rehearsal command guard refused `rm -f`.
