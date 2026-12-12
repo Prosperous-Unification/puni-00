@@ -1,0 +1,9 @@
+change	start_line	end_line	label	sha256
+observability-environment-parity	2195	2204	Task 44 red and restored image-identity checks	10cea6212e311950f22e6ffbad631dde80d9f9b3209ea144dd497e5385a945aa
+observability-environment-parity	2280	2286	Task 49 image-provenance and caller checks	8bb34fb42c3739330ec8590667b1e5eb2b0f56a1bffbc941e5f26e1c82a12766
+test-axes	748	755	Task 2.1a collection verification and final checks	e2aa233058e4b27cb46ee0981446958726e0ca96e25d527eb049db0b13338460
+test-axes	761	764	Task 2.1a target-envelope correction checks	1cb46eb7dba0dc764d880eec7dc32b1d9ee4273e2fcfc269cc4e114d3a328159
+test-axes	807	810	Task 2.1d packaged Browser execution	890106c8048072611bc37f10bf76f1bf2b82c9150bfed6bde287cc0a2273150e
+test-axes	2923	2932	Empty Performance declaration acceptance checks	98a4c04c9fba8ceafcf8637e509d6a454429d325368e7a80b0b42315762133dd
+test-axes	2967	2977	Browser-scenario focused and owning checks	8760bccc94169fa0574e2b03658048f683abcae67038395403e30b40ce4c2952
+test-axes	3292	3299	Browser T2 restored and scoped checks	0036e5de0b9589d781d0fbdbed117889effabf9e90cce0e08d6ad4e9c4cb895b

@@ -1468,6 +1468,67 @@ test('retained source, aggregate and mount receipts preserve recorded failures a
   }
 });
 
+test('recorded test outcomes link complete original lists in their original sections', () => {
+  const revision = '6db46bae81162f9d9aaa9f30b3205d6357e25f80';
+  const prefix = 'Recorded test outcome';
+  const [header, ...rows] = readFileSync(
+    join(root, 'tools/tool-devsync/fixtures/recorded-test-outcomes.tsv'),
+    'utf8',
+  )
+    .trimEnd()
+    .split('\n');
+  expect(header).toBe('change\tstart_line\tend_line\tlabel\tsha256');
+  expect(rows).toHaveLength(8);
+
+  const journals = new Map<string, string[][]>();
+  for (const row of rows) {
+    const entry = row.split('\t');
+    const [change] = entry;
+    const entries = journals.get(change);
+    if (entries) entries.push(entry);
+    else journals.set(change, [entry]);
+  }
+  expect([...journals.keys()]).toEqual(['observability-environment-parity', 'test-axes']);
+  for (const [change, entries] of journals) {
+    const path = `openspec/changes/${change}/verify.md`;
+    const original = execFileSync(
+      'git',
+      ['--no-replace-objects', 'cat-file', 'blob', `${revision}:${path}`],
+      {
+        cwd: root,
+        encoding: 'utf8',
+        maxBuffer: 4 * 1024 * 1024,
+      },
+    );
+    const document = fromMarkdown(original);
+    const sections = reportSections(document);
+    const sourceLines = original.split('\n');
+    let previousEnd = 0;
+    const expected = entries.map((entry) => {
+      expect(entry).toHaveLength(5);
+      const [, firstText, lastText, label, sha256] = entry;
+      expect(firstText).toMatch(/^[1-9]\d*$/);
+      expect(lastText).toMatch(/^[1-9]\d*$/);
+      const first = Number(firstText);
+      const last = Number(lastText);
+      expect(first).toBeGreaterThan(previousEnd);
+      const list = document.children.find(
+        (node) => node.type === 'list' && node.position?.start.line === first,
+      );
+      expect(list?.position?.end.line, label).toBe(last);
+      previousEnd = last;
+      const source = sourceLines.slice(first - 1, last).join('\n');
+      expect(createHash('sha256').update(source).digest('hex')).toBe(sha256);
+      return {
+        section: sections.get(first),
+        label: `${prefix} (${label})`,
+        url: `https://github.com/Prosperous-Unification/puni-00/blob/${revision}/${path}?plain=1#L${firstText}-L${lastText}`,
+      };
+    });
+    checkReceiptLinks(path, change, prefix, expected);
+  }
+});
+
 test('namespace verification binds 38 watched faults and seven command receipts', () => {
   const change = 'automatic-trusted-activation';
   const path = 'openspec/changes/automatic-trusted-activation/verify.md';
