@@ -604,11 +604,11 @@ external relationship authoring or admit connected solver work from tree reads.
 
 ### Kubernetes dependency observation transport (task 10.2, B1)
 
-`dependency-capability.ts` owns the shared pure command and closed capability wire decoder; Compose retains its independent invocation/deadline policy. Kubernetes `dependency-observation.ts` owns fresh observation names, DB-free capability manifests, coordinator-generated scratch store manifests and Job/Pod attribution. `kubectlEffects` exposes these through an observation interface and preserves rendered manifests. The bounded release binary prerequisite below consumes binary observations without treating them as semantic permission; store observation remains separate.
-
-The effective Pod spec is compared as a closed security boundary, allowing only a `serviceAccount` alias equal to the pinned `serviceAccountName` and a nonempty scheduler-assigned `nodeName` beyond the pinned manifest. Kubernetes generated controller/job labels and selector must agree with the created Job UID. Store observations require `recursiveReadOnly: Enabled` in runtime container mount status as well as the requested mount; unsupported runtimes refuse. Actual cluster API defaulting and mount enforcement remain to be rehearsed during the B2/B3 integration. Local API fixtures establish refusal behavior and emitted-command tests establish scanner source invariance, not live runtime admission.
-
-B2 must independently establish and retain the stopped-storage/PVC-identity interval. B3 must integrate durable admissions, exposure intent and conservative recovery classification together. B1 transport alone does not change migration, rollout, rollback, journal, activation or participant-fencing behavior; tasks 10.1 and 10.2 remain open.
+The [observation transport](/tools/tool-deploy/src/k8s/dependency-observation.ts)
+and [attribution tests](/tools/tool-deploy/src/k8s/dependency-observation.test.ts)
+own Job and Pod identity, effective workload checks and source mount confirmation.
+The [original verification record](./verify-k8s-dependency-observation.md) records
+the local fixture boundaries. [Task 10.2](./tasks.md) tracks integration and rollout.
 
 ### Kubernetes storage readback prerequisite (task 10.2, B2a)
 
