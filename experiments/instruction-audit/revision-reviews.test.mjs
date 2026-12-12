@@ -238,6 +238,13 @@ test('published later-review coordinates resolve in the repository', () => {
   expect(
     picker.filter(({ disposition }) => disposition === 'obsolete-design-route-removed'),
   ).toHaveLength(1);
+  const pairedReview = rows.filter(({ ledger }) =>
+    ledger.endsWith('/activation-paired-review-claims.tsv.gz'),
+  );
+  expect(pairedReview).toHaveLength(90);
+  expect(
+    pairedReview.filter(({ disposition }) => disposition.startsWith('restates-')),
+  ).toHaveLength(68);
   const gatewayDelivery = rows.filter(({ ledger }) =>
     ledger.endsWith('/gateway-delivery-active-review-claims.tsv.gz'),
   );
