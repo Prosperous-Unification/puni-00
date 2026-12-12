@@ -136,6 +136,18 @@ test('published later-review coordinates resolve in the repository', () => {
   ]) {
     expect(receiptsByLedger.get(name)).toHaveLength(count);
   }
+  const activeCron = rows.filter(({ ledger }) =>
+    ledger.endsWith('/observability-cronjob-active-review-claims.tsv.gz'),
+  );
+  expect(activeCron).toHaveLength(65);
+  expect(
+    activeCron.filter(({ disposition }) => disposition === 'restates-executable-arithmetic'),
+  ).toHaveLength(2);
+  expect(
+    activeCron.some(
+      ({ disposition }) => disposition === 'mechanical-provenance-with-external-obligations',
+    ),
+  ).toBe(true);
   const env = repositoryGitEnvironment();
   const hooks = JSON.parse(readFileSync(join(root, 'tools/tool-git-hooks/project.json'), 'utf8'));
   const smokeInputs = hooks.targets['p10-audit-revision-ledgers'].inputs;
