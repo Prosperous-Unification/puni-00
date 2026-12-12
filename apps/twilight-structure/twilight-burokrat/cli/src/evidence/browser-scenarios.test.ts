@@ -17,7 +17,7 @@ import type { inspectTestReports } from './test-reports';
 
 const scratch: string[] = [];
 const mode = 'ordinary';
-const invocationId = '11111111-1111-4111-8111-111111111111';
+const defaultInvocationId = '11111111-1111-4111-8111-111111111111';
 const owner = '22222222-2222-4222-8222-222222222222';
 const config = 'playwright.config.ts';
 const projectRoot = 'apps/example';
@@ -68,7 +68,10 @@ function git(root: string, args: string[]): string {
   return call.stdout.toString().trim();
 }
 
-function fixture(source: 'regular' | 'missing' | 'symlink' = 'regular'): {
+function fixture(
+  source: 'regular' | 'missing' | 'symlink' = 'regular',
+  invocationId = defaultInvocationId,
+): {
   root: string;
   policyPath: string;
   revision: string;
@@ -327,9 +330,14 @@ async function observation(
 async function prepare(
   memberships = { conformance: false, architecture: false, performance: false },
   performanceEmpty = false,
-  options: { specTail?: string; files?: Record<string, string>; retireSecond?: boolean } = {},
+  options: {
+    specTail?: string;
+    files?: Record<string, string>;
+    retireSecond?: boolean;
+    invocationId?: string;
+  } = {},
 ) {
-  const setup = fixture();
+  const setup = fixture('regular', options.invocationId);
   const targets = memberships.conformance
     ? {
         'test:conformance': {
@@ -507,13 +515,20 @@ async function refuse(setup: Setup, diagnostic: string) {
 }
 
 test('[TEST-AXES-128] real isolated Browser scenarios retain complete reports and unobserved rows', async () => {
-  const setup = await prepare();
+  const setup = await prepare(undefined, false, {
+    invocationId: '33333333-3333-4333-8333-333333333333',
+  });
   const observed = await facts(setup);
   expect(observed.kind).toBe('browser-scenarios');
   expect(observed.schemaVersion).toBe(1);
   expect(observed.revision).toBe(setup.revision);
   expect(observed.candidate).toBe(setup.report.candidate);
   expect(observed.mode).toBe(mode);
+  expect(observed.scope).toEqual({
+    kind: 'selected-browser-publication',
+    mode,
+    invocationId: setup.report.invocationId,
+  });
   expect(observed.policyId).toBe('browser-fixture');
   expect(observed.policyDigest).toBe(hashBytes(readFileSync(setup.policyPath)));
   expect(observed.scenarios).toEqual([
@@ -560,6 +575,8 @@ test('[TEST-AXES-128] keeps passed failed skipped cases and unobserved rows with
   ]);
   await repin(setup);
   const observed = await facts(setup);
+  expect(observed.scope.invocationId).toBe(defaultInvocationId);
+  expect(observed.citationFindings).toEqual([]);
   expect(observed.report.cases.map((entry) => entry.status).sort()).toEqual([
     'failed',
     'passed',

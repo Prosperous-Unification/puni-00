@@ -433,11 +433,7 @@ Version 1 stays unchanged. Version 2 has the same common identity and manifest p
 
 ## Browser scenario inspection slice 4.1b.16
 
-`inspect-browser-scenarios` takes the Browser levels operands followed by a capability. It independently reads the exact committed candidate and invokes real `inspectBrowserLevels`, checks outer and source-bound report revision/candidate/mode and full canonical digests, then requires Browser isolation. The external policy digest must equal the report's policy digest and contain scenarios authority. `evaluateSpecifications` receives the entire selected tree before the requested capability is filtered. Unknown capabilities and unidentified requested scenarios refuse; unrelated unidentified B3 entries remain in the complete nested report.
-
-Only `/^\[([A-Z][A-Z0-9-]*-\d{3,})\] /` on the terminal test title cites a scenario. The active set comes from all B3 effective requirements. Missing, malformed and inactive citations remain separate findings with original case ID/title/status. `citations` retains all active cited scenario IDs, including other capabilities, with complete source-bound case records in canonical case-ID order. Requested `scenarios` enumerate every adopted scenario with `{kind:'observed',cases}` or `{kind:'unobserved-in-selection'}`. Passed, failed and skipped outcomes remain intact; failed outcomes alone are observations and do not become citation findings. Unobserved rows alone exit zero. Citation findings exit one with JSON; refusals emit no partial JSON.
-
-The schema-1 `browser-scenarios` envelope retains full `levels`, `report` and `specifications`, both upstream observation digests, external policy ID/digest, selected publication scope, absent authentication, false certification and a complete canonical digest. It accepts no observation JSON, executes no candidate code and grants no T2, coverage or admission authority.
+`inspect-browser-scenarios` evaluates the whole committed specification tree before filtering the requested capability. This preserves other-capability citations and unrelated lineage debt. The [Browser scenario requirement](specs/test-axes/spec.md#requirement-browser-scenario-observations-join-isolated-publication-and-whole-tree-specifications) defines the observation. The [inspector tests](/apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-scenarios.test.ts) cover terminal citations, the selected publication, and source and installed dispatch.
 
 ## Browser scenario ledger slice 4.1c.4
 
