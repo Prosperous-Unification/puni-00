@@ -16,8 +16,9 @@ import { hostname, userInfo } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 import { scratchSync } from '@tools/test-scratch';
-import { expect, spyOn, test } from 'bun:test';
+import { expect, spyOn, test as bunTest } from 'bun:test';
 
+import { scopedTestDirectory } from '../fixtures/scoped-test-directory';
 import {
   adoptLegacyReaderInstallation,
   readLegacyReaderAdoptionSelection,
@@ -31,8 +32,37 @@ import {
 import { readPrivateReceipt, runSolverReaderTransport } from './solver-reader-preparation';
 import { captureSolverReaderArtifact } from './solver-reader-preparation';
 
+const adoption = scopedTestDirectory('legacy-adoption-');
+const { test } = adoption;
+
+bunTest('releases separate remote fixture directories on success and failure', async () => {
+  const sibling = scratchSync('legacy-adoption-sibling-');
+  const failure = new Error('fixture setup failed');
+  let completed: string | undefined;
+  let rejected: string | undefined;
+  await Promise.all([
+    adoption.run(async () => {
+      completed = adoption.current();
+      await writeFile(join(completed, 'receipt'), 'successful fixture');
+    }),
+    rejects(
+      adoption.run(async () => {
+        rejected = adoption.current();
+        await writeFile(join(rejected, 'receipt'), 'failed fixture');
+        throw failure;
+      }),
+      (error) => error === failure,
+    ),
+  ]);
+  if (completed === undefined || rejected === undefined) throw new Error('Missing fixture probes');
+  expect(completed).not.toBe(rejected);
+  await rejects(lstat(completed), { code: 'ENOENT' });
+  await rejects(lstat(rejected), { code: 'ENOENT' });
+  expect((await lstat(sibling)).isDirectory()).toBe(true);
+});
+
 async function fixture() {
-  const root = scratchSync('legacy-adoption-');
+  const root = adoption.current();
   const paths = {
     home: root,
     cache: join(root, '.cache'),

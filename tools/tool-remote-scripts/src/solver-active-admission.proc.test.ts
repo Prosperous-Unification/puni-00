@@ -3,8 +3,7 @@ import { chmod, copyFile, lstat, open, readFile, writeFile } from 'node:fs/promi
 import { createConnection } from 'node:net';
 import { join, resolve } from 'node:path';
 
-import { scratchSync } from '@tools/test-scratch';
-import { expect, test } from 'bun:test';
+import { expect } from 'bun:test';
 
 import {
   fixtureRuntimeProfiles,
@@ -12,6 +11,7 @@ import {
   initialHandoffLayout,
   RUNTIME_SESSION_HOST,
 } from './fixtures/initial-handoff';
+import { scopedTestDirectory } from './fixtures/scoped-test-directory';
 import { envLayout } from './lib/env';
 import { withCanonicalLock } from './lib/lock';
 
@@ -34,6 +34,9 @@ function canonical(value: unknown): string {
   return serialized;
 }
 
+const active = scopedTestDirectory('active-cli-');
+const { test } = active;
+
 async function activeFixture(
   fault: 'normal' | 'unknown' | 'pipe' = 'normal',
   holdRequest = false,
@@ -41,7 +44,7 @@ async function activeFixture(
   imageReadFault = false,
   programFault: 'none' | 'oversize' | 'expired' = 'none',
 ) {
-  const root = scratchSync('active-cli-');
+  const root = active.current();
   const executable = join(root, 'bun');
   const bundle = join(root, 'supervisor.js');
   const config = join(root, 'config.json');
