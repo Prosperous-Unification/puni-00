@@ -709,116 +709,32 @@ of them by id. E47, E48 and E49 answer the review's three product-owner question
 planner assumptions; all three were settled on 2026-10-25 (E48 by Dany's rule, E47 and E49
 by adopting the recommendation).
 
-- **E36. The windows are an exception to the additive rule, behind a writer barrier** (F1).
-  `AGENTS.md` keeps forward migrations additive so that blue and green can share SQLite in
-  the middle of a swap. Slices 1, 2 and 3a break that rule on purpose (Dany's E4 "break
-  everything at once" and E14 "the backup is the rollback"), so no process may write while
-  their migrations apply, and none may run the previous code afterwards. The barrier is the
-  application stopped, and the gate proves it rather than assuming it. On dev, under the
-  heavy lock, the window pauses the poller: puni1's crontab line for `poll.sh` is saved and
-  removed, so neither the checkout reset nor devsync's `docker restart wbs-dev-src` can start
-  a writer. Then it stops `wbs-dev-src`. `assert-rename-window.ts` refuses unless
-  full Docker inspection identifies exactly one nonrunning, nonpaused, nonrestarting exited
-  container; the backup checkpoint refuses a blocking reader/writer (E37), not an idle connection. Prod is out of scope
-  until an activation change defines its own window. The Bun gate reads release state directly;
-  it never calls Bash or inherits the historical skeleton override. Every be/gw/fe record,
-  missing state directory or unreadable directory blocks the window whatever the report says.
-  No window migration ever runs under the blue/green swap.
-- **E37. The backup report proves the source, the snapshot and the ledger** (F2).
-  `backup-db-cli.ts --report=<file> <snapshot-path>` is a new mode; without the flag the CLI
-  prints what it prints today, and the swap's `backup-db` step is unchanged. The new mode
-  opens `DB_PATH` and runs `PRAGMA wal_checkpoint(TRUNCATE)`. It refuses unless the pragma
-  answers `busy = 0` and the `-wal` file is afterwards absent or empty. This proves
-  checkpoint completion, not the absence of idle connections or future writers; E36's
-  stopped application, paused poller and held heavy lock remain the process barrier. It hashes the
-  main file, takes and verifies the `VACUUM INTO` snapshot (`snapshotDatabase`), and writes
-  one JSON object atomically, never over an existing file, with the fields `version` (1),
-  `sourcePath`, `sourceSha256`, `sourceBytes`, `snapshotPath`, `snapshotSha256`,
-  `snapshotBytes` and `migrations`.
-  `migrations` holds `{ name, hash }` pairs, read the way `migrate-status-cli.ts --capture`
-  reads them (`captureAppliedMigrationSet`). The snapshot carries its own hash, because
-  `VACUUM INTO` writes new bytes, while the source hash is the checkpointed main file's. The
-  gate runs `assert-window-cli.ts --report=<file>` (be-01) in a one-off container on the
-  same volume, and the CLI refuses, naming the field, when:
-  - the report is missing, unreadable or malformed (ArkType at the boundary; an unknown
-    `version` counts as malformed);
-  - `sourcePath` differs from `DB_PATH`;
-  - the source or snapshot `-wal` file is nonempty or nonregular;
-  - the live main file's sha256 differs from `sourceSha256`;
-  - the live ledger's name and hash set differs from `migrations`;
-  - the snapshot is absent, or its sha256 differs from `snapshotSha256`.
+- **E36. The windows are an additive-migration exception behind a writer barrier** (F1).
+  Follow the [dev runbook](/docs/runbook-work-package-windows.md). Use a stopped migration
+  window for slices 1, 2 and 3a. Production still needs its own activation window.
+  The [Bun host gate](/bin/assert-rename-window.ts) and its [integration checks](/tools/tool-remote-scripts/src/lib/rename-window.test.ts)
+  own release-state and Docker inspection. The database checkpoint in E37 checks the
+  snapshot. The stopped application, paused poller and held lock remain the writer barrier.
+  [Original decision](https://github.com/Prosperous-Unification/puni-00/blob/653032c2e74f19c555ad698c33d163dfa878bdc2/openspec/changes/wbs-work-packages/design.md?plain=1#L727-L741).
+- **E37. The backup report proves the source, snapshot and ledger** (F2).
+  The [report type](/libs/wbs/domain/contracts/src/window-backup-report.ts) defines the wire fields.
+  The [backup owner](/libs/wbs/adapters/store-sqlite/src/window-backup.ts) and
+  [CLI checks](/apps/wbs/be-01/src/assert-window-cli.db.test.ts) own checkpoint, file,
+  sidecar, identity and ledger verification. The backup and verifier observe the source
+  and snapshot separately. The window-only immutable reader depends on the held writer
+  barrier in E36.
 
-  The checkpoint owner settles and closes before the existing VACUUM INTO snapshot owner
-  starts. Source bytes/hash/WAL and the complete name/hash ledger are compared again after
-  snapshot completion; source and snapshot ledgers must both match. The verifier checks source
-  and snapshot WAL before opening the corresponding SQLite file and after readonly observations,
-  and never checkpoints either. Version1 source/snapshot wire paths must be absolute. Artifact
-  destinations must not overlap either SQLite namespace (main, -wal, -shm, -journal), including
-  existing parent aliases. Missing/unreadable source/snapshot acquisition names its report field
-  and preserves the native cause.
-  Source ledger observations use a specifically named window-only immutable readonly opener,
-  with empty/nonregular-WAL guards immediately before acquisition and after close. This lets
-  a WAL-header source with absent sidecars be read on readonly media; it never retries a normal
-  reader or acquires a creating/writable mode. Snapshot and ordinary/capture readers keep their
-  existing recovery behavior. SQLite immutable skips locking/change detection, so it asserts
-  E36's independently held process barrier and cannot establish that barrier or replace the
-  before/after file/WAL/ledger checks. URI paths use URL encoding, preserving ?, #, % and spaces.
-  See [SQLite immutable semantics](https://sqlite.org/uri.html#uriimmutable) and
-  [Bun readonly acquisition](https://bun.sh/docs/runtime/sqlite).
+  [Publication tests](/libs/wbs/adapters/store-sqlite/src/window-backup.db.test.ts) and
+  [observation tests](/libs/wbs/adapters/store-sqlite/src/window-backup-observation.db.test.ts)
+  cover exclusive publication, retained artifacts and paired close failures. Follow the
+  [runbook](/docs/runbook-work-package-windows.md) for uncertainty and artifact reclamation.
+  Stop after any failed backup or verifier invocation. Reconcile staging locations only
+  with exclusive namespace control.
 
-  A narrow borrowed applied-identity reader supplies no owner or fabricated deployment identity;
-  reports reject absent/empty/malformed ledgers even though empty capture remains valid for
-  the older migration-capture protocol.
-
-  In report mode both requested destinations use exclusive publication. A private staging
-  directory on the destination filesystem isolates the unchanged snapshot helper's partial
-  file; only a successfully settled, verified snapshot is linked without replacement to its
-  requested path and its parent synced. Report staging is exclusive, synced, published without
-  replacement and parent-synced. An existing or competing destination is never overwritten.
-  A report failure retains the verified snapshot. The new wrapper never removes staging
-  directories/links or unlinks a report, on success or failure: a pathname can be rebound after
-  any identity observation, and ordinary Bun filesystem deletion cannot condition removal on
-  that observed inode. Descriptor owners still close each acquired descriptor once and preserve
-  paired operation/close failures. Publication is unknown before a final-link attempt until its
-  sync/close settles; failures never promise absence. A lower SnapshotCleanupUnknown propagates
-  unchanged, with its possibly live staging evidence.
-  The operation returns the unchanged report plus separate artifact metadata, and report-mode
-  CLI stderr prints that metadata even on success. Stage records describe observed created or
-  possibly retained locations (including an acquisition parent when no pathname was returned),
-  not current inode ownership or deletion authority. Successful snapshots remain usable.
-  Retained staging hard links do not copy DB blocks, but prevent reclamation after a final link
-  is deleted; an operator must reconcile and clean them only under exclusive namespace control.
-  The eight-field report/stdout and no-flag snapshot protocol remain unchanged. See
-  [window operations](/docs/runbook-work-package-windows.md).
-  No window is invoked after a nonzero backup command, even if an uncertain artifact remains.
-
-  The new gate is import-safe Bun, with required state directory, stopped container, candidate
-  image, DB_PATH, snapshot path and report arguments. It does not call Bash or inherit the historical skeleton
-  override. The named container's actual DB/report/snapshot mounts are pinned readonly into a
-  one-off candidate verifier; the source bind is not copied with --volumes-from. Resolve the
-  candidate image to an immutable ID, use /usr/local/bin/bun as entrypoint and
-  /app/apps/wbs/be-01 as workdir, and run src/assert-window-cli.ts without the app CMD.
-  Select the deepest segment-boundary mount covering each artifact, narrow to its directory
-  and deduplicate only identical source coverage. Conflicting overlap, unsupported/file-only
-  mounts and destinations equal/below/above protected candidate roots (/app, /usr, /bin, /sbin,
-  /lib, /lib64, /etc, /proc, /sys, /dev, /run) refuse. Unknown inspect state/mounts/images/tools
-  refuse; stopped state, selected mappings and release records are rechecked after verification.
-  Verified source/snapshot paths must equal the explicit arguments. Fake-Docker controls
-  prove argv and refusal flow, not a live host/mount/barrier certificate.
-  This point-in-time proof does not replace the enduring E36 process barrier.
-
-  SQLite's [checkpoint contract](https://sqlite.org/pragma.html#pragma_wal_checkpoint) does
-  not exclude idle connections; its [VACUUM contract](https://sqlite.org/lang_vacuum.html)
-  excludes a transaction on the connection performing VACUUM. No nested transaction is added.
-
-  Tests run in task 1.2:
-  - the pass case feeds the real CLI's output to the gate; no report is written by hand;
-  - a WAL-only write after the report, by a connection with `wal_autocheckpoint = 0` that
-    stays open;
-  - a write checkpointed after the report;
-  - a report that names another database;
-  - malformed and unreadable reports;
-  - an unreadable state directory beside a valid report, refused by E36's conjunction.
+  [Host gate tests](/tools/tool-remote-scripts/src/lib/rename-window.test.ts) exercise
+  candidate-image and readonly mount selection, including refusals and post-verification
+  checks. They use a Docker stand-in and a real report. A live window still needs its own
+  evidence and the continuing writer barrier. [Original decision and proof scope](https://github.com/Prosperous-Unification/puni-00/blob/653032c2e74f19c555ad698c33d163dfa878bdc2/openspec/changes/wbs-work-packages/design.md?plain=1#L742-L837).
 
 - **E38. Rollback is the snapshot and the previous code; window `down.sql` files refuse**
   (F1). For this change's slice 1, slice 2 and slice 3a non-additive windows in E39, lint
@@ -851,35 +767,14 @@ by adopting the recommendation).
   rollback, and proves that the restored file's sha256 equals the snapshot's and that every
   work package reads its pre-window values. `verify.md` records it.
 
-- **E39. Every window migration and its waiver** (F3). The
-  `-- migration-lint: compatible-table-rebuild` marker says that the outgoing colour can
-  still read the table. These migrations make no such claim, so none carries the marker;
-  each keeps the migrator's `-- foreign-keys-off-rebuild` marker and has an explicit
-  `WAIVERS` entry whose gate is `bin/assert-rename-window.ts`. `ALTER TABLE … RENAME TO`,
-  `DROP INDEX` and `DROP TRIGGER` are not on the lint's forbidden list.
-
-  | Slice | Folder                                             | Forbidden statements                                                                                | Waiver labels                                 | `down.sql`                                                      |
-  | ----- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------- |
-  | 1     | `20261110100000_rename_project_to_work_package`    | 28 `RENAME COLUMN`; `DROP TABLE organization_audit` (CHECK rebuild)                                 | `ALTER TABLE ... RENAME COLUMN`, `DROP TABLE` | refuses (E38)                                                   |
-  | 2     | `20261110110000_add_project`                       | `DROP TABLE work_package` (rebuild: `owner_id` out, `project_id NOT NULL` in)                       | `DROP TABLE`                                  | refuses (E38)                                                   |
-  | 2     | `20261110110100_widen_organization_audit_projects` | `DROP TABLE organization_audit`, in the compatible rebuild form: it only widens a CHECK             | none; the exemption holds                     | refuses while a new-vocabulary row exists (the `widen_*` shape) |
-  | 3a    | `20261110120000_add_setting_value`                 | `DROP TABLE work_package` (five columns out), `DROP TABLE calendar_marker` (re-scoped)              | `DROP TABLE`                                  | refuses (E38)                                                   |
-  | 3a    | `20261110120100_space_holds_projects_people_teams` | `DROP TABLE project` (rebuild adding `space_id`, `space_position`), `DROP TABLE space_work_package` | `DROP TABLE`                                  | refuses (E38)                                                   |
-  | 3b    | `<merge-date>100000_lift_steps_to_project`         | blocked (E21); listed when `wbs-step-catalogue` lands                                               | —                                             | —                                                               |
-
-  These exact task 1.2 fixture/waiver reservations create no semantic migration. At actual
-  materialization, recheck current applied ordering and the real merge date (E10); a required
-  stamp change updates the exact waiver/fixture and repeats its proofs, never a suffix wildcard.
-  Compatible audit widening has no waiver, and the step lift stays deferred. Full SQL-shape
-  fixtures preserve current complete DDL/constraints and planned rebuild/backfill/audit/index/
-  trigger operations; they prove lint classification, not migration execution or a live window.
-
-  `migration-lint.test.ts` gains one fixture per folder, each with that migration's
-  complete planned statement shape. Each fixture passes with its waiver and gate script
-  present, and is refused once the waiver entry is removed. Each of the two-drop shapes is
-  also refused when the compatible-rebuild marker replaces its waiver, because the
-  exemption requires exactly one dropped table, equal to the `_NEW` target
-  (`compatibleRebuildTarget` in `migration-lint.ts`).
+- **E39. Window migration waivers** (F3). The [lint rules](/tools/tool-git-hooks/src/hooks/migration-lint.ts)
+  own the exact folder, statement and gate requirements. The [SQL-shape tests](/tools/tool-git-hooks/src/hooks/migration-lint.test.ts)
+  check missing gates, unwaived folders and statements outside each waiver. The compatible
+  audit widening uses the single-table exemption. The later step lift has its own SC14
+  contract. A changed stamp requires a new exact waiver and fixture, checked against the
+  applied ordering. Lint admission establishes SQL classification. Use the stopped-window
+  checks in E36–E38 for execution and rollback.
+  [Original decision](https://github.com/Prosperous-Unification/puni-00/blob/653032c2e74f19c555ad698c33d163dfa878bdc2/openspec/changes/wbs-work-packages/design.md?plain=1#L869-L898).
 
 - **E40. The owner leaves every surface in slice 2** (F4). [The original reader inventory](https://github.com/Prosperous-Unification/puni-00/blob/dcbfa3209be8bb7726873de37fdc8aeccd2fddfb/openspec/changes/wbs-work-packages/design.md?plain=1#L938-L954) records the storage, API, saved-plan and UI references that backed the migration.
 

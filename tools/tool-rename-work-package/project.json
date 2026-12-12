@@ -9,7 +9,7 @@
       "metadata": { "priority": "p10", "smoke": true },
       "executor": "nx:noop",
       "cache": false,
-      "dependsOn": ["test"],
+      "dependsOn": ["test", { "projects": ["tool-git-hooks"], "target": "test:window-lint" }],
       "inputs": [
         "default",
         "smokeSelection",
