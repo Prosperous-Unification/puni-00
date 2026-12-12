@@ -203,6 +203,15 @@ test('published later-review coordinates resolve in the repository', () => {
   ]) {
     expect(receiptsByLedger.get(name)).toHaveLength(count);
   }
+  const kubeStorage = rows.filter(({ ledger }) =>
+    ledger.endsWith('/kubernetes-storage-active-review-claims.tsv.gz'),
+  );
+  expect(kubeStorage).toHaveLength(64);
+  expect(
+    kubeStorage.filter(
+      ({ disposition }) => disposition === 'historical-storage-slice-status-removed',
+    ),
+  ).toHaveLength(2);
   const activeCron = rows.filter(({ ledger }) =>
     ledger.endsWith('/observability-cronjob-active-review-claims.tsv.gz'),
   );
