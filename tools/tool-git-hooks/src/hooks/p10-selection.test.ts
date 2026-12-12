@@ -85,6 +85,13 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
   ]);
   expect(await select('apps/wbs/fe-01/src/main.tsx')).toEqual(['wbs-fe-01:p10-browser']);
   expect(await select('infra/jobs/catalogue.json')).toEqual(['twilight-burokrat:p10-catalogue']);
+  expect(await select('openspec/changes/wbs-work-packages/design.md')).toEqual([
+    'tool-rename-work-package:p10-rename',
+  ]);
+  expect(graph.nodes['tool-rename-work-package'].data.targets?.['p10-rename']).toMatchObject({
+    executor: 'nx:noop',
+    dependsOn: ['test'],
+  });
   expect(await select('openspec/changes/wbs-step-catalogue/specs/step-catalogue/spec.md')).toEqual([
     'wbs-be-01:p10-steps',
   ]);
@@ -145,6 +152,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
       'tool-git-hooks:p20-affected-policy',
       'wbs-contracts:p10-wire',
       'tool-fleet:p10-node-roles',
+      'tool-rename-work-package:p10-rename',
     ].sort(),
   );
   for (const path of [

@@ -5,6 +5,17 @@
   "projectType": "library",
   "tags": ["scope:infra", "type:scripts", "runtime:bun", "ring:adapter"],
   "targets": {
+    "p10-rename": {
+      "metadata": { "priority": "p10", "smoke": true },
+      "executor": "nx:noop",
+      "cache": false,
+      "dependsOn": ["test"],
+      "inputs": [
+        "default",
+        "smokeSelection",
+        "{workspaceRoot}/openspec/changes/wbs-work-packages/design.md"
+      ]
+    },
     "test": {
       "executor": "nx:run-commands",
       "cache": false,
