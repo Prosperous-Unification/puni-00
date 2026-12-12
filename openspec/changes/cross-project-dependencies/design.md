@@ -806,90 +806,24 @@ this exemption exposes no persisted application resources.
 
 ### Bounded task 10.1 awaitable gateway delivery prerequisite (2026-10-23)
 
-Intent: make application delivery awaitable before a later retained-session fence
-introduces asynchronous authority work. The synchronous wrapper previously discarded
-physical send outcomes, push counted recipients before completion, and replay or
-presence could detach an asynchronous writer. This packet supplies ordering,
-bounded waiting and accurate accepted-frame accounting. Authority inspection,
-activation, semantic claims, participant exclusion and authoring remain outside it.
-
-`DeliverySocket.send` returns `Promise<DeliveryOutcome>`. One `SocketDelivery` per
-connection is shared by unsolicited push, presence, replay and control replies.
-Production binds its required writer port to the existing synchronous
-`socketWriter`; there is no optional application preparation hook. Deferred writers
-belong to service/controller integration tests. Physical Bun `send > 0` maps to
-`sent`, `-1` to accepted `backpressured`, and `0` or a synchronous throw to a drop
-that retires the connection. Acceptance is not a browser receipt, and native Bun
-buffering is not retried by this queue.
-
-The application FIFO admits at most 64 pending frames and gives each five seconds
-including queue time. Each enqueue captures an absolute monotonic expiry; after
-waiting for its predecessor, the delivery rechecks both cancellation and that
-expiry synchronously immediately before invoking its writer. A delayed timer
-callback cannot authorize an expired physical write. Overflow, expiry, writer rejection or physical drop aborts
-the queue, immediately removes subscriptions and closes the socket with 1013.
-Retirement reports its reason and original asynchronous failure to the gateway logger. Lifetime
-cancellation settles pending callers as `retired` and prevents queued writes.
-A signal-ignoring injected writer can outlive settlement; cancellation cannot undo
-its own side effects. Production's terminal physical writer is synchronous.
-
-Push awaits every recipient and counts only `sent`/`backpressured` in its response
-and fanout metric. Replay awaits each event before later events and `resume_ack`,
-and stops at retirement. Presence returns awaited outcomes; an unexpected rejected
-recipient is surfaced while other recipients have already been dispatched. Lease
-revocation awaits its presence/control deliveries. This is transport preparation,
-not an existing-socket semantic fence; task 10.1 remains open and binary semantic
-advertisement remains empty.
+The [delivery queue](/apps/wbs/gw-01/src/service/delivery.ts) bounds
+pending writes and their deadlines. The [mounted delivery tests](/apps/wbs/gw-01/src/delivery.integration.test.ts)
+exercise push, replay and presence ordering. Acceptance records the Bun writer outcome.
 
 ### Bounded task 10.1 browser compatibility decoding prerequisite (2026-10-23)
 
-Intent: preserve exact resource admission incompatibility at the browser boundary
-and show a useful plan read failure. This prerequisite does not claim client V1
-support: the production project stream still has a legacy handshake, and the
-current incapable gateway refuses every offered protocol. Claim sending,
-negotiation, activation and authoring remain outside this packet.
-
-The shared client validates the existing admission schema only for protected 409
-responses, with a closed two-key envelope, and preserves `required` in a typed
-`dependency_incompatible` boundary failure. It is a runtime/client compatibility
-condition shared by resource operations, rather than an operation-specific business
-refusal. Existing operation-specific 409 alternatives continue through their own
-schemas. Cancellation retains precedence after validation. The plan read presenter
-uses the typed condition for visible compatible-client guidance.
+The [shared HTTP tests](/libs/wbs/domain/contracts/src/http/client.test.ts)
+exercise exact decoding and cancellation. The [mounted plan test](/apps/wbs/fe-01/src/components/wbs/plan-read-and-write.test.tsx)
+checks the displayed compatibility instruction.
 
 ### Bounded task 10.1 retained gateway egress admission (2026-10-23)
 
-Intent: prevent an existing incapable socket from receiving newly produced frames
-once a fresh authority observation refuses it. Retained push, replay, presence and
-control replies already share one FIFO. This packet puts fresh semantic admission
-at each FIFO head while preserving synchronous physical acceptance, the 64-frame
-bound and the absolute five-second enqueue budget. Activation, authoring, ingress
-fencing, participant exclusion and semantic advertisement remain outside it.
-
-The required asynchronous admission port reuses the secret-authenticated backend
-`/internal/gateway/dependency-admission` endpoint and its closed 204/typed409 decoder.
-It receives the delivery signal; connection cancellation and the existing enqueue
-budget bound both transport and body consumption. No authority observation is cached
-between frames. The immutable gateway capability remains empty and the retained
-socket has no negotiated dependency protocol. Every routed backend must expose this
-endpoint: an older backend's 404 is authority unavailable, never compatibility.
-
-At each FIFO head the queue awaits its predecessor, checks cancellation and absolute
-expiry, awaits admission, then checks cancellation and expiry again. An admitted
-frame invokes the required synchronous physical writer immediately, without another
-await. Typed incompatibility retires with its own reason; malformed/404/transport
-errors retire with their original failure and deadline errors retain deadline status.
-Retirement synchronously aborts connection work and removes subscriptions and presence
-before physical close. Physical close broadcasts the already removed projects without
-waiting for `joined` or the retiring FIFO. Late identity verification and held
-subscription continuations check cancellation before restoring membership.
-
-This is a fresh-observation fence, not a linearizable authority/write fence. A backend
-can read DISABLED and delay its 204 while authority becomes ENABLED; the gateway can
-then write after that response. The unresolved post-read/pre-send race belongs to the
-deployment owner's participant exclusion/activation protocol. No claim here proves
-safe activation, excludes old processes, recalls bytes already accepted by Bun or
-changes backend/gateway/MCP semantic support.
+The [retained gateway tests](/apps/wbs/gw-01/src/retained-admission.integration.test.ts)
+exercise fresh admission, cancellation and retirement. The
+[mounted SQLite test](/apps/wbs/be-01/src/http/elysia/retained-gateway-dependency.db.test.ts)
+covers the enabled-empty transition. A delayed DISABLED response can still
+precede a send after activation. The [egress requirement](./specs/cross-project-dependencies/spec.md#requirement-retained-gateway-egress-freshly-admits-every-fifo-head)
+requires separate deployment participant exclusion.
 
 ### Bounded managed Compose gateway physical exclusion prerequisite (2026-10-23)
 

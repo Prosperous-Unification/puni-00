@@ -184,6 +184,15 @@ test('published later-review coordinates resolve in the repository', () => {
   expect(
     picker.filter(({ disposition }) => disposition === 'obsolete-design-route-removed'),
   ).toHaveLength(1);
+  const gatewayDelivery = rows.filter(({ ledger }) =>
+    ledger.endsWith('/gateway-delivery-active-review-claims.tsv.gz'),
+  );
+  expect(gatewayDelivery).toHaveLength(131);
+  expect(
+    gatewayDelivery.filter(
+      ({ disposition }) => disposition === 'obsolete-empty-gateway-claim-removed',
+    ),
+  ).toHaveLength(2);
   const capability = rows.filter(({ ledger }) =>
     ledger.endsWith('/dependency-capability-active-review-claims.tsv.gz'),
   );
