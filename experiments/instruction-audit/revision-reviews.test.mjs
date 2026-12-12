@@ -133,6 +133,13 @@ test('published later-review coordinates resolve in the repository', () => {
       .filter(({ disposition }) => disposition === 'authorization-conflict-observed')
       .map(({ firstLine }) => firstLine),
   ).toEqual([129, 130, 131]);
+  const retainedContent = rows.filter(({ ledger }) =>
+    ledger.endsWith('/retained-content-contract-claims.tsv.gz'),
+  );
+  expect(retainedContent).toHaveLength(217);
+  expect(
+    retainedContent.filter(({ disposition }) => disposition.startsWith('restates-')),
+  ).toHaveLength(185);
   const addressObservation = rows.filter(({ ledger }) =>
     ledger.endsWith('/address-observation-active-review-claims.tsv.gz'),
   );
