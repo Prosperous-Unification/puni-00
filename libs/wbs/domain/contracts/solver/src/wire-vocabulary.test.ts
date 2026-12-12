@@ -82,6 +82,7 @@ function storageVocabularies(): Vocabulary[] {
     ['cache-key', 'optimizedScheduleCache'],
     ['optimization-generation', 'optimizationGeneration'],
     ['solver-queue', 'solverQueue'],
+    ['solver-slot', 'solverSlot'],
   ] as const;
   return declarations.map(([name, declaration]) => {
     const initializer = tables.find(
@@ -218,10 +219,20 @@ describe('the wire vocabularies come from the schema, not from prose', () => {
       ['cache-key', storageSource],
       ['optimization-generation', storageSource],
       ['solver-queue', storageSource],
+      ['solver-slot', storageSource],
       ['plan-read-optimization', planSource],
       ['project-scheduler-settings', settingsMigration],
     ]);
-    expect(vocabularies.size).toBe(18);
+    expect(vocabularies.size).toBe(19);
+  });
+
+  it('rejects written slot fields that the table does not store', () => {
+    const actual = 'A slot stores `ownerId`, `attemptToken` and `admittedDeadlineAt`.';
+    const stale = actual.replace('admittedDeadlineAt', 'remainingBudgetMs');
+    expect(checkArtifact(actual, 'fixture.md', vocabularies, ['b'], 'union')).toEqual([]);
+    expect(checkArtifact(stale, 'fixture.md', vocabularies, ['b'], 'union')).toMatchObject([
+      { vocabulary: 'solver-slot', unexpected: ['remainingBudgetMs'] },
+    ]);
   });
 
   it('refuses settings prose that names a column outside the applied migration', () => {

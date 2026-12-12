@@ -346,90 +346,31 @@ to a BigInt`, naming nothing.
       [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L1312-L1395).
 ## 3. Cache, slot and queue tables (PROD MODE — reviewed PR, no self-merge)
 
-- [x] 3.1 `optimized_schedule_cache` in `apps/be-01/src/repository/schema.ts`:
-      composite PK `(workPackageId, inputHash, objective, contractVersion,
-budgetMs)` → `generation`, `status`
-      (`'ok' | 'failed' | 'plan-infeasible'`), `resultJson`
-      (NULL iff failed), `failureReason` (NULL unless failed), `createdAt`.
-      Integrity is declared, not assumed: `workPackageId` FK to `project(id)`
-      `ON DELETE CASCADE`; `CHECK (status IN ('ok','failed','plan-infeasible'))`;
-      `CHECK ((status='ok' AND resultJson IS NOT NULL AND failureReason IS
-NULL) OR (status='failed' AND resultJson IS NULL AND failureReason IS
-NOT NULL) OR (status='plan-infeasible' AND resultJson IS NOT NULL AND
-failureReason IS NULL))`; `CHECK (objective IN ('pri','time'))`.
-      **Assumption A1 (TASK-219, dev mode): the `plan-infeasible` payload
-      reuses `resultJson`**, holding a versioned `PlanInfeasibleResult` —
-      `{ dtoVersion, items: [{ ownerWorkItemId, boundWorkItemId,
-effectiveDeadlineOffset }] }`, `ownerWorkItemId === boundWorkItemId` when
-      a leaf's own date binds — discriminated by the row's own `status` rather
-      than by a fourth nullable column. Rationale: `resultJson` is already the
-      row's versioned payload with a decoder whose failure is already defined
-      as `corrupt`, and a fourth column would add a fourth CHECK arm and a
-      second decode seam for one state. **Consequence that must be stated, not
-      implied:** a `plan-infeasible` row whose `resultJson` fails to decode
-      reads as `corrupt` on exactly the same rule as an `ok` row does, and is
-      therefore retryable, while a decodable one is not. **Falsified if** the
-      offending-item list ever needs to be queried by SQL rather than read
-      whole, at which point it becomes its own table and this assumption is
-      wrong rather than merely superseded.
-- [x] 3.2 `optimization_generation`: PK `(workPackageId, contractVersion)` →
-      `generation` (integer not null), `inputHash` (text nullable),
-      `cancelEpoch` (integer not null default 0), `admissionState`
-      (`'open' | 'draining'`, not null default `'open'`), `updatedAt`. This is the sole
-      home of the generation identity; it is deliberately **not** on `project`,
-      because `SCHEDULER_CONTRACT_VERSION` is bumped while blue and green run
-      against one file and a single project-row pair would let the release
-      computing H1 and the release computing H2 alternately increment one
-      counter and delete each other's rows for ever.
-      `solver_slot`: PK
-      `(workPackageId, contractVersion, generation, objective, budgetMs)` →
-      `ownerId`, `attemptToken`, `lifecycle` (`'starting' | 'running'`, with
-      `CHECK (lifecycle IN ('starting','running'))`) and
-      `CHECK (objective IN ('pri','time'))` on the key's own `objective`
-      column (Fable r18 Important 1 — the blanket stored-enum rule covers it
-      and every instantiating list omitted it), nullable `pid` (NULL
-      while `starting`, since the process does not exist at reservation time
-      — Sol r12 Critical 2), `startedAt`, `heartbeatAt`,
-      `cancelRequestedAt`, `admittedDeadlineAt`. **`budgetMs` is in the key and
-      the deadline is a stored absolute instant (Sol r8 Critical 2, kimi r8
-      Important 3)**: `budgetMs` is a cache-key column, so without it a 60 s
-      and a 120 s solve for one objective collapse into one row, the
-      liveness lookup behind `pending`/`retrying` and Retry's `already-running`
-      cannot be evaluated against the full key at all, and a coordinator
-      configured at the smaller budget reclaims a larger-budget child that is
-      still inside its own deadline. `solver_queue`: PK
-      `(workPackageId, contractVersion, objective, budgetMs)` — **not** keyed by generation,
-      so a project holds at most one queued entry per objective **per budget**
-      per contract version (the PK's own bound; an entry that did not name its
-      budget could not tell the dequeue which budget to launch, which is why
-      `budgetMs` is in the key) and a new generation replaces rather than
-      accumulates — with
-      columns `generation`, `admittedCancelEpoch`, `budgetMs`, `enqueuedAt`,
-      `CHECK (objective IN ('pri','time'))` on the key's own `objective`
-      column (Fable r18 Important 1), and
-      an index on
-      `(enqueuedAt, workPackageId, contractVersion, objective, budgetMs)`. The
-      dequeue order is
-      `ORDER BY enqueuedAt, workPackageId, contractVersion, objective, budgetMs`,
-      which is total (Sol r7 Minor 15): `objective` breaks the tie between a project's
-      PRI and Time entries enqueued in the same millisecond, and
-      `contractVersion` breaks the tie between blue and green enqueuing the
-      same project and objective in that same millisecond. All three companion
-      tables carry `workPackageId` FK to `project(id)` `ON DELETE CASCADE`, so
-      deleting a project cannot leave rows consuming the global 16-slot budget.
-      Retirement: an `optimization_generation` row untouched for
-      `GENERATION_RETENTION_DAYS = 30`, or whose contract version is retired at
-      deploy, first enters `admissionState='draining'` and is deleted only by
-      the drain protocol in 3.9b.
-- [x] 3.1b `project.optimization_delete_pending_at`, internal nullable
-      timestamp, in **this** slice's additive migration (Sol r12
-      Important 5). It is the durable cross-process fence 3.9b's drain and
-      its process test read, not a user setting and not a read-payload
-      field, so it must exist before any drain code lands; slices 3 and 3b
-      ship as separate reviewed PRs, so leaving it in 3b made this slice
-      unimplementable against its own declared schema. Repository mapping is
-      internal-only; the read payload is unchanged. Covered by 3.7's
-      `down.sql` and its rollback-then-re-apply proof.
+- [x] 3.1 Define the migrated optimization cache and versioned payload.
+      The [migrated schema tests](/libs/wbs/adapters/store-sqlite/src/optimized-schedule-cache.db.test.ts)
+      check exact keys, status and payload constraints, and Work Package cascade.
+      The [cache cases](/libs/wbs/adapters/store-sqlite/src/optimized-cache.db.test.ts)
+      distinguish the certificate from corrupt payloads and cover explicit Retry. The
+      [mounted path](/apps/wbs/be-01/src/services.db.test.ts) exercises Retry through the service.
+      The payload stores the offending items together. Revisit that storage decision if SQL
+      needs to query individual items.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L1399-L1423).
+
+- [x] 3.2 Persist release-scoped generations, solver slots and queue entries.
+      The [generation cases](/libs/wbs/adapters/store-sqlite/src/optimization-generation.db.test.ts)
+      exercise independent releases, shared plan edits and the draining state. The
+      [queue cases](/libs/wbs/adapters/store-sqlite/src/optimization-queue.db.test.ts)
+      pin budget-specific identity, replacement and total dequeue order. The
+      [migration cases](/libs/wbs/adapters/store-sqlite/src/optimized-schedule-cache.db.test.ts)
+      exercise constraints and the dequeue index.
+      Aging out an unused generation or retiring a contract version goes through 3.9b.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L1425-L1472).
+
+- [x] 3.1b Add the durable deletion marker to the optimizer tables migration.
+      The [migration cases](/libs/wbs/adapters/store-sqlite/src/optimized-schedule-cache.db.test.ts)
+      cover the deletion marker and rollback. The marker belongs to the drain protocol of 3.9b.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L1474-L1481).
+
 - [x] 3.3 Forward migration under `apps/be-01/drizzle/` — additive only. Blue
       and green share one SQLite file during a swap, so the outgoing release
       must keep running against the migrated file untouched.
@@ -447,19 +388,11 @@ effectiveDeadlineOffset }] }`, `ownerWorkItemId === boundWorkItemId` when
       otherwise hold any combination a past bug wrote.
 - [ ] 3.6 This slice touches `apps/be-01/drizzle/**`, a prod-mode path: PR with
       green CI and a real review, `status: review`, no self-merge.
-- [x] 3.7 `down.sql` beside `migration.sql` — AGENTS.md mandates it, migration
-      lint and `readMigrationFolders` refuse without it, and an aborted
-      blue/green deploy cannot return to the applied set. Proved by
-      apply → rollback → re-apply against the applied set, not by inspection.
-      The rollback assertion **enumerates** what this slice added — the
-      **four** tables `optimized_schedule_cache` (3.1),
-      `optimization_generation`, `solver_slot` and `solver_queue` (3.2), plus
-      `project.optimization_delete_pending_at` (3.1b) — rather than counting
-      them. **The count is four, not three (Fable r14 Important 1):** "three
-      companion tables" beside the cache is the phrase this enumeration was
-      written from, and an implementer building `down.sql` from a
-      three-item list ships a rollback that strands one table — the aborted
-      blue/green failure this task exists to prevent.
+- [x] 3.7 Verify rollback and reapplication of the optimizer tables migration.
+      The [migration cases](/libs/wbs/adapters/store-sqlite/src/optimized-schedule-cache.db.test.ts)
+      compare every table and the Work Package marker through apply, rollback and reapply.
+      [Original reviewed detail](https://github.com/Prosperous-Unification/puni-00/blob/0f4d8132564d7f8a17331e4a706f82b487b722df/openspec/changes/dual-optimized-scheduler/tasks.md?plain=1#L1500-L1511).
+
 - [x] 3.8 `CHECK (failure_reason IS NULL OR failure_reason IN
 ('timeout','invalid-output','no-solution','internal-error','oom',
 'horizon-overflow','objective-overflow'))` was the original storage change.

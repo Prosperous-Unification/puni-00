@@ -135,6 +135,7 @@ export type VocabularyName =
   | 'project-scheduler-settings'
   | 'optimization-generation'
   | 'solver-queue'
+  | 'solver-slot'
   | 'domain-slice'
   | 'canonical-row'
   | 'fencing'

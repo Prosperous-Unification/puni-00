@@ -28,6 +28,26 @@ import {
 const root = join(import.meta.dir, '../../..');
 const readCommand = 'tools/tool-devsync/src/read-journal-command.ts';
 
+test('declares every tracked compressed instruction audit receipt in the full wiki policy', () => {
+  const policy = type({
+    classificationPolicy: {
+      binaryDeclarations: type({ path: 'string', format: 'string' }).array(),
+    },
+  }).assert(JSON.parse(readFileSync(join(root, 'docs/wiki-policy/policy.json'), 'utf8')));
+  const declared = new Set(
+    policy.classificationPolicy.binaryDeclarations
+      .filter(({ format }) => format === 'application/gzip')
+      .map(({ path }) => path),
+  );
+  const tracked = execFileSync('git', ['ls-files', '-z', '--', 'experiments/instruction-audit'], {
+    cwd: root,
+    encoding: 'utf8',
+  }).split('\0');
+  const archives = tracked.filter((path) => path.endsWith('.gz'));
+  expect(archives.length).toBeGreaterThan(0);
+  expect(archives.filter((path) => !declared.has(path))).toEqual([]);
+});
+
 test('journal command reader emits only the exact original shell fence', () => {
   const change = 'cross-project-dependencies';
   const path = `openspec/changes/${change}/verify.md`;
