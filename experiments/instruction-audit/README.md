@@ -229,6 +229,8 @@ The Test Axes checkpoint links the original level-runner, Browser and Architectu
 
 The active [CronJob claim trace](observability-cronjob-active-review-claims.tsv.gz) records which syntax, source binding and slot claims have executable witnesses. Host and controller observation remains an external condition.
 
+The [connected graph claim trace](connected-graph-active-review-claims.tsv.gz) covers endpoint authority, cycles, priority, held work, capture and calendars. The active restricted-predecessor scenario permits a read-only predecessor, while the mounted command refuses until it has a write grant. The conflicting claim remains open.
+
 The historical Velero verification links to the original source-control receipts, capture hashes and excluded fixture outcomes. The short record preserves the live acceptance boundary. [Original ranges](velero-source-receipt-claims.tsv.gz)
 
 The Test Axes diagnostic and source-ownership checkpoint distinguishes the lost Notes trace, the bounded Phase B Performance runs, and the planning-only proof matrix from observed Browser and lineage cases. The ledger pins 425 original ranges. [Original ranges](test-axes-diagnostic-ownership-source-receipt-claims.tsv.gz)

@@ -73,11 +73,9 @@ covers endpoint ownership, incident reads in both directions, cross-table duplic
 moves with audit and revisions, restrictive deletion, and rollback with and without external rows.
 External authoring remains behind the semantic activation barrier.
 
-Creating, editing or removing an external relationship requires successor edit
-permission and readable predecessor access. Every command checks the current
-organization and role inside its transaction. Foreign and absent endpoints
-receive the same not-found response. Restricted projects remain readable under
-the existing policy; predecessor edit permission is not required.
+[Command admission](/libs/wbs/application/core/src/module/plan-commands/admitted-scope.resource.ts)
+checks endpoint access.
+
 An admitted batch remains scoped to one successor project. A client creating
 relationships owned by two successor projects submits separate authorized
 batches; external endpoint lookup does not broaden batch authority.
