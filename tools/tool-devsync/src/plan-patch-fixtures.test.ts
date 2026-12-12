@@ -880,12 +880,13 @@ test('the documented OpenSpec recipes preserve historical validation and report 
     );
     const report = join(scratch, 'report with spaces.json');
     const green = '{"summary":{"totals":{"passed":1,"failed":0}}}\n';
-    const invoke = (output: string, status: number, destination = report) =>
-      spawnSync('bash', [script, destination], {
+    const invoke = (output: string, status: number, args = [report]) =>
+      spawnSync('bash', [script, ...args], {
         cwd: repository,
         env: {
           ...process.env,
           PATH: scratch + ':' + inheritedPath,
+          TMPDIR: scratch,
           OPENSPEC_TELEMETRY: '1',
           REPORT: output,
           VALIDATOR_STATUS: String(status),
@@ -898,7 +899,27 @@ test('the documented OpenSpec recipes preserve historical validation and report 
     expect(readFileSync(report, 'utf8')).toBe(green);
     // Proof: removing pipefail hid exit 17 behind tee and a passing report.
     expect(invoke(green, 17).status).toBe(17);
-    expect(invoke(green, 0, scratch).status).not.toBe(0);
+    expect(invoke(green, 0, [scratch]).status).not.toBe(0);
+    const evidence = join(scratch, 'evidence');
+    expect(invoke(green, 0, ['--evidence', '../escape']).status).toBe(2);
+    expect(invoke(green, 0, ['--evidence', 'base', '--wrong']).status).toBe(2);
+    const reported = invoke(green, 0, ['--evidence', 'base', '--totals']);
+    expect(reported.status).toBe(0);
+    expect(reported.stdout).toBe(green + '{"passed":1,"failed":0}\n');
+    const failed = invoke(green, 17, ['--evidence', 'base', '--totals']);
+    expect(failed.status).toBe(17);
+    expect(failed.stdout).toBe(green);
+    const raw = invoke(green, 0, ['--evidence', 'validation-baseline']);
+    expect(raw.status).toBe(0);
+    expect(raw.stdout).toBe(green);
+    const reports = readdirSync(evidence);
+    expect(
+      reports.filter((name) => /^openspec-base\.[A-Za-z0-9]{6}\.json$/.test(name)),
+    ).toHaveLength(2);
+    expect(
+      reports.filter((name) => /^openspec-validation-baseline\.[A-Za-z0-9]{6}\.json$/.test(name)),
+    ).toHaveLength(1);
+    for (const name of reports) expect(readFileSync(join(evidence, name), 'utf8')).toBe(green);
     for (const output of [
       '',
       '{',
