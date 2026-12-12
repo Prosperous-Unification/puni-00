@@ -231,6 +231,13 @@ test('published later-review coordinates resolve in the repository', () => {
       ({ disposition }) => disposition === 'historical-eighteen-root-layout-removed',
     ),
   ).toHaveLength(1);
+  const axisEvidence = rows.filter(({ ledger }) =>
+    ledger.endsWith('/test-axes-executable-evidence-design-claims.tsv.gz'),
+  );
+  expect(axisEvidence).toHaveLength(182);
+  expect(
+    axisEvidence.filter(({ disposition }) => disposition.startsWith('restates-')),
+  ).toHaveLength(147);
   const picker = rows.filter(({ ledger }) =>
     ledger.endsWith('/dependency-picker-active-review-claims.tsv.gz'),
   );
