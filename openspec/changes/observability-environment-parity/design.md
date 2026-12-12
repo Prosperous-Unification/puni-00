@@ -749,27 +749,31 @@ A minimal copied-supervisor adaptation models active observations separately fro
 
 ### Guest engine artifacts match the selected provider
 
-Select artifact inputs compatible with the dedicated strict Docker capability adapter rather than broadening that adapter to match an older guest package. Retain the selected signed cache archives and their repository/image dependency evidence under the existing owned checkpoint root. Future task subdirectories remain covered by that root; existing frozen capsules are not moved or repeatedly regenerated only to add another top-level directory. Fresh combined traversal charges all eighteen roots, including frozen guest-preparation bytes, before older component execution and at guest admission/final observation.
-
-Update the selected package inventory, archive hashes, install/query paths, embedded bootstrap, collector expectations and seed/guest bindings together. ISO member aliases use the existing safe namespace while preserving exact archive byte identity and Package/Version metadata; do not broaden namespace validation merely for a cache filename. Keep package-specific versions/configuration in this adapter, with shared observation concepts unchanged. Package versions alone cannot prove server API or snapshotter behavior: explicitly select the supported store and observe the complete actual capability projection; fallback, unknown or mismatched capabilities refuse compatibility. Existing timing, generation, JSON, shutdown, containment, history and capacity safeguards remain mandatory.
+The [bounded baseline](baseline.md#docker-bootstrap-and-collector) owns the
+selected provider and package contract. The
+[dependency](/tools/tool-fleet/src/lab-guest-dependencies.test.ts),
+[seed](/tools/tool-fleet/src/lab-seed-preparation.test.ts), and
+[capability](/tools/tool-fleet/src/lab-guest-bootstrap.test.ts) tests cover
+artifact identity and exact projection. The older eighteen-root precheck
+belongs to the [recorded history](verify.md).
 
 ### Scoped memory reserve for baseline components
 
-The user authorized lowering the inherited16GiB physical available-memory reserve on2026-11-03. That preliminary whole-platform prerequisite was copied into raw preparation and the private-Docker guest baseline, although neither component starts the platform. The previous17.375/17.875GiB initial thresholds were policy sums, not observed workload consumption.
-
-For these two bounded components only, preserve2GiB MemAvailable throughout execution and at final observation. Initial admission adds the complete enforced component allowance:1GiB raw service or1536MiB guest service, plus three128MiB outside helpers. Thus raw preparation requires3623878656bytes(3.375GiB), and guest admission requires4160749568bytes(3.875GiB). The1GiB VM is inside the1536MiB service cap, not an additional charge. This residual reserve is an explicit conservative policy for the bounded experiment, not a measurement of full-stack sufficiency.
-
-Apply the revised reserve consistently at initial, worker, supervisor and final boundaries, retaining refusal for unavailable/malformed readings and all existing resource caps, disk/staging accounting, identity, cancellation and cleanup checks. Frozen predecessors remain historical. A successor binds the changed helper bytes and actual accepted component receipts. Focused boundary tests include exact admission, one-byte-short refusal and broken-guard witnesses on production functions. Observe actual native usage before claiming runtime sufficiency.
-
-Full platform/fleet admission and complete workload accounting remain separate. A successful small guest does not certify an affordable whole-stack deployment, reduce declared demand, or close Kubernetes/Flux, signal/history/recovery or live acceptance. Full-stack affordability must use observed demand and explicit capacity/retention inputs on existing hosts.
+The [dated reserve decision](verify.md#scoped-baseline-memory-reserve-2026-11-03)
+and [bounded inputs](baseline.md#declared-bounds-and-unresolved-exact-policy)
+own the reserve. The [raw](/tools/tool-fleet/src/lab-raw-preparation.test.ts)
+and [guest](/tools/tool-fleet/src/lab-guest-preparation.test.ts) tests exercise
+exact acceptance and short or malformed readings. Whole-platform affordability
+requires its own observed demand and capacity evidence.
 
 ### Reboot-safe baseline source and evidence
 
-The2026-11-04 restart removed every `/tmp` baseline helper and native receipt. Historical verification statements remain historical; they cannot authorize a new guest. Keep production baseline helper source and focused tests in the repository. Keep future inputs, identities and receipts below the ignored owner-only `.puni/fleet-labs/observability-baseline` state, separate from other labs and existing services. Missing predecessor state refuses reuse; an explicitly new attempt establishes fresh provenance rather than inventing missing receipts. The existing fleet/QEMU mechanisms remain the integration path; do not reconstruct the historical temporary-helper chain or introduce another cluster runner.
-
-First restore the read-only raw allocation inspector as a tracked Linux adapter with a callable source CLI. Read FIEMAP in finite pages, advance only on validated contiguous extents, require complete coverage and native completion, reject unsafe flags and retain exact descriptor/path identity checks. A512-entry response is a page, not a whole-file guarantee. Bound page/extent count and time, use a finite1MiB filesystem-metadata allowance inside existing scratch accounting, and refuse sparse/delayed/shared/unknown allocation or unreadable/malformed state. Compare metadata before and after observation. The native kernel semantics are documented at https://docs.kernel.org/filesystems/fiemap.html . Linux details stay in the adapter, outside shared observation concepts.
-
-This first slice reads existing files only; it does not allocate, convert, boot or grant full rehearsal authority. Tests cover multi-page fixed coverage, gaps/overlap, unknown flags, truncation/no progress, metadata limits and identity changes, plus real owned-file/sparse/symlink/unreadable controls. Watch changed guards fail under production-path faults. Subsequent slices restore only the missing pinned tools/image and the bounded producer/supervisor, preserving2GiB host reserve and3.375/3.875GiB initial component requirements. Actual signatures, resource bounds, cleanup and guest capability observations remain prerequisites for execution.
+The [recovery record](verify.md#durable-baseline-recovery-and-allocation-inspector-2026-11-04)
+records the lost temporary generation. The [bounded baseline](baseline.md#authority-and-inputs)
+owns future attempts and private state. The
+[allocation tests](/tools/tool-fleet/src/lab-raw-allocation.test.ts) cover
+read-only observations of existing Linux files. Execution still requires
+separate authority, pinned inputs and qualified resource bounds.
 
 ### Bounded raw producer in the durable baseline package
 

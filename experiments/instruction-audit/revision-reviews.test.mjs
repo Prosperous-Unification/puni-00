@@ -204,6 +204,15 @@ test('published later-review coordinates resolve in the repository', () => {
       ({ disposition }) => disposition === 'historical-lifecycle-slice-status-removed',
     ),
   ).toHaveLength(1);
+  const guestEngine = rows.filter(({ ledger }) =>
+    ledger.endsWith('/guest-engine-baseline-design-review-claims.tsv.gz'),
+  );
+  expect(guestEngine).toHaveLength(53);
+  expect(
+    guestEngine.filter(
+      ({ disposition }) => disposition === 'historical-eighteen-root-layout-removed',
+    ),
+  ).toHaveLength(1);
   const picker = rows.filter(({ ledger }) =>
     ledger.endsWith('/dependency-picker-active-review-claims.tsv.gz'),
   );
