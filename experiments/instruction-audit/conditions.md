@@ -28,6 +28,8 @@ The original local filesystem records place the three registration files’ last
 
 On Codex 0.173.0, the native prompt catalog went from ten duplicate `source-command-opsx-` descriptions to zero, and ten canonical `openspec-` skills remained. All ten wrappers were still enabled in the app server's explicit `skills/list`. Re-enabling implicit invocation on a generated wrapper made the generator check exit 1 naming the file. The study's 36 manually injected descriptions and the native Claude catalog are measured separately. [Native Claude replay](repair-profile/README.md) · [Generator regressions](../../tools/tool-workflows/src/workflows.test.ts)
 
+In Codex 0.177.1, the native baseline advertised ten repository workflow descriptions. With the generated explicit-only policies, ordinary startup advertised zero. Explicitly naming `$openspec-apply-change` still delivered the skill and body markers without advertising a catalog. The fixture used the actual tracked root and skill bytes and a deterministic loopback endpoint. [Native Codex receipt](repair-profile/native-codex-catalog.json)
+
 ## Portable exposure replay
 
 `bun experiments/instruction-audit/portable-exposure.mjs verify` rebuilds both condition sets and reproduces the calendar exposure ledgers offline. Its 15 distinct transcripts represent two nine-run comparisons that share the three A sessions. Published records preserve controller hashes and injection counts, advertised capabilities, tool arguments, returned source ranges and success flags. They omit private reasoning, account identifiers and final answers. [Portable receipt](portable-exposure.json.gz) · [Replay](portable-exposure.mjs)

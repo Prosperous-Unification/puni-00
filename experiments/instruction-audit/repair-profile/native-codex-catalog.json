@@ -1,0 +1,60 @@
+{
+  "client": "codex-cli 0.177.1",
+  "results": {
+    "ordinary": {
+      "exit": 0,
+      "requests": [
+        {
+          "catalog": [
+            "openspec-apply-change",
+            "openspec-archive-change",
+            "openspec-bulk-archive-change",
+            "openspec-continue-change",
+            "openspec-explore",
+            "openspec-ff-change",
+            "openspec-new-change",
+            "openspec-onboard",
+            "openspec-sync-specs",
+            "openspec-verify-change"
+          ],
+          "selectedBody": false,
+          "explicitSkillTag": false
+        }
+      ]
+    },
+    "manual-only": {
+      "exit": 0,
+      "requests": [
+        {
+          "catalog": [],
+          "selectedBody": false,
+          "explicitSkillTag": false
+        }
+      ]
+    },
+    "explicit": {
+      "exit": 0,
+      "requests": [
+        {
+          "catalog": [],
+          "selectedBody": true,
+          "explicitSkillTag": true
+        }
+      ]
+    }
+  },
+  "skillSourceRevision": "0c251d33040868dac788d6dbd9d32ed6e500fa23",
+  "generatedPolicySha256": {
+    "openspec-apply-change": "47e2aee4228107276965ce6a622b01d77a686c38ab03da60081dd6fa39b3266e",
+    "openspec-archive-change": "47e2aee4228107276965ce6a622b01d77a686c38ab03da60081dd6fa39b3266e",
+    "openspec-bulk-archive-change": "47e2aee4228107276965ce6a622b01d77a686c38ab03da60081dd6fa39b3266e",
+    "openspec-continue-change": "47e2aee4228107276965ce6a622b01d77a686c38ab03da60081dd6fa39b3266e",
+    "openspec-explore": "47e2aee4228107276965ce6a622b01d77a686c38ab03da60081dd6fa39b3266e",
+    "openspec-ff-change": "47e2aee4228107276965ce6a622b01d77a686c38ab03da60081dd6fa39b3266e",
+    "openspec-new-change": "47e2aee4228107276965ce6a622b01d77a686c38ab03da60081dd6fa39b3266e",
+    "openspec-onboard": "47e2aee4228107276965ce6a622b01d77a686c38ab03da60081dd6fa39b3266e",
+    "openspec-sync-specs": "47e2aee4228107276965ce6a622b01d77a686c38ab03da60081dd6fa39b3266e",
+    "openspec-verify-change": "47e2aee4228107276965ce6a622b01d77a686c38ab03da60081dd6fa39b3266e"
+  },
+  "fixture": "Git-projected root and skills, empty personal configuration, isolated loopback deterministic Responses server"
+}

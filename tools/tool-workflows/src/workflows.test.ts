@@ -147,6 +147,24 @@ test('migrated command skills require explicit invocation and retain the provide
   expect(rejected.stderr.toString()).toContain(wrapped + '/agents/openai.yaml');
 });
 
+test('every canonical Codex workflow requires explicit invocation', () => {
+  const generated = run('--write');
+  expect(generated.exitCode, generated.stderr.toString()).toBe(0);
+  const skills = [...new Bun.Glob('.agents/skills/openspec-*/SKILL.md').scanSync({ cwd: fixture })];
+  expect(skills).toHaveLength(10);
+  for (const skill of skills) {
+    const metadata = skill.replace(/SKILL\.md$/, 'agents/openai.yaml');
+    expect(Bun.YAML.parse(readFileSync(join(fixture, metadata), 'utf8')), metadata).toMatchObject({
+      policy: { allow_implicit_invocation: false },
+    });
+  }
+  const metadata = '.agents/skills/openspec-apply-change/agents/openai.yaml';
+  writeFileSync(join(fixture, metadata), 'policy:\n  allow_implicit_invocation: true\n');
+  const rejected = run();
+  expect(rejected.exitCode).toBe(1);
+  expect(rejected.stderr.toString()).toContain(metadata);
+});
+
 test('both Claude names require explicit invocation and deliver the same workflow body', () => {
   const generated = run('--write');
   expect(generated.exitCode, generated.stderr.toString()).toBe(0);
