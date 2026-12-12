@@ -696,68 +696,20 @@ tracks the wider rollout.
 
 ### Kubernetes release binary prerequisite (bounded task 10.2)
 
-Intent: detect an absent or unusable image-owned dependency capability executable
-before disrupting serving, including on a resumed transaction. This is the bounded
-consumption of B1 transport; it does not activate semantic admission. No store
-scan, participant exclusion, activation, exposure or recovery classification is
-added, and parent 10.1/10.2 remain open.
-
-`ReleaseEffects` includes only the existing binary observation port from the
-separate dependency observation interface. `executeRelease` refreshes F6 admission
-and invokes both exact backend images once per coordinator execution, after
-admission and before its first protected effect. A fresh transaction uses the
-existing admission step; a resumed transaction writes/readbacks admission again.
-The per-process Lease holder identifies the invocation, while the adapter creates
-independent nonce-named candidate/previous Jobs even for equal image digests.
-Existing Job/Pod UID, image, command and completion validation remains the boundary.
-Explicit empty semantics is accepted as observation only.
-
-The barrier runs outside generic step-failure handling. Failure propagates with
-no schema rollback, tier work, source-controller work, Lease cleanup or serving
-interruption. Interrupted-state journal normalization waits until this barrier
-passes, retaining exact durable bytes on refusal. Lease claim/takeover, heartbeat
-and renewal still enforce coordinator ownership; successful observations are
-followed by a Lease renewal and sticky heartbeat-loss refusal before journal normalization or protected effects. A later successful renewal never clears prior heartbeat loss. Evidence is per execution,
-not a persisted authorization receipt. A subsequent invocation probes both images
-again before forward completion or rollback work. Evidence/Job artifacts remain
-available for inspection without automatic cleanup.
+The [mounted preflight cases](/tools/tool-deploy/src/k8s/execute-adapter.test.ts)
+exercise refreshed F6 admission, independent binary observations and sticky
+Lease loss before protected effects. The
+[release requirement](./specs/cross-project-dependencies/spec.md#requirement-kubernetes-release-observes-both-backend-binaries-before-protected-effects)
+governs resumed execution and refusal.
 
 ### Bounded task 10.1 HTTP client admission (2026-10-23)
 
-Intent: refuse a retained resource client after durable dependency activation,
-including an enabled store with zero current edges. Production app composition
-requires an admission callable and refuses a missing callable at runtime. After
-existing origin and identity policies, all routes except the explicit process/authentication/immutable-catalogue exemptions, including organization control, onboarding and internal replay/forward routes
-inspect authority afresh through the same SQLite connection in one read transaction.
-The exact HTTP claim is `X-WBS-Dependency-Semantics: cross-project-dependencies-v1`;
-the reserved WebSocket protocol is `wbs.cross-project-dependencies.v1`. Enabled
-authority requires both the exact claim and immutable runtime support; refusal is
-409 `{error: "client_dependency_incompatible", required: "cross-project-dependencies-v1"}`.
-Valid disabled authority preserves legacy admission. Missing, malformed or unreadable
-trusted authority is an infrastructure failure. Health, authentication and immutable
-binary observations remain exempt because they carry no project resource state.
-The shared operation document adds the 409 alternative. Header parameter publication is deferred because the current MCP tool parser accepts only path/query inputs.
-Standalone generic adapter fixtures may omit the callable; production buildApp cannot.
-
-This packet does not advertise semantic support, activate authoring, alter the
-activation writer, or send client claims. WebSocket admission and endpoint-specific
-shared client refusal decoding remain later slices. Parent task 10.1 remains open.
-
-SCIM is a separately mounted foreign protocol, not a shared-shape or MCP
-operation, and therefore requires independent resource admission. Its required
-request-level callback runs after provisioning-token authentication and existing
-rate admission, before route dispatch or body reading. Production composition
-passes the same dependency admission callable used by typed resource routes.
-A modeled incompatibility retains SCIM media/error fields and HTTP409, with
-`detail: "client_dependency_incompatible"` and `required` naming the exact semantics.
-Trusted authority failures retain the existing SCIM infrastructure500 boundary.
-The protected/exempt shared-shape matrix does not enumerate this foreign route;
-its mounted SQLite matrix independently covers list/read/create/patch/delete.
-
-`GET /api/openapi.json` is the other separately mounted route: an immutable
-schema observation, explicitly exempt from dependency-client admission. Its
-mounted request remains available even when the app's authority callback throws;
-this exemption exposes no persisted application resources.
+The [shared claim constants](/libs/wbs/domain/contracts/src/dependency-claim.ts)
+own the HTTP and WebSocket values. The
+[mounted HTTP tests](/apps/wbs/be-01/src/http/elysia/dependency-client.db.test.ts)
+exercise coherent authority, policy order and immutable OpenAPI. The
+[mounted SCIM cases](/apps/wbs/be-01/src/controller/scim-dependency-client.controller.db.test.ts)
+cover foreign protocol refusals and write preservation.
 
 ### Bounded task 10.1 awaitable gateway delivery prerequisite (2026-10-23)
 
