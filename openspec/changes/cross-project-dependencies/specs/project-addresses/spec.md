@@ -149,6 +149,8 @@ Human-address resolution SHALL compare an observed address revision with the sel
 - **THEN** resolution refuses as stale and requires a fresh observation
 - **AND** no dependency is rebound to the work item now displaying that number
 
+[Mounted regression](/apps/wbs/be-01/src/controller/work-package-address-search.controller.db.test.ts).
+
 ### Requirement: Address resolution refuses ambiguous selection
 
 A number held by multiple work items SHALL cause explicit resolution refusal without choosing an arbitrary endpoint or writing a dependency. Exact stable-ID commands SHALL revalidate current ownership and endpoint existence without depending on a display address revision.
@@ -167,6 +169,8 @@ The new qualified resolver SHALL require the selected stable project ID and its 
 - **WHEN** a selected project's abbreviation changes and another project takes its old abbreviation
 - **THEN** resolution with the original selected project ID and old observation refuses as stale
 - **AND** it never selects the new abbreviation holder
+
+[Mounted regression](/apps/wbs/be-01/src/controller/work-package-address-search.controller.db.test.ts).
 
 #### Scenario: Legacy discovery has multiple holders
 
