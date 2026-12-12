@@ -331,6 +331,15 @@ test('published later-review coordinates resolve in the repository', () => {
     ),
   ).toHaveLength(1);
   const env = repositoryGitEnvironment();
+  const workerStage = rows.filter(({ ledger }) =>
+    ledger.endsWith('/anchored-worker-staging-design-review-claims.tsv.gz'),
+  );
+  expect(workerStage).toHaveLength(31);
+  expect(
+    workerStage.filter(
+      ({ disposition }) => disposition === 'restates-one-shot-descriptor-ownership',
+    ),
+  ).toHaveLength(2);
   const hooks = JSON.parse(readFileSync(join(root, 'tools/tool-git-hooks/project.json'), 'utf8'));
   const smokeInputs = hooks.targets['p10-audit-revision-ledgers'].inputs;
   for (const receipts of receiptsByLedger.values()) {
