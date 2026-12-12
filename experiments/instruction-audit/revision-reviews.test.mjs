@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
@@ -13,7 +13,7 @@ test('later audit reviews recover exact Git wording and reject a mismatched line
   const env = repositoryGitEnvironment();
   const git = (...args) => execFileSync('git', args, { cwd: root, env, encoding: 'utf8' }).trim();
   git('init', '-q');
-  writeFileSync(join(root, 'design.md'), 'first line\nexact reviewed wording\n');
+  writeFileSync(join(root, 'design.md'), 'first line\n\uFEFFexact reviewed wording\n');
   git('add', 'design.md');
   git(
     '-c',
@@ -46,7 +46,7 @@ test('later audit reviews recover exact Git wording and reject a mismatched line
   const header =
     'original_commit\toriginal_path\tstart_byte\tend_byte\tline\tinitial_class\treview_disposition\tscope';
   const write = (firstLine, columns = header) => {
-    const row = [revision, 'design.md', 11, 33, firstLine, 'M', 'reviewed', 'fixture'];
+    const row = [revision, 'design.md', 11, 36, firstLine, 'M', 'reviewed', 'fixture'];
     writeFileSync(join(root, ledger), gzipSync(columns + '\n' + row.join('\t') + '\n'));
   };
 
@@ -58,11 +58,11 @@ test('later audit reviews recover exact Git wording and reject a mismatched line
       revision,
       path: 'design.md',
       start: 11,
-      end: 33,
+      end: 36,
       firstLine: 2,
       initialClass: 'M',
       disposition: 'reviewed',
-      wording: 'exact reviewed wording',
+      wording: '\uFEFFexact reviewed wording',
       details: { scope: 'fixture' },
     },
   ]);
@@ -82,4 +82,21 @@ test('published later-review coordinates resolve in the repository', () => {
         wording.includes('ALTER TABLE'),
     ),
   ).toBe(true);
+  const velero = rows.filter(({ ledger }) =>
+    ledger.endsWith('/velero-source-receipt-claims.tsv.gz'),
+  );
+  expect(velero).toHaveLength(96);
+  const { revision, path, firstLine } = velero[0];
+  const lastLine = velero.at(-1).firstLine;
+  expect(velero.every((review) => review.revision === revision && review.path === path)).toBe(true);
+  expect(readFileSync(join(root, path), 'utf8')).toContain(
+    'https://github.com/Prosperous-Unification/puni-00/blob/' +
+      revision +
+      '/' +
+      path +
+      '?plain=1#L' +
+      firstLine +
+      '-L' +
+      lastLine,
+  );
 });

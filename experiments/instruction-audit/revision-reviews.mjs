@@ -15,6 +15,7 @@ const coordinateColumns = [
   'initial_class',
 ];
 const utf8 = new TextDecoder('utf-8', { fatal: true });
+const exactWording = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 export function repositoryGitEnvironment() {
   const local = execFileSync('git', ['rev-parse', '--local-env-vars'], { encoding: 'utf8' });
@@ -86,7 +87,7 @@ export function* revisionReviews(repo) {
         firstLine,
         initialClass,
         disposition,
-        wording: utf8.decode(source.subarray(start, end)),
+        wording: exactWording.decode(source.subarray(start, end)),
         details,
       };
     }
