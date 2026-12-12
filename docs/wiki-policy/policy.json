@@ -8225,6 +8225,15 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/test-axes-checkpoint-table-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned source ranges in revision 6db46bae81162f9d9aaa9f30b3205d6357e25f80 and the checked Test Axes checkpoint table manifest."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/survey-and-plan-ranges.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/build-index.mjs",

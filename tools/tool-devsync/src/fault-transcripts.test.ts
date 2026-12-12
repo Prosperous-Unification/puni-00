@@ -1735,6 +1735,64 @@ test('v11 export fault links resolve to the original eleven failed runs', () => 
   }
 });
 
+test('Test Axes checkpoint links preserve complete tables in their original sections', async () => {
+  const { gfmTableFromMarkdown } = await import('mdast-util-gfm-table');
+  const { gfmTable } = await import('micromark-extension-gfm-table');
+  const revision = '6db46bae81162f9d9aaa9f30b3205d6357e25f80';
+  const change = 'test-axes';
+  const path = `openspec/changes/${change}/verify.md`;
+  const prefix = 'Recorded Test Axes checkpoint';
+  const [header, ...rows] = readFileSync(
+    join(root, 'tools/tool-devsync/fixtures/test-axes-checkpoint-tables.tsv'),
+    'utf8',
+  )
+    .trimEnd()
+    .split('\n');
+  expect(header).toBe('start_line\tend_line\tlabel\trows\tsha256');
+  expect(rows).toHaveLength(13);
+
+  const source = execFileSync(
+    'git',
+    ['--no-replace-objects', 'cat-file', 'blob', `${revision}:${path}`],
+    { cwd: root, encoding: 'utf8' },
+  );
+  const document = fromMarkdown(source, {
+    extensions: [gfmTable()],
+    mdastExtensions: [gfmTableFromMarkdown()],
+  });
+  const sections = reportSections(document);
+  const lines = source.split('\n');
+  let previousEnd = 0;
+  const expected = rows.map((row) => {
+    const entry = row.split('\t');
+    expect(entry).toHaveLength(5);
+    const [start, end, label, count, digest] = entry;
+    for (const decimal of [start, end, count]) expect(decimal).toMatch(/^[1-9]\d*$/);
+    const first = Number(start);
+    const last = Number(end);
+    expect(first).toBeGreaterThan(previousEnd);
+    const table = document.children.find(
+      (block) => block.type === 'table' && block.position?.start.line === first,
+    );
+    if (table?.type !== 'table')
+      throw new Error(`Missing original Test Axes table at line ${start}`);
+    expect(table.position?.end.line, label).toBe(last);
+    expect(table.children).toHaveLength(Number(count) + 1);
+    previousEnd = last;
+    expect(
+      createHash('sha256')
+        .update(lines.slice(first - 1, last).join('\n'))
+        .digest('hex'),
+    ).toBe(digest);
+    return {
+      section: sections.get(first),
+      label: `${prefix} (${label})`,
+      url: `https://github.com/Prosperous-Unification/puni-00/blob/${revision}/${path}?plain=1#L${start}-L${end}`,
+    };
+  });
+  checkReceiptLinks(path, change, prefix, expected);
+});
+
 test('the private optimizer capture pairs each reported fault with the recorded failed cases', () => {
   const expected = {
     'admitting-capture': [
