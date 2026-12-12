@@ -876,17 +876,7 @@ already reserved nothing, and the index only serves the query. Neither got a neg
 
 Commands, fresh on 2026-11-02, from the worktree root:
 
-| Command                                                                                                                                                                 | Result                                                                                     |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `bun test src/controller/host-job-use.controller.db.test.ts src/controller/compute-provider.controller.db.test.ts src/host-job-projection-migration.db.test.ts` (be-01) | `42 pass, 0 fail, Ran 42 tests across 3 files. [40.22s]`                                   |
-| `bun test src/compute src/resources/host-job-publication.test.ts src/resources/runtime-wbs.test.ts --timeout=60000` (Dash)                                              | `81 pass, 0 fail, Ran 81 tests across 8 files. [44.18s]` (both namespace wrappers pass)    |
-| `bunx vitest run src/lib/compute-provider-words.test.ts src/components/wbs/resources-panel.test.tsx src/test-tiers.test.ts` (fe-01)                                     | `Test Files 3 passed (3)`, `Tests 79 passed (79)`                                          |
-| `bun test src/calendar-marker-migration.db.test.ts src/migrate-down.db.test.ts src/audit.test.ts` (store-sqlite)                                                        | `29 pass, 0 fail, Ran 29 tests across 3 files.`                                            |
-| `bunx nx run-many -t typecheck -p wbs-contracts,wbs-domain,wbs-core,wbs-store-sqlite,wbs-be-01,wbs-fe-01,twilight-dash`                                                 | `Successfully ran target typecheck for 7 projects and 3 tasks they depend on`              |
-| `bunx nx run twilight-dash:lint`; `bunx eslint` on the touched WBS files                                                                                                | `Successfully ran target lint for project twilight-dash`; eslint on the 14 WBS files clean |
-| `bunx prettier --check` on the touched files                                                                                                                            | `All matched files use Prettier code style!`                                               |
-| migration lint on the pair (and lefthook on commit)                                                                                                                     | clean                                                                                      |
-| `./node_modules/.bin/openspec validate dash-host-jobs --json`                                                                                                           | `passed: 1, failed: 0`                                                                     |
+[Recorded Dash command results (9)](https://github.com/Prosperous-Unification/puni-00/blob/5d9e9318bdeee65f92edbe0896f8e51fe45959b6/openspec/changes/dash-host-jobs/verify.md?plain=1#L879-L889)
 
 No full Nx test target was rerun for the review fixes (coordinator's instruction).
 
@@ -2299,16 +2289,7 @@ Fresh, with `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT`:
 Fresh, with `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT`. "pass" for the namespaced suites is
 their outer namespace case, which fails if any inner case fails.
 
-| Command                                                                                      | Result               |
-| -------------------------------------------------------------------------------------------- | -------------------- |
-| `bun test src/resources/host-job-holds.test.ts`                                              | 6 pass, 0 fail       |
-| `bun test src/resources/resource-holds.test.ts` (with the new vanished-process case)         | 12 pass, 0 fail      |
-| `bun test src/resources/runtime.test.ts`, `src/resources/host-jobs.test.ts`                  | each passes, 0 fail  |
-| `bun test src/no-ambient-clock.test.ts`                                                      | 2 pass, 0 fail       |
-| `bun test src/ops/gate-host-pool.test.ts`                                                    | 12 pass, 0 fail      |
-| `bun test src/ops/launchers.test.ts`, three runs                                             | 10/10, 10/10, 10/10  |
-| `bunx nx run-many -t typecheck lint -p twilight-dash --skip-nx-cache`                        | exit 0               |
-| `bunx prettier --check` on the changed files; `bunx openspec validate dash-host-jobs --json` | clean; passed 1 of 1 |
+[Recorded Dash command results (8)](https://github.com/Prosperous-Unification/puni-00/blob/5d9e9318bdeee65f92edbe0896f8e51fe45959b6/openspec/changes/dash-host-jobs/verify.md?plain=1#L2302-L2311)
 
 | Fault                                                                      | Red                                                                                                                       |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -3702,15 +3683,7 @@ resources, never the reverse); `ops/containers.ts` re-exports it and `JOB_LABEL`
 gained `useContainerEvidence`, which `runResources` calls for every action when `docker` is on
 `PATH` (only the sweeping actions read it), with a 5 s deadline instead of a launcher's 30 s.
 
-| Command                                                                                                     | Result                                                                                                 |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `bun test src/resources/sweep-container-evidence.test.ts`                                                   | 4 pass, 0 fail                                                                                         |
-| the same `-t "through a docker on PATH"` with the injection removed from `command.ts` (R5 negative, S15-A5) | 1 fail: `Expected: "released" Received: "held"`                                                        |
-| the same with `declaredContainersOnly` restored in `sweep` (R5 negative)                                    | 1 pass, 2 fail: `Expected: "released" Received: "held"` and the unavailable-reading reason not reached |
-| `bunx nx run twilight-dash:typecheck --skip-nx-cache`                                                       | `Successfully ran target typecheck`                                                                    |
-| `bunx eslint` on the five changed files                                                                     | exit 0                                                                                                 |
-| `bun test src/ops/containers.test.ts` (the one test file importing the moved symbols)                       | 3 pass, 0 fail                                                                                         |
-| `bunx eslint` on the five files and `twilight-dash:typecheck` after the review fixes                        | exit 0, `Successfully ran target typecheck`                                                            |
+[Recorded Dash command results (7)](https://github.com/Prosperous-Unification/puni-00/blob/5d9e9318bdeee65f92edbe0896f8e51fe45959b6/openspec/changes/dash-host-jobs/verify.md?plain=1#L3705-L3713)
 
 - **S15-A1** The watch injects Docker evidence for every job, not only for the one it watches; a
   reading error keeps the charge (`container evidence unavailable: …`), as before.
@@ -3740,15 +3713,7 @@ the tests run over the fake seam with a fake `systemctl` beside the fake `system
 (`fakeSystemctl` in `ops.test.fixture.ts`). Its `kill` SIGKILLs every process carrying the job's
 `DASH_JOB_ID`, the fake scope's members, so the group-kill gap is proven against real processes.
 
-| Command                                                                                                                               | Result                                                                                                                                |
-| ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun test src/ops/job-run.test.ts -t "runtime bound"` inside `unshare` with `DASH_OPS_TEST_NAMESPACE=1`                               | 6 pass, 0 fail (two new); 8 pass, 0 fail after the review fixes (two more)                                                            |
-| `bun test src/ops/job-run.test.ts src/ops/calibrate.test.ts src/ops/host-pool-mode.test.ts` (each in its namespace)                   | inner 42 pass 10 skip, 45 pass, 18 pass 1 skip; 0 fail. After the review fixes `job-run.test.ts` alone: inner 44 pass 10 skip, 0 fail |
-| `bun test src/ops/launchers.test.ts`                                                                                                  | 1 fail: `mkdir: cannot create directory '/home/puni1/.config'`, the laptop-only failure of 6.11; CI decides it                        |
-| `bunx nx run twilight-dash:typecheck --skip-nx-cache`                                                                                 | `Successfully ran target typecheck`                                                                                                   |
-| `bunx eslint` on the three changed TS files                                                                                           | exit 0                                                                                                                                |
-| `bunx prettier --check` on the changed files; `bunx openspec validate --all --json`                                                   | all formatted; 342 passed, 0 failed                                                                                                   |
-| `twilight-burokrat check-indexes working . HEAD` after `git add -A`; `repo-namespacing-handoff.test.ts -t "resolves its local links"` | 0; 1 pass, 0 fail                                                                                                                     |
+[Recorded Dash command results (7)](https://github.com/Prosperous-Unification/puni-00/blob/5d9e9318bdeee65f92edbe0896f8e51fe45959b6/openspec/changes/dash-host-jobs/verify.md?plain=1#L3743-L3751)
 
 R5 negatives, each restored after it was watched failing:
 
@@ -3800,15 +3765,7 @@ whose link count differs from the survey's count minus the links already removed
 call sites (host-job tmp removal, managed cleanup, disposable outputs and the `inspect`
 preflight) share the script.
 
-| Command                                                                                                                      | Result                                                                                                    |
-| ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `bun test src/resources/host-jobs.test.ts -t 'hardlink\|failed cleanup\|blocked tmp directory'` in `unshare`, before the fix | 3 pass, 1 fail: the in-tree test saw `blocked`, `descriptor-relative removal refused` (the h4claw defect) |
-| the same after the fix                                                                                                       | 4 pass, 0 fail                                                                                            |
-| `bun test src/resources/host-jobs.test.ts` in `unshare` (`DASH_RESOURCE_TEST_NAMESPACE=1`)                                   | 45 pass, 0 fail                                                                                           |
-| `bun test src/resources/runtime.test.ts` (self-wrapping namespace)                                                           | 1 pass (the namespace integration), 0 fail                                                                |
-| `bun test src/resources`                                                                                                     | 58 pass, 0 fail across 11 files                                                                           |
-| `bunx nx run twilight-dash:typecheck --skip-nx-cache`                                                                        | `Successfully ran target typecheck`                                                                       |
-| `bunx eslint` on `runtime.ts` and `host-jobs.test.ts`                                                                        | exit 0                                                                                                    |
+[Recorded Dash command results (7)](https://github.com/Prosperous-Unification/puni-00/blob/5d9e9318bdeee65f92edbe0896f8e51fe45959b6/openspec/changes/dash-host-jobs/verify.md?plain=1#L3803-L3811)
 
 | Injected fault                                                        | Observed                                                                                                                                                                                                                              |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -4401,12 +4358,7 @@ bounds, which with the current test suite would refuse every gate proposal forev
 
 Review fixes after the Fable review of #953 (S2-1, S3-2, S3-3), same laptop and environment:
 
-| Command                                                                                                             | Result                                |
-| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `scope`, `measures`, `propose`, `audit`, `run-records` test files                                                   | 48 pass, 0 fail                       |
-| Burokrat `contracts/job-catalogue.test.ts` and `rules/job-catalogue.test.ts` with the project's preload             | 28 pass, 0 fail                       |
-| `calibrate.test.ts` with the project's preloads                                                                     | inside: 18 pass, 1 skip (no user bus) |
-| `bunx nx run twilight-dash:typecheck --skip-nx-cache` and `bunx nx run twilight-burokrat:typecheck --skip-nx-cache` | both exit 0                           |
+[Recorded Dash command results (4)](https://github.com/Prosperous-Unification/puni-00/blob/5d9e9318bdeee65f92edbe0896f8e51fe45959b6/openspec/changes/dash-host-jobs/verify.md?plain=1#L4404-L4409)
 
 | Injected fault                                                      | Observed                                                                                                                                |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -4525,17 +4477,7 @@ during a wait are `unverified`; the count and the wait read the scope's cgroup s
 the unit kill reaches, while the examples stay the scope's own; the `j19-holder-*` wording is
 corrected (a sibling under the slice, never below the job's scope).
 
-| Command                                                                                                                              | Result                                                                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `scope`, `run-records`, `audit`, `status` test files                                                                                 | 40 pass, 0 fail outside; `status.test.ts` inside its namespace 7 pass, 0 fail                                                |
-| `job-run.test.ts` with the project's preloads, inside its `unshare` namespace                                                        | exit 0; inside 49 pass, 17 skip (no user bus inside the namespace; no `busybox:1.37.0-musl` image), 0 fail                   |
-| `job-run.test.ts -t "real scope.*leftover in the scope"` outside the namespace (`DASH_OPS_TEST_NAMESPACE=1`, login session user bus) | 1 pass, 0 fail                                                                                                               |
-| `calibrate`, `host-pool-mode`, `launchers`, `measures`, `propose` test files with the project's preloads                             | exit 0; outer 22 pass, 0 fail; inside: `calibrate` 18 pass 1 skip, `host-pool-mode` 45 pass, `launchers` 41 pass, all 0 fail |
-| `bunx nx run twilight-dash:typecheck --skip-nx-cache`                                                                                | exit 0                                                                                                                       |
-| `bunx eslint` on the changed TypeScript files                                                                                        | exit 0                                                                                                                       |
-| `bunx prettier --check` on the changed files                                                                                         | all files use Prettier code style                                                                                            |
-| `bunx openspec validate --all --json`                                                                                                | exit 0; 346 items, 346 passed, 0 failed                                                                                      |
-| `check-indexes working . HEAD` after `git add -A`                                                                                    | exit 0                                                                                                                       |
+[Recorded Dash command results (9)](https://github.com/Prosperous-Unification/puni-00/blob/5d9e9318bdeee65f92edbe0896f8e51fe45959b6/openspec/changes/dash-host-jobs/verify.md?plain=1#L4528-L4538)
 
 | Injected fault                                                                     | Observed                                                                                                                                                                                                                                    |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -4714,15 +4656,7 @@ bound and reservation rules here were revised after the Fable review; see the ne
 - The fake `systemd-run` of `ops.test.fixture.ts` appends each call's arguments to `calls`, and
   a fixture job type may carry its own provenance.
 
-| Command                                                                                                                           | Result                                                                                                                                                                                      |
-| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `job-run.test.ts`, `calibrate.test.ts`, `status.test.ts` inside the ops namespace (`unshare --user --map-user`, as the wrapper)   | 78 pass, 18 skip, 0 fail (`job-run` 49 pass 17 skip before, now 51)                                                                                                                         |
-| `bun test` on `src/ops`, `resources/host-jobs.test.ts`, `resources/host-job-publication.test.ts`, `cli.test.ts` with the preloads | exit 0; outer 253 pass, 0 fail; inside: `calibrate` 19 pass 1 skip, `job-run` 51 pass 17 skip, `host-pool-mode` 45, `launchers` 41, `outbox-drop` 12, `status` 8, `admission` 6, all 0 fail |
-| Burokrat contract, rule and architecture job-catalogue tests                                                                      | 36 pass, 0 fail                                                                                                                                                                             |
-| `check staged . HEAD <policy copy> --rule JOB-CATALOGUE --now 2026-11-20T12:00:00.000Z`                                           | exit 0, no findings, nothing unevaluated                                                                                                                                                    |
-| both typechecks, `--skip-nx-cache`                                                                                                | `Successfully ran target typecheck` for `twilight-dash` and `twilight-burokrat`                                                                                                             |
-| `bunx eslint` on the 22 TypeScript files the branch changes                                                                       | exit 0                                                                                                                                                                                      |
-| `bunx prettier --check`, `bunx openspec validate --all --json`, `check-indexes working . HEAD`                                    | all files use Prettier code style; 346 items, 346 passed, 0 failed; exit 0                                                                                                                  |
+[Recorded Dash command results (7)](https://github.com/Prosperous-Unification/puni-00/blob/5d9e9318bdeee65f92edbe0896f8e51fe45959b6/openspec/changes/dash-host-jobs/verify.md?plain=1#L4717-L4725)
 
 | Injected fault                                          | Observed                                                                                                                                                                                |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -4769,17 +4703,7 @@ no host touched.
   `ops job calibrate` of such an entry, though a calibration sets no `MemoryMax`; the lint refuses
   the entry first, so this is not reachable from a linted catalogue.
 
-| Command                                                                                                                           | Result                                                                                                                                                                                                                                 |
-| --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun test` on `src/ops`, `resources/host-jobs.test.ts`, `resources/host-job-publication.test.ts`, `cli.test.ts` with the preloads | exit 0; outer 255 pass, 0 fail; inside the `unshare --user --map-user` namespaces: `calibrate` 19 pass 1 skip, `job-run` 54 pass 17 skip, `host-pool-mode` 46, `status` 8, `admission` 6, `launchers` 41, `outbox-drop` 12, all 0 fail |
-| `host-jobs.test.ts` inside its namespace                                                                                          | 47 pass, 0 fail                                                                                                                                                                                                                        |
-| Burokrat contract, rule and architecture job-catalogue tests                                                                      | 37 pass, 0 fail                                                                                                                                                                                                                        |
-| `tool-remote-scripts` `host-job-container-bound.test.ts`                                                                          | 4 pass, 0 fail                                                                                                                                                                                                                         |
-| `check staged . HEAD <policy copy> --rule JOB-CATALOGUE --now 2026-11-20T12:00:00.000Z`                                           | exit 0, no findings, nothing unevaluated                                                                                                                                                                                               |
-| `scopeMemoryBound` on the landed `gate` entry                                                                                     | 13 GiB, term `heuristic`, on a 15 − 2 ceiling; 12 GiB, term `pool`, on 14 − 2                                                                                                                                                          |
-| both typechecks, `--skip-nx-cache`                                                                                                | `Successfully ran target typecheck` for both                                                                                                                                                                                           |
-| `bunx eslint` on the 25 TypeScript files the branch changes                                                                       | exit 0, after `--fix` sorted two import blocks                                                                                                                                                                                         |
-| `bunx prettier --check`, `bunx openspec validate --all --json`, `check-indexes working . HEAD`                                    | all files use Prettier code style; 346 items, 346 passed, 0 failed; exit 0                                                                                                                                                             |
+[Recorded Dash command results (9)](https://github.com/Prosperous-Unification/puni-00/blob/5d9e9318bdeee65f92edbe0896f8e51fe45959b6/openspec/changes/dash-host-jobs/verify.md?plain=1#L4772-L4782)
 
 | Injected fault                                         | Observed                                                                                                                                  |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -4808,13 +4732,7 @@ resources.md and gate-hosts.md. When the bound is below the calibrated p95 (S3-2
 `ScopeMemoryBound.belowP95Gib` carries that p95, and three outputs name it: the launcher's
 line, the audit's `throttled` line and the audit's clamp note.
 
-| Command                                                                       | Result                            |
-| ----------------------------------------------------------------------------- | --------------------------------- |
-| `job-run`, `audit`, `calibrate`, `status` test files inside the ops namespace | 111 pass, 18 skip, 0 fail         |
-| `bunx eslint` on the 5 changed TypeScript files                               | exit 0                            |
-| `bunx prettier --check` on the changed files                                  | all files use Prettier code style |
-| `bunx openspec validate --all --json`                                         | 346 items, 346 passed, 0 failed   |
-| `check-indexes working . HEAD` after `git add -A`                             | exit 0                            |
+[Recorded Dash command results (5)](https://github.com/Prosperous-Unification/puni-00/blob/5d9e9318bdeee65f92edbe0896f8e51fe45959b6/openspec/changes/dash-host-jobs/verify.md?plain=1#L4811-L4817)
 
 | Injected fault                                 | Observed                                                                                                                                                                                                 |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -4878,17 +4796,7 @@ payload-agnostic, so `job-run.ts`'s `MemoryHigh` line is unchanged; the knowledg
 amendment of `design.md`, the scope-bound paragraph of `resources.md` and the measured-gate
 paragraph of `docs/infra/gate-hosts.md`.
 
-| Command                                                                                                                 | Result                                                                                                                                             |
-| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bash bin/h2puni-gate.test.sh`                                                                                          | exit 0, `all cases passed` (case 48: 12 ok lines)                                                                                                  |
-| `bun test tools/tool-devsync/src/toolchain-pins.test.ts`                                                                | 36 pass, 0 fail                                                                                                                                    |
-| `bun test ./src/policy/gate-entrypoints.test.ts` (Burokrat CLI, the project test command's environment)                 | 58 pass, 0 fail (bare `bun test` without that environment: 56 pass, 2 fail, also on `main`)                                                        |
-| `bash -n` on both changed scripts                                                                                       | exit 0                                                                                                                                             |
-| `shellcheck -s bash bin/h2puni-gate-steps.sh bin/h2puni-gate.test.sh` (local 0.9.0; both are in `uncheckedExecutables`) | exit 0, no findings                                                                                                                                |
-| `bunx prettier --check` on every changed Markdown file                                                                  | all matched files use Prettier code style (Prettier has no parser for the `.sh` files)                                                             |
-| `bunx openspec validate --all --json`                                                                                   | exit 0; 346 items, 346 passed, 0 failed                                                                                                            |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD` after `git add -A`          | exit 0 (review debt listed only for two unrelated pre-existing indexes)                                                                            |
-| host gate                                                                                                               | run 2026-11-22 on h2puni (series 22b cold, job ad0a8150, launcher 9d5778028): the post-smoke prune printed `Total: 3.735GB` and warm1 was admitted |
+[Recorded Dash command results (9)](https://github.com/Prosperous-Unification/puni-00/blob/5d9e9318bdeee65f92edbe0896f8e51fe45959b6/openspec/changes/dash-host-jobs/verify.md?plain=1#L4881-L4891)
 
 | Injected fault                                        | Observed                                                                                                                                                                                                |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -5123,18 +5031,7 @@ lifetime; `isAttributed` counts it. For each, `ops job run` prints a line of thi
 The first table is head 65f9a44e3, before the review of #981; the review fixes below have their
 own.
 
-| Command                                                                                                                        | Result                                                                                                                                            |
-| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `containers.test.ts`, `run-records.test.ts`, `audit.test.ts`, `propose.test.ts` (the project test command's preloads)          | 78 pass, 0 fail                                                                                                                                   |
-| `containers.test.ts -t real` (real daemon, `busybox:1.37.0-musl`: the container runs and is removed before the watch starts)   | 1 pass, 0 fail; an ad-hoc run of the same shape printed `host-service=dash-probe from its create event (ended before inspection, lifetime 0.2 s)` |
-| `job-run.test.ts -t container` inside `unshare --user --pid --fork --mount-proc` with `DASH_OPS_TEST_NAMESPACE=1`, real Docker | 5 pass, 0 fail (real-scope tests skipped: no systemd user bus on the laptop)                                                                      |
-| `bunx nx run twilight-dash:test --skip-nx-cache`                                                                               | exit 0; 5798 pass, 49 skip, 0 fail across 189 files (55m 41s)                                                                                     |
-| `bunx tsc --build --force apps/twilight-structure/twilight-dash/cli/tsconfig.json`                                             | exit 0                                                                                                                                            |
-| `bunx eslint` on the eight changed TypeScript files                                                                            | exit 0                                                                                                                                            |
-| `bunx prettier --check` on the changed files                                                                                   | all matched files use Prettier code style                                                                                                         |
-| `bunx openspec validate --all --json`                                                                                          | exit 0; 352 items, 352 passed, 0 failed                                                                                                           |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD` after `git add -A`                 | exit 0                                                                                                                                            |
-| a `gate` calibration on h2puni across a backup hour                                                                            | run 2026-11-22 (job ad0a8150, launcher 9d5778028): exit 0, record complete, see the host proof below                                              |
+[Recorded Dash command results (10)](https://github.com/Prosperous-Unification/puni-00/blob/5d9e9318bdeee65f92edbe0896f8e51fe45959b6/openspec/changes/dash-host-jobs/verify.md?plain=1#L5126-L5137)
 
 | Injected fault                                                         | Observed                                                                                                                                                                                                         |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
