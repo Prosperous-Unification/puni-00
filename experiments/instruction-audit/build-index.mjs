@@ -10,6 +10,7 @@ import { historicalFaultTables } from '../../tools/tool-devsync/src/historical-f
 import { journalExcerpts, journalPath } from '../../tools/tool-devsync/src/parity-journal.ts';
 import { partLedgers, wholeClaimLedgers } from './claim-parts.mjs';
 import { allDesignLedgers } from './design-ledgers.mjs';
+import { revisionReviews } from './revision-reviews.mjs';
 
 const destination = process.argv[2];
 if (!destination || process.argv.length !== 3)
@@ -53,6 +54,14 @@ try {
     CREATE TABLE reviews(file_id INTEGER, start_byte INTEGER, end_byte INTEGER, ledger TEXT, ledger_line INTEGER, classification TEXT, status TEXT,
       FOREIGN KEY(file_id,start_byte,end_byte) REFERENCES claims);
     CREATE INDEX by_claim ON reviews(file_id,start_byte,end_byte);
+    CREATE TABLE revision_reviews(
+      ledger TEXT NOT NULL, ledger_line INTEGER NOT NULL,
+      revision TEXT NOT NULL, path TEXT NOT NULL,
+      start_byte INTEGER NOT NULL, end_byte INTEGER NOT NULL, first_line INTEGER NOT NULL,
+      initial_class TEXT NOT NULL, disposition TEXT NOT NULL, wording TEXT NOT NULL,
+      details_json TEXT NOT NULL, PRIMARY KEY(ledger,ledger_line)
+    ) WITHOUT ROWID;
+    CREATE INDEX revision_review_paths ON revision_reviews(path,revision,start_byte,end_byte);
     CREATE TABLE full_context_pruning(file_id INTEGER, start_byte INTEGER, end_byte INTEGER,
       direct_bytes INTEGER NOT NULL CHECK(direct_bytes > 0 AND direct_bytes <= end_byte - start_byte),
       changed_line_bytes INTEGER NOT NULL CHECK(changed_line_bytes BETWEEN 0 AND direct_bytes),
@@ -518,6 +527,26 @@ try {
       readInsert.run(+byPath.get(r[0]), ...r.slice(3).map(Number)),
     );
   })();
+  const insertRevisionReview = db.query(
+    'INSERT INTO revision_reviews VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+  );
+  db.transaction(() => {
+    for (const review of revisionReviews(repo)) {
+      insertRevisionReview.run(
+        review.ledger,
+        review.ledgerLine,
+        review.revision,
+        review.path,
+        review.start,
+        review.end,
+        review.firstLine,
+        review.initialClass,
+        review.disposition,
+        review.wording,
+        JSON.stringify(review.details),
+      );
+    }
+  })();
   const missing = db
     .query(
       'SELECT id FROM files WHERE expected_spans != (SELECT count(*) FROM claims WHERE file_id=files.id) LIMIT 1',
@@ -526,7 +555,7 @@ try {
   assert.equal(missing, null, 'File claim counts must match the inventory');
   const total = db
     .query(
-      'SELECT (SELECT count(*) FROM files) AS files,(SELECT count(*) FROM claims) AS claims,(SELECT count(*) FROM reviews) AS reviews,(SELECT count(*) FROM markdown_reads) AS markdown',
+      'SELECT (SELECT count(*) FROM files) AS files,(SELECT count(*) FROM claims) AS claims,(SELECT count(*) FROM reviews) AS reviews,(SELECT count(*) FROM markdown_reads) AS markdown,(SELECT count(*) FROM revision_reviews) AS revision_reviews',
     )
     .get();
   assert.equal(

@@ -210,10 +210,11 @@ A preregistered stratified draw reviewed 90 ranges from the original 299,204-ran
 
 ## Reproduce the local checks
 
-Use locked dependencies and the named Git objects. The SQLite builder requires a fresh output path. The coverage and exposure checks use the frozen Git baseline. The optional revision inventory produces initial claim labels for a separate Git commit. The byte, token and pruning-exposure ledgers replay the historical audit checkout from its recorded Git blobs. The footprint command measures the current integration against the named main revision.
+Use locked dependencies and the named Git objects. The SQLite builder requires a fresh output path. The coverage and exposure checks use the frozen Git baseline. The optional revision inventory produces initial claim labels for a separate Git commit. The byte, token and pruning-exposure ledgers replay the historical audit checkout from its recorded Git blobs. The footprint command measures the current integration against the named main revision. The `revision_reviews` table resolves later reviews to exact source wording at the pinned revisions. The `pending` view tracks the frozen baseline.
 
 ```sh
 bun experiments/instruction-audit/build-index.mjs /tmp/puni-claims.sqlite
+sqlite3 -readonly /tmp/puni-claims.sqlite "SELECT revision,path,first_line,disposition,wording FROM revision_reviews WHERE path='openspec/changes/wbs-work-packages/design.md' ORDER BY revision,start_byte"
 sqlite3 -readonly /tmp/puni-claims.sqlite "SELECT first_line, wording, review_classes FROM claim_inventory WHERE path='AGENTS.md' ORDER BY start_byte"
 sqlite3 -readonly /tmp/puni-claims.sqlite "SELECT path, first_line, wording FROM observed_pruned_claims WHERE changed_line_bytes > 0 ORDER BY path,start_byte"
 bun experiments/instruction-audit/unopened.mjs --all-paths > /tmp/puni-trial-file-exposure.tsv
