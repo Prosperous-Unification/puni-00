@@ -93,17 +93,51 @@ def summarize(rows):
             'uniquePreviouslyPendingClaims': len(unique_pending)}
 
 
+def pending_by_path(db, rows):
+    matched = {row.baseline for row in rows if row.status == 'previously-pending'}
+    by_path = {}
+    for file_id, start, end, path, role in db.execute(
+        'select p.file_id, p.start_byte, p.end_byte, f.path, f.role '
+        'from pending p join files f on f.id = p.file_id'
+    ):
+        item = by_path.setdefault(path, {
+            'path': path,
+            'role': role,
+            'frozenPendingClaims': 0,
+            'exactLaterMatches': 0,
+            'remainingClaims': 0,
+            'remainingFrozenBytes': 0,
+        })
+        item['frozenPendingClaims'] += 1
+        if (file_id, start, end) in matched:
+            item['exactLaterMatches'] += 1
+        else:
+            item['remainingClaims'] += 1
+            item['remainingFrozenBytes'] += end - start
+    return sorted(by_path.values(), key=lambda item: (
+        -item['remainingClaims'], -item['remainingFrozenBytes'], item['path']
+    ))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('database', type=Path)
-    parser.add_argument('--summary', action='store_true')
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument('--summary', action='store_true')
+    output.add_argument('--pending-by-path', action='store_true',
+                        help='rank frozen pending claims after exact matches from all later ledgers')
     parser.add_argument('--all-ledgers', action='store_true',
                         help='include all exact later-review ledgers')
     args = parser.parse_args()
     database = args.database.resolve().as_uri() + '?mode=ro'
     audit = Path(__file__).resolve().parent
     with sqlite3.connect(database, uri=True) as connection:
-        rows = list(prove_baseline(connection, audit, all_ledgers=args.all_ledgers))
+        rows = list(prove_baseline(
+            connection, audit, all_ledgers=args.all_ledgers or args.pending_by_path
+        ))
+        if args.pending_by_path:
+            print(json.dumps(pending_by_path(connection, rows), sort_keys=True))
+            return
         pending = connection.execute('select count(*) from pending').fetchone()[0]
     if args.summary:
         counts = summarize(rows)

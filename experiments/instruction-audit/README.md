@@ -215,10 +215,10 @@ The remaining total below includes historical evidence and raw text captures. Fo
 
 <!-- /coverage-from-ledger -->
 
-Across all later ledgers in merged revision `f3dee2fdb1`, 5,038 distinct ranges
-matched a frozen pending coordinate exactly. Of the 277,489 frozen pending
-ranges, 272,451 had no exact later match. The count includes historical text
-and evidence, and measures exact matches to the frozen census. [Coverage query](receipt-baseline-status.py)
+Run the [coverage query](receipt-baseline-status.py) with `--pending-by-path`
+to rank the remaining frozen claims by document. It counts duplicate receipts
+once, reports exact later matches separately, and includes historical text and
+evidence. Remaining bytes measure original claim ranges.
 
 <!-- deltas-from-ledger -->
 
