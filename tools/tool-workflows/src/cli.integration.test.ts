@@ -788,6 +788,33 @@ test('missing tracking evidence and all-unnamed progress differ from tracking in
   });
 });
 
+test('OpenSpec prints follow-ups that retain an explicitly selected store', () => {
+  const { change, invoke, run, runText } = newFixture();
+  const store = resolve(change, '../../../registered-store');
+  runText('store', 'setup', 'registered', '--path', store, '--no-init-git', '--json');
+  const registered = run('store', 'list', '--json') as { stores: { id: string }[] };
+  expect(registered.stores.map(({ id }) => id)).toContain('registered');
+  const unsupported = invoke('store', 'list', '--store', 'registered', '--json');
+  expect(unsupported.exitCode).toBe(1);
+  expect(unsupported.stderr.toString()).toContain("unknown option '--store'");
+  const created = runText('new', 'change', 'architecture', '--store', 'registered');
+  expect(created).toContain('Next: openspec status --change architecture --store registered');
+
+  const firstArtifact = 'openspec instructions proposal --change "architecture" --store registered';
+  const args = ['status', '--change', 'architecture', '--store', 'registered'];
+  const scoped = run(...args, '--json') as Status;
+  expect(scoped).toMatchObject({
+    root: { path: store, source: 'store', store_id: 'registered' },
+    changeRoot: join(store, 'openspec/changes/architecture'),
+  });
+  expect(scoped.nextSteps.join('\n')).toContain(firstArtifact);
+  expect(runText(...args)).toContain('Next: ' + firstArtifact);
+  expect(run('status', '--change', 'architecture', '--json')).toMatchObject({
+    root: { path: resolve(change, '../../..'), source: 'nearest' },
+    changeRoot: change,
+  });
+});
+
 test('the selected standalone store supplies the change and source locations even from another checkout', () => {
   const { change, runText } = newFixture();
   writeFileSync(join(change, 'tasks.md'), '- [x] Local decoy\n');
