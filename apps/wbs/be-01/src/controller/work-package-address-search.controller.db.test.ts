@@ -191,6 +191,80 @@ it('manual punctuation and lowercase resolve and malformed syntax precedes stale
     ).status,
   ).toBe(409);
 });
+it('refuses an old qualified observation after the displayed number changes owners', async () => {
+  const selected = await create('ada', 'Selected', 'P');
+  work(selected, 'original');
+  work(selected, 'replacement');
+  h.sqlite.run(
+    "UPDATE work_item SET frozen_number=CASE id WHEN 'original' THEN '080' ELSE '090' END WHERE work_package_id=?",
+    [selected],
+  );
+  const observed = await candidates(selected);
+  const resolve = (revision: string) =>
+    h.call(
+      'ada',
+      'GET',
+      `/api/work-packages/${selected}/address-references?reference=P.080&revision=${revision}`,
+    );
+  expect(await resolve(observed.addressRevision)).toMatchObject({
+    status: 200,
+    body: { workPackageId: selected, endpoint: { scope: 'whole', workItemId: 'original' } },
+  });
+
+  h.sqlite.run(
+    "UPDATE work_item SET frozen_number=CASE id WHEN 'original' THEN '090' ELSE '080' END WHERE work_package_id=?",
+    [selected],
+  );
+  const current = await candidates(selected);
+  const before = captureState();
+  expect(await resolve(observed.addressRevision)).toEqual({
+    status: 409,
+    body: { error: 'stale_address_revision', addressRevision: current.addressRevision },
+  });
+  expect(await resolve(current.addressRevision)).toMatchObject({
+    status: 200,
+    body: { workPackageId: selected, endpoint: { scope: 'whole', workItemId: 'replacement' } },
+  });
+  expect(captureState()).toEqual(before);
+});
+
+it('keeps a qualified observation bound to the selected package after abbreviation reuse', async () => {
+  const selected = await create('ada', 'Selected', 'SAME');
+  work(selected, 'original');
+  const observed = await candidates(selected);
+  h.sqlite.run("UPDATE work_package_abbreviation SET abbreviation='NEW' WHERE work_package_id=?", [
+    selected,
+  ]);
+  const replacement = await create('ada', 'Replacement', 'SAME');
+  work(replacement, 'replacement');
+  const originalNow = await candidates(selected);
+  const replacementNow = await candidates(replacement);
+  const resolve = (id: string, revision: string) =>
+    h.call(
+      'ada',
+      'GET',
+      `/api/work-packages/${id}/address-references?reference=SAME.010&revision=${revision}`,
+    );
+  const before = captureState();
+  expect(await resolve(selected, observed.addressRevision)).toEqual({
+    status: 409,
+    body: { error: 'stale_address_revision', addressRevision: originalNow.addressRevision },
+  });
+  expect(await resolve(selected, originalNow.addressRevision)).toEqual({
+    status: 404,
+    body: { error: 'not_found' },
+  });
+  expect(await resolve(replacement, observed.addressRevision)).toEqual({
+    status: 409,
+    body: { error: 'stale_address_revision', addressRevision: replacementNow.addressRevision },
+  });
+  expect(await resolve(replacement, replacementNow.addressRevision)).toMatchObject({
+    status: 200,
+    body: { workPackageId: replacement, endpoint: { scope: 'whole', workItemId: 'replacement' } },
+  });
+  expect(captureState()).toEqual(before);
+});
+
 it('foreign and absent addresses have identical refusal', async () => {
   const foreign = await create('grace', 'Secret', 'SECRET');
   for (const suffix of [
