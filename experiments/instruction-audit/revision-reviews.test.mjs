@@ -134,6 +134,15 @@ test('published later-review coordinates resolve in the repository', () => {
   expect(planned.every(({ details }) => details.section.includes('architecture checkpoint'))).toBe(
     true,
   );
+  const kubernetesObservation = rows.filter(({ ledger }) =>
+    ledger.endsWith('/kubernetes-observation-active-review-claims.tsv.gz'),
+  );
+  expect(kubernetesObservation).toHaveLength(50);
+  expect(
+    kubernetesObservation.filter(
+      ({ disposition }) => disposition === 'historical-live-evidence-limit-preserved',
+    ),
+  ).toHaveLength(2);
   const projectAddresses = rows.filter(({ ledger }) =>
     ledger.endsWith('/project-address-storage-active-review-claims.tsv.gz'),
   );
