@@ -170,6 +170,15 @@ test('published later-review coordinates resolve in the repository', () => {
       ({ disposition }) => disposition === 'historical-live-evidence-limit-preserved',
     ),
   ).toHaveLength(2);
+  const effectReservation = rows.filter(({ ledger }) =>
+    ledger.endsWith('/effect-reservation-design-review-claims.tsv.gz'),
+  );
+  expect(effectReservation).toHaveLength(17);
+  expect(
+    effectReservation.filter(
+      ({ disposition }) => disposition === 'executable-independent-writer-before-provider-calls',
+    ),
+  ).toHaveLength(2);
   const projectAddresses = rows.filter(({ ledger }) =>
     ledger.endsWith('/project-address-storage-active-review-claims.tsv.gz'),
   );
