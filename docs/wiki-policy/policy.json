@@ -8279,6 +8279,15 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/velero-volume-policy-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/work-package-rename-sql-claims.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/README.md",

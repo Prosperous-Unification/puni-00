@@ -20,6 +20,26 @@
     ]
   },
   "targets": {
+    "p10-velero-policy": {
+      "metadata": { "priority": "p10", "smoke": true },
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "smokeSelection",
+        "sharedGlobals",
+        "{projectRoot}/project.json",
+        "{projectRoot}/src/**/*",
+        "{workspaceRoot}/infra/ansible/playbooks/platform.yml",
+        "{workspaceRoot}/infra/clusters/**/*",
+        "{workspaceRoot}/infra/platform/**/*",
+        "{workspaceRoot}/infra/versions/**/*",
+        "{workspaceRoot}/openspec/changes/observability-environment-parity/design.md"
+      ],
+      "options": {
+        "command": "bun test --preload ../test/scratch/preload.ts --timeout=30000 src/platform.test.ts src/observability-velero-render.test.ts -t Task25c3d",
+        "cwd": "tools/tool-fleet"
+      }
+    },
     "p10-node-roles": {
       "metadata": { "priority": "p10", "smoke": true },
       "executor": "nx:run-commands",
