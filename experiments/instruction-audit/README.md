@@ -213,6 +213,11 @@ The remaining total below includes historical evidence and raw text captures. Fo
 
 <!-- /coverage-from-ledger -->
 
+Across all later ledgers in merged revision `f3dee2fdb1`, 5,038 distinct ranges
+matched a frozen pending coordinate exactly. Of the 277,489 frozen pending
+ranges, 272,451 had no exact later match. The count includes historical text
+and evidence, and measures exact matches to the frozen census. [Coverage query](receipt-baseline-status.py)
+
 <!-- deltas-from-ledger -->
 
 Across the 25,742 initially mechanical or judgment candidates in active change specifications, 3,979 have a qualified reading, 3,381 have a proposed check, and 2,924 are partially reviewed. The other **15,458 are indexed only**. These totals use the strongest whole-range evidence from the contract, assertion and owner reviews. [Contract review](delta-contract-review.md) · [Scenario owners and evidence](test-axes-owner-review.md)
@@ -273,7 +278,7 @@ Use locked dependencies and the named Git objects. The SQLite builder requires a
 
 ```sh
 bun experiments/instruction-audit/build-index.mjs /tmp/puni-claims.sqlite
-python3 experiments/instruction-audit/receipt-baseline-status.py /tmp/puni-claims.sqlite --summary
+python3 experiments/instruction-audit/receipt-baseline-status.py /tmp/puni-claims.sqlite --summary --all-ledgers
 sqlite3 -readonly /tmp/puni-claims.sqlite "SELECT revision,path,first_line,disposition,wording FROM revision_reviews WHERE path='openspec/changes/wbs-work-packages/design.md' ORDER BY revision,start_byte"
 sqlite3 -readonly /tmp/puni-claims.sqlite "SELECT first_line, wording, review_classes FROM claim_inventory WHERE path='AGENTS.md' ORDER BY start_byte"
 sqlite3 -readonly /tmp/puni-claims.sqlite "SELECT path, first_line, wording FROM observed_pruned_claims WHERE changed_line_bytes > 0 ORDER BY path,start_byte"

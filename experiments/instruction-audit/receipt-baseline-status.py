@@ -26,7 +26,7 @@ class ReceiptMatch(NamedTuple):
     baseline: tuple[int, int, int] | None
 
 
-def prove_baseline(db, audit):
+def prove_baseline(db, audit, *, all_ledgers=False):
     baseline = json.loads((audit / 'inventory-summary.json').read_text())['baseline']
     continuity = run_path(audit / 'claim-continuity.py')
     align, offsets = continuity['align'], continuity['lines_and_offsets']
@@ -43,8 +43,9 @@ def prove_baseline(db, audit):
     rows = db.execute(
         '''select path, revision, ledger, ledger_line, start_byte, end_byte, first_line,
                   initial_class, disposition, wording
-           from revision_reviews where ledger like '%-source-receipt-claims.tsv.gz'
-           order by path, revision, start_byte, ledger, ledger_line'''
+           from revision_reviews where ? or ledger like '%-source-receipt-claims.tsv.gz'
+           order by path, revision, start_byte, ledger, ledger_line''',
+        (all_ledgers,),
     )
     for (path, revision), group in groupby(rows, key=lambda row: row[:2]):
         receipt = list(group)
@@ -96,13 +97,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('database', type=Path)
     parser.add_argument('--summary', action='store_true')
+    parser.add_argument('--all-ledgers', action='store_true',
+                        help='include all exact later-review ledgers')
     args = parser.parse_args()
     database = args.database.resolve().as_uri() + '?mode=ro'
     audit = Path(__file__).resolve().parent
     with sqlite3.connect(database, uri=True) as connection:
-        rows = list(prove_baseline(connection, audit))
+        rows = list(prove_baseline(connection, audit, all_ledgers=args.all_ledgers))
+        pending = connection.execute('select count(*) from pending').fetchone()[0]
     if args.summary:
-        print(json.dumps(summarize(rows), sort_keys=True))
+        counts = summarize(rows)
+        if args.all_ledgers:
+            counts['frozenPendingClaims'] = pending
+            counts['frozenPendingWithoutExactLaterMatch'] = (
+                pending - counts['uniquePreviouslyPendingClaims']
+            )
+        print(json.dumps(counts, sort_keys=True))
         return
     print('ledger\tledger_line\tsource_revision\tpath\tstart_byte\tend_byte\tdisposition'
           '\tmatch\tbaseline_file_id\tbaseline_start_byte\tbaseline_end_byte')

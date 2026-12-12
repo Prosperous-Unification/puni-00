@@ -74,6 +74,16 @@ class ReceiptBaselineStatus(unittest.TestCase):
                 })
                 self.assertEqual({row.baseline for row in rows if row.status == 'previously-pending'},
                                  {(1, old_start, old_end)})
+                db.execute('insert into revision_reviews values(?, ?, ?, 2, ?, ?, 5, ?, ?, ?)',
+                           (file.name, moved, 'fixture-design-review-claims.tsv.gz', new_start,
+                            new_end, 'U', 'restates-code', wording))
+                all_rows = list(tool['prove_baseline'](db, audit, all_ledgers=True))
+                self.assertEqual(tool['summarize'](all_rows), {
+                    'receiptRows': 4,
+                    'statuses': {'previously-pending': 3, 'unmatched': 1},
+                    'uniquePreviouslyPendingClaims': 1,
+                })
+                self.assertEqual(tool['summarize'](list(tool['prove_baseline'](db, audit))), counts)
                 db.execute("update revision_reviews set wording='different wording' where revision = ?",
                            (moved,))
                 with self.assertRaisesRegex(ValueError, 'Receipt differs from Git'):
