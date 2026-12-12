@@ -623,113 +623,49 @@ independently pinned executable/root and a provenance-backed valid journal fixtu
 
 ##### Signed review predicate v1 and checkpoint A
 
-This is the producer/consumer contract to implement, not evidence that an external producer
-or successful signed fixture exists. Checkpoint A authenticates the selected manifest only;
-checkpoint B reconstructs review evidence and mounts the receipt owner. Neither may promote
-`OfflineVerifierObservation.untrustedCliOutput` by casting or by accepting a caller's trust
-flag. The production composition owns the independently pinned runtime/process boundary.
-Process fixtures prove adapter behavior only; local `/usr/bin/gh` is not bootstrap authority.
+Checkpoint A authenticates the selected manifest. Checkpoint B reconstructs
+review evidence and mounts the receipt owner. Production owns the independently
+pinned process and verifier root. A test-owned signed fixture exercises offline
+verification and the structural joins.
 
-Freeze one custom predicate object with the exact fields below. Every object rejects unknown
-fields. `Digest` means 64 lowercase hexadecimal SHA-256 characters; `Commit` means 40 lowercase
-hexadecimal Git commit characters; `Id` means a nonempty existing protocol identifier;
-`Positive` and `Attempt` mean safe integers respectively >= 1 and >= 0. The encoding name in this contract is `serializeCanonical` (repository canonical JSON with
-terminal LF), not newline-free JSON or RFC 8785/JCS. Canonical object bytes are its UTF-8 output: byte-sorted
-object keys, preserved array order and exactly one terminal LF (`0x0a`). Thus
-`hashCanonical(value) = hashBytes(serializeCanonical(value))`, including that LF.
-A resource declared canonical must equal that serialization byte-for-byte after strict
-UTF-8/schema decoding; missing LF, CRLF, extra whitespace, duplicate object keys or alternate
-key ordering refuse, even if JSON parsing produces the same value. Do not normalize fetched
-bytes before their digest check. This applies to manifests, selection records, phase submissions,
-source projections and canonical role artifacts, including the retained harness-input strings
-(their LF is escaped within the enclosing canonical object). Raw responses/content and signed
-DSSE/bundle bytes retain their original encoding and are never canonicalized for signature or
-resource-digest verification. A signed statement predicate is schema-decoded and compared
-semantically; its containing signed bytes need not use this repository's canonical encoding.
-The configured `predicateType` remains external and must match the signed statement exactly.
+The [V1 predicate decoder](/apps/twilight-structure/twilight-dash/cli/src/activation/review-authentication.ts#L13)
+defines exact fields and phase shape. The
+[signed review requirement](specs/automatic-trusted-activation/spec.md#requirement-strict-signed-review-semantics)
+and [binding cases](/apps/twilight-structure/twilight-dash/cli/src/activation/review-authentication.test.ts)
+cover the protected effect and manifest joins. Require the exact bootstrap
+`predicateType`, one signed SHA-256 subject over the exact manifest bytes,
+execution fields bound to the protected descriptor, and phase records equal to
+the manifest in order, obligation, submission, source and status. Verify
+declared canonical JSON against `serializeCanonical` UTF-8 bytes including
+terminal LF. Keep raw responses, DSSE and bundle bytes in their original
+encoding, and compare the signed predicate semantically after schema decoding.
+Keep manifest, submission, source projection and bundle digests distinct.
 
-```ts
-{
-  schemaVersion: 1,
-  kind: 'tool-wiki-review',
-  descriptorIdentity: Digest,
-  manifestIdentity: Digest,
-  receiptAudience: Id,
-  journalIssuerId: Id,
-  journalId: Id,
-  effectKey: Digest,
-  payloadDigest: Digest,
-  requestIdentity: Digest,
-  reviewId: Id,
-  attempt: Attempt,
-  invocationId: Id,
-  selectionIdentity: Digest,
-  execution: {
-    executorId: Id,
-    modelId: Id,
-    protocolIdentity: Digest,
-    promptIdentity: Digest,
-    programIdentity: Digest,
-    actionIdentity: Digest,
-    runtimeIdentity: Digest,
-    toolPolicyIdentity: Digest
-  },
-  attestor: {
-    ownerId: Positive,
-    repositoryId: Positive,
-    workflowId: Positive,
-    sourceCommitSha: Commit,
-    signerDigest: Commit,
-    runId: Positive,
-    runAttempt: Positive
-  },
-  phases: ReviewJournalManifest['phases']
-}
-```
+The certificate and timestamp chain bind the signer and source. Protected
+policy and the exact historical Actions run establish numeric repository,
+owner, workflow and signing execution. The attestor identifies the signing
+run; the controller registration owns the review invocation. Compare the
+certificate SAN, issuer, signer digest, source digest and ref, runner
+environment and run-invocation URI against the protected values and predicate.
 
-`phases` uses the existing strict phase-record schema and its paired/cold-terminal cardinality;
-it must equal the decoded manifest's phase array, including order, obligation, submission and
-source digests and status. Require schema/predicate version 1 and exact bootstrap descriptor,
-issuer/audience, registration, dispatch payload/effect and manifest joins. `execution` fields
-match protected descriptor values, not model-supplied labels. The attested statement must have
-one SHA-256 subject equal to the exact registered manifest bytes. Keep its manifest digest,
-submission digests, source projections and bundle digest distinct.
+When certificate fields are unavailable, installed acceptance still requires
+an authenticated Actions-read capability separate from attestation lookup.
+Read the [exact run attempt](https://docs.github.com/en/rest/actions/workflow-runs#get-a-workflow-run-attempt)
+then its [workflow](https://docs.github.com/en/rest/actions/workflows#get-a-workflow)
+from the pinned API origin. Derive paths from protected configuration and
+verified identities. Refuse redirects and apply the existing finite request,
+body and operation bounds. Retain exact responses. Refuse missing or mismatched
+history. The [structural projection tests](/apps/twilight-structure/twilight-dash/cli/src/activation/review-authentication.test.ts)
+cover matching run ID, attempt, head, workflow ID and path, repository and owner.
+Signing OIDC audience requires separate bootstrap acceptance. The predicate
+independently binds the application receipt audience.
 
-The certificate/verified timestamp chain authenticates issuer, signer identity/revision,
-source identity, runner and signing execution; the predicate authenticates what that pinned
-program claims about review execution. A predicate cannot prove its own signer. Compare
-certificate SAN/issuer, build-signer digest, source repository/owner immutable identifiers,
-source digest/ref, runner environment and run-invocation URI against protected pins and
-`attestor`. The attestor is the signing run, not a substitute for registered `invocationId`.
-Require an authenticated read-only GitHub metadata join from that run to the pinned numeric
-workflow ID/path and repository/owner IDs when the certificate lacks those fields. Read
-`GET /repos/{owner}/{repo}/actions/runs/{runId}/attempts/{runAttempt}`, then
-`GET /repos/{owner}/{repo}/actions/workflows/{workflowId}` from the pinned GitHub API origin;
-route names come from protected configuration and verified identities, never response URLs.
-Validate the run projection `{ id, run_attempt, workflow_id, head_sha, repository: { id,
-owner: { id } } }` and workflow projection `{ id, path }`, comparing every field to the
-certificate/predicate and source/workflow pins. Accept unrelated documented response fields
-only outside these typed projections. Never substitute the latest run attempt. This requires
-an explicit Actions-read route capability, separately scoped from attestation lookup, with
-redirect refusal and existing finite request/body/operation bounds. Retain exact responses
-with each proof; missing/mismatched fields or unavailable historical metadata refuse.
-[Run-attempt API](https://docs.github.com/en/rest/actions/workflow-runs#get-a-workflow-run-attempt)
-and [workflow API](https://docs.github.com/en/rest/actions/workflows#get-a-workflow) define
-these read-only endpoints.
-Do not infer signing OIDC audience from a certificate without that claim. Its bootstrap
-acceptance is separate from the predicate's exact application receipt audience.
-
-Resolve review selection independently before accepting `selectionIdentity`. The protected,
-versioned protocol/program resolver takes the frozen canonical request, stable `reviewId` and
-protocol identity and returns exactly `{ subject, informedContextIds, coldRequiredReadIds,
-informedRequiredReadIds }`, where `subject` uses existing `ReviewSubject` and every list
-contains content digests. Its canonical hash is `selectionIdentity`. Required-read lists are
-sorted and unique; context order is preserved. This resolver must select content from the
-frozen candidate snapshot and selected review scope, never the receipt, current checkout or
-predicate. An absent mapping refuses. Existing obligations do not themselves carry this
-subject/read mapping: the resolver and its producer parity proof are explicit checkpoint A
-prerequisites, not defaults inferred from one observed file. Both required-read sets include
-the selected subject content; the informed set also includes every supplied informed context.
+Resolve the selection from the frozen candidate and installed mapping. The
+[selection decoder and seeded lookup](/apps/twilight-structure/twilight-dash/cli/src/activation/review-selection.ts)
+own the four-field hash, ordered context and sorted unique read sets. Include
+selected subject content in both phases and every supplied context in informed
+reads. Installed acceptance also requires protected source/selector resolution
+and producer parity.
 
 The existing controller `EvaluationObligation`/stored obligation rows bind review ID, executor,
 protocol and phase only. `AuditObligation` and `ExhaustivePlan` elsewhere contain subjects but
@@ -737,28 +673,8 @@ are not installed selection authority for activation; neither defines the comple
 and informed-context mapping. No current row, model response or fixture label supplies this
 missing mapping. Introduce the following producer/storage contract before mounting checkpoint A.
 
-`ReviewSelectionRecordV1` is strict canonical JSON, with every nested object rejecting unknown
-fields, exactly:
-
-```ts
-{
-  schemaVersion: 1,
-  kind: 'activation-review-selection',
-  requestIdentity: Digest,
-  reviewId: Id,
-  protocolIdentity: Digest,
-  selectorIdentity: Digest,
-  snapshotIdentity: Digest,
-  coveragePlanIdentity: Digest,
-  sourceObligationId: Id,
-  selection: {
-    subject: ReviewSubject,
-    informedContextIds: Digest[],
-    coldRequiredReadIds: Digest[],
-    informedRequiredReadIds: Digest[]
-  }
-}
-```
+The [V1 selection record decoder](/apps/twilight-structure/twilight-dash/cli/src/activation/review-selection.ts#L16)
+owns the strict canonical object and its required fields.
 
 `selectorIdentity` names an independently pinned selection-program/policy closure. It is not
 self-authorizing merely because it hashes. Add a required strict `selection` section in the

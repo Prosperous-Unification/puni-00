@@ -213,6 +213,13 @@ test('published later-review coordinates resolve in the repository', () => {
       env: repositoryGitEnvironment(),
     });
   }
+  const signedPredicate = rows.filter(({ ledger }) =>
+    ledger.endsWith('/activation-signed-predicate-claims.tsv.gz'),
+  );
+  expect(signedPredicate).toHaveLength(120);
+  expect(
+    signedPredicate.filter(({ disposition }) => disposition.startsWith('restates-')),
+  ).toHaveLength(91);
   const kubeBackup = rows.filter(({ ledger }) =>
     ledger.endsWith('/kubernetes-backup-lifecycle-active-review-claims.tsv.gz'),
   );
