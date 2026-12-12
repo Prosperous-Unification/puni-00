@@ -1,4 +1,5 @@
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -404,6 +405,16 @@ test('trusted verification refuses a publication commit with a second parent', (
     parent: subject.checked.baseCommit,
     tree: subject.tree,
   };
+
+  const destination = join(subject.store, 'merge-binding.json');
+  expect(() =>
+    emitIntegrationBinding({
+      ...emitted.request,
+      destination,
+      publication: { commit: mergeCommit, markerRef: mergeMarker, tree: subject.tree },
+    }),
+  ).toThrow('integration binding commit differs from checked tree or sole parent');
+  expect(existsSync(destination)).toBe(false);
 
   expect(() =>
     verifyIntegrationBinding({
