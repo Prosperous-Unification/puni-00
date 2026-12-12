@@ -175,6 +175,13 @@ test('published later-review coordinates resolve in the repository', () => {
   expect(
     picker.filter(({ disposition }) => disposition === 'obsolete-design-route-removed'),
   ).toHaveLength(1);
+  const capability = rows.filter(({ ledger }) =>
+    ledger.endsWith('/dependency-capability-active-review-claims.tsv.gz'),
+  );
+  expect(capability).toHaveLength(78);
+  expect(
+    capability.filter(({ disposition }) => disposition === 'obsolete-empty-backend-claim-removed'),
+  ).toHaveLength(1);
   const receiptsByLedger = Map.groupBy(
     rows.filter(({ ledger }) => ledger.endsWith('-source-receipt-claims.tsv.gz')),
     ({ ledger }) => ledger.split('/').at(-1),
