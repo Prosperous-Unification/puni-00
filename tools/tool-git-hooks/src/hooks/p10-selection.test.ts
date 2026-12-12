@@ -99,6 +99,9 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
   expect(await select('openspec/changes/wbs-step-catalogue/specs/step-catalogue/spec.md')).toEqual([
     'wbs-be-01:p10-steps',
   ]);
+  expect(await select('experiments/instruction-audit/revision-reviews.mjs')).toEqual([
+    'tool-git-hooks:p10-audit-revision-ledgers',
+  ]);
   expect(await select('tools/tool-devsync/src/performance-level.test.ts')).toEqual([
     'tool-devsync:p10-performance',
     'tool-deploy:p10-schema',
@@ -158,6 +161,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
       'tool-fleet:p10-node-roles',
       'tool-rename-work-package:p10-rename',
       'wbs-store-sqlite:p10-rename-migration',
+      'tool-git-hooks:p10-audit-revision-ledgers',
     ].sort(),
   );
   for (const path of [
