@@ -25,7 +25,7 @@ test('later audit reviews recover exact Git wording and reject a mismatched line
     'fixture',
   );
   const revision = git('rev-parse', 'HEAD');
-  const ledger = 'experiments/instruction-audit/fixture-claims.tsv.gz';
+  const ledger = 'experiments/instruction-audit/fixture-source-receipt-claims.tsv.gz';
   const policy = join(root, 'docs/wiki-policy/policy.json');
   mkdirSync(dirname(policy), { recursive: true });
   mkdirSync(dirname(join(root, ledger)), { recursive: true });
@@ -45,9 +45,11 @@ test('later audit reviews recover exact Git wording and reject a mismatched line
   );
   const header =
     'original_commit\toriginal_path\tstart_byte\tend_byte\tline\tinitial_class\treview_disposition\tscope';
-  const write = (firstLine, columns = header) => {
-    const row = [revision, 'design.md', 11, 36, firstLine, 'M', 'reviewed', 'fixture'];
-    writeFileSync(join(root, ledger), gzipSync(columns + '\n' + row.join('\t') + '\n'));
+  const write = (firstLine, columns = header, bounds = [[11, 36]]) => {
+    const rows = bounds.map(([start, end]) =>
+      [revision, 'design.md', start, end, firstLine, 'M', 'reviewed', 'fixture'].join('\t'),
+    );
+    writeFileSync(join(root, ledger), gzipSync(columns + '\n' + rows.join('\n') + '\n'));
   };
 
   write(2);
@@ -67,7 +69,22 @@ test('later audit reviews recover exact Git wording and reject a mismatched line
     },
   ]);
   write(3);
-  expect(() => [...revisionReviews(root)]).toThrow('fixture-claims.tsv.gz:2');
+  expect(() => [...revisionReviews(root)]).toThrow('fixture-source-receipt-claims.tsv.gz:2');
+  write(2, header, [
+    [11, 22],
+    [22, 36],
+  ]);
+  expect([...revisionReviews(root)]).toHaveLength(2);
+  write(2, header, [
+    [11, 22],
+    [23, 36],
+  ]);
+  expect(() => [...revisionReviews(root)]).toThrow('unreviewed source between receipt ranges');
+  write(2, header, [
+    [11, 23],
+    [22, 36],
+  ]);
+  expect(() => [...revisionReviews(root)]).toThrow('overlapping or out-of-order receipt range');
   write(2, header.replace('start_byte', 'first_byte'));
   expect(() => [...revisionReviews(root)]).toThrow('invalid coordinate header');
 });
@@ -92,6 +109,10 @@ test('published later-review coordinates resolve in the repository', () => {
   expect(planned.every(({ details }) => details.section.includes('architecture checkpoint'))).toBe(
     true,
   );
+  const receiptsByLedger = Map.groupBy(
+    rows.filter(({ ledger }) => ledger.endsWith('-source-receipt-claims.tsv.gz')),
+    ({ ledger }) => ledger.split('/').at(-1),
+  );
   for (const [name, count] of [
     ['velero-source-receipt-claims.tsv.gz', 96],
     ['test-axes-level-runner-source-receipt-claims.tsv.gz', 498],
@@ -107,16 +128,19 @@ test('published later-review coordinates resolve in the repository', () => {
     ['registry-storage-native-source-receipt-claims.tsv.gz', 45],
     ['registry-volume-pressure-source-receipt-claims.tsv.gz', 593],
   ]) {
-    const receipts = rows.filter(({ ledger }) => ledger.endsWith('/' + name));
-    expect(receipts).toHaveLength(count);
-    const { revision, path, firstLine } = receipts[0];
+    expect(receiptsByLedger.get(name)).toHaveLength(count);
+  }
+  const env = repositoryGitEnvironment();
+  for (const receipts of receiptsByLedger.values()) {
+    const { ledger, revision, path, firstLine } = receipts[0];
     const lastLine = Math.max(
       ...receipts.map((review) => review.firstLine + review.wording.split('\n').length - 1),
     );
     expect(receipts.every((review) => review.revision === revision && review.path === path)).toBe(
       true,
     );
-    expect(readFileSync(join(root, path), 'utf8')).toContain(
+    const current = readFileSync(join(root, path), 'utf8');
+    expect(current).toContain(
       'https://github.com/Prosperous-Unification/puni-00/blob/' +
         revision +
         '/' +
@@ -126,5 +150,27 @@ test('published later-review coordinates resolve in the repository', () => {
         '-L' +
         lastLine,
     );
+    const originalLines = execFileSync(
+      'git',
+      ['--no-replace-objects', 'cat-file', 'blob', revision + ':' + path],
+      { cwd: root, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+    ).split('\n');
+    const headingLines = new Set(
+      receipts
+        .filter(({ disposition }) => disposition === 'structure-preserved')
+        .map(({ firstLine }) => firstLine),
+    );
+    expect(headingLines.size, ledger).toBeGreaterThan(0);
+    const currentLines = current.split('\n');
+    let after = 0;
+    for (const line of headingLines) {
+      const heading = originalLines[line - 1];
+      expect(heading, ledger + ':' + line).toMatch(/^#{1,6} /);
+      const index = currentLines.indexOf(heading, after);
+      expect(index, ledger + ': missing or out-of-order heading ' + heading).toBeGreaterThanOrEqual(
+        after,
+      );
+      after = index + 1;
+    }
   }
 });

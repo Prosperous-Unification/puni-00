@@ -214,15 +214,17 @@ The Test Axes lineage and Performance checkpoint links the original pilot report
 
 The registry policy and journal checkpoints link to the original regression runs. The shorter report preserves the threshold bug, the resume and cleanup failures, and the failed Nx cache transaction. The two ledgers pin 46 original ranges. [Policy claims](registry-policy-source-receipt-claims.tsv.gz) · [Journal claims](registry-journal-source-receipt-claims.tsv.gz)
 
-Five registry checkpoints link their original physical storage, fencing, publication, deployment and manifest census receipts. The summaries retain the observed ownership, permit, receiving and fixture failures, plus the limits of installed and live evidence. Smoke checks the five links against 293 reviewed source ranges. [Physical storage](registry-storage-native-source-receipt-claims.tsv.gz) · [Write fencing](registry-capacity-native-source-receipt-claims.tsv.gz) · [Publication](registry-publication-native-source-receipt-claims.tsv.gz) · [Deployment](registry-deployment-native-source-receipt-claims.tsv.gz) · [Census](registry-census-native-source-receipt-claims.tsv.gz)
+Five registry checkpoints link their original physical storage, fencing, publication, deployment and manifest census receipts. The summaries retain the observed ownership, permit, receiving and fixture failures, plus the limits of installed and live evidence. [Physical storage](registry-storage-native-source-receipt-claims.tsv.gz) · [Write fencing](registry-capacity-native-source-receipt-claims.tsv.gz) · [Publication](registry-publication-native-source-receipt-claims.tsv.gz) · [Deployment](registry-deployment-native-source-receipt-claims.tsv.gz) · [Census](registry-census-native-source-receipt-claims.tsv.gz)
 
 The Test Axes checkpoint links the original level-runner, Browser and Architecture fixture records. The Architecture runner accepted testcases containing a failure or error when the producer exited zero. Both regressions now refuse, and affected smoke runs the adopted rule fixtures. The ledger pins 498 reviewed source ranges. [Original ranges](test-axes-level-runner-source-receipt-claims.tsv.gz)
 
-The historical Velero verification links to the original source-control receipts, capture hashes and excluded fixture outcomes. The audit index verifies the 96 original ranges and the link to their pinned section. The short record preserves the live acceptance boundary. [Original ranges](velero-source-receipt-claims.tsv.gz)
+The historical Velero verification links to the original source-control receipts, capture hashes and excluded fixture outcomes. The short record preserves the live acceptance boundary. [Original ranges](velero-source-receipt-claims.tsv.gz)
 
 The Test Axes diagnostic and source-ownership checkpoint distinguishes the lost Notes trace, the bounded Phase B Performance runs, and the planning-only proof matrix from observed Browser and lineage cases. The ledger pins 425 original ranges. [Original ranges](test-axes-diagnostic-ownership-source-receipt-claims.tsv.gz)
 
 The registry volume-pressure checkpoint links its modeled prerequisites and each native rehearsal verdict. It preserves the failed stop attempts, the narrow residual-space diagnosis, and the scoped no-ACK backup and fenced recovery success. The ledger pins 593 original ranges. [Original ranges](registry-volume-pressure-source-receipt-claims.tsv.gz)
+
+The receipt smoke check rejects omitted source text between reviewed ranges, overlap and missing or reordered original headings. It reads each pinned Git blob and checks the full heading in the current journal. [Executable check](revision-reviews.test.mjs)
 
 ### What is in the remaining inventory
 
