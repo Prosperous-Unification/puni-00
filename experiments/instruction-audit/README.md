@@ -206,6 +206,8 @@ Earlier step-catalogue verification is indexed by 81 historical sections. The in
 
 The canonical Burokrat check found 13 authority declarations that predated the new `p20` target metadata. Both policy files now record the exact priority inherited from the Nx default. The extractor comparison covers every current declared target. [Authority regression](../../apps/twilight-structure/twilight-burokrat/cli/src/relationships/committed-target-facts.test.ts)
 
+The registry policy and journal checkpoints link to the original regression runs. The shorter report preserves the threshold bug, the resume and cleanup failures, and the failed Nx cache transaction. The two ledgers pin 46 original ranges. [Policy claims](registry-policy-source-receipt-claims.tsv.gz) · [Journal claims](registry-journal-source-receipt-claims.tsv.gz)
+
 The historical Velero verification links to the original source-control receipts, capture hashes and excluded fixture outcomes. The audit index verifies the 96 original ranges and the link to their pinned section. The short record preserves the live acceptance boundary. [Original ranges](velero-source-receipt-claims.tsv.gz)
 
 ### What is in the remaining inventory

@@ -16,6 +16,7 @@
         "{workspaceRoot}/experiments/instruction-audit/revision-reviews*.mjs",
         "{workspaceRoot}/experiments/instruction-audit/*-claims.tsv.gz",
         "{workspaceRoot}/openspec/changes/observability-environment-parity/verify.md",
+        "{workspaceRoot}/openspec/changes/bound-registry-storage/verify.md",
         "{workspaceRoot}/tools/test/scratch/**/*"
       ],
       "options": {

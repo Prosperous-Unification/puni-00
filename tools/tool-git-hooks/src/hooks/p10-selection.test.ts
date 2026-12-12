@@ -229,9 +229,11 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
   expect(await select('tools/dev/setup.ts')).toContain('wbs-fe-01:p10-browser');
   expect(await select('apps/wbs/gw-01/src/main.ts')).toContain('wbs-fe-01:p10-browser');
   expect(selectSmokeTargets(graph, [], nx, pkg)).rejects.toThrow('No affected p10 target');
-  expect(await select('openspec/changes/observability-environment-parity/verify.md')).toEqual([
-    'tool-git-hooks:p10-audit-revision-ledgers',
-  ]);
+  for (const change of ['observability-environment-parity', 'bound-registry-storage']) {
+    expect(await select(`openspec/changes/${change}/verify.md`)).toEqual([
+      'tool-git-hooks:p10-audit-revision-ledgers',
+    ]);
+  }
   expect(select('docs/findings/unrelated.md')).rejects.toThrow('No affected p10 target');
   const malformed = structuredClone(graph);
   Object.assign(malformed.nodes['wbs-be-01'].data.targets!['p10-http'], { inputs: null });
