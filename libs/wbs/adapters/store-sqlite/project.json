@@ -20,7 +20,8 @@
         "{workspaceRoot}/openspec/changes/cross-project-dependencies/specs/project-addresses/spec.md"
       ],
       "options": {
-        "command": "bun test --timeout=30000 ./src/work-package-address-search.db.test.ts",
+        "env": { "CLAUDECODE": "0", "AGENT": "0" },
+        "command": "bun test ./src/work-package-address-search.db.test.ts --timeout=30000",
         "cwd": "libs/wbs/adapters/store-sqlite"
       }
     },
@@ -39,7 +40,8 @@
         "{workspaceRoot}/openspec/changes/wbs-work-packages/fixtures/**/*"
       ],
       "options": {
-        "command": "bun test --timeout=30000 ./src/work-package-rename.db.test.ts",
+        "env": { "CLAUDECODE": "0", "AGENT": "0" },
+        "command": "bun test ./src/work-package-rename.db.test.ts --timeout=30000",
         "cwd": "libs/wbs/adapters/store-sqlite"
       }
     },

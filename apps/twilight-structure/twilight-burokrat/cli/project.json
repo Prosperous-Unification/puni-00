@@ -18,6 +18,7 @@
         "{workspaceRoot}/openspec/changes/test-axes/verify.md"
       ],
       "options": {
+        "env": { "CLAUDECODE": "0", "AGENT": "0" },
         "command": "bun test src/architecture-level.test.ts --timeout=30000",
         "cwd": "apps/twilight-structure/twilight-burokrat/cli"
       }

@@ -35,6 +35,7 @@
         "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/tasks.md"
       ],
       "options": {
+        "env": { "CLAUDECODE": "0", "AGENT": "0" },
         "command": "bun test --timeout=10000 ./solver/src/wire-vocabulary.test.ts ./solver/src/wire-types.test.ts ./solver/src/parse-solver-response.test.ts ./solver/src/golden-request.test.ts ./solver/src/build-solver-request.test.ts ./solver/src/solver-units.test.ts",
         "cwd": "libs/wbs/domain/contracts"
       }
