@@ -300,6 +300,16 @@ test('published later-review coordinates resolve in the repository', () => {
       ({ disposition }) => disposition === 'executable-devsync-retains-native-description',
     ),
   ).toHaveLength(4);
+  const downstreamAdmission = rows.filter(({ ledger }) =>
+    ledger.endsWith('/downstream-admission-design-review-claims.tsv.gz'),
+  );
+  expect(downstreamAdmission).toHaveLength(21);
+  expect(
+    downstreamAdmission.filter(
+      ({ disposition }) =>
+        disposition === 'executable-emission-and-verification-refuse-second-parent',
+    ),
+  ).toHaveLength(2);
   const activeCron = rows.filter(({ ledger }) =>
     ledger.endsWith('/observability-cronjob-active-review-claims.tsv.gz'),
   );

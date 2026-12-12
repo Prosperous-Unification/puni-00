@@ -2095,30 +2095,21 @@ An occupied key with different bytes is corruption/conflict, not permission to o
 
 ### Merge and downstream admission
 
-Only PR subjects take the ordinary merge-requested route. A merge-group request reaches admitted
-and awaits the provider's queue outcome; it must not independently invoke ordinary PR merging.
-Reconcile the resulting actual commit(s) and link their protected-revision requests.
-A protected-revision request follows observed → evaluating → verified → published → admitted →
-host-ready, without merge-requested or merged. Its exact certification/host evidence supplies
-the linked PR's merged-certified/host-ready transitions. A normal PR evaluation never recursively
-creates another PR merge from its protected-revision child.
+The [subject routes](specs/automatic-trusted-activation/spec.md#requirement-subject-specific-completion-routes)
+and [protected merge checks](specs/automatic-trusted-activation/spec.md#requirement-protected-workflow-and-merge-identities)
+govern integration. Keep the existing merge method during initial rollout.
+A completed merge can await downstream admission while
+[exact certification](specs/automatic-trusted-activation/spec.md#requirement-actual-merged-revision-certification)
+of the actual protected revision is pending.
 
-Enable automatic merge only after all required checks and current head/base conditions pass.
-Keep the existing merge method during initial rollout. If GitHub produces another SHA, create a
-new request for that actual commit and certify it before host/deployment admission.
-This is an explicit protected interval: the merge may be complete while downstream admission
-is pending. Main's previous activation cannot certify the new revision.
+The [binding tests](/apps/twilight-structure/twilight-burokrat/cli/src/admission-judge/attestation.test.ts)
+exercise the publication marker and sole-parent contract. Additional merge
+topologies require a separately specified and proven binding contract.
 
-A merge-group check proves its own composition, not an assumed final commit identity.
-The existing `emitIntegrationBinding` validates a sole-parent commit and publication marker;
-do not feed ordinary two-parent GitHub merges through it or remove its parent check.
-Toolkit activation for the merged SHA uses its existing exact-commit contract. Broader support
-for GitHub merge topology in final integration bindings requires a separate specified change.
-
-Host provisioning fetches the exact authenticated CI archive, verifies it and installs it
-atomically in a versioned external directory. Retention roots include active requests,
-admissions, retained journal evidence and host references; configured retention expiry cannot
-silently delete material still needed to verify a live admission.
+Host provisioning verifies the authenticated CI archive and installs it
+atomically in a versioned external directory. The
+[retention rules](specs/automatic-trusted-activation/spec.md#requirement-host-retention-and-closure-evidence)
+preserve evidence referenced by active requests, admissions, journals and hosts.
 
 ### Failure and recovery
 
