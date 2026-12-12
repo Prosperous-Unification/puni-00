@@ -142,6 +142,13 @@ test('published later-review coordinates resolve in the repository', () => {
       ({ disposition }) => disposition === 'design-cursor-and-capture-restatement',
     ),
   ).toHaveLength(15);
+  const observabilitySources = rows.filter(({ ledger }) =>
+    ledger.endsWith('/observability-source-contract-claims.tsv.gz'),
+  );
+  expect(observabilitySources).toHaveLength(258);
+  expect(
+    observabilitySources.filter(({ disposition }) => disposition.startsWith('restates-')),
+  ).toHaveLength(149);
   const dependencyRollback = rows.filter(({ ledger }) =>
     ledger.endsWith('/dependency-rollback-active-review-claims.tsv.gz'),
   );

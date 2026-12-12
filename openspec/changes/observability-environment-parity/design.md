@@ -299,24 +299,26 @@ Use ordered focused TDD, watched changed-safety faults and one clean committed-a
 
 ### Lock helper selection and retain effective image identities
 
-Task25c4a uses the existing k3d adapter and creator callback. Add a required closed `k3dHelpers` selection to the toolchain, separate from unrelated `ImageLock` consumers: provider k3d, version v5.9.0, primary source revision15dd1e2dbd62c53ed990fce9b7332335e8cb053c, exact GHCR repositories and linux/amd64 index/manifest/config tuples. Require agreement with the existing binary lock. Use the selected manifest in execution references and retain the parent index as provenance. The already verified tuples are:
+The [toolchain lock](/infra/versions/toolchain.json) owns the exact reviewed
+k3d binary, source and platform-pinned helper tuples. The
+[metadata receipt](evidence/task25c4a/parent-metadata-verification.json)
+records both index-to-AMD64 image graphs and 40,013,014 compressed bytes
+separately from the service image set. Resolve future selections by reviewed
+lock changes. Expanded, cached and physical allocation require separate
+measurements.
 
-| Role     | Repository               | Index                                                                   | linux/amd64 manifest                                                    | Config                                                                  |
-| -------- | ------------------------ | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| serverlb | ghcr.io/k3d-io/k3d-proxy | sha256:7be40abfeb6ac9a81d0d4157a7cbf3aacc68a64a1780ca2efb160f1aea915177 | sha256:9181bb55f3c04c86510af3526dda86baa9abc389ef988a3c4bb4879b32d8c21c | sha256:403bc5ae35461509e3e08ee334645f37df3fdc9b391ee924fe533fc6b911ced1 |
-| tools    | ghcr.io/k3d-io/k3d-tools | sha256:c57abce697e66feeb826922718738fe186b47779312d49d4e51e6fb9b8a6f34d | sha256:f18c1e21aba123fe6ff315c514a0feffc005f587aa3db773e89489c2118842dd | sha256:1931b29061730f9c55dca0b88407d914e8794535a11ac0cc492b79b6d2bd9710 |
+The [helper tests](/tools/tool-fleet/src/k3d-helper-images.test.ts) and
+[effective image requirement](specs/observability-environment-parity/spec.md#requirement-immutable-helper-selection-and-versioned-effective-image-evidence)
+own environment propagation, precreation identity and strict versioned
+closure. Keep teardown of authentic historical receipts. Require new forward
+acceptance to use the current complete format.
 
-Completed bounded metadata research verified both index→unique AMD64 child→config chains and17 layer descriptors; root independently rehashed all six bodies and checked platform, sizes and RootFS counts offline. Both configs omit ImageVolumes. Candidate compressed bytes total40,013,014, separately from the30 source-pinned service/system identities; neither sum is expanded, physical, cached or runtime allocation. Selection is a reviewed source change, not mutable tag resolution during creation. Keep the metadata receipt/source provenance with verification evidence. No new domain term or provider assumption enters shared observation/capacity concepts.
-
-Parameterize existing helper naming with the selected lock. Derive plan references and process-scoped `K3D_IMAGE_LOADBALANCER`/`K3D_IMAGE_TOOLS` alongside owned KUBECONFIG from that one selection for ordinary execution and witnessed capture. Preserve all strict inherited-K3D override, binary/config/source checksum, daemon, collision, anonymous-tools-volume, namespace and resource guards. Ordinary creation gains deterministic helpers without acquiring ownership authority.
-
-Precreation helper inspection must corroborate the selected reference/manifest association, platform and effective config digest, retaining safe observations and complete selected/toolchain/source hashes. New creation plans require expected config IDs for all roles. Helpers are independently pinned to researched config IDs; other existing roles retain observed precreation IDs without implying new config provenance. Permanent closure compares both Config.Image and .Image. Temporary closure requires exact unique observation coverage for every creator ID, including serial IDs sharing a tools name; final permanent peers/consumers remain separate from temporary mounts and lifecycle.
-
-Retain the exact old closed plan/inputs/closure formats as explicit historical variants. Add explicit version2 effective formats; keep existing seals, binding and completion markers. Shared record readers validate one complete consistent cohort and dispatch the corresponding validator. Historical receipts retain their former teardown semantics and exact current identity checks, including retained stores/history, but cannot establish new forward acceptance. Every new forward strict creation uses the complete new variant. Unknown/mixed/truncated versions and supplied missing required fields throw; never infer a historical format from absent new fields or fabricate an upgrade.
-
-Use the existing saveCreator/captureCreator persistence callback to retain the creator receipt, recheck the captured daemon, inspect each temporary full ID immediately, validate both image identities and append an exclusive observation record. Sealed closure must bind the identical records and recheck joins when read. Awaiting our callback does not pause k3d. If the container disappears before inspection or evidence persistence fails, preserve partial records and refuse readiness/sealing. Durable retention must precede closure; it need not finish before provider deletion. No name fallback, proxy or helper-cleanup change is justified for scheduling guarantees. Successful live capture remains a later component/rehearsal requirement.
-
-One coherent implementation unit covers lock/schema, selection/environment, effective config joins and versioned transient retention/closure. Ordered focused TDD covers provider/platform/version, propagation, all effective IDs, serial missing/duplicate observations, inspection/persistence failure, authentic historical teardown, historical-forward refusal and mixed/truncated versions. Watch each new or changed safety check fail on its production path and restore it with adjacent Proof. Use only affected checks and focused compatibility; do not replay prior metadata/image downloads, full render/gate suites or unrelated application tests. Actual helper/system/process/physical allowances, host admission, stored signals, recovery and live convergence remain required; memory flags remain disabled.
+Inspect each creator-reported full ID and retain its observation before
+sealing. A vanished helper or failed persistence leaves partial evidence and
+refuses readiness. Retention can finish after provider deletion. Live
+convergence, process and physical allowance, stored signals, recovery, and
+host admission require their own observations. Keep memory flags disabled
+pending that acceptance.
 
 ### Bound the local receiver writer before assigning storage caps
 
@@ -332,31 +334,36 @@ Owning workload changes justify one new clean committed canonical11stage capture
 
 ### Retain image roles across Docker provider projections
 
-Task44 corrects a demonstrated identity mismatch. Current requireHelperImage compares Docker image-inspect.Id with configDigest; creation also assumes the platform inspection object ID equals container.Image. Actual Docker29.7.2/API1.55/containerd observations show index and manifest object IDs, including a container index ID with a corroborating child ImageManifestDescriptor. One pure production-function counterexample refuses a valid selected-helper manifest-ID shape. This is a source contract gap, not a successful helper runtime capture.
+The
+[Docker adapter tests](/tools/tool-fleet/src/docker-image-identity.test.ts)
+distinguish provider index and manifest object IDs from image config identity.
+Keep engine, daemon and store details in the adapter. Only a source-verified
+helper carries an independent config pin. The
+[effective identity requirement](specs/observability-environment-parity/spec.md#requirement-effective-image-observations-retain-identity-roles-and-provider-provenance)
+owns the exact pinned reference, manifest, container and historical cohort joins.
 
-Introduce small neutral image-role schemas in image-identity.ts and one dedicated docker-image-identity.ts adapter. Reuse existing source/lock/receipt provenance rather than a parallel proof framework. ImageExpectation distinguishes a helper's existing complete selected tuple from a runtime pin whose config is explicitly unobserved. Keep all concrete engine/store/API/context fields in the adapter binding, not shared domain branches. Detect the supported contract from actual capabilities and projections; reported version alone cannot assign an ID role. Confirm niche API semantics against primary source and the retained real projections before implementing the boundary. Unknown or contradictory profiles refuse.
-
-The adapter inspects the exact pinned reference normally and for the selected platform where required, retaining both object roles and the selected manifest descriptor under one daemon. Helpers bind their existing source-verified index/manifest/config graph. Runtime pins bind the existing source root and provider-observed child; config remains unobserved. Runtime container.Image may differ from the preinspect object ID only when its validated role and ImageManifestDescriptor establish the same content. Preserve exact configured references, platform and repository evidence; normalize only proven provider reference aliases rather than accepting unrelated repositories. No per-creation image-save operation, new pin or broader metadata collection is required.
-
-Emit version3 plans, inputs and permanent/transient observations through ordinary and witnessed creation, node import, closure and retained cohort readers. Keep version1/2 schemas and their original teardown meanings unchanged; only version3 supports new forward acceptance. Reject mixed record versions, missing bindings, altered descriptors and self-attested selection changes. Keep all prior mount/network/volume/daemon/collision, transient-race, uncertain-capture and history checks. No provider deletion barrier, cleanup change or fabricated observation is added.
-
-Ordered TDD covers neutral roles, actual protocol fixtures, production precreation refusals, different object roles with identical bound content, version3 callback/import/closure joins, legacy teardown and forward rejection. Watch each new safety dependency fail on its production path, restore it and record adjacent Proof evidence. Use focused compatibility and scoped statics; do not replay old144-test/21-fault batches or full gates. Workload images and graph semantics do not change, so reuse immutableff0b source capture with the new adapter identity; rerender only if an actual owning input changes. Independently review the source unit, then corroborate exact selected-helper/nonhelper projection paths with a separately owned bounded provider component before broader runtime acceptance. Whole-attempt capacity and actual helper lifecycle races remain open.
-
-Task44 provider support is initially explicit and narrow: new version3 forward identity requests use the observed Docker29.7.2 containerd snapshotter profile and explicitly request API1.55. Retain that requested API separately from reported server maximum/minimum. Classic-store version3 forward acceptance remains unsupported and unverified; neutral config-object representation and authentic version1/2 teardown semantics remain available. Scope the API override to new version3 identity requests; historical teardown does not inherit it.
-
-Version3 retained reads require the original Git source revision and toolchain lock object to be locally available. The thin reader uses the existing repository root, checks the original toolchain hash and existing Toolchain schema, and passes independently decoded source selections to cohort validation. Forward closure reuses its already validated source lock. Missing Git objects/files, changed hashes or malformed locks refuse with a restoration/manual-inspection prerequisite; readers never fetch, mutate Git or fall back to self-attested closure/input copies. Version1/2 readers add no Git prerequisite.
+Limit forward outer-v3 identity to the observed Docker 29.7.2 containerd profile
+and request API 1.55 independently of the server range. Retained outer-v3
+cohorts require the original Git revision and verified toolchain lock. Outer-v1
+and v2 teardown retain their original Git/API scope. Reuse the immutable source
+capture when owning inputs stay the same. Provider component confirmation and
+whole-attempt live capacity require separate evidence.
 
 ### Preserve optional image-descriptor platform provenance
 
-Task48 follows real helper-cache observations after Task44 source approval. Both selected helper manifests return descriptors without platform in normal and platform-selected Docker inspection; image OS/architecture/variant are independently available. The immutable e635 production adapter rejects that legitimate shape. The corrected safe CLI projection uses native `.ID`, `.Variant` and `.Config.Volumes` fields together; mixed JSON-map/native formatting failed and is not reused. No value is defaulted or supplied from the request. The exact [Moby image inspection implementation](https://raw.githubusercontent.com/moby/moby/docker-v29.7.2/daemon/containerd/image_inspect.go) copies selected config platform fields separately from its target descriptor; [the API response type](https://raw.githubusercontent.com/moby/moby/docker-v29.7.2/api/types/image/image_inspect.go) exposes those image fields. Actual client/server29.7.2/API1.55 and empty image variants were corroborated for both helpers.
+The [platform decoder tests](/tools/tool-fleet/src/docker-image-platform.test.ts)
+and [adapter tests](/tools/tool-fleet/src/docker-image-identity.test.ts)
+cover absent, invalid, present and contradictory platform fields. Inspect image
+platform independently of the target descriptor in the
+[pinned Moby image path](https://raw.githubusercontent.com/moby/moby/docker-v29.7.2/daemon/containerd/image_inspect.go).
+The [container path](https://raw.githubusercontent.com/moby/moby/docker-v29.7.2/daemon/inspect.go)
+retains mandatory manifest platform under this profile. Recompute retained
+normalized roles from safe raw observations.
 
-Keep neutral image identities unchanged. New Docker binding and container-observation records use closed adapter schemaVersion4 inside unchanged outer creation version3. Preserve the exact old adapter3 schemas and semantics for retained3/3 teardown; never add invented raw observations to old bytes. New forward creation/sealing emits and requires adapter4; mixed3/4 pairs or cohorts and unknown formats refuse. Outer1/2 teardown retains its original API/Git behavior, and outer-v3 source Git/hash/schema/selection checks remain unchanged.
-
-Adapter4 bindings retain mandatory safe normal/selected image inspections: object ID, descriptor digest/media/size and explicit descriptor-platform presence/absence, image OS/architecture/variant, and platform origin from observed image-config fields. Retain present descriptor variant presence explicitly. Normalize known content platform from actual image OS/architecture; require explicit empty image variant, supported platform and exact requested/source agreement. If descriptor platform is present, require its agreement and preserve unsupported-variant refusal. Null/malformed platform is not absence. Normal manifest and selected manifest must join digest/media/size and normalized platform; an index remains an index. Preserve reference/repository/daemon/root/volumes/config-identity joins.
-
-Recompute retained4 normalized identities from their raw safe inspections before consumption; matching copies are insufficient. Adapter4 container records retain the raw safe manifest projection and explicit container-descriptor origin, with the existing mandatory descriptor platform and exact selected manifest equality. Do not broaden runtime platform acceptance from generic OCI optionality: [the exact container inspector](https://raw.githubusercontent.com/moby/moby/docker-v29.7.2/daemon/inspect.go) fills missing manifest platform from the container image platform in this supported profile. Actual helper-container behavior is still unobserved and remains a separate bounded component obligation.
-
-Ordered TDD covers actual retained image projections, old3/new4 round trips, raw/normalized mismatches, missing/null/malformed or contradictory fields, variants, pair/cohort version mixing, real creator/callback/import/retained caller propagation, and selected legacy compatibility. Watch only changed safety dependencies fail, restore bytes and add adjacent Proof comments; reuse the original83ms RED and unchanged old proofs. No new pins, toolchain change, neutral-model expansion, ownership/cleanup barrier, authority/floor change or chart/canonical rerender. Review the scoped source fix before rebinding the private component to its immutable source/dependency hashes and performing actual provider verification.
+New forward outer-v3 records use adapter v4. Authentic adapter-v3 teardown
+retains its old shape and provenance. Keep runtime optionality within the
+observed provider profile. Actual helper-container behavior remains a separate
+bounded component obligation.
 
 ## Native CronJob syntax and declared horizons — Task54/55 intent
 
@@ -388,41 +395,49 @@ Each slice records actual RED/covering/selected compatibility/static commands, h
 
 ### Join generated traits to the full rehearsal ledger
 
-Task57 current-state inspection at2d9cbccce confirms the selected generated resource maps and scratch are already implemented (Task24) and `deriveSelectedCapacityInputs` already computes eight partial traits (Task25b2). The next source unit is integration and conditional lifecycle accounting, not another resource-map batch. Preserve all owning values, pins, claims, image/resource policies and floors. Existing copied-tree measurements support retaining current16Mi allowances but do not prove startup, subsequent growth or physical enforcement. No new domain term or hard-to-reverse architectural decision is introduced.
+The
+[generated-cost requirement](specs/observability-environment-parity/spec.md#requirement-generated-rehearsal-costs-reuse-bound-source-traits)
+and [combined capacity tests](/tools/tool-fleet/src/observability-rehearsal-capacity.test.ts)
+own exact retained packet/lock inputs, eight generated identities, full Pod
+cohorts, conditional claim reuse and unchanged native facts. Keep the existing
+16 MiB allowances until actual startup, later growth and physical enforcement
+are observed.
 
-Expose validated provider manifests and release declarations beside `readRehearsalSource.native`; keep the public inventory unchanged. Narrow the selected resource/trait source inputs to the actual consumed namespace and release fields rather than fabricate `ObservabilitySource`. Select application namespaces from validated KPS declarations with both store roles enabled and explicit dev/prod instance labels; require unique environment/namespace and matching ES/Kibana releases plus four CRs each. Preserve explicit provider ownership and existing pin/role closure. Extra/unsupported cost-bearing state cannot disappear through selection. The shared validated index contains the same decoded retained objects; do not reserialize, rerender or use mutable current composition to explain historical bytes.
+The declared model covers one fresh, fixed generation, one initial Pod slot
+and at most one first-replacement slot per selected role. Charge the reused
+logical claim once under the captured assumptions. Provider or topology changes,
+unexpected additional children, new claims and uncertain execution require
+separate evidence. Logical slots carry no actual Pod or PVC identity.
 
-Add `readRehearsalCapacityCosts(stages, expansions, contract, options)` and a canonical companion alongside native-only APIs. Options carry retained runtime-lock bytes, bootstrap and optional topology/horizons; the full contract also supplies the independently retained packet receipt's file/selection identity. Historical bootstrapSources excludes toolchain.json: bind the unique `infra/versions/toolchain.json` file entry from packet receipt.files, packet sourceRevision/artifactSHA256 and inventory provenance, then use `decodeRetainedToolchain`. Do not trust a caller-supplied decoded lock or create a historical bootstrap coordinate. Factor existing native derivation so both readers use one implementation; combined retained consumption validates source once, and canonical consumption calls the existing producer once with original arguments. Existing native signatures/output and source-only public inventory remain exact.
-
-The combined result separates native facts, generated traits and generated lifecycle/charge facts. Reuse existing full cohort expansion and sumCapacity. Where necessary narrow the arithmetic helper's model type to the normalized amounts it actually consumes; this is reuse, not a second Pod calculator. The supported declared scenario is one fresh immutable-source CR generation, the selected one-replica role, one initial and at most one first-replacement full Pod slot, with no preexisting/adopted children, second replacements, repeated/uncertain creates, scale/template/provider changes or forced/lost-node execution. This is conditional accounting and cannot assert those conditions from source. Logical generated slots are not observed Pod names/UIDs. Keep generated-input/runtime overhead, actual controller/Pod/claim/mount/cgroup/tmpfs/swap equality, initial-copy/load/recovery sufficiency and whole-attempt retained history as concrete missing facts. Unsupported/null traits get no nominal amounts.
-
-Each selected persistent claim template has one logical source-bound claim slot reused across that owner's two Pod cohorts only conditionally; charge requested capacity once. Its coordinate retains owner/namespace/role/template/ordinal/source pointer and unobserved actual PVC binding, rather than fabricate an effective PVC name/UID. Additional or unrelated claim identities receive no deduplication credit; retain new-claim/generation obligations. Preserve every prior native charge/blocker/lifecycle and replace only exactly matched generated-owner generic blockers with concrete requirements. Bind all trait/lifecycle/charge inputs in the combined closure and keep authority false.
-
-Ordered TDD covers a retained-reader feature RED, single-source/producer integration, source-derived selection and independent packet/lock/CR/frame coordinates, conditional full cohorts and single-claim reuse, malformed/unsupported/null traits, no native drift and false authority. Watch only new changed safety dependencies fail and restore exact bytes with adjacent Proof comments. Reuse existing source/trait/native controls rather than replay old role/parser/oracle/fault batches. No owning source or graph changes: one clean committed-adapter retained-input control is justified, while canonical/chart/source capture remains unchanged. Full task3.1 and actual host/runtime/live acceptance stay required.
-
-Task58 retained-input clarification: ff0b application KPS declarations omit `prometheus.enabled` and `alertmanager.enabled`; the controller declaration omits `prometheusOperator.enabled`. The earlier explicit-enablement assumption was incorrect. Root approved modeling these omitted flags from the authenticated KPS91.4.1 archive, SHA256 `1bd5e7a88e758ed3ec22db0fe6e72b1352f3f0e7e5a93c79979f7edf361becdb`: `values.yaml` declares `alertmanager.enabled=true` at402, `prometheusOperator.enabled=true` at2982 and `prometheus.enabled=true` at3784. Preserve explicit/default origin, declaration pointer and exact chart/version/hash; validate malformed/null/nonboolean supplied state before selecting. This is an exact pinned-provider rule, not a generic missing-value fallback. Explicit application controller-disable and provider store-disable remain required, as do all eight exact generated identities and independent runtime obligations. No chart render or owning-source change is required.
+KPS 91.4.1 default selection is bound to the reviewed archive
+`1bd5e7a88e758ed3ec22db0fe6e72b1352f3f0e7e5a93c79979f7edf361becdb`.
+Keep explicit/default origin distinct. Retain the explicit application
+controller-disable and provider store-disable rules. Host, runtime and
+whole-attempt acceptance remain part of task 3.1.
 
 ### Account selected read-only host-path consumers
 
-Task60 consumes the completed Task59 pinned-source seam research; actual pre-intent BASE is700aea9bf177de6204e06689f0911996ed72d83a, after independently approved generated integration. This closes source accounting for the retained shared node-exporter, not writable storage or runtime admission. No new domain term or hard-to-reverse architecture decision is introduced. Reuse existing normalization, quantities, source views, DaemonSet expansion and combined accounting; keep Kubernetes/provider details in Fleet.
+Apply the reviewed internal source policy only to the selected shared
+node-exporter and its pinned KPS 91.4.1 owner, image and mount tuples. The
+[read-only host-path requirement](specs/observability-environment-parity/spec.md#requirement-read-only-host-path-source-costs-preserve-writer-obligations)
+and [mounted source cases](/tools/tool-fleet/src/observability-native-daemon.test.ts)
+own the closed host-path schema, exact scope, conditional two-slot source
+contribution and retained metadata. A changed chart, image, owner or mount
+contract requires separate review.
 
-Add a closed hostPath body reader and source-prepass mount checks that validate all supplied recognized state before incomplete shortcuts. Preserve default WorkloadSpec/ObservedWorkloadSpec and cutover behavior; the new permission is an internal SourceVolumePolicy.readOnlyHostPaths list. Each policy row carries exact volume name/path/declared optional type and all referencing mount tuples (containers/initContainers role, container name, target, explicit readOnly true, optional None/HostToContainer propagation). Retain absent versus explicit-empty type and absent versus explicit None; do not normalize source identity. No subPath/subPathExpr, Bidirectional, extra/unmatched/duplicate mount or writable/omitted mode is allowed. Source schemas may recognize a valid unsupported body without granting policy. Known malformed bodies/modes/propagation and volume/reference/cardinality contradictions throw before other unsupported inputs.
-
-Authorize this policy only in the selected native DaemonSet adapter from its validated frame/entry/template and trusted lock. Require apps/v1 DaemonSet, namespace observability, name kube-prometheus-stack-prometheus-node-exporter, release owner observability/kube-prometheus-stack, chart kubePrometheusStack91.4.1 with its reviewed archive identity, and the exact locked nodeExporter role/image `quay.io/prometheus/node-exporter:v1.12.1@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0`. Fixed supported tuples are proc:/proc→/host/proc and sys:/sys→/host/sys, plus root:/→/host/root with HostToContainer; all readOnly true and type absent in the retained source. A provider upgrade or changed identity stays unsupported until its contract is reviewed. Names/labels, caller assertions or a caller-supplied template cannot grant permission. Preserve existing full template hash/source provenance and all topology/provider/lifecycle restrictions.
-
-Pass the policy through normalizeNativeOwner only at that source adapter seam, preserving existing callers/default output. Make mount-propagation acceptance specific to the exact authorized tuples. The normalized sourceHostPaths evidence is absent for callers without this policy and preserves a snapshot of accepted identities with consumerIntent read-only and enforcement unobserved. Preserve accepted host path/mount metadata in normalized output. Source intent attributes no additional write reservation to this consumer; it does not make the backing device or external writers free. Native DaemonSet obligations retain exact path/type/propagation, device, writer growth, recursive-readonly/bind/runtime observation and generation/history facts independently of normalization success. An additive native hostPathConsumers field, present only when source host paths exist, retains per-owner/source/template/volume and every app/init mount fact independently of charging; consumer intent and unobserved enforcement remain explicit. Reuse the same closed reader rather than encode metadata into blocker strings or add another resource calculation. Preserve all prior obligation strings and unrelated native fields.
-
-Retained source has one candidate node and complete node-exporter64Mi memory/10m CPU-request/64Mi ephemeral bounds. Static branch inspection found no other source blocker after host-path/propagation support, so existing2N expansion is expected to add two full64Mi/10m/64Mi slots; the actual committed control must establish that delta. OTel has a writable persistent checkpoint path; Velero mounts are writable and retain other missing bounds. Neither whole Pod becomes bounded merely because a reader path can be classified. Do not change persistence, configure a guessed quota, alter maps/limits/claims/images/pins/floors or widen the cutover API projector.
-
-Ordered TDD starts with the actual native-reader missing-contribution RED. Cover closed malformed input before unrelated unsupported state, exact source/provider/template/mount tuples, all app/init read modes, absent/empty/default metadata distinctions, snapshots, no-policy/cutover refusal, full2N charges and preserved independent obligations. Replace the single existing hostPath:{} unsupported sentinel in workload tests with a structurally valid unsupported path so its original metadata guard remains isolated. Watch only new changed production-path safety dependencies fail/restored with adjacent Proof comments; dependency faults and masked attempts stay classified. Run covering tests, selected compatibility and scoped statics, normal source commit, then one changed committed-adapter retained control on immutableff0b frames with new output paths. No canonical/chart rerender or old proof/parser/control replay. Full source/device/physical/host/Flux/runtime/live acceptance remains required.
+Read-only intent creates no additional source write reservation for that
+consumer. Retain evidence requirements for the backing device, external writer
+growth, mount propagation and actual enforcement. Writable OTel and Velero
+storage and unrelated missing bounds remain independent. Full source, host,
+device, Flux, runtime and live acceptance still apply.
 
 ### Retained packet commitment correction — Task63
 
-Actual pre-intent BASE is `7143383a5ac49d49c17cd403c52d405f1202f2ee`. The frozen Task58 diagnostic confirmed that the retained combined reader accepts a coherently changed toolchain row/bytes with unchanged packet/inventory artifact identity. The canonical producer independently rebuilds and compares full receipts; this finding is the additive retained-reader consistency boundary, not a demonstrated canonical, runtime or admission bypass. Existing valid full-packet controls remain valid.
-
-Reuse or narrowly extract the producer's existing complete ordered files-list commitment: SHA256 of `JSON.stringify(files, null, 2)` plus one newline. Check that identity in `bindRuntimeLock` before decoding. Preserve representation, order and packet format; do not add another serializer, packet version, framework or source-generation pass. The portable one-row unit fixture must carry a self-consistent synthetic artifact identity, while its original retained projection provenance stays separate. Intentionally reseal synthetic packet/inventory selection for tests that need to reach lower coordinate/schema/default-pin guards so the new outer check cannot mask them. A benign lock-checksum change with only the file row updated must refuse against the original independently retained artifact identity.
-
-Ordered TDD and verification are bounded to this correction: new production-reader RED, shared commitment/synthetic fixture change, covering combined-reader tests and necessary affected static checks, one watched removal of the new guard with exact restoration and adjacent Proof. Authentic full84-row ff0b/d96a metadata provides an independent commitment positive without rerunning the historical combined control. No workload or bootstrap graph changes occur, so no old fault matrix, retained control, chart/render/canonical capture, provider probe or full gate is justified. Keep source/runtime authority false; full task3.1 remains open. No new domain term or ADR is needed.
+The [retained capacity cases](/tools/tool-fleet/src/observability-rehearsal-capacity.test.ts)
+verify the ordered packet files commitment before decoding its runtime lock.
+A coherent row-and-byte change still refuses against the independently
+retained commitment. Task63 establishes retained-reader consistency. Task 3.1
+continues to own runtime and admission acceptance.
 
 ### Shared Flux bootstrap scratch policy — Task62 intent
 
