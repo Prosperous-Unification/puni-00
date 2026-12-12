@@ -1659,826 +1659,93 @@ No physical exhaustion, native writer shutdown or restic proof is inferred here.
 
 ## Disposable volume filler prerequisites
 
-The fixed filler is limited to the owned128MiB registry filesystem, outside its
-snapshotted contents. It requires the exact private PID1 mode, verified identity,
-separation from journal/root devices, fresh exclusive file creation, bounded write
-progress, explicit ENOSPC and retained descriptor/path identity. All these local
-filesystem/process/write observations are modeled; no physical volume was filled.
-The final suite passed37tests/118assertions, with complete library/spec/lint checks
-returning zero and empty output. Thirteen original exact guard/dependency edits
-all caused actual assertion failures. A separate O_EXCL-only omission falsely
-accepts an existing filler; EACCES preserves its original cause without closing an
-unowned descriptor. No independent O_NOFOLLOW proof is inferred.
+The local filler tests modeled the owned filesystem, verified identity, exclusive creation and bounded progress. Removing exclusive creation admitted an existing filler. The formatting-sensitive comparison remained unaccepted. Physical filling and ACK, writer and stop-hook integration remained open.
 
-Scope limits remain explicit: wrong file device allows three modeled writes
-before later refusal; progress omission isolates zero writes, with other bad
-counts caught later; loop omission reaches the129th modeled rescue attempt, not
-proven bytes beyond128MiB. Cause aggregation proves original-error retention.
-The redundant journal-path comparison was consolidated into the existing validated
-literal installation boundary. Final source otherwise differs only by comments
-and formatting, and the final test equals the exclusive-proof baseline. An earlier
-formatting-sensitive comparator failed and its prematurely assembled cover is
-preserved as unaccepted evidence.
-
-Covering receipt `/tmp/task8-volume-covering.json`, SHA256
-`4145e4ba2a2219008e558d27c7127f6712972ae906aeb22da6774373333740e2`,
-binds109 artifacts. Parent checked every pin, reconstructed all thirteen deltas,
-read their failures and the exclusive followup, and inspected the source/test
-transfer. Parent review `/tmp/task8-parent-volume-review.json`, SHA256
-`6574e4e17004748bf6d8b1a47ff065dd14e2089f04bc048d635db8f68470a1a3`.
-Current ACK allocation, direct-writer lifetime, synthetic stop-patch integration
-and native ENOSPC evidence remain pending. No HOST59 execution is released.
+[Original modeled proofs, native runs and cleanup receipts](https://github.com/Prosperous-Unification/puni-00/blob/4d9faf0af63135084d324f5ec2af09d25f7a6257/openspec/changes/bound-registry-storage/verify.md?plain=1#L1660-L2481)
 
 ### Local ACK and writer prerequisites for physical volume exhaustion
 
-The ACK allocation helper's original covering receipt is
-`/tmp/task8-ack-covering.json` (`92b98fa3`, 98 pinned files). The FIFO followup is
-`/tmp/task8-ack-fifo-covering.json` (`2f7721a2`, 42 pinned files). Parent checks
-`f09b84` verified every pin; `31ef11` independently compared four complete ordered
-source/test syntax trees, with comparator negatives for removed UID admission,
-missing function and malformed syntax. The resulting parent acceptance receipt is
-`/tmp/task8-parent-ack-review.json` (`75a7e687`). Final helper/test snapshots are
-`cfc0909e` / `53aa8cf9`; the complete suite reports 37 tests, 108 assertions, with
-library types, spec types and scoped lint exiting zero without diagnostics.
-
-The original 13 removal deltas cover modeled admission, records, correlation,
-allocation errors and close behavior. Metadata and record symlink cases can still
-refuse later; close aggregation proves cause retention. Removing only record-read
-`O_NONBLOCK` needs an independent modeled 50 ms writer rescue before nonregular
-metadata refusal. It does not cause unsafe ACK acceptance. A separate owned local
-Bun FIFO experiment (`/tmp/task8-parent-ack-fifo-contract.json`, `b95441f4`) confirmed
-that the blocking open waits for a writer and adding `O_NONBLOCK` permits immediate
-metadata inspection. This establishes the local primitive contract, without a
-host pressure or production startup lifetime claim.
-
-The writer covering receipt is `/tmp/task8-writer-covering.json` (`da744b6f`,
-141 pinned files), freshly checked in `2e5814` and `8339dd`. Parent read the complete
-source/tests and diffs, reconstructed all 16 main source deltas and read their raw
-assertion outcomes (`1ae4ce`), then inspected the separate sole `SIGTERM` omission
-and restored run (`57ba98`). A fresh parent run of immutable final copies
-(`3fcbaf`) passed 33 tests with 294 assertions. Final library/spec type checks and
-scoped lint report zero with empty diagnostics. Independent complete ordered syntax
-comparison (`27e6e5`) checked both transfers after explicit import ordering, void
-callback blocks and constant string array allocation normalization; three negative
-controls reject meaningful changes. Parent acceptance is
-`/tmp/task8-parent-writer-review.json` (`f169a82f`).
-
-These writer tests model subprocess, proc, HTTP, timer and stream ports. Removing
-memoization makes a required second close refuse; the setup aggregate delta loses
-the original cause. The drain deadline uses a 5 ms modeled callback for the 5000 ms
-production argument and a separate 50 ms rescue. Signal omission needs that
-independent terminal rescue. No actual child, physical ENOSPC, selected stop-patch
-binding, or native host launch is established by these local prerequisites. A
-subsequent PID boundary followup is recorded below. Task 8 remains incomplete.
-
-The subsequent PID/proc-read followup is
-`/tmp/task8-writer-pid-covering.json` (`a314cdf7`, 25 pins checked by `f0a817`).
-Complete source/test diffs and raw removal output were inspected in `ae91f3`.
-Removing the PID guard still refuses through the modeled listener's positive
-assertion and triggers owned cleanup; the negative loses its zero-signals
-assertion. It does not demonstrate a false successful stop or a proc-read effect.
-Separate modeled `ENOENT` and `EACCES` cases preserve the original proc-read failure
-and close the owned capability. Parent independently ran all three added cases
-from immutable final copies (`d1d745`: three tests, 27 assertions) and checked both
-complete syntax transfers and the exact omitted-predicate hash (`cb0a46`). Worker
-final output is 36 tests, 321 assertions, with spec types and scoped lint exiting
-zero without diagnostics; runtime changes only the precise proof comment. Parent
-acceptance is `/tmp/task8-parent-writer-pid-review.json` (`0cb0db5d`). This remains a
-modeled prerequisite, without an actual kernel PID or host lifecycle claim.
-
-Before this PID addendum, strict change validation (`0ed8e4`) reported one valid
-change and no issues. Earlier scoped Prettier (`34a765`) and whitespace
-check (`3eba04`) succeeded. These document checks do not establish runtime or
-whole-branch completion.
+The ACK and writer suites modeled allocation, records, process lifetime and cleanup. A separate local FIFO experiment established the blocking-open distinction. The PID follow-up lost a zero-signals assertion under its mutant. It did not observe native stop success.
 
 ### Selected stop coordinator and shared record reads
 
-`/tmp/task8-stop-covering.json` (`baa65c39`) binds 134 artifacts, independently
-checked by `9f8736` and `567c62`. Parent read the complete coordinator and tests,
-reconstructed all twelve original source deltas and the two corrected model
-followups, and inspected the raw assertion outcomes (`37a0aa`). The final
-PID/start-only terminal delta was separately reconstructed and reviewed
-(`57a03a`, `567c62`). A fresh independent run of immutable final copies (`8c6fc7`)
-passed 22 tests and 74 assertions. Stable library/spec types and scoped lint
-returned zero with empty diagnostics; earlier checks overlapping a mutation window
-are preserved as unaccepted provenance. The exported return type's local interface
-caused TS4060 and was moved to module scope without changing runtime behavior.
-
-Parent checked the complete emitted runtime syntax after removing only the
-approved duplicate group-absence predicate and erasing types (`c8d2cc`); three
-runtime comparator controls detect changed allocation classification, consumed
-state and PID equality. The final test equals its consolidated tested baseline.
-The actual writer capability retains group-absence verification; its deliberately
-false internal-return test and duplicate coordinator predicate are superseded.
-Old or malformed request omissions demonstrate forbidden reads/live/probe effects
-before later refusal, while error aggregation demonstrates original-cause
-retention. Two initially masked model subcases were corrected and only their
-specific deltas repeated. The accepted parent receipt is
-`/tmp/task8-parent-stop-review.json` (`61e7df88`). This establishes same-process
-coordination with modeled writer/probe/request observations, without Unix, API,
-physical-pressure or complete R5 coverage claims.
-
-The shared bounded record reader was mechanically extracted from the ACK helper.
-`/tmp/task8-record-covering.json` (`b40371f9`, 25 pins checked by `9a0692`) preserves
-the exact descriptor body, including NONBLOCK/NOFOLLOW, ownership, metadata, size,
-read and required-close checks. ACK topology admission stays before its calls;
-only the shared name and already-validated fixed literal paths change. Tests
-continue to execute the actual shared body. Parent ran the affected immutable
-suite (`13cb95`: 37 tests, 108 assertions), checked complete reader/caller/test
-syntax transfers with three runtime controls (`6e3da1`), and inspected zero/empty
-library/spec/lint receipts (`1f4d94`). Parent acceptance is
-`/tmp/task8-parent-record-review.json` (`575f1d01`). The earlier thirteen mutation
-proofs and FIFO followup transfer through exact body identity; they were not
-replayed or counted as new proofs. Unix transport admission and native pressure
-integration remain pending.
-
-A separate owned UID1000 Unix-socket primitive probe was inspected in `e3274a`.
-Its source is `/tmp/task8-pressure-socket-probe.ts` (`154bd6ff`), with successful
-receipt `/tmp/task8-pressure-socket-allowed.exit.json` and raw pins checked in
-`6122b5`. Actual output reports socket mode 0600, a completed local request,
-resolved `stop(true)`, socket removal and absent owned directory. Initial sandbox
-listen EPERM is preserved as an environment refusal, followed by the authorized
-successful component probe. This confirms the pinned Bun primitive only. It does
-not establish root-only adapter admission, UID59001 exclusion, replacement-safe
-unlink, API binding, or native host lifecycle behavior.
+The coordinator checks modeled same-process stop ownership and bounded record reads. The rootless Unix probe established only the transport primitive, with root-only admission, replacement-safe unlink and native integration still pending.
 
 ### Private socket adapter prerequisites
 
-The adapter's first immutable body exposed a failed-arm state bug: invalid arming
-threw after publishing a selected wrapper whose coordinator was still in bootstrap.
-Parent reproduced an HTTP 200 bootstrap response after this failure (`c8cedf`),
-using the actual adapter, real coordinator/parser and modeled native ports. Exact
-executed inputs are pinned by
-`/tmp/task8-parent-socket-arm-actual-inputs.json` (`cc14208b`). The added repository
-regression failed with expected 500/actual 200, then passed after a narrow fix that
-retains the writer, records/aborts the arm failure, and refuses subsequent handlers
-before parsing. Both raw hashes were checked in `4dfa6d`.
-
-The final covering receipt is `/tmp/task8-pressure-socket-covering.json`
-(`4ea63c4f`, 103 pins independently checked by `1ca204` and `104125`). Parent read
-the complete normal source/tests, independently ran 33 cases with 322 assertions
-(`feadee`), and reconstructed nineteen exact source deltas with all raw pins
-(`05c6c8`). Eighteen produce assertion losses; skipping server stop instead makes a
-required successful cleanup refuse the remaining socket. Lookup EACCES reaches
-forbidden server creation before a later refusal. Cause cases retain original
-failures without establishing physical cleanup. Deadline tests schedule the
-10000 ms callback at 5 ms with an independent 50 ms rescue, rather than proving
-elapsed host timing or relying on runner timeout.
-
-Final helper/test snapshots are `3407448e` / `6f70efd6`. Parent checked their full
-diffs and independently compared complete ordered emitted syntax (`6cb327`),
-including three runtime comparator negatives. Source changes only accurate proof
-comments; test changes are import order, a void callback block and erased types.
-Final library/spec/scoped lint receipts are zero with empty diagnostics (`ac8b50`),
-and the final run reports 33 tests/322 assertions (`104125`). Earlier spec and lint
-failures remain preserved. Parent acceptance is
-`/tmp/task8-parent-socket-review.json` (`34999d8f`). Root/socket/metadata/child ports
-remain modeled. Actual UID0 admission, UID59001 exclusion, fixed ACK-child
-termination, parsed API binding and native physical pressure still require the
-subsequent integration and host rehearsal. No HOST59 launch has been released.
+The first socket adapter could publish a selected wrapper after failed arming. The corrected adapter retained the writer, recorded arm failure and refused later handlers. Its timing and lifecycle tests were modeled.
 
 ### Fixed ACK launcher and rejected-exit cleanup
 
-The first launcher package, `/tmp/task8-pressure-probe-covering.json` (`f3d04f7f`),
-was preserved as unaccepted after parent found a cleanup gap (`78da6f`). With the
-actual launcher and unchanged actual waiter bodies, modeled exit-observation
-rejection unwound the waiter's abort listener before the launcher aborted its
-signal. The modeled captured child remained live. The shared waiter matched its
-archived/current source (`20209093`, checked by `633d18`); no kernel process was
-created by this reproduction.
-
-The narrow correction observes fulfilled direct exit separately. On rejection
-without confirmed direct death it signals only the captured child, then observes
-the exact group under a bound. Only ESRCH establishes absence; live, unreadable or
-unknown observations produce explicit cleanup uncertainty while preserving the
-original failure. A fulfilled direct exit does not certify group absence: the
-original waiter's group-cleanup refusal remains fatal for outer owned teardown.
-The shared waiter is unchanged.
-
-Corrected cover `/tmp/task8-pressure-probe-lifetime-covering.json` (`43b799fb`)
-binds 141 checked artifacts. Parent read the complete source/tests and final diff,
-reconstructed the original thirteen guard deltas and precise post-cancel followup
-(`f06cf5`, `907efd`), and reviewed eight new exact fallback deltas (`78b974`).
-Parent independently ran 25 tests/187 assertions (`8866f9`) before one duplicate
-assertion was removed; the final run has 25 tests/186 assertions (`546bd9`). Final
-library types and complete spec/lint checks are zero with empty diagnostics;
-earlier failed lint provenance remains. Complete independent runtime syntax
-comparison (`b4b7bf`) verifies the explicit fallback addition, unchanged existing
-nineteen-case tests and waiter, and final type/comment-only transfers, with three
-runtime comparator negatives. Final source is `5ef4c38a`, lifetime tests
-`34fcc249`, existing tests `678fab05`. Parent acceptance is
-`/tmp/task8-parent-probe-review.json` (`0ee67ae5`).
-
-Scope remains modeled process/FFI/root/spawn/group observations with the actual
-waiter and real stream/abort logic. The primary-cause delta loses errors-array
-membership while its cause property remains. Cleanup-uncertainty removals still
-fail the original action. Deadline tests use a virtual clock and independent
-sixth-sleep rescue; other cancellation cases use a 50 ms rescue. These do not prove
-native timing, actual child termination, UID59001 exclusion, installed alias
-identity, API wiring or physical exhaustion. Native integration remains pending.
+The first ACK launcher had a modeled cleanup gap after rejected exit. The correction distinguishes a fulfilled direct exit from rejection and bounds the owned teardown. Group refusal remains an outer teardown failure.
 
 ### Required Unix stop hook in the synthetic API
 
-The API captures the validated Deployment UID and pre-advance resourceVersion for
-zero-replica registry patches. In the exact pressure workload it requires the
-fixed Unix endpoint, HTTP 200 and a complete bounded bootstrap/pressure receipt
-before writing the proposed state or printing a response. Existing fixture modes
-and restore-to-one behavior remain explicit. Bootstrap certifies no pressure effect.
-
-`/tmp/task8-pressure-api-covering.json` (`a2f36d6b`) binds 78 artifacts checked by
-`b038d8` and `f53074`. Parent read the complete source/tests and final diffs,
-reconstructed twelve exact source deltas with raw outcomes (`5ba245`), and ran both
-the normal twenty cases (`05d623`: 20 tests, 177 assertions) and exact final suite
-with eighteen existing cases (`9cf989`: 38 tests, 202 assertions). Complete ordered
-runtime syntax comparison (`92488c`) checks the source and explicit test callback
-normalizations, with three runtime negatives. Final source/test are `41b3cdef` /
-`4e8fcf18`. Initial library/spec checks and final complete spec/lint checks are
-zero with empty diagnostics (`20f5d1`); the earlier five test lint failures remain
-preserved. Parent acceptance is
-`/tmp/task8-parent-pressure-api-review.json` (`55b0a06e`).
-
-The write-order mutation writes the proposed revision before a held or missing
-endpoint permits completion. Deadline/fetch/body mutations need independent 50 ms
-rescues; some still refuse afterward. These tests model fixed files, root identity
-and Unix transport while executing the actual parser/main and bounded reader. They
-prove state-file write ordering, with no fsync or physical durability claim.
-Requested ten-second deadlines are scheduled at 5 ms in the tests. Actual dispatch,
-pre-fill epoch setup, controller integration and native pressure evidence remain
-pending; no HOST59 run is released by these local checks.
+The pressure-mode API requires the fixed stop hook before writing a zero-replica patch or responding. The write-order fault reached the proposed revision too soon. The controller and native pressure proof remained pending.
 
 ### Fixed pressure owner route
 
-The exact `pressure-ack` owner prefix dispatches the allocator and returns before
-ordinary owner setup. Cover `/tmp/task8-pressure-owner-covering.json` (`60be0dd8`)
-binds 53 artifacts. Parent independently ran five tests/ten assertions (`ee1529`),
-read the complete prefix boundary and reconstructed three exact source deltas.
-The first allocator-omission test was masked by its logger parsing undefined;
-the preserved followup uses a raw logger with the exact same mutant (`9d02a5`)
-and observes the missing call/receipt and wrongly successful prefix after a
-modeled allocator failure. It does not prove whole-pipeline success. Removing
-exact mode selection or return loses the required dispatch/ordinary-prefix
-boundary. Final source reverses byte-exactly to the tested normal after removing
-one proof comment. Final spec and complete lint checks are zero with empty
-diagnostics; earlier lint provenance remains. Parent acceptance is
-`/tmp/task8-parent-pressure-owner-review.json` (`f16faed5`). Installation, allocator
-and identity are modeled; root admission and actual UID59001 allocation remain
-native integration work.
+The exact ACK route dispatches its allocator before ordinary owner setup. The local fixtures modeled identity, installation and allocation; actual root admission and native allocation remained separate.
 
 ### Fresh pre-fill epoch and ACK descriptor identity
 
-The fixed pre-fill helper rotates the existing fixture instance only after the
-publication guard has closed and while the captured direct writer remains live.
-It validates the existing descriptor, bounded bytes, boot and named identity;
-legitimate old-ACK absence requires an actual Error/ENOENT. A present prior ACK
-requires validated bounded content and stable named identity before removal.
-The filler is untouched. Rotation and old-ACK removal precede physical filling;
-neither creates an ACK under ENOSPC nor releases pressure.
-
-Parent found an ABA gap in the first epoch package (`de2828f8`). With the actual
-reader and epoch bodies but modeled files, the named target was inode9/UID0 while
-the opened validated descriptor was inode10/UID59001. The helper returned success
-and unlinked the unvalidated named target (`0b21ae`;
-`/tmp/task8-parent-epoch-ack-identity-observation.json`). That whole package remains
-unaccepted and preserved. The correction requires the shared ACK reader's open
-descriptor device/inode to match the captured named removal target before bytes
-return; the caller passes that identity and retains its final named-path check.
-Instance/request reads retain their existing interface and behavior.
-
-Corrected cover `/tmp/task8-pressure-epoch-identity-covering.json` (`8979c99b`)
-binds 171 checked artifacts. Parent reconstructed all twenty original epoch
-mutants and their forty raw pins, read their assertion failures, and reconstructed
-the two exact coupled identity deltas. Their exact definitions and outcomes are
-pinned by the parent acceptance receipt below. Removing the
-reader binding or substituting the caller's inode permits the modeled forbidden
-unlink; missing expected identity also becomes accepted. Parent inspected full
-final source/tests and independently compared six complete ordered emitted-runtime
-pairs with three comparator negatives (`11b15e`). Original epoch runtime differs
-only by the explicit ACK identity argument; final optional-chain normalizations
-preserve refusal under native numeric Stats and precise trusted journal schemas.
-The initial comparator mismatch was the parent's omitted trailing comma in its
-explicit call normalization, corrected without source changes.
-
-The independent final suite (`d722bb`, `254ac1`) has 94 tests/367 assertions:
-37 existing ACK, 36 epoch, four actual-reader/epoch identity and seventeen handoff
-cases. Receipt is `/tmp/task8-parent-epoch-identity-run.json`. Final combined
-library/spec/scoped lint checks are zero with empty diagnostics; earlier type and
-lint failures are preserved. Final reader/epoch are `5c091586` / `d7f0ead2`.
-Parent acceptance is `/tmp/task8-parent-epoch-review.json` (`2e51624b`). All root,
-filesystem and writer effects remain modeled. Boot-check omission opens/closes
-before later refusal; prewrite identity omission writes before the final path
-check refuses; the primary-cause mutant loses errors-array membership while the
-cause property remains. These are the actual proof limits.
+The pre-fill helper rotates the epoch with the writer still live. Review reproduced an inode identity race between the validated name and opened ACK. The correction carries the opened identity and retains the final named-path check.
 
 ### Selected controlled failure and lifecycle dispatch
 
-The selected pressure backup deliberately fails before serving only after its
-matching verified backup exists. The fixed root wrapper uses the inherited
-canonical descriptor and journal to invoke the unchanged production
-`assert-stopped` action, requires its verified receipt, writes a separate root-only
-controlled-failure receipt and throws. Bootstrap and recovery actions retain
-their normal dispatch. The production stopped-state implementation was inspected
-and matched archived/current source `812167d4`; it retains the real writer census.
-This is an explicit second fault after backup, with no claim of ENOSPC corruption
-or complete restore-service validation.
-
-Handoff cover `/tmp/task8-pressure-handoff-covering.json` (`360fea98`) binds 84
-checked artifacts. Parent read source/tests, reconstructed nine exact deltas and
-raw failures (`fedd09`), independently ran seventeen tests/49 assertions (`18488e`),
-and confirmed those cases in the exact final 94-test suite. Full final runtime
-transfer is included in `11b15e`. Final combined scoped lint/spec/library checks
-are zero; earlier optional-chain lint failures remain preserved. Parent acceptance
-is `/tmp/task8-parent-handoff-review.json` (`07a34211`). Fixed-action mutants prove
-argument forwarding, lineage mutants use nonnull wrong values, and cause mutants
-prove errors-array membership; modeled root/action/file ports are not a native
-root-action execution.
-
-Lifecycle cover `/tmp/task8-pressure-lifecycle-covering.json` (`ba2729c6`) binds
-61 checked artifacts. The actual owner starts one fresh `native-volume-backup`
-with `recover:false`; recovery reuses that operation with the production recovery
-verifier composition. Only the exact full mode, restore-service action and selected
-operation dispatch the controlled handoff. Parent read the complete change/tests,
-reconstructed all twelve scoped mutants and raw failures, and
-independently ran fifteen tests/44 assertions (`bfb31b`). The local direct import
-uses the exact TypeScript-parsed function from the immutable host; source-reading
-tests use the complete byte-exact host snapshot. Full source/test emitted runtime
-matches the tested normal and three controls are detected. Receipt is
-`/tmp/task8-parent-pressure-lifecycle-run.json`; acceptance is
-`/tmp/task8-parent-lifecycle-review.json` (`4ba1e2f6`). Library/spec and new-test lint
-checks are zero with empty diagnostics; existing native-host lint remains open.
-Direct-route/return omissions lose required positive behavior; verifier/argument
-mutants are forwarding assertions and aggregate mutations concern array membership.
-Installation/authority/runtime/action/HTTP effects remain modeled.
-
-After the selected pressure owner is authoritatively terminal, recovery may need
-another idempotent replicas-zero patch. The consumed bridge remains one-shot and
-must close successfully with its socket/listener absent. The controller freshly
-requires the owned writer/group to be absent and the exact failed operation with
-its matching verified backup fence. Only then may it start a new unarmed,
-bootstrap-only bridge for recovery. It preserves the completed pressure receipt
-separately, creates no new writer/instance/ACK probe, retains the filler, and uses
-an allocator callback that throws if unexpectedly reached. The unchanged real
-production census after the recovery patch remains mandatory. Any uncertain
-teardown aborts this transition. This avoids treating a repeated stop as fresh
-pressure evidence; a revived writer or an overwritten receipt would invalidate it.
-
-These acceptances cover local prerequisites only. Controller/main/cgroup routing,
-physical byte and inode exhaustion, actual uploads, native cleanup, semantic R5
-inventory reconciliation, the full original Task8 base review, Tasks9-11,
-exact-revision host gate and live activation remain incomplete. HOST59 is not
-released, and closed HOST57/58 are not replayed.
+The pressure harness injects a controlled pre-serving failure after verified backup and preserves the writer census. The consumed stop bridge stays one-shot through later idempotent recovery patches. Controller and native integration remained pending.
 
 ### Full-volume controller and fixed main route: local acceptance
 
-The pressure controller joins the reviewed helpers through one fixed private
-workload. It publishes a protected index, closes the publication guard, binds the
-fresh direct writer and epoch, fills only the owned volume outside its snapshotted
-contents, and requires the selected allocation failure and writer absence. It
-retains the matching verified backup fence through the separate controlled
-pre-serving failure, then stages same-operation recovery through a new unarmed
-bridge while preserving filler, current obligations, authority lock and old content.
-The exact main selector and mounted-cgroup cleanup inclusion have separate caller
-cases. These local cases model native filesystem, process, authority, publication,
-backup, recovery and cleanup effects; actual host execution remains separate.
-
-Parent independently ran the initial immutable controller/routes suite with 66
-cases/430 assertions, then reconstructed all 37 original exact source deltas and
-74 raw pins. One setup-owner delta broke syntax and is preserved as invalid.
-The corrected balanced omission observes the bootstrap refusal becoming success;
-a separate required-handoff dependency break observes both ENOENT and EACCES
-becoming success. The other 36 original deltas have actual assertion failures.
-Parent audit `/tmp/task8-parent-pressure-controller-counterfactual-review.json`
-(`827e7f4d`) binds all 38 valid behavioral counterfactuals and the invalid original;
-the original batch was not replayed. Protection and action-prefix/phase omissions
-reach forbidden next stages before later refusal. Action-log checks prove prefix
-continuity and required/forbidden membership, without temporal ordering within a
-suffix. Primary/reporter deltas concern errors-array membership while the primary
-cause property remains.
-
-After two transient worker capacity failures, parent took sole source ownership;
-no active controller script remained. Parent moved three proof comments to their
-correct adjacency and sorted the added pressure import. Complete ordered emitted
-runtime comparison covers four pairs with three comparator controls; its only test
-extension is two explicit required-handoff fault cases. The import-only followup
-transfer (`/tmp/task8-parent-pressure-controller-final-transfer.json`) proves the
-test-observed bodies byte-identical and detects two additional runtime controls.
-The exact final local suite (`1ecec4`) passes 68 tests/446 assertions; the interrupted
-worker's broader affected run passes 100 tests/539 assertions. These overlapping
-counts are separate runs, not additive coverage.
-
-Final new scoped lint and formatting pass (`d4623f`); library/spec receipts are
-zero with empty diagnostics. The earlier suppression-adjacency lint failure is
-preserved. The complete native host lint still fails with 26 errors (`05aac5`),
-after fixing the new import-order error from its initial 27; it is not a passing
-runtime gate. Final controller/test/host/routes are `3886ac54` / `684c31d5` /
-`a5f4153c` / `4942b122`. Cover `/tmp/task8-pressure-controller-covering.json`
-(`1173f5e7`) binds 193 artifacts; local acceptance is
-`/tmp/task8-parent-pressure-controller-review.json` (`76770cf4`). Full Task8
-semantic proof reconciliation, runtime lint, formal original-base review,
-exact-revision host gate and production adoption remain incomplete.
+The fixed controller and route wired the reviewed helpers. Local test and mutation counts overlapped and describe modeled evidence. The native run, whole-task semantic review and exact host gate remained separate.
 
 ### HOST59: pressure rehearsal failed safely; cleanup verified
 
-The new frozen packet used 111 registry sources and 274 actual host/API build
-inputs. Normal host and API bundles were independently rebuilt byte-exactly.
-Manifest `ae8ecce6`, driver `3bd7396a` and archive `3e0764a6` retain the preceding
-owned fixture's 896 MiB envelope, root reserves, private namespaces, read-only
-cgroup view, canonical zero-wait heavy lock and deadlines. Outer runtime syntax
-matches HOST58 except payload hashes; the workload changes only its exact mode.
-The inner adds a fixed three-alias readback observation and scenario label. This
-is a new physical-pressure attempt, with no replay of closed HOST57/58.
-
-The single run (`/tmp/task8-host-namespace-59.exit.json`) exited 1 after 59.08
-seconds without timeout. Native readback confirmed proof.js, backup-worker.js and
-host.js all had the new normal bundle hash `762f2b88`. Initialization, baseline
-backup, writable reopen, protected publication and protection completed. The
-pressure-backup owner exited 1 and the root action trace ends at fence:entered;
-all four synthetic owners acknowledged suspension and the service was withdrawn,
-but the Deployment remained at one replica. The controller reported failure at
-backup-under-pressure and produced no completed selected pressure-stop receipt.
-The existing bounded diagnostic identifies the generic root refusal and the
-outer cleanup aggregate, without its inner bridge cause. The exact failing
-integration boundary still requires diagnosis; this run does not prove no-ACK
-backup or recovery success.
-
-Native teardown reported the workload reaped, cgroup unmounted before proc,
-owned root unmounted last, four loop devices detached and the fixture removed.
-It observed 110 unchanged host-root/cgroup samples and an unchanged final view.
-Both distinct read-only cleanup audits then exited zero with empty stderr:
-full process/mount/FD/backing census (`aecc291f` stdout) and separate observer audit
-(`706eb00c` stdout). They verified the exact outside PID/start identities and lock
-marker absent, no owned namespace or backing references, unchanged host identity
-and more than 20 GiB root reserve. These audits close this failed attempt; they
-do not turn its exit 1 into a successful pressure proof.
-
-All 111 source hashes, 274 build inputs, configuration and nine payload artifacts
-were rechecked after both audits. Private pre-execution source/input archives
-remain pinned by `c6947f44` / `42efff33`. Parent closure is
-`/tmp/task8-parent-host59-closure.json` (`327c3bc3`), which preserves the exact raw
-stdout `7d9b40e2` and stderr `73762a1e`. HOST59 is closed and its source freeze is
-released for a diagnosed correction. No production safeguard was activated.
+HOST59 exited 1 at the pressure workflow and completed native teardown. The installed aliases and frozen inputs were verified. The failed run established neither a successful no-ACK backup nor recovery.
 
 ### Actual terminal characterization and bounded nested failure clues
 
-A small local rootless probe used the exact pinned Bun 1.4.4 binary (`10702245`),
-pinned Distribution binary (`8be11cd3`), actual production child waiter and exact
-owned-listener predicate. SIGTERM produced exit143/SIGTERM with the group absent
-(`052534`). That tuple satisfies the API's terminal-tuple predicate; the probe's
-`apiReceiptAccepted` label refers only to that predicate, not complete API receipt
-validation. It does not prove UID59001/private-PID1 or full-volume behavior. The
-first sandbox attempt was EPERM for loopback access, not an application RED.
-The permitted retry and its private temporary repository were cleaned up.
-
-The controller failure report now observes at most sixteen distinct causes through
-the existing fixed-category/numeric-frame redactor. It bounds child traversal and
-cycles while preserving original failure identity and reporter aggregation. Three
-new cases failed before implementation because the nested clues were absent, then
-all 53 controller cases passed with 417 assertions. The affected controller/routes/
-redactor suite passes 93 tests/577 assertions. Five exact counterfactuals observed
-17 versus 16 clues, repeated cyclic observations, loss of the nested numeric frame,
-loss of aggregate children, and an unreadable seventeenth child causing reporter
-refusal when the child slice was omitted. The last case is not proof of unbounded
-output. Actual formatter composition replaces the prior constant formatter double.
-
-Cover `/tmp/task8-pressure-diagnostics-covering.json` (`1164b0b7`) binds fifty
-artifacts. Final library/spec/scoped lint pass; earlier import-group lint failure
-is preserved. Complete ordered runtime transfer compares source/tests with three
-runtime controls. The checked transfer separates raw file and normalized syntax
-hashes; its earlier trailing-comma comparator mismatch and incorrectly labeled
-normalized test hash remain preserved as unaccepted metadata. Only the native
-controller changed since HOST59, to `8af6d84b`; tests are `5e459de2`. This improves
-failure observation and does not correct the selected stop failure.
+The rootless probe characterized the child terminal behavior. The controller then retained bounded, redacted nested failure categories. This diagnostic change left the stop failure unresolved.
 
 ### HOST60: ACK child nonzero terminal identified; cleanup verified
 
-The new diagnostic packet retained the same isolation, 896 MiB storage envelope,
-root reserves, canonical zero-wait heavy lock and deadlines. Manifest `ebe5906d`,
-driver `3057464f`, archive `1c9ad4a1` and normal bundle `7178c17b` bind 111 registry
-sources and 274 actual build inputs. Independent host/API rebuilds were byte-exact;
-the API bundle remained `29fb02f9`. Both source/input archives were captured before
-execution. The only new native behavior was bounded nested failure observation.
-
-The single run exited1 after 60.24 seconds without timeout. The new native alias
-readbacks matched `7178c17b`. It failed at backup-under-pressure again, but five
-redacted nested frame clues now locate the ACK subprocess waiter's nonzero-exit
-branch. In that exact executed source the throw follows group-absence convergence
-and the selected signal's abort check. The actual child exit code and underlying
-ACK application refusal were not exposed. This is a narrower observed failure
-boundary, not a successful stop/backup/recovery proof.
-
-The launcher has two source-level paths that can lose the remaining diagnostic:
-it aborts the bounded streams on waiter rejection, and its rejected-outcome branch
-discards any fulfilled stderr bytes while aggregating rejected causes. Which stream
-state occurred in HOST60 is unobserved. The next correction must preserve failure
-and uncertain-cleanup cancellation while retaining the existing bounded redacted
-child diagnostic. No allocator or pressure fix follows from an unproved hypothesis.
-
-Native teardown reported no remaining namespace processes, removed fixture, normal
-unmount order and detached loops. It observed 112 unchanged host-root/cgroup samples
-and an unchanged final view. Full-process and separate observer cleanup audits both
-exited0 with empty stderr (`a94ac88a` / `2fbe8b3d` stdout). They verified owned path,
-namespace, descriptor, backing and lock references absent, unchanged host identity
-and more than 20 GiB root reserve. Every source, build input, configuration, payload
-and private archive pin was rechecked after both audits. Closure
-`/tmp/task8-parent-host60-closure.json` (`2ca78273`) retains raw stdout `806122c9`
-and stderr `180da433`. HOST60 is closed as failed, its source freeze is released,
-and no production safeguards are activated.
+HOST60 also exited 1 with verified cleanup. Nested diagnostics identified a nonzero ACK child, while the actual application refusal remained unknown.
 
 ### ACK failed-child diagnostics: bounded drain and strict observation
 
-The actual launcher and actual owned-child waiter reproduce diagnostic loss with
-controlled streams: the terminal-failure case failed because cancellation arrived
-before stderr delivery. The new launcher permits draining only for the trusted
-waiter's exact nonzero-terminal error after a fulfilled direct exit and while the
-selected signal remains active. The actual waiter throws that error only after
-its group-absence convergence and abort check. Rejected exit observation,
-unconfirmed group, EPERM and selected cancellation still cancel immediately;
-the existing captured-child fallback and bounded group observation are unchanged.
-
-Failure observation uses the existing strict redactor on at most 4096 stderr
-bytes, or marks the stream unavailable. It emits only fixed categories and numeric
-frames, then preserves the original refusal. A reporter failure retains both
-failures. Zero exit with diagnostics remains a refusal. Eleven new cases passed
-with 81 assertions after the original targeted RED. Eight exact counterfactuals
-observed lost confirmed-terminal output, inappropriate draining under uncertain
-cleanup, reflected private text without the redactor, false empty observation,
-missing required reports, lost original/reporter array membership and missing
-zero-exit diagnostics. Clock/group/child/spawn/FFI and admission remain modeled;
-the tests use controlled real streams and the actual reader/redactor. Their
-100ms rescue does not prove native ten-second timing.
-
-Final affected checks pass 122 tests/1007 assertions, scoped launcher/test lint,
-and library/spec typechecks. The initial one void-callback lint failure is retained;
-an explicit callback block corrected it. Complete whitespace-only Bun emission
-matches the launcher before/after comments and formatting. Three changed-runtime
-controls differ. The test-harness transfer explicitly records its sole callback
-block normalization. Cover `/tmp/task8-pressure-probe-observation-covering.json`
-(`e2abb5b6`) binds sixty artifacts and the observed failures; final launcher is
-`07758953`, new test `762f3156`, and the actual waiter remains `20209093`.
-This local correction improves diagnosis; the underlying native ACK refusal is
-still unknown before a new native run. No production safeguards are activated.
+The launcher now drains bounded failed-child diagnostics before cancellation where allowed. Controlled streams covered the lost-diagnostic defect. The correction improved observation and made no native pressure success claim.
 
 ### HOST61: small ACK allocation succeeds after filler ENOSPC
 
-Manifest `63ad416b`, driver `0541434c` and archive `8947e273` bind the new normal
-bundle `62b4ceb3` and unchanged API bundle `29fb02f9`. The only runtime source
-change since HOST60 is the launcher's bounded diagnostic preservation. Complete
-111-source/274-build-input freezes and private archives preceded execution;
-independent host/API rebuilds matched byte-for-byte. The inner and workload are
-byte-identical to HOST60; outer syntax differs only in expected payload hashes.
-The existing isolation, heavy lock, 896 MiB envelope and deadlines remain intact.
-
-The one run exited1 after 60.73 seconds without timeout (`5d7805`). Native readback
-matched all three installed aliases to `62b4ceb3`. The new failure observation
-retained child exit1 and a valid bounded redacted frame at bundle27829. Inspection
-of that exact pinned bundle maps the frame to
-`Current fixture ACK allocation unexpectedly succeeded`: the ACK file opened and
-its request write succeeded after the earlier filler ENOSPC. The rejection is
-correct. A preceding large-file ENOSPC alone did not establish failure of this
-small fresh allocation. The reason it still fit remains unproved; neither a
-preallocation-release explanation nor an allocation-granularity explanation is
-established by this run. No allocation guard was weakened, and this is not a
-successful pressure-stop, new backup or recovery proof.
-
-Teardown observed the workload terminal, no remaining namespace processes,
-normal unmount order, four detached loops and the fixture removed. All 114 periodic
-host-root/cgroup samples and the final view remained unchanged. Both distinct
-read-only cleanup audits exited0 with empty stderr: full-process/mount/FD/backing
-census stdout `6c00db5f`, and independent observer stdout `4a174578`. They confirmed
-the exact owned root, namespace and outside PID/start identities absent, no owned
-lock record or backing references, unchanged host identity and 113826820096 bytes
-root reserve. Sources, actual inputs, configuration, nine payloads and private
-archives were rechecked after both audits. Closure
-`/tmp/task8-parent-host61-closure.json` (`e285f11b`) pins raw stdout `66a6d587`
-and stderr `fa977c7c`. HOST61 is closed as failed, its runtime freeze is released,
-and no production safeguards were activated. The next investigation concerns the
-filler's exhaustion guarantee for the actual small allocation, not ACK acceptance.
+HOST61 exited 1 after the small ACK allocation unexpectedly succeeded following the filler ENOSPC receipt. The resulting diagnosis concerned the filler's exhaustion guarantee. Native teardown passed.
 
 ### HOST62: residual space survives large-write ENOSPC
 
-An independent Python probe used the existing owned h4claw namespace, enforced
-128 MiB ext4 registry volume, separate journal/root, read-only cgroup view,
-canonical zero-wait heavy lock and the same 896 MiB allocation envelope. It kept
-the entire isolation preamble and cleanup, replacing only the Bun application
-exec with a fixed allocation diagnostic. The inner replaced irrelevant authority
-stage receipts with a named diagnostic outcome. The inherited native bundle was
-installed but never executed. This is filesystem diagnosis, not an authority,
-current-request ACK, writer-stop, backup or recovery proof.
-
-The single run exited0 in 4.96 seconds without timeout. A one-MiB write eventually
-returned ENOSPC after 105906176 bytes. Counters still showed 55 available 4096-byte
-blocks. They stayed identical before fsync, after fsync and after close. A fresh
-UID59001 file then accepted 111 bytes and fsync succeeded; 54 blocks remained.
-Thus this run observes residual small-allocation capacity, rather than space
-released by flush/close or only a buffered-write success. It does not identify a
-kernel allocator implementation defect. The [ext4 documentation](https://www.kernel.org/doc/html/latest/admin-guide/ext4.html)
-was consulted for allocation semantics; no mount option changed.
-
-Manifest `142471ee`, driver `a3c0ff41`, archive `ff7d9a27`, raw stdout `fd7e1e1a`
-and empty stderr bind the experiment. Three periodic host-root/cgroup samples and
-the final view remained unchanged. Both cleanup audits exited0 with empty stderr:
-full-process census stdout `90e42ee2`, independent observer stdout `5927d042`.
-They confirmed exact owned root/process/namespace/lock/backing references absent,
-unchanged host identity and 113826754560 bytes root reserve. Every frozen source,
-input, configuration, payload and private archive was rechecked afterward.
-Closure `/tmp/task8-parent-host62-closure.json` (`14af2c0f`) releases the freeze.
-HOST62 is closed for this narrow diagnostic scope and will not be replayed.
+HOST62 proved a physical distinction: a large write returned ENOSPC while small allocation capacity remained. The narrow diagnostic did not execute the pressure authority or establish backup or recovery.
 
 ### Filler regression: bounded smaller writes before an exhaustion receipt
 
-The original actual filler body returned a pressure receipt while an independent
-modeled allocator still had 4207 bytes available. The targeted regression failed
-before implementation. The filler now halves its requested write size after
-ENOSPC, down through one byte, and accepts exhaustion only at that final size.
-It preserves the 128 MiB total-byte ceiling and adds a 256-call ceiling for partial
-write convergence. Unknown and code-shaped non-Error failures still propagate;
-reported progress must fit the current smaller request. The same file stays
-retained, outside captured contents, with required identity checks, fsync and close.
-No ACK classification, writer lifecycle, census or pressure-release rule changed.
-
-All 44 filler cases pass with 154 assertions, including residual space, partial
-writes, unknown/non-Error tail failures and call/byte bounds. The affected pressure,
-ACK, bridge and diagnostic suite passes 178 tests/1083 assertions. Scoped lint and
-library/spec typechecks pass. Six exact counterfactuals observed residual 4207 bytes,
-111 bytes when stopping at 4096, an independent 257th call after call-bound omission,
-an extra 129th zero-length request after byte-bound omission, false ENOSPC receipts
-for unknown/non-Error failures, and accepted oversized tail progress. The byte-bound
-case proves an extra attempted call before later refusal, not allocated bytes beyond
-the cap. Local filesystem ports remain modeled; HOST62 supplies the independent
-physical observation, not native validation of this new implementation.
-
-Cover `/tmp/task8-volume-tail-covering.json` (`706354af`) binds 42 artifacts. Final
-filler source is `3de6e1cd`; complete whitespace-only Bun emission is unchanged after
-adding the observed proof comments, with three changed-runtime controls. The final
-six counterfactuals use the exact formatted test snapshot. A new full native pressure
-run remains necessary before claiming the selected-stop/backup/recovery correction.
+The modeled filler regression detected residual capacity after the large-write receipt. The owner tests checked bounded smaller writes, partial progress and terminal errors. A new native pressure run was still required.
 
 ### HOST63 packaging correction before execution
 
-The first derived build script retained a dynamic `61` output-name literal. It
-produced the new bundle under old generated filenames; the subsequent previous-pin
-check refused before any host run. Those first build receipts and wrong-output
-artifacts are retained as unaccepted. The corrected script writes actual `63`
-filenames, and its independent host/API rebuilds match byte-for-byte.
-
-The original HOST61 bundle was restored from its unchanged frozen archive, with
-its exact `62b4ceb3` hash. Its normal metafile was recovered using preserved fields
-and the original input ordering recorded in the frozen manifest; its original raw
-SHA `aa6c530f` matches exactly. Earlier serialization/order candidates failed the
-hash check before any writes. All HOST61/HOST62 payload and normal-metafile pins
-were then revalidated. The old independent-rebuild metafile had no recorded raw
-hash; its replacement carries the same recovered input graph and rebuild output
-name. Historical byte-exact rebuild metadata is not claimed. Raw host receipts,
-source archives and transport archives were unchanged. The repair is recorded in
-`/tmp/task8-host63-output-repair.json`; no earlier host attempt was replayed.
+The initial build reused old generated filenames and remained unaccepted. The corrected HOST63 package rebuilt byte-for-byte, and the earlier HOST61 evidence was restored under its original hash.
 
 ### HOST63: stop and backup advance; later receipt comparison refuses
 
-The corrected packet binds manifest `ec51a772`, driver `228fcddd`, archive
-`7028f04c`, normal bundle `51b07f1a` and unchanged API bundle `29fb02f9`.
-The only runtime source change since HOST61 is the filler correction. Independent
-host/API rebuilds matched exactly; all 111 sources, 274 actual build inputs,
-configuration and private archives preceded execution. The initial input-freeze
-scope text accidentally retained a HOST61 label; its hashes describe the current
-HOST63 inputs, checked against the corrected builds and source freeze. That label
-is metadata error, not historical HOST61 build evidence. No frozen record is edited
-retroactively. The normal inner/workload remain byte-identical to HOST61.
-
-The single run exited1 after 84.62 seconds without timeout. Native installed-alias
-readbacks matched `51b07f1a`. This time the selected bridge produced a receipt:
-its actual current-request UID59001 allocation probe observed ENOSPC and its exact
-owned writer closure completed before the real stopped census. The synthetic
-Deployment reached zero replicas and its service was withdrawn. The second root
-backup snapshot and backup verification actions completed under pressure; nineteen
-bounded GET observations completed with HTTP200 and no pending requests.
-
-The controller then failed at bundle28631, the combined comparison of selected
-writer PID/start, instance hash, request hash against the later request file, and
-request freshness. The individual mismatching field was not emitted. Source
-inspection shows `persistJournal` revokes on every fenced persistence, and
-`createWritePermit.revoke` generates a new request UUID. Later request rotation
-is therefore a concrete next hypothesis. It is not a directly observed failed-field
-value. The next regression must preserve independent selected-request binding at
-the allocation witness, rather than simply delete the comparison or trust the
-probe's hash. Staged recovery was not invoked; complete pressure success and
-matching final canonical backup lineage remain unproved by this controller run.
-
-All 161 periodic host-root/cgroup samples and the final view stayed unchanged.
-Native cleanup reported normal unmount order, terminal workload, no namespace
-processes, four detached loops and removed fixture. Both distinct cleanup audits
-exited0 with empty stderr: full-process census stdout `6b43fd2e`, independent
-observer stdout `41cfb7a6`. They confirmed the exact owned root, PID/start pairs,
-namespaces, lock records, file descriptors, mounts and backing references absent,
-unchanged host identity and 113717338112 bytes root reserve. Every source, input,
-configuration, payload and private archive was rechecked after both audits.
-Closure `/tmp/task8-parent-host63-closure.json` (`23f705fb`) pins raw stdout
-`51d22165` and stderr `4bf595cd`. HOST63 is closed as failed, its source freeze is
-released, and no production safeguard was activated. Full Task8 review, the
-remaining scenarios, backup budgeting, alert adoption and exact-SHA gate remain open.
+HOST63 advanced through selected stop and backup verification, then exited 1 on the later receipt comparison. Recovery did not run. Native cleanup and the preserved host view closed the failed attempt.
 
 ### Selected-request correlation: observe at allocation, retain across later revocations
 
-Source tracing connects every fenced `persistJournal` call to `permit.revoke`,
-which generates a fresh readonly-request UUID. A new controller regression
-reproduces HOST63's combined refusal by returning a correctly bound selected-stop
-receipt, then advancing the live request as later maintenance would. It fails
-before implementation. A second regression observes the original callback never
-capturing a selected snapshot, using the actual `createWritePermit` revocation
-implementation and real local files. A third observes a modeled receipt accepted
-without an independent selected callback. All three are genuine test REDs. The
-third wrapper's overly specific wording sentinel failed after persisting the
-correct failed-test receipt; the receipt was separately audited rather than
-misclassified as a parser or runtime failure.
-
-The controller now independently reads the bounded request inside the selected
-allocation callback before invoking the ACK subprocess, with cancellation checks
-before and after the read. Only a successful probe publishes that captured value.
-It compares the returned receipt's PID/start, instance, request hash and freshness
-against this snapshot. It no longer rereads a future request and treats it as the
-earlier allocation witness. The stop coordinator still independently validates
-its own current request, instance, probe hash and exact writer terminal identity;
-none of those checks was removed. Missing selected capture remains a refusal.
-
-Sixty-one controller/callback cases pass with 485 assertions. The affected suite
-passes 171 tests/1117 assertions. After correcting a test-only optional AST argument
-access from indexed syntax to `.at(1)`, its six callback cases pass with 46 assertions;
-scoped lint and spec typecheck pass, and the library typecheck passes. The initial
-unnecessary-condition lint failure is retained. The local coupled test uses actual
-revocation writes and real files, with request-path mapping, unreadability, abort
-placement and ACK subprocess effects modeled; it does not prove native UID59001
-record metadata or native process lifecycle.
-
-Seven exact counterfactuals observe rejection after a late live-file reread, loss
-of the captured snapshot, an extra read before pre-existing cancellation, acceptance
-after cancellation during the read, false acceptance of modeled unreadability when
-the independent read is replaced, and acceptance of a mismatched receipt hash.
-Removing only the missing-capture clause instead changes the refusal to TypeError;
-that is diagnostic-only evidence, not independent safety enforcement. The missing
-real-file case under read substitution changes failure identity to the probe read;
-no missing-file false-success claim is made. Proof comments state those limits.
-
-Cover `/tmp/task8-request-correlation-covering.json` (`a9fb5c4c`) binds 63 artifacts.
-Final controller is `fff864f8`; complete whitespace-only Bun runtime emission matches
-before/after proof comments with three changed-runtime controls. The counterfactuals
-pin their exact pre-accessor-fix test snapshot. A new native run is still required.
-The HOST64 builder now constructs filenames from one version variable and refuses
-all existing output names before building, preventing the prior filename collision.
+The controller now binds the selected request inside the allocation callback. Comparing it to a later live request could reject a valid capture after another revocation; the corrected test covers that distinction. The new proof used modeled ownership ports.
 
 ### HOST64: full-volume no-ACK backup and staged fenced recovery pass
 
-The new packet binds manifest `a1e7ccef`, driver `84a8e24f`, archive `c654aeca`,
-normal bundle `3b63368e` and unchanged API bundle `29fb02f9`. Its only runtime
-source change from HOST63 is selected-request correlation. All 111 sources, 274
-actual build inputs, configuration and private archives were frozen before
-execution. New normal and independent rebuilds matched exactly. All output names
-were required to be fresh before building, and previous HOST63 artifacts remained
-unchanged. The inner/workload are byte-identical to HOST63; outer runtime syntax
-differs only in expected payload hashes, with the same coordinator helper and
-version/manifest-only driver derivation.
-
-The single run exited0 in 118.72 seconds without timeout and with empty stderr.
-Fresh native reads matched all three installed aliases to `3b63368e`. The actual
-UID59001 allocation probe failed its current-request ACK write with ENOSPC. Its
-receipt names writer4275/start344924300, terminal143/SIGTERM and absent group.
-The filler remained 105889792 bytes on the separate bounded registry filesystem,
-outside the captured contents. A new matching verified backup was retained, with
-snapshot `34a9e26c` and offline-journal hash `ba4a0054`. A separate explicit
-pre-serving refusal preserved the failure fence after that backup.
-
-The same-operation recovery then exited0. Nineteen backup and thirteen recovery
-HTTP GETs completed with status200, no pending requests and no truncation. Before
-the positive controller receipt, actual postconditions verified four distinct
-filesystems, matching backup/handoff identities, unchanged current obligations,
-same canonical lock, the restored offline-journal hash, protected revision bytes
-in both old and restored stores, retained filler, and staged fenced recovery.
-Serving activation remains pending. Kubernetes termination, readers and provider
-admission are synthetic; authority, Distribution, filesystem allocation, backup
-and recovery are actual. This does not establish startup-shell ACK behavior,
-elapsed grace timing, actual upload/inode exhaustion, ordinary CLI adoption,
-production activation, monitoring or the full Task8/final gate.
-
-All 229 periodic host-root/cgroup samples and the final view stayed unchanged.
-Native teardown observed terminal workload, no remaining namespace processes,
-normal unmount order, four detached loops and removed fixture. Both distinct
-cleanup audits exited0 with empty stderr: full-process census stdout `beeedf2e`,
-independent observer stdout `d1a24f98`. They verified exact root, PID/start pairs,
-namespaces, lock, descriptor, mount and backing references absent, unchanged host
-identity and 113747406848 bytes root reserve. Every source, input, configuration,
-payload and private archive was rechecked after both audits. Closure
-`/tmp/task8-parent-host64-closure.json` (`60990f60`) pins raw stdout `240b325b`
-and empty stderr. HOST64 is closed for this successful scope; its source freeze
-is released. It will not be replayed merely for observation.
+HOST64 exited 0 for full-volume no-ACK backup and same-operation staged fenced recovery. It preserved the failure fence, verified the installed bundle and cleaned up the native fixture. Ordinary CLI adoption, monitoring, full Task 8 review and the final host gate remained open.
 
 ### Fresh remaining runtime lint inventory
 
-A read-only ESLint inventory covered 95 modified/untracked non-test runtime files
-under `tools/tool-fleet/src`, yielding 313 errors, zero warnings, across 57 files.
-The command, source pins and JSON output are preserved under
-`/tmp/task8-runtime-lint-inventory64.*` (`3dd55d2d` exit-receipt hash). This replaces
-the incomplete historical debt count; it is not a passing full gate. The native
-host's 26 errors remain part of this inventory. Required lint remediation,
-remaining exhaustion/CLI scenarios, semantic R5 reconciliation, formal Task8
-review, backup accounting, alert adoption and exact-SHA activation checks remain
-open. No production safeguards were activated by these disposable rehearsals.
+The read-only runtime lint inventory recorded 313 errors in 57 files. The report retains the remaining integration, review, monitoring and activation obligations.
 
 ## Task8 project regressions and host bootstrap ordering — 2026-10-29
 

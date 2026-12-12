@@ -218,6 +218,8 @@ The historical Velero verification links to the original source-control receipts
 
 The Test Axes diagnostic and source-ownership checkpoint distinguishes the lost Notes trace, the bounded Phase B Performance runs, and the planning-only proof matrix from observed Browser and lineage cases. The ledger pins 425 original ranges. [Original ranges](test-axes-diagnostic-ownership-source-receipt-claims.tsv.gz)
 
+The registry volume-pressure checkpoint links its modeled prerequisites and each native rehearsal verdict. It preserves the failed stop attempts, the narrow residual-space diagnosis, and the scoped no-ACK backup and fenced recovery success. The ledger pins 593 original ranges. [Original ranges](registry-volume-pressure-source-receipt-claims.tsv.gz)
+
 ### What is in the remaining inventory
 
 A preregistered stratified draw reviewed 90 ranges from the original 299,204-range pending population. Weighted estimates included 40.5% historical observations, 16.7% mechanical checks, 11.1% duplication, 7.7% judgment and 12.0% with partial evidence. The file-by-file pending view identifies where review is unfinished. The sample supplies no file-level deletion verdict. [Registration](pending-sample-registration.json) · [Adjudications](pending-sample-adjudications.tsv) · [Results by stratum](pending-sample-summary.tsv)
