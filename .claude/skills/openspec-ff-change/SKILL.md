@@ -15,7 +15,7 @@ disable-model-invocation: true
 
 Fast-forward through artifact creation - generate everything needed to start implementation in one go.
 
-**Store selection:** For a named store or work in a registered standalone OpenSpec repo, find its ID with `openspec store list --json`. Keep the same `--store <id>` on every command whose `--help` lists it, including unscoped examples and printed follow-ups. Omit it on other commands. Without a selected store, use the nearest local `openspec/` root.
+**Store selection:** Find named stores with `openspec store list --json`. Reuse `--store <id>` on commands whose help lists it.
 
 **Input**: The user's request should include a change name (kebab-case) OR a description of what they want to build.
 
