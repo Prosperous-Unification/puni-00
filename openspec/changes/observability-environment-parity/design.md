@@ -570,160 +570,50 @@ anything or replaying a previous outage. No live route is changed in this slice.
 
 ## Dev route cutover, rollback and restore
 
-Extend the existing dev runtime flow with one route operation: replace only the
-owned observer unit's ingest/query bindings, preserve its binary and containment,
-reload and restart that unit, then observe the result. Reuse the existing
-transport, backend acceptance, retained-history and Grafana receipt semantics.
-Keep shared operation identities and states provider-neutral; SSH, systemd,
-Kubernetes and concrete binding details belong in dedicated adapters. Fleet
-composes its existing fresh preflight with the observability runtime adapter,
-avoiding a reverse dependency from the observability tool to Fleet.
+Fleet composes fresh preflight with the observability adapter. Keep shared
+operation states provider-neutral and put SSH, systemd and Kubernetes bindings
+in their adapters. Limit writes to the owned dev observer unit, preserve its
+executable and containment, and keep route commitments credential-free.
+Production activation and retirement require separate authorization.
 
-Forward cutover and restore require an independently pinned, separately reviewed
-full acceptance cohort covering real common-stack rehearsal and staged-dev
-acceptance. Its check evidence binds exact revisions, target identities, source,
-controller/store/claim identities, routes, bounded command outcomes and capture
-digests. Stored signals, operator views, authentication/isolation, alerts,
-process/outage recovery, retained history, backup/restore and required advancing
-freshness windows cannot be replaced by source comparison or component fixtures.
-This is an explicit operator-reviewed evidence boundary, like reviewed preflight
-pins, not a signing framework or an invented automated certification. Full
-acceptance collection in the existing rehearsal path remains required separately.
-The operation reruns fresh real preflight, candidate stored queries, source and
-effective unit inspection and original retained-history verification itself.
+The [retained-history requirement](specs/observability-environment-parity/spec.md#requirement-retained-history-cutover)
+defines the reviewed cohort, immutable selection and fresh acceptance.
+Independently review the complete live rehearsal and staged candidate cohort
+before cutover or restore. Link its revision, source, store and target evidence.
+The operation also reruns fresh preflight, current unit and source inspection,
+stored signals and retained-history queries. Task79's
+[component and packaging records](verify.md#task79--dev-route-operations-and-explicit-recovery--2026-10-31)
+leave actual shared-stack rehearsal and dev migration open.
 
-Rollback is recovery to the captured healthy retained route. It must work during
-candidate/Kubernetes failure. Reuse the existing retained Docker ownership and
-volume-pin guards through a narrow extraction, with fresh observer/binary/unit,
-source, old-route health and historical queries. Do not reinterpret inventory as
-readiness or whitelist general preflight blockers. Existing full cutover and
-bootstrap-adoption preflight behavior remains unchanged.
+Recover to the captured retained route using fresh source, observer, store and
+historical checks even when the candidate is unavailable. The
+[protocol fixtures](/tools/tool-observability-stack/src/dev/route-provider.test.ts)
+cover bounded actual-source canaries, unchanged checkpoints, producer scopes and
+stored observation correlation. Preserve the tunnels, services, stores, views,
+frozen witnesses and earlier receipts. Treat canaries as stored-signal evidence
+and require the full reviewed cohort separately.
 
-The candidate's current checkpoint is not evidence stored in the old backend.
-Explicit rollback may publish one bounded real-source observation through the
-existing probe/publisher to retained OTLP, without initializing or overwriting
-any checkpoint. Bind its current container/application identity and await bounded
-actual stored-query convergence before changing the unit. Publication, transport,
-capture or stored-query failure blocks rollback. Keep this fresh recovery witness
-distinct from the frozen historical witnesses and their original coordinates.
-Forward checks likewise use one bounded candidate-route canary when its stores
-cannot contain the retained observer's checkpoint. Both canaries identify the
-reviewed operation producer revision separately from the unchanged observer
-executable revision. They are stored-signal checks, not full reviewed acceptance.
+Record each observed application revision with its own stored results. Keep
+physical observer and source identity fixed as application revisions advance.
+Recovery requires two 120-second windows. Forward checks use the greater of
+120 seconds and the reviewed minimum. The pinned
+[collector accumulator](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.160.0/exporter/prometheusexporter/accumulator.go)
+defines expiry from last update. Real acceptance still requires observed stored
+uniqueness through those windows.
 
-Each operation reserves an exclusive private receipt location and nonwaiting
-observer ownership lock. Capture and sync exact reversible prior unit ownership,
-credential-free route commitments and linked evidence before mutation; record
-mutation-started durably before the unit write. Inspect loaded ExecStart,
-drop-ins, binary/source and initialized checkpoints rather than only the unit
-file. Recheck expected ownership before replacement. Credentials stay in existing
-private bindings; receipts contain neither their values nor password/private-key
-hashes. Preserve the tunnel, old services/stores, Grafana objects and all prior
-receipts. No deletion or production action belongs in this command.
+The [reviewed cohort tests](/tools/tool-observability-stack/src/dev/route-provider.test.ts)
+and [Fleet operation tests](/tools/tool-fleet/src/observability-route.test.ts)
+cover exact selected identities, stale starts, concrete projections, durable
+ownership, compensation, and explicit recovery. Refresh only a fetched,
+unapplied repository head under a fresh independent pin. Applied controller
+revision or source identity changes require new reviewed evidence.
 
-After restart, validate effective runtime/source, advancing stored health over the
-required windows, preserved services and original historical references. Only a
-complete durable outcome accepts the route. Timeout, lost transport and nonzero
-command outcomes after invocation retain explicit failure/uncertainty evidence.
-A compensating rollback is a separate recorded operation; uncertain ownership or
-failed recovery requires a precise manual inspection/recovery instruction.
-Subsequent restore links a new receipt to its completed rollback and requires
-fresh forward acceptance, preserving every earlier receipt byte-for-byte.
-
-Uncertain operations emit a pinned runnable explicit recovery command for the
-same observer-local executable. Recovery requires the prepared digest, exact
-current/prior unit hashes and explicit operator reconciliation. It proves the
-original owner process inactive, retains the root lock during preparation and
-transfers its owner record only after durable successor preparation, without
-stealing an active or unknown lock. It reuses retained-route/source/history
-inspection and the rollback transaction with a new receipt. Only captured BEFORE
-or AFTER file/loaded-command combinations are recognized, including a known
-NeedDaemonReload state after a lost reload/restart. Unknown third states, changed
-drop-ins/binary/source, tampered pins and active/unknown ownership refuse. The
-original uncertain operation is never relabelled completed.
-
-Task79 source tests use disposable HTTP/process fixtures and remain component
-evidence. Actual shared-stack rehearsal and dev migration stay open until the
-unchanged admission, inventory and persistent-material prerequisites are met.
-
-Application revision is an observed moving value, not long-lived observer or
-physical-source authority. Dev watchers may advance it during any freshness
-window. Keep observer binary/source, container identity and candidate artifact
-pins immutable, while fresh source reads and each stored query bind the actual
-non-null application revision for that observation. Completed observations record
-their own revisions. Staged cohort `observedRevision` and frozen historical
-references remain historical evidence and do not pin later healthy app progress.
-Rollback and manual recovery must work after that progress without an application
-rollback or global delivery freeze; foreign container/producer/invalid-source
-states still refuse. Preserve the original8f component/build evidence as pre-fix
-history and verify only this bounded correction before the first source review.
-
-Route canaries retain real operation-producer provenance but map their three
-gauges to `puni_route_canary_*` and add an exact observation-ID dimension. Existing
-mapped acceptance filters that dimension and validates every returned series;
-legacy observer metric names and uniqueness stay unchanged. Disposable fixtures
-preserve OTLP producer scopes and scrape cached gauges, including coexisting
-versions. No canary zeroes another producer's metric series.
-Retained-route recovery uses two120-second observation windows, including
-compensation and explicit recovery. The existing exporter expires dormant gauges
-after2m; waiting avoids carrying stale old-revision gauges into a healthy resumed
-observer. Actual stored uniqueness is still required, and failure stays uncertain;
-neither expiry nor health is inferred merely from elapsed time.
-Forward windows also use `max(reviewed minimum,120s)`: staged candidate telemetry
-may retain an earlier observer revision when the real application advances before
-switch. The cohort interval remains historical evidence and a minimum, not an
-exact sleep promise. Existing observer binary/default streams remain unchanged.
-The pinned collector0.160.0 [Prometheus accumulator](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.160.0/exporter/prometheusexporter/accumulator.go)
-keys gauges by producer scope/version and attributes, ignores older timestamps,
-and expires from last update with a strict comparison; scrape collection does not
-refresh expiry. This supports the fixture model, not actual live120s timing proof.
-
-Task79 review correction binds a neutral `selection` commitment to concrete
-preflight controller/resource pins, repository source pins, selected node
-name/UID/machine identity and candidate workload/replica identities. Application
-revision remains moving observation evidence. The existing reviewed `maxAgeMs`
-now bounds each member's start; captures/windows must already lie inside that
-interval, conservatively bounding every actual check without a new freshness knob.
-Core check names are controller convergence and effective workload isolation;
-the dedicated adapter requires explicit Flux and effective-Pod projections.
-The repository selection binds kind/name/namespace/UID, excluding only its fetched
-`requiredRevision`. Fresh preflight still validates that live head against an
-independently refreshed pin. Applied `resources[].requiredRevision` stays bound:
-controller/chart/config changes can preserve UIDs and current preflight cannot
-prove semantic equivalence. A fetched but unapplied main advance may reuse the
-cohort; an applied controller revision change requires new reviewed evidence.
-No revision-equivalence framework or relaxed controller convergence is implied.
-The same repository identity projection applies to the parent preflight join:
-restore may refresh only the fetched head, while all other prior pins, including
-source UID and applied resource revisions, remain exact. New reviewed source
-instances cannot be adopted through restore.
-
-Operation/lock creation syncs the state parent before mutation; compensation does
-the same. Explicit recovery retains its original ownership during preparation.
-Only after durable successor preparation does it archive original owner evidence
-durably, atomically transfer the owner record inside the continuously held lock,
-and sync both rename directories before unit invocation. Pending owner bytes stay
-in the successor evidence directory, so interrupted publication cannot obstruct
-later lock release. A refused preparation removes only
-its own lease, leaving the original pinned command retryable. Post-invocation
-uncertainty always emits safe inspection/recovery metadata even if recording it
-fails; fixed typed persistence diagnostics explicitly distinguish undurable
-outcomes. Prepared references are retained from successful preparation, never
-mandatorily reread while constructing an uncertainty error.
-
-Fix2 serializes the complete recovery critical operation with descriptor-held
-Linux `flock(2)`, using the existing Bun FFI mechanism, on one stable private
-guard inode in the observer state root. The inode is never removed/replaced;
-contention refuses immediately, errors never fall back, and kernel process death
-releases exclusion. Logical active/unknown owner and lease checks remain required.
-This adapter mechanism adds no vendor assumption to the core or generic lock service.
-
-Once completed/compensated receipt publication is durable, later required cleanup
-failure is a nonzero explicit cleanup-failed outcome carrying those receipts and
-read-only inspection. It does not invent uncertainty recovery against already
-retired ownership, recreate records or claim exit-zero success. Pre-completion
-uncertainty keeps the existing pinned-retry semantics. The same completion model
-covers successful compensation and explicit recovery.
+Explicit recovery requires operator reconciliation and an inactive prior owner.
+The Linux adapter holds its stable guard during preparation, owner transfer and
+unit mutation. Preserve each original receipt and record a separate outcome.
+Use the exact emitted inspection or recovery instructions for an uncertain
+operation. A completed or compensated operation with a later cleanup failure
+retains its durable receipt and exits nonzero.
 
 ## Selected existing local substrate: capability experiment
 

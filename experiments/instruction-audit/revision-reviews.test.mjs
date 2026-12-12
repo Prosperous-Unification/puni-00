@@ -330,6 +330,13 @@ test('published later-review coordinates resolve in the repository', () => {
       .filter(({ disposition }) => disposition === 'authorization-conflict-observed')
       .map(({ firstLine }) => firstLine),
   ).toEqual([5, 9, 10, 11]);
+  const observabilityCutover = rows.filter(({ ledger }) =>
+    ledger.endsWith('/observability-cutover-design-claims.tsv.gz'),
+  );
+  expect(observabilityCutover).toHaveLength(105);
+  expect(
+    observabilityCutover.filter(({ disposition }) => disposition.startsWith('restates-')),
+  ).toHaveLength(80);
   const gatewayFence = rows.filter(({ ledger }) =>
     ledger.endsWith('/compose-gateway-exclusion-active-review-claims.tsv.gz'),
   );
