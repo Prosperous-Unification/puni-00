@@ -27,6 +27,7 @@
         "^production",
         "{projectRoot}/project.json",
         "{projectRoot}/solver/**/*",
+        "{workspaceRoot}/apps/wbs/be-01/drizzle/20260904140000_add_project_settings/migration.sql",
         "{workspaceRoot}/libs/wbs/adapters/store-sqlite/src/schema.ts",
         "{workspaceRoot}/libs/wbs/application/core/src/ports/plan-tree.ts",
         "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/design.md",
@@ -48,6 +49,7 @@
       "inputs": [
         "default",
         "^production",
+        "{workspaceRoot}/apps/wbs/be-01/drizzle/20260904140000_add_project_settings/migration.sql",
         "{workspaceRoot}/libs/wbs/adapters/store-sqlite/src/schema.ts",
         "{workspaceRoot}/libs/wbs/application/core/src/ports/plan-tree.ts",
         "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/design.md",
@@ -69,6 +71,7 @@
       "inputs": [
         "default",
         "^production",
+        "{workspaceRoot}/apps/wbs/be-01/drizzle/20260904140000_add_project_settings/migration.sql",
         "{workspaceRoot}/libs/wbs/adapters/store-sqlite/src/schema.ts",
         "{workspaceRoot}/libs/wbs/application/core/src/ports/plan-tree.ts",
         "{workspaceRoot}/openspec/changes/dual-optimized-scheduler/design.md",

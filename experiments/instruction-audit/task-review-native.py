@@ -21,7 +21,15 @@ CHANGES = {"dual-optimized-scheduler": "TASK-218", "work-item-deadline": "TASK-2
 
 SCHEDULER_CACHE_BASE = "0f4d8132564d7f8a17331e4a706f82b487b722df"
 SCHEDULER_TASK_PATH = "openspec/changes/dual-optimized-scheduler/tasks.md"
-WIRE_TASK_LABEL = b"- [x] 2.1 Use the current solver wire schema as the source for the contract.\n"
+SCHEDULER_REVIEWED_LABELS = {
+    b"2.1": b"- [x] 2.1 Use the current solver wire schema as the source for the contract.\n",
+    b"3b.1": b"- [x] 3b.1 Add the optimizer settings through the additive migration.\n",
+    b"3b.2": b"- [x] 3b.2 Read and update optimizer settings through the Work Package contract.\n",
+    b"3b.3": b"- [x] 3b.3 Broadcast a Work Package settings change after a persisted update.\n",
+    b"3b.4": b"- [x] 3b.4 Verify defaults, mounted read and write, authorization and events.\n",
+    b"3b.5": b"- [x] 3b.5 Prove the preexisting-row default keeps the optimizer off.\n",
+    b"3b.7": b"- [x] 3b.7 Verify rollback and reapplication of each optimizer setting column.\n",
+}
 OPTIMIZED_CACHE_TEST = "libs/wbs/adapters/store-sqlite/src/optimized-cache.db.test.ts"
 CACHE_TASKS = {
     b"1.3": (
@@ -110,6 +118,26 @@ CACHE_TASKS = {
         "libs/wbs/domain/contracts/solver/src/optimized-result-dto.ts",
         "libs/wbs/adapters/store-sqlite/src/optimized-schedule-cache.db.test.ts",
         "libs/wbs/adapters/store-sqlite/src/optimized-cache.db.test.ts",
+    ),
+    b"3b.1": (
+        "apps/wbs/be-01/drizzle/20260904140000_add_project_settings/migration.sql",
+        "libs/wbs/adapters/store-sqlite/src/work-package-settings.db.test.ts",
+        "libs/wbs/domain/contracts/solver/src/wire-vocabulary.test.ts",
+    ),
+    b"3b.2": (
+        "libs/wbs/adapters/store-sqlite/src/work-package.db.test.ts",
+        "apps/wbs/be-01/src/controller/work-package.controller.test.ts",
+    ),
+    b"3b.3": (
+        "apps/wbs/be-01/src/controller/work-package.controller.test.ts",
+    ),
+    b"3b.4": ("apps/wbs/be-01/src/controller/work-package.controller.test.ts",),
+    b"3b.5": (
+        "libs/wbs/adapters/store-sqlite/src/work-package-settings.db.test.ts",
+    ),
+    b"3b.7": (
+        "apps/wbs/be-01/drizzle/20260904140000_add_project_settings/down.sql",
+        "libs/wbs/adapters/store-sqlite/src/work-package-settings.db.test.ts",
     ),
 }
 NODE_ROLE_BASE = "b039b95f223d3cf2529716e752ec0c7c13243657"
@@ -231,9 +259,12 @@ def check_withdrawal(path, working, apply, openspec):
     compressed = working
     working = restore_reviewed_task_details(
         working, SCHEDULER_CACHE_BASE, SCHEDULER_TASK_PATH, CACHE_TASKS,
-        {b"2.1": WIRE_TASK_LABEL},
+        SCHEDULER_REVIEWED_LABELS,
     )
-    original_label = reviewed_task_blocks({b"2.1": ()}).search(working)[1].decode().rstrip("\n")
+    original_labels = {
+        block[2]: block[1].decode().rstrip("\n")
+        for block in reviewed_task_blocks(SCHEDULER_REVIEWED_LABELS).finditer(working)
+    }
     start = b"- [x] 1.7 **WITHDRAWN"
     end = b"- [x] 1.9 Extend"
 
@@ -259,15 +290,17 @@ def check_withdrawal(path, working, apply, openspec):
             raise ValueError("Handoff changed the task registry, specification or validation")
         path.write_bytes(compressed)
         after = observe_change(path, apply, openspec)
-        new_label = WIRE_TASK_LABEL.decode().rstrip("\n")
-        reviewed = [
-            task for task in after[0]["tasks"]
-            if task["sourceLine"] == new_label and task["done"] is True
-        ]
-        if len(reviewed) != 1 or reviewed[0]["description"] != new_label.removeprefix("- [x] "):
-            raise ValueError("The reviewed wire task label differs")
-        reviewed[0]["sourceLine"] = original_label
-        reviewed[0]["description"] = original_label.removeprefix("- [x] ")
+        for number, approved in SCHEDULER_REVIEWED_LABELS.items():
+            new_label = approved.decode().rstrip("\n")
+            reviewed = [
+                task for task in after[0]["tasks"]
+                if task["sourceLine"] == new_label and task["done"] is True
+            ]
+            if len(reviewed) != 1 or reviewed[0]["description"] != new_label.removeprefix("- [x] "):
+                raise ValueError(f"The reviewed scheduler task label differs: {number.decode()}")
+            original_label = original_labels[number]
+            reviewed[0]["sourceLine"] = original_label
+            reviewed[0]["description"] = original_label.removeprefix("- [x] ")
         if after != before:
             raise ValueError("Cache task reductions changed native task or specification evidence")
         for number in (b"1.7", b"1.8"):

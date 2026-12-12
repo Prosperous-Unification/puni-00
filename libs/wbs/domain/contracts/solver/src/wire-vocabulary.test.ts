@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 
+import { Database } from 'bun:sqlite';
 import { describe, expect, it } from 'bun:test';
 import ts from 'typescript';
 
@@ -53,6 +54,8 @@ const schema = JSON.parse(
 
 const storageSource = 'libs/wbs/adapters/store-sqlite/src/schema.ts';
 const planSource = 'libs/wbs/application/core/src/ports/plan-tree.ts';
+const settingsMigration =
+  'apps/wbs/be-01/drizzle/20260904140000_add_project_settings/migration.sql';
 
 function readSource(path: string): ts.SourceFile {
   return ts.createSourceFile(
@@ -128,7 +131,21 @@ function planVocabulary(): Vocabulary {
   return { name: 'plan-read-optimization', members, source: planSource };
 }
 
-const artifactVocabularies = [...storageVocabularies(), planVocabulary()];
+function settingsVocabulary(): Vocabulary {
+  const db = new Database(':memory:');
+  try {
+    db.run('CREATE TABLE project (id TEXT PRIMARY KEY)');
+    db.run(readFileSync(new URL(settingsMigration, repoRoot), 'utf8'));
+    const columns = db.query<{ name: string }, []>('PRAGMA table_info(project)').all();
+    const members = new Set(columns.map((column) => column.name));
+    members.delete('id');
+    return { name: 'project-scheduler-settings', members, source: settingsMigration };
+  } finally {
+    db.close();
+  }
+}
+
+const artifactVocabularies = [...storageVocabularies(), planVocabulary(), settingsVocabulary()];
 const vocabularies = allVocabularies(schema, artifactVocabularies);
 
 /**
@@ -202,8 +219,19 @@ describe('the wire vocabularies come from the schema, not from prose', () => {
       ['optimization-generation', storageSource],
       ['solver-queue', storageSource],
       ['plan-read-optimization', planSource],
+      ['project-scheduler-settings', settingsMigration],
     ]);
-    expect(vocabularies.size).toBe(17);
+    expect(vocabularies.size).toBe(18);
+  });
+
+  it('refuses settings prose that names a column outside the applied migration', () => {
+    const actual =
+      'Settings store `optimization_enabled`, `schedule_engine` and `schedule_objective`.';
+    const stale = actual.replace('schedule_objective', 'stale_schedule_setting');
+    expect(checkArtifact(actual, 'fixture.md', vocabularies, ['b'], 'union')).toEqual([]);
+    expect(checkArtifact(stale, 'fixture.md', vocabularies, ['b'], 'union')).toMatchObject([
+      { vocabulary: 'project-scheduler-settings', unexpected: ['stale_schedule_setting'] },
+    ]);
   });
 
   it('rejects the removed comparison member and accepts the replacement fields', () => {
