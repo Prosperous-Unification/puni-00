@@ -99,6 +99,22 @@ test('published later-review coordinates resolve in the repository', () => {
         wording.includes('ALTER TABLE'),
     ),
   ).toBe(true);
+  const activeEligibility = rows.filter(({ ledger }) =>
+    ledger.endsWith('/dependency-eligibility-active-review-claims.tsv.gz'),
+  );
+  expect(activeEligibility).toHaveLength(62);
+  expect(
+    activeEligibility.filter(({ disposition }) => disposition === 'superseded-design-gap-removed'),
+  ).toHaveLength(2);
+  const activeLifecycle = rows.filter(({ ledger }) =>
+    ledger.endsWith('/dependency-lifecycle-active-review-claims.tsv.gz'),
+  );
+  expect(activeLifecycle).toHaveLength(82);
+  expect(
+    activeLifecycle
+      .filter(({ disposition }) => disposition === 'authorization-conflict-observed')
+      .map(({ firstLine }) => firstLine),
+  ).toEqual([129, 130, 131]);
   const sourceOwnership = rows.filter(({ ledger }) =>
     ledger.endsWith('/test-axes-diagnostic-ownership-source-receipt-claims.tsv.gz'),
   );

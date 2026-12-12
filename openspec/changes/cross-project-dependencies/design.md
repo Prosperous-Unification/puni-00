@@ -271,15 +271,9 @@ the real resolved engine. The integrator later supplies the snapshot-guarded
 runtime method; no optional callback or alternate placement implementation is
 introduced.
 
-Execution eligibility is a separate domain reading from forecast placement and
-node-reading labels. FS start requires predecessor completion; SS start requires
-actual start or completion; FF constrains finishing rather than starting. Apply
-the same rules to local and remote resolved edges and advertised startability,
-using attempts/progress from the same observation. Governed step claim/start
-admission shares that evaluator. Existing manual progress/actual corrections
-remain explicit observations and are not newly prohibited. Rank and priority
-never supply missing prerequisite progress. The current local startable code
-has an unfinished-FS gap; task 6.3 must close it rather than copy it remotely.
+[Execution eligibility](/libs/wbs/domain/domain/src/execution-eligibility.ts)
+evaluates predecessor evidence. The [mounted admission cases](/apps/wbs/be-01/src/controller/cross-work-package-startable.controller.db.test.ts)
+exercise its startable and claim behavior.
 
 ### D6. Coherent optimization while retaining per-project controls
 
@@ -381,25 +375,10 @@ command integration files.
 
 ### D7. Lifecycle, snapshots and downstream readers
 
-Implementation default: refuse deletion of an externally referenced predecessor
-or project until its incoming external references are removed. Deleting a
-successor removes its own relationships in the existing undoable command.
-Do not cascade another project's blocker away silently.
-
-Structural hand-down follows step facts and updates all incident external
-endpoints transactionally. Journal touched identities and compensating commands
-cover those updates; undo revalidates endpoint ownership, shape and the combined
-graph, refusing concurrent changes atomically. No structural edit silently
-broadens or narrows an authored endpoint scope. Exact first-child incident mapping
-is derived structural continuity: editing the structural project and currently
-reading all required endpoints permits the mapping even when a remote successor
-is restricted against edits. Successor ownership, ID, type, scope, step and
-creation audit remain unchanged. This grants no general remote relationship
-writer. One compound compensation belongs to the structural owner's entry; no
-remote history is created or silently rebased. Replay requires the exact original
-and mapped receipts, current endpoint evidence and scoped revisions, and validates
-the staged connected graph after reattachment. Missing replay evidence is trusted
-corruption, never a fresh-capture fallback.
+[Incident transitions](/libs/wbs/application/core/src/service/incident-node-transition.ts)
+own structural endpoint remapping and replay. The
+[drain tests](/apps/wbs/be-01/src/services.db.test.ts) cover referenced predecessors
+and atomic successor cleanup.
 
 Extend committed-event fan-out to all affected readable projects, independent
 of whether they share a person. Recompute component identity on topology,

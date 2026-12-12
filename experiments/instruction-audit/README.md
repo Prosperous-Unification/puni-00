@@ -235,6 +235,10 @@ The historical Velero verification links to the original source-control receipts
 
 The Test Axes diagnostic and source-ownership checkpoint distinguishes the lost Notes trace, the bounded Phase B Performance runs, and the planning-only proof matrix from observed Browser and lineage cases. The ledger pins 425 original ranges. [Original ranges](test-axes-diagnostic-ownership-source-receipt-claims.tsv.gz)
 
+The [dependency eligibility trace](dependency-eligibility-active-review-claims.tsv.gz) ties FS, SS and FF decisions, claim atomicity and replay to domain and mounted tests. It records gaps around the broader notification and execution boundaries.
+
+The [dependency lifecycle trace](dependency-lifecycle-active-review-claims.tsv.gz) reviews undo, incident remapping and project drain. The mounted service requires remote write grants for a hand-down that the active spec describes as permitted with read access. The audit leaves that authorization conflict open.
+
 The registry volume-pressure checkpoint links its modeled prerequisites and each native rehearsal verdict. It preserves the failed stop attempts, the narrow residual-space diagnosis, and the scoped no-ACK backup and fenced recovery success. The ledger pins 593 original ranges. [Original ranges](registry-volume-pressure-source-receipt-claims.tsv.gz)
 
 The receipt smoke check rejects omitted source text between reviewed ranges, overlap and missing or reordered original headings. It reads each pinned Git blob and checks the full heading in the current journal. [Executable check](revision-reviews.test.mjs)
