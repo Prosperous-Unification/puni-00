@@ -109,6 +109,31 @@ test('published later-review coordinates resolve in the repository', () => {
   expect(planned.every(({ details }) => details.section.includes('architecture checkpoint'))).toBe(
     true,
   );
+  const projectAddresses = rows.filter(({ ledger }) =>
+    ledger.endsWith('/project-address-storage-active-review-claims.tsv.gz'),
+  );
+  expect(projectAddresses).toHaveLength(25);
+  expect(
+    projectAddresses.filter(
+      ({ disposition }) => disposition === 'mechanical-authorization-partial',
+    ),
+  ).toHaveLength(1);
+  expect(
+    projectAddresses.filter(({ disposition }) => disposition === 'mechanical-refusal-repaired'),
+  ).toHaveLength(1);
+  const evidencePaths = new Set(
+    projectAddresses.flatMap(({ details }) =>
+      details.owner
+        ? details.owner.split(' | ').map((path) => details.owner_commit + ':' + path)
+        : [],
+    ),
+  );
+  for (const path of evidencePaths) {
+    execFileSync('git', ['--no-replace-objects', 'cat-file', '-e', path], {
+      cwd: root,
+      env: repositoryGitEnvironment(),
+    });
+  }
   const receiptsByLedger = Map.groupBy(
     rows.filter(({ ledger }) => ledger.endsWith('-source-receipt-claims.tsv.gz')),
     ({ ledger }) => ledger.split('/').at(-1),
