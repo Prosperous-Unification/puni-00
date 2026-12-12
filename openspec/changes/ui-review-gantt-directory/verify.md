@@ -19,16 +19,7 @@ takes under half the option, and was watched failing again on the owner-first or
 
 ## R5 proofs (each fault injected alone, then watched fail)
 
-| Check                                                                    | Injected fault                             | Observed                                                                     |
-| ------------------------------------------------------------------------ | ------------------------------------------ | ---------------------------------------------------------------------------- |
-| vitest `writes one label for a row’s laned bars…`                        | code before the change                     | `expected <span …(4)></span> to be null` (`sand-plan`)                       |
-| same                                                                     | `labelBandOf` lane check removed           | `expected <span …(4)></span> to be null`                                     |
-| vitest `says how many steps a stack holds…`                              | code before the change                     | `stackText is not a function`                                                |
-| vitest `writes a lane stack’s one label in the file…`                    | stack loop given no bars in the SVG export | `expected [] to deeply equal [ 'sand · 2 steps · 1 no estimate' ]`           |
-| e2e `a row whose steps share one instant writes its number once` (F-101) | `gantt-panel.tsx` before the change        | `labels for 010`, expected length 1, received `["010 · no estimate", "010"]` |
-| e2e `are the palette’s ink, not the browser’s link blue` (F-102)         | code before the change                     | light `rgb(0, 0, 238)`, dark `rgb(158, 158, 255)`                            |
-| vitest `names a column the way the table’s header does` (F-105)          | code before the change                     | `Enter in Prio: expected [ 'Links', 'Depends on', …(15) ] to include 'Prio'` |
-| e2e `every entry’s date is still on screen at 1024` (F-107)              | `entryMeta` owner first                    | `the date in (local-dev · 16 Oct) is cut off`, received 33                   |
+[Recorded fault injections (8)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/ui-review-gantt-directory/verify.md?plain=1#L22-L31)
 
 ## Follow-up after the #519 review (2026-10-17, F-138, F-140, F-142)
 

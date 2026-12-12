@@ -51,18 +51,7 @@ import block; the five files this change touches are clean on their own.
 
 ## Failure proofs (R5)
 
-| Check                                            | Fault injected                                                           | Observed failure                                                                         | Watched              |
-| ------------------------------------------------ | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | -------------------- |
-| a landed take leaves the focus in the box        | `readOnly` back to `disabled` on the picker's input                      | `Expected: "Tags for 020" / Received: "<none>"`                                          | Chromium, 2026-08-31 |
-| …and the panel therefore closes on a click away  | the same, with the line above lifted out of the way                      | `Expected: false / Received: true`                                                       | Chromium, 2026-08-31 |
-| a second Escape leaves the box                   | the `e.currentTarget.blur()` branch deleted                              | `Expected: "<none>" / Received: "Tags for 020"`                                          | Chromium, 2026-08-31 |
-| the Types list is painted where it is offered    | `'type'` taken back out of `POPOVER_COLUMNS`                             | `Expected: "Add “Bug”" / Received: "Types for 010.1"`                                    | Chromium, 2026-08-31 |
-| a pointed cell says its whole set                | the `{carded && <HoverCard …>}` block deleted                            | `expect(locator).toBeVisible() failed … Expected: visible … Error: element(s) not found` | Chromium, 2026-08-31 |
-| a carried line names the row it came from        | `referenceSetLines` printing the bare name for a carried member          | `Set { - "↳ Review — from 010 Reference 010", - "↳ Risk — …", + "Review", + "Risk" }`    | Chromium, 2026-08-31 |
-| the card stands down for its own editor          | `carded` widened to `pointed && lines.length > 0`                        | `expect(locator).toHaveCount(expected) failed … Expected: 0 / Received: 1`               | Chromium, 2026-08-31 |
-| the overriding reading is drawn only when silent | the `own.length === 0 &&` guard dropped                                  | `↳ Core` drawn under a row stating `Platform`                                            | jsdom, 2026-08-31    |
-| the Types rest line clips                        | rest `overflow: 'hidden'` → `'visible'` on **both** of the strip's boxes | `Expected: "hidden" / Received: "visible"`                                               | Chromium, 2026-08-31 |
-| three types do not grow the row                  | `flex-wrap: wrap` on the strip and both chip groups                      | `three types grew the row past a single line … Expected: 26.1875 / Received: 87.1875`    | Chromium, 2026-08-31 |
+[Recorded fault injections (10)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/reference-cell-escape-and-hover/verify.md?plain=1#L54-L65)
 
 ## Three checks that were written and not shipped
 

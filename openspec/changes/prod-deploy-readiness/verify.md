@@ -20,20 +20,7 @@ unset. Nothing ran on h2puni.
 Each fault was injected into production code, the named suite was run, and the code was
 restored. The restored file was compared with `cmp` or rerun green.
 
-| Check                               | Injected fault                                       | Observed                                                           |
-| ----------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------ |
-| `startGreen` required-key preflight | call skipped behind a never-set env flag             | `swap.test.ts` 67 pass, 7 fail: every refusal case reached Compose |
-| `APP_ENV_REQUIRED_KEYS`             | `GW_URL` removed from be's list                      | 164 pass, 2 fail (swap refusal and release-coherence case)         |
-| `AUTH_MODE=local` refusal           | narrowed to `tier === 'fe'`                          | 163 pass, 3 fail (swap and both release-coherence cases)           |
-| gate ledger comparison              | `if [ "$ledger_names" != … ]` replaced by `if false` | 12 pass, 3 fail: later, split and empty ledgers accepted           |
-| gate unreadable-ledger arm          | `[ ! -r ]` dropped                                   | 14 pass, 1 fail: only `sed`'s Permission denied, no refusal        |
-| `snapshotDatabase` verification     | replaced by an unverified digest                     | `backup.db.test.ts` 4 pass, 2 fail: a ledgerless copy published    |
-| `restoreDatabase` verification      | replaced by an unverified digest                     | 5 pass, 1 fail: the corrupted snapshot replaced the database       |
-| `backup-db` in `ABORTABLE_STEPS`    | removed                                              | 76 pass, 1 fail: failure threw bare, green never stopped           |
-| `backup-db` in the be plan          | removed from `planSwap`                              | `reconcile.test.ts` 15 pass, 1 fail                                |
-| smoke anonymous refusal             | any status accepted                                  | `auth-read.test.ts` 8 pass, 1 fail                                 |
-| smoke signed-in account match       | id comparison replaced by a type check               | 8 pass, 1 fail                                                     |
-| optional read-account env file      | always passed to `docker run`                        | `deploy.test.ts` 68 pass, 1 fail on the absent file                |
+[Recorded fault injections (12)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/prod-deploy-readiness/verify.md?plain=1#L23-L36)
 
 ## Review round 1 (Fable I1, M2–M5, M7)
 

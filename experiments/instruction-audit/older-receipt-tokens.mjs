@@ -81,7 +81,7 @@ for (const line of fixture('historical-command-tables.tsv').slice(1)) {
     false,
   );
 }
-assert.deepEqual({ linked, inline }, { linked: 261, inline: 13 });
+assert.deepEqual({ linked, inline }, { linked: 268, inline: 13 });
 const originalLinks = linked;
 checkFaultReports(fixture('historical-fault-matrices.tsv'));
 console.log({ linked, inline, supplemental: linked - originalLinks });

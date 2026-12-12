@@ -29,15 +29,7 @@ every one with `env -u CLAUDECODE`, one heavy target at a time.
 Each fault was injected into the production path, the named test watched failing, and the
 fault reverted; watched 2026-10-23.
 
-| Check                                                 | Injected fault                                         | Observed                                                                                              |
-| ----------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `addPersonWithin` gauge for a new agent               | the `kind === 'agent'` cap check bypassed              | `refuses the fifth agent created directly…` and `refuses a batch creating two agents…` applied (18/2) |
-| the count is read inside the batch's turn             | the gauge answers its first count to every later batch | race `creates exactly one…`: the second creation answered ok instead of `agent_person_limit`          |
-| `addPersonWithin` `invalid_kind`                      | the `holdsKind` check removed                          | `refuses a kind outside the set…` answered 500 (person table CHECK constraint) instead of 400         |
-| the parser refusal declares `personKind_must_be_text` | the arm removed from `command-parser-refusal.ts`       | `refuses a personKind that is not text…` answered 500 "Invalid command producer" instead of 400 (0/1) |
-| `refuseOccupancy` lists every short resource          | only the first short resource kept                     | `names every resource a claim is short of…` listed RAM alone (17/1)                                   |
-| batch binding carries `resources`                     | `outcome.resources.slice(0, 1)`                        | `names both resources a claim is short of` failed on memory and sqlite (0/2)                          |
-| the 409 contract arm declares `resources`             | `resources` dropped from the `resources_exhausted` arm | `resources_exhausted declares every short resource…` accepted a body without it (3/1)                 |
+[Recorded fault injections (7)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-create-agent-and-exhaustion-detail/verify.md?plain=1#L36-L44)
 
 ## Decisions
 

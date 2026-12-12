@@ -7,6 +7,7 @@ affected-pr-gate	70
 agent-scalable-llm-wiki	683,728,874,1544,2107,2189,2240,2323,2806,3249
 align-mcp-resource-body-limit	42
 arrange-by-schedule	70
+backend-startup-ownership	140
 browser-sign-in-recovery-session-cookie	29
 card-takeover-delay	16
 cards-open-diagonally	59,83
@@ -49,8 +50,9 @@ notes-preview-unify	16
 organization-enterprise-sso	286,420,447
 plan-json-import	23,58,121,146,187,224,257,290,327,367,403,440,482
 polish-build-app-screens	51,86
-prod-deploy-readiness	40
+prod-deploy-readiness	23,40
 project-rank-port-boundary	67
+reference-cell-escape-and-hover	54
 repo-namespacing	44,129,187
 retire-prospect-sign-in	18
 session-features	16
@@ -70,7 +72,7 @@ twilight-burokrat-kind-rules	112
 twilight-burokrat-package	42
 twilight-burokrat-short-command	41
 ui-review-gantt-detail	14
-ui-review-gantt-directory	49
+ui-review-gantt-directory	22,49
 ui-review-table-chips	14
 ui-review-toolbar-signin	13,32
 undo-per-acting-person	21
@@ -78,12 +80,15 @@ unestimated-navigator	75
 wbs-claim-display	49,59,78,111,145,171,202,216,226,339,416,437,456,486,515,543,553,567,575,585,593,604,615,687,728,755,825,886,899,973,1146,1175,1222	202,226,437,553,899
 wbs-claim-leases	50
 wbs-claim-own-person	19
+wbs-create-agent-and-exhaustion-detail	36
 wbs-machine-credentials	691,911
 wbs-measure-budgets	39,127,207,302,869
+wbs-oidc-issuer-boot-check	40
 wbs-resources	1325,1388,1475
 wbs-shared-occupancy	86,112,152,201
 wbs-team-claims	282,355,529,569
 wbs-work-packages	48
+website-abuse-guardrails	35
 website-ai-operations-figures	12
 website-funnel-counts	20
 wiki-release	51
