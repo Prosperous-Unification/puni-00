@@ -110,6 +110,13 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
   expect(await select('experiments/instruction-audit/revision-reviews.mjs')).toEqual([
     'tool-git-hooks:p10-audit-revision-ledgers',
   ]);
+  for (const path of [
+    'openspec/config.yaml',
+    'openspec/config.yml',
+    'tools/tool-git-hooks/src/hooks/intent-cap.ts',
+  ]) {
+    expect(await select(path)).toContain('tool-git-hooks:p10-intent-cap');
+  }
   expect(await select('tools/tool-devsync/src/performance-level.test.ts')).toEqual([
     'tool-devsync:p10-performance',
     'tool-deploy:p10-schema',
@@ -172,6 +179,7 @@ test('actual Nx selects frontend smoke, follows backend dependence into Chromium
       'tool-rename-work-package:p10-rename',
       'wbs-store-sqlite:p10-rename-migration',
       'tool-git-hooks:p10-audit-revision-ledgers',
+      'tool-git-hooks:p10-intent-cap',
     ].sort(),
   );
   for (const path of [
