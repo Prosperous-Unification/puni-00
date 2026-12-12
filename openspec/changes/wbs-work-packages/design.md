@@ -136,52 +136,13 @@ was also "a space-level override of anything", now allowed where E18 says._
   Rejected: one document bump at the end (E4 wants slice 1 shipped renamed, and a document
   that still says `project` at the old level would be a dual vocabulary for weeks).
   _Retained recovery identity reconciliation2026-11-11:_ published shared-people-save1 keeps its original projectId rank vocabulary and exact canonical digest. New writers emit shared-people-save2 with workPackageId. Decode and hash the declared wire generation before a separate current-row projection; host fencing and diagnostics retain that original versioned snapshot across awaits and read the file once. Existing operation, approval, receipt and consumption rows/digests remain untouched through111. Equivalent logical state in2 cannot reuse1 approvals; completed1 cold retries return original facts without replay. Complete-state removal compares every validated mode/rank/audit fact across generations. Standalone rank files admit only historical project-rank-save1/projectId and current work-package-rank-save2/workPackageId; unshipped work-package-rank-save1 and mixed/future pairs refuse. This necessary compatibility repair adds explicit codecs/caller tests rather than rehashing or retargeting retained recovery authority. It belongs to coupled1.3–1.6 and precedes Navigator1.7 readiness. No approval schema or migration rewrite is required.
-- **E11. The rename vocabulary** is one ordered map, applied by case family and word boundary:
-  `project` → `work_package` (SQL), `workPackage` (identifiers, JSON keys, document fields),
-  `WorkPackage` (types, operationId segments), `work-package` (paths, module directories,
-  route segments as `work-packages`, realtime prefix `work-package:`), "work package" (prose,
-  UI words); `projects` → the plural of each; `projectId` → `workPackageId`; `project_id` →
-  `work_package_id`; `project:<id>` → `work-package:<id>`; `project_settings_changed` →
-  `work_package_settings_changed`; `project_changed` → `work_package_changed`; audit subject
-  `project` → `work_package`, action `restricted_project_recovery` →
-  `restricted_work_package_recovery`; tables `project_access`, `project_organization`,
-  `project_priority_band`, `project_rank`, `project_resource_capacity`, `project_solution`,
-  `project_team_capacity`, `space_project` → `work_package_*` and `space_work_package` (the
-  last is replaced again in slice 3a, E23); core module `module/project` → `module/work-package`
-  and fe-01 `modules/project` → `modules/work-package` (both carry indexed READMEs); fe-01
-  preference key `lastOpenedProject` → `lastOpenedWorkPackage` (the old key is ignored, so the
-  first load after the deploy opens nothing; accepted). **Excluded from the map:** Nx
-  vocabulary (`project.json`, `projectType`, `nx run <project>`, `tool-devsync`'s project
-  names and Burokrat's Nx `projectId`), Dash's published config/attribution/ledger and retained runtime-record keys, every existing
-  `migration.sql`/`down.sql` (rollback refuses an edited migration), `openspec/changes/**`
-  other than this change, dated records (`docs/findings/**` proof details,
-  `docs/superpowers/**`, `docs/plans/**`, `docs/wbs/testing/**`, `*-history.md`, evidence
-  logs, older plan-export fixtures), and `CONTEXT.md` terms that keep the word in its new
-  sense (E24). Prose that names the engagement ("a client project") is a hand decision.
-  _Exclusions added 2026-10-24 after the Fable review:_ (WP-2) **identifiers already in the
-  new sense**, which `wbs-permissions` slices 1–2 land before this slice 1: the
-  `ScopeChain` value type (a union discriminated by level since 2026-10-25, E42) and every
-  read of its `projectId`, the permission ids `organization.create_project` and `project.*`
-  (`project.read`, `project.manage_packages`, …), the project role names, the access target
-  `{ kind: 'project'; chain }` and grant rows whose scope kind is `project`, plus anything
-  else those slices add (listed from their landed code on the slice 1 branch); each is a
-  path/context-qualified protected character span in `allow-list.ts` (E12), never a blanket permission-file or mixed-line exclusion. (WP-13) the frozen Python0.4.0 implementation, package metadata/locks/tests and solver-image build inputs, plus solver-wire.v1–v5 JSON and both schema copies, remain byte-identical. The Python implementation and TypeScript wire boundary contain live `projectId`/`projects`/`foreignProjectId` keys, not merely comments. TypeScript host DTOs still rename; only exact wire occurrences remain protected and host-to-wire mappings make the distinction (E26). (WP-8) the scenario ids `[PROJECT-ASSIGNMENT-READS-00n]`, which tests in
-  store-sqlite and core cite by id.
-- **E12. The rename is a committed, rerunnable script**: Nx project `tool-rename-work-package`
-  under `tools/tool-rename-work-package/` with `src/rename-map.ts` (the map above, as data),
-  `src/allow-list.ts` (excluded paths and per-line patterns, as data), and `src/cli.ts` with
-  three modes: `apply` (path moves through `git mv`, then content replacement file by file,
-  idempotent), `check` (exit 1 listing every residual match of
-  `\bprojects?\b|projectId|ProjectId|project_id` outside the allow-list, with path and line),
-  `report` (the inventory table below, regenerated). Tests: the map's families are consistent
-  (every key has all five spellings and none collides with an existing identifier); `check`
-  fails on an injected residual in a non-excluded file and passes on an excluded one (R5
-  negative, watched); `apply` twice equals `apply` once. _New-sense rule added 2026-10-24
-  after the Fable review (WP-2), refined from current permission callers in2026-11:_ genuine prose/Nx whole-line rules remain; permission and frozen-wire exceptions use explicit protected character spans. A closed permission/role literal or exact new identifier is protected without protecting unrelated old tokens on its line. Overloaded parent fields and kind tokens require an exact path plus named structural enclosure and captured token offsets; arbitrary chain/scope property access is never exempt. Both original and moved paths select the same intended rule. Missing or ambiguous required witnesses refuse. Apply, residual checking and target-collision detection consume the same spans. Each rule has actual tracked witnesses, mixed old/new-line controls and removed-rule negatives; an outlived witness fails instead of silently widening protection. Whole-line permission guards were rejected because a `work_package` kind could hide an old planning argument; global property guards were rejected because an unrelated captured.chain.projectId still means the old package. This bounded lexical qualification does not introduce a semantic TypeScript refactoring engine. The reviewer reruns `check` on the PR
-  head. _Review rule added 2026-10-24 after review:_ the mechanical component is reproducible: the reviewer runs `tool-rename-work-package apply` on its recorded exact parent and retains the generated patch/tree and composed formatting recipe. The named mechanical component, rather than every subsequent semantic repair, is byte-identical to that reproduction. The reproduction recipe includes the pinned local Bun-run formatter over the exact generated supported-file list, after apply and before the mechanical commit. Preserve the raw generated patch/hashes, formatter argv/version/config identity and a formatter-only executable bridge; independently reproduce apply plus formatting from the exact parent. This bounded correction is required because the observed actual apply produced686 format refusals while normal commit hooks require formatting. Hooks are never bypassed. Semantic hand fixes (articles, plural grammar, field ownership, historical codecs and compatibility repairs) are always a separately archived and reviewed diff from the sealed formatted tree. Prefer a separate commit when normal hooks permit it. The actual required staged-lint adapter refused the mechanical quoted host keys with six error-typed diagnostics; therefore the ordinary implementation commit may compose the reproducible mechanical component with that explicitly separate repair diff. The complete parent-to-final tree must equal that composition. Never call the combined commit purely mechanical, never bypass hooks, and never present semantic repairs as formatting or add them to the rename engine.
-  Rejected: a one-off sed in a PR description (not
-  rerunnable, not testable).
-  **Readiness boundary:** tasks1.3–1.6 are coupled. The exact-parent mechanical checkpoint may record dependent REDs, but saved-plan/import compatibility requires the explicit legacy9/10→current11 and published document11/12→ordinary13/connected14 upgrades, preserving historical reader keys/bytes. Solver compatibility also requires current-host→frozen-wire mapping and stored connected DTO upgrades. Scheduler18→19 and old-cache rejection do not substitute for those boundaries. ScheduleBody advances only if its actual serialized timing shape changes. Database JSON rewrites address owned old-package keys, never global text replacement or stable grant/replay permission meanings.
+- **E11. The rename vocabulary.** [The ordered map](/tools/tool-rename-work-package/src/rename-map.ts) owns the word families and path moves. [The exclusions](/tools/tool-rename-work-package/src/allow-list.ts) and [span checks](/tools/tool-rename-work-package/src/protection.test.ts) preserve existing migrations, historical evidence, and exact new-sense or frozen wire occurrences. Prose that names the client engagement still needs a reader to decide its meaning. The old picker preference is intentionally discarded. See [the original decision](https://github.com/Prosperous-Unification/puni-00/blob/dcbfa3209be8bb7726873de37fdc8aeccd2fddfb/openspec/changes/wbs-work-packages/design.md?plain=1#L139-L169).
+- **E12. The rerunnable rename.** [The CLI](/tools/tool-rename-work-package/src/cli.ts), [residual and replay tests](/tools/tool-rename-work-package/src/cli.test.ts) and [commit verifier](/tools/tool-rename-work-package/verify-commit.sh) cover apply, check, report and exact-parent mechanical replay. The [engagement](/tools/tool-rename-work-package/src/engagement-protection.test.ts) and [solver](/tools/tool-rename-work-package/src/solver-protection.test.ts) cases check protected fields in context.
+
+  Run the residual check on the reviewed head. Verify the raw mechanical patch on its exact parent, then record the formatter's argv, version, config and formatter-only changes. Preserve a separate semantic repair diff and compare the final tree with their composition. Keep normal hooks even when a repair and the formatted mechanical changes must share a commit.
+
+  Tasks 1.3–1.6 stay coupled. Saved input9/10→11, document11/12→13/14 and connected DTOs retain explicit upgrades and historical readers preserve original keys and bytes. Host names map to the frozen solver wire. Scheduler18→19 and old-cache rejection cannot stand in for those compatibility checks. Bump ScheduleBody only for a serialized timing change. Database JSON rewrites target owned old-package keys and preserve grant and replay permission meanings. [Original review and readiness details](https://github.com/Prosperous-Unification/puni-00/blob/dcbfa3209be8bb7726873de37fdc8aeccd2fddfb/openspec/changes/wbs-work-packages/design.md?plain=1#L170-L184).
+
 - **E13. Slice 1 migration.** One `migration.sql`: `ALTER TABLE … RENAME TO` for the
   thirteen old-level tables, `ALTER TABLE … RENAME COLUMN` for 28 old-level columns
   (26 exact `project_id` plus external dependency `predecessor_project_id` and
@@ -935,22 +896,7 @@ by adopting the recommendation).
   exemption requires exactly one dropped table, equal to the `_NEW` target
   (`compatibleRebuildTarget` in `migration-lint.ts`).
 
-- **E40. The owner leaves every surface in slice 2** (F4). The owner readers on `main`:
-  - storage and store: `work_package.owner_id` (dropped, E15), and in
-    `store-sqlite/src/project.ts` the `ownerId` select, the `users` join that produces
-    `ownerName`, and the `restricted, ownerId` read behind `canEditProject`;
-  - ports: `Project.ownerId` and the list entry's `ownerName`
-    (`core/src/ports/project-values.ts`); `ProjectResource.create(name, ownerId)` and plan
-    import's `ownerId: actorId`, which now pass the actor as `createdBy`;
-  - contracts: `ownerId` in `project-response.ts`, the required `ownerName` in
-    `project-shapes.ts`' list metadata, and `ownerName` on `space-shapes.ts`' space rows;
-  - domain: `canEditProject` in `project-ownership.ts`, which `wbs-permissions` 3.3 removes;
-  - saved plans: `CanonicalProject.ownerId` in `canonical-plan-input.ts`, the matching reads
-    in `saved-plan-input.ts` and `saved-plan-capture-values.ts`, and the field category
-    `ownerId: 'ownership'` in `diff-plans.ts`;
-  - fe-01: `project-picker.ts`' entry meta, `(<created> · <ownerName>)`, its hover card's
-    ownership row, and the test fixtures `testing/views.ts`, `testing/refusing-api.ts` and
-    `e2e/spaces-stub.ts`.
+- **E40. The owner leaves every surface in slice 2** (F4). [The original reader inventory](https://github.com/Prosperous-Unification/puni-00/blob/dcbfa3209be8bb7726873de37fdc8aeccd2fddfb/openspec/changes/wbs-work-packages/design.md?plain=1#L938-L954) records the storage, API, saved-plan and UI references that backed the migration.
 
   Owner retirement also removes live `SavedPlanPrincipals.workPackageOwnerId` and its
   SQLite/memory projections. No current permission comes from package owner/creator metadata.
