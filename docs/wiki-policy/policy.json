@@ -8144,6 +8144,15 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/browser-evidence-design-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned Browser evidence design ranges and reviewed executable owners. Changes require review of the original source."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/saved-step-fault-readings.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/build-index.mjs",
