@@ -82,21 +82,29 @@ test('published later-review coordinates resolve in the repository', () => {
         wording.includes('ALTER TABLE'),
     ),
   ).toBe(true);
-  const velero = rows.filter(({ ledger }) =>
-    ledger.endsWith('/velero-source-receipt-claims.tsv.gz'),
-  );
-  expect(velero).toHaveLength(96);
-  const { revision, path, firstLine } = velero[0];
-  const lastLine = velero.at(-1).firstLine;
-  expect(velero.every((review) => review.revision === revision && review.path === path)).toBe(true);
-  expect(readFileSync(join(root, path), 'utf8')).toContain(
-    'https://github.com/Prosperous-Unification/puni-00/blob/' +
-      revision +
-      '/' +
-      path +
-      '?plain=1#L' +
-      firstLine +
-      '-L' +
-      lastLine,
-  );
+  for (const [name, count] of [
+    ['velero-source-receipt-claims.tsv.gz', 96],
+    ['registry-policy-source-receipt-claims.tsv.gz', 17],
+    ['registry-journal-source-receipt-claims.tsv.gz', 29],
+  ]) {
+    const receipts = rows.filter(({ ledger }) => ledger.endsWith('/' + name));
+    expect(receipts).toHaveLength(count);
+    const { revision, path, firstLine } = receipts[0];
+    const lastLine = Math.max(
+      ...receipts.map((review) => review.firstLine + review.wording.split('\n').length - 1),
+    );
+    expect(receipts.every((review) => review.revision === revision && review.path === path)).toBe(
+      true,
+    );
+    expect(readFileSync(join(root, path), 'utf8')).toContain(
+      'https://github.com/Prosperous-Unification/puni-00/blob/' +
+        revision +
+        '/' +
+        path +
+        '?plain=1#L' +
+        firstLine +
+        '-L' +
+        lastLine,
+    );
+  }
 });

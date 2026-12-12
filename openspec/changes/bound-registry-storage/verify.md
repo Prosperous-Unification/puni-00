@@ -11,79 +11,28 @@ been migrated by this change. Remaining task checkboxes are authoritative.
 
 ## Policy — reviewed through 1566573f5
 
-`bun test tools/tool-fleet/src/registry-policy.test.ts` exited 0 with **38 pass,
-0 fail, 65 assertions**. The initial package run at 392e165b2 used
-`bunx nx run tool-fleet:test`: **657 pass, 2 skip, 0 fail**, exit 0.
-
-The initial implementation observed 37 production-path guard/dependency mutations
-fail their covering tests. They covered capacity schema and actual usable limits,
-byte/inode thresholds and reservations, root reserve, publisher exclusion, complete
-history and graphs, duplicate/cyclic/dangling references, owner/timestamp validity,
-newest-ten retention, environment rollback, unfinished/seven-day protections,
-transitive shared content, cleanup targets and all-protected exhaustion.
-Production guards carry adjacent `Proof:` comments naming the relevant negatives.
-
-Review found floating multiplication could admit at exactly 90% for valid
-safe-integer capacities. Four new tests initially failed with byte/inode admission
-and premature 70%/80% classifications. The shared threshold now uses exact BigInt
-arithmetic. Restoring the old multiplication made all four regressions fail again:
-
-```sh
-bun test tools/tool-fleet/src/registry-policy.test.ts -t safe-integer
-```
-
-Observed mutation output: **0 pass, 34 filtered out, 4 fail**, exit 1. Restored
-production code passed the complete focused suite. Scoped re-review approved the
-fix with no new important findings. Graph acquisition/freshness and live upload
-integration remain later obligations.
+The [policy regressions](/tools/tool-fleet/src/registry-policy.test.ts) cover
+capacity, retention and reference checks. Floating-point thresholds admitted
+an exact 90% cutoff for some safe integers. Reinstating the multiplication
+failed all four new regressions. The follow-up review approved the BigInt fix.
+Graph freshness and live upload still needed integration at this checkpoint.
+[Original policy checks and failures](https://github.com/Prosperous-Unification/puni-00/blob/f7bf98b101fd7f3d51c3ccd1198bc36c025fb026/openspec/changes/bound-registry-storage/verify.md?plain=1#L12-L38)
 
 ## Journal — reviewed through 2b1119372
 
-```sh
-bun test --preload ./tools/test/scratch/preload.ts tools/tool-fleet/src/registry-journal.test.ts
-```
-
-Final focused output: **27 pass, 0 fail, 225 assertions**, exit 0. Tests exercise
-actual competing processes and kernel locks, SIGKILL before acknowledgement and
-before replacement rename, stdin CLI requests, missing/unreadable/corrupt state,
-file/directory fsync failure, stale owner/token/revision, physical replacement
-allocation, reserved failure growth and recovery ordering.
-
-The final initial package check, after completed-bundle ownership was corrected,
-exited 0 with **679 pass, 2 skip, 0 fail, 2441 assertions**:
-
-```sh
-NX_WORKSPACE_DATA_DIRECTORY=/tmp/registry-journal-nx-497aeb4c4/workspace \
-NX_CACHE_DIRECTORY=/tmp/registry-journal-nx-497aeb4c4/cache \
-NX_DAEMON=false bunx nx run tool-fleet:test
-```
-
-A prior wrapper run exited 1 after passing tests because its Nx SQLite cache
-transaction failed with a foreign-key error. The successful run above used a new
-task-owned cache; shared cache state was not deleted or repaired. Package tests
-were not repeated for the subsequent scoped journal recovery fixes.
-
-The initial 24 observed production-guard mutations failed covering command tests:
-request/journal bounds, revision/identity/reference validation, failure reserve,
-trusted schema and read invariants, symlink/ownership/mode checks, expected
-revision/token/owner, actual flock, file/directory fsync, measured replacement
-capacity, maintenance exclusion/sequence, explicit publication reconciliation,
-monotonic time and streaming stdin limits. Negatives use the actual command path;
-missing state is never converted to an empty journal.
-
-Independent review then reproduced two defects: a corrupted resume phase could
-skip maintenance verification, and failed/crashed replacement files leaked
-allocated capacity. Five new regressions first failed, then passed after the fixes.
-The final 15 additional removal negatives all exited 1 with covering-test failure:
+The [journal suite](/tools/tool-fleet/src/registry-journal.test.ts) covers
+revision checks, kernel locks, interrupted writes and replacement cleanup.
+Independent review found that a corrupt resume phase could skip maintenance
+verification and that a failed replacement could leak capacity. The restored
+source passed the scoped regressions. An earlier package wrapper failed on an
+Nx SQLite cache transaction, and a fresh task-owned cache passed. Package
+tests were still pending for the later scoped fixes.
+[Original journal checks and failures](https://github.com/Prosperous-Unification/puni-00/blob/f7bf98b101fd7f3d51c3ccd1198bc36c025fb026/openspec/changes/bound-registry-storage/verify.md?plain=1#L40-L86)
 
 [Recorded fault injections (7)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/bound-registry-storage/verify.md?plain=1#L77-L85)
 
-The crash test kills a real child after file fsync but before rename. Canonical
-corruption preserves the orphan; restoring valid canonical state allows locked
-reclamation without changing its revision or protections. Real EBADF write and
-EACCES unlink failures, directory fsync failure and CLI reclamation are covered.
-Scoped re-review approved both fixes with no new important issues. Physical mount
-identity, persistent startup refusal and workflow adapters remain later tasks.
+Physical mount identity, persistent startup refusal and workflow adapters
+remained open at this checkpoint.
 
 ## Physical storage — reviewed through c15702ab2
 
