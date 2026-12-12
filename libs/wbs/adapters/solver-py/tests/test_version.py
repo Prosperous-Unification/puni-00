@@ -1,19 +1,4 @@
-"""The two pins nobody can see from inside one file.
-
-1. `__version__` against the golden request corpus, which spends the current
-   package version. The
-   TypeScript side has the mirror of this check in
-   `libs/wbs/domain/contracts/solver/src/wire-contract-version.test.ts`, which asserts the
-   `contractVersion` **prefix** and deliberately leaves the suffix — this
-   package's version — to whoever owns it. This is that half.
-
-2. `requirements.lock` against `pyproject.toml`. The lock is the hash-verified
-   install path and the metadata is what a reader believes; a bump applied to
-   one and not the other is a deploy-time surprise, so it is a test.
-
-Both read files outside this package, which is fine and is why the suite is
-CI-only (tasks.md 5.3): it runs from a checkout, never from a wheel.
-"""
+"""Check the solver version fixtures, package metadata and locked dependencies."""
 
 from __future__ import annotations
 
@@ -68,15 +53,26 @@ class LockPin(unittest.TestCase):
     LOCK = PACKAGE_ROOT / "requirements.lock"
 
     def parse_lock(self) -> dict[str, str]:
-        """name -> version, from the pinned requirement lines only."""
+        body = self.LOCK.read_text().replace("\\\n", " ")
+        lines = [line.strip() for line in body.splitlines()]
+        self.assertIn("--require-hashes", lines)
+
         pins: dict[str, str] = {}
-        for line in self.LOCK.read_text().splitlines():
-            line = line.strip()
-            if not line or line.startswith("#") or line.startswith("--"):
+        for line in lines:
+            if not line or line.startswith("#") or line == "--require-hashes":
                 continue
-            match = re.match(r"^([A-Za-z0-9._-]+)==([^\s\\]+)", line)
-            if match:
-                pins[match.group(1).lower().replace("_", "-")] = match.group(2)
+            requirement, *hashes = line.split()
+            with self.subTest(requirement=requirement):
+                match = re.fullmatch(r"([A-Za-z0-9._-]+)==([^\s\\!=<>~;@*,]+)", requirement)
+                self.assertIsNotNone(match, f"expected a version pin in {requirement!r}")
+                if match is None:
+                    continue
+                self.assertTrue(hashes, f"{requirement} has no SHA-256 hash")
+                for digest in hashes:
+                    self.assertRegex(digest, r"\A--hash=sha256:[a-fA-F0-9]{64}\Z")
+                name = re.sub(r"[-_.]+", "-", match[1]).lower()
+                self.assertNotIn(name, pins, f"{name} has a duplicate lock entry")
+                pins[name] = match[2]
         return pins
 
     def test_every_declared_dependency_is_pinned_to_the_locked_version(self) -> None:
@@ -85,7 +81,7 @@ class LockPin(unittest.TestCase):
         for requirement in pyproject["project"]["dependencies"]:
             name, _, version = requirement.partition("==")
             self.assertTrue(version, f"{requirement!r} is not pinned with ==")
-            declared[name.strip().lower()] = version.strip()
+            declared[re.sub(r"[-_.]+", "-", name.strip()).lower()] = version.strip()
         self.assertTrue(declared)
 
         locked = self.parse_lock()
@@ -93,24 +89,6 @@ class LockPin(unittest.TestCase):
             with self.subTest(dependency=name):
                 self.assertIn(name, locked, f"{name} is declared but absent from requirements.lock")
                 self.assertEqual(locked[name], version)
-
-    def test_every_locked_line_carries_at_least_one_hash(self) -> None:
-        """`--require-hashes` is only a guarantee if every line has hashes.
-
-        pip enforces this at install time, but the install happens in CI and in
-        the image build; a lock regenerated without `--hash` would be found
-        there rather than here, on whichever branch happened to deploy first.
-        """
-        body = self.LOCK.read_text()
-        self.assertIn("--require-hashes", body)
-        # Continuation lines belong to the requirement above them, so unfold
-        # first and then check each logical line.
-        for logical in body.replace("\\\n", " ").splitlines():
-            logical = logical.strip()
-            if not logical or logical.startswith("#") or logical.startswith("--"):
-                continue
-            with self.subTest(requirement=logical.split()[0]):
-                self.assertIn("--hash=sha256:", logical)
 
 
 if __name__ == "__main__":
