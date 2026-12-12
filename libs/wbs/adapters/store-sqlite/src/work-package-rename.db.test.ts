@@ -432,13 +432,15 @@ function readSchema(sqlite: Database) {
     )
     .all();
 }
+function constraintLabelForms(name: string): [string, string] {
+  return ['CONSTRAINT `' + name + '`', 'CONSTRAINT ' + name + ' '];
+}
 /** Exact historical constraint names do not exempt the rest of their SQL statement. */
 function findSchemaResiduals(name: string, statement: string): string[] {
   let sql = statement;
   for (const label of schemaExceptions.constraintLabels.filter((label) => label.object === name)) {
-    sql = sql
-      .replace('CONSTRAINT `' + label.name + '`', 'CONSTRAINT retained_label')
-      .replace('CONSTRAINT ' + label.name + ' ', 'CONSTRAINT retained_label ');
+    for (const form of constraintLabelForms(label.name))
+      sql = sql.replace(form, 'CONSTRAINT retained_label');
   }
   for (const comment of schemaExceptions.comments.filter((comment) => comment.object === name))
     sql = sql.replace(comment.text, '');
@@ -466,6 +468,17 @@ it('the window migration renames every schema object and column while preserving
   installRename(store);
   withinStore(store.path, (sqlite) => {
     const after = readSchema(sqlite);
+    const sqlByObject = new Map(after.map(({ name, sql }) => [name, sql]));
+    for (const { object, name } of schemaExceptions.constraintLabels) {
+      const sql = sqlByObject.get(object);
+      expect(
+        constraintLabelForms(name).some((form) => sql?.includes(form)),
+        `missing historical constraint ${object}.${name}`,
+      ).toBe(true);
+    }
+    for (const { object, text } of [...schemaExceptions.comments, ...schemaExceptions.literals]) {
+      expect(sqlByObject.get(object), `missing historical SQL text on ${object}`).toContain(text);
+    }
     expect(
       after
         .map((row) => ({ type: row.type, name: row.name }))
