@@ -1993,25 +1993,21 @@ incomplete/superseded disposition rather than declaring it merged-certified.
 
 ### External effect reservations
 
-Persist an outbox reservation before each publication, workflow/check dispatch or merge call.
-It binds a deterministic request-derived effect key, exact subject/request, payload digest,
-expected remote target, current ownership epoch and effect state. Acknowledgements bind the
-observed provider identity and verified bytes/disposition. Reserve and acknowledge in short
-local transactions; execute network calls between them. Concurrent recovery uses the same
-effect key and first queries the existing remote effect.
+The [mounted controller tests](/apps/twilight-structure/twilight-dash/cli/src/activation/controller.db.test.ts)
+exercise review and check reservations, verified provider facts and reconciliation
+before send. An independent SQLite writer can acquire the lock during each
+adapter callback.
 
-After publication response loss, verify the occupied archive/descriptor before reuse. After
-merge response loss, query actual PR disposition and commit before another merge action.
-An acknowledgement with another request, payload, target or remote identity is refused.
-Recording an acknowledgement and its request-stage transition is atomic. Recording actual
-merge disposition and creating/linking its certification request is atomic and idempotent.
+Publication and merge adapters must reserve effects before calling providers.
+After a lost response, verify the occupied publication or actual PR disposition
+and commit before retrying. Persist any resulting request-stage transition with
+its acknowledgement. Record an actual merge and link its certification request
+atomically and idempotently.
 
-SQLite CAS does not provide exactly-once remote execution. The publisher must enforce fencing
-at its own authority boundary before accepting a new dispatch. An effect authorized before
-lease expiry may already be in flight or complete remotely: recovery retains that fact and
-prevents a stale completion from granting current admission. Do not claim that a local lease
-can revoke a GitHub request already sent. If an adapter cannot enforce required authorization,
-idempotency or reconciliation, it is not ready for activation.
+An in-flight effect can complete after its lease expires. Recovery preserves the
+observed fact while current admission requires current authority. A live adapter
+must enforce authorization, fencing and idempotent reconciliation at its own
+boundary.
 
 ### Review, checks and publication
 
