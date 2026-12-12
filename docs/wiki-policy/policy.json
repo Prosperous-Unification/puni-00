@@ -746,6 +746,15 @@
     ],
     "binaryDeclarations": [
       {
+        "path": "experiments/instruction-audit/observability-runtime-policy-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned observability design ranges and the current executable owners. Changes require review of the original source."
+        }
+      },
+      {
         "path": "openspec/changes/workflow-postgres-provider/evidence/postgres-physical-store-design-20261105.json.gz",
         "format": "application/gzip",
         "consumer": "openspec/changes/workflow-postgres-provider/evidence/postgres-physical-store-publication.md",
