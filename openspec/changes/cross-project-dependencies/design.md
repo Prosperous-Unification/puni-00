@@ -698,46 +698,18 @@ keeps its existing semantics; terminal-setting refusal is not introduced.
 
 ### Plan-wide migration rollback admission (bounded task 10.2 prerequisite)
 
-Intent: refuse a migration selection that would remove cross-project dependency
-activation authority before any selected down statement changes the database.
-Outcome: the common `rollbackAppliedRows` seam first resolves every selected row,
-folder and forward hash, then admits the complete name set through the adapter's
-`assertDependencyRollbackAdmitted` on the same native SQLite connection. Selecting
-the activation migration requires the existing strict authority inspector to prove
-DISABLED authority and an empty `external_dependency` table. Missing, unreadable,
-malformed or replaced authority/ledger/triggers refuses. ENABLED authority and
-retained edges require compatible recovery under ADR 0071.
-
-Unrelated selections and no-ops do not inspect activation. Legacy `--to` and
-captured-set restoration converge through this admission; existing independent SQL
-down guards remain. Each admitted migration retains its own transaction, ledger
-deletion and foreign-key-off rebuild behavior, including committed earlier
-reversals and exact-set retry after a later script failure. No blanket transaction
-is added. Non-goals: participant fencing, activation, automatic recovery after
-semantic exposure, Compose/Kubernetes release integration or completion of parent
-tasks 10.1/10.2.
+The [rollback requirement](./specs/cross-project-dependencies/spec.md#requirement-migration-rollback-admits-the-complete-selection-before-reversal)
+and [native rollback cases](/libs/wbs/adapters/store-sqlite/src/dependency-rollback.db.test.ts)
+cover complete-selection admission. The [migration runner](/libs/wbs/adapters/store-sqlite/src/migrate-down.ts)
+owns per-migration transactions. [ADR 0071](/docs/adr/0071-cross-project-dependency-activation-is-monotone.md)
+governs recovery after activation.
 
 ### Bounded backend startup migration admission (2026-10-23)
 
-Intent: prevent an incompatible backend from changing source schema or ledger before
-its semantic authority refusal. `assertDependencyMigrationRuntime` runs before the
-existing migration runner; the existing strict runtime check remains after migrations
-and before services, backfill, local identity, workers and listening.
-
-`inspectDependencyBootstrap` distinguishes an empty schema, present/recorded authority,
-and a historical source. Present or recorded authority reaches the strict existing
-inspector; its failures are never caught as historical bootstrap. Historical admission
-requires an exact finite prefix of the supplied migration files, entirely preceding
-activation, with exact names and SHA256 hashes. It reproduces that prefix using the
-ordinary runner in disposable scratch storage and compares every sqlite_master object.
-Both scratch connections and directories are released on failure. This costs one
-historical schema replay (about 220 ms in the focused local historical positive test)
-only for historical startup, rather than current startup. Operator-added schema or
-schema differences dependent on historical content require attended upgrade; they
-are not silently treated as certified history.
-
-Non-goals: activating authoring, changing service composition or connected solver
-admission, providing participant fencing, or authorizing deployment recovery.
+The [startup requirements](./specs/cross-project-dependencies/spec.md#requirement-backend-startup-admits-semantic-authority-before-migrations)
+and [mounted boot tests](/apps/wbs/be-01/src/cross-work-package-dependency.boot.db.test.ts)
+cover the checks around migration. The [historical certificate](/libs/wbs/adapters/store-sqlite/src/dependency-migration-admission.ts)
+owns scratch replay and schema comparison.
 
 ### Kubernetes journal-owned backup lifecycle prerequisite (bounded task 10.2)
 
