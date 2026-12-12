@@ -1879,117 +1879,44 @@ remain a one-time bootstrap acceptance condition; no per-PR operator action is i
 
 ### Paired review obligations and authenticated invocations
 
-`reviewId` identifies one selected review within the canonical request. It is the stable
-review selection already used by the integration evidence contract, not an execution ID.
-Freeze it on exactly one cold and one informed audit obligation in the evaluation plan.
-Their obligation identities remain distinct; the plan digest includes each `reviewId` and
-phase. Reject duplicate phases, missing partners and ambiguous membership. A request may
-contain several review pairs: another pair's completed cold phase cannot satisfy this pair.
-Check obligations remain independent of review pairing.
+The [pair and invocation requirement](specs/automatic-trusted-activation/spec.md#requirement-paired-review-obligations-and-invocation-identity)
+and [phase verdict requirement](specs/automatic-trusted-activation/spec.md#requirement-phase-verdict-preservation)
+define frozen selection and authenticated phase evidence. The
+[controller tests](/apps/twilight-structure/twilight-dash/cli/src/activation/controller.db.test.ts)
+cover separate obligation identities, immutable registration, retries, exact
+cold-judgment joins and legacy v2/v3 request preservation. The
+[authentication tests](/apps/twilight-structure/twilight-dash/cli/src/activation/review-authentication.test.ts)
+exercise exact bytes and the trusted expectation boundary.
 
-`invocationId` identifies an actual review execution, using the existing review protocol's
-name. Keep it in immutable attempt/registration evidence rather than the frozen plan.
-The durable registration binds `(requestIdentity, reviewId, attempt)` to one invocation;
-both phase obligations share this review attempt. Reserve that binding under current
-authority before dispatch, then require the verifier's authenticated invocation to match it.
-A receipt cannot allocate or replace the registration. Duplicate acknowledgement preserves
-the same binding; conflicting invocation identity refuses. This is a local registration
-contract, not a claim that provider execution occurred or that dispatch is exactly once.
+Keep `IntegrationEvidenceVerifier` as a binding pattern. Complete each phase
+with its own authenticated evidence. `FileInvocationJournal` and
+`validateReviewProvenance` establish local cooperative provenance. Reserve
+under current authority before dispatch. Provider execution and delivery
+semantics require independent evidence.
 
-An explicitly permitted transient retry reserves a new shared review attempt and invocation
-while retaining the same selected `reviewId` and immutable prior evidence. Its informed phase
-must use its own attempt's cold execution; it cannot borrow a cold result from an earlier
-attempt. A terminal failed/skipped required review remains terminal under the existing retry
-policy. Do not place invocation IDs in the immutable plan or advance the request audit
-generation merely because transport or an execution attempt is retried.
+Establish pairing, registration and refusal coverage before the read-only
+adapter. A fake trusted port exercises the adapter boundary locally. Task 2.2
+real dispatch requires durable effect reservation and lease and attempt
+recovery from tasks 1.2 and 3.3. Select provider transport, authentication,
+credentials and authority during one-time bootstrap and verify installed
+external provenance before using it for admission.
 
-The external verifier port consumes exact phase-specific submission bytes and a trusted
-expectation snapshot. The snapshot binds request, review, obligation, attempt, phase,
-registered invocation, issuer, executor and pinned protocol/prompt. Derive it from durable
-selection/registration and independently pinned bootstrap. A caller-provided locator may
-select a row; its labels cannot supply expected authority. Authenticate the exact submission
-digest together with its invocation/journal bindings and existing `ReviewEvidence`,
-`ColdHarnessOutput` and `InformedHarnessOutput`, or exact immutable references to those records.
-Loose unauthenticated attachments do not complete an authenticated binding.
+The [parallel completion requirement](specs/automatic-trusted-activation/spec.md#requirement-guarded-parallel-evidence-completion)
+owns transactional rechecks around external awaits. The
+[request tests](/apps/twilight-structure/twilight-dash/cli/src/activation/request.test.ts)
+and controller tests cover target and subject isolation, stale observations,
+authority rotation, generation high water and restart. A future persisted
+format missing subject or target binding must refuse or verify the fields
+against authoritative state in an explicit versioned migration. Keep earlier
+hashes and approval as history and create newly fenced requests.
 
-Reuse the existing protocol decoders and evidence checks for required reads, retained raw
-responses, measured telemetry and finding disposition. Match both outputs and whole-review
-evidence to the same registered invocation, subject and protocol. Require the informed
-output's `coldArtifact` and the evidence expansion's `coldJudgmentArtifact` to equal the
-hash of that invocation's exact cold judgment. The informed completion also joins the
-already retained cold receipt for this request, review and attempt. A caller's phase label,
-an unrelated passed cold row or a schema-valid journal record is insufficient.
-
-One complete invocation can legitimately satisfy both of its phase obligations through two
-distinct authenticated phase records. Project only the authenticated phase into the controller
-receipt; reusing/relabeling one phase record for the other obligation refuses. Retain the
-source evidence or authenticated immutable references, not only a flattened `passed` status.
-`IntegrationEvidenceVerifier` supplies a binding pattern, not a replacement for phase
-completeness. `FileInvocationJournal` and `validateReviewProvenance` remain explicitly
-local-cooperative and cannot be relabeled as independently authenticated external provenance.
-
-Read the expectation snapshot before the external verifier await without holding a SQLite
-transaction. Inside the subsequent transaction, recheck current request/generation, authority,
-lease, immutable plan/pair and this attempt/registration, then atomically retain phase evidence
-and perform the selected-evidence join. An unrelated completion's request-version increment
-does not invalidate the snapshot. A changed pair, attempt, invocation or authority does.
-
-Introduce pairing and registration storage through an explicit versioned transition. Missing
-legacy `reviewId` or registration is not permission to infer a pair from row order, phase,
-executor, protocol or a singleton cold row. Preserve historical evidence; refuse affected
-execution/admission until explicit trusted supersession/replanning establishes a new request
-audit generation and freezes the new contract. No silent defaults or mutation of an old
-frozen plan are allowed. In particular, v2/v3 stores may contain evaluating or verified audit
-requests with no pair identity. A versioned schema migration must retain their original rows,
-plan identities, phase evidence and attempts as historical unpaired state; historical reads
-remain possible, but migration alone cannot make them eligible for execution or admission.
-Do not add fabricated `reviewId`/`invocationId` defaults or overwrite their frozen-plan hashes.
-New paired requests can coexist with that history. Schema migration failure rolls back its
-structural changes and preserves the old schema version and rows. The earlier v2-to-v3 attempt
-storage migration does not establish pairing and is not evidence of this new acceptance.
-
-Implement the pair/registration contract and its refusal tests before the read-only verifier
-adapter. The adapter can be exercised with a fake trusted port before isolated-worker dispatch
-in task 2.2, but this establishes no installed external provenance. Real dispatch additionally
-requires durable effect reservation and lease/attempt recovery from tasks 1.2/3.3. Concrete
-provider transport, authentication and credentials remain one-time bootstrap choices; this
-internal port does not choose a wire format, signing scheme or authority.
-
-Maintain the active request pointer per logical subject. Superseding PR A never supersedes
-PR B, a merge group or a protected-revision request sharing A's commits. Reconcile current
-authoritative state before applying delayed events, including close/reopen and retargeting.
-For an A → B → A tuple sequence, assign a new durable audit generation when A returns;
-retain the old request as superseded and reject its worker's stage, publication and merge
-effects. Retry attempts and delivery IDs do not themselves allocate a new audit generation.
-The durable store serializes active-pointer/generation allocation and lease ownership. Retain
-a per-subject generation high-water mark and closed-subject tombstone independently of the
-active request pointer. Closing a PR cannot reset its generation when it reopens.
-
-The bootstrap authority pin and request audit generation are different dimensions. Re-observe
-the independently pinned authority, but compare candidate fields using the durable active
-request's audit generation; do not rebuild current identity with bootstrap authorityGeneration
-and thereby reject a legitimate later subject generation. Authority-pin changes invalidate
-prior authority and create a newly fenced request through subject generation allocation.
-
-Before an asynchronous source observation, read the subject version (or reserve an observation
-epoch). Accept the response only while that version/epoch remains current. If another
-reconciliation advances it, discard the stale observation and refetch authoritative state.
-Do not keep SQLite transactions open across provider calls, and do not use event timestamps
-as a substitute for this fence. A source change after observation is still checked at admission
-and through provider-enforced head/base protection before merge.
-
-An older persisted schema without subject/target binding cannot be accepted with defaults.
-Either reject it or use an explicit versioned migration that verifies the missing fields
-against authoritative state and creates newly fenced requests without inherited approval.
-Do not silently reinterpret existing request hashes under the amended schema.
-
-Candidate evaluations may run concurrently. During initial rollout, serialize controller-driven
-branch advancement through actual merged-SHA certification and admission, not just the merge
-API response. Head preconditions and protection enforce current base freshness. A merge queue,
-when enabled, requires merge-group evaluation and invalidates evidence on changed composition.
-Do not assume the GitHub merge API provides a base compare-and-swap merely because it accepts
-a head SHA. External branch advancement can supersede an unfinished revision; retain an explicit
-incomplete/superseded disposition rather than declaring it merged-certified.
+During initial rollout, serialize controller-driven branch advancement through
+actual merged-SHA certification and admission. Use the
+[protected identity](specs/automatic-trusted-activation/spec.md#requirement-protected-workflow-and-merge-identities)
+and [subject-specific completion](specs/automatic-trusted-activation/spec.md#requirement-subject-specific-completion-routes)
+requirements for provider head and base protection and merge-group composition.
+Require separate proof of base freshness when the API accepts only a head SHA.
+Record an unfinished revision superseded by external advancement explicitly.
 
 ### External effect reservations
 
