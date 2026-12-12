@@ -240,6 +240,15 @@ test('published later-review coordinates resolve in the repository', () => {
       .filter(({ disposition }) => disposition === 'authorization-conflict-observed')
       .map(({ firstLine }) => firstLine),
   ).toEqual([5, 9, 10, 11]);
+  const gatewayFence = rows.filter(({ ledger }) =>
+    ledger.endsWith('/compose-gateway-exclusion-active-review-claims.tsv.gz'),
+  );
+  expect(gatewayFence).toHaveLength(65);
+  expect(
+    gatewayFence.filter(
+      ({ disposition }) => disposition === 'historical-gateway-rollout-status-removed',
+    ),
+  ).toHaveLength(1);
   const env = repositoryGitEnvironment();
   const hooks = JSON.parse(readFileSync(join(root, 'tools/tool-git-hooks/project.json'), 'utf8'));
   const smokeInputs = hooks.targets['p10-audit-revision-ledgers'].inputs;
