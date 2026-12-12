@@ -106,6 +106,15 @@ test('published later-review coordinates resolve in the repository', () => {
   expect(
     activeEligibility.filter(({ disposition }) => disposition === 'superseded-design-gap-removed'),
   ).toHaveLength(2);
+  const dormantCompose = rows.filter(({ ledger }) =>
+    ledger.endsWith('/compose-dormant-active-review-claims.tsv.gz'),
+  );
+  expect(dormantCompose).toHaveLength(41);
+  expect(
+    dormantCompose.filter(
+      ({ disposition }) => disposition === 'historical-dormant-slice-status-removed',
+    ),
+  ).toHaveLength(1);
   const activeLifecycle = rows.filter(({ ledger }) =>
     ledger.endsWith('/dependency-lifecycle-active-review-claims.tsv.gz'),
   );

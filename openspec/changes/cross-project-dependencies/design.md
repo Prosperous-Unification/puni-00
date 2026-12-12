@@ -535,20 +535,11 @@ exercise exact-image observation before writer stop and during recovery admissio
 
 ## Compose dormant preservation boundary
 
-The coordinator owns the dependency scanner and closed observation decoder. Its
-self-contained function is embedded into a `bun:sqlite` command, independent of
-image application imports, and exported narrowly through `@tools/deploy-contract`
-for future transport reuse. Ledger hash shape does not assert migration artifact
-identity; applied-set capture remains responsible for byte/hash comparisons.
-
-Shared recovery admission scans only after fresh stopped-writer proof. Following
-maintenance, a separate narrow admission repeats canonical family resolution,
-retained image readback, exact outgoing/replacement-maintenance inventory and all
-stopped checks before a new scanner subprocess. It deliberately avoids invoking
-the whole first-install recovery helper against its now-existing maintenance
-container. Existing durable-stop catch behavior retains current bytes and evidence.
-Historical stores without authority refuse; this packet has no bootstrap adapter,
-semantic participant proof, activation mutation or Kubernetes admission.
+The [coordinator scanner](/tools/tool-remote-scripts/src/lib/dependency-inventory.ts)
+validates dormant storage. [Applied-set capture](/libs/wbs/adapters/store-sqlite/src/migration-set.ts)
+owns migration artifact identity. The [writer barrier tests](/tools/tool-remote-scripts/src/swap-writer-barrier.test.ts)
+exercise fresh admission before exposure, first-install identity and retention
+on refusal.
 
 ### Continuous participant exclusion before activation
 
