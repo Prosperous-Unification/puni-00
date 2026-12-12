@@ -237,6 +237,15 @@ test('published later-review coordinates resolve in the repository', () => {
       ({ disposition }) => disposition === 'historical-storage-slice-status-removed',
     ),
   ).toHaveLength(2);
+  const dedicatedOwner = rows.filter(({ ledger }) =>
+    ledger.endsWith('/dedicated-owner-exclusion-active-review-claims.tsv.gz'),
+  );
+  expect(dedicatedOwner).toHaveLength(54);
+  expect(
+    dedicatedOwner.filter(
+      ({ disposition }) => disposition === 'executable-devsync-retains-native-description',
+    ),
+  ).toHaveLength(4);
   const activeCron = rows.filter(({ ledger }) =>
     ledger.endsWith('/observability-cronjob-active-review-claims.tsv.gz'),
   );

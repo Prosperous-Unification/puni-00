@@ -1128,35 +1128,12 @@ Restoration names an independently pinned compatible supervisor Bun/bundle/confi
 
 ### Dedicated dependency owner: first managed exclusion slice
 
-`activate-dependencies.ts` has an explicit `--fence-managed` operation. It owns
-canonical edge.lock, dev poll.lock/devsync.lock when selected, then prod/dev
-ordered deploy.lock descriptions once. An exclusive synced `edge-owner.pending`
-binds a fresh attempt and exact reviewed SHA/layout plan before any Docker work.
-Only an in-memory owner bound to those live descriptions and exact retained bytes
-can call owner fence cores; serialized plans, hashes, environment tokens and
-historical receipts cannot recreate authority. Every Docker call publishes and
-reads back a numbered intent before execution and retains its response afterward.
-Owner identity and marker bytes are checked on both sides of the boundary.
-
-This slice returns only `managed-excluded`, retaining all markers even on success.
-Existing fence intents preserve exact gateway/backend preflight snapshots and
-readbacks. An interruption retains pending intent and current physical state;
-there is no resume, cleanup, restoration, exposure or activation operation. The
-live capability expires on callback exit. Future owners must establish ingress,
-MCP, solver, replay/background and restart exclusion, complete installed-writer
-adoption/drain and participant roster proofs, then perform atomic activation and
-compatible restoration under continuous ownership. Handoff must explicitly bind
-that complete proof and independently read it back; this slice cannot mint it.
-Ordinary swap admission remains closed throughout and after this operation.
-
-Owner lifecycle review correction: initialized namespace scanner and cleanup
-processes use an owner-scoped streaming DockerExec port as well as the ordinary
-Docker command port. Durable intent precedes each exec, actual DONE/REAPED token
-observations are retained, and marker/description identity is rechecked before
-any next session. A lost owner refuses even cleanup session creation and retains
-uncertainty for attended recovery. Canonical owner locks use kernel no-follow
-opening plus synchronous opened-regular-inode/path validation before any holder
-record write; legacy lock callers retain their prior contract.
+The [dedicated owner runbook](/docs/runbook-prod-deploy.md#dedicated-managed-dependency-owner-slice)
+records the managed-only scope, retained state and attended recovery boundary.
+The [owner tests](/tools/tool-remote-scripts/src/lib/edge-ownership.test.ts)
+exercise kernel lock custody and effect receipt ordering. The
+[coordinator tests](/tools/tool-remote-scripts/src/lib/backend-exclusion.test.ts)
+cover streaming scanner receipts and refusal to start cleanup after owner loss.
 
 ### Bounded solver runtime admission prerequisite
 
