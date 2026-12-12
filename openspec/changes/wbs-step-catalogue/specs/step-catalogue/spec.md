@@ -87,17 +87,13 @@ Direct work-package creation and project-with-first-work-package creation SHALL 
 
 #### Scenario: A born package inherits authored organization and project steps
 
-- **GIVEN** an organization and project bind existing definitions with explicit positions, units and allowances
-- **WHEN** a current Source service creates a work package in that project
-- **THEN** its response lists those actual identities and materialized values in resolved package order, or `[]` when none reach the project
-- **AND** it generates no separate Dev/QA steps
+- **WHEN** a current Source creates a package
+- **THEN** the [direct birth checks](/libs/wbs/adapters/store-memory/src/testing/current-birth-response.test.ts) and [combined birth checks](/libs/wbs/adapters/store-sqlite/src/testing/current-project-birth.db.test.ts) verify the captured steps and initially empty catalogue.
 
 #### Scenario: A catalogue edit after publication cannot mix response epochs
 
-- **GIVEN** the birth owner captured the new header and its inherited steps
-- **WHEN** another admitted write renames a definition after publication but before the service returns
-- **THEN** the birth response retains its captured step name and header revision together
-- **AND** a fresh read observes the later name and revision
+- **WHEN** a catalogue rename follows publication
+- **THEN** the [Memory](/libs/wbs/adapters/store-memory/src/testing/current-birth-response.test.ts) and [SQLite](/libs/wbs/adapters/store-sqlite/src/testing/current-birth-response.db.test.ts) service race checks verify the captured response and fresh read.
 
 ### Requirement: Bindings are unique and totally ordered
 
@@ -365,36 +361,27 @@ step SHALL keep one zero-duration boundary slice; a `descendant-step` endpoint S
 the descendants that resolve the step and SHALL throw `no_descendant_resolves_step` when none
 does (design.md SC16). Fast and the solver SHALL agree.
 
+[Fast and solver slicing checks](/libs/wbs/application/core/src/service/per-leaf-slices.test.ts) exercise the five cases below.
+
 #### Scenario: A mixed subtree waits on its QA nodes only
 
-- **WHEN** parent E has a `story` child resolving `qa` and a `spike` child that does not, and
-  X depends finish-to-start on E's `qa` across descendants
-- **THEN** X starts after the story's `qa` node in both engines and the spike adds no edge
+- **THEN** only descendants resolving QA constrain the successor in both engines
 
 #### Scenario: No descendant resolves the step
 
-- **WHEN** every descendant of E is a `spike` and the dependency names `qa`
-- **THEN** scheduling throws `no_descendant_resolves_step` naming the dependency
+- **THEN** the unmatched selector reports `no_descendant_resolves_step` and identifies the dependency
 
 #### Scenario: A zero-step leaf retains whole-dependency boundaries
 
-- **GIVEN** a leaf explicitly resolves no steps
-- **WHEN** whole dependencies connect a positive-duration predecessor through that leaf to a successor
-- **THEN** its boundary waits for the predecessor and releases the successor at the same instant in Fast and the solver request
+- **THEN** both engines use the empty leaf's boundary to wait and release at the same instant
 
 #### Scenario: Holds remove every originally matching descendant
 
-- **GIVEN** a valid descendant-step relationship and a partly held parent
-- **WHEN** every descendant resolving the selected step is held
-- **THEN** the reduced schedule omits that relationship and the authored input remains exact
-- **AND** any remaining matching descendant keeps its constraint
-- **AND** an originally unmatched selector, absent owner or missing descendant slice evidence throws
+- **THEN** removing held matches preserves the authored input and refuses missing original evidence
 
 #### Scenario: Per-leaf slicing requires complete explicit inventories
 
-- **WHEN** a current leaf inventory is absent, repeats an identity, names an unknown package policy or excludes a retained estimate
-- **THEN** slice preparation throws before returning a schedule input
-- **AND** an explicit empty inventory produces the leaf boundary
+- **THEN** absent, repeated or unresolved step inventories fail, and an explicit empty inventory produces a boundary
 
 ### Requirement: Current tree node readings and resources follow own execution
 

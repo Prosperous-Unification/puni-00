@@ -39,6 +39,43 @@ const stepFiles = [
 ];
 const stepCatalogueCases = [
   {
+    file: 'libs/wbs/adapters/store-memory/src/testing/current-birth-response.test.ts',
+    names: [
+      'current Memory service birth preserves its reply across an actual later catalogue rename',
+    ],
+  },
+  {
+    file: 'libs/wbs/adapters/store-sqlite/src/testing/current-birth-response.db.test.ts',
+    names: [
+      'current SQLite service birth returns actual catalogue steps (catalogue=false)',
+      'current SQLite service birth returns actual catalogue steps (catalogue=true)',
+      'current SQLite service birth preserves its reply across an actual later catalogue rename',
+    ],
+  },
+  {
+    file: 'libs/wbs/adapters/store-sqlite/src/testing/current-project-birth.db.test.ts',
+    names: [
+      'current combined project birth returns actual inherited organization steps and creator authority',
+      'current combined project birth rolls back its entire owner when newborn explicit values disappear',
+    ],
+  },
+  {
+    file: 'libs/wbs/application/core/src/service/per-leaf-slices.test.ts',
+    names: [
+      'current slices follow each leaf order and keep a zero-step boundary',
+      'current slicing refuses a missing required leaf inventory',
+      'current slicing refuses unestimated step identities outside package policies',
+      'current slicing refuses repeated identities within a leaf',
+      'current slicing refuses a package-owned estimate outside its leaf resolution',
+      'Fast and solver request share mixed descendant edges and zero-step boundaries',
+      'holding every matching descendant suppresses that constraint without hiding its authored input',
+      'held reduction does not hide a selector with no original matching descendants',
+      'held reduction refuses a missing descendant owner instead of dropping an invalid constraint',
+      'held reduction keeps remaining matching descendants as constraints',
+      'held reduction refuses absent descendant slices even when another descendant matches',
+    ],
+  },
+  {
     file: 'apps/wbs/be-01/src/controller/current-global-step-catalogue.controller.db.test.ts',
     names: [
       'current global catalogue HTTP project manifest follows actual empty-project revision and ordered binding changes',
@@ -207,10 +244,11 @@ async function runSmoke(lane: string): Promise<void> {
       }
       console.log('Step contracts passed ' + String(cases.length) + ' cases across both files.');
       const expected = stepCatalogueCases.flatMap(({ names }) => names);
+      const selected = expected.map((name) => name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'));
       const catalogue = await runBunCases(
         stepCatalogueCases.map(({ file }) => file),
         join(directory, 'catalogue.xml'),
-        ['-t', expected.join('|')],
+        ['-t', selected.join('|')],
       );
       const reported = catalogue.filter(
         (test) => test.outcome !== 'skipped' || expected.includes(test.name),
