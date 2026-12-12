@@ -610,22 +610,6 @@ describe('the calendar-marker routes', () => {
     expect(await removed.json()).toEqual({ error: 'not_found', field: 'markerId' });
   });
 
-  /**
-   * The slice's point, through the routes this time.
-   *
-   * Both markers are created at {@link FIXED_NOW} on one date, so `(date,
-   * createdAt)` ties and the `id` key is the only thing left to decide the
-   * order. The list is read **twice** and the exact lexical sequence asserted
-   * both times — not merely that the two reads agree, because two reads of a
-   * tied pair can agree in insertion order with the key gone.
-   *
-   * Negative: `asc(calendarMarker.id)` struck from
-   * `CalendarMarkerRepository.listFor`'s `orderBy`. Watched failing on the
-   * first read already, `Expected ["b1…", "f1…"] / Received ["f1…", "b1…"]`,
-   * with every other case in this file green. Against SQLite rather than a
-   * stub — the tie-break is the database's, so a fake store proves nothing
-   * about it. Watched 2026-09-05.
-   */
   it('orders a tie on (date, created_at) by id, on every read', async () => {
     for (const id of TIED) {
       expect(
