@@ -7406,6 +7406,132 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/catalogue-import-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/catalogue-scenario-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/catalogue-structural-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/node-access-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/node-role-contract-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/scheduler-cache-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/scheduler-cache-read-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/scheduler-cache-schema-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/scheduler-corpus-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/scheduler-materializer-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/scheduler-response-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/scheduler-settings-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/scheduler-vocabulary-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
+        "path": "experiments/instruction-audit/window-backup-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/catalog-policy-ranges.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/build-index.mjs",
