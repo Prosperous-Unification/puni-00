@@ -309,6 +309,16 @@ test('published later-review coordinates resolve in the repository', () => {
       ({ disposition }) => disposition === 'executable-devsync-retains-native-description',
     ),
   ).toHaveLength(4);
+  const batchReplay = rows.filter(({ ledger }) =>
+    ledger.endsWith('/batch-six-fault-replay-claims.tsv.gz'),
+  );
+  expect(batchReplay).toHaveLength(100);
+  expect(new Set(batchReplay.map(({ path }) => path)).size).toBe(4);
+  expect(
+    batchReplay.filter(
+      ({ disposition }) => disposition === 'executable-shared-vitest-fault-replay',
+    ),
+  ).toHaveLength(92);
   const activeCron = rows.filter(({ ledger }) =>
     ledger.endsWith('/observability-cronjob-active-review-claims.tsv.gz'),
   );

@@ -1051,3 +1051,16 @@ test('shared Vitest replay records both outcomes and restores before accepting o
     });
   }
 });
+const sharedVitestProofPackets = [
+  '050-7-g-project-prerequisites',
+  '050-7-h-project-api-ports',
+  '050-7-i-session-runtime',
+  '050-7-j-project-runtime',
+];
+
+test('four Batch 6 plans use the shared red and green proof runner', () => {
+  for (const packet of sharedVitestProofPackets) {
+    const source = readFileSync(join(plans, '2026-09-21-batch-6', packet + '.md'), 'utf8');
+    expect(source).toContain('bash docs/superpowers/plans/checks/replay-vitest-faults.sh');
+  }
+});
