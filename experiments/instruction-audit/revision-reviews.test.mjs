@@ -96,6 +96,7 @@ test('published later-review coordinates resolve in the repository', () => {
     ['velero-source-receipt-claims.tsv.gz', 96],
     ['registry-policy-source-receipt-claims.tsv.gz', 17],
     ['test-axes-lineage-performance-source-receipt-claims.tsv.gz', 544],
+    ['observability-route-source-receipt-claims.tsv.gz', 289],
     ['registry-journal-source-receipt-claims.tsv.gz', 29],
     ['registry-capacity-native-source-receipt-claims.tsv.gz', 72],
     ['registry-census-native-source-receipt-claims.tsv.gz', 37],
