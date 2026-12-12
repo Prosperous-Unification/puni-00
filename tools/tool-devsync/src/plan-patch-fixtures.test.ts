@@ -841,6 +841,11 @@ test('the documented OpenSpec recipes preserve historical validation and report 
   const historical =
     /^OPENSPEC_TELEMETRY=0 bunx @fission-ai\/openspec@1\.12\.0 validate --all --json \| tee "\$report"\njq -s -e '\n[\s\S]*?^' "\$report" >\/dev\/null$/gm;
   const invocation = `bash ${script} "$report"`;
+  const inlineEvidence =
+    /^report=\$\(mktemp "\$TMPDIR\/evidence\/openspec-([a-z0-9-]+)\.XXXXXX\.json"\)\nbash docs\/superpowers\/plans\/checks\/validate-openspec\.sh "\$report"(\njq -c '\.summary\.totals' "\$report")?(?![\s\S])/gm;
+  const compact = (_source: string, label: string, totals: string | undefined) =>
+    `bash ${script} --evidence ${label}${totals ? ' --totals' : ''}`;
+
   const recipes = (source: string, match: (command: string) => boolean) => {
     const commands: string[] = [];
     visit(fromMarkdown(source), (node) => {
@@ -860,10 +865,12 @@ test('the documented OpenSpec recipes preserve historical validation and report 
       { cwd: repository, encoding: 'utf8' },
     );
     const originalRecipes = recipes(original, (command) => Boolean(command.match(historical)));
-    const currentRecipes = recipes(current, (command) => command.includes(invocation));
+    const currentRecipes = recipes(current, (command) => command.includes('bash ' + script + ' '));
     // Proof: changing the recorded report name or totals field failed the command comparison.
     expect(currentRecipes, name).toEqual(
-      originalRecipes.map((command) => command.replace(historical, invocation)),
+      originalRecipes.map((command) =>
+        command.replace(historical, invocation).replace(inlineEvidence, compact),
+      ),
     );
     checked += currentRecipes.length;
   }

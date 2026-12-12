@@ -7937,6 +7937,15 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/batch-six-openspec-evidence-reports-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revisions and claim ranges recorded in the instruction-audit report. Any change to those ranges requires a new review."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/plan-git-diff-claims.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/build-index.mjs",
