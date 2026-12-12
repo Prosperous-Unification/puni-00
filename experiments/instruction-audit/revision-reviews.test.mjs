@@ -174,6 +174,15 @@ test('published later-review coordinates resolve in the repository', () => {
       ({ disposition }) => disposition === 'mechanical-provenance-with-external-obligations',
     ),
   ).toBe(true);
+  const connectedGraph = rows.filter(({ ledger }) =>
+    ledger.endsWith('/connected-graph-active-review-claims.tsv.gz'),
+  );
+  expect(connectedGraph).toHaveLength(83);
+  expect(
+    connectedGraph
+      .filter(({ disposition }) => disposition === 'authorization-conflict-observed')
+      .map(({ firstLine }) => firstLine),
+  ).toEqual([5, 9, 10, 11]);
   const env = repositoryGitEnvironment();
   const hooks = JSON.parse(readFileSync(join(root, 'tools/tool-git-hooks/project.json'), 'utf8'));
   const smokeInputs = hooks.targets['p10-audit-revision-ledgers'].inputs;
