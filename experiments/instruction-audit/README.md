@@ -228,6 +228,8 @@ The receipt smoke check rejects omitted source text between reviewed ranges, ove
 
 ### What is in the remaining inventory
 
+The frozen pending count records the original ledger. The receipt projection maps newer reviews back to exact baseline claims using identical blobs or unique unchanged context. Its summary counts each previously pending claim once and leaves ambiguous matches unresolved. [Projection](receipt-baseline-status.py)
+
 A preregistered stratified draw reviewed 90 ranges from the original 299,204-range pending population. Weighted estimates included 40.5% historical observations, 16.7% mechanical checks, 11.1% duplication, 7.7% judgment and 12.0% with partial evidence. The file-by-file pending view identifies where review is unfinished. The sample supplies no file-level deletion verdict. [Registration](pending-sample-registration.json) · [Adjudications](pending-sample-adjudications.tsv) · [Results by stratum](pending-sample-summary.tsv)
 
 ## Reproduce the local checks
@@ -236,6 +238,7 @@ Use locked dependencies and the named Git objects. The SQLite builder requires a
 
 ```sh
 bun experiments/instruction-audit/build-index.mjs /tmp/puni-claims.sqlite
+python3 experiments/instruction-audit/receipt-baseline-status.py /tmp/puni-claims.sqlite --summary
 sqlite3 -readonly /tmp/puni-claims.sqlite "SELECT revision,path,first_line,disposition,wording FROM revision_reviews WHERE path='openspec/changes/wbs-work-packages/design.md' ORDER BY revision,start_byte"
 sqlite3 -readonly /tmp/puni-claims.sqlite "SELECT first_line, wording, review_classes FROM claim_inventory WHERE path='AGENTS.md' ORDER BY start_byte"
 sqlite3 -readonly /tmp/puni-claims.sqlite "SELECT path, first_line, wording FROM observed_pruned_claims WHERE changed_line_bytes > 0 ORDER BY path,start_byte"

@@ -13,6 +13,8 @@
         "smokeSelection",
         "{workspaceRoot}/docs/wiki-policy/policy.json",
         "{workspaceRoot}/experiments/instruction-audit/build-index.mjs",
+        "{workspaceRoot}/experiments/instruction-audit/claim-continuity.py",
+        "{workspaceRoot}/experiments/instruction-audit/receipt-baseline-status*.py",
         "{workspaceRoot}/experiments/instruction-audit/revision-reviews*.mjs",
         "{workspaceRoot}/experiments/instruction-audit/*-claims.tsv.gz",
         "{workspaceRoot}/openspec/changes/observability-environment-parity/verify.md",
@@ -21,7 +23,7 @@
         "{workspaceRoot}/tools/test/scratch/**/*"
       ],
       "options": {
-        "command": "bun test --preload ./tools/test/scratch/preload.ts ./experiments/instruction-audit/revision-reviews.test.mjs"
+        "command": "bun test --preload ./tools/test/scratch/preload.ts ./experiments/instruction-audit/revision-reviews.test.mjs && python3 experiments/instruction-audit/receipt-baseline-status.test.py"
       }
     },
     "test:window-lint": {
