@@ -7460,6 +7460,15 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/gantt-marker-color-task-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Task ranges in pinned revision 6db46bae81162f9d9aaa9f30b3205d6357e25f80 and the current executable owners. Changes to source inputs or review decisions require a new audit record."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/module-registration-claims.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/README.md",
