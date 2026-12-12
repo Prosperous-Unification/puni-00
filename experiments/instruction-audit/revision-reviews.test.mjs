@@ -160,6 +160,16 @@ test('published later-review coordinates resolve in the repository', () => {
       ({ disposition }) => disposition === 'judgment-installed-isolation-and-launch-fence-retained',
     ),
   ).toHaveLength(2);
+  const openspecStores = rows.filter(({ ledger }) =>
+    ledger.endsWith('/openspec-store-guidance-claims.tsv.gz'),
+  );
+  expect(openspecStores).toHaveLength(160);
+  expect(new Set(openspecStores.map(({ path }) => path)).size).toBe(40);
+  expect(
+    openspecStores.filter(
+      ({ disposition }) => disposition === 'executable-native-store-follow-ups',
+    ),
+  ).toHaveLength(40);
   const sourceOwnership = rows.filter(({ ledger }) =>
     ledger.endsWith('/test-axes-diagnostic-ownership-source-receipt-claims.tsv.gz'),
   );

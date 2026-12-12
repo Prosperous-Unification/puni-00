@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Guide the user through their first complete OpenSpec workflow cycle. This is a teaching experience—you'll do real work in their codebase while explaining each step.
 
-**Store selection:** For a named store or work in a registered standalone OpenSpec repo, find its ID with `openspec store list --json`. Keep the same `--store <id>` on every command whose `--help` lists it, including unscoped examples and printed follow-ups. Omit it on other commands. Without a selected store, use the nearest local `openspec/` root.
+**Store selection:** Find named stores with `openspec store list --json`. Reuse `--store <id>` on commands whose help lists it.
 
 ## Start the tutorial
 
