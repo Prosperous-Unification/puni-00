@@ -267,6 +267,15 @@ test('published later-review coordinates resolve in the repository', () => {
       ({ disposition }) => disposition === 'mechanical-provenance-with-external-obligations',
     ),
   ).toBe(true);
+  const guestCounterHandoff = rows.filter(({ ledger }) =>
+    ledger.endsWith('/guest-counter-handoff-design-review-claims.tsv.gz'),
+  );
+  expect(guestCounterHandoff).toHaveLength(32);
+  expect(
+    guestCounterHandoff.filter(
+      ({ disposition }) => disposition === 'obsolete-worker-persistence-description-removed',
+    ),
+  ).toHaveLength(2);
   const connectedGraph = rows.filter(({ ledger }) =>
     ledger.endsWith('/connected-graph-active-review-claims.tsv.gz'),
   );

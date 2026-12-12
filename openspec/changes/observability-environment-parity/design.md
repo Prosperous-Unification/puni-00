@@ -739,13 +739,12 @@ Probe results can establish individual native capabilities only. They cannot aut
 
 ### Guest handoff and counter lifetime
 
-A private guest uses the selected provider's documented file-descriptor interface. The actual pinned interpreter's pre-exec callback runs before its general close-fds sweep; a worker-owned device or metadata descriptor is not assumed already closed. Recheck its identity/access at the last use, close only the known descriptors at the appropriate handoff, and preserve unexpected-descriptor refusal. A bounded ordinary-file/anonymous-pipe subprocess witness exercises real callback ordering without opening a device or QEMU.
-
-Native counter files may disappear when the service exits. Preserve their authentic measurement interval instead of normalizing a terminal provider projection into a running one. After QEMU has exited successfully and been reaped, the still-live original worker verifies its native binding, process/cgroup identity, ancestry and effective limits; reads the six required counters; rechecks identity; and writes/fsyncs a bounded host-owned record before exiting. Its phase is explicitly after-QEMU/before-worker-exit. Parent validation binds worker PID to an independently observed original main PID and joins source, creator, native identity, original metadata inode and read times. The counter read must finish after reaping, within the same native attempt, and no more than ten seconds before its completion validation. Future, stale, partial, foreign or unreadable evidence refuses.
-
-One extra preopened0600 metadata file is permitted, limited to64KiB. The durable source adapter retains six evidence files plus two before-ACK control records (`request-binding.json` and `worker-ready.json`), each control record at most64KiB. The eight records retain the unchanged aggregate ceiling11MiB+64KiB and16MiB evidence reservation; their declared individual maxima total10MiB+320KiB. Request bytes are charged separately. QEMU never receives that metadata descriptor and has no pathname write grant to it; the child validates/closes its inherited copy while the worker retains its own. The parent treats the record as pre-exit host evidence, never as freshly read post-exit counters.
-
-A minimal copied-supervisor adaptation models active observations separately from terminal/unloaded observations. Active reads still require authentic current counters. Terminal acceptance requires a fresh unaltered provider projection, original-attempt provenance, actual empty/absent owned group, current physical floors, client exit0 and the separately validated worker counter record. Parent repeats final cleanup independently. Missing counters without that record, changed identity, OOM, unknown cleanup or failed persistence cannot accept. Preserve the original Task104 capsule; do not fabricate InvocationID, LoadState or zero usage. These component proofs do not certify full admission.
+The [bounded baseline](baseline.md#writers-descriptors-and-lifecycle) owns the
+lifecycle and evidence limits. The [guest tests](/tools/tool-fleet/src/lab-guest-preparation.test.ts)
+witness descriptor handoff and post-reap counter capture. The coordinator
+persists that record and acknowledges durability before the worker exits.
+The [Task104 capsule](verify.md#native-raw-preparation-refusal-and-seed-preparation--2026-11-02)
+remains preparation-only evidence. Full admission requires separate evidence.
 
 ### Guest engine artifacts match the selected provider
 
