@@ -168,6 +168,8 @@ Reading each of the 989 changed files once went from 7,026,324 to 5,030,404 toke
 
 The byte reduction above measures governance text. The study also adds worker and judge receipts, compressed inventories, programs and fixtures. The footprint command below measures the total checkout cost. The trial measured repair scores before the later repository-wide conversions. No task-quality score is attributed to those later edits.
 
+**Observability route verification.** Seven historical checkpoints retain the initial canary failures, exact guard restorations, Linux recovery arbitration and the distinction between settled cleanup and recoverable uncertainty. The archived CI record separates a workspace bootstrap failure from the controller image failure. The reviewed source checkpoint recorded four of eleven runtime milestones. [Original claim ranges](observability-route-source-receipt-claims.tsv.gz) · [Observer route suite](../../tools/tool-observability-stack/src/dev/route.test.ts) · [Fleet route suite](../../tools/tool-fleet/src/observability-route.test.ts)
+
 ## Inventory coverage and open work
 
 The inventory covers all 18,944 tracked entries at the baseline, including 3,516 Markdown and 3,103 plain-text paths. There were no tracked Cursor rules. The published inventory contains 875,246 committed-baseline ranges. Workspace-only inputs were excluded from publication and from both trials. Ranges can contain several claims. The database records original wording, source locations, classifications and the evidence behind subsequent reviews. [Every file and its size](files.tsv) · [Every original span](claims.tsv.gz) · [Scope, definitions and detailed findings](inventory.md)

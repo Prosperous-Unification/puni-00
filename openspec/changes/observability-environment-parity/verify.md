@@ -4387,443 +4387,56 @@ runtime milestones; the 16 GiB floor and withdrawn hardware advice are unchanged
 
 ## Task79 — dev route operations and explicit recovery — 2026-10-31
 
-The source adds a small neutral route/evidence contract, an observer-local adapter
-and Fleet composition of its existing real preflight. Forward operations require
-independently pinned reviewed full rehearsal and staged acceptance, actual fresh
-target preflight, source/unit/binary ownership, one real-source stored-signal
-canary and original historical readback. Rollback reuses narrowly extracted
-retained Docker/volume checks without requiring failed Kubernetes readiness.
-The operation producer revision/bundle and unchanged observer binary remain
-separate identities. No existing checkpoint is initialized or overwritten.
+The route and recovery component suite passed 54 tests. The archived journal records
+initial control failures, byte-identical restorations, and which controls
+established diagnostic ordering only. The workspace and infrastructure runs each
+failed before the Task79 tests. Strict-arity source and compiled smokes checked
+invocation reporting. Runtime and full acceptance remained open.
 
-The component cycle covers failed-candidate preservation, switch, rollback while
-Kubernetes readiness fails, fresh restore, immutable earlier receipts/history,
-exclusive concurrent ownership, file/directory capture-sync faults, successful
-compensation and failed compensation. Explicit recovery uses a pinned runnable
-command for the same executable, proves prior process absence and recognizes
-only captured file/loaded-command states, including lost reload and MainPID0
-failed start. Original uncertainty remains unchanged. Default unit rendering,
-bootstrap adoption, old Grafana semantics and full preflight behavior remain
-unchanged; Grafana journal validation reuses its existing reader.
-
-Genuine behavioral controls retain exact initial failures: incomplete window
-evidence21→22, scrape-settlement convergence23→24, compensation25→26,
-restart-time route commitment36→37 and forged completed/prepared join45→46.
-The later route commitment remains frozen to independently accepted input;
-post-restart inspection cannot rebaseline it. The forged-parent fix joins exact
-operation/request/unit/prepared paths before rollback and binds the retained
-destination to its original history route. Initial missing-module controls are
-feature-absence evidence, not safety proofs. EPERM listening attempts, fixture
-clock/timestamp/lifecycle errors and initial diagnostic expectations remain
-uncredited and retained.
-
-The bounded new-guard fault batch has31 intended failing projections and31
-byte-identical source restorations. Controls01–28 break production component
-contracts. Original29–31 prove diagnostics/ordering only; strengthened29b–31b
-instead fail actual unit-byte equality before error-category assertions for
-active owner, denied/unknown ownership and invalid pins after owner death. All
-three were restored exactly;01–28 were not replayed. Raw records, source hashes
-and classification are in `/tmp/puni-task79-evidence/guard-faults.json` and the
-indexed evidence/report described below. The source has adjacent `Proof:` links
-to the actual controls. Existing unchanged Task77 IO/transport proofs are retained.
-
-All Task79 outcomes are source/component evidence. TLS HTTP and actual fixture
-subprocess boundaries execute, while manager/process facts, reviewed evidence
-and window clocks are explicit disposable fixtures. They cannot certify actual
-systemd, mTLS/CNI/Pods/storage enforcement, full admission, UI/isolation/outage or
-Velero/Kopia acceptance. The complete actual acceptance collector remains pending
-in the existing rehearsal path; a private JSON boolean cannot supply it.
-
-No remote call, route activation, persistent credential change, production
-operation, full Nx/host gate, push or merge was performed by this source unit.
-The unchanged full16GiB floor and always-refusing rehearsal admission remain.
-Recorded target stages were suspended/not Ready and CRDs absent; those were not
-refreshed here. Existing-agent/known-host transport availability on the observer
-remains unverified, despite the parent's successful basic existing-alias read.
-
-Required CI certification is blocking, not optional: published8d workspace setup
-failed before tests because pinned Python3.14.4 x64 was unavailable on Ubuntu26.04;
-pixels succeeded and the obsolete already-failed main run41228912158 finished
-cancelled with twilight cancelled. Infrastructure41228912185 failed before tests
-while building its existing controller image (community.general response/cache
-missing `results`). These outcomes do not test Task79. No CI fix/rerun or current
-head certification is claimed. Independent source review, full rehearsal/live
-acceptance and separately authorized final merge remain required.
-
-Final focused source verification passed54 tests/159 assertions in44.52seconds.
-Necessary extracted-preflight compatibility passed2 tests/12 assertions in
-3.20seconds, with203 unrelated existing cases filtered rather than replayed.
-Both owning spec-project no-emit typechecks and scoped lint exited0. Strict
-OpenSpec validation reported1 valid change and no issues. Raw final outputs are
-`50-final-covering.txt` through `55-openspec.txt` under the Task79 evidence root.
-The pre-commit input manifest records19 files at SHA256
-`b5f5104fe6e87ebb613321e322339a18343780360aef326b9a24aaa94b801f13`.
-Final verification metadata and compiled-entry smoke are recorded separately;
-they do not upgrade component results to actual migration or CI certification.
-
-Source commit `8f032350cd02a69e11f3320f1f2c707bf06a8271` completed normal hooks.
-Lint, format, plaintext-secret and private-nesting commands exited0; migration
-hooks had no matching SQL and doc-caps had no matching index change. Tool-wiki
-exited0 with explicit `inactive`/`certified:false` because its external activation
-root is unprovisioned; that output establishes no Tool Wiki certification.
-
-One local Bun1.4.4 compile used that exact source SHA in
-`PUNI_ROUTE_SOURCE_REVISION` and target `bun-linux-x64`. It bundled217modules
-and produced109856944bytes at SHA256
-`c79813c20f12a89d68a512c326a4cda135ee2e861d9fb52c75d6b2c89fe2343c`.
-Both strict-arity packaging smokes returned expected exit1 with empty stdout:
-source invocation reported Bun plus the real CLI source path (0.674seconds),
-while the compiled invocation reported only its binary (0.588seconds). Both
-use the same invocation-prefix helper as generated recovery commands, with no
-virtual bundled path. This validates packaging/refusal only; actual observer-local
-systemd, process and endpoint execution remains unperformed. The legacy bootstrap
-`runtime-snapshot.py` read is outside the new route CLI's reached paths; its actual
-inputs remain existing reviewed private bindings/manifests/receipts/candidate YAML
-and operator transport, not unembedded generated assets.
-
-Raw build/smoke evidence is `58-compiled-build.txt` and
-`59-packaging-smoke.json`. The original tested-source manifest remains immutable:
-all18 non-verification rows still match source-commit Git blobs exactly; only
-closing `verify.md` metadata changed after tests. Final metadata identity and the
-compact artifact index are retained under `/tmp/puni-task79-evidence/` and the
-scoped handoff report is
-`.superpowers/sdd/observability-environment-parity/task-79-report.md`.
+[Original component tests, review checkpoints and CI outcomes](https://github.com/Prosperous-Unification/puni-00/blob/5296f59d8d053ca9bd0f8fe0203f4aa9d0150d3a/openspec/changes/observability-environment-parity/verify.md?plain=1#L4388-L4826)
 
 ### Task79 progress and canary correction before independent review
 
-The parent identified two correctness defects in source8f: application revisions
-were frozen as observer authority, and operation-producer canaries shared legacy
-observer metrics despite distinct producer scopes. Canonical scenarios preceded
-the corrections. `65-app-progress-red.txt` genuinely failed at the checkpoint
-guard when the same owned container advanced A→B. `66-canary-coexist-red.txt`
-failed stored canary acceptance with real OTLP producer scopes/cached gauges.
-The fix removes application revision from immutable observer pins, preserves
-historical cohort/history revisions, records actual completed revisions, and
-maps canaries to `puni_route_canary_*` with exact observation-ID correlation.
-The legacy observer binary, encoder/default acceptance, gauges and checkpoints
-remain unchanged. Foreign physical source, producer and invalid revision refuse.
-
-`71-source-physical-fault.txt`, `72-correlation-query-fault.txt` and
-`73-correlation-response-fault.txt` each failed their intended production-path
-assertion, respectively admitting a foreign container, omitting the selector,
-and certifying foreign returned metrics. All three exact source restorations
-are recorded in `progress-faults.json`. The old app-revision source-drift control
-is superseded by the physical-source control; normal progress is legitimate.
-The original31 controls were not replayed.
-
-Existing collector configuration sets2m metric expiry. The pinned upstream0.160.0
-accumulator confirms scope/version-aware gauge identity, last-update expiry and
-strict expiration independent of scrapes. This is source evidence, not live timing
-certification. Faithful fixtures exposed30s recovery settling failures in75 and
-preloaded candidateA/currentB forward failure in86. Recovery uses two120s windows;
-forward uses `max(reviewed minimum,120s)`. Actual stored uniqueness still must pass.
-The over-retention model in67/70 is uncredited;75 models the real finite cache.
-No canary zeroes another producer's gauge or overwrites an observer checkpoint.
-
-Final covering `88-final-settled-covering.txt` passed123 tests/285 assertions in
-49.41s across route model/provider/Fleet and mapped-acceptance compatibility.
-Both owning no-emit spec typechecks89/90, scoped lint91 and strict OpenSpec92
-exited0. The interim81 run passed122 tests but82/83 found a fixture-only empty-array
-type inference error; an explicit exact series type fixed it before88. After88,
-one fixture comparison was corrected from `<120` to `<=120` to match upstream's
-strict expiry boundary. Focused93 then passed5 affected cases/31 assertions in
-17.81s: preloaded forward, moving-app cutover/rollback, compensation, lost reload
-and inactive failed start. Original50–64/8f artifacts remain untouched.
-
-`settled-tested-source.json` preserves the exact21-file88 input at SHA256
-`6c9c3cede47a6a89d11cd10d7076af5a284600fd86ada87786e998dede30fc4e`.
-The fixture-only expiry correction and post-test documentation/verification
-metadata are distinguished in the final identity, not relabelled as88 input.
-This correction closes the named source progress defect; independent review,
-actual full rehearsal/live operation and required CI/host-gate certification
-remain pending and blocking. No remote operation or real publication occurred.
-
-Correction source commit `3caf2d553918b04f3adbe601a695354d70aeaa6e` completed
-normal hooks (96); no source bytes changed afterward. One justified new local
-Bun1.4.4 compile97 used that exact source revision, bundled217modules in18ms and
-compiled in211ms. The separate `observability-route-progress` artifact is
-109861040bytes,0755, SHA256
-`fd05792d0559f30aa88b0cfd290e0dfc57d2925bf6facd91cb7645914df4049e`.
-Strict-arity smoke98 returned expected exit1/empty stdout for source and compiled
-entrypoints, reporting the correct Bun+real source argv (0.650s) or binary-only
-argv (0.580s) used by generated recovery commands. It proves packaging/refusal,
-not runtime/systemd/source/backend certification. The8f binary and58/59 evidence
-remain intact. New import paths add no unembedded asset read; reached paths still
-require the existing reviewed private inputs and access. Final Git-blob identities,
-preserved test manifests, exact build command, raw indexed artifacts and skipped
-live/CI acceptance are linked by the handoff report. No build/deploy on h1 occurred.
+The route canary correction separated physical observer provenance from ordinary
+application progress and exercised the finite cache boundary. The covering suite
+passed 123 cases, with five affected cases run after the fixture expiry correction.
+The over-retention fixture and intermediate type inference error remain recorded.
+This checkpoint covers component behavior and packaging.
 
 ### Task79 independent review fix round1
 
-Fix base is `0f932d2031fb693e0d9bdc3a7eb3d7d85e9a9a68`. The root confirmed all
-six Important findings in `/tmp/puni-task79-review.md`; this round addresses only
-those findings and their necessary contract/fixture integration. New raw evidence
-lives at `/tmp/puni-task79-fix1-evidence/`; prior manifests, binaries and source
-captures remain unchanged. The previous report is preserved byte-for-byte as
-`pre-fix-report.md` before appending the new handoff.
-
-Staged acceptance now binds a neutral `selection` digest over selected controller
-resource pins, repository kind/name/namespace/UID, node identities and workload
-replica identities. Four composed01 REDs changed live UIDs and their fresh request
-pins while keeping the reviewed cohort, then observed forbidden unit mutation.
-The GitRepository fetched `requiredRevision` alone is excluded per root ruling;
-fresh preflight still validates its independently refreshed live pin. Applied
-resource revisions remain bound because current preflight cannot establish
-semantic equivalence of changed controller/chart/config source.33 genuinely
-rejected fetched-but-unapplied head progress before the narrow correction;35
-then passed both that positive and applied-revision/UID refusals. No source
-revision equivalence framework was added.
-
-The existing `maxAgeMs` conservatively bounds each member start, with all actual
-command captures and both windows inside that interval. A week-old internally
-valid cohort with fresh completion was accepted in01 and refused after the fix.
-Neutral controller-convergence/effective-workload-isolation names replace core
-Flux/Pod assumptions; the adapter requires exact explicit provider projections.
-02 exposed the old vocabulary, while16 proved bypassing provider binding accepts
-the wrong concrete projection.03 passed the first six corrected identity/age/name
-controls. The full actual cohort producer remains missing; reviewed input still
-is not automatic runtime certification.
-
-Reservation/compensation sync the state-root entries before mutation. Explicit
-recovery holds the original lock and an exclusive lease throughout preparation;
-only durable successor prepared/mutation-started evidence permits exact original
-owner archival and atomic inactive-owner replacement. Pending owner bytes stay
-inside its operation directory, keeping interrupted writes out of the lock.
-Source/destination rename directories sync before the next unit write.04b and04
-showed forbidden reservation/compensation/recovery unit mutation without those
-dependencies.05 passed the retry and initial directory controls.13 proves a real
-child's final owner-sync failure leaves its exact emitted successor command usable
-after exit.08 also proves interrupted lease cleanup leaves the original command
-usable, plus active/unknown/foreign lease refusal. No lock edit or PID pin rewrite
-is needed for either actual-child retry.
-
-Uncertainty retains the cached successful prepared reference and always emits
-safe inspection/recovery argv, closed persistence diagnostics and an honest
-`uncertaintyRecorded` flag despite occupied/write/sync failure.07b's first three
-controls and07c compensation prove actual unit/owner/prepared/mutation-started
-state before the old generic CLI failure;14 proves a transient prepared reread
-denial used to lose the actionable output. Final tests verify the new CLI emits
-uncertainty, retains ownership and never prints the injected private cause text.
-Cleanup follows an explicit modeled operation outcome, preserving both original
-and cleanup causes without an unsafe `finally` override.
-
-New guard controls16–22 each failed the intended production-path assertion:
-provider admission; archive-file sync; both rename directory syncs; active lease;
-foreign lease ancestry; preparation-time lease drift.17–22 failed unit-state
-assertions before categories. All seven exact source restorations are recorded
-in `guard-faults.json` and independently corroborated by the parent's indexed
-`parent-guard-audit.json`. The old31-control matrix was not replayed.
-
-Uncredited attempts remain retained:04's first reservation control checked only
-missing injection and was replaced by direct mutation04b;07 lacked precondition
-assertions and07b's compensation setup overwrote fresh manager state, corrected
-in07c only.08's one failed child and10–12 mixed real and frozen fixture clocks,
-so the existing source-time guard correctly refused before the intended fault;
-13 aligned that explicit fixture clock without production relaxation.15 had five
-passing assertions groups but process exit1 because the CLI test restored an
-undefined exit status; explicit controlled zero restored the test process before
-final verification.24/26 lint failures led to precise types, preserved causes and
-modeled cleanup/progress, with final31/37 lint passing.
-
-One final affected covering28 passed82 tests/312 assertions in89.61s, exit0.
-Both owning no-emit spec typechecks29/30, scoped seven-file lint31 and strict
-OpenSpec32 exited0. After the narrow root-ruled repository projection correction,
-only six affected selection cases35 ran:6 passed/11 assertions in3.80s; changed
-Fleet types36, two-file lint37 and strict OpenSpec38 exited0. The82 suite was not
-replayed. Exact argv/status records are in `checks.json`.
-The immutable12-file28 manifest SHA256 is
-`a52e501e155c521635cd68fc6e910759fb2784b000ae293a1288b977a9ab60dd`;
-the35 input is separately captured in `selection-tested-source.json` at
-`81ac648b7b66ea4bd460cce3e7b81b21ed8944cebccb6eda459c4870bc9e5994`.
-Final identity distinguishes the two corrected Fleet source/test files and
-owning selection-contract docs from unchanged28 input and later verification
-metadata; neither tested manifest is rewritten.
-
-All results remain component/source evidence. Actual full acceptance production,
-observer access/runtime, source-to-backend operations, admission and full live
-rehearsal remain unverified. Canonical4.1/4.2 stay open. Required CI/host-gate
-certification remains blocking and unverified here; parallel CI bootstrap work is
-outside this fix. No remote call, real backend publication, CI run/workflow edit,
-Secret, production, deploy, push or merge was performed by this agent.
-
-Source fix commit `cf7efc161168a5b591c243a4d8bc50fe497b04ce` completed normal
-hooks42 (lint11.49s,format3.46s,plain-secrets0.04s,private-nesting0.05s,
-tool-wiki0.02s; trailer hooks0.02s each). One local compile43 used that exact
-source stamp:217modules,21ms bundle,271ms compile,109869232bytes,0755, SHA256
-`dfaa1cf33adee0fc691cefc4540d207caa046ef619474726ce82fd9545344abf`.
-Smoke44 gave expected arity exit1/empty stdout and correct source/compiled argv
-(0.661s/0.588s). This is preserved pre-caller-correction packaging evidence, not
-the final executable or actual observer/runtime certification.
-
-The same fetched-head exclusion was still missing from the parent preflight
-join. Root authorized propagation through one shared `selectRepositoryIdentity`,
-retaining all other parent pins and applied revisions.45 genuinely failed restore
-after switch/rollback and fetched-only head advance, with unchanged reviewed
-cohort bytes under the existing reviewed one-day age bound. Its first assertions
-also refused a newly reviewed foreign source UID without mutation.47 then passed
-seven affected selection/restore cases,20 assertions in8.45s;48 Fleet types,
-49 two-file lint and50 strict OpenSpec exited0. No82-suite or old proof replay.
-The final caller input snapshot is `caller-tested-source.json`, SHA256
-`509f5a26a7bf735cf5074d2c3ba1c7baa64a3650bb4ef8adfb20d256381aba10`.
-Later changes are verification metadata only. The root-approved source change
-justifies a new exact-source build while43/44 remain historical evidence.
+The first independent review checked provider identity, durable reservation, lease
+ownership and usable uncertainty output. The archived record preserves seven
+intended guard failures and exact restorations, the fetched-head-only caller
+regression, and the limited final selection rerun. The scoped source approval left
+the actual acceptance producer and host evidence open.
 
 ### Task79 fix2 — physical recovery arbitration and truthful cleanup
 
-Base `bcef9daf8a8237a8fc540f1996a0c02aa879711d` retains the independently
-reviewed runner-only CI change; `preserved-ci.json` confirms identical workflow
-bytes. All original six findings remain addressed; this round implements only
-Important N1/N2 from `/tmp/puni-task79-fix1-review.md`. New evidence is under
-`/tmp/puni-task79-fix2-evidence/`; all earlier snapshots/builds stay historical.
-
-The adapter uses the existing Bun/Linux `flock(2)` descriptor pattern, with
-nonwaiting physical exclusion acquired before any owner/lease read and held
-through preparation, transfer, mutation and cleanup. `recovery.guard` is a stable
-private empty inode that production never unlinks/replaces. Real process death
-releases the kernel lock; logical active/unknown owner/lease guards remain required.
-Unsupported Linux boundary, missing native primitive or invalid inode/path refuses
-before logical modification, without fallback or recursive stale-mutex cleanup.
-Linux `libc.so.6`/Bun FFI is an explicit new OS dependency; actual observer access
-and native availability remain unverified until separately checked there.
-
-01's deterministic real two-process schedule let both old reclaimers read an
-inactive lease; B then erased A's current active lease before either owner rename.
-The first failing assertion compares actual winner bytes.02 preserved one winner,
-refused B before stale unlink, allowed only A acquisition/transfer/unit mutation,
-then killed A and proved a new real process acquires the same inode and recovers.
-04 ignored only the real nonzero native admission result; the winner was again
-erased. Exact source restoration is in `guard-fault.json`.06/07 removed the new
-host/private-inode guards and each failed actual unit-state assertions; their exact
-restorations are in `boundary-faults.json`.03 tested absent native support, host,
-permissions and symlink refusal. These are new dependencies only, not old matrices.
-
-After durable completed/compensated publication, required cleanup failure now
-exits1 as `cleanup-failed`, with the actual settled phase/operation ID/receipts,
-ownership path and runnable `cat --`/systemctl inspection. It emits no unsupported
-recover argv or invented owner. Earlier pre-completion uncertainty retains its
-original/successor pinned-retry semantics. The physical guard closes on all
-returned/error paths independently of whether logical ownership must be retained.
-01 reached final recovery parent fsync after owner/lock removal and compensated
-release failure after owner unlink, then exposed old unusable uncertainty output.
-The original compensated unit assertion compared the file to itself;02/final11
-capture the expected retained bytes before invocation and verify actual phase,
-operation ID and receipt paths by executing the reported read-only argv.
-
-One amended-path final11 run passed12 tests/90 assertions in35.61s, exit0. It
-covers only fix2 cases and necessary existing partial-handoff/lease-cleanup,
-history retry and active/unknown lease integration. No old82, selection suite,
-31/proof7 matrix, full Nx/host/browser/CI replay ran. Owning no-emit types12/13,
-four-file lint14 and strict OpenSpec15 all exited0. Earlier05 test-only rmdir
-signature errors and09 matcher-typing lint were fixed before final validation.
-The immutable8-file tested snapshot SHA256 is
-`2bca6f1b25fa5a30199199967efed058c6651a1d371a0500be9b5ce493b0ace4`.
-Only closing verification/report metadata changes after it; exact argv/status,
-Git/current/tested identities and final build/native checks are in the indexed
-handoff. No metadata-only commit cycle is required after source/build closure.
-
-All evidence remains local source/component scope. No h1 build, remote mutation,
-real backend publication, deploy, Secret, production, push or merge occurred.
-Full actual acceptance producer, observer runtime/admission, canonical4.1/4.2
-and required CI/host-gate certification remain open/blocking. Root owns rereview
-and later publication; this packet does not certify live acceptance.
+A two-process replay reproduced stale lease replacement. The corrected operation
+serialized contenders with a stable Linux lock, then reported the settled phase when
+cleanup failed after ownership retirement. Twelve amended-path cases passed. The
+source review retained the native and host boundary controls and left observer
+runtime certification open.
 
 ### Historical fix1 packaging before the N1/N2 correction
 
-Final caller source commit `760d2a8715d17b037de7416a4307086fda42b100` completed
-normal hooks53 (lint12.25s,format2.99s,secrets0.07s,nesting0.13s,tool-wiki0.04s;
-trailer hooks0.02s/0.05s). Build54 used that exact source stamp with Bun1.4.4,
-target bun-linux-x64:217modules,33ms bundle,291ms compile. Its separate final
-artifact is109869232bytes,0755,SHA256
-`81685d4721111642ceb7964b9c428a8d82478454c4c3272ed0d710a3851b080e`.
-Smoke55 source/compiled returned expected exit1 and empty stdout, with correct
-Bun+real-source (0.754s) and binary-only (0.809s) invocation prefixes, shared with
-recovery argv. No virtual compiled path appears. This proves packaging/refusal,
-not actual systemd/backend execution. Changed reached paths introduce no
-unembedded asset read; existing private inputs/tools/access are still required.
-These were the exact fix1 build bytes; the subsequent fix2 source/build below supersedes them for current code.
-The final indexed report distinguishes82/35/47 tested snapshots and all builds;
-required rereview/live/CI certification remains open. No h1 build/deploy occurred.
+The caller-corrected fix1 source build and strict-arity smoke are preserved as a
+historical packaging checkpoint. Fix2 superseded that artifact.
 
 ### Task79 fix2 final source and local packaging handoff
 
-Normal-hook source commit `11e64a0574de17b1570d6b179cf707522526ad7f` contains the N1/N2 fix, owning
-contracts and pre-build verification. Full fix2 review range is
-`bcef9daf8a8237a8fc540f1996a0c02aa879711d..11e64a0574de17b1570d6b179cf707522526ad7f`.
-Pinned Bun1.4.4 exact-source compile bundled217 modules; binary
-`/tmp/puni-task79-fix2-evidence/observability-route-fix2`,109873328bytes,0755,
-SHA256 `5a7949f47c59baf3b48caa56c86899faca541b767c5df010f8cb3fb32d524b32`. Build19 exit0.
-Source and compiled strict-arity smoke20 each exit1 with exact supported command
-argv and route-arguments refusal. Test-only compiled probe21/22 imports the
-production recovery adapter, exercises actual libc flock contention and release,
-and observes unchanged owner/stable guard inode; exit0. This is local packaging
-and kernel-component evidence, not h1/runtime/full acceptance certification.
-Raw/index/identities: `/tmp/puni-task79-fix2-evidence/manifest.json`,
-`build-identity.json`, `final-source-identity.json`, `22-compiled-native-probe.json`.
-Seven source/contract rows match the immutable tested snapshot; verification
-metadata was appended after tests and is classified separately. CIyaml unchanged.
-All owned children/tool handles terminal; no remote/live publication or deployment.
-Required actual acceptance, host access/native support, admission, CI/host gates
-and canonical4.1/4.2 remain open/blocking. Root owns scoped rereview and publication.
+The Git-pinned fix2 build recorded source and compiled strict-arity behavior plus a
+local Linux native primitive probe. The source, tested inputs and documentation
+metadata retain distinct identities. Observer-host behavior remained unverified.
 
 ### Task79 source review closure and CI bootstrap compatibility — 2026-11-01
 
-Task79's bounded source workflow is complete at source commit
-`11e64a0574de17b1570d6b179cf707522526ad7f`. Independent fix1 review closed all six
-original Important findings and identified N1 stale-lease arbitration and N2
-post-retirement diagnostics. Independent fix2 review found both addressed, with
-no new Critical, Important or Minor finding. Its exact scope was
-`bcef9daf8a8237a8fc540f1996a0c02aa879711d..11e64a0574de17b1570d6b179cf707522526ad7f`.
-Reports remain privately retained as `/tmp/puni-task79-fix1-review.md` and
-`/tmp/puni-task79-fix2-review.md`; no passing tests were replayed for review.
-
-The parent rehashed 80 fix1 artifacts and 12 current/Git source rows, then 36
-fix2 artifacts and eight current/Git rows, with zero mismatches. Original report
-prefixes and all historical tested snapshots/builds remain preserved. The three
-new native/platform/inode guard mutants each exited1 with their intended actual
-lease/unit-byte assertion, differed from original source, and restored identical
-source SHA. The final amended-path suite passed12 tests/90 assertions in35.61s;
-older82-case, selection/caller and guard batches remain evidence for their exact
-snapshots and were not repeated. The compiled native probe is local Linux/glibc
-component evidence, not observer-host certification.
-
-CI81 restores the existing pinned-Python bootstrap contract, using the R4
-precise-fix exception rather than a new feature/spec. Only `gate_workspace`
-`runs-on` changes from `ubuntu-latest` to `ubuntu-24.04`; Python3.14.4, other
-runners, docs-only and affected selection, checks, concurrency and timeouts remain
-unchanged. The actual prior8d workspace setup failed before tests on Ubuntu26.04.
-The retained official actions/python-versions manifest for Python3.14.4 lists
-Linux x64 builds for22.04/24.04, not26.04 (snapshot SHA256
-`fed4236f97902ffec4ba84618ad69dda292055eb0480d9441df2ae7ea8915509`).
-This describes that observed failure and captured support matrix, not a global
-claim about the moving `ubuntu-latest` label.
-
-The one-field source was independently approved at7ab2a0862 and integrated with
-normal hooks as `bcef9daf8a8237a8fc540f1996a0c02aa879711d`. Existing
-`gate-workflow.test.ts` passed14 tests/194 assertions in0.831s; official manifest
-pair, YAML/format and normal hooks passed. Root verified all15 indexed files and
-exact current/Git workflow SHA256
-`62252605466dc4b40d92c404a0faeab6b985210d2ef8dc2a06c5f60d5fc9daf5`.
-No new tests mirror the one-line repair. Unrelated lint/migration hooks correctly
-had no matching staged inputs; Tool Wiki remains inactive/certified:false because
-its external activation root is unprovisioned. No hook was bypassed.
-
-Actual new-head CI certification is still pending publication. The old8d main
-run41228912158 was cancelled after workspace setup failed, with pixels successful;
-infrastructure41228912185 failed building the controller before tests when Galaxy
-response cache lacked `results`. The runner repair does not resolve that independent
-Galaxy failure. A private cache candidate remains unapplied because changing the
-Containerfile also changes the locked OCI identity and requires a reproducible
-new digest, not bypassing the existing digest check. No manual CI retry, timeout
-increase or policy weakening occurred. Full host gates are unrun.
-
-Canonical runtime progress remains4/11. Actual full rehearsal/staged acceptance
-production, complete host/admission and observer access/native support, isolated
-route operation, operator UI/isolation/outage/backup/restore and common live dev
-migration remain open under1.3,2.2,3.1,3.2,4.1,4.2,4.3. Source review does not
-complete those criteria. No observer unit, credential, tunnel, running service,
-store, claim, Grafana object, production resource or hardware was changed by this
-source closure. Production activation, persistent Secret changes, destructive
-retirement and final implementation merge retain their separate authorization.
+Independent review closed the two remaining source findings and recorded artifact
+rehashes and exact guard restorations. The separate CI runner change matched the
+captured Python 3.14.4 support matrix, while the controller image build still had an
+independent failure. That checkpoint recorded 4 of 11 runtime milestones, with
+actual host, route and migration acceptance still open.
 
 ## Task82 — current-source packet and canonical inventory — 2026-11-01
 
