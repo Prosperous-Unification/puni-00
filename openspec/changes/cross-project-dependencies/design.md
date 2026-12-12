@@ -519,37 +519,19 @@ corresponding specs before implementation.
 
 ### Bounded read-only runtime observations
 
-The first transport slice shares the frozen backend advertisement in the DB-free
-`runtime/dependency-support.ts` module between startup admission and
-`dependency-capabilities-cli.ts`. The advertised semantics remain empty.
-`dependency-activation-cli.ts inspect` uses the existing read-only connection and
-strict `inspectDependencyActivation`; it does not reinterpret missing older
-schema as dormant authority. SQLite may create WAL coordination sidecars while
-opening a read-only database; inspection grants no database write authority.
-These observations do not prove participant exclusion and do not activate
-production authoring. The bounded Compose prerequisite now consumes binary observations only; stopped-store admission and activation remain later slices.
+The [backend declaration](/apps/wbs/be-01/src/runtime/dependency-support.ts)
+owns binary support. The [inspection tests](/apps/wbs/be-01/src/dependency-activation-cli.db.test.ts)
+exercise read-only authority and exact receipts. SQLite can create WAL coordination
+sidecars while opening read-only storage. The [active requirement](./specs/cross-project-dependencies/spec.md#requirement-read-only-dependency-observations-are-explicit)
+bounds what these observations authorize.
 
 ### Bounded Compose binary capability prerequisite
 
-Intent: refuse a backend transition before durable stop intent when either the
-candidate or retained rollback image cannot execute the exact dependency capability
-protocol. Bind each observation to its independently invoked digest and preserve
-existing attended recovery after stop intent. This slice grants no store,
-participant-fencing, activation or semantic downgrade admission.
-
-Infrastructure owns a narrow closed backend wire decoder because infra imports
-cannot cross the WBS product boundary. Candidate and nonnull rollback run their
-image-local argument-free CLI without mounts, DB_PATH, network or application
-startup, under one finite Docker deadline. Explicit empty support is accepted as
-an observation; absent, failed, timed-out or malformed CLI refuses. The ordinary
-pre-stop path and the shared standalone recovery admission both invoke the pair.
-First installation invokes only the candidate.
-
-Task 10.2 remains unchecked. The coordinator-owned strict DISABLED/no-edge scanner,
-ledger/schema/trigger validation, stopped pre-maintenance and fresh stopped
-post-maintenance/pre-exposure observations, historical compatibility limits,
-complete participant fencing and all Kubernetes work remain unimplemented in this
-slice. Binary observations alone cannot establish that an ENABLED store is safe.
+The [infrastructure decoder](/tools/tool-remote-scripts/src/lib/dependency-capability.ts)
+keeps this wire boundary independent of WBS product imports. The
+[Compose tests](/tools/tool-remote-scripts/src/swap-writer-barrier.test.ts)
+exercise exact-image observation before writer stop and during recovery admission.
+[Task 10.2](./tasks.md) tracks the broader rollout.
 
 ## Compose dormant preservation boundary
 
