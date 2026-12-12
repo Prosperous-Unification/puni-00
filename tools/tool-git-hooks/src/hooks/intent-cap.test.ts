@@ -8,7 +8,7 @@ import { expect, test } from 'bun:test';
 const workspace = new URL('../../../../', import.meta.url);
 const hook = new URL('doc-caps.ts', import.meta.url).pathname;
 
-test('CI caps changed intent text, preserves template comments and leaves legacy proposals alone', () => {
+function intentFixture() {
   const repo = scratchSync('intent-cap-');
   const git = (...args: string[]): string =>
     execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
@@ -39,6 +39,11 @@ test('CI caps changed intent text, preserves template comments and leaves legacy
       },
     );
   }
+  return { repo, git, commit, change, check };
+}
+
+test('CI caps changed intent text, preserves template comments and leaves legacy proposals alone', () => {
+  const { repo, git, commit, change, check } = intentFixture();
   writeFileSync(join(repo, 'openspec/config.yaml'), 'schema: sdd-lean\n');
   const template = readFileSync(
     join(repo, 'openspec/schemas/sdd-lean/templates/proposal.md'),
@@ -90,4 +95,42 @@ test('CI caps changed intent text, preserves template comments and leaves legacy
   const indirect = check(base);
   expect(indirect.exitCode).toBe(1);
   expect(indirect.stderr.toString()).toContain('requires a regular file');
+}, 20_000);
+
+test('CI caps proposals newly governed by an inherited project schema', () => {
+  const { repo, git, commit, change, check } = intentFixture();
+  const config = join(repo, 'openspec/config.yaml');
+  const alternate = join(repo, 'openspec/config.yml');
+  writeFileSync(config, 'schema: spec-driven\n');
+  writeFileSync(alternate, 'schema: spec-driven\n');
+  change('implicit-old', 401, 'spec-driven');
+  unlinkSync(join(repo, 'openspec/changes/implicit-old/.openspec.yaml'));
+  change('implicit-at-cap', 400, 'spec-driven');
+  unlinkSync(join(repo, 'openspec/changes/implicit-at-cap/.openspec.yaml'));
+  change('explicit-legacy', 430, 'spec-driven');
+  change('explicit-existing-intent', 430, 'sdd-lean');
+  change('archive/old-change', 430, 'sdd-lean');
+  let base = commit();
+  writeFileSync(alternate, 'schema: sdd-lean\n');
+  commit();
+  const shadowed = check(base);
+  expect(shadowed.exitCode, shadowed.stderr.toString()).toBe(0);
+
+  base = git('rev-parse', 'HEAD');
+  unlinkSync(config);
+  commit();
+  const inherited = check(base);
+  expect(inherited.exitCode).toBe(1);
+  const errors = inherited.stderr.toString();
+  expect(errors).toContain('openspec/changes/implicit-old/proposal.md');
+  expect(errors).not.toContain('implicit-at-cap');
+  expect(errors).not.toContain('explicit-legacy');
+  expect(errors).not.toContain('explicit-existing-intent');
+  expect(errors).not.toContain('archive/old-change');
+
+  base = git('rev-parse', 'HEAD');
+  writeFileSync(alternate, 'schema: sdd-lean\ncontext: Background only.\n');
+  commit();
+  const unchanged = check(base);
+  expect(unchanged.exitCode, unchanged.stderr.toString()).toBe(0);
 }, 20_000);

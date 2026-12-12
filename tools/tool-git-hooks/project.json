@@ -28,6 +28,26 @@
         "command": "bun test --preload ./tools/test/scratch/preload.ts ./experiments/instruction-audit/revision-reviews.test.mjs && python3 experiments/instruction-audit/receipt-baseline-status.test.py"
       }
     },
+    "p10-intent-cap": {
+      "metadata": { "priority": "p10", "smoke": true },
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "smokeSelection",
+        "{projectRoot}/src/hooks/intent-cap*.ts",
+        "{projectRoot}/src/hooks/doc-caps.ts",
+        "{workspaceRoot}/bun.lock",
+        "{workspaceRoot}/openspec/config.yaml",
+        "{workspaceRoot}/openspec/config.yml",
+        "{workspaceRoot}/openspec/changes/enforce-agent-instructions/specs/instruction-checks/spec.md",
+        "{workspaceRoot}/openspec/schemas/sdd-lean/**/*",
+        "{workspaceRoot}/openspec/schemas/twilight-v1/**/*",
+        "{workspaceRoot}/tools/test/scratch/**/*"
+      ],
+      "options": {
+        "command": "bun test --preload ./tools/test/scratch/preload.ts ./tools/tool-git-hooks/src/hooks/intent-cap.test.ts"
+      }
+    },
     "test:window-lint": {
       "executor": "nx:run-commands",
       "cache": false,
