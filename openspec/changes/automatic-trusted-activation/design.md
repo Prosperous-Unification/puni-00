@@ -2106,17 +2106,15 @@ silently delete material still needed to verify a live admission.
 
 ### Failure and recovery
 
-Retry only classified transient transport/provider failures with configured attempt and
-elapsed-time bounds. Reconcile missing events and incomplete stages automatically.
-After a lost publication response, authenticate and compare existing bytes before continuing.
-After a lost merge response, query the PR and actual merge commit before issuing another action.
-Corrupt durable state, unavailable verifiers, expired evidence and changed identities fail
-visibly; never catch them as successful defaults.
+The [mounted observation tests](/apps/twilight-structure/twilight-dash/cli/src/activation/observation-tick.db.test.ts)
+exercise bounded retries, permanent refusals and durable failure. Live adapters
+follow [bounded recovery](specs/automatic-trusted-activation/spec.md#requirement-durable-bounded-recovery)
+and [effect reconciliation](specs/automatic-trusted-activation/spec.md#requirement-durable-external-effect-reservations).
 
-A review finding produces actionable feedback for the author/repair agent. A changed commit
-triggers fresh applicable evidence. Repair automation must not rewrite review conclusions.
-Terminal infrastructure failures identify the exact missing capability; emergency repair is an
-exception, not a per-PR approval stage. This change introduces no break-glass bypass.
+Give the author or repair agent actionable review findings and identify the
+missing capability in terminal infrastructure errors. Follow the
+[verdict preservation requirement](specs/automatic-trusted-activation/spec.md#requirement-phase-verdict-preservation)
+during repair. Emergency repair remains exceptional and outside per-PR approval.
 
 ## Risks / Trade-offs
 
