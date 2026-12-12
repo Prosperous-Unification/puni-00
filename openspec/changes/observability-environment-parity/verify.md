@@ -1858,48 +1858,39 @@ These are unmeasured candidate budgets and source evidence, not host admission o
 
 ## Task25c3d — exact Velero patch and bounded plugin storage
 
-Source commit `0e39b65706c1c6dd98fb031cd7927f6262e1d539` implements the accepted intent on `f7acf8cec72985e90e37cd7c3c08442e9a95e70b`. Both owning Velero declarations retain their server CPU/memory, node-agent branch, endpoints, credentials and original component/chart/image pins. Server ephemeral request/limit is 128Mi/1Gi; AWS init requests are 50m/64Mi/16Mi and limits are quoted CPU '1'/256Mi/128Mi. The exact inline three-operation patch tests the full original volume array, then bounds plugins/scratch at 256Mi/1Gi.
-
-Historical structural resource decoding accepts incomplete declarations while validating supplied quantities. Current candidates require complete bounds and the supported patch. A shared immutable decoder rejects unknown envelopes/targets/operations, duplicate YAML keys, multiple documents and invalid quantities. The direct renderer independently checks the source envelope, complete image roles, chart and policy. Prepared Helm authentication is factored without changing the existing public archive-selection wrapper; prepared kubectl SHA/version authentication is shared with stage building. Canonical rendering returns expansions and authenticated Helm provenance together, avoiding duplicate extraction. There is no caller authentication token or fallback download.
-
-The renderer checks complete resource identities and one non-hook target with the full ordered volume precondition before actual locked kubectl. Private local Kustomization files carry the original source patch and Helm bytes. Afterward, exact sizes and complete semantic equality outside the two added fields are required. Hooks/CRDs remain inventoried. No patched output is synthesized by the production code.
+Source `0e39b65706c1c6dd98fb031cd7927f6262e1d539` applied the
+[Velero volume policy](design.md#bind-the-velero-volume-patch-to-flux-and-offline-rendering).
+[Original verification and capture hashes](https://github.com/Prosperous-Unification/puni-00/blob/f7bf98b101fd7f3d51c3ccd1198bc36c025fb026/openspec/changes/observability-environment-parity/verify.md?plain=1#L1859-L1902)
 
 ### Actual source controls
 
-The single canonical eleven-stage producer passed **80 assertions in 12.751s**. Source and clean generator are both `0e39b65706c1c6dd98fb031cd7927f6262e1d539`; its 116 generator input files remain independently identified. It captured 25 frames and 396 inventory entries. The distinct production declaration passed **7 assertions in 2.001s**. No required Velero capture was repeated. Raw frames/stages/receipt and production manifest/output were saved before test assertions and retained mode 0400.
-
-| Capture in `/tmp/puni-task25c3d/` | SHA-256                                                            |
-| --------------------------------- | ------------------------------------------------------------------ |
-| `current-frames.json`             | `22744ba8af46abf8213d8ae19d8b68055a5f6b86ebc9ef641a7205069ae1e73b` |
-| `current-frames.json.stages.json` | `2b112804d1f90f4b8b456bf85611cf2e656095b92d0a26aa78d73277ddb0b7a2` |
-| `current-receipt.json`            | `736a1667f5e7885dbeefef25cf55977be629d574a5401cec486c1f9dfe2c5624` |
-| `production-output.json`          | `fdb68da4b4e3d02acf8376c1b8991715a5561fa7157a65aa4fed1e155affad11` |
-
-Provenance (`/tmp/puni-task25c3d/provenance.json`) separately records original chart SHA `5e6b516dc6ce83f0b46ef0440c09a5f061e68861c5c8bfdc86484e886a1ba391`, both raw source hashes, source patch SHA `f9fd87fc08509873cf8b40cec0e14d4af238c701d34b6682cdd4c74438f8f858`, canonical built declaration SHA, output hashes and selected source artifact/inventory hashes. Helm v4.3.0 archive/executable hashes remain `86584a54def73570558f66f5111cc53dfed56689637ae32c1201205d494f54fb` / `57ce7fc4ea77b28ee6fa91ae071abcade74d3f524e80c9decff5877a5ac8eda4`; kubectl v1.36.4 remains `8b8f088da2dab964f853b38464033b1be15ede2839eca751482357c45abdd05a`. Only owned private tool extraction was used; shared artifacts were not replaced.
-
-A retained-byte control passed **58 assertions in 8.251s**, comparing all release outputs to actual Task31 f685 output after removing only the new Velero resource/size fields. Node-agent and every unrelated rendered object remain semantically equal. Both environment outputs pass `assertInventoryWorkload` and `normalizeWorkload`, with equal Velero models. Two conditional initial/replacement contributions are added, each 512MiB memory, 100 milli-CPU and 1280MiB disk. The incomplete ledger now has 29 entries, known contributions 10368MiB/1590 milli-CPU/11904MiB and **106 independent blockers**, including Velero replacement-wave runtime binding. Unrelated entries/blockers remain equal. Control summary (`/tmp/puni-task25c3d/source-control-summary.json`), ledger (`/tmp/puni-task25c3d/current-ledger.json`).
-
-Task31's immutable f685 frames/stages/receipt and historical 5bd C2b frames/stages/receipt retain their original hashes, mode and identities. Both historical inventories decode to their recorded entries/unresolved facts; neither is relabeled as current. Preservation receipts (`/tmp/puni-task25c3d/historical-preservation.json`). Six actual captured-output faults remove server disk bounds, plugin resources, either size limit or quoted CPU representation; all fail the shared capture assertions without rerendering (22 assertions, 0.483s).
+The eleven-stage source control captured 25 frames and 396 inventory entries.
+The distinct production declaration passed its locked render. The retained-byte
+control compared unrelated resources and the node-agent, and preserved the
+historical inventories under their original identities. The pinned journal
+records the capture paths and hashes. The temporary capture files are
+unavailable in this checkout.
 
 ### REDs, watched faults and fixture corrections
 
-Initial missing-policy/plugin tests resolved incorrectly, establishing assertion REDs. Historical missing server resources failed its acceptance control. The expanded candidate fixture initially stopped at stale generated coexistence bytes; refreshing them through the existing budget function let the intended policy checks run. The owning-source test failed for missing policy, and the new actual-output assertions rejected historical Task31's missing init map. Forty focused guard mutations each produced assertion failures and restored identical source bytes; commands, fault/restoration hashes and durations are in proofs.json (`/tmp/puni-task25c3d/proofs.json`) and proofs-extra.json (`/tmp/puni-task25c3d/proofs-extra.json`), with adjacent `Proof:` comments.
+Forty focused guard mutations failed assertions and restored the source bytes.
+The excluded namespace diagnostic reached Secret closure first. An intermediate
+chart fixture caused one incidental render before its setup failed. The
+corrected fixture reached the chart lock assertion with the prepared tools.
 
 [Recorded fault observations (6)](https://github.com/Prosperous-Unification/puni-00/blob/d19be768ed3abc015e376260772c3e698994952d/openspec/changes/observability-environment-parity/verify.md?plain=1#L2376-L2383)
 
-Strict TypeScript indexing, inferred test tuples, imports and awaited test-fault lifetimes were corrected before source commit. One exploratory namespace diagnostic hit the preexisting Secret-closure refusal first; it is excluded as a new guard proof. Direct renderer namespace coverage reaches the actual identity guard.
-
-A final affected-caller audit found one old chart-negative fixture that used a fake Helm executable to corrupt its chart during the version probe. Required executable authentication now correctly rejects that fake first. Its initial RED and the next setup's earlier source-wrapper chart refusal are retained. The corrected fixture corrupts only its owned private chart at the real renderer call seam after wrapper validation and delegates to actual prepared tools; the original `/chart differs/` assertion passes (2 assertions, 2.19s). An intermediate namespace-import collision shadowed that seam and caused **one incidental observability projection render** before the test failed on a null rejection. This excluded setup failure is neither a required Velero capture nor proof; it is not hidden as a no-render run. Binding correction passed scoped lint/types before the final negative. This test-only correction does not change the captured source/generator identity or require new captures. All 116 captured generator input hashes and both owning release hashes still match; the only later differences are this test and OpenSpec evidence/task links. Byte-equivalence receipt (`/tmp/puni-task25c3d/generator-equivalence.json`).
-
 ### Commands and bounds of evidence
 
-The final new-boundary run passed **109 tests / 157 assertions in 30.58s**; five selected historical/strict-cutover checks passed in 1.081s. Library/spec typechecks and changed-file lint passed. Source commit ran normal hooks in 5.08s; Tool Wiki reported inactive, not certified. Scoped strict OpenSpec validation passed one change with zero issues in 18ms; formatting and whitespace checks passed. Exact check logs and capture command receipts remain in `/tmp/puni-task25c3d/`.
+The final boundary run recorded 109 passing tests. The updated coexistence
+calculation preserved `admitted:false`.
 
 [Recorded commands](https://github.com/Prosperous-Unification/puni-00/blob/d19be768ed3abc015e376260772c3e698994952d/openspec/changes/observability-environment-parity/verify.md?plain=1#L2393-L2403)
 
-The required generated `coexistence.json` refresh used `bun -e 'import { writeFile } from "node:fs/promises"; import { assessObservabilityBudget } from "./tools/tool-fleet/src/observability-budget"; await writeFile("infra/platform/observability/base/coexistence.json", JSON.stringify(await assessObservabilityBudget(process.cwd())));'`. Its only numeric differences are the new init contribution: Velero 256→320MiB, steady 12134→12198MiB, overlap 17766→17830MiB and shortfall 2164→2228MiB. Capacity, reserves, retained workloads, algorithm and `admitted:false` remain unchanged.
-
-These are unmeasured candidate bounds and offline source evidence. Actual Flux revision/patch/Pod binding, plugin installation, backup/load/recovery, writable-root/log accounting, physical disk/eviction/headroom enforcement, complete contributor/host admission and all signals/views/history/isolation/live obligations remain required. Creation/runtime authority remains false; canonical progress stays 4/11 and full task 3.1 stays open. Builds, full host gates and runtime checks were not run. No push/merge/deploy/CI rerun, cluster/Docker/store/Secret/host mutation, pin/archive amendment or production runner was performed.
+These captures establish offline source behavior. Live Flux binding, plugin
+installation, backup, load, recovery, disk and log enforcement, host admission,
+and signals and isolation still require acceptance. The recorded canonical
+progress was 4/11 and task 3.1 remained open.
 
 ## Task31 CI fix1 — restore fresh projection CLI initialization
 
