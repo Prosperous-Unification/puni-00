@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { Database } from 'bun:sqlite';
@@ -29,66 +30,69 @@ export function schemaInventory(migrations: readonly string[]): InventoryRow[] {
         if (statement.trim() !== '') db.run(statement);
       }
     }
-    const objects = db
-      .query<{ type: string; name: string; sql: string | null }, []>(
-        'SELECT type, name, sql FROM sqlite_master',
-      )
-      .all();
-    const named = (type: string): number =>
-      objects.filter(
-        (each) =>
-          each.type === type && !each.name.startsWith('sqlite_') && each.name.includes('project'),
-      ).length;
-    const columns = objects
-      .filter((each) => each.type === 'table')
-      .flatMap((table) =>
-        db
-          .query<{ name: string }, []>(`SELECT name FROM pragma_table_info('${table.name}')`)
-          .all()
-          .filter((column) => column.name.includes('project')),
-      );
-    return [
-      { surface: 'tables named project', count: named('table') },
-      { surface: 'columns named project', count: columns.length },
-      {
-        surface: 'project_id columns',
-        count: columns.filter((c) => c.name === 'project_id').length,
-      },
-      { surface: 'indexes named project', count: named('index') },
-      {
-        surface: 'automatic indexes of project tables',
-        count: objects.filter(
-          (each) => each.name.startsWith('sqlite_autoindex_') && each.name.includes('project'),
-        ).length,
-      },
-      {
-        surface: 'indexes whose definition names project',
-        count: objects.filter(
-          (each) =>
-            each.type === 'index' &&
-            !each.name.includes('project') &&
-            (each.sql ?? '').includes('project'),
-        ).length,
-      },
-      // Proof: span-view-inventory reporting zero named allocator views failed "counts the schema objects that name the old word" (inventory.test.ts); restored GREEN.
-      { surface: 'views named project', count: named('view') },
-      {
-        surface: 'views whose body names project',
-        count: objects.filter(
-          (each) => each.type === 'view' && (each.sql ?? '').includes('project'),
-        ).length,
-      },
-      { surface: 'triggers named project', count: named('trigger') },
-      {
-        surface: 'triggers whose body names project',
-        count: objects.filter(
-          (each) => each.type === 'trigger' && (each.sql ?? '').includes('project'),
-        ).length,
-      },
-    ];
+    return inventoryFromDatabase(db);
   } finally {
     db.close();
   }
+}
+
+function inventoryFromDatabase(db: Database): InventoryRow[] {
+  const objects = db
+    .query<{ type: string; name: string; sql: string | null }, []>(
+      'SELECT type, name, sql FROM sqlite_master',
+    )
+    .all();
+  const named = (type: string): number =>
+    objects.filter(
+      (each) =>
+        each.type === type && !each.name.startsWith('sqlite_') && each.name.includes('project'),
+    ).length;
+  const columns = objects
+    .filter((each) => each.type === 'table')
+    .flatMap((table) =>
+      db
+        .query<{ name: string }, []>(`SELECT name FROM pragma_table_info('${table.name}')`)
+        .all()
+        .filter((column) => column.name.includes('project')),
+    );
+  return [
+    { surface: 'tables named project', count: named('table') },
+    { surface: 'columns named project', count: columns.length },
+    {
+      surface: 'project_id columns',
+      count: columns.filter((c) => c.name === 'project_id').length,
+    },
+    { surface: 'indexes named project', count: named('index') },
+    {
+      surface: 'automatic indexes of project tables',
+      count: objects.filter(
+        (each) => each.name.startsWith('sqlite_autoindex_') && each.name.includes('project'),
+      ).length,
+    },
+    {
+      surface: 'indexes whose definition names project',
+      count: objects.filter(
+        (each) =>
+          each.type === 'index' &&
+          !each.name.includes('project') &&
+          (each.sql ?? '').includes('project'),
+      ).length,
+    },
+    // Proof: span-view-inventory reporting zero named allocator views failed "counts the schema objects that name the old word" (inventory.test.ts); restored GREEN.
+    { surface: 'views named project', count: named('view') },
+    {
+      surface: 'views whose body names project',
+      count: objects.filter((each) => each.type === 'view' && (each.sql ?? '').includes('project'))
+        .length,
+    },
+    { surface: 'triggers named project', count: named('trigger') },
+    {
+      surface: 'triggers whose body names project',
+      count: objects.filter(
+        (each) => each.type === 'trigger' && (each.sql ?? '').includes('project'),
+      ).length,
+    },
+  ];
 }
 
 /** The OpenAPI document's shape as far as the inventory reads it. */
@@ -136,6 +140,43 @@ export function readMigrations(root: string): string[] {
   return readdirSync(directory)
     .sort()
     .map((folder) => readFileSync(join(directory, folder, 'migration.sql'), 'utf8'));
+}
+
+const CURRENT_CATALOGUE_FIXTURE =
+  'libs/wbs/adapters/store-sqlite/src/testing/current-catalogue-database.ts';
+
+/** Probe a new, isolated catalogue through the selected checkout's database owner. */
+export function schemaInventoryFromCheckout(root: string): InventoryRow[] {
+  if (!existsSync(join(root, CURRENT_CATALOGUE_FIXTURE))) {
+    return schemaInventory(readMigrations(root));
+  }
+  const directory = mkdtempSync(join(tmpdir(), 'wbs-rename-inventory-'));
+  const path = join(directory, 'inventory.db');
+  try {
+    const prepare = [
+      'import { createCurrentCatalogueDatabase } from "./' + CURRENT_CATALOGUE_FIXTURE + '";',
+      'import { runMigrations } from "./libs/wbs/adapters/store-sqlite/src/migrate.ts";',
+      'const path = process.argv[1];',
+      'createCurrentCatalogueDatabase(path, { hasUnknownOwner: false });',
+      'runMigrations(path, "' + MIGRATIONS_DIR + '");',
+    ].join('\n');
+    const run = Bun.spawnSync(['bun', '-e', prepare, path], {
+      cwd: root,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    if (run.exitCode !== 0) {
+      throw new Error('Could not prepare the catalogue for inventory: ' + run.stderr.toString());
+    }
+    const db = new Database(path, { readonly: true });
+    try {
+      return inventoryFromDatabase(db);
+    } finally {
+      db.close();
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }
 
 /**
