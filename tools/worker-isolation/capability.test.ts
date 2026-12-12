@@ -40,6 +40,15 @@ describe('required worker capability', () => {
     });
   });
 
+  test('refuses missing namespace evidence when the other controls are available', () => {
+    expect(
+      assessWorkerCapability({
+        ...controlledHost,
+        namespaceProbe: { kind: 'unavailable', reason: 'EPERM' },
+      }),
+    ).toEqual({ kind: 'unavailable', reasons: ['namespace-probe: EPERM'] });
+  });
+
   test('reports all missing controls without treating an unknown namespace as success', () => {
     expect(
       assessWorkerCapability({
@@ -58,4 +67,19 @@ describe('required worker capability', () => {
       ],
     });
   });
+});
+
+test('host readiness runs in a separate uncached Nx target after classification tests', async () => {
+  const project = (await Bun.file(
+    new URL('../../apps/twilight-structure/twilight-burokrat/cli/project.json', import.meta.url),
+  ).json()) as { targets: Record<string, { options: { command: string } }> };
+  expect(project.targets['test:worker']).toMatchObject({
+    executor: 'nx:run-commands',
+    cache: false,
+    options: {
+      command:
+        'bun test tools/worker-isolation/capability.test.ts --timeout=60000 && bun tools/worker-isolation/readiness.ts',
+    },
+  });
+  expect(project.targets.test.options.command).not.toContain('tools/worker-isolation');
 });

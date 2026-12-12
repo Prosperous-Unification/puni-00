@@ -182,6 +182,15 @@ test('published later-review coordinates resolve in the repository', () => {
   expect(
     projectAddresses.filter(({ disposition }) => disposition === 'mechanical-refusal-repaired'),
   ).toHaveLength(1);
+  const workerReadiness = rows.filter(({ ledger }) =>
+    ledger.endsWith('/worker-capability-design-review-claims.tsv.gz'),
+  );
+  expect(workerReadiness).toHaveLength(14);
+  expect(
+    workerReadiness.filter(
+      ({ disposition }) => disposition === 'executable-separated-uncached-worker-target',
+    ),
+  ).toHaveLength(3);
   const evidencePaths = new Set(
     projectAddresses.flatMap(({ details }) =>
       details.owner
