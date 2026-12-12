@@ -1838,6 +1838,79 @@ test('recorded fault matrices retain their failure totals and first named case',
   expect(historicalFaultTables(scenarios)).toHaveLength(1);
 });
 
+test('recorded verification excerpts retain complete blocks under their original headings', () => {
+  const revision = '6db46bae81162f9d9aaa9f30b3205d6357e25f80';
+  const prefix = 'Recorded verification excerpt ';
+  const [header, ...lines] = readFileSync(
+    join(root, 'tools/tool-devsync/fixtures/recorded-verification-excerpts.tsv'),
+    'utf8',
+  )
+    .trimEnd()
+    .split('\n');
+  expect(header).toBe('change\tstart_line\tend_line\tlabel\tsource_sha256');
+  expect(lines).toHaveLength(20);
+  const reports = new Map<string, string[][]>();
+  for (const line of lines) {
+    const entry = line.split('\t');
+    const [change] = entry;
+    const entries = reports.get(change);
+    if (entries) entries.push(entry);
+    else reports.set(change, [entry]);
+  }
+  expect(reports.size).toBe(3);
+  for (const [change, excerpts] of reports) {
+    expect(change).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    const path = 'openspec/changes/' + change + '/verify.md';
+    const original = execFileSync(
+      'git',
+      ['--no-replace-objects', 'cat-file', 'blob', revision + ':' + path],
+      { cwd: root, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 },
+    );
+    const document = fromMarkdown(original);
+    const sections = reportSections(document);
+    const sourceLines = original.split('\n');
+    let prior = 0;
+    const expected = excerpts.map((entry) => {
+      expect(entry).toHaveLength(5);
+      const [, firstText, lastText, label, digest] = entry;
+      expect(firstText).toMatch(/^[1-9]\d*$/);
+      expect(lastText).toMatch(/^[1-9]\d*$/);
+      expect(label.trim()).toBe(label);
+      expect(label).not.toBe('');
+      const first = Number(firstText);
+      const last = Number(lastText);
+      expect(first).toBeGreaterThan(prior);
+      expect(last).toBeGreaterThanOrEqual(first);
+      prior = last;
+      const blocks = document.children.filter(
+        ({ position }) => position && position.start.line <= last && position.end.line >= first,
+      );
+      expect(blocks.at(0)?.position?.start.line).toBe(first);
+      expect(blocks.at(-1)?.position?.end.line).toBe(last);
+      expect(blocks.every(({ type: kind }) => kind !== 'heading')).toBe(true);
+      const source = sourceLines.slice(first - 1, last).join('\n');
+      expect(createHash('sha256').update(source).digest('hex')).toBe(digest);
+      const section = sections.get(first);
+      expect(section).toBeDefined();
+      expect(sections.get(last)).toEqual(section);
+      return {
+        section,
+        label: prefix + '(' + label + ')',
+        url:
+          'https://github.com/Prosperous-Unification/puni-00/blob/' +
+          revision +
+          '/' +
+          path +
+          '?plain=1#L' +
+          firstText +
+          '-L' +
+          lastText,
+      };
+    });
+    checkReceiptLinks(path, change, prefix, expected);
+  }
+});
+
 test('fault matrices keep the exact failing assertion, restored run and source digest', () => {
   const hash = 'a'.repeat(64);
   const hashed = [

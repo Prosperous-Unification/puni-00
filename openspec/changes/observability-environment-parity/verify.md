@@ -3871,17 +3871,7 @@ no remote action or release/rollback verification.
 
 ### Task75 source review and actual autonomous dev resource history — 2026-10-31
 
-Source `047e08024b4b1bbba4cb7700400d6f37b0d0ed05` and its preceding intent
-`45173ea20cfd2a8e85443ce734fd0003cf57fe56` were independently reviewed together
-from base `4854c2f875f1c7d7af4a991d93330fd749986340`. Specification and quality
-approved with no findings. Review report SHA256
-`ca601719b9ab557d82e9b78c25028c6548eef3e88b53a3c278ffaadb9cf7bc53`.
-Parent verified all 62 source-evidence hashes and six current/Git file identities,
-read the actual three final guard-removal failures and exact-restoration receipts;
-no source suite or previous Task74 proofs were replayed. The initial uncredited
-end-anchor experiment remains uncredited. Two parent receipt-reader schema errors
-occurred before writes, were corrected after inspecting the actual schemas, and
-are not product failures or successful verification.
+[Recorded verification excerpt (observer source review receipts)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/observability-environment-parity/verify.md?plain=1#L3874-L3884)
 
 Read-only old-binary/unit/checkpoint preflight completed in 2.721 seconds. The
 actual production resource adapter through the existing h1claw observer account
@@ -3889,50 +3879,7 @@ read all 13 workloads in 4.170 seconds, proving the required SSH/sudo route with
 credential or privilege change. Fresh target and owned-unit checks were repeated
 immediately before writes because earlier snapshots had expired, not as test reruns.
 
-`bun build tools/tool-observability-stack/src/dev/probe-cli.ts --compile
---target=bun-linux-x64 --outfile <exclusive-local-release>/observer` completed
-exit 0 in 0.219 seconds using Bun 1.4.4 locally, 128 modules. Binary 109,496,496 bytes,
-SHA256 `e1d93c75b3a1b1e492c9c83183cd021d24b8b189bf3fd631a59b12f5634a2e5e`;
-manifest SHA256 `475a43545f8e12a70e071d611e668769336e11df9b1fbb15302cb41e87d3842d`;
-candidate unit SHA256 `577ea564c5bacf1bfbd9f463f95ccb944be0aa51e739319bde71d22797a512df`.
-Every transferred artifact, old executable and both unit references passed exact
-sha256sum checks; target files were regular, owned by UID 1000, binary 0700 and
-manifest/units 0600. Candidate systemd syntax validation exited 0, with an unrelated
-existing review-reconcile.service oneshot RuntimeMaxSec warning retained verbatim.
-
-The exclusive immutable release directory and exact prior-unit hardlink were
-preserved, current checkpoint copies retained as evidence, and only the owned
-observer unit atomically replaced. Normal daemon-reload and observer-only restart
-exited 0. `/proc/1839221/exe` resolved to the reviewed new immutable binary and
-matched its hash. The prior ab4f binary and previous.service still match their
-original hashes. Both tunnel definitions remain unchanged; the observation tunnel
-kept PID 3574624. Effective observer/tunnel bounds remain 256 MiB, 25% CPU and 32 tasks,
-25-second stop timeout, on-failure restart/10-second delay/3 starts within 5 minutes.
-No checkpoint initialization, Secret, backend, application or legacy workload change.
-
-Initial stored-signal acceptance was correctly incomplete. Raw stored matrices
-show old/new producer scope versions overlapping at common scrapes, causing the
-existing unique-active-revision check to refuse. Logs/traces became complete and
-then metric acceptance converged without restart or weakened checks; all signals
-were complete at 16:31:05 UTC. This transition limitation is retained in the runbook.
-
-The bounded negative/recovery drill stopped only the freshly identified owned
-dev Alertmanager container, after an independent user-systemd 150-second recovery
-timer was confirmed active/waiting. Its existing strict SSH route and exact full
-container ID were retained privately; the recovery service had 64 MiB/25%/
-32-task limits, a 30-second SSH command bound and 35-second start timeout. The observer
-continued with resource source-unavailable, no new fabricated measured samples,
-and complete original signal/application/storage health. Historical evaluation of
-actual stored samples at 1793464465 showed unavailable 1/complete 0 and last-real
-observation age 125.963 seconds. The live stale-query attempt arrived after recovery
-and is explicitly not credited as a live instantaneous stale observation.
-
-The scheduled recovery started the same container at 16:34:30.107 UTC. No manual or
-duplicate start was issued; both transient units were later inactive/collected.
-The recovered checkpoint and Prometheus showed a new started timestamp, reduced
-fresh cumulative CPU and exactly one stored reset/start change. Only that role's
-startedAt changed in before/after snapshots: all 13 IDs, the other 12 starts, volumes
-and 28 configuration hashes were unchanged. Seven legacy services remained running.
+[Recorded verification excerpt (observer build, activation, and recovery measurements)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/observability-environment-parity/verify.md?plain=1#L3892-L3935)
 
 At 16:39:37 UTC the observer and tunnel were active with zero automatic restarts,
 source publication acknowledged, and health/application/storage/resources complete
@@ -3943,18 +3890,7 @@ exceeding two 120-second freshness windows; the largest gap was 30.643 seconds a
 every corresponding stored collection state was complete. This proves continuous
 existing-observer collection, rather than the previous root one-shot publication.
 
-Exact original retained log/document fingerprints and two linked trace spans
-were re-read and matched, along with all 18 recorded metric samples at their original
-historical times. This is retained Compose history after an observer update; no
-store migration, route switch or Kubernetes history/recovery proof is implied.
-
-Raw source evidence: `/tmp/puni-task75-evidence`; actual evidence is retained in
-the existing private ledger's task-75-runtime directory with an artifact manifest,
-including reviewed source/build identities, actual commands/outputs, preflight,
-checkpoint/store observations, historical matrices, timed recovery journal,
-preservation snapshots, comparison scripts and actual-verification receipt.
-The abandoned local stage-driver draft was not executed; remote operations used
-the reviewed concrete procedure and standard checked filesystem/systemd commands.
+[Recorded verification excerpt (observer retained evidence and fingerprints)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/observability-environment-parity/verify.md?plain=1#L3946-L3957)
 
 Skipped/unverified: full h2/h4 host gates, whole-module/full Nx reruns, actual
 common Kubernetes/Flux rehearsal, physical admission/writer enforcement, operator
@@ -5354,12 +5290,7 @@ Preceding pushed5161 CI: actualFleet-check and pixels verdict passed; standard k
 
 All three source slices have independent specification/quality approval after bounded fixes. They do not establish actual repaired-disk, guest, full observability or migration acceptance. Canonical4/11 and Task97OPEN remain unchanged.
 
-| Slice                    | Observed verification                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Task99 continued lineage | 82covering/272assertions/13.03s;40watched faults. Exact-type before-snapshot review finding fixed:7genuine REDs then13targeted/39assertions/1.70s plus1watched call omission. Original82/40 not replayed. New logical lane3.14.7, necessary v1/API/capacity lane3.12.3, no preload/copy. Final scoped approval `7e6f2d7e4ed6d9293392c3353bdddae9bd395cc74ab53dcc4efc75179cc41b81`                                                                                                                                                                         |
-| Task100 finite harness   | Initial2metadata tests/30assertions/23faults. Four independent review findings plus root full-reserve finding fixed: verified original-FD buffers/transitive source and worker bootstrap, exact request-only timestamp exception,2.625GiB initial/2GiB live memory, full160MiB staging reserve, remaining-time probes/ACK/write/publication fences and valid two-phase runtime closure. Final9metadata tests/58assertions plus statics; scoped approval `7c4e59fd7a92378f41f8bffa45aa3cea521f09220a9c4d155b386a4d4d577908`. No native control/request yet |
-| Task101 first inventory  | Actual read-only query proved absent ECK CRDs and old combined-query exit1. Optional kinds now derive from actual CRDs; explicit inventory absence, unchanged cutover, hard query errors.214existing cases once/232first combined, then19focused/144assertions;6mutants/8owning failures. One readonly-array expectation type correction, scoped approval `e07ed1ae98cb864dfee179a0538ce741eed4745067803d9d15da95cb731f2fa3`                                                                                                                              |
-| Shared typing            | One forced Fleet build found only TS2769 in the new test. Its one-line array copy fixed it. Final incremental installed `tsc --build tools/tool-fleet/tsconfig.json` exited0/no diagnostics/1.916819s after all freezes. No author typecheck races or old full test replay                                                                                                                                                                                                                                                                                |
+[Recorded verification excerpt (bounded source verification outcomes for tasks 99–101)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/observability-environment-parity/verify.md?plain=1#L5357-L5362)
 
 Exact commands, final source pins, original/fix reports and fault identities are in [lineage evidence](evidence/continued-lineage-source-verification.json), [native preparation](evidence/repair-native-control-source-verification.json) and [API discovery](evidence/preflight-api-source-verification.json). The [native reproduction](evidence/native-bootstrap-query-20261105.json) preserves the65byte diagnostic; the first heuristic expected a fully qualified kind and missed its short native name. No success rests on that heuristic. Compact resourceTypes matches preserved argv. The first root evidence recorder expected list-shaped lineage pins, but that packet uses a path-keyed map; it stopped before writing evidence, then the actual schema was normalized and all14final source hashes/modes checked.
 
