@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { posix } from 'node:path';
 
 import { type } from 'arktype';
 import { parse as parseYaml } from 'yaml';
@@ -14,15 +15,24 @@ const maxIntentWords = 400;
 const comments = /<!--[\s\S]*?-->/g;
 const projectConfigs = new Set(['openspec/config.yaml', 'openspec/config.yml']);
 const configuredSchema = type({ 'schema?': 'string > 0' });
+const schemaArtifacts = type({
+  artifacts: type({ id: 'string', generates: 'string', template: 'string' }).array(),
+});
+const activeProposal = /^openspec\/changes\/(?!archive\/)[^/]+\/proposal\.md$/;
 type GitRead = (...args: string[]) => string;
+
+function committedText(git: GitRead, ref: string, path: string): string | undefined {
+  const entry = git('ls-tree', '-z', ref, '--', ':(literal)' + path);
+  if (entry === '') return undefined;
+  if (!/^100(?:644|755) blob [0-9a-f]{40}\t/.test(entry))
+    throw new Error(`Intent cap requires a regular file: ${path}`);
+  return git('show', `${ref}:${path}`);
+}
 
 function committedProjectSchema(git: GitRead, ref: string): string {
   for (const path of projectConfigs) {
-    const entry = git('ls-tree', '-z', ref, '--', ':(literal)' + path);
-    if (entry === '') continue;
-    if (!/^100(?:644|755) blob [0-9a-f]{40}\t/.test(entry))
-      throw new Error(`Intent cap requires a regular file: ${path}`);
-    const source = git('show', `${ref}:${path}`);
+    const source = committedText(git, ref, path);
+    if (source === undefined) continue;
     try {
       const config = configuredSchema(parseYaml(source));
       if (!(config instanceof type.errors) && config.schema !== undefined) return config.schema;
@@ -34,15 +44,51 @@ function committedProjectSchema(git: GitRead, ref: string): string {
   return 'spec-driven';
 }
 
-function inheritedProposals(git: GitRead): string[] {
+function localIntentComments(
+  git: GitRead,
+  ref: string,
+  name: string,
+): ReadonlySet<string> | undefined {
+  const root = `openspec/schemas/${name}`;
+  const schema = committedText(git, ref, root + '/schema.yaml');
+  if (schema === undefined) return undefined;
+  const intent = schemaArtifacts
+    .assert(parseYaml(schema))
+    .artifacts.find(({ id, generates }) => id === 'intent' && generates === 'proposal.md');
+  if (intent === undefined) return undefined;
+  const template = committedText(git, ref, posix.join(root, 'templates', intent.template));
+  return new Set(template?.match(comments));
+}
+
+function narrowsIntentPolicy(git: GitRead, base: string, name: string): boolean {
+  const before = localIntentComments(git, base, name);
+  const after = localIntentComments(git, 'HEAD', name);
+  if (before === undefined || after === undefined) return before !== after;
+  return [...before].some((comment) => !after.has(comment));
+}
+
+function addPolicyAffectedProposals(
+  git: GitRead,
+  proposals: Set<string>,
+  projectSchema: string,
+  projectSchemaChanged: boolean,
+  schemas: ReadonlySet<string>,
+): void {
   const paths = new Set(
     git('ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', 'openspec/changes').split('\0'),
   );
-  return [...paths].filter(
-    (path) =>
-      /^openspec\/changes\/(?!archive\/)[^/]+\/proposal\.md$/.test(path) &&
-      !paths.has(path.replace(/proposal\.md$/, '.openspec.yaml')),
-  );
+  for (const path of paths) {
+    if (!activeProposal.test(path)) continue;
+    const metadata = path.replace(/proposal\.md$/, '.openspec.yaml');
+    if (!paths.has(metadata)) {
+      if (projectSchemaChanged || schemas.has(projectSchema)) proposals.add(path);
+    } else if (schemas.size > 0) {
+      const source = committedText(git, 'HEAD', metadata);
+      if (source === undefined) continue;
+      const selection = configuredSchema.assert(parseYaml(source)).schema ?? projectSchema;
+      if (schemas.has(selection)) proposals.add(path);
+    }
+  }
 }
 
 function readOpenSpec(change: string, args: readonly string[]): unknown {
@@ -62,7 +108,7 @@ function countWords(text: string): number {
 }
 
 /**
- * Checks active intents whose proposal or effective schema selection changed.
+ * Checks active intents whose proposal or effective schema policy changed.
  * OpenSpec determines which proposal is an intent and which template comments are excluded.
  */
 export function checkChangedIntents(base: string): CapIssue[] {
@@ -81,6 +127,8 @@ export function checkChangedIntents(base: string): CapIssue[] {
       '--',
       ':(glob)openspec/changes/*/proposal.md',
       ':(glob)openspec/changes/*/.openspec.yaml',
+      ':(glob)openspec/schemas/*/schema.yaml',
+      ':(glob)openspec/schemas/*/templates/**',
       ...projectConfigs,
     ),
   );
@@ -88,6 +136,7 @@ export function checkChangedIntents(base: string): CapIssue[] {
   // Proof: a schema-only transition and removal of a legacy override previously passed with 401 words.
   const proposals = new Set<string>();
   let projectConfigChanged = false;
+  const changedSchemas = new Set<string>();
   for (const { oldPath, newPath } of changes) {
     const path = newPath ?? oldPath;
     if (path === null) throw new Error('Intent change lacks a path');
@@ -95,22 +144,25 @@ export function checkChangedIntents(base: string): CapIssue[] {
       projectConfigChanged = true;
       continue;
     }
+    if (path.startsWith('openspec/schemas/')) {
+      changedSchemas.add(path.split('/')[2]);
+      continue;
+    }
     proposals.add(path.replace(/[^/]+$/, 'proposal.md'));
   }
-  if (
-    projectConfigChanged &&
-    committedProjectSchema(git, base) !== committedProjectSchema(git, 'HEAD')
-  ) {
-    // Proof: removing the project default previously left a newly inherited 401-word intent unchecked.
-    for (const file of inheritedProposals(git)) proposals.add(file);
+  const narrowed = new Set(
+    [...changedSchemas].filter((name) => narrowsIntentPolicy(git, base, name)),
+  );
+  if (projectConfigChanged || narrowed.size > 0) {
+    const projectSchema = committedProjectSchema(git, 'HEAD');
+    const changed = projectConfigChanged && committedProjectSchema(git, base) !== projectSchema;
+    // Proof: config removal and loss of a template exemption previously missed an oversized intent.
+    if (changed || narrowed.size > 0)
+      addPolicyAffectedProposals(git, proposals, projectSchema, changed, narrowed);
   }
   for (const file of proposals) {
-    const entry = git('ls-tree', '-z', 'HEAD', '--', ':(literal)' + file);
-    if (entry === '') continue;
-    const mode = /^([0-7]{6}) blob [0-9a-f]{40}\t/.exec(entry)?.[1];
-    if (mode !== '100644' && mode !== '100755')
-      throw new Error(`Intent cap requires a regular file: ${file}`);
-    const content = git('show', `HEAD:${file}`);
+    const content = committedText(git, 'HEAD', file);
+    if (content === undefined) continue;
     if (countWords(content) <= maxIntentWords) continue;
     const change = file.split('/')[2];
     const status = artifacts.assert(readOpenSpec(change, ['status']));

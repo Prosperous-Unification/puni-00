@@ -40,8 +40,8 @@
         "{workspaceRoot}/openspec/config.yaml",
         "{workspaceRoot}/openspec/config.yml",
         "{workspaceRoot}/openspec/changes/enforce-agent-instructions/specs/instruction-checks/spec.md",
-        "{workspaceRoot}/openspec/schemas/sdd-lean/**/*",
-        "{workspaceRoot}/openspec/schemas/twilight-v1/**/*",
+        "{workspaceRoot}/openspec/schemas/*/schema.yaml",
+        "{workspaceRoot}/openspec/schemas/*/templates/**/*",
         "{workspaceRoot}/tools/test/scratch/**/*"
       ],
       "options": {
