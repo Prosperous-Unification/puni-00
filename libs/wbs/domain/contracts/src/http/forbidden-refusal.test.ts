@@ -107,13 +107,17 @@ const OWN_PERMISSION_FIELD = [
   'putApiOrganizationSession-policy',
   'putApiResourceAuthoritiesByAuthorityIdAdmissions',
   'putApiResourceAuthoritiesByAuthorityIdEvents',
+  'readNextRuntimeStepWorkflow',
   'readProjectStepManifest',
   'readProjectStepUsage',
   'readProjectSteps',
   'readRuntimeState',
+  'readRuntimeStepWorkflow',
+  'readRuntimeStepWorkflowEvents',
   'reorderCatalogueBindings',
   'retireStepDefinition',
   'unbindCatalogueStep',
+  'writeRuntimeStepWorkflow',
 ];
 
 /** Every JSON Schema a descriptor declares for a property named `permission`, at any depth. */

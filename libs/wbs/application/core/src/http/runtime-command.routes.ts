@@ -5,18 +5,25 @@ import {
   type ClaimReceipt,
   commandParserRefusal,
   lookupRuntimeReceipt,
+  readNextRuntimeStepWorkflow,
   readRuntimeState,
+  readRuntimeStepWorkflow,
+  readRuntimeStepWorkflowEvents,
   type Refusal,
   type RuntimeCommandRefusal,
   type RuntimeReceipt,
   type RuntimeReply,
   type RuntimeState,
+  type StepWorkflowBinding,
+  type StepWorkflowEvents,
   validateSchema,
-  type WriteReceipt,
+  type VerifyStepWorkflowCompletion,
+  writeRuntimeStepWorkflow,
 } from '@wbs/contracts';
 
 import type { PlanCommandRunner } from '../module/plan-commands/plan-commands.feature';
 import type { RuntimeReceiver } from '../module/plan-commands/runtime-authority';
+import type { WorkItemService } from '../module/work-item/work-item.resource';
 import type { OrganizationAccess } from '../ports/organization-access';
 import { CommandNormalizationError, normalizeCommand } from '../service/command-normalizers';
 import { hasRepeatedKey } from '../service/list-query';
@@ -24,7 +31,14 @@ import { bind, type HttpReply } from './endpoint';
 import { organizationRefusal } from './organization-refusal';
 
 /** Translates modeled runtime outcomes; trusted producer/store failures remain exceptions. */
-async function answerRuntime<T extends RuntimeReceipt | RuntimeState>(outcome: RuntimeReply<T>) {
+async function answerRuntime<
+  T extends
+    | RuntimeReceipt
+    | RuntimeState
+    | StepWorkflowBinding
+    | StepWorkflowEvents
+    | { candidate: StepWorkflowBinding | null },
+>(outcome: RuntimeReply<T>) {
   if (outcome.ok) return { ok: true, status: 200, body: outcome.value } as const;
   if ('error' in outcome)
     return { ok: false, status: 403, body: { error: outcome.error } } as const;
@@ -64,6 +78,9 @@ async function answerRuntime<T extends RuntimeReceipt | RuntimeState>(outcome: R
     case 'runtime_attempt_bound':
     case 'runtime_command_conflict':
     case 'runtime_ledger_mismatch':
+    case 'step_workflow_mismatch':
+    case 'step_workflow_completion_required':
+    case 'step_workflow_completion_unverified':
       return { ok: false, status: 409, body: { error: outcome.reason } } as const;
   }
 }
@@ -94,8 +111,87 @@ export function runtimeCommandRoutes(
   receiver: RuntimeReceiver,
   commands: PlanCommandRunner,
   organizations: OrganizationAccess,
+  verifyCompletion: VerifyStepWorkflowCompletion,
+  workItems: Pick<WorkItemService, 'readStartableWithin'>,
 ) {
   return [
+    bind(
+      readNextRuntimeStepWorkflow,
+      async ({
+        params,
+        query,
+        principal,
+        request,
+      }): Promise<HttpReply<typeof readNextRuntimeStepWorkflow>> => {
+        if (hasRepeatedKey(request.url))
+          return { ok: false, status: 400, body: { error: 'invalid_query' } };
+        const resolved = await organizations.resolve(principal);
+        if (!resolved.ok) return organizationRefusal(resolved);
+        const startable = await workItems.readStartableWithin(
+          params.id,
+          principal.id,
+          resolved.access,
+          null,
+        );
+        if (startable.kind === 'access_refused') return organizationRefusal(startable.refusal);
+        if (startable.kind !== 'ready')
+          return { ok: false, status: 404, body: { error: 'not_found' } };
+        const nodes = startable.value.leaves.flatMap((leaf) =>
+          leaf.subtreeClaim === null
+            ? leaf.stepIds.flatMap((stepId) => {
+                const assignee = leaf.assignees.find((person) => person.stepId === stepId);
+                return assignee === undefined || assignee.personId === query.personId
+                  ? [{ workItemId: leaf.workItemId, stepId }]
+                  : [];
+              })
+            : [],
+        );
+        return answerRuntime(
+          await receiver.pickStepWorkflow(
+            {
+              workPackageId: params.id,
+              personId: query.personId,
+              actor: principal,
+              access: resolved.access,
+            },
+            nodes,
+            query.workflow,
+            query.definitionDigest,
+          ),
+        );
+      },
+    ),
+    bind(
+      readRuntimeStepWorkflowEvents,
+      async ({
+        params,
+        query,
+        principal,
+        request,
+      }): Promise<HttpReply<typeof readRuntimeStepWorkflowEvents>> => {
+        const after = Number(query.after ?? '-1');
+        if (
+          hasRepeatedKey(request.url) ||
+          !Number.isSafeInteger(after) ||
+          (after >= 0 && query.expectedLedgerId === undefined)
+        )
+          return { ok: false, status: 400, body: { error: 'invalid_query' } };
+        const resolved = await organizations.resolve(principal);
+        if (!resolved.ok) return organizationRefusal(resolved);
+        return answerRuntime(
+          await receiver.readWorkflowEvents(
+            {
+              workPackageId: params.id,
+              personId: query.personId,
+              actor: principal,
+              access: resolved.access,
+            },
+            query.expectedLedgerId,
+            after,
+          ),
+        );
+      },
+    ),
     bind(
       readRuntimeState,
       async ({
@@ -133,6 +229,50 @@ export function runtimeCommandRoutes(
       },
     ),
     bind(
+      readRuntimeStepWorkflow,
+      async ({
+        params,
+        query,
+        principal,
+        request,
+      }): Promise<HttpReply<typeof readRuntimeStepWorkflow>> => {
+        if (hasRepeatedKey(request.url))
+          return { ok: false, status: 400, body: { error: 'invalid_query' } };
+        const resolved = await organizations.resolve(principal);
+        if (!resolved.ok) return organizationRefusal(resolved);
+        const { id, ...node } = params;
+        return answerRuntime(
+          await receiver.readStepWorkflow(
+            {
+              workPackageId: id,
+              personId: query.personId,
+              actor: principal,
+              access: resolved.access,
+            },
+            node,
+          ),
+        );
+      },
+    ),
+    bind(
+      writeRuntimeStepWorkflow,
+      async ({ params, body, principal }): Promise<HttpReply<typeof writeRuntimeStepWorkflow>> => {
+        const resolved = await organizations.resolve(principal);
+        if (!resolved.ok) return organizationRefusal(resolved);
+        return answerRuntime(
+          await receiver.writeStepWorkflow(
+            {
+              workPackageId: params.id,
+              personId: body.personId,
+              actor: principal,
+              access: resolved.access,
+            },
+            body.binding,
+          ),
+        );
+      },
+    ),
+    bind(
       applyRuntimeCommands,
       async ({ params, body, principal }): Promise<HttpReply<typeof applyRuntimeCommands>> => {
         const resolved = await organizations.resolve(principal);
@@ -164,11 +304,31 @@ export function runtimeCommandRoutes(
           actor: principal,
           access: resolved.access,
         };
-        return answerRuntime<ClaimReceipt | WriteReceipt>(
-          request.action.kind === 'claim'
-            ? await commands.claimRuntime(context, { ...request, action: request.action })
-            : await commands.writeRuntime(context, { ...request, action: request.action }),
+        if (request.action.kind === 'claim')
+          return answerRuntime<ClaimReceipt>(
+            await commands.claimRuntime(context, { ...request, action: request.action }),
+          );
+        const write = { ...request, action: request.action };
+        const completion = write.action.completion;
+        if (completion === undefined)
+          return answerRuntime(await commands.writeRuntime(context, write));
+        const prior = await receiver.lookupRuntimeReceipt(context, {
+          commandId: request.commandId,
+          expectedLedgerId: request.expectedLedgerId,
+        });
+        if (prior.ok) return answerRuntime(await commands.writeRuntime(context, write));
+        if (!('reason' in prior) || prior.reason !== 'runtime_receipt_not_found')
+          return answerRuntime(prior);
+        const attempt = await receiver.readLiveStepWorkflowAttempt(
+          context,
+          write.action.claim.claimId,
+          write.expectedLedgerId,
         );
+        if (!attempt.ok) return answerRuntime(attempt);
+        const result = await verifyCompletion(attempt.value.binding.completion, completion);
+        if (result.outcome !== 'verified')
+          return { ok: false, status: 409, body: { error: 'step_workflow_completion_unverified' } };
+        return answerRuntime(await commands.writeRuntime(context, write, result));
       },
     ),
     bind(

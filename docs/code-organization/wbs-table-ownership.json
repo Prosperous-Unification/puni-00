@@ -20,6 +20,10 @@
     "tables": ["event_log", "event_sequencer"]
   },
   {
+    "module": "plan-commands",
+    "tables": ["step_workflow", "step_workflow_attempt"]
+  },
+  {
     "module": "plan-event",
     "tables": ["plan_event"]
   },

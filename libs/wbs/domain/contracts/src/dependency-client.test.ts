@@ -240,6 +240,7 @@ test('pins the complete protected and exempt operation matrix', () => {
       // failed the real protected/exempt matrix consumer (2026-10-26);
       // restoring the classifier passed both tests. Classification proof only.
       'putApiResourceAuthoritiesByAuthorityIdEvents',
+      'readNextRuntimeStepWorkflow',
       'readProjectStepManifest',
       'readProjectStepUsage',
       'readProjectSteps',
@@ -247,9 +248,12 @@ test('pins the complete protected and exempt operation matrix', () => {
       // failed the real protected/exempt matrix (2026-10-26 R12); restoring
       // the classifier passed both tests. Classification proof only.
       'readRuntimeState',
+      'readRuntimeStepWorkflow',
+      'readRuntimeStepWorkflowEvents',
       'reorderCatalogueBindings',
       'retireStepDefinition',
       'unbindCatalogueStep',
+      'writeRuntimeStepWorkflow',
     ],
     exempt: [
       'getApiAuthLinkAuth0Callback',

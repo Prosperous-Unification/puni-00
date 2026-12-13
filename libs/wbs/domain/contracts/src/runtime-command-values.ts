@@ -1,6 +1,7 @@
 import type { Permission } from '@wbs/domain/access-role';
 
 import type { RuntimeReceipt1 } from './runtime-history1';
+import type { GitHubStepCompletionCandidate, StepWorkflowDefinition } from './step-workflow';
 export type { RuntimeReceipt1, RuntimeScope1, RuntimeState1 } from './runtime-history1';
 
 import type {
@@ -98,7 +99,8 @@ export type RuntimeReceipt2 = Readonly<{
         basisAfter: RuntimeBasis;
         applied: readonly Readonly<{
           index: number;
-          kind: 'setProgress' | 'setMeasure' | 'patchWorkItem' | 'releaseWorkItem';
+          kind:
+            'setProgress' | 'setStepBlocked' | 'setMeasure' | 'patchWorkItem' | 'releaseWorkItem';
         }>[];
       }>;
 }>;
@@ -150,6 +152,9 @@ export type RuntimeReply<T> =
         | 'runtime_command_conflict'
         | 'runtime_ledger_mismatch'
         | 'runtime_receipt_not_found'
+        | 'step_workflow_mismatch'
+        | 'step_workflow_completion_required'
+        | 'step_workflow_completion_unverified'
         | 'runtime_command_target_mismatch'
         | 'runtime_command_not_supported';
     }>;
@@ -174,6 +179,12 @@ export type RuntimePlanCommand =
       workItemId: string;
       stepId: string;
       state: 'in_progress' | 'done';
+    }>
+  | Readonly<{
+      kind: 'setStepBlocked';
+      workItemId: string;
+      stepId: string;
+      isBlocked: boolean;
     }>
   | Readonly<{
       kind: 'setMeasure';
@@ -203,8 +214,14 @@ export type RuntimeAction =
       stepId: string;
       parentClaimId: string | null;
       execution: ExecutionIdentity;
+      workflow?: StepWorkflowDefinition;
     }>
-  | Readonly<{ kind: 'write'; claim: RuntimeClaim; commands: readonly RuntimePlanCommand[] }>;
+  | Readonly<{
+      kind: 'write';
+      claim: RuntimeClaim;
+      commands: readonly RuntimePlanCommand[];
+      completion?: GitHubStepCompletionCandidate;
+    }>;
 
 export type RuntimeCommandRequest = Readonly<{
   schemaVersion: 1;
@@ -261,3 +278,7 @@ export type RuntimeWriteRequest = RuntimeCommandRequest &
   Readonly<{ action: Extract<RuntimeAction, { kind: 'write' }> }>;
 export type WriteReceipt = RuntimeReceipt &
   Readonly<{ acceptance: Extract<RuntimeReceipt['acceptance'], { kind: 'write' }> }>;
+
+export function isWriteReceipt(receipt: RuntimeReceipt): receipt is WriteReceipt {
+  return receipt.acceptance.kind === 'write';
+}

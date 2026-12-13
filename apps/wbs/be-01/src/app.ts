@@ -1,6 +1,6 @@
 import type { DeliveryReader } from '@shared/delivery';
 import { createGitHubDeliveryReader } from '@shared/delivery-github';
-import type { DependencyClientRefusal } from '@wbs/contracts';
+import type { DependencyClientRefusal, VerifyStepWorkflowCompletion } from '@wbs/contracts';
 import type { SessionFeatures } from '@wbs/contracts';
 import type { AccessDecisions } from '@wbs/core';
 import type { DependencyContext } from '@wbs/core';
@@ -169,6 +169,7 @@ import type { DatabaseHealth } from './repository/health-probe';
 import { type IssueBearerContext, REFUSE_BEARER_CONTEXT } from './runtime/bearer-context';
 import { nodeDigest } from './runtime/bun-runtime';
 import { type DelegationVerifier, REFUSE_DELEGATIONS } from './runtime/delegation';
+import { createGitHubStepCompletionReader } from './runtime/github-step-completion';
 import { type MachineGrantAuthority, NO_MACHINE_GRANTS } from './runtime/machine-grant-authority';
 import { type McpDelegationAuthority, REFUSE_MCP_DELEGATION } from './runtime/mcp-delegation';
 import type { VerifiedCredentialOf } from './runtime/organization-credential';
@@ -213,6 +214,7 @@ export interface AppOptions {
   admitDependencyClient: (claim: string | null) => DependencyClientRefusal | null;
   /** Overrides the anonymous public GitHub reader for a trusted composition. */
   delivery?: DeliveryReader;
+  verifyStepWorkflowCompletion?: VerifyStepWorkflowCompletion;
   /** Overrides the delivery cache, per-organization and in-flight limits; production uses the defaults. */
   deliveryLimits?: DeliveryGateLimits;
   clock: Pick<Clock, 'now'>;
@@ -617,6 +619,7 @@ export function mountedEndpoints(
       committedFanout: opts.writes.committedFanout,
     },
     nodeDigest,
+    () => opts.clock.now(),
   );
   // A work package reach change and a step removal read the combined dependency
   // graph before they write, so each runs as one unit of work: a write landing
@@ -856,9 +859,11 @@ export function mountedEndpoints(
       ),
     ),
     ...runtimeCommandRoutes(
-      createRuntimeReceiver(opts.writes.uow, nodeDigest),
+      createRuntimeReceiver(opts.writes.uow, nodeDigest, () => opts.clock.now()),
       commands,
       opts.organizations,
+      opts.verifyStepWorkflowCompletion ?? createGitHubStepCompletionReader(),
+      opts.workItems,
     ),
     ...calendarMarkerRoutes(opts.calendarMarkers, opts.organizations, opts.writes),
     ...spaceSettingsRoutes(

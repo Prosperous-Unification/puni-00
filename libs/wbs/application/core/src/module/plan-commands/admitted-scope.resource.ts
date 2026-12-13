@@ -1,9 +1,11 @@
+import type { StepWorkflowBinding } from '@wbs/contracts';
 import type { Permission } from '@wbs/domain';
 
 import type { CommandAccess } from '../../ports/command-access';
 import type { CommandGraphAuthority, DependencyContext } from '../../ports/dependency-context';
 import type { EditAdmission } from '../../ports/edit-admission';
 import type { ResourceAccess } from '../../ports/organization-access';
+import type { StepWorkflowNode, StepWorkflowScope } from '../../ports/runtime-command-values';
 import type { Scope } from '../../ports/unit-of-work';
 import type { Broadcaster } from '../../ports/work-package-event';
 import type {
@@ -215,6 +217,10 @@ export interface OpenCommandGraph {
 export interface CommandAdmission {
   /** Coordinator expiry without caller admission. */
   releaseExpiredLeases(workPackageId: string, broadcast: Broadcaster): Promise<number>;
+  readStepWorkflow(
+    scope: StepWorkflowScope,
+    node: StepWorkflowNode,
+  ): Promise<StepWorkflowBinding | null>;
   resolveAccess: CommandAccess['resolve'];
   /** Pure current runtime authorization over this same borrowed command transaction. */
   authorizeRuntime(

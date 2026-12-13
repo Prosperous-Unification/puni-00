@@ -4559,6 +4559,54 @@ export const runtimeCommandReceipt = sqliteTable(
     check('runtime_receipt_json', sql`json_valid(${table.accepted})`),
   ],
 );
+
+/** Current workflow policy for one concrete Step Node. */
+export const stepWorkflow = sqliteTable(
+  'step_workflow',
+  {
+    organizationId: text('organization_id').notNull(),
+    workPackageId: text('work_package_id').notNull(),
+    workItemId: text('work_item_id').notNull(),
+    stepId: text('step_id').notNull(),
+    binding: text('binding').notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.organizationId, table.workPackageId, table.workItemId, table.stepId],
+    }),
+    check('step_workflow_binding_json', sql`json_valid(${table.binding})`),
+  ],
+);
+
+/** Pins a workflow policy to the permanent runtime claim and retains one accepted result. */
+export const stepWorkflowAttempt = sqliteTable(
+  'step_workflow_attempt',
+  {
+    ...runtimeScopeColumns(),
+    claimId: text('claim_id').notNull(),
+    binding: text('binding').notNull(),
+    completion: text('completion'),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.organizationId, table.workPackageId, table.personId, table.claimId],
+    }),
+    foreignKey({
+      columns: [table.organizationId, table.workPackageId, table.personId, table.claimId],
+      foreignColumns: [
+        runtimeClaimBinding.organizationId,
+        runtimeClaimBinding.workPackageId,
+        runtimeClaimBinding.personId,
+        runtimeClaimBinding.claimId,
+      ],
+    }),
+    check('step_workflow_attempt_binding_json', sql`json_valid(${table.binding})`),
+    check(
+      'step_workflow_attempt_completion_json',
+      sql`${table.completion} IS NULL OR json_valid(${table.completion})`,
+    ),
+  ],
+);
 /**
  * One **Provider instance** (`compute-providers` P2): what one organization
  * registered as fulfilling its resources' units, with a display-only locator

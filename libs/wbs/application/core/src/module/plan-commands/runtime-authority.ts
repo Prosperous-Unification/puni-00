@@ -10,8 +10,10 @@ import type {
   RuntimeReply,
   RuntimeScope,
   RuntimeState as RuntimeStateValue,
+  StepWorkflowBinding,
+  StepWorkflowEvents,
 } from '@wbs/contracts';
-import { encodeRuntimeRequestAtVersion } from '@wbs/contracts';
+import { credentialPinOf, encodeRuntimeRequestAtVersion } from '@wbs/contracts';
 import { matchesRuntimeReceipt, matchesRuntimeScope } from '@wbs/contracts';
 import type { Claim } from '@wbs/domain';
 
@@ -21,7 +23,12 @@ export { matchesRuntimeClaim } from '@wbs/contracts';
 
 import type { ResourceAccess } from '../../ports/organization-access';
 import type { Digest } from '../../ports/runtime';
-import type { StoredRuntimeAcceptance } from '../../ports/runtime-command-values';
+import type {
+  StepWorkflowAttempt,
+  StepWorkflowNode,
+  StoredRuntimeAcceptance,
+} from '../../ports/runtime-command-values';
+import type { Authorization } from '../../service/authorize';
 import type { RuntimeCommands } from './runtime-commands.resource';
 import {
   canonicalRuntimeRequest,
@@ -56,6 +63,8 @@ export interface RuntimeAdmission {
   observe(): Promise<RuntimeObservation>;
   listClaims(): Promise<Claim[]>;
   findClaim(claimId: string): Promise<Claim | null>;
+  hasStepNode(node: StepWorkflowNode): Promise<boolean>;
+  authorizeWorkflowBindingEdit(): Promise<Authorization>;
 }
 
 export type RuntimeDecision<T> =
@@ -78,6 +87,102 @@ export class RuntimeReceiver {
     private readonly transaction: RuntimeTransaction,
     private readonly digest: Digest,
   ) {}
+
+  readWorkflowEvents(
+    context: RuntimeContext,
+    expectedLedgerId: string | undefined,
+    after: number,
+  ): Promise<RuntimeReply<StepWorkflowEvents>> {
+    return this.transaction.run<RuntimeReply<StepWorkflowEvents>>(context, async (admitted) => {
+      const { ledgerId } = await admitted.commands.inspectLedger();
+      if (expectedLedgerId !== undefined && ledgerId !== expectedLedgerId)
+        return { commit: false, value: { ok: false, reason: 'runtime_ledger_mismatch' } };
+      return {
+        commit: false,
+        value: { ok: true, value: await admitted.commands.readStepWorkflowEvents(ledgerId, after) },
+      };
+    });
+  }
+
+  readStepWorkflow(
+    context: RuntimeContext,
+    node: StepWorkflowNode,
+  ): Promise<RuntimeReply<StepWorkflowBinding>> {
+    const target = { ...node };
+    return this.transaction.run<RuntimeReply<StepWorkflowBinding>>(context, async (admitted) => {
+      const binding = await admitted.commands.readStepWorkflow(target);
+      const found = binding !== null && (await admitted.hasStepNode(target));
+      return {
+        commit: false,
+        value: found ? { ok: true, value: binding } : { ok: false, reason: 'not_found' },
+      };
+    });
+  }
+
+  writeStepWorkflow(
+    context: RuntimeContext,
+    candidate: StepWorkflowBinding,
+  ): Promise<RuntimeReply<StepWorkflowBinding>> {
+    if (credentialPinOf(context.actor.authentication) !== null)
+      return Promise.resolve({ ok: false, reason: 'forbidden' });
+    const binding = structuredClone(candidate);
+    return this.transaction.run<RuntimeReply<StepWorkflowBinding>>(context, async (admitted) => {
+      const access = await admitted.authorizeWorkflowBindingEdit();
+      if (!access.ok) return { commit: false, value: access };
+      if (!(await admitted.hasStepNode(binding)))
+        return { commit: false, value: { ok: false, reason: 'not_found' } };
+      await admitted.commands.writeStepWorkflow(binding);
+      return { commit: true, value: { ok: true, value: binding } };
+    });
+  }
+
+  readLiveStepWorkflowAttempt(
+    context: RuntimeContext,
+    claimId: string,
+    expectedLedgerId: string,
+  ): Promise<RuntimeReply<StepWorkflowAttempt>> {
+    return this.transaction.run<RuntimeReply<StepWorkflowAttempt>>(context, async (admitted) => {
+      const ledger = await admitted.commands.inspectLedger();
+      if (ledger.ledgerId !== expectedLedgerId)
+        return { commit: false, value: { ok: false, reason: 'runtime_ledger_mismatch' } };
+      const claim = await admitted.findClaim(claimId);
+      const attempt =
+        claim?.personId === admitted.scope.personId
+          ? await admitted.commands.readStepWorkflowAttempt(claimId)
+          : null;
+      return {
+        commit: false,
+        value:
+          attempt === null
+            ? { ok: false, reason: 'runtime_claim_mismatch' }
+            : { ok: true, value: attempt },
+      };
+    });
+  }
+
+  pickStepWorkflow(
+    context: RuntimeContext,
+    orderedNodes: readonly StepWorkflowNode[],
+    workflow?: string,
+    definitionDigest?: string,
+  ): Promise<RuntimeReply<{ candidate: StepWorkflowBinding | null }>> {
+    return this.transaction.run<RuntimeReply<{ candidate: StepWorkflowBinding | null }>>(
+      context,
+      async (admitted) => {
+        for (const node of orderedNodes) {
+          const binding = await admitted.commands.readStepWorkflow(node);
+          if (
+            binding !== null &&
+            (workflow === undefined || binding.definition.workflow === workflow) &&
+            (definitionDigest === undefined ||
+              binding.definition.definitionDigest === definitionDigest)
+          )
+            return { commit: false, value: { ok: true, value: { candidate: binding } } };
+        }
+        return { commit: false, value: { ok: true, value: { candidate: null } } };
+      },
+    );
+  }
 
   /** Only successful CAS and its immutable receipt commit; refusals never reserve an ID. */
   acquireRuntimeAuthority(

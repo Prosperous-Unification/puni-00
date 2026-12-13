@@ -10,7 +10,16 @@ import {
 import { validateSchema } from './schema-shape';
 
 test('runtime declarations require complete pins and reject unknown wire keys', async () => {
-  expect(runtimeCommandShapes).toHaveLength(4);
+  expect(runtimeCommandShapes.map(({ operationId }) => operationId)).toEqual([
+    'readRuntimeState',
+    'acquireRuntimeAuthority',
+    'applyRuntimeCommands',
+    'lookupRuntimeReceipt',
+    'readRuntimeStepWorkflow',
+    'writeRuntimeStepWorkflow',
+    'readNextRuntimeStepWorkflow',
+    'readRuntimeStepWorkflowEvents',
+  ]);
   const valid = {
     schemaVersion: 1,
     commandId: 'c',

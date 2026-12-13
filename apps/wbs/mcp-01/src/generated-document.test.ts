@@ -362,6 +362,7 @@ const HUMAN_ONLY = [
   'postApiOrganizationSso-connections',
   'postApiOrganizationTrusted-issuers',
   'putApiOrganizationSession-policy',
+  'writeRuntimeStepWorkflow',
 ];
 
 test('tags exactly the covered set humanOnly, and offers none of it as a tool', () => {
@@ -497,10 +498,13 @@ test('pins every generated MCP operation name independently of the registry', ()
     'putApiOrganizationResourceAuthoritiesByAuthorityId',
     'putApiResourceAuthoritiesByAuthorityIdAdmissions',
     'putApiResourceAuthoritiesByAuthorityIdEvents',
+    'readNextRuntimeStepWorkflow',
     'readProjectStepManifest',
     'readProjectStepUsage',
     'readProjectSteps',
     'readRuntimeState',
+    'readRuntimeStepWorkflow',
+    'readRuntimeStepWorkflowEvents',
     'reorderCatalogueBindings',
     'retireStepDefinition',
     'unbindCatalogueStep',

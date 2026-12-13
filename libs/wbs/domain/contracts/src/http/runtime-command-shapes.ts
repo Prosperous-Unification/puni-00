@@ -8,6 +8,12 @@ import type {
   RuntimeState,
   WriteReceipt,
 } from '../runtime-command-values';
+import {
+  githubStepCompletionCandidate,
+  stepWorkflowBinding,
+  stepWorkflowDefinition,
+  stepWorkflowEvents,
+} from '../step-workflow';
 import { defineEndpointShape, type EndpointShape } from './endpoint-shape';
 import { authorityReceipt1, commandReceipt1, runtimeReceipt1 } from './runtime-receipt1-shapes';
 import { requestSchema, responseSchema, type SchemaShape } from './schema-shape';
@@ -39,6 +45,12 @@ const command = type({
   state: '"in_progress" | "done"',
 })
   .or({
+    kind: '"setStepBlocked"',
+    workItemId: identity,
+    stepId: identity,
+    isBlocked: 'boolean',
+  })
+  .or({
     kind: '"setMeasure"',
     workItemId: identity,
     stepId: identity,
@@ -62,9 +74,11 @@ const action = type({
   stepId: identity,
   parentClaimId: identity.or('null'),
   execution,
+  'workflow?': stepWorkflowDefinition,
 }).or({
   kind: '"write"',
   claim,
+  'completion?': githubStepCompletionCandidate,
   // Proof: codec-T1-cap changed the shared limit to 201; the literal HTTP 201-command negative accepted.
   commands: command.array().atLeastLength(1).atMostLength(MOST_COMMANDS_IN_A_BATCH),
 });
@@ -94,7 +108,7 @@ const writeAcceptance = type({
   basisAfter: basis,
   applied: type({
     index: count,
-    kind: '"setProgress" | "setMeasure" | "patchWorkItem" | "releaseWorkItem"',
+    kind: '"setProgress" | "setStepBlocked" | "setMeasure" | "patchWorkItem" | "releaseWorkItem"',
   })
     .array()
     // Proof: fix1-P01 omitted this bound; empty applied sequences became
@@ -187,7 +201,9 @@ const refusals = [
   {
     status: 404,
     schema: responseSchema(
-      type({ error: '"runtime_receipt_not_found"' }).or({ error: '"unknown_person"' }),
+      type({ error: '"runtime_receipt_not_found"' })
+        .or({ error: '"unknown_person"' })
+        .or({ error: '"not_found"' }),
     ),
   },
   {
@@ -195,7 +211,7 @@ const refusals = [
     schema: responseSchema(
       type({
         error:
-          '"runtime_generation_conflict" | "runtime_authority_stale" | "runtime_revision_conflict" | "runtime_claim_mismatch" | "runtime_claim_unmanaged" | "runtime_attempt_bound" | "runtime_command_conflict" | "runtime_ledger_mismatch"',
+          '"runtime_generation_conflict" | "runtime_authority_stale" | "runtime_revision_conflict" | "runtime_claim_mismatch" | "runtime_claim_unmanaged" | "runtime_attempt_bound" | "runtime_command_conflict" | "runtime_ledger_mismatch" | "step_workflow_mismatch" | "step_workflow_completion_required" | "step_workflow_completion_unverified"',
       }),
     ),
   },
@@ -272,11 +288,88 @@ export const lookupRuntimeReceipt = defineEndpointShape({
   document: { summary: 'Look up an immutable accepted runtime receipt.' },
 } as const satisfies EndpointShape);
 
+export const readRuntimeStepWorkflow = defineEndpointShape({
+  method: 'GET',
+  path: '/api/work-packages/:id/step-workflows/:workItemId/:stepId',
+  operationId: 'readRuntimeStepWorkflow',
+  policies: readPolicies,
+  params: requestSchema(type({ id: identity, workItemId: identity, stepId: identity })),
+  query: requestSchema(type({ personId: identity })),
+  responses: [{ kind: 'json', status: 200, schema: responseSchema(stepWorkflowBinding) }],
+  refusals,
+  document: { summary: 'Read the configured workflow for a Step Node.' },
+} as const satisfies EndpointShape);
+
+export const writeRuntimeStepWorkflow = defineEndpointShape({
+  method: 'PUT',
+  path: '/api/work-packages/:id/step-workflows',
+  operationId: 'writeRuntimeStepWorkflow',
+  humanOnly: true,
+  policies: writePolicies,
+  params,
+  body: requestSchema(type({ personId: identity, binding: stepWorkflowBinding })),
+  responses: [{ kind: 'json', status: 200, schema: responseSchema(stepWorkflowBinding) }],
+  refusals,
+  document: {
+    summary: 'Configure the workflow and completion rule for future attempts of a Step Node.',
+  },
+} as const satisfies EndpointShape);
+
+export const readNextRuntimeStepWorkflow = defineEndpointShape({
+  method: 'GET',
+  path: '/api/work-packages/:id/next-step-workflow',
+  operationId: 'readNextRuntimeStepWorkflow',
+  policies: readPolicies,
+  params,
+  query: requestSchema(
+    type({ personId: identity, 'workflow?': identity, 'definitionDigest?': /^[a-f0-9]{64}$/u }),
+  ),
+  responses: [
+    {
+      kind: 'json',
+      status: 200,
+      schema: responseSchema(type({ candidate: stepWorkflowBinding.or('null') })),
+    },
+  ],
+  refusals,
+  document: {
+    summary: 'Read the next startable Step with a configured workflow.',
+    description:
+      'Returns one candidate in plan order. The guarded claim rechecks readiness and the binding.',
+  },
+} as const satisfies EndpointShape);
+
+export const readRuntimeStepWorkflowEvents = defineEndpointShape({
+  method: 'GET',
+  path: '/api/work-packages/:id/step-workflow-events',
+  operationId: 'readRuntimeStepWorkflowEvents',
+  policies: readPolicies,
+  params,
+  query: requestSchema(
+    type({
+      personId: identity,
+      'expectedLedgerId?': identity,
+      'after?': /^(?:-1|0|[1-9][0-9]{0,15})$/u,
+    }),
+  ),
+  responses: [{ kind: 'json', status: 200, schema: responseSchema(stepWorkflowEvents) }],
+  refusals,
+  document: {
+    summary: 'Resume this person’s Step workflow transitions from a durable cursor.',
+    description:
+      'A retained gap returns resync=true and the latest cursor. Refresh current Step state before resuming.',
+  },
+} as const satisfies EndpointShape);
+
 export const runtimeCommandShapes = [
   readRuntimeState,
   acquireRuntimeAuthority,
   applyRuntimeCommands,
   lookupRuntimeReceipt,
+  readRuntimeStepWorkflow,
+  writeRuntimeStepWorkflow,
+  readNextRuntimeStepWorkflow,
+  readRuntimeStepWorkflowEvents,
 ] as const;
 
 /**

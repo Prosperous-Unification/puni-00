@@ -8,8 +8,19 @@ import { createFixturePackage, readFixturePackage } from '../testing/space-rollu
 
 let h: OrganizationHarness;
 let workPackageId: string;
+let verifiedHeads: string[];
 beforeEach(async () => {
-  h = OrganizationHarness.openComposed();
+  verifiedHeads = [];
+  h = OrganizationHarness.openComposedWith({
+    verifyStepWorkflowCompletion: (rule, candidate) => {
+      verifiedHeads.push(candidate.head);
+      return Promise.resolve(
+        candidate.head === 'c'.repeat(40)
+          ? { outcome: 'verified', ...candidate, appId: rule.appId, checkRunId: 17 }
+          : { outcome: 'stale_head' },
+      );
+    },
+  });
   await h.register('ada');
   h.organization('org-a');
   h.member('org-a', 'ada', 'admin', ['org-admin']);
@@ -161,6 +172,199 @@ async function createClaimRequest(): Promise<RuntimeClaimRequest & { personId: s
 function readJournal() {
   return h.sqlite.query('SELECT * FROM command_journal ORDER BY id').all();
 }
+
+test('binds a Step to a workflow version and only completes the pinned attempt with verified evidence', async () => {
+  let request = await createClaimRequest();
+  const client = createClient();
+  const params = { id: workPackageId };
+  const headers = createHeaders();
+  const definition = { workflow: 'implement', definitionDigest: 'a'.repeat(64) };
+  const binding = {
+    workItemId: 'leaf',
+    stepId: 'dev',
+    definition,
+    completion: { repository: 'example/work', checkName: 'unit', appId: 5 },
+  };
+  const configure = (candidate: typeof binding) =>
+    client.writeRuntimeStepWorkflow({
+      params,
+      headers,
+      body: { personId: request.personId, binding: candidate },
+    });
+  expect(await configure(binding)).toMatchObject({ kind: 'success', body: binding });
+  const reviewStep = (await readFixturePackage(h, 'ada', workPackageId)).steps.at(1)?.id;
+  if (reviewStep === undefined) throw new Error('missing successor Step');
+  expect(
+    (
+      await h.call('ada', 'POST', `/api/work-packages/${workPackageId}/commands`, {
+        commands: ['dev', reviewStep].map((stepId) => ({
+          kind: 'setEstimate',
+          workItemId: 'leaf',
+          stepId,
+          days: { optimistic: 1, realistic: 1, pessimistic: 1 },
+        })),
+      })
+    ).status,
+  ).toBe(200);
+  request = { ...request, expectedBasis: (await readState()).basis };
+  const review = {
+    ...binding,
+    stepId: reviewStep,
+    definition: { workflow: 'review', definitionDigest: 'f'.repeat(64) },
+  };
+  expect(await configure(review)).toMatchObject({ kind: 'success', body: review });
+  expect(
+    await client.readRuntimeStepWorkflow({
+      params: { ...params, workItemId: 'leaf', stepId: 'dev' },
+      query: { personId: request.personId },
+      headers,
+    }),
+  ).toMatchObject({ kind: 'success', body: binding });
+  const next = (workflow: string, definitionDigest: string) =>
+    client.readNextRuntimeStepWorkflow({
+      params,
+      headers,
+      query: { personId: request.personId, workflow, definitionDigest },
+    });
+  expect(await next('implement', definition.definitionDigest)).toMatchObject({
+    kind: 'success',
+    body: { candidate: binding },
+  });
+  expect(await next('review', review.definition.definitionDigest)).toMatchObject({
+    kind: 'success',
+    body: { candidate: null },
+  });
+  expect(await next('implement', 'f'.repeat(64))).toMatchObject({
+    kind: 'success',
+    body: { candidate: null },
+  });
+  expect(
+    await h.call('ada', 'POST', `/api/work-packages/${workPackageId}/commands`, {
+      commands: [{ kind: 'setProgress', workItemId: 'leaf', stepId: 'dev', state: 'done' }],
+    }),
+  ).toMatchObject({ status: 409, body: { error: 'step_workflow_completion_required' } });
+  expect(
+    await h.call('ada', 'POST', `/api/work-packages/${workPackageId}/commands`, {
+      commands: [{ kind: 'setStatus', workItemId: 'leaf', status: 'done' }],
+    }),
+  ).toMatchObject({ status: 409, body: { error: 'step_workflow_completion_required' } });
+  expect(await client.applyRuntimeCommands({ params, headers, body: request })).toMatchObject({
+    status: 409,
+    body: { error: 'step_workflow_mismatch' },
+  });
+  const claimed = await client.applyRuntimeCommands({
+    params,
+    headers,
+    body: { ...request, action: { ...request.action, workflow: definition } },
+  });
+  if (claimed.kind !== 'success' || claimed.body.acceptance.kind !== 'claim')
+    throw new Error('pinned workflow claim was refused: ' + JSON.stringify(claimed));
+  const { claim, basisAfter } = claimed.body.acceptance;
+  expect(await next('implement', definition.definitionDigest)).toMatchObject({
+    kind: 'success',
+    body: { candidate: null },
+  });
+  const events = (after?: string) =>
+    client.readRuntimeStepWorkflowEvents({
+      params,
+      headers,
+      query: {
+        personId: request.personId,
+        expectedLedgerId: request.expectedLedgerId,
+        ...(after === undefined ? {} : { after }),
+      },
+    });
+  expect(await events()).toMatchObject({
+    kind: 'success',
+    body: { next: 0, resync: false, events: [{ seq: 0, kind: 'claimed', claimId: claim.claimId }] },
+  });
+  expect(
+    await configure({
+      ...binding,
+      definition: { ...definition, definitionDigest: 'b'.repeat(64) },
+      completion: { ...binding.completion, appId: 9 },
+    }),
+  ).toMatchObject({ kind: 'success' });
+  const write = {
+    schemaVersion: 1 as const,
+    commandId: 'complete-workflow',
+    personId: request.personId,
+    expectedLedgerId: request.expectedLedgerId,
+    authority: request.authority,
+    expectedBasis: basisAfter,
+    action: {
+      kind: 'write' as const,
+      claim,
+      commands: [
+        { kind: 'setProgress' as const, workItemId: 'leaf', stepId: 'dev', state: 'done' as const },
+        {
+          kind: 'releaseWorkItem' as const,
+          workItemId: 'leaf',
+          personId: request.personId,
+          steps: ['dev'],
+        },
+      ],
+    },
+  };
+  const submit = (head: string) =>
+    client.applyRuntimeCommands({
+      params,
+      headers,
+      body: { ...write, action: { ...write.action, completion: { pullNumber: 42, head } } },
+    });
+  const before = readJournal();
+  expect(await client.applyRuntimeCommands({ params, headers, body: write })).toMatchObject({
+    status: 409,
+    body: { error: 'step_workflow_completion_required' },
+  });
+  expect(await submit('e'.repeat(40))).toMatchObject({
+    status: 409,
+    body: { error: 'step_workflow_completion_unverified' },
+  });
+  expect(readJournal()).toEqual(before);
+  const accepted = await submit('c'.repeat(40));
+  expect(accepted).toMatchObject({ kind: 'success', body: { commandId: write.commandId } });
+  const retained = await client.lookupRuntimeReceipt({
+    params: { ...params, commandId: write.commandId },
+    query: { personId: write.personId, expectedLedgerId: write.expectedLedgerId },
+    headers,
+  });
+  expect(retained).toEqual(accepted);
+  expect(await next('review', review.definition.definitionDigest)).toMatchObject({
+    kind: 'success',
+    body: { candidate: review },
+  });
+  expect(await submit('c'.repeat(40))).toEqual(accepted);
+  expect(verifiedHeads).toEqual(['e'.repeat(40), 'c'.repeat(40)]);
+  expect(readJournal()).toHaveLength(before.length + 1);
+  expect(await events('0')).toMatchObject({
+    kind: 'success',
+    body: {
+      next: 2,
+      resync: false,
+      events: [
+        { seq: 1, kind: 'completed', claimId: claim.claimId },
+        { seq: 2, kind: 'released', claimId: claim.claimId },
+      ],
+    },
+  });
+  await h.publicWrites().uow.run(async ({ stores }) => {
+    await stores.eventLog.pruneBeyond(1);
+    return { commit: true, value: undefined };
+  });
+  expect(await events('0')).toMatchObject({
+    kind: 'success',
+    body: { next: 2, resync: true, events: [] },
+  });
+  const record = await h.publicWrites().uow.run(async ({ stores }) => ({
+    commit: false,
+    value: await stores.runtimeCommands.readStepWorkflowAttempt(
+      { organizationId: 'org-a', workPackageId, personId: 'person' },
+      claim.claimId,
+    ),
+  }));
+  expect(record).toMatchObject({ binding, completion: { checkRunId: 17, appId: 5 } });
+});
 test('validates full wire input before context projection and requires pins everywhere but discovery', async () => {
   const { request } = await acquireAuthority();
   for (const changed of [

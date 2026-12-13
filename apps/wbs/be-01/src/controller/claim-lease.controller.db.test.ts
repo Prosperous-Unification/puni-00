@@ -1,3 +1,4 @@
+import type { AuthorityReceipt, ClaimReceipt, RuntimeState } from '@wbs/contracts';
 import { CLAIM_LEASE_MS } from '@wbs/domain';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 
@@ -202,6 +203,80 @@ describe('a claim lease over HTTP', () => {
     expect(await asAgent('POST', '/api/claims/renew')).toMatchObject({
       status: 200,
       body: { leases: 2, leaseExpiresAt: now + CLAIM_LEASE_MS },
+    });
+  });
+
+  it('expires a versioned Step attempt and records the transition once', async () => {
+    const root = `/api/work-packages/${workPackageId}`;
+    const definition = { workflow: 'implement', definitionDigest: 'a'.repeat(64) };
+    const configured = await h.call('dany', 'PUT', `${root}/step-workflows`, {
+      personId: 'codex',
+      binding: {
+        workItemId: leaf,
+        stepId,
+        definition,
+        completion: { repository: 'example/work', checkName: 'test', appId: 7 },
+      },
+    });
+    expect(configured.status).toBe(200);
+    const read = await asAgent('GET', `${root}/runtime-state?personId=codex`);
+    expect(read.status).toBe(200);
+    const { ledgerId, basis } = read.body as RuntimeState;
+    const pins = { schemaVersion: 1, personId: 'codex', expectedLedgerId: ledgerId };
+    const grant = await asAgent('POST', `${root}/runtime-authority`, {
+      ...pins,
+      commandId: 'lease-authority',
+      ownerId: 'worker',
+      expectedGeneration: null,
+    });
+    expect(grant.status).toBe(200);
+    const { authority } = (grant.body as AuthorityReceipt).acceptance;
+    const accepted = await asAgent('POST', `${root}/runtime-commands`, {
+      ...pins,
+      commandId: 'lease-claim',
+      authority,
+      expectedBasis: basis,
+      action: {
+        kind: 'claim',
+        workItemId: leaf,
+        stepId,
+        parentClaimId: null,
+        workflow: definition,
+        execution: { storeId: 'runner', runId: 'run', attemptId: 'one', sessionId: 'run' },
+      },
+    });
+    expect(accepted.status).toBe(200);
+    const { claim, basisAfter } = (accepted.body as ClaimReceipt).acceptance;
+    now += CLAIM_LEASE_MS;
+    expect(
+      await asAgent('POST', `${root}/runtime-commands`, {
+        ...pins,
+        commandId: 'too-late',
+        authority,
+        expectedBasis: basisAfter,
+        action: {
+          kind: 'write',
+          claim,
+          commands: [{ kind: 'setProgress', workItemId: leaf, stepId, state: 'in_progress' }],
+        },
+      }),
+    ).toMatchObject({ status: 409, body: { error: 'runtime_claim_mismatch' } });
+    const sweep = h.claimLeaseSweep();
+    sweep.start();
+    await sweep.settled();
+    expect(claims()).toBe(0);
+    expect(
+      await asAgent(
+        'GET',
+        `${root}/step-workflow-events?personId=codex&after=0&expectedLedgerId=${ledgerId}`,
+      ),
+    ).toMatchObject({
+      status: 200,
+      body: {
+        next: 1,
+        resync: false,
+        events: [{ seq: 1, kind: 'claim_expired', claimId: claim.claimId }],
+      },
     });
   });
 

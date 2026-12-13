@@ -1,7 +1,23 @@
-import type { RuntimeAuthority, RuntimeClaim, RuntimeReceipt2, RuntimeScope } from '@wbs/contracts';
+import type {
+  AcceptedStepWorkflowEvidence,
+  RuntimeAuthority,
+  RuntimeClaim,
+  RuntimeReceipt2,
+  RuntimeScope,
+  StepWorkflowBinding,
+  StepWorkflowEvent,
+  StepWorkflowEvents,
+} from '@wbs/contracts';
+import { stepWorkflowEvent } from '@wbs/contracts';
 
+import type { EventLogStore } from '../../ports/event-log-store';
 import type { RuntimeCommandStore } from '../../ports/runtime-command-store';
-import type { RuntimeLedger, StoredRuntimeAcceptance } from '../../ports/runtime-command-values';
+import type {
+  RuntimeLedger,
+  StepWorkflowAttempt,
+  StepWorkflowNode,
+  StoredRuntimeAcceptance,
+} from '../../ports/runtime-command-values';
 
 /**
  * Persistence operations fixed to one admitted organization/work-package/person.
@@ -12,9 +28,41 @@ export class RuntimeCommands {
   readonly #store: RuntimeCommandStore;
   readonly #scope: RuntimeScope;
 
-  constructor(store: RuntimeCommandStore, scope: RuntimeScope) {
+  constructor(
+    store: RuntimeCommandStore,
+    scope: RuntimeScope,
+    private readonly events: EventLogStore,
+    private readonly now: () => number,
+  ) {
     this.#store = store;
     this.#scope = { ...scope };
+  }
+
+  private subscription(): string {
+    const { organizationId, workPackageId, personId } = this.#scope;
+    return `step-workflow:${JSON.stringify([organizationId, workPackageId, personId])}`;
+  }
+
+  async recordStepWorkflowEvent(kind: StepWorkflowEvent['kind'], claim: RuntimeClaim) {
+    const event: StepWorkflowEvent = {
+      kind,
+      claimId: claim.claimId,
+      workItemId: claim.workItemId,
+      stepId: claim.stepId,
+      runId: claim.execution.runId,
+    };
+    await this.events.recordEvent(this.subscription(), event, this.now());
+  }
+
+  async readStepWorkflowEvents(ledgerId: string, after: number): Promise<StepWorkflowEvents> {
+    const subscription = this.subscription();
+    const latest = await this.events.latestSeq(subscription);
+    const oldest = await this.events.oldestSeq(subscription);
+    if (after > latest || (oldest === null ? after < latest : after < oldest - 1))
+      return { ledgerId, next: latest, resync: true, events: [] };
+    const rows = await this.events.rangeSince(subscription, after, 32);
+    const events = rows.map(({ message, seq }) => ({ ...stepWorkflowEvent.assert(message), seq }));
+    return { ledgerId, next: events.at(-1)?.seq ?? after, resync: false, events };
   }
 
   inspectLedger(): Promise<RuntimeLedger> {
@@ -50,6 +98,26 @@ export class RuntimeCommands {
 
   readAcceptance(commandId: string): Promise<StoredRuntimeAcceptance | null> {
     return this.#store.readAcceptance(this.#scope, commandId);
+  }
+
+  readStepWorkflow(node: StepWorkflowNode): Promise<StepWorkflowBinding | null> {
+    return this.#store.readStepWorkflow(this.#scope, node);
+  }
+
+  writeStepWorkflow(binding: StepWorkflowBinding) {
+    return this.#store.writeStepWorkflow(this.#scope, binding);
+  }
+
+  readStepWorkflowAttempt(claimId: string): Promise<StepWorkflowAttempt | null> {
+    return this.#store.readStepWorkflowAttempt(this.#scope, claimId);
+  }
+
+  pinStepWorkflowAttempt(claimId: string, binding: StepWorkflowBinding) {
+    return this.#store.pinStepWorkflowAttempt(this.#scope, claimId, binding);
+  }
+
+  acceptStepWorkflowEvidence(claimId: string, evidence: AcceptedStepWorkflowEvidence) {
+    return this.#store.acceptStepWorkflowEvidence(this.#scope, claimId, evidence);
   }
 
   insertAcceptance(

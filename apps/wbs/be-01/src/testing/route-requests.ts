@@ -21,6 +21,15 @@ export const REQUEST_BODIES: Readonly<Record<string, unknown>> = {
     ownerId: ROUTE_ID,
     expectedGeneration: null,
   },
+  writeRuntimeStepWorkflow: {
+    personId: ROUTE_ID,
+    binding: {
+      workItemId: ROUTE_ID,
+      stepId: ROUTE_ID,
+      definition: { workflow: 'implement', definitionDigest: 'a'.repeat(64) },
+      completion: { repository: 'example/work', checkName: 'unit', appId: 1 },
+    },
+  },
   applyRuntimeCommands: {
     schemaVersion: 1,
     commandId: 'command',
@@ -238,6 +247,9 @@ export const REQUEST_BODIES: Readonly<Record<string, unknown>> = {
 export const REQUEST_QUERIES: Readonly<Partial<Record<string, Readonly<Record<string, string>>>>> =
   {
     readProjectStepUsage: { stepId: ROUTE_ID },
+    readRuntimeStepWorkflow: { personId: ROUTE_ID },
+    readNextRuntimeStepWorkflow: { personId: ROUTE_ID },
+    readRuntimeStepWorkflowEvents: { personId: ROUTE_ID },
     readRuntimeState: { personId: ROUTE_ID },
     lookupRuntimeReceipt: { personId: ROUTE_ID, expectedLedgerId: ROUTE_ID },
     'getApiSpacesByIdRoll-ups': { projectIds: 'route-probe' },

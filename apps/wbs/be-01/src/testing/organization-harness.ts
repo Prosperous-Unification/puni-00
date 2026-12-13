@@ -843,6 +843,7 @@ export class OrganizationHarness {
     syntheticExternalCommands,
     delivery,
     deliveryLimits,
+    verifyStepWorkflowCompletion,
     afterResolve,
     spawn = () => new Promise<never>(() => undefined),
     solverVersion = '0.1.0',
@@ -1048,6 +1049,7 @@ export class OrganizationHarness {
         appOrigin,
         ...(delivery === undefined ? {} : { delivery }),
         ...(deliveryLimits === undefined ? {} : { deliveryLimits }),
+        ...(verifyStepWorkflowCompletion === undefined ? {} : { verifyStepWorkflowCompletion }),
         clock: services.clock,
         migrationsApplied: true,
         ...(provider === undefined ? {} : { oidc: provider.routeOptions('http://localhost') }),
@@ -1667,6 +1669,7 @@ export interface ComposedHarnessOptions {
   readonly logDestination?: { write(chunk: string): void };
   /** Trusted external delivery reader; absent exercises production composition. */
   readonly delivery?: DeliveryReader;
+  readonly verifyStepWorkflowCompletion?: AppOptions['verifyStepWorkflowCompletion'];
   /** Delivery gate limits; absent uses the production defaults. */
   readonly deliveryLimits?: DeliveryGateLimits;
   readonly sessionBinding?: boolean;

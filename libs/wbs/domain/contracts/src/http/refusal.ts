@@ -135,6 +135,7 @@ export type CommandRefusalCode =
   | 'not_found'
   | 'forbidden'
   | 'last_super_admin'
+  | 'step_workflow_completion_required'
   | 'strategy_required'
   | 'cycle'
   | 'calendar_range'
@@ -752,6 +753,9 @@ type BareRefusalCode =
   | 'runtime_command_conflict'
   | 'runtime_ledger_mismatch'
   | 'runtime_receipt_not_found'
+  | 'step_workflow_mismatch'
+  | 'step_workflow_completion_required'
+  | 'step_workflow_completion_unverified'
   | 'runtime_command_target_mismatch'
   | 'runtime_command_not_supported'
   // Machine credentials (`wbs-machine-credentials`): an agent person bound to
@@ -796,6 +800,7 @@ type SharedCommandCode =
   | 'not_found'
   | 'forbidden'
   | 'last_super_admin'
+  | 'step_workflow_completion_required'
   | 'name_required'
   | 'taken'
   | 'in_use'
@@ -849,6 +854,7 @@ export type RefusalDetail = Record<BareRefusalCode, undefined> &
     /** A readable project already belongs to this other real space. */
     project_in_other_space: { spaceId: string };
     last_super_admin: undefined | CommandContext;
+    step_workflow_completion_required: undefined | CommandContext;
     /** Bare from a step PATCH's allowance; with its command context from a batch. */
     calendar_range: undefined | CommandContext;
     taken: undefined | { field?: 'markerId' } | CommandRefusalDetail['taken'];

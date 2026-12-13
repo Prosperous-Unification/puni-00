@@ -1,4 +1,10 @@
-import type { RuntimeReceipt2, RuntimeScope } from '@wbs/contracts';
+import type {
+  AcceptedStepWorkflowEvidence,
+  RuntimeClaim,
+  RuntimeReceipt2,
+  RuntimeScope,
+  StepWorkflowBinding,
+} from '@wbs/contracts';
 
 import type { StoredRuntimeAcceptance1 } from './runtime-command-history1';
 export type { StoredRuntimeAcceptance1 } from './runtime-command-history1';
@@ -24,3 +30,10 @@ export type StoredRuntimeAcceptance2 = Readonly<{
 
 /** Immutable raw historical read union; insertion accepts only version2. */
 export type StoredRuntimeAcceptance = StoredRuntimeAcceptance1 | StoredRuntimeAcceptance2;
+
+export type StepWorkflowScope = Readonly<Pick<RuntimeScope, 'organizationId' | 'workPackageId'>>;
+export type StepWorkflowNode = Readonly<Pick<RuntimeClaim, 'workItemId' | 'stepId'>>;
+export type StepWorkflowAttempt = Readonly<{
+  binding: StepWorkflowBinding;
+  completion: AcceptedStepWorkflowEvidence | null;
+}>;

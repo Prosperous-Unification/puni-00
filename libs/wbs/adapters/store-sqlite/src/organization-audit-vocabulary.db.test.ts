@@ -11,12 +11,12 @@ import { runMigrations } from './migrate';
 import { rollbackTo } from './migrate-down';
 import { appendOrganizationAudit, SqliteOrganizationAuditLog } from './organization-audit-log';
 import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
-import { readRecoveryState } from './testing/recovery-state';
+import { copyRecoveryPrefix, readRecoveryState } from './testing/recovery-state';
 
 const FOLDER = new URL('../../../../../apps/wbs/be-01/drizzle', import.meta.url).pathname;
 const PREDECESSOR = '20261118210000_add_step_retirements';
 const MIGRATION = '20261206120000_add_organization_audit_vocabulary';
-let directory: string, template: string, path: string, db: Drizzle;
+let directory: string, template: string, migrations: string, path: string, db: Drizzle;
 let connection: Connection | undefined;
 let originalRows: unknown[], originalSchema: { name: string; sql: string }[];
 const custody = { hasUnknownOwner: false };
@@ -24,6 +24,9 @@ const custody = { hasUnknownOwner: false };
 beforeAll(() => {
   directory = mkdtempSync(join(tmpdir(), 'audit-vocabulary-'));
   template = join(directory, 'before.db');
+  const epoch = join(directory, 'audit-epoch');
+  mkdirSync(epoch);
+  migrations = copyRecoveryPrefix(epoch, MIGRATION);
   migrateEmptyCatalogueFixture({ path: template, directory, reportedAt: 1 }, custody);
   rollbackTo(template, FOLDER, PREDECESSOR);
   const sqlite = openDatabase(template);
@@ -49,7 +52,7 @@ beforeEach(() => {
   if (custody.hasUnknownOwner) throw Error('audit vocabulary fixture has unknown custody');
   path = join(directory, crypto.randomUUID() + '.db');
   cpSync(template, path);
-  runMigrations(path, FOLDER);
+  runMigrations(path, migrations);
   connection = openConnection(path);
   db = connection.db;
 });
@@ -365,7 +368,7 @@ describe('the additive organization audit vocabulary', () => {
     it(`refuses ${fault} before rollback changes physical state`, () => {
       const retained = readRecoveryState(path);
       const copy = join(directory, crypto.randomUUID() + '-migrations');
-      cpSync(FOLDER, copy, { recursive: true });
+      cpSync(migrations, copy, { recursive: true });
       const down = join(copy, MIGRATION, 'down.sql');
       if (fault === 'changed-forward')
         writeFileSync(join(copy, MIGRATION, 'migration.sql'), '-- changed after application\n', {

@@ -19,6 +19,14 @@ export async function prepareRuntimeClaim(
   const prepared = await prepareRuntimeCommand(admitted, request, digest);
   if ('ok' in prepared) return prepared;
   const action = request.action;
+  const workflow = await admitted.commands.readStepWorkflow(action);
+  if (
+    workflow === null
+      ? action.workflow !== undefined
+      : workflow.definition.workflow !== action.workflow?.workflow ||
+        workflow.definition.definitionDigest !== action.workflow.definitionDigest
+  )
+    return { ok: false, reason: 'step_workflow_mismatch' };
   const bound = await admitted.commands.readAttemptBinding(
     action.execution.storeId,
     action.execution.attemptId,
@@ -58,6 +66,10 @@ export async function prepareRuntimeClaim(
       };
       // Proof: P4-22 omitted this insert; `binds precisely one step/session` read null for the retained binding.
       await admitted.commands.insertBinding(claim);
+      if (workflow !== null) {
+        await admitted.commands.pinStepWorkflowAttempt(claim.claimId, workflow);
+        await admitted.commands.recordStepWorkflowEvent('claimed', claim);
+      }
       // Proof: P4-21 echoed expectedBasis; `binds precisely one step/session` disagreed with the real post-claim observation.
       const basisAfter = await readRuntimeBasis(admitted, prepared.ledgerId, digest);
       return retainRuntimeReceipt(admitted, request, digest, prepared, {

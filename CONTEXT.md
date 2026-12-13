@@ -370,6 +370,12 @@ _Avoid_: slug, step key, step id (which is the stored identity)
 A leaf work item paired with one resolved step, carrying the pair’s estimate, actual, measures, progress, assignment and dependencies. The node exists even without a stored value and has no tree identity of its own. [ADR 0031](docs/adr/0031-a-step-node-is-a-pair-not-a-work-item.md)
 _Avoid_: sub-item, step item, task, cell (which is only its table drawing)
 
+**Step workflow binding**:
+The workflow and completion rule configured for a specific step node. Changing the binding affects future attempts. A started attempt retains the workflow definition digest and completion rule under which it was admitted.
+
+**Workflow completion evidence**:
+A result from the workflow attempt, checked against the source named by its pinned completion rule. For a GitHub check rule, WBS checks the linked pull request's head revision, named check, and publisher before accepting completion.
+
 **Suspended unsent draft**:
 An unsubmitted edit to a Plan field retained while its author visits Board, together with the value on which the edit began. It is distinct from an edit awaiting a response or one the server refused.
 _Avoid_: rejected draft, queued command, saved draft

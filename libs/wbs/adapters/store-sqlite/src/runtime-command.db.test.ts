@@ -1,3 +1,4 @@
+import { rejects } from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,9 +12,87 @@ import {
 } from '@wbs/conformance/runtime-command-conformance';
 import { describe, expect, it } from 'bun:test';
 
+import { rollbackTo } from './migrate-down';
 import { openSqliteSource } from './source';
 import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
 import { INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY } from './testing/dependency-capability';
+
+it('retains the pinned workflow and accepted evidence after editing the binding and reopening', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'step-workflow-reopen-'));
+  const dbPath = join(directory, 'plan.db');
+  migrateEmptyCatalogueFixture(
+    { path: dbPath, directory, reportedAt: 1 },
+    { hasUnknownOwner: false },
+  );
+  const open = () =>
+    openSqliteSource({
+      dependencyCapability: INCAPABLE_BACKEND_DEPENDENCY_CAPABILITY,
+      dbPath,
+    });
+  const binding = {
+    workItemId: RUNTIME_CLAIM.workItemId,
+    stepId: RUNTIME_CLAIM.stepId,
+    definition: { workflow: 'implement', definitionDigest: 'a'.repeat(64) },
+    completion: { repository: 'example/work', checkName: 'unit', appId: 5 },
+  };
+  const edited = {
+    ...binding,
+    definition: { ...binding.definition, definitionDigest: 'b'.repeat(64) },
+  };
+  const evidence = {
+    outcome: 'verified' as const,
+    pullNumber: 42,
+    head: 'c'.repeat(40),
+    checkRunId: 17,
+    appId: 5,
+  };
+  try {
+    const source = open();
+    try {
+      await source.uow.run(async (scope) => {
+        const runtime = scope.stores.runtimeCommands;
+        await runtime.writeStepWorkflow(RUNTIME_SCOPE, binding);
+        await runtime.insertBinding(RUNTIME_SCOPE, RUNTIME_CLAIM);
+        await runtime.pinStepWorkflowAttempt(RUNTIME_SCOPE, RUNTIME_CLAIM.claimId, binding);
+        await runtime.writeStepWorkflow(RUNTIME_SCOPE, edited);
+        await runtime.acceptStepWorkflowEvidence(RUNTIME_SCOPE, RUNTIME_CLAIM.claimId, evidence);
+        return { commit: true, value: undefined };
+      });
+    } finally {
+      await source.close();
+    }
+    expect(() =>
+      rollbackTo(
+        dbPath,
+        new URL('../../../../../apps/wbs/be-01/drizzle', import.meta.url).pathname,
+        '20261206120000_add_organization_audit_vocabulary',
+      ),
+    ).toThrow('workflow bindings and attempt history require current schema');
+    const reopened = open();
+    try {
+      const runtime = reopened.stores.runtimeCommands;
+      expect(await runtime.readStepWorkflow(RUNTIME_SCOPE, binding)).toEqual(edited);
+      expect(await runtime.readStepWorkflowAttempt(RUNTIME_SCOPE, RUNTIME_CLAIM.claimId)).toEqual({
+        binding,
+        completion: evidence,
+      });
+      expect(
+        await runtime.readStepWorkflowAttempt(
+          { ...RUNTIME_SCOPE, personId: 'other' },
+          RUNTIME_CLAIM.claimId,
+        ),
+      ).toBeNull();
+      await rejects(
+        runtime.acceptStepWorkflowEvidence(RUNTIME_SCOPE, RUNTIME_CLAIM.claimId, evidence),
+        /missing or completed/u,
+      );
+    } finally {
+      await reopened.close();
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
 
 describe('SQLite runtime command persistence', () => {
   const open = () => {

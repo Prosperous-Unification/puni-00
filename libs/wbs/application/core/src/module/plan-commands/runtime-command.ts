@@ -5,7 +5,7 @@ import type {
   RuntimeReply,
   WriteReceipt,
 } from '@wbs/contracts';
-import { encodeRuntimeRequestAtVersion } from '@wbs/contracts';
+import { encodeRuntimeRequestAtVersion, isWriteReceipt } from '@wbs/contracts';
 
 import type { Digest } from '../../ports/runtime';
 import type { AppliedCommand } from './plan-commands.feature';
@@ -60,6 +60,15 @@ export async function prepareRuntimeCommand(
     // 'native original1 changed claim requires exact identity conflict after cold deletion' failed; exact restoration passed.
     // 'native original1 changed write requires exact identity conflict after cold deletion' failed; exact restoration passed.
     // Claim and write are independently selected. First mutant assertions are success versus refusal; restored cases check409/body/no-effects.
+    const { action } = request;
+    if (
+      retained.schemaVersion === 1 &&
+      (action.kind === 'claim'
+        ? action.workflow !== undefined
+        : action.completion !== undefined ||
+          action.commands.some(({ kind }) => kind === 'setStepBlocked'))
+    )
+      return { ok: false, reason: 'runtime_command_conflict' };
     if (
       retained.canonicalRequest !==
       // Proof: runtime-mutation-retry-retained-format encoded valid legacy claim/write retries as current2; 'mounted migrated runtime1 claim replay and lookup return original receipt without effects'; 'mounted migrated runtime1 write replay and lookup return original receipt without effects' failed and restored GREEN.
@@ -67,11 +76,10 @@ export async function prepareRuntimeCommand(
     )
       return { ok: false, reason: 'runtime_command_conflict' };
     const receipt = retained.receipt;
-    if (receipt.acceptance.kind === 'authority')
-      throw new Error('runtime command receipt kind mismatch');
-    return receipt.acceptance.kind === 'claim'
-      ? { ok: true, value: { ...receipt, acceptance: receipt.acceptance } }
-      : { ok: true, value: { ...receipt, acceptance: receipt.acceptance } };
+    if (isWriteReceipt(receipt)) return { ok: true, value: receipt };
+    if (receipt.acceptance.kind === 'claim')
+      return { ok: true, value: { ...receipt, acceptance: receipt.acceptance } };
+    throw new Error('runtime command receipt kind mismatch');
   }
   await admitted.commands.assertAbsentHistory();
   const authority = await admitted.commands.readAuthority();
