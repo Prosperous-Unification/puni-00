@@ -371,7 +371,7 @@ A leaf work item paired with one resolved step, carrying the pair’s estimate, 
 _Avoid_: sub-item, step item, task, cell (which is only its table drawing)
 
 **Step workflow binding**:
-The workflow and completion rule configured for a specific step node. Changing the binding affects future attempts. A started attempt retains the workflow definition digest and completion rule under which it was admitted.
+The workflow name, definition digest, and completion rule configured for a specific step node. Each attempt retains the binding it received when claimed.
 
 **Workflow completion evidence**:
 A result from the workflow attempt, checked against the source named by its pinned completion rule. For a GitHub check rule, WBS checks the linked pull request's head revision, named check, and publisher before accepting completion.
