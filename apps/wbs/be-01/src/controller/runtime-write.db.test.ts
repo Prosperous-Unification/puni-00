@@ -10,7 +10,7 @@ import type {
   RuntimeReply,
   RuntimeWriteRequest,
 } from '@wbs/contracts';
-import { readRuntimeReceiptScope } from '@wbs/contracts';
+import { isWriteReceipt, readRuntimeReceiptScope } from '@wbs/contracts';
 import type { ResourceRuntimeActor } from '@wbs/core';
 import { servicesOver } from '@wbs/core/compose';
 import { resourceUseActorOf } from '@wbs/core/http/resource-use.routes';
@@ -1367,8 +1367,7 @@ describe('runtime write transaction boundaries', () => {
         }),
       );
       expect(accepted.acceptance.kind).toBe('write');
-      if (accepted.acceptance.kind !== 'write') throw new Error('recovered write has wrong kind');
-      const precise = { ...accepted, acceptance: accepted.acceptance };
+      if (!isWriteReceipt(accepted)) throw new Error('recovered write has wrong kind');
       const retry = createPlanCommandRunner(
         {
           ...runnerSource,
@@ -1379,7 +1378,7 @@ describe('runtime write transaction boundaries', () => {
         },
         nodeDigest,
       );
-      expect(await retry.writeRuntime(context, request)).toEqual({ ok: true, value: precise });
+      expect(await retry.writeRuntime(context, request)).toEqual({ ok: true, value: accepted });
       expect({
         ledger: await bound.stores.runtimeCommands.inspectLedger(),
         journal: reopened.db.all('SELECT * FROM command_journal'),

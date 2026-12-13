@@ -1,10 +1,12 @@
 import type { PlanCommandKind } from '@wbs/contracts';
 import {
+  type AcceptedStepWorkflowEvidence,
   actingPersonOf,
   type AuthenticatedUser,
   type ClaimReceipt,
   type CredentialPin,
   credentialPinOf,
+  isWriteReceipt,
   type RuntimeClaimRequest,
   type RuntimeReply,
   type RuntimeWriteRequest,
@@ -542,6 +544,7 @@ export class PlanCommandRunner {
   async writeRuntime(
     context: RuntimeContext,
     candidate: RuntimeWriteRequest,
+    verifiedCompletion?: AcceptedStepWorkflowEvidence,
   ): Promise<RuntimeReply<WriteReceipt>> {
     const request = parseRuntimeWriteRequest(candidate);
     // Proof (semantic boundary): P5-35/48 bypassed normalization; invalid refs reached typed ordinary unknown_system instead of throwing before admission.
@@ -549,12 +552,11 @@ export class PlanCommandRunner {
       normalizeCommand(command.kind, { ...command }),
     );
     const reply = await this.runRuntimeCommands(context, commands, (admitted, digest) =>
-      prepareRuntimeWrite(admitted, request, digest),
+      prepareRuntimeWrite(admitted, request, digest, verifiedCompletion),
     );
     if (!reply.ok) return reply;
-    if (reply.value.acceptance.kind !== 'write')
-      throw new Error('runtime write receipt kind mismatch');
-    return { ok: true, value: { ...reply.value, acceptance: reply.value.acceptance } };
+    if (!isWriteReceipt(reply.value)) throw new Error('runtime write receipt kind mismatch');
+    return { ok: true, value: reply.value };
   }
 
   /** Shared runtime admission snapshots identity before the existing command transaction queues. */
@@ -844,6 +846,7 @@ export class PlanCommandRunner {
                 commandAccess,
                 commandCredential,
                 actingPersonId,
+                prepared !== null,
               ),
             );
             if (workPackageId !== null) {
@@ -1229,9 +1232,19 @@ export class PlanCommandRunner {
     access: ResourceAccess,
     credential: CredentialPin | null,
     actingPersonId: string | null,
+    runtimeGuarded: boolean,
   ): Promise<AppliedCommand[]> {
     const refs = new Map<string, string>();
-    const bindings = bindCommands(graph);
+    const bindings = bindCommands(
+      graph,
+      runtimeGuarded || access.kind !== 'scoped' || workPackageId === null
+        ? undefined
+        : async (workItemId, stepId) =>
+            (await scope.readStepWorkflow(
+              { workPackageId, organizationId: access.scope.organizationId },
+              { workItemId, stepId },
+            )) !== null,
+    );
     const applied: AppliedCommand[] = [];
     for (const [index, command] of commands.entries()) {
       const context = new CommandContext(

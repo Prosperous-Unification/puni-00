@@ -85,6 +85,30 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
   },
 
   {
+    operationId: 'readRuntimeStepWorkflow',
+    method: 'GET',
+    path: '/api/work-packages/:id/step-workflows/:workItemId/:stepId',
+    kind: 'read',
+  },
+  {
+    operationId: 'writeRuntimeStepWorkflow',
+    method: 'PUT',
+    path: '/api/work-packages/:id/step-workflows',
+    kind: 'mutation',
+  },
+  {
+    operationId: 'readNextRuntimeStepWorkflow',
+    method: 'GET',
+    path: '/api/work-packages/:id/next-step-workflow',
+    kind: 'read',
+  },
+  {
+    operationId: 'readRuntimeStepWorkflowEvents',
+    method: 'GET',
+    path: '/api/work-packages/:id/step-workflow-events',
+    kind: 'read',
+  },
+  {
     operationId: 'readRuntimeState',
     method: 'GET',
     path: '/api/work-packages/:id/runtime-state',

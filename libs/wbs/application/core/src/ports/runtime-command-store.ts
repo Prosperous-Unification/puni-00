@@ -1,13 +1,25 @@
-import type { RuntimeAuthority, RuntimeClaim, RuntimeScope } from '@wbs/contracts';
+import type {
+  AcceptedStepWorkflowEvidence,
+  RuntimeAuthority,
+  RuntimeClaim,
+  RuntimeScope,
+  StepWorkflowBinding,
+} from '@wbs/contracts';
 
 import type {
   RuntimeLedger,
+  StepWorkflowAttempt,
+  StepWorkflowNode,
+  StepWorkflowScope,
   StoredRuntimeAcceptance,
   StoredRuntimeAcceptance2,
 } from './runtime-command-values';
 
 export type {
   RuntimeLedger,
+  StepWorkflowAttempt,
+  StepWorkflowNode,
+  StepWorkflowScope,
   StoredRuntimeAcceptance,
   StoredRuntimeAcceptance2,
 } from './runtime-command-values';
@@ -48,4 +60,25 @@ export interface RuntimeCommandStore {
   readAcceptance(scope: RuntimeScope, commandId: string): Promise<StoredRuntimeAcceptance | null>;
   /** Throws for an unexpected command collision; never overwrites its immutable reply. */
   insertAcceptance(stored: StoredRuntimeAcceptance2): Promise<void>;
+  readStepWorkflow(
+    scope: StepWorkflowScope,
+    node: StepWorkflowNode,
+  ): Promise<StepWorkflowBinding | null>;
+  writeStepWorkflow(scope: StepWorkflowScope, binding: StepWorkflowBinding): Promise<void>;
+  readStepWorkflowAttempt(
+    scope: RuntimeScope,
+    claimId: string,
+  ): Promise<StepWorkflowAttempt | null>;
+  /** Pins the policy on a newly created retained claim in the same borrowed transaction. */
+  pinStepWorkflowAttempt(
+    scope: RuntimeScope,
+    claimId: string,
+    binding: StepWorkflowBinding,
+  ): Promise<void>;
+  /** Changes only the once-written completion on the pinned attempt. */
+  acceptStepWorkflowEvidence(
+    scope: RuntimeScope,
+    claimId: string,
+    evidence: AcceptedStepWorkflowEvidence,
+  ): Promise<void>;
 }

@@ -95,4 +95,5 @@ export {
   parseRuntimeWriteRequest,
 } from './runtime-request';
 export * from './runtime-state-history';
+export * from './step-workflow';
 export * from './ws';

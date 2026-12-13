@@ -450,6 +450,7 @@ function answerBatch(
     // The resource's kind refuses the units whatever the plan holds.
     case 'exclusive_demand_is_one':
       return { ok: false, status: 422, body: { ...context, error: outcome.reason } };
+    case 'step_workflow_completion_required':
     case 'last_super_admin':
     case 'cycle':
     case 'source_parent_claimed':

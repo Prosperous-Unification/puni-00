@@ -55,7 +55,7 @@ Use `getApiWorkPackagesById` for Step IDs and codes, and
 `readProjectStepManifest` for a revision-bound view of Project applicability.
 The full work-item tree is available for export.
 
-These reads, `postApiWorkPackagesByIdCommands`, and the four runtime tools advertise an
+These reads, `postApiWorkPackagesByIdCommands`, and the runtime tools advertise an
 `outputSchema` in `tools/list`. The MCP response adds `structuredContent.result` for a
 successful call and `structuredContent` with `status` and `refusal` for a coded tool refusal.
 The `refusal` object retains the service’s fields, including `error` and any command index
@@ -158,6 +158,52 @@ add/update/remove commands continue through the same admission path.
 `dependencyId`; changing endpoints keeps that identity.
 
 Connecting an AI client and importing a work package through it: [docs/import-with-ai.md](../../../docs/import-with-ai.md).
+
+#### Versioned Step workflows
+
+A package manager configures a Step through `PUT /api/work-packages/:id/step-workflows`
+using a human session. Supply the runner's person ID and a binding for the concrete work item
+and Step. Use the `digest` from `puni workflow describe WORKFLOW` as `definitionDigest`.
+
+```json
+{
+  "personId": "<runner-person-id>",
+  "binding": {
+    "workItemId": "<work-item-id>",
+    "stepId": "<step-id>",
+    "definition": { "workflow": "implement", "definitionDigest": "<64 lowercase hex digits>" },
+    "completion": {
+      "repository": "owner/repository",
+      "checkName": "test",
+      "appId": 123
+    }
+  }
+}
+```
+
+Use `readNextRuntimeStepWorkflow` to pull one startable Step for that workflow and digest.
+The guarded claim rechecks the binding and pins a copy for the attempt. A successful completion
+write records evidence and updates progress in the same transaction. WBS verifies a successful
+check from the configured GitHub App on the PR's current head. The built-in verifier uses
+public GitHub reads.
+
+Use `readRuntimeStepWorkflowEvents` to read up to 32 ordered attempt transitions for one person
+in a work package. Persist the returned ledger ID and cursor as `expectedLedgerId` and `after`.
+A page with `resync: true` identifies a gap in retained history. Refresh current facts before
+saving its cursor. Recheck readiness through `readNextRuntimeStepWorkflow` when dispatching.
+
+In puni-01, set `PUNI_WBS_API_KEY` to the credential for the configured person. Use
+`workflow run WORKFLOW --wbs-next` with the WBS MCP URL, person, project, project revision,
+work package, and local state path. To choose the Step explicitly, give `--work-item` and
+`--wbs-step` in place of `--wbs-next`. Use `workflow sync` with the same state path and MCP URL.
+
+- Give `--wbs-pr` and `--wbs-head` to submit evidence after the workflow finishes.
+- Give `--wbs-blocked` to record a blockage and release its claim.
+- Give `--wbs-events` to resume the transition cursor. Add `--wbs-renew` before the person's
+  claim leases expire when work pauses between CLI calls.
+
+Keep the local workflow state and its `.wbs.sqlite` sidecar together. The sidecar retains the
+selected Step and outbound commands so the runner can look up their receipts after a restart.
 
 ## Endpoint and probes
 

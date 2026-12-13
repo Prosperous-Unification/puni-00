@@ -1,9 +1,17 @@
+import {
+  type AcceptedStepWorkflowEvidence,
+  acceptedStepWorkflowEvidence,
+  type StepWorkflowBinding,
+  stepWorkflowBinding,
+} from '@wbs/contracts';
 import type {
   RuntimeAuthority,
   RuntimeClaim,
   RuntimeCommandStore,
   RuntimeLedger,
   RuntimeScope,
+  StepWorkflowNode,
+  StepWorkflowScope,
   StoredRuntimeAcceptance,
   StoredRuntimeAcceptance2,
 } from '@wbs/core';
@@ -308,5 +316,74 @@ export class RuntimeCommandRepository implements RuntimeCommandStore {
         });
       }),
     );
+  }
+
+  async readStepWorkflow(scope: StepWorkflowScope, node: StepWorkflowNode) {
+    await Promise.resolve();
+    const row = this.db
+      .all<{ binding: string }>(
+        sql`SELECT binding FROM step_workflow WHERE organization_id=${scope.organizationId}
+        AND work_package_id=${scope.workPackageId} AND work_item_id=${node.workItemId} AND step_id=${node.stepId}`,
+      )
+      .at(0);
+    if (row === undefined) return null;
+    const binding = stepWorkflowBinding.assert(JSON.parse(row.binding));
+    if (binding.workItemId !== node.workItemId || binding.stepId !== node.stepId)
+      throw new Error('step workflow key does not match its binding');
+    return binding;
+  }
+
+  writeStepWorkflow(scope: StepWorkflowScope, candidate: StepWorkflowBinding): Promise<void> {
+    const binding = stepWorkflowBinding.assert(candidate);
+    const payload = JSON.stringify(binding);
+    return this.gate.enter(async () => {
+      await Promise.resolve();
+      this.db
+        .run(sql`INSERT INTO step_workflow(organization_id,work_package_id,work_item_id,step_id,binding)
+      VALUES (${scope.organizationId},${scope.workPackageId},${binding.workItemId},${binding.stepId},${payload})
+      ON CONFLICT(organization_id,work_package_id,work_item_id,step_id) DO UPDATE SET binding=excluded.binding`);
+    });
+  }
+
+  async readStepWorkflowAttempt(scope: RuntimeScope, claimId: string) {
+    await Promise.resolve();
+    const row = this.db
+      .all<{ binding: string; completion: string | null }>(
+        sql`SELECT binding,completion FROM step_workflow_attempt WHERE ${matchScope(scope)} AND claim_id=${claimId}`,
+      )
+      .at(0);
+    return row === undefined
+      ? null
+      : {
+          binding: stepWorkflowBinding.assert(JSON.parse(row.binding)),
+          completion:
+            row.completion === null
+              ? null
+              : acceptedStepWorkflowEvidence.assert(JSON.parse(row.completion)),
+        };
+  }
+
+  pinStepWorkflowAttempt(scope: RuntimeScope, claimId: string, binding: StepWorkflowBinding) {
+    const payload = JSON.stringify(stepWorkflowBinding.assert(binding));
+    return this.gate.enter(async () => {
+      await Promise.resolve();
+      this.db
+        .run(sql`INSERT INTO step_workflow_attempt(organization_id,work_package_id,person_id,claim_id,binding)
+      VALUES (${scope.organizationId},${scope.workPackageId},${scope.personId},${claimId},${payload})`);
+    });
+  }
+
+  acceptStepWorkflowEvidence(
+    scope: RuntimeScope,
+    claimId: string,
+    evidence: AcceptedStepWorkflowEvidence,
+  ) {
+    const payload = JSON.stringify(acceptedStepWorkflowEvidence.assert(evidence));
+    return this.gate.enter(async () => {
+      await Promise.resolve();
+      const result = this.db.run(sql`UPDATE step_workflow_attempt SET completion=${payload}
+        WHERE ${matchScope(scope)} AND claim_id=${claimId} AND completion IS NULL`);
+      if (result.changes !== 1) throw new Error('step workflow attempt is missing or completed');
+    });
   }
 }

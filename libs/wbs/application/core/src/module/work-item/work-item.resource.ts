@@ -625,6 +625,7 @@ function finalsOf(charged: ReadonlyMap<string, ChargedEstimate>): {
 export type DeleteStrategy = 'cascade' | 'promote';
 
 export type WorkItemRefusal =
+  | 'step_workflow_completion_required'
   | 'work_package_deleting'
   | 'external_dependencies_inactive'
   | 'referenced_by_external_dependency'
@@ -8359,6 +8360,7 @@ export class WorkItemService {
     status: SettableStatus,
     on?: IsoDate,
     factStart?: IsoDate,
+    completionRequiresEvidence?: (workItemId: string, stepId: string) => Promise<boolean>,
   ): Promise<WorkItemOutcome<null>> {
     const context = await this.contextFor(id, actorId);
     if (!context.ok) return context;
@@ -8507,7 +8509,14 @@ export class WorkItemService {
     if (status === 'done') {
       for (const leaf of scopedLeaves) {
         const leafId = leaf.id;
-        for (const stepId of leaf.stepIds) setStep(leafId, stepId, 'done');
+        for (const stepId of leaf.stepIds) {
+          if (
+            statedOf.get(progressKey(leafId, stepId)) !== 'done' &&
+            (await completionRequiresEvidence?.(leafId, stepId))
+          )
+            return { ok: false, reason: 'step_workflow_completion_required' };
+          setStep(leafId, stepId, 'done');
+        }
         patchRow(leafId, { hold: null });
       }
       for (const spokenFor of new Set([...leaves, id])) {

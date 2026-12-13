@@ -423,7 +423,10 @@ async function deleteDirectoryEntry<Kind extends NamedDirectoryDeleteKind>(
 }
 
 /** Builds one command handler per registry kind over the batch's admitted service graph. */
-export function bindCommands(graph: PlanCommandServices): CommandBindings {
+export function bindCommands(
+  graph: PlanCommandServices,
+  completionRequiresEvidence?: (workItemId: string, stepId: string) => Promise<boolean>,
+): CommandBindings {
   const { workItems, directory, capacity, priorityBands } = graph;
   return {
     createWorkItem: async (command, context) => {
@@ -539,13 +542,14 @@ export function bindCommands(graph: PlanCommandServices): CommandBindings {
       return { ...context.plain(), kind: command.kind };
     },
     setProgress: async (command, context) => {
+      const workItemId = context.required(command.workItemId, command.workItemRef);
+      if (
+        command.state === 'done' &&
+        (await completionRequiresEvidence?.(workItemId, command.stepId))
+      )
+        context.refuse({ reason: 'step_workflow_completion_required' });
       context.value(
-        await workItems.setProgress(
-          context.required(command.workItemId, command.workItemRef),
-          context.actorId,
-          command.stepId,
-          command.state,
-        ),
+        await workItems.setProgress(workItemId, context.actorId, command.stepId, command.state),
       );
       return { ...context.plain(), kind: command.kind };
     },
@@ -623,6 +627,7 @@ export function bindCommands(graph: PlanCommandServices): CommandBindings {
           command.status,
           command.on,
           command.factStart,
+          completionRequiresEvidence,
         ),
       );
       return { ...context.plain(), kind: command.kind };

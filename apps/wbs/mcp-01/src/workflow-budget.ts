@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { type CallToolResult, CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js';
 import {
   encodeRuntimeRequestAtVersion,
+  isWriteReceipt,
   lookupRuntimeReceipt,
   matchesRuntimeClaim,
   matchesRuntimeReceipt,
@@ -89,14 +90,12 @@ async function verifiedWriteReceipt(
   request: RuntimeWriteRequest,
 ): Promise<WriteReceipt | undefined> {
   const decoded = await validateSchema(lookupRuntimeReceipt.responses[0].schema, result(reply));
-  if (decoded.issues !== undefined || decoded.value.acceptance.kind !== 'write') return undefined;
+  if (decoded.issues !== undefined || !isWriteReceipt(decoded.value)) return undefined;
   const receipt = decoded.value;
   try {
     const bytes = encodeRuntimeRequestAtVersion(receipt.schemaVersion, scope, request);
     const digest = createHash('sha256').update(bytes).digest('hex');
-    return matchesRuntimeReceipt(scope, request, digest, receipt)
-      ? { ...receipt, acceptance: decoded.value.acceptance }
-      : undefined;
+    return matchesRuntimeReceipt(scope, request, digest, receipt) ? receipt : undefined;
   } catch {
     return undefined;
   }

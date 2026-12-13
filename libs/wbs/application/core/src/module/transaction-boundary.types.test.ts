@@ -54,6 +54,7 @@ test('composition keeps source capabilities outside feature callbacks', async ()
       'authorizeRuntime',
       'listCrossReferenceKinds',
       'openCommandGraph',
+      'readStepWorkflow',
       'refuseOutsideScope',
       'releaseExpiredLeases',
       'resolveAccess',

@@ -34,8 +34,10 @@ export function inMemoryEventLog(
     recordEvent(subscription, message, createdAt) {
       return Promise.resolve(record(subscription, message, createdAt));
     },
-    rangeSince(subscription, sinceSeq) {
-      return Promise.resolve((rows.get(subscription) ?? []).filter((e) => e.seq > sinceSeq));
+    rangeSince(subscription, sinceSeq, limit) {
+      return Promise.resolve(
+        (rows.get(subscription) ?? []).filter((e) => e.seq > sinceSeq).slice(0, limit),
+      );
     },
     oldestSeq(subscription) {
       return Promise.resolve(rows.get(subscription)?.[0]?.seq ?? null);

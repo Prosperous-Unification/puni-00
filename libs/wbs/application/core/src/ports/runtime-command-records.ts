@@ -42,7 +42,7 @@ const acceptance = type({ kind: '"authority"', authority })
     basisAfter: basis,
     applied: type({
       index: count,
-      kind: '"setProgress" | "setMeasure" | "patchWorkItem" | "releaseWorkItem"',
+      kind: '"setProgress" | "setStepBlocked" | "setMeasure" | "patchWorkItem" | "releaseWorkItem"',
     }).array(),
   });
 const ledger = type({

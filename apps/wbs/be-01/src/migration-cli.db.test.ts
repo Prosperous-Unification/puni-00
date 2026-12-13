@@ -1227,8 +1227,8 @@ describe('migration deploy entrypoints', () => {
     const root = mkdtempSync(join(tmpdir(), 'wbs-migration-cli-'));
     roots.push(root);
     const dbPath = join(root, 'plan.db');
-    const latest = '20261206120000_add_organization_audit_vocabulary';
-    const baseline = '20261118210000_add_step_retirements';
+    const latest = '20261212210000_add_step_workflows';
+    const baseline = '20261206120000_add_organization_audit_vocabulary';
     migrateEmptyCatalogueFixture(
       { path: dbPath, directory: root, reportedAt: 1 },
       { hasUnknownOwner: false },

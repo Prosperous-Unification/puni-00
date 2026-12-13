@@ -495,8 +495,9 @@ it('preserves immutable history and refuses destructive rollback once reports ex
       '20261118180000_add_resource_use_locations',
       '20261118210000_add_step_retirements',
       '20261206120000_add_organization_audit_vocabulary',
+      '20261212210000_add_step_workflows',
     ]);
-    // The three later migrations reverse before the catalogue refuses its own down.
+    // Later migrations reverse before the catalogue refuses its own down.
     expect(rolled.query('SELECT * FROM __drizzle_migrations ORDER BY id').all()).toEqual(
       before.ledger.filter(({ name }) => !reversed.has(name)),
     );

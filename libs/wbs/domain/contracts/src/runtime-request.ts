@@ -10,6 +10,7 @@ import type {
   RuntimeScope,
   RuntimeWriteRequest,
 } from './runtime-command-values';
+import { githubStepCompletionCandidate, stepWorkflowDefinition } from './step-workflow';
 
 const identity = type('string > 0');
 // Proof: P3-14 removed safe-integer narrowing; two unsafe-generation boundary negatives accepted.
@@ -41,6 +42,12 @@ const command = type({
   state: '"in_progress" | "done"',
 })
   .or({
+    kind: '"setStepBlocked"',
+    workItemId: identity,
+    stepId: identity,
+    isBlocked: 'boolean',
+  })
+  .or({
     kind: '"setMeasure"',
     workItemId: identity,
     stepId: identity,
@@ -65,9 +72,11 @@ const action = type({
   stepId: identity,
   parentClaimId: identity.or('null'),
   execution,
+  'workflow?': stepWorkflowDefinition,
 }).or({
   kind: '"write"',
   claim,
+  'completion?': githubStepCompletionCandidate,
   // Proof: codec-T1-cap changed the shared limit to 201; the public 201-command negative accepted.
   // Proof: P3-15 removed this bound; empty and 201-command canonical requests accepted.
   commands: command
@@ -132,6 +141,13 @@ function canonicalCommand(command: RuntimePlanCommand) {
         stepId: command.stepId,
         state: command.state,
       };
+    case 'setStepBlocked':
+      return {
+        kind: command.kind,
+        workItemId: command.workItemId,
+        stepId: command.stepId,
+        isBlocked: command.isBlocked,
+      };
     case 'setMeasure':
       return {
         kind: command.kind,
@@ -194,6 +210,14 @@ export function canonicalRuntimeRequest(scope: RuntimeScope, candidate: unknown)
             stepId: acceptedAction.stepId,
             parentClaimId: acceptedAction.parentClaimId,
             execution: canonicalExecution(acceptedAction.execution),
+            ...(acceptedAction.workflow === undefined
+              ? {}
+              : {
+                  workflow: {
+                    workflow: acceptedAction.workflow.workflow,
+                    definitionDigest: acceptedAction.workflow.definitionDigest,
+                  },
+                }),
           }
         : {
             kind: acceptedAction.kind,
@@ -205,6 +229,14 @@ export function canonicalRuntimeRequest(scope: RuntimeScope, candidate: unknown)
               execution: canonicalExecution(acceptedAction.claim.execution),
             },
             commands: acceptedAction.commands.map(canonicalCommand),
+            ...(acceptedAction.completion === undefined
+              ? {}
+              : {
+                  completion: {
+                    pullNumber: acceptedAction.completion.pullNumber,
+                    head: acceptedAction.completion.head,
+                  },
+                }),
           };
     canonicalOperation = {
       kind: acceptedAction.kind,
@@ -292,7 +324,13 @@ export function parseRuntimeClaimRequest(candidate: unknown): RuntimeClaimReques
     // Proof: P4-13 omitted this copy; queued caller mutation made the original claim refuse as stale.
     authority: { ...request.authority },
     // Proof: P4-14 omitted the execution copy; the queued-identity production test threw on the changed session.
-    action: { ...request.action, execution: { ...request.action.execution } },
+    action: {
+      ...request.action,
+      execution: { ...request.action.execution },
+      ...(request.action.workflow === undefined
+        ? {}
+        : { workflow: { ...request.action.workflow } }),
+    },
   };
 }
 
@@ -310,6 +348,9 @@ export function parseRuntimeWriteRequest(candidate: unknown): RuntimeWriteReques
     action: {
       ...request.action,
       claim: { ...request.action.claim, execution: { ...request.action.claim.execution } },
+      ...(request.action.completion === undefined
+        ? {}
+        : { completion: { ...request.action.completion } }),
       commands: request.action.commands.map((command) => {
         if (command.kind === 'patchWorkItem')
           return {

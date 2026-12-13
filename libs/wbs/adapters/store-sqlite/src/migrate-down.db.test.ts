@@ -726,6 +726,7 @@ describe('readMigrationFolders', () => {
       '20261118180000_add_resource_use_locations',
       '20261118210000_add_step_retirements',
       '20261206120000_add_organization_audit_vocabulary',
+      '20261212210000_add_step_workflows',
     ]);
     for (const f of folders) expect(f.downSql.trim()).not.toBe('');
   });

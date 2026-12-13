@@ -276,7 +276,14 @@ function coordinatedStores(
     externalDependencyAuthoring: stores.externalDependencyAuthoring,
     runtimeCommands: coordinatedStore(
       stores.runtimeCommands,
-      ['compareAuthority', 'insertBinding', 'insertAcceptance'],
+      [
+        'compareAuthority',
+        'insertBinding',
+        'insertAcceptance',
+        'writeStepWorkflow',
+        'pinStepWorkflowAttempt',
+        'acceptStepWorkflowEvidence',
+      ],
       coordinator,
     ),
     users: coordinatedStore(stores.users, ['create', 'resolveOidcIdentity'], coordinator),

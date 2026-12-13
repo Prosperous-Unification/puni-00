@@ -82,6 +82,7 @@ export function commandTransaction(
   factory: AdmittedGraphFactory<PlanCommandServices>,
   commandAccess: CommandAccess,
   committedFanout?: CommittedFanoutDelivery,
+  now: () => number = Date.now,
 ): CommandTransaction {
   return {
     run: async (act, settled) => {
@@ -99,7 +100,9 @@ export function commandTransaction(
           };
           const addressedCauses: string[] = [];
           const resources: CommandAdmission = {
-            authorizeRuntime: (identity) => authorizeRuntimeScope(rawScope, identity),
+            authorizeRuntime: (identity) => authorizeRuntimeScope(rawScope, identity, now),
+            readStepWorkflow: (scope, node) =>
+              rawScope.stores.runtimeCommands.readStepWorkflow(scope, node),
             releaseExpiredLeases: async (workPackageId, broadcast) => {
               // Proof: removing this assertion changed the escaped lifecycle negative's
               // refusal to a borrowed snapshot error (2026-10-23).
@@ -147,7 +150,35 @@ export function commandTransaction(
                   NO_ADMISSION,
                   dependencies.context,
                 );
+                const organizationId = captureState.organizationId;
+                const before =
+                  organizationId === null
+                    ? []
+                    : await rawScope.stores.claims.listByWorkPackage(workPackageId);
                 const released = await graph.workItems.releaseExpiredLeases(workPackageId);
+                if (released > 0 && organizationId !== null) {
+                  const remaining = new Set(
+                    (await rawScope.stores.claims.listByWorkPackage(workPackageId)).map(
+                      ({ id }) => id,
+                    ),
+                  );
+                  for (const claim of before) {
+                    if (remaining.has(claim.id)) continue;
+                    const scope = { organizationId, workPackageId, personId: claim.personId };
+                    const commands = new RuntimeCommands(
+                      rawScope.stores.runtimeCommands,
+                      scope,
+                      rawScope.stores.eventLog,
+                      now,
+                    );
+                    const binding = await commands.readBinding(claim.id);
+                    if (
+                      binding !== null &&
+                      (await commands.readStepWorkflowAttempt(claim.id)) !== null
+                    )
+                      await commands.recordStepWorkflowEvent('claim_expired', binding);
+                  }
+                }
                 assertObservation();
                 // Proof: omitting this cause lost both connected recipients despite
                 // releasing the claim in the mounted integration test (2026-10-23).
@@ -422,6 +453,7 @@ export function createAdmittedWrites(source: AdmittedWriteSource) {
 export function createPlanCommandRunner(
   source: PlanCommandsSource,
   digest?: Digest,
+  now: () => number = Date.now,
 ): PlanCommandRunner {
   return new PlanCommandRunner({
     transaction: commandTransaction(
@@ -429,6 +461,7 @@ export function createPlanCommandRunner(
       source.batchServices,
       source.commandAccess,
       source.committedFanout,
+      now,
     ),
     digest,
     publicServices: source.publicServices,
@@ -448,11 +481,15 @@ export function createRuntimeState(uow: UnitOfWork): RuntimeState {
 }
 
 /** Receiver reconciliation shares the same borrowed admission as raw observation. */
-export function createRuntimeReceiver(uow: UnitOfWork, digest: Digest): RuntimeReceiver {
-  return new RuntimeReceiver(runtimeTransaction(uow), digest);
+export function createRuntimeReceiver(
+  uow: UnitOfWork,
+  digest: Digest,
+  now: () => number = Date.now,
+): RuntimeReceiver {
+  return new RuntimeReceiver(runtimeTransaction(uow, now), digest);
 }
 
-function runtimeTransaction(uow: UnitOfWork): RuntimeTransaction {
+function runtimeTransaction(uow: UnitOfWork, now: () => number = Date.now): RuntimeTransaction {
   return {
     run<T>(
       context: RuntimeContext,
@@ -477,14 +514,18 @@ function runtimeTransaction(uow: UnitOfWork): RuntimeTransaction {
       const credential = credentialPinOf(authentication);
       // Proof: F16 injected real UoW reentrancy; the blocked-writer test returned early with staged row `staged`.
       return uow.run<T | RuntimeReadRefusal>(async (scope) => {
-        const admitted = await authorizeRuntimeScope(scope, {
-          organizationId,
-          workPackageId,
-          personId,
-          actorId,
-          authentication,
-          credential,
-        });
+        const admitted = await authorizeRuntimeScope(
+          scope,
+          {
+            organizationId,
+            workPackageId,
+            personId,
+            actorId,
+            authentication,
+            credential,
+          },
+          now,
+        );
         if ('ok' in admitted) return { commit: false, value: admitted };
         return act(admitted);
       });
@@ -495,6 +536,7 @@ function runtimeTransaction(uow: UnitOfWork): RuntimeTransaction {
 async function authorizeRuntimeScope(
   scope: Scope,
   identity: RuntimeAdmissionIdentity,
+  now: () => number,
 ): Promise<RuntimeAdmission | RuntimeReadRefusal> {
   const { organizationId, workPackageId, personId, actorId, authentication, credential } = identity;
   const resolveScope = scope.fanoutCapture?.resolveWorkPackageWriteScope;
@@ -539,15 +581,63 @@ async function authorizeRuntimeScope(
   return {
     scope: { organizationId, workPackageId, personId },
     actorId,
-    commands: new RuntimeCommands(scope.stores.runtimeCommands, {
-      organizationId,
-      workPackageId,
-      personId,
-    }),
+    commands: new RuntimeCommands(
+      scope.stores.runtimeCommands,
+      {
+        organizationId,
+        workPackageId,
+        personId,
+      },
+      scope.stores.eventLog,
+      now,
+    ),
     access,
     credential,
     listClaims: () => scope.stores.claims.listByWorkPackage(workPackageId),
-    findClaim: (claimId) => scope.stores.claims.findById(workPackageId, claimId),
+    async findClaim(claimId) {
+      const claims = scope.stores.claims;
+      const current = await claims.findById(workPackageId, claimId);
+      if (current === null) return null;
+      const expired = new Set(
+        (await claims.expiredLeasesOf(workPackageId, now())).map((entry) => entry.claimId),
+      );
+      if (expired.has(current.id)) return null;
+      if (current.parentClaimId === null || expired.size === 0) return current;
+      const claimsById = new Map(
+        (await claims.listByWorkPackage(workPackageId)).map((claim) => [claim.id, claim]),
+      );
+      const seen = new Set([current.id]);
+      let parent: string | null = current.parentClaimId;
+      while (parent !== null) {
+        if (expired.has(parent) || seen.has(parent)) return null;
+        seen.add(parent);
+        const ancestor = claimsById.get(parent);
+        if (ancestor === undefined) return null;
+        parent = ancestor.parentClaimId;
+      }
+      return current;
+    },
+    async authorizeWorkflowBindingEdit() {
+      const workPackage = await scope.stores.workPackages.findInOrganization(
+        workPackageId,
+        organizationId,
+      );
+      if (workPackage === null) return { ok: false, reason: 'not_found' };
+      return authorizePackage(
+        scope.stores.accessDecisions,
+        access,
+        workPackage,
+        actorId,
+        'package.manage_settings',
+      );
+    },
+    hasStepNode: async ({ workItemId, stepId }) => {
+      const rows = await scope.stores.workItems.listTreeByWorkPackage(workPackageId);
+      return (
+        rows.find(({ id }) => id === workItemId)?.steps?.some((step) => step.stepId === stepId) ??
+        false
+      );
+    },
     observe: async () => {
       const workPackage = await scope.stores.workPackages.findInOrganization(
         workPackageId,

@@ -1,6 +1,6 @@
 import { type } from 'arktype';
 
-import type { RuntimeOperation, RuntimePlanCommand } from './runtime-command-values';
+import type { RuntimeOperation } from './runtime-command-values';
 import type { RuntimeScope1 as RuntimeScope } from './runtime-history1';
 
 // The published version1 command bound is frozen with its identity grammar.
@@ -101,7 +101,9 @@ const envelope = type({
   }).or({ kind: '"claim" | "write"', authority, expectedBasis: /^rb1:[0-9a-f]{64}$/, action }),
 }).onDeepUndeclaredKey('reject');
 
-function canonicalCommand(command: RuntimePlanCommand) {
+type HistoricalCommand = typeof command.infer;
+
+function canonicalCommand(command: HistoricalCommand) {
   switch (command.kind) {
     case 'setProgress':
       return {

@@ -87,7 +87,7 @@ export class DrizzleEventLogStore implements EventLogStore, EventLogTransactiona
     );
   }
 
-  async rangeSince(subscription: string, sinceSeq: number): Promise<RecordedEvent[]> {
+  async rangeSince(subscription: string, sinceSeq: number, limit = -1): Promise<RecordedEvent[]> {
     await Promise.resolve();
     const rows = this.db.all<{
       subscription: string;
@@ -98,7 +98,7 @@ export class DrizzleEventLogStore implements EventLogStore, EventLogTransactiona
       sql`SELECT subscription, seq, message, created_at
           FROM event_log
           WHERE subscription = ${subscription} AND seq > ${sinceSeq}
-          ORDER BY seq ASC`,
+          ORDER BY seq ASC LIMIT ${limit}`,
     );
     return rows.map((r) => ({
       subscription: r.subscription,

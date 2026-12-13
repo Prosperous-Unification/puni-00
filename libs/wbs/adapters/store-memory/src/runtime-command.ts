@@ -1,9 +1,17 @@
+import {
+  acceptedStepWorkflowEvidence,
+  type StepWorkflowBinding,
+  stepWorkflowBinding,
+} from '@wbs/contracts';
 import type {
   RuntimeAuthority,
   RuntimeClaim,
   RuntimeCommandStore,
   RuntimeLedger,
   RuntimeScope,
+  StepWorkflowAttempt,
+  StepWorkflowNode,
+  StepWorkflowScope,
   StoredRuntimeAcceptance,
 } from '@wbs/core';
 import {
@@ -22,6 +30,8 @@ export interface MemoryRuntimeTable {
   authorities: Map<string, RuntimeAuthority>;
   bindings: Map<string, RuntimeClaim>;
   acceptances: Map<string, StoredRuntimeAcceptance>;
+  stepWorkflows: Map<string, StepWorkflowBinding>;
+  stepWorkflowAttempts: Map<string, StepWorkflowAttempt>;
 }
 
 /** Explicit installation of a new memory source, never invoked by a read. */
@@ -37,6 +47,8 @@ export function memoryRuntimeTable(): MemoryRuntimeTable {
     authorities: new Map(),
     bindings: new Map(),
     acceptances: new Map(),
+    stepWorkflows: new Map(),
+    stepWorkflowAttempts: new Map(),
   };
 }
 const keyScope = (scope: RuntimeScope) => {
@@ -44,6 +56,8 @@ const keyScope = (scope: RuntimeScope) => {
   return JSON.stringify([scoped.organizationId, scoped.workPackageId, scoped.personId]);
 };
 const keyRecord = (scope: RuntimeScope, id: string) => JSON.stringify([keyScope(scope), id]);
+const keyNode = (scope: StepWorkflowScope, node: StepWorkflowNode) =>
+  JSON.stringify([scope.organizationId, scope.workPackageId, node.workItemId, node.stepId]);
 
 /** Reads the canonical retained scope tuple; malformed or aliased keys throw before lookup absence. */
 function parseScopeKey(key: string): RuntimeScope {
@@ -198,6 +212,40 @@ export function inMemoryRuntimeCommands(table: MemoryRuntimeTable): RuntimeComma
         if (table.acceptances.has(key)) throw new Error('runtime command uniqueness violated');
         incrementCount('receiptCount');
         table.acceptances.set(key, structuredClone(accepted));
+      }),
+    readStepWorkflow: (scope, node) =>
+      Promise.resolve(structuredClone(table.stepWorkflows.get(keyNode(scope, node)) ?? null)),
+    writeStepWorkflow: (scope, binding) =>
+      Promise.resolve().then(() => {
+        table.stepWorkflows.set(
+          keyNode(scope, binding),
+          structuredClone(stepWorkflowBinding.assert(binding)),
+        );
+      }),
+    readStepWorkflowAttempt: (scope, claimId) =>
+      Promise.resolve(
+        structuredClone(table.stepWorkflowAttempts.get(keyRecord(scope, claimId)) ?? null),
+      ),
+    pinStepWorkflowAttempt: (scope, claimId, binding) =>
+      Promise.resolve().then(() => {
+        const key = keyRecord(scope, claimId);
+        if (table.stepWorkflowAttempts.has(key) || !table.bindings.has(key))
+          throw new Error('workflow attempt requires a new pin on a retained claim');
+        table.stepWorkflowAttempts.set(key, {
+          binding: structuredClone(stepWorkflowBinding.assert(binding)),
+          completion: null,
+        });
+      }),
+    acceptStepWorkflowEvidence: (scope, claimId, evidence) =>
+      Promise.resolve().then(() => {
+        const key = keyRecord(scope, claimId);
+        const attempt = table.stepWorkflowAttempts.get(key);
+        if (attempt?.completion !== null)
+          throw new Error('step workflow attempt is missing or completed');
+        table.stepWorkflowAttempts.set(key, {
+          ...attempt,
+          completion: structuredClone(acceptedStepWorkflowEvidence.assert(evidence)),
+        });
       }),
   };
 }
