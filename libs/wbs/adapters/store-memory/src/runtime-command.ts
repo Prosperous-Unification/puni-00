@@ -226,6 +226,17 @@ export function inMemoryRuntimeCommands(table: MemoryRuntimeTable): RuntimeComma
       Promise.resolve(
         structuredClone(table.stepWorkflowAttempts.get(keyRecord(scope, claimId)) ?? null),
       ),
+    readLatestStepWorkflowAttempt: async (scope, node) => {
+      await Promise.resolve();
+      for (const [key, attempt] of [...table.stepWorkflowAttempts].reverse()) {
+        if (keyNode(scope, attempt.binding) !== keyNode(scope, node)) continue;
+        const claim = table.bindings.get(key);
+        if (claim === undefined) throw new Error('workflow attempt has no retained claim');
+        if (key !== keyRecord(scope, claim.claimId)) continue;
+        return structuredClone({ ...attempt, claim });
+      }
+      return null;
+    },
     pinStepWorkflowAttempt: (scope, claimId, binding) =>
       Promise.resolve().then(() => {
         const key = keyRecord(scope, claimId);

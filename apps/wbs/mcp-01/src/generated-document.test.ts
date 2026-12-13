@@ -404,6 +404,7 @@ test('pins every generated MCP operation name independently of the registry', ()
     'deleteApiSpacesByIdProjectsByProjectId',
     'deleteApiSpacesByIdTeamsByTeamId',
     'deleteApiWorkPackagesByIdCalendar-markersByMarkerId',
+    'explain_step',
     'getApiExternal-systems',
     'getApiMeasures',
     'getApiOrganization',

@@ -247,6 +247,7 @@ export const REQUEST_BODIES: Readonly<Record<string, unknown>> = {
 export const REQUEST_QUERIES: Readonly<Partial<Record<string, Readonly<Record<string, string>>>>> =
   {
     readProjectStepUsage: { stepId: ROUTE_ID },
+    explain_step: { personId: ROUTE_ID },
     readRuntimeStepWorkflow: { personId: ROUTE_ID },
     readNextRuntimeStepWorkflow: { personId: ROUTE_ID },
     readRuntimeStepWorkflowEvents: { personId: ROUTE_ID },

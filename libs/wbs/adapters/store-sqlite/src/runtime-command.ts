@@ -363,6 +363,35 @@ export class RuntimeCommandRepository implements RuntimeCommandStore {
         };
   }
 
+  async readLatestStepWorkflowAttempt(scope: RuntimeScope, node: StepWorkflowNode) {
+    await Promise.resolve();
+    const row = this.db
+      .all<{ claim: string; binding: string; completion: string | null }>(
+        sql`
+      SELECT retained.binding AS claim, attempt.binding, attempt.completion
+      FROM step_workflow_attempt AS attempt JOIN runtime_claim_binding AS retained
+      USING (organization_id, work_package_id, person_id, claim_id)
+      WHERE ${matchScope(scope)}
+        AND json_extract(attempt.binding, '$.workItemId') = ${node.workItemId}
+        AND json_extract(attempt.binding, '$.stepId') = ${node.stepId}
+      ORDER BY attempt.rowid DESC LIMIT 1
+    `,
+      )
+      .at(0);
+    if (row === undefined) return null;
+    const claim = parseRuntimeClaim(JSON.parse(row.claim));
+    if (claim.workItemId !== node.workItemId || claim.stepId !== node.stepId)
+      throw new Error('workflow attempt target differs from its retained claim');
+    return {
+      claim,
+      binding: stepWorkflowBinding.assert(JSON.parse(row.binding)),
+      completion:
+        row.completion === null
+          ? null
+          : acceptedStepWorkflowEvidence.assert(JSON.parse(row.completion)),
+    };
+  }
+
   pinStepWorkflowAttempt(scope: RuntimeScope, claimId: string, binding: StepWorkflowBinding) {
     const payload = JSON.stringify(stepWorkflowBinding.assert(binding));
     return this.gate.enter(async () => {

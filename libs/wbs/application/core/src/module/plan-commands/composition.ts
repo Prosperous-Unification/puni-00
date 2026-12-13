@@ -16,6 +16,7 @@ import {
   recordCommittedFanout,
 } from '../../service/committed-fanout';
 import { createDependencyContext } from '../../service/dependency-context';
+import { explainStepReadiness } from '../work-item/startable';
 import {
   type AdmittedGraphFactory,
   AdmittedScope,
@@ -637,6 +638,20 @@ async function authorizeRuntimeScope(
         rows.find(({ id }) => id === workItemId)?.steps?.some((step) => step.stepId === stepId) ??
         false
       );
+    },
+    async explainStepReadiness(node, active) {
+      const done = (
+        await scope.stores.progress.listByWorkItems(workPackageId, [node.workItemId])
+      ).some((step) => step.stepId === node.stepId && step.state === 'done');
+      if (done) return { action: 'none' };
+      const blocked = (
+        await scope.stores.blockages.listByWorkItems(workPackageId, [node.workItemId])
+      ).some((step) => step.stepId === node.stepId);
+      if (blocked) return { action: 'wait', reason: 'blocked' };
+      const captured = await scope.stores.livePlans?.readExecution(workPackageId, access, null);
+      if (captured?.kind !== 'ready')
+        return { action: 'inspect_plan', reason: 'readiness_unavailable' };
+      return explainStepReadiness(captured.reads, node, personId, active);
     },
     observe: async () => {
       const workPackage = await scope.stores.workPackages.findInOrganization(

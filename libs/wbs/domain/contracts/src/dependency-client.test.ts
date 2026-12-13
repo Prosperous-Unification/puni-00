@@ -60,6 +60,7 @@ test('pins the complete protected and exempt operation matrix', () => {
       'deleteApiSpacesByIdProjectsByProjectId',
       'deleteApiSpacesByIdTeamsByTeamId',
       'deleteApiWorkPackagesByIdCalendar-markersByMarkerId',
+      'explain_step',
       'getApiExternal-systems',
       'getApiMeasures',
       'getApiOnboarding',

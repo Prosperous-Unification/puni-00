@@ -187,6 +187,14 @@ write records evidence and updates progress in the same transaction. WBS verifie
 check from the configured GitHub App on the PR's current head. The built-in verifier uses
 public GitHub reads.
 
+Call `explain_step` with the work package, work item, Step, and runtime person identifiers.
+It returns the configured workflow definition, the latest retained attempt for that person,
+and a current action such as `start`, `resume`, or `wait`. A wait for a prerequisite includes
+the first blocking work item and Step. A completed attempt carries its accepted evidence.
+The explanation reads attempt records independently of the transition retention window.
+The next action describes the current observation. The guarded claim or completion still
+checks current authority and readiness.
+
 Use `readRuntimeStepWorkflowEvents` to read up to 32 ordered attempt transitions for one person
 in a work package. Persist the returned ledger ID and cursor as `expectedLedgerId` and `after`.
 A page with `resync: true` identifies a gap in retained history. Refresh current facts before
@@ -197,10 +205,18 @@ In puni-01, set `PUNI_WBS_API_KEY` to the credential for the configured person. 
 work package, and local state path. To choose the Step explicitly, give `--work-item` and
 `--wbs-step` in place of `--wbs-next`. Use `workflow sync` with the same state path and MCP URL.
 
-- Give `--wbs-pr` and `--wbs-head` to submit evidence after the workflow finishes.
+- Give `--wbs-complete` to submit the completed graph's `wbsCompletion` output.
+  The output contains `pullNumber` and the exact `head`. Workflows without this output
+  can supply the evidence with `--wbs-pr` and `--wbs-head`.
 - Give `--wbs-blocked` to record a blockage and release its claim.
 - Give `--wbs-events` to resume the transition cursor. Add `--wbs-renew` before the person's
   claim leases expire when work pauses between CLI calls.
+
+In a repository workflow, a `createTask` callback receives `effects` as its fourth argument.
+Call `effects.perform(pullRequestEffect(target, provider))` and return its evidence as the
+`wbsCompletion` graph output. Give the action its own head branch. The provider looks up
+the exact repository and branch pair across open, closed, and merged requests. A retry can
+reuse the recorded request even when the first runner exited before saving its response.
 
 Keep the local workflow state and its `.wbs.sqlite` sidecar together. The sidecar retains the
 selected Step and outbound commands so the runner can look up their receipts after a restart.

@@ -28,7 +28,7 @@ for (const composed of [false, true])
         harness.sqlite
           .query('SELECT name FROM __drizzle_migrations ORDER BY name DESC LIMIT 1')
           .all(),
-      ).toEqual([{ name: '20261212210000_add_step_workflows' }]);
+      ).toEqual([{ name: '20261213210000_index_step_workflow_attempt' }]);
       expect(harness.sqlite.query('PRAGMA foreign_key_check').all()).toEqual([]);
     } finally {
       await harness.closeComposed();

@@ -703,6 +703,10 @@
           },
           {
             "kind": "path",
+            "path": "libs/wbs/application/core/src/module/plan-commands/composition.ts"
+          },
+          {
+            "kind": "path",
             "path": "libs/wbs/application/core/src/module/plan-commands/command-bindings.ts"
           },
           {

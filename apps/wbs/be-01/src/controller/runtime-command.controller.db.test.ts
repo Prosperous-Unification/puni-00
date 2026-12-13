@@ -213,6 +213,27 @@ test('binds a Step to a workflow version and only completes the pinned attempt w
     definition: { workflow: 'review', definitionDigest: 'f'.repeat(64) },
   };
   expect(await configure(review)).toMatchObject({ kind: 'success', body: review });
+  const explain = (stepId: string) =>
+    client.explain_step({
+      params: { ...params, workItemId: 'leaf', stepId },
+      headers,
+      query: { personId: request.personId },
+    });
+  expect(await explain('dev')).toMatchObject({
+    kind: 'success',
+    body: { configured: definition, attempt: null, next: { action: 'start' } },
+  });
+  expect(await explain(reviewStep)).toMatchObject({
+    kind: 'success',
+    body: {
+      next: {
+        action: 'wait',
+        reason: 'prerequisite',
+        prerequisite: { workItemId: 'leaf', stepId: 'dev' },
+      },
+    },
+  });
+  expect(await explain('not-a-step')).toMatchObject({ status: 404 });
   expect(
     await client.readRuntimeStepWorkflow({
       params: { ...params, workItemId: 'leaf', stepId: 'dev' },
@@ -285,6 +306,19 @@ test('binds a Step to a workflow version and only completes the pinned attempt w
       completion: { ...binding.completion, appId: 9 },
     }),
   ).toMatchObject({ kind: 'success' });
+  expect(await explain('dev')).toMatchObject({
+    kind: 'success',
+    body: {
+      configured: { definitionDigest: 'b'.repeat(64) },
+      attempt: {
+        claimId: claim.claimId,
+        definition,
+        state: 'active',
+        completionRule: binding.completion,
+      },
+      next: { action: 'resume' },
+    },
+  });
   const write = {
     schemaVersion: 1 as const,
     commandId: 'complete-workflow',
@@ -334,6 +368,17 @@ test('binds a Step to a workflow version and only completes the pinned attempt w
     kind: 'success',
     body: { candidate: review },
   });
+  expect(await explain('dev')).toMatchObject({
+    kind: 'success',
+    body: {
+      attempt: { state: 'completed', completion: { pullNumber: 42, head: 'c'.repeat(40) } },
+      next: { action: 'none' },
+    },
+  });
+  expect(await explain(reviewStep)).toMatchObject({
+    kind: 'success',
+    body: { next: { action: 'start' } },
+  });
   expect(await submit('c'.repeat(40))).toEqual(accepted);
   expect(verifiedHeads).toEqual(['e'.repeat(40), 'c'.repeat(40)]);
   expect(readJournal()).toHaveLength(before.length + 1);
@@ -355,6 +400,12 @@ test('binds a Step to a workflow version and only completes the pinned attempt w
   expect(await events('0')).toMatchObject({
     kind: 'success',
     body: { next: 2, resync: true, events: [] },
+  });
+  expect(await explain('dev')).toMatchObject({
+    kind: 'success',
+    body: {
+      attempt: { claimId: claim.claimId, state: 'completed', completion: { pullNumber: 42 } },
+    },
   });
   const record = await h.publicWrites().uow.run(async ({ stores }) => ({
     commit: false,

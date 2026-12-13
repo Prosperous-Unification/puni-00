@@ -46,6 +46,11 @@ it('retains the pinned workflow and accepted evidence after editing the binding 
     checkRunId: 17,
     appId: 5,
   };
+  const retried = {
+    ...RUNTIME_CLAIM,
+    claimId: '000-retried-claim',
+    execution: { ...RUNTIME_CLAIM.execution, attemptId: 'retry' },
+  };
   try {
     const source = open();
     try {
@@ -56,6 +61,8 @@ it('retains the pinned workflow and accepted evidence after editing the binding 
         await runtime.pinStepWorkflowAttempt(RUNTIME_SCOPE, RUNTIME_CLAIM.claimId, binding);
         await runtime.writeStepWorkflow(RUNTIME_SCOPE, edited);
         await runtime.acceptStepWorkflowEvidence(RUNTIME_SCOPE, RUNTIME_CLAIM.claimId, evidence);
+        await runtime.insertBinding(RUNTIME_SCOPE, retried);
+        await runtime.pinStepWorkflowAttempt(RUNTIME_SCOPE, retried.claimId, edited);
         return { commit: true, value: undefined };
       });
     } finally {
@@ -76,6 +83,17 @@ it('retains the pinned workflow and accepted evidence after editing the binding 
         binding,
         completion: evidence,
       });
+      expect(await runtime.readLatestStepWorkflowAttempt(RUNTIME_SCOPE, edited)).toEqual({
+        claim: retried,
+        binding: edited,
+        completion: null,
+      });
+      expect(
+        await runtime.readLatestStepWorkflowAttempt(
+          { ...RUNTIME_SCOPE, personId: 'other' },
+          edited,
+        ),
+      ).toBeNull();
       expect(
         await runtime.readStepWorkflowAttempt(
           { ...RUNTIME_SCOPE, personId: 'other' },
