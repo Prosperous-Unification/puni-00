@@ -113,7 +113,9 @@ function selectsTestFile(command: string, file: string, root: string, target: st
   if (target.endsWith(':level') || command.includes('bun test $files')) {
     return collectedFiles(root, parseLevelCommand(command).selector).includes(file);
   }
-  const selector = /\bbun test ((?:\.\/)?src(?:\/[^\s]+)?)(?:\s|$)/.exec(command)?.[1];
+  const selector = /\bbun test (?:--timeout(?:=| )\d+ )?((?:\.\/)?src(?:\/[^\s]+)?)(?:\s|$)/.exec(
+    command,
+  )?.[1];
   if (selector !== undefined) {
     const canonical = selector.startsWith('./') ? selector.slice(2) : selector;
     return canonical === file || file.startsWith(`${canonical}/`);
@@ -123,6 +125,28 @@ function selectsTestFile(command: string, file: string, root: string, target: st
 }
 
 describe('source conformance target discovery', () => {
+  it('recognizes the same literal source selector before or after a Bun timeout', () => {
+    const ownTest = 'src/work-package-address-search.db.test.ts';
+    const commands = [
+      'bun test ./src/work-package-address-search.db.test.ts --timeout=30000',
+      'bun test --timeout=30000 ./src/work-package-address-search.db.test.ts',
+      'bun test --timeout 30000 ./src/work-package-address-search.db.test.ts',
+    ];
+    for (const command of commands) {
+      expect(
+        selectsTestFile(command, ownTest, 'libs/wbs/adapters/store-sqlite', 'p10-address-evidence'),
+      ).toBe(true);
+      expect(
+        selectsTestFile(
+          command,
+          'src/testing/source-conformance.db.test.ts',
+          'libs/wbs/adapters/store-sqlite',
+          'p10-address-evidence',
+        ),
+      ).toBe(false);
+    }
+  });
+
   it('selects each terminal source file exactly and keeps normal test inclusion', async () => {
     const projects = await projectsOnDisk();
     const expected = {
