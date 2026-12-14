@@ -516,7 +516,7 @@ test('verification links preserve complete observed tables in their original sec
         url: `https://github.com/Prosperous-Unification/puni-00/blob/${sourceRevision}/${path}?plain=1#L${firstText}-L${lastText}`,
       };
     });
-    checkReceiptLinks(path, change, 'Recorded verification ', expected);
+    checkReceiptLinks(path, change, 'Recorded verification (', expected);
   }
   expect(rows).toBe(1053);
 });
