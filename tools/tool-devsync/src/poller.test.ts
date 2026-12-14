@@ -1,10 +1,14 @@
+import { rejects } from 'node:assert/strict';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import {
   chmod,
   copyFile,
   mkdir,
+  mkdtemp,
   readdir,
   readFile,
   rename,
+  rm,
   stat,
   symlink,
   unlink,
@@ -19,11 +23,62 @@ import {
   mapControllerShell,
   verifyControllerFile,
 } from '@tools/controller-account-fixture';
-import { scratchAsync } from '@tools/test-scratch';
-import { describe, expect, it } from 'bun:test';
+import { scratchAsync as processScratchAsync } from '@tools/test-scratch';
+import { describe, expect, it as bunIt } from 'bun:test';
 
 import { STALE_BOOT_EXIT_CODE } from './boot-convergence';
 import { stageDevPoller } from './stage-dev-poller';
+
+const pollerScratchContext = new AsyncLocalStorage<string>();
+
+async function withPollerScratch(body: () => Promise<void>): Promise<void> {
+  const root = await processScratchAsync('poller-case-');
+  try {
+    await pollerScratchContext.run(root, body);
+  } finally {
+    // Proof: leaving the directory in place failed the per-case ownership test.
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+function it(name: string, body: () => Promise<void>, timeout?: number): void {
+  bunIt(name, () => withPollerScratch(body), timeout);
+}
+
+function inPollerCase<Args extends readonly unknown[]>(body: (...args: Args) => Promise<void>) {
+  return (...args: Args) => withPollerScratch(() => body(...args));
+}
+
+async function scratchAsync(prefix: string): Promise<string> {
+  const root = pollerScratchContext.getStore();
+  if (root === undefined) throw new Error('Poller test scratch has no owner');
+  return await mkdtemp(join(root, prefix));
+}
+
+bunIt('releases each poller case scratch on success and failure', async () => {
+  const sibling = await processScratchAsync('poller-sibling-');
+  const bodyError = new Error('fixture body failed');
+  let completed: string | undefined;
+  let failed: string | undefined;
+  await Promise.all([
+    withPollerScratch(async () => {
+      completed = await scratchAsync('completed-');
+      await writeFile(join(completed, 'fixture'), 'retained through the case');
+    }),
+    rejects(
+      withPollerScratch(async () => {
+        failed = await scratchAsync('failed-');
+        await writeFile(join(failed, 'fixture'), 'retained until failure');
+        throw bodyError;
+      }),
+      (error) => error === bodyError,
+    ),
+  ]);
+  if (completed === undefined || failed === undefined) throw new Error('Missing probe fixtures');
+  await rejects(stat(completed), { code: 'ENOENT' });
+  await rejects(stat(failed), { code: 'ENOENT' });
+  expect((await stat(sibling)).isDirectory()).toBe(true);
+});
 
 const ownedStateAnchor = '/__owned_poller_edge_state__';
 const readerCompilation = await Bun.build({
@@ -444,7 +499,7 @@ printf 'fetch-reached\\n' >> "$OBSERVATIONS"
   // checkout commit for `stale process` and passed `no bootCommit` (watched 2026-10-27).
   const served = (commit: string, bootCommit: string | null) =>
     JSON.stringify({ status: 'ok', commit, bootCommit });
-  it.each([
+  bunIt.each([
     ['ok', served('a'.repeat(40), 'a'.repeat(40)), '200', 'a'.repeat(40)],
     ['mismatched', served('c'.repeat(40), 'c'.repeat(40)), '200', 'c'.repeat(40)],
     ['stale process', served('b'.repeat(40), 'a'.repeat(40)), '200', 'a'.repeat(40)],
@@ -459,29 +514,32 @@ printf 'fetch-reached\\n' >> "$OBSERVATIONS"
       '200',
       null,
     ],
-  ])('reads served commit fixture: %s', async (_name, body, status, expected) => {
-    const root = await scratchAsync('wbs-dev-poller-health-');
-    const commands = join(root, 'commands');
-    const fakeDocker = join(commands, 'docker');
-    await mkdir(commands, { recursive: true });
-    await writeFile(
-      fakeDocker,
-      '#!/usr/bin/env bash\nprintf "%s\\n%s\\n" "$FIXTURE_BODY" "$FIXTURE_STATUS"\n',
-    );
-    await chmod(fakeDocker, 0o755);
+  ])(
+    'reads served commit fixture: %s',
+    inPollerCase(async (_name, body, status, expected) => {
+      const root = await scratchAsync('wbs-dev-poller-health-');
+      const commands = join(root, 'commands');
+      const fakeDocker = join(commands, 'docker');
+      await mkdir(commands, { recursive: true });
+      await writeFile(
+        fakeDocker,
+        '#!/usr/bin/env bash\nprintf "%s\\n%s\\n" "$FIXTURE_BODY" "$FIXTURE_STATUS"\n',
+      );
+      await chmod(fakeDocker, 0o755);
 
-    const script = new URL('../../../bin/dev-poll.sh', import.meta.url).pathname;
-    const result = await command(
-      ['bash', '-c', 'DEV_POLL_SOURCE_ONLY=1 source "$1"; read_served_commit', '_', script],
-      {
-        PATH: `${commands}:${process.env['PATH'] ?? ''}`,
-        FIXTURE_BODY: body,
-        FIXTURE_STATUS: status,
-      },
-    );
-    expect(result.code === 0).toBe(expected !== null);
-    expect(result.stdout.trim()).toBe(expected ?? '');
-  });
+      const script = new URL('../../../bin/dev-poll.sh', import.meta.url).pathname;
+      const result = await command(
+        ['bash', '-c', 'DEV_POLL_SOURCE_ONLY=1 source "$1"; read_served_commit', '_', script],
+        {
+          PATH: `${commands}:${process.env['PATH'] ?? ''}`,
+          FIXTURE_BODY: body,
+          FIXTURE_STATUS: status,
+        },
+      );
+      expect(result.code === 0).toBe(expected !== null);
+      expect(result.stdout.trim()).toBe(expected ?? '');
+    }),
+  );
 
   it('retries proof on the next tick after checkout already reached the target', async () => {
     const root = await scratchAsync('wbs-dev-poller-proof-retry-');
@@ -1685,9 +1743,9 @@ console.log(JSON.stringify({ status: 'ok', bootCommit: child.stdout.toString().t
         return { root, source, state, installed, baseline, ordinary, protectedRevision, run, head };
       }
 
-      it.each(['20261102120000_add_access_grants', '20261103110000_add_initial_access_offers'])(
+      bunIt.each(['20261102120000_add_access_grants', '20261103110000_add_initial_access_offers'])(
         'refuses installed protected target %s before marker initialization or loader',
-        async (name) => {
+        inPollerCase(async (name) => {
           const owned = await fixture();
           const protectedTarget = await owned.protectedRevision(name);
           const invocation = await owned.run(owned.baseline, protectedTarget);
@@ -1699,7 +1757,7 @@ console.log(JSON.stringify({ status: 'ok', bootCommit: child.stdout.toString().t
           expect(await readFile(join(owned.root, 'poll.log'), 'utf8')).toContain(
             'initial-access source transition requires an attended cutover',
           );
-        },
+        }),
       );
 
       it('refuses an already-proven protected current before the fast return', async () => {
@@ -1750,9 +1808,9 @@ console.log(JSON.stringify({ status: 'ok', bootCommit: child.stdout.toString().t
           'recovery-reset\nloader\n',
         );
       });
-      it.each(['last-proven', 'last-synced', 'awaiting-recreate'])(
+      bunIt.each(['last-proven', 'last-synced', 'awaiting-recreate'])(
         'refuses malformed %s without repairing markers or reaching reset',
-        async (name) => {
+        inPollerCase(async (name) => {
           const owned = await fixture();
           await writeFile(join(owned.state, name), 'not-an-immutable-revision\n');
           const invocation = await owned.run(owned.baseline, owned.ordinary);
@@ -1765,12 +1823,12 @@ console.log(JSON.stringify({ status: 'ok', bootCommit: child.stdout.toString().t
           expect(await readFile(join(owned.root, 'poll.log'), 'utf8')).toContain(
             'malformed initial-access marker',
           );
-        },
+        }),
       );
 
-      it.each(['last-proven', 'last-synced', 'awaiting-recreate'])(
+      bunIt.each(['last-proven', 'last-synced', 'awaiting-recreate'])(
         'distinguishes unreadable %s from legitimate absence',
-        async (name) => {
+        inPollerCase(async (name) => {
           const owned = await fixture();
           const path = join(owned.state, name);
           await writeFile(path, owned.baseline + '\n');
@@ -1786,12 +1844,12 @@ console.log(JSON.stringify({ status: 'ok', bootCommit: child.stdout.toString().t
           } finally {
             await chmod(path, 0o600);
           }
-        },
+        }),
       );
 
-      it.each(['missing', 'unreadable', 'changed', 'symlink'] as const)(
+      bunIt.each(['missing', 'unreadable', 'changed', 'symlink'] as const)(
         'refuses %s installed admission instead of borrowing the candidate',
-        async (kind) => {
+        inPollerCase(async (kind) => {
           const owned = await fixture();
           const invocation = await owned.run(owned.baseline, owned.ordinary, async () => {
             const path = join(owned.installed, 'initial-access-admission.js');
@@ -1814,7 +1872,7 @@ console.log(JSON.stringify({ status: 'ok', bootCommit: child.stdout.toString().t
               ? 'differs from this poller generation'
               : 'pinned installed initial-access admission unavailable',
           );
-        },
+        }),
       );
 
       it('refuses a mismatched managed interpreter generation before loader or markers', async () => {
@@ -1904,25 +1962,28 @@ console.log(JSON.stringify({ status: 'ok', bootCommit: child.stdout.toString().t
         expect(await Bun.file(join(owned.root, 'effects')).exists()).toBe(false);
       });
 
-      it.each([
+      bunIt.each([
         ['double LF', '\n\n'],
         ['final CR', '\r'],
         ['LF then CR', '\n\r'],
-      ])('already refuses marker %s terminators without parser changes', async (_name, suffix) => {
-        const owned = await fixture();
-        const path = join(owned.state, 'last-proven');
-        const bytes = owned.baseline + suffix;
-        await writeFile(path, bytes);
-        const invocation = await owned.run(owned.baseline, owned.ordinary);
-        expect(invocation.code).not.toBe(0);
-        expect(await owned.head()).toBe(owned.baseline);
-        expect(await readFile(path, 'utf8')).toBe(bytes);
-        expect(await Bun.file(join(owned.state, 'last-synced')).exists()).toBe(false);
-        expect(await Bun.file(join(owned.root, 'effects')).exists()).toBe(false);
-        expect(await readFile(join(owned.root, 'poll.log'), 'utf8')).toContain(
-          'malformed initial-access marker',
-        );
-      });
+      ])(
+        'already refuses marker %s terminators without parser changes',
+        inPollerCase(async (_name, suffix) => {
+          const owned = await fixture();
+          const path = join(owned.state, 'last-proven');
+          const bytes = owned.baseline + suffix;
+          await writeFile(path, bytes);
+          const invocation = await owned.run(owned.baseline, owned.ordinary);
+          expect(invocation.code).not.toBe(0);
+          expect(await owned.head()).toBe(owned.baseline);
+          expect(await readFile(path, 'utf8')).toBe(bytes);
+          expect(await Bun.file(join(owned.state, 'last-synced')).exists()).toBe(false);
+          expect(await Bun.file(join(owned.root, 'effects')).exists()).toBe(false);
+          expect(await readFile(join(owned.root, 'poll.log'), 'utf8')).toContain(
+            'malformed initial-access marker',
+          );
+        }),
+      );
 
       it('already accepts exact40-byte markers without an LF', async () => {
         const owned = await fixture();
