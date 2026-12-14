@@ -6902,6 +6902,15 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/deadline-fold-task-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned task ranges in revision 6db46bae81162f9d9aaa9f30b3205d6357e25f80 and the current executable owners."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/inert-check-launch-design-review-claims.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/README.md",
