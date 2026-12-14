@@ -40,15 +40,7 @@ Before the fix, the new tests were red: 0 pass, 7 fail (six recovery cases lacke
 
 All under `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT` in the worktree.
 
-| Command                                                                                      | Result                                                                                                                                                                                                               |
-| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun test` on the 10 be-01 auth/browser controller test files                                | 208 pass, 0 fail                                                                                                                                                                                                     |
-| same 10 files after review fixes F2/F3 (full suite not rerun: tests, comments and docs only) | 210 pass, 0 fail                                                                                                                                                                                                     |
-| `bunx nx run wbs-be-01:test --skip-nx-cache`                                                 | 3910 pass, 3 skip, 0 fail across 268 files (1435 s); `Successfully ran target test for project wbs-be-01`, exit 0                                                                                                    |
-| `bunx nx affected -t lint typecheck --base=origin/main --parallel=2`                         | Successfully ran lint, typecheck for 10 projects and 1 dependency (21 tasks, 14 cache hits)                                                                                                                          |
-| `bunx nx format:check --all`                                                                 | exit 0                                                                                                                                                                                                               |
-| `bunx --no-install openspec validate --all --json`                                           | 329/329 passed, 0 failed                                                                                                                                                                                             |
-| Burokrat `check-indexes working <worktree> origin/main`                                      | exit 0; 39 indexes, no diagnostics; `reviewDebt` lists only untouched pre-existing `libs/wbs/adapters/store-memory/src/README.md` (53/40) and `libs/wbs/application/core/src/module/plan-commands/README.md` (48/40) |
+[Completed command results (7)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/browser-sign-in-recovery-session-cookie/verify.md?plain=1#L43-L51)
 
 Skipped: the canonical host gate and any dev/prod or credentialed Auth0 verification.
 

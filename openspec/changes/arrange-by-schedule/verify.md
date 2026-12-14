@@ -5,21 +5,7 @@ measurements below are this machine's (macOS, Chromium via Playwright); CI is th
 
 ## Commands
 
-| Command                                                                          | Result                                   |
-| -------------------------------------------------------------------------------- | ---------------------------------------- |
-| `bunx nx run-many -t test lint typecheck -p domain`                              | pass — 640 tests                         |
-| `bunx nx run-many -t test lint typecheck -p core`                                | pass — 410 tests                         |
-| `bunx nx run-many -t test lint typecheck -p contracts store-sqlite store-memory` | pass — contracts 378, store-sqlite 653   |
-| `bunx nx run-many -t lint typecheck -p fe-01`                                    | pass                                     |
-| `bunx nx run-many -t test lint typecheck -p mcp-01`                              | pass — after the arity pin below         |
-| `bunx vitest run --root apps/fe-01`                                              | 2606 pass / 11 fail — **equal to main**  |
-| `bunx nx run be-01:test`                                                         | 1035 pass / 0 fail, exit 1 — **as main** |
-| `E2E_PORT_SHIFT=1900 bunx nx run fe-01:e2e` (new spec)                           | 4 passed                                 |
-| `E2E_PORT_SHIFT=1900` … both toolbar budgets                                     | 2 passed                                 |
-| `E2E_PORT_SHIFT=1900 bunx nx run fe-01:e2e` (whole gate, run 1)                  | 334 passed / 2 failed → both re-measured |
-| `…` (whole gate, run 2)                                                          | 335 passed / 1 failed — a flake, below   |
-| `…` (whole gate, run 3)                                                          | **336 passed / 0 failed**                |
-| `OPENSPEC_TELEMETRY=0 openspec validate arrange-by-schedule --json`              | `"valid": true`                          |
+[Completed command results (13)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/arrange-by-schedule/verify.md?plain=1#L8-L22)
 
 ### The two results that are not green, and why they are not this change's
 

@@ -167,17 +167,7 @@ Round-2 fold-in of 2026-11-22, on bd5fbdda1 plus the working tree (`origin/main`
 Review fold-in of 2026-11-22, on b76a05306 plus the working tree (`origin/main` 7a0279c7d
 not merged; it adds no ADR and no file of the plan, `host-postgres` or the CI change):
 
-| Command                                                                                     | Result                                                                            |
-| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `./node_modules/.bin/openspec validate openbao-secret-store --strict`                       | valid, after two over-long requirements were split                                |
-| `./node_modules/.bin/openspec validate --all --json`                                        | 355 of 355 passed                                                                 |
-| `env -u CLAUDECODE bun test tools/tool-devsync/src/adr-index.test.ts`                       | 1 pass, 0 fail                                                                    |
-| `env -u CLAUDECODE bun test tools/tool-devsync/src/repo-namespacing-handoff.test.ts`        | 15 pass, 0 fail                                                                   |
-| `env -u CLAUDECODE bun test tools/tool-devsync/src/current-documents.test.ts`               | 18 pass, 0 fail                                                                   |
-| `env -u CLAUDECODE bun test tools/tool-devsync/src/retired-roots.test.ts`                   | 3 pass, 0 fail                                                                    |
-| `env -u CLAUDECODE bun test tools/tool-devsync/src/check-documents-target.test.ts`          | 6 pass, 0 fail; an earlier run in the same session failed 1 of 6, output not kept |
-| `env -u CLAUDECODE bun test tools/tool-rename-work-package`                                 | 37 pass, 0 fail                                                                   |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD` | exit 0, empty stderr                                                              |
+[Completed command results (9)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/openbao-secret-store/verify.md?plain=1#L170-L180)
 
 `nx format:check --files=<the seven changed files>` exited 0.
 

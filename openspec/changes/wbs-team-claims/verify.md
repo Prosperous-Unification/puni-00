@@ -78,12 +78,7 @@ tests ran on the laptop with `env -u CLAUDECODE` (13 repo tests fail only under
 
 [Recorded command run (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-team-claims/verify.md?plain=1#L81-L82)
 
-| Command                                                                                                                                                | Result                                                                                                                                                                  |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| every store-sqlite and be-01 test file naming the new migrations (31 files, migration-list expectations moved by two)                                  | 590 pass, 0 fail                                                                                                                                                        |
-| `env -u CLAUDECODE bunx nx run-many -t test:unit --skip-nx-cache`                                                                                      | 21 projects succeeded (a first, cached-less run reported `wbs-store-sqlite:test:unit` failed under parallel load; it passed alone, 47 pass, and the whole rerun passed) |
-| `bun run tools/tool-git-hooks/src/hooks/migration-lint.ts` on the four new SQL files                                                                   | exit 0                                                                                                                                                                  |
-| `bunx tsc --noEmit` for core lib/spec, store-sqlite lib/spec, store-memory spec, contracts lib, conformance spec, be-01 lib/spec/tools, fe-01 app/spec | no errors                                                                                                                                                               |
+[Completed command results (4)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-team-claims/verify.md?plain=1#L81-L86)
 
 ### R5 proofs (each fault injected, the named test watched failing, then restored)
 
