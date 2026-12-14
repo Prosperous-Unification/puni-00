@@ -7001,6 +7001,15 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/twilight-execution-graph-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned design task ranges in revision 6db46bae81162f9d9aaa9f30b3205d6357e25f80 and their executable checks."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/skill-links-trial/exposure-paths.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/unopened.mjs",
