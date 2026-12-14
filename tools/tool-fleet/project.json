@@ -36,6 +36,7 @@
         "{workspaceRoot}/openspec/changes/observability-environment-parity/design.md"
       ],
       "options": {
+        "env": { "CLAUDECODE": "0", "AGENT": "0" },
         "command": "bun test --preload ../test/scratch/preload.ts --timeout=30000 src/platform.test.ts src/observability-velero-render.test.ts -t Task25c3d",
         "cwd": "tools/tool-fleet"
       }
@@ -60,6 +61,7 @@
         "{workspaceRoot}/openspec/changes/separate-node-roles/**/*.md"
       ],
       "options": {
+        "env": { "CLAUDECODE": "0", "AGENT": "0" },
         "command": "bun test --preload ../test/scratch/preload.ts --timeout=30000 src/access-policy.test.ts src/ansible.test.ts src/contracts.test.ts src/node-access.test.ts src/placement.test.ts",
         "cwd": "tools/tool-fleet"
       }

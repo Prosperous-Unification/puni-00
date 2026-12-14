@@ -25,7 +25,8 @@
         "{workspaceRoot}/tools/test/scratch/**/*"
       ],
       "options": {
-        "command": "bun test --preload ./tools/test/scratch/preload.ts ./experiments/instruction-audit/revision-reviews.test.mjs && python3 experiments/instruction-audit/receipt-baseline-status.test.py"
+        "env": { "CLAUDECODE": "0", "AGENT": "0" },
+        "command": "bun test --timeout=5000 --preload ./tools/test/scratch/preload.ts ./experiments/instruction-audit/revision-reviews.test.mjs && python3 experiments/instruction-audit/receipt-baseline-status.test.py"
       }
     },
     "p10-intent-cap": {
@@ -45,14 +46,16 @@
         "{workspaceRoot}/tools/test/scratch/**/*"
       ],
       "options": {
-        "command": "bun test --preload ./tools/test/scratch/preload.ts ./tools/tool-git-hooks/src/hooks/intent-cap.test.ts"
+        "env": { "CLAUDECODE": "0", "AGENT": "0" },
+        "command": "bun test --timeout=5000 --preload ./tools/test/scratch/preload.ts ./tools/tool-git-hooks/src/hooks/intent-cap.test.ts"
       }
     },
     "test:window-lint": {
       "executor": "nx:run-commands",
       "cache": false,
       "options": {
-        "command": "bun test --preload ./tools/test/scratch/preload.ts ./tools/tool-git-hooks/src/hooks/migration-lint.test.ts -t 'work-package window full SQL shapes'"
+        "env": { "CLAUDECODE": "0", "AGENT": "0" },
+        "command": "bun test --timeout=5000 --preload ./tools/test/scratch/preload.ts ./tools/tool-git-hooks/src/hooks/migration-lint.test.ts -t 'work-package window full SQL shapes'"
       }
     },
     "p20-affected-policy": {
