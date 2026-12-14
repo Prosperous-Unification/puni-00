@@ -137,14 +137,7 @@ reported 25 pass.
 
 ## Negative proofs
 
-| Proof | Injected fault                                                      | Named test                                                              | Observed failure                                                                         | Evidence in attempt `020-7-backend-startup.D.20260920T161533Z`                     |
-| ----- | ------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| 1     | Registered `source` without `withDisposal` or `source.close()`      | `releases the source when the port it was given is already taken`       | `Expected: 1`, `Received: 0` source closes                                               | `proof-1-source-disposal.patch`, `proof-1-source-disposal.log`                     |
-| 2     | Removed the server factory's `retention` dependency edge            | `starts the retention timer`                                            | `Expected: true`, `Received: false`                                                      | `proof-2-retention-edge.patch`, `proof-2-retention-edge.log`                       |
-| 3     | Removed the pushed disposer for a partially acquired listener       | `releases the source and the port when a step after the listener fails` | `Expected: true`, `Received: false` for connection refusal                               | `proof-3-partial-listener-disposal.patch`, `proof-3-partial-listener-disposal.log` |
-| 4     | Replaced the server disposer body with `await Promise.resolve()`    | `stops accepting before it closes the source it opened`                 | `Expected: true`, `Received: false` at source close                                      | `proof-4-server-disposer.patch`, `proof-4-server-disposer.log`                     |
-| 5     | Swallowed the source-close refusal                                  | `refuses to report a clean stop when a release is refused`              | Expected `[class DiBagCleanupError extends AggregateError]`; `Received value: undefined` | `proof-5-swallowed-source-refusal.patch`, `proof-5-swallowed-source-refusal.log`   |
-| 6     | Registered `retention` without `withDisposal` or `retention.stop()` | `releases every other resource when one release is refused`             | `Expected: false`, `Received: true` for timer activity                                   | `proof-6-retention-disposal.patch`, `proof-6-retention-disposal.log`               |
+[Recorded fault injections (6)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/backend-startup-ownership/verify.md?plain=1#L140-L147)
 
 Slice A changed no check. Slice B added characterization cases that already passed. Slice C's five
 red observations drove the implementation; Slice D independently falsified the six production

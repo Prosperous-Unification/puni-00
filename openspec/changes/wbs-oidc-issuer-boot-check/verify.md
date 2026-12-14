@@ -25,18 +25,7 @@ container's environment printed `https` for both.
 
 ## R5 proofs
 
-| Check                                                    | Injected fault                                            | Observed                                                                                                                                |
-| -------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `issuerUrlFromEnv` scheme refusal                        | the `https:` comparison never true                        | `main.ts refuses a non-HTTPS OIDC issuer` failed; gw-01 `refuses an issuer discovery could never reach at boot` saw `loadConfig` return |
-| `issuerUrlFromEnv` parse refusal                         | `URL.canParse` check removed                              | `main.ts refuses an unparsable OIDC issuer` failed: a bare `ERR_INVALID_URL` whose `input` carried the value                            |
-| only well-known schemes named                            | `issuer.protocol` named unconditionally                   | `main.ts refuses a scheme-less OIDC issuer` found the host in the output                                                                |
-| native session before OIDC (`authenticateOrRefuse`)      | `authentication.feature.ts` reverted to main              | `verifies a native session without reading the OIDC verifier` failed with `only requests to HTTPS are allowed`                          |
-| native sessions only when password sessions are admitted | the condition made always true                            | `falls back from invalid OIDC only when password sessions are enabled` and `admits a password session as link proof…` failed            |
-| credential evidence skips upstream for `first_party`     | the condition removed (written test first)                | `answers /api/projects 200…` and `answers /api/people 200…` received `[500, 500]`                                                       |
-| discovery retried after a failure                        | the `??=` memoization (written test first)                | `discovers again once a failed discovery cools down` rethrew `discovery unavailable`                                                    |
-| dev server on loopback only                              | Elysia's default `listen(port)`                           | the smoke test reached `/health` on the host's LAN address                                                                              |
-| dev server cleans up a failed start                      | the catch's stop and `rmSync` removed                     | `deletes its database directory when it cannot start` found `wbs-activated-organization-*` left in the child's TMPDIR                   |
-| production graph cannot reach the dev server             | `main.ts` importing `./dev/activated-organization-server` | `cannot reach the activated organization development server` failed listing both markers                                                |
+[Recorded fault injections (10)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-oidc-issuer-boot-check/verify.md?plain=1#L40-L51)
 
 The credential-evidence change cannot widen who authenticates: `first_party` is set only by
 `nativeSessionUser` (HS256 on the JWT key), the OIDC verifier accepts RS256 only, and the skip

@@ -158,6 +158,12 @@ const matrixFields = new Map<string, readonly [fault: string, outcome: string, t
     ['watched production fault', 'red log and actual failed assertion'],
   ],
   ['fault|observed production-path negative', ['fault', 'observed production-path negative']],
+  ['slice|injected fault|observed failure', ['injected fault', 'observed failure']],
+  ['check|fault injected|observed failure|watched', ['fault injected', 'observed failure']],
+  [
+    'proof|injected fault|named test|observed failure|evidence in attempt `020-7-backend-startup.d.20260920t161533z`',
+    ['injected fault', 'observed failure', 'named test'],
+  ],
 ]);
 
 function spelling(source: string, cell: TableCell): string {
