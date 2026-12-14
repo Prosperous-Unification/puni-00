@@ -7460,6 +7460,15 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/recorded-verification-excerpt-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned completed verification excerpts and claim ranges. Changes require review of the original source."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/calendar-display-ranges.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/build-index.mjs",

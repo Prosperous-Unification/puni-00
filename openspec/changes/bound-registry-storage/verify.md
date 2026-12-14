@@ -6683,63 +6683,13 @@ Frozen-source focused checks:
 
 [Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/bound-registry-storage/verify.md?plain=1#L7890-L7893)
 
-Both exited 0: **44 pass/0 fail/0 skip/146 assertions/96.78 seconds**, then
-**113 pass/0 fail/390 assertions/15.73 seconds**. Logs:
-`/tmp/registry-retention-final-tests-20261101.log` and
-`/tmp/registry-retention-integration-tests-final.log`.
-Actual real-restic missing/corrupt/unreadable snapshot ciphertext case and existing
-both-root backup/restore/corrupt-pack case ran. The real retention cycle deadline
-ran at 60,004.58 ms. Binary freshly checked before/after native work and by parent:
-`20d4142678d0d95ec11a4759def1b73fd9190abc9ca19e4b62d067c0b387e639`,
-`restic 0.19.1 compiled with go1.26.4 on linux/amd64`.
-
-Independent combined review accepted with no concrete defect. Its fresh six-file
-run passed **156/0 fail/534 assertions/51.82 seconds**, filtering only the permitted
-unchanged actual 60-second retention-cycle case; both actual-restic cases ran.
-Initial identical default-sandbox run failed ten positive subprocess consumers
-because of the known controlled pipe restriction; that terminal failure was
-followed by an approved scoped ordinary-user rerun on unchanged source. No remote
-or root operation was part of the escalation. Review and test logs:
-`/tmp/registry-retention-review-20261101.md`,
-`/tmp/registry-retention-review-focused-escalated-20261101.log`.
-All 14 source pins matched before/after. Existing untracked modified files had no
-captured original byte copies; full source was reviewed without inventing a diff.
+[Recorded verification excerpt (retention covering tests and independent review)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/bound-registry-storage/verify.md?plain=1#L6686-L6706)
 
 Fresh parent owning checks:
 
 [Owning command list](#owning-command-list).
 
-All exited 0: lint no findings (64 s), forced TypeScript no diagnostics (3.6 s),
-configured CLI build succeeds. A fresh output directory using the exact configured
-entrypoint list contained exactly **12** expected JS artifacts, all below 16 MiB;
-actual backup worker **1,718,326 bytes**. Legacy dist files were preserved.
-Prettier checked **374** changed tracked/untracked supported files; all passed.
-Strict OpenSpec **1/1**, all **284/284**, no failures; `git diff --check` passed.
-Logs `/tmp/registry-retention-owning-{lint,typecheck,build}-20261101.log`,
-`/tmp/registry-retention-cli-build-20261101.log`,
-`/tmp/registry-retention-changed-format-20261101.log`,
-`/tmp/registry-retention-openspec-{change,all}-20261101.json`.
-The evidence append and any subsequent research note receive a final explicit
-format/spec check after the full owning test receipt below.
-
-Reviewed frozen source SHA256:
-
-| Path                                                             | SHA256                                                           |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------- |
-| tools/tool-fleet/src/registry-backup-local.fixture.ts            | aa53d90177a188110423f769c81179dd0002763d4e648b0f8ece57f730ff0f6c |
-| tools/tool-fleet/src/registry-backup-local.test.ts               | b1dd7ab8ee61337f0806eb652a22e5390f7d6545458a481f6f1181fe89aa5506 |
-| tools/tool-fleet/src/registry-backup-provider.fixture.ts         | f6b1a407b6f5a20d5ee26e0136d6065b201d40fe62bdf904736fe7c8911f2dbc |
-| tools/tool-fleet/src/registry-backup-provider.test.ts            | b164c0236f551a84a79fc277ec05431cca30292ad31378378f5054e5e96477df |
-| tools/tool-fleet/src/registry-backup-provider.ts                 | c53007c56ea46dae5142dd790fe9d7c0f18d7499ce04d6ec4a01f0c8e5e72750 |
-| tools/tool-fleet/src/registry-backup-retention-action.fixture.ts | 95e021331cd9f3b8ce585c445c3226a94bff09282aa8212813c743edfb318191 |
-| tools/tool-fleet/src/registry-backup-retention-action.test.ts    | da0f2d01a054d589111c66b617143833f0247490203cef07a7422c2397b5b5b6 |
-| tools/tool-fleet/src/registry-backup-retention.fixture.ts        | 11b180751863817a04780d55db6fc5d1de3d41287e501c2d4d2db1fe67497ae5 |
-| tools/tool-fleet/src/registry-backup-retention.test.ts           | 0587ada82e1204271766037dd73be50434172707a464a99823580f0a4ca2219a |
-| tools/tool-fleet/src/registry-backup-retention.ts                | 86a7eb31aab35140d37c4ef8676dd476962a47f1ba8599c69ea0a9b49ca91756 |
-| tools/tool-fleet/src/registry-backup-store.ts                    | 45d8e25d524788163016a9df9d2be92b8097a508b52036e55b3f491bedf3c561 |
-| tools/tool-fleet/src/registry-maintenance-backup.test.ts         | 74c85b6964375801ac107df5e466d430ccd6be53bda5f8cea874fcf8ffa94b59 |
-| tools/tool-fleet/src/registry-maintenance-backup.ts              | bb5caaad23e3c78da3439cb08ac09e7621f6f215959191c0799bc93cf750e2a9 |
-| tools/tool-fleet/src/registry-maintenance-host.fixture.ts        | 655ca91b986a5e0e556bb174fdff976d0fa57354eb514a7f10fc728f0768e79d |
+[Recorded verification excerpt (retention owning checks and source hashes)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/bound-registry-storage/verify.md?plain=1#L6712-L6742)
 
 The parent full owning test target is being observed separately on **494** frozen
 source/configuration files in `/tmp/registry-retention-owning-source-pins-20261101.json`.
@@ -6765,16 +6715,7 @@ Final full owning receipt for the reviewed retention source:
 
 [Pinned restic test command](#pinned-restic-test-command).
 
-Terminal exit 0: **3,712 pass, 0 fail, 0 skip, 14,866 assertions, 218 files,
-964.73 seconds**. Log `/tmp/registry-retention-owning-tests-20261101.log`.
-All **494** source/configuration pins were unchanged through completion; no cached
-test result or earlier source revision supplies this receipt. No timer filter was
-used. Actual S3 method deadline: **60,005.15 ms**; actual whole retention cycle:
-**60,014.15 ms**. All three conditional pinned-restic cases actually ran: encrypted
-foreign-lock/current-repository/ciphertext refusal (**16,580.54 ms**), existing
-both-root backup/restore/corrupt-pack refusal (**12,067.89 ms**), and new catalogue
-missing/corrupt/unreadable ciphertext refusal (**15,012.98 ms**). These are local
-ordinary-user evidence, not provider billing, root isolation or post-prune restore.
+[Recorded verification excerpt (retention full-test receipt)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/bound-registry-storage/verify.md?plain=1#L6768-L6777)
 
 The separate [source/workspace research](/docs/findings/registry-backup-workspace.md)
 is now linked from the accounting note and design. It follows pinned primary
@@ -6796,13 +6737,7 @@ research note. These local owning receipts do not substitute for the unrun
 exact-SHA canonical host gate, full lifecycle/installed proofs or activation.
 Overall 7/11 and all four remaining task boxes are unchanged.
 
-Final documentation recheck exited 0: Prettier checked **375** changed tracked/
-untracked supported files, including the new workspace note; strict OpenSpec
-**1/1**, all **284/284**; `git diff --check` passed. Final logs:
-`/tmp/registry-retention-final-format-20261101.log`,
-`/tmp/registry-retention-final-openspec-{change,all}-20261101.json`.
-All **494** source/configuration pins still match. Only this verification receipt
-is appended after those checks; its own formatting/whitespace is checked again.
+[Recorded verification excerpt (retention documentation checks)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/bound-registry-storage/verify.md?plain=1#L6799-L6805)
 
 ## Stopped-source observation and phase admission — 2026-11-01
 
@@ -6854,127 +6789,19 @@ provisional empty-enumeration interpretation was corrected. Ordinary-directory
 receipts: `/tmp/registry-source-opendir-parent-20261101.log` and
 `/tmp/registry-source-raw-dir-parent-20261101.log`. No libc dirent ABI was invented.
 
-Ten existing source baselines were preserved before their edits; three files are
-new. Full honest baseline diff, all 13 original/current/frozen pins and the exact
-three-file review fix diff were checked by the independent reviewer. Artifacts:
-`/tmp/registry-source-baseline-20261101`,
-`/tmp/registry-backup-source-review-20261101.diff`,
-`/tmp/registry-backup-source-pins-v2-20261101.json`,
-`/tmp/registry-backup-source-freeze-v2-20261101`,
-`/tmp/registry-backup-source-round1-20261101.diff` and implementer handoff
-`/tmp/registry-backup-source-20261101.md`. The production physical adapter remains
-byte-identical, SHA-256
-`4091bcd331fb9d42a5afeffbc3c12f3600c6588dfcca67028a8c4443481612f4`, and
-refuses every phase with `backup-budget-unavailable`.
-
-Independent v1 review ran the six-file covering suite: **199 pass, 0 fail,
-1 filtered, 788 assertions, 158.72 seconds**. It found two P2 boundary defects:
-malformed journal read progress (`NaN`) created a verified actual snapshot, and
-the initial root inode was coerced before stat validation. The second defect was
-not a demonstrated snapshot bypass. Both were fixed together in review round 1.
-Journal progress now must be a positive safe integer within the requested
-remainder; root stat fields are validated immediately before identity conversion.
-Ten actual-store malformed-progress negatives and two no-coercion root negatives
-were observed RED on v1, then GREEN on v2: **12 pass, 0 fail, 100 assertions,
-45.37 seconds**. They require the exact intended diagnostic, read/sample counts,
-awaited cleanup, no snapshot grant and an authenticated empty snapshot catalogue.
-A sentinel secondary read failure cannot substitute for the intended refusal.
-A genuine three-byte partial-read positive creates/verifies an actual snapshot
-and closes both journal observations: **1 pass, 7 assertions, 6.79 seconds**.
-Logs `/tmp/registry-backup-source-round1-{red,green,root-red,partial}-20261101.log`.
+[Recorded verification excerpt (source-observation frozen inputs and review)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/bound-registry-storage/verify.md?plain=1#L6857-L6884)
 
 Final v2 implementer covering command:
 
 [Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/bound-registry-storage/verify.md?plain=1#L8105-L8107)
 
-Exit 0: **212 pass, 0 fail, 1 filtered, 895 assertions, 209.38 seconds**.
-Only the unchanged actual retention-cycle timer is filtered; the parent full
-owning target below owns its final unfiltered receipt. Log
-`/tmp/registry-backup-source-round1-covering-20261101.log`.
-Independent scoped re-review accepted both fixes, with no new defect in their
-three-file diff. Its fresh source/actual-store subset: **47 pass, 0 fail,
-33 filtered, 216 assertions, 68.66 seconds**; all 13 v2 pins unchanged. This
-included every observer test, all 12 new negatives, the real partial-read control
-and existing both-root backup/restore/corrupt-pack control. Review report and log:
-`/tmp/registry-backup-source-review-20261101.md`,
-`/tmp/registry-backup-source-review-round1-tests-20261101.log`.
-
-R5: the initial frozen-v1 disposable control passed, then all 12 targeted faults
-failed the intended production consumer assertions: required stat validation,
-logical/entry/metadata/depth/fanout limits, same-device comparison, journal revision,
-source reobservation, stat equality, final authority bookend and stopped phase.
-Entry count removes both traversal/queue checks as one fault variant. Actual store
-variants created snapshots when guards were removed; revision uses the production
-observer, and stopped phase uses a modeled root-action port. Device/stat/authority
-producers are controlled dependencies, not native kernel or installed proofs.
-Index `/tmp/registry-source-proof-index-20261101.json`, runner
-`/tmp/registry-source-prove-final.ts`; the reviewer inspected logs and did not
-independently rerun mutations. Earlier alias-setup harness failure was discarded.
-
-Round-1 disposable control passed; four condition faults broke the intended
-consumers: safe-integer progress allowed NaN/absent counts to create snapshots;
-missing remainder bound allowed excessive progress to create a snapshot; missing
-positivity reached the forbidden second-read sentinel and failed the exact-error
-assertion; missing immediate root validation broke no-coercion assertions.
-Adjacent production `Proof:` comments name those observations. Index
-`/tmp/registry-source-round1-proof-index-20261101.json`, runner
-`/tmp/registry-source-round1-prove.ts`. Staged production source/store tests match
-v2; the staged excessive-count fixture used `response.bytesRead + 1`, whereas
-frozen v2 strengthens it to `length + 1`, with one other comment difference. The
-logged mutant created an actual snapshot, so the watched failure is meaningful;
-it is not represented as a mutation rerun using every final fixture byte.
-The final stronger producer passes the fresh consumer/re-review suites.
-
-The first broader default-sandbox run had 11 failures: one genuine missing
-sourceLimits compatibility property and ten controlled subprocess stdout EPERM
-failures. The property was fixed after baseline capture; identical ordinary-user
-local escalation passed the unchanged subprocess consumers. No production check
-was weakened. Native host/store fixture edits are solely the required config
-literal; the source implementer/reviewer did not execute their native callers.
-Existing local cases collected by the full owning target receive their separate
-receipt below. Root-action tests model UID, artifact, store and provider ports.
-Ordinary filesystem/restic tests do not prove host-root authority or independent
-writer exclusion.
+[Recorded verification excerpt (source-observation test and fault outcomes)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/bound-registry-storage/verify.md?plain=1#L6890-L6937)
 
 Fresh parent v2 checks:
 
 [Owning command list](#owning-command-list).
 
-Owning lint, forced TypeScript and build each print Nx target success on v2.
-Their sessions completed before context compaction; printed tool-contract success
-is preserved in `/tmp/registry-source-v2-owning-{lint,typecheck,build}-20261101.log`.
-No missing terminal handle is relabeled as a separately captured exit status.
-A fresh temporary directory built the exact configured entrypoint list: **12**
-expected artifacts, all below 16 MiB; backup worker **1,737,202 bytes**. Receipt
-`/tmp/registry-source-cli-build-receipt-20261101.json`, build log
-`/tmp/registry-source-cli-build-20261101.log`. Existing dist outputs were preserved.
-Prettier passed **378** actual changed tracked/untracked supported files;
-`git diff --check` passed. Initial strict OpenSpec exited 1 solely for the overlong
-physical-backup requirement paragraph. Its equivalent shorter text then passed
-strict **1/1** with no issues. Initial all-validation passed **284/284**; final
-spec/document rechecks are recorded below. Actual source spec: **17 requirements,
-30 scenarios**, including two new source-admission scenarios. Logs
-`/tmp/registry-source-changed-format-20261101.log`,
-`/tmp/registry-source-openspec-change-final-20261101.json` and
-`/tmp/registry-source-openspec-all-20261101.json`.
-
-Reviewed frozen v2 SHA-256:
-
-| Path                                                             | SHA256                                                           |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------- |
-| tools/tool-fleet/src/registry-backup-source.ts                   | 704b775d6314fc52c88e8bf786f50647112d4b8ecdbd87586f7fc7a2c23b8732 |
-| tools/tool-fleet/src/registry-backup-source.test.ts              | f8a29284926d1a64c2bd0765305e89de7c04a2bdb763d4d4a7ed2539ed02f21b |
-| tools/tool-fleet/src/registry-backup-source.fixture.ts           | ef084b26e7564b79cc87622b81e899b66cd9aaaaac94fa3d051403f1215257f0 |
-| tools/tool-fleet/src/registry-backup-store.ts                    | 4ed97b880e440c308d170f34c35ff8d10bb65c8339a77f3f8fcf9020a6a46ff7 |
-| tools/tool-fleet/src/registry-backup-store.test.ts               | 32d2aef5ba32f94924b3c65bde3c03fd48a192fb95076e8b7a096952f528b67c |
-| tools/tool-fleet/src/registry-maintenance-backup.ts              | 13c7b899237e03702528235cfd98bb8790a792cbe109cfb9ff96943d54de43ab |
-| tools/tool-fleet/src/registry-maintenance-backup.test.ts         | 2d997f5e3bc00bbd7eef73204d2da2dc9a8b93bcce75c9075e83160181584082 |
-| tools/tool-fleet/src/registry-backup-retention-action.fixture.ts | ac28afcf87f89e44ce7fe33a101b4d31f18e0b8e6dd77da3218ea5c4deeca16c |
-| tools/tool-fleet/src/registry-backup-retention-action.test.ts    | acbe6146b9647f289c18156950121839e31970e193983ddd1b491a53e8730226 |
-| tools/tool-fleet/src/registry-backup-provider.fixture.ts         | 27f32ca6e3d2f83267039fd7f4fce660b6874dce2c3cf488b36da18d28320e54 |
-| tools/tool-fleet/src/registry-maintenance-host.fixture.ts        | 368650904fc8175c148b183fed844983768e107f85750fc5077a582827a862ae |
-| tools/tool-fleet/src/registry-maintenance.native.ts              | 4da295c7faf0727ed2ac6463fd6beab149c8d26cd8c9407884631ade192b47a0 |
-| tools/tool-fleet/src/registry-backup-retention.test.ts           | 4af144b5a54e9b8e1536f60cdd8fe5731f372e4c8041ac75fef46e471b19e28f |
+[Recorded verification excerpt (source-observation owning checks and hashes)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/bound-registry-storage/verify.md?plain=1#L6943-L6977)
 
 The parent full uncached owning test target is running on **497** frozen source/
 configuration pins in `/tmp/registry-source-owning-source-pins-20261101.json`:
@@ -7016,37 +6843,14 @@ completion or a wait-only blocked turn.
 
 Final full owning receipt for reviewed source-observation v2:
 
-The unfiltered uncached command above reached terminal **exit 0** on session
-62958: **3,796 pass, 0 fail, 0 skip, 15,274 assertions, 219 files,
-1,053.15 seconds**. Nx reports target success. All **497** source/configuration
-pins remain unchanged. Log `/tmp/registry-source-owning-tests-20261101.log`.
-No earlier or cached source revision supplies this receipt.
-
-The actual whole S3 method deadline ran at **60,007.16 ms**, and the actual whole
-retention-cycle deadline at **60,011.63 ms**. The conditional real-restic cases
-actually ran with the pinned binary: encrypted foreign-lock/current-repository/
-corrupt-ciphertext refusal (**9,766.13 ms**), both-root backup/restore/corrupt-pack
-refusal (**12,841.74 ms**), genuine three-byte partial-read snapshot verification
-(**6,195.62 ms**) and missing/corrupt/unreadable snapshot-ciphertext refusal
-(**16,617.24 ms**). These are local filesystem/repository receipts, not live
-provider physical accounting, installed isolation or a post-prune restore.
+[Recorded verification excerpt (source-observation full-test receipt)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/bound-registry-storage/verify.md?plain=1#L7019-L7032)
 
 Final evidence formatting, strict/all OpenSpec and whitespace checks follow this
 append. The accepted source prerequisite is complete within its reviewed scope;
 Task 4.3 and the other three remaining task boxes remain open. Overall goal stays
 active at **7/11**, without product migration or activation.
 
-Final source evidence recheck exited 0: Prettier **378** changed supported paths;
-strict OpenSpec **1/1**, all **284/284**; `git diff --check` passed. Logs
-`/tmp/registry-source-receipt-final-format-20261101.log`,
-`/tmp/registry-source-receipt-final-openspec-{change,all}-20261101.json`.
-This final receipt receives its own formatting/whitespace check after append.
-All **497** source/configuration pins still match; no completion/activation claim
-is made for the remaining task scope.
-
-The first check of this last receipt found only formatting differences after
-append; the formatter was applied before its final explicit recheck. This does
-not alter any tested source or specification behavior.
+[Recorded verification excerpt (source-observation documentation checks)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/bound-registry-storage/verify.md?plain=1#L7039-L7049)
 
 ## Durable backup effect consumption — 2026-11-01
 
@@ -7122,87 +6926,17 @@ unconditionally throws `backup-budget-unavailable`. A durable command ticket is
 not a 100 GiB physical reservation. There is no completed funding producer,
 physical release/recycling, forget/prune, protected reclamation or post-prune restore.
 
-Exact review evidence: implementer report
-`/tmp/registry-backup-reservation-implementation-report-20261101.md`, independent
-review `/tmp/registry-backup-reservation-review-report-20261101.md`, saved originals
-`/tmp/registry-reservation-baseline-20261101`, honest whole diff
-`/tmp/registry-reservation-full-diff-20261101.patch`, and nineteen-file final freeze
-`/tmp/registry-reservation-freeze-20261101/{pins.json,baselines.json,receipt.json}`.
-Fifteen existing files have saved before-images; four files are new. The reviewer
-freshly verified current/frozen/baseline pins, eighteen non-native proven-stage
-pins, seventeen comment-free TypeScript printer comparisons and embedded Python
-AST equality. The proof-stage/final byte differences are retained in
-`/tmp/registry-reservation-proof-stage-final-20261101.patch` and are not called
-identical. They contain Proof notes/formatting, with semantic comparison receipt
-`/tmp/registry-reservation-proof-stage-final-ast-20261101.json`.
-The sole native compatibility diff adds exactly one modeled import/property pair;
-it was read only as that hunk, never executed or promoted to native budget proof.
-
-Final frozen ordinary controls:
-
-```sh
-PUNI_TEST_RESTIC_BINARY=/tmp/puni-restic-0.19.1 bun test --preload ./tools/test/scratch/preload.ts tools/tool-fleet/src/registry-backup-{reservation,enrollment,locks,provider}.test.ts --timeout=120000
-```
-
-Terminal exit 0: **149 pass, 0 fail, 490 assertions, four files, 26.64 seconds**,
-`/tmp/registry-reservation-final-frozen-tests-20261101.log`, exec3055. Real local
-restic creates/verifies a snapshot and restores both roots through durable
-consumption while captured journal bytes/revision stay unchanged. Repeated restore
-refuses before another command. Admission/canonical context is modeled; this is
-pre-prune local restore, not bounded restore storage or provider physical evidence.
-Binary freshly checked by parent before the full owning run: SHA-256
-`20d4142678d0d95ec11a4759def1b73fd9190abc9ca19e4b62d067c0b387e639`,
-`restic 0.19.1 compiled with go1.26.4 on linux/amd64`.
+[Recorded verification excerpt (durable-consumption frozen controls and review)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/bound-registry-storage/verify.md?plain=1#L7125-L7155)
 
 Covering consumer command:
 
 [Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/bound-registry-storage/verify.md?plain=1#L8386-L8388)
 
-Terminal exit 0: **371 pass, 0 fail, one unchanged real retention timer filtered,
-1,396 assertions, fifteen files, 231.76 seconds**,
-`/tmp/registry-reservation-covering-20261101.log`, exec71369. This predates the
-strengthened missing-budget test context and final Proof notes; production syntax
-is unchanged and the frozen controls above reran that strengthened context.
-Parent full verification below uses no timer filter. This scope distinction is
-preserved rather than relabeling an earlier run as the final byte-identical suite.
-
-TDD includes unavailable-authority real-child RED/GREEN, twelve malformed-stat
-consumer RED/GREEN, kind/lineage, cleanup/token, malformed historical ticket and
-both canonical-census regressions. Named logs under
-`/tmp/registry-reservation-*-20261101.log` are linked in the implementation report.
-Initial missing-export/assertion-syntax failures are discarded harness failures.
-
-The final disposable proof command:
-
-```sh
-python3 /tmp/registry-reservation-proofs-20261101.py
-```
-
-Terminal exit 0 (exec44991). Clean copied-stage control: **107 pass, 0 fail,
-302 assertions, four ordinary files**, with forty-two old provider cases filtered
-by its recorded pattern. Then **37** guard/dependency variants each exited 1 at
-required consumer assertions, and restored stage pins matched. Index, exact
-patterns/patches, pins and logs:
-`/tmp/registry-reservation-proof-logs-20261101/{index.json,pins.json,*.log}`.
-The independent reviewer inspected every indexed failure diagnostic and selected
-complete logs; no mutation suite was independently rerun by the reviewer.
+[Recorded verification excerpt (durable-consumption covering and disposable tests)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/bound-registry-storage/verify.md?plain=1#L7161-L7188)
 
 [Recorded fault injections (37)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/bound-registry-storage/verify.md?plain=1#L8419-L8457)
 
-The table reports actual assertion failures, not thirty-seven independent
-external-effect acceptance bypasses. Record-size removal combines the input-size
-predicates as one witness. Missing-stat acceptance witnesses cover path/fd dev
-and inode; other field negatives prove exact diagnostics/awaited closure. The
-consumption-only rename fault reaches a real child that exits 91 after reading old
-state. The source-copy fault reaches the final source-hash diagnostic. Cached
-state permits forbidden consumption after an established state file is unlinked.
-SDK consumption omission produces one forbidden DELETE where zero were required.
-Initializer faults execute the actual new production Python function on ordinary
-owned directories; eleven loss/alias/cap faults do not execute native provisioning.
-The first setup/masked attempts were rejected, corrected and rerun, with archives
-and scope in `/tmp/registry-reservation-rejected-proof-attempts-20261101.md`.
-Some earliest rejected/harness logs were overwritten; no retained exact-byte claim
-is invented for them.
+[Recorded verification excerpt (durable-consumption fault observations)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/bound-registry-storage/verify.md?plain=1#L7192-L7205)
 
 Nonblocking P3 recorded for final whole-branch triage: the actual-child replay
 assertion currently fails at later settlement inconsistency after its second
@@ -7217,44 +6951,7 @@ Fresh parent owning checks on all nineteen frozen source files:
 
 [Owning command list](#owning-command-list).
 
-All terminal exit 0. Lint no findings (72 seconds; standard Node color-environment
-warning retained), forced TypeScript no diagnostics (4.9 seconds), configured build
-success (499 ms). Exact configured entrypoint list built separately to a fresh
-temporary directory: **12** expected artifacts, all below 16 MiB; backup worker
-**1,759,123 bytes**. Existing dist outputs were preserved. Logs
-`/tmp/registry-reservation-owning-{lint,typecheck,build}-20261101.log`,
-`/tmp/registry-reservation-cli-build-20261101.log`, receipt
-`/tmp/registry-reservation-cli-build-receipt-20261101.json`.
-Prettier passed **383** actual changed supported tracked/untracked files;
-strict OpenSpec **1/1**, all **284/284**, `git diff --check` passed. Actual source
-spec: **18 requirements, 35 scenarios**. Logs
-`/tmp/registry-reservation-changed-format-20261101.log`,
-`/tmp/registry-reservation-openspec-{change,all}-20261101.json`.
-Final appended evidence receives its own format/spec recheck below.
-
-Reviewed final SHA-256:
-
-| Path                                                             | SHA256                                                           |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------- |
-| infra/ansible/roles/registry_storage/files/storage.sh            | c430cc7b698c29823b1a3f8893658c0248b9da8c365a4193de235e0b634db37e |
-| tools/tool-fleet/src/registry-backup-encrypted-lock.test.ts      | cb2e7e63eb9292245c435eaf478c2f51c3e09655631cc6789f201bca33544da8 |
-| tools/tool-fleet/src/registry-backup-enrollment.test.ts          | f527b75857ac1500a11d94af1640b979a381fb8940756b6fd98c70590f2b6ce0 |
-| tools/tool-fleet/src/registry-backup-locks.test.ts               | e3289989839b243c674d9c0167396841c8346de5109e4dea6dc28504a565d0c9 |
-| tools/tool-fleet/src/registry-backup-locks.ts                    | ff686ea3dc116ff2ef7a1d365994eea5c72b3344f871d77f4a61a652dbdf992d |
-| tools/tool-fleet/src/registry-backup-provider.fixture.ts         | c58e69864f15c7ee7e50267b0483f7bca9ef6f0787ffe2d640f10e8d53e45434 |
-| tools/tool-fleet/src/registry-backup-provider.test.ts            | 42d7f2a6f69e4165c1087e165a47fb6efd360876bef031cad9464e2dcfec192f |
-| tools/tool-fleet/src/registry-backup-provider.ts                 | 86307de210b8d2a6bbfb918b3b4378f2e70a0e7a5d3a485b125c4c95906d0780 |
-| tools/tool-fleet/src/registry-backup-reservation.fixture.ts      | 75b5f60c5df2dff65231bdc905933fde7cafbdf93ed02aa202be2f1c652fd087 |
-| tools/tool-fleet/src/registry-backup-reservation.test.ts         | 410a58ffd8b72174cff0b5c86fb40fa1b4c854301e7c51a281cd5d55a85d18e8 |
-| tools/tool-fleet/src/registry-backup-reservation.ts              | 393467ef0d7df755b5521da2bc5e6753dcb690b1468d1274ccb3ca3bbe523654 |
-| tools/tool-fleet/src/registry-backup-retention-action.fixture.ts | 528edfde1e76da401443b9a27c25f49135378528dd72ac8d9cd020c8a30ecd82 |
-| tools/tool-fleet/src/registry-backup-retention.test.ts           | ceb1fa0d1423ca36df5cf1bf38965cc0a28d8460a95e1d5378569dc91963d356 |
-| tools/tool-fleet/src/registry-backup-source.fixture.ts           | d0917c9ff8bea8533035c414ac3fc1a0eaf742e6fccfe088d53c8bae9619be33 |
-| tools/tool-fleet/src/registry-backup-store.test.ts               | 03a07d66aa7d45cf63974b851441a71c3b7ac5153cd60d060b3adbcab9338424 |
-| tools/tool-fleet/src/registry-backup-store.ts                    | 05062acb5228b08f977411bc331dcd948ef094a1d4d873fdaf74d1d461f861a4 |
-| tools/tool-fleet/src/registry-journal.ts                         | 9f0ec9f49d40977876284b87f59b28d9788d718ce469a90b7e9e33425cd0a406 |
-| tools/tool-fleet/src/registry-maintenance-backup.ts              | a7abba556df885443ee21ae621dd641caadddeca1cb5cbfe1c4c51cf876f91b5 |
-| tools/tool-fleet/src/registry-maintenance.native.ts              | 7797bb0a7d0d112f561661b15e564b4e7ece44df6af8e0d0732b9ce9f9c1e6f2 |
+[Recorded verification excerpt (durable-consumption owning checks and source hashes)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/bound-registry-storage/verify.md?plain=1#L7220-L7257)
 
 The full uncached unfiltered owning target is running as exec2300 on **502**
 frozen source/configuration pins in
@@ -7289,21 +6986,7 @@ payload authorization; no alternate path was attempted.
 
 Final full owning receipt for durable backup effect consumption:
 
-The unfiltered uncached command above reached terminal **exit 0**, exec2300:
-**3,863 pass, 0 fail, 0 skip, 15,449 assertions, 221 files, 1,010.70 seconds**.
-Nx reports target success. Log `/tmp/registry-reservation-owning-tests-20261101.log`.
-All **502** source/configuration pins remain unchanged; no cached or earlier
-source revision supplies this receipt.
-
-The actual whole S3 method deadline ran at **60,005.83 ms**, and the actual whole
-retention-cycle deadline at **60,004.67 ms**. All five explicit conditional local
-restic cases ran: sibling-state snapshot/restore (**10,108.64 ms**), encrypted
-foreign-lock/current-repository/corrupt-ciphertext refusal (**7,165.00 ms**),
-both-root backup/restore/corrupt-pack refusal (**10,928.12 ms**), genuine partial
-journal-read snapshot verification (**7,191.76 ms**) and missing/corrupt/unreadable
-snapshot-ciphertext refusal (**14,587.68 ms**). These establish ordinary local
-repository behavior, without claiming physical provider or enforced restore
-storage bounds, installed isolation or post-prune restoration.
+[Recorded verification excerpt (durable-consumption full-test receipt)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/bound-registry-storage/verify.md?plain=1#L7292-L7306)
 
 The accepted prerequisite checkpoint is complete within its reviewed scope.
 Full Task 4.3, the other three original boxes, physical admission, monitoring,
@@ -7312,14 +6995,7 @@ at **7/11** without product migration. Final formatting/spec/whitespace checks
 including this receipt follow below. The deferred replay-proof clarity note
 remains for final whole-branch triage.
 
-Final durable-effect evidence recheck exited 0: Prettier **383** changed supported
-paths; strict OpenSpec **1/1**, all **284/284**; `git diff --check` passed. Logs
-`/tmp/registry-reservation-final-format-20261101.log`,
-`/tmp/registry-reservation-final-openspec-{change,all}-20261101.json`.
-All **502** source/configuration pins still match. Only this final receipt is
-appended after those checks; its own formatting/whitespace is checked separately.
-The deferred P3, all four open task boxes and unverified activation obligations
-remain recorded without a full-goal completion claim.
+[Recorded verification excerpt (durable-consumption documentation checks)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/bound-registry-storage/verify.md?plain=1#L7315-L7322)
 
 ## Fresh local pressure reporting prerequisite — reviewed local scope
 

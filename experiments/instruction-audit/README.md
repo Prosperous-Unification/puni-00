@@ -230,6 +230,8 @@ The continuity check matched 217,697 whole ranges across 1,030 changed governanc
 
 The remaining total below includes historical evidence and raw text captures. For the narrower instruction audit, all initially unresolved root, skill and workflow-schema spans have a recorded reading. All 466 active delta specs and 174 active designs have file inventories. Their claim reviews still include proposed checks and unverified readings. [Root and skill coverage](skill-span-review.md) · [Delta specifications](delta-contract-review.md) · [Active designs](change-design-review.md)
 
+The [recorded verification excerpt trace](recorded-verification-excerpt-claims.tsv.gz) accounts for 379 frozen ranges across three journals. Twenty checked links replace 35,233 bytes of completed evidence. The original headings and open acceptance decisions remain in the journals.
+
 <!-- coverage-from-ledger -->
 
 **122,514 of the 400,003 initially unresolved spans have a focused review or exact-copy evidence. The other 277,489 remain outside those passes.** These counts include historical, proposed and still-uncertain findings. [Coverage by role](review-coverage.tsv)
