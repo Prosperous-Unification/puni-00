@@ -3,9 +3,8 @@ import { resolve } from 'node:path';
 import {
   emitRouteDocument,
   formatInventory,
-  readMigrations,
   routeInventory,
-  schemaInventory,
+  schemaInventoryFromCheckout,
 } from './inventory';
 import { renamePath } from './rename-text';
 import { applyRename, git, residualsIn, trackedPaths } from './tree';
@@ -68,7 +67,7 @@ export function run(invocation: Invocation): number {
   const moves = trackedPaths(invocation.root).filter((path) => renamePath(path) !== path).length;
   process.stdout.write(
     formatInventory([
-      ...schemaInventory(readMigrations(invocation.root)),
+      ...schemaInventoryFromCheckout(invocation.root),
       ...routeInventory(emitRouteDocument(invocation.root)),
       { surface: 'tracked paths apply would move', count: moves },
     ]),

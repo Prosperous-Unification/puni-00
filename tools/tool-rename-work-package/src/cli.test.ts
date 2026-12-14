@@ -40,6 +40,27 @@ function snapshotOf(root: string): Record<string, string> {
   );
 }
 
+it('reports the current schema through the catalogue migration', () => {
+  const root = fileURLToPath(new URL('../../../', import.meta.url));
+  const { exitCode, stdout } = runCli(['report', '--root', root]);
+  expect(exitCode).toBe(0);
+  expect(stdout).toMatch(/\| columns named project +\| +[1-9]\d* +\|/);
+  expect(stdout).toMatch(/\| paths naming project in a segment +\| +[1-9]\d* +\|/);
+}, 30_000);
+
+it('reports a historical checkout that predates catalogue preparation', () => {
+  const root = scratchRepo({
+    'apps/wbs/be-01/drizzle/0001_project/migration.sql':
+      'CREATE TABLE project (id TEXT PRIMARY KEY);',
+    'apps/wbs/be-01/src/openapi/emit-openapi-cli.ts':
+      'console.log(JSON.stringify({ paths: { "/api/projects": {} } }));',
+  });
+  const { exitCode, stdout } = runCli(['report', '--root', root]);
+  expect(exitCode).toBe(0);
+  expect(stdout).toMatch(/\| tables named project +\| +1 +\|/);
+  expect(stdout).toMatch(/\| paths with a projects segment +\| +1 +\|/);
+});
+
 describe('check', () => {
   const RESIDUAL = 'const projectId = x;\n';
 

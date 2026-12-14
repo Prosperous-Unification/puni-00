@@ -1110,67 +1110,13 @@ of 2.4 retains compatibility helpers only until their actual callers are convert
 
 ## Rename inventory (a)
 
-Run the [rename tool](/tools/tool-rename-work-package/README.md) for the current SQLite
-schema, generated routes and operation IDs, and tracked paths that would move. Its `check` mode
-lists individual path and line matches outside the allow-list.
-
-| Surface                                           | Files |  Lines | Treatment in slice 1                                                                    |
-| ------------------------------------------------- | ----: | -----: | --------------------------------------------------------------------------------------- |
-| be-01 migrations (`apps/wbs/be-01/drizzle`)       |    73 |    236 | untouched history; one new migration renames the live schema                            |
-| store-sqlite                                      |   172 |  2,401 | script                                                                                  |
-| store-memory                                      |    30 |    463 | script                                                                                  |
-| conformance                                       |    35 |    330 | script                                                                                  |
-| core                                              |   261 |  3,009 | script; `module/project` → `module/work-package` (indexed README)                       |
-| contracts                                         |    63 |    356 | script; 33 + 1 paths, 40 operationIds, document and saved-plan shapes, versions         |
-| domain + validation                               |    92 |    445 | script; `CanonicalProject`, roll-up, contract versions                                  |
-| realtime adapter + other adapters                 |    22 |     37 | script; the solver wire is untouched (E26)                                              |
-| be-01 `src` and tests                             |   186 |  4,108 | script                                                                                  |
-| gw-01                                             |    26 |    237 | script; `work-package:<id>`                                                             |
-| mcp-01                                            |    15 |     77 | script; tool names follow operationIds; its own store names no project                  |
-| fe-01                                             |   341 |  3,319 | script; `modules/project` → `modules/work-package` (indexed README), stream, preference |
-| twilight-structure                                |   106 |    833 | Navigator only (reader, JSDoc, README, a v12 fixture); the rest is Nx-ish               |
-| libs/shared + libs/website                        |    26 |     66 | hand check; expected Nx-ish or unrelated                                                |
-| tools, deploy, infra, ops, bin                    |   134 |  1,204 | 536 Nx-ish; the rest hand-checked (devsync, smoke, fleet manifests)                     |
-| docs                                              |   230 |  5,585 | 573 Nx-ish; current docs by script, dated records excluded (E11)                        |
-| `CONTEXT.md` and root `*.md`                      |     6 |    152 | hand (terms, E24); `LLM_README.md` tables line                                          |
-| openspec/specs                                    |    10 |     80 | by hand in the slice 1 PR (E29)                                                         |
-| openspec/changes (non-archive)                    | 1,429 |  8,537 | untouched (history)                                                                     |
-| openspec/changes/archive                          |   369 |  2,039 | untouched                                                                               |
-| **Code surfaces the script rewrites** (rows 2–12) | 1,243 | 14,782 |                                                                                         |
-| **Whole tree**                                    | 3,701 | 33,804 |                                                                                         |
-
-Case-sensitive identifier families outside the archive: `projectId` 935 files / 11,263
-lines; `project_id` 210 / 1,043; `Project` 324 / 842; `projects` 1,211 / 6,213. The live
-schema: 9 `project*` tables, 20 `project_id` columns, 25 indexes, 10 triggers (at
-`1de277850`; at `0b1dddaa0`: 9 tables, 19 columns, 25 indexes, 9 triggers by name and 16 by
-body, WP-6). The per-surface table above was not re-summed at `0b1dddaa0`; it is indicative,
-and `report` re-derives it on the slice 1 branch.
-
-Live callers of `/api/projects` outside `apps/wbs`: twilight-navigator (`receipt-to-commands.ts`
-JSDoc, `README.md`), the wbs-dev MCP client (tool names), puni-plan's `ui-review` capture
-script text. This is a dated lexical survey, not a complete consumer frontier: current Dash claim/runtime/preparation SDK callers and retained artifact readers depend on renamed WBS contracts even where no literal route is present. Burokrat's Nx identifiers remain unrelated.
+The [rename tool](/tools/tool-rename-work-package/README.md) generates the current inventory and checks remaining names by path and line. [The slice 1 survey](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-work-packages/design.md?plain=1#L1117-L1151) records the original counts. Review SDK and retained-artifact consumers as well as literal route matches.
 
 ## Document and saved-plan bumps (b)
 
-- Published ordinary11 and connected12 are historical formats. Slice1 writes ordinary13
-  and connected14 with workPackage/workPackageId names. The classifier reads explicit1–14;
-  version15+ refuses before field validation. Only12 and14 permit external endpoints and
-  mappings. Published12 leaves validate projectId/display.projectName before explicit
-  projection; mixed spellings refuse. Read-only connected history remains discarded on
-  import. Resources and measures stay pinned to their original thresholds10 and11.
-- Frozen strict11/10 factories preserve the published response schemas without eager
-  contracts-boot compilation; Navigator7–11 uses frozen11. Its13/14 support remains task1.7.
-- Freeze the complete published owner-bearing13/14 closure. Slice2 writes ordinary15/connected16
-  with ownerless parent-bearing work packages and coherent captured engagement metadata,
-  informational on import. Retain explicit historical13/14 classification; connected formats
-  become12/14/16. Writable imports still use the outer required parent.
-- Reserve ordinary17/connected18 for slice3a settings provenance; import writes only own
-  overrides and preserves inherited values. Later allocations depend on actual shape.
-- Saved inputs: legacy base9 and published dependencyHistory body10 remain frozen; freeze
-  renamed input11 before slice2 writes12 (owner removed and captured parent required, E40)
-  and slice3a writes13 (resolved settings). Original body/header/link hashes validate before
-  internal comparison projection and stay unchanged. Old unrecorded parents are not raw12.
-- Saved schedules: the actual engine→body serializer emits plain1 with slices.boundBy:projectStart and elsewhereHolder.projectId, so this rename changes its serialized shape. Connected2 is already published and also contains old owner fields. Allocate current plain3 and connected4; freeze original1/2 readers/bytes/hashes, with separate1→3 and2→4 projections. Only owned boundBy/holder and connected-evidence names change; numerical timing, calendar projection, ordering and algorithm identity stay unchanged. Do not route connected2 through the plain3 decoder or reuse2 for a new plain format. This allocation is separate from input11, document13/14 and scheduler19.
+The [document resource tests](/libs/wbs/application/core/src/module/plan-document/plan-document.resource.test.ts) own the current writer, explicit historical readers, stable external mappings and version-first refusal. [Navigator compatibility tests](/apps/twilight-structure/twilight-navigator/cli/src/plan-reference-current.test.ts) cover the installed consumer.
+
+[Saved input](/libs/wbs/domain/domain/src/saved-plan/versioned-plan-input.test.ts), [schedule](/libs/wbs/domain/domain/src/saved-plan/versioned-schedule.test.ts), and [saved body tests](/libs/wbs/application/core/src/module/saved-plans/versioned-saved-plan-body.test.ts) own the published shapes and verification before projection. Allocate a new version when its actual serialized shape changes.
 
 ## Slice 1 migration and deploy (c)
 
@@ -1205,33 +1151,9 @@ resolve (E18). Spaces stay flat.
 
 ## What breaks (f)
 
-- Every `/api/projects…` route, 40 operationIds and therefore every MCP tool name; clients
-  re-list tools (the wbs-dev MCP client, Navigator's documentation, puni-plan notes).
-- `project:<id>` subscriptions and the two event names; an old fe-01 tab reconnects to
-  nothing and must reload.
-- Plan documents: exports write ordinary13/connected14; imports still read explicit historical1–12.
-- Saved plans read through the explicit legacy10→current11 upgrade; nothing is lost.
-- Navigator: `document.project.id` becomes `document.workPackage.id` at13/14; frozen7–11
-  readers stay, with explicit12 and current13/14 support tracked by task1.7. Dash's current WBS SDK/DTO calls need explicit work-package boundary adapters; its published config, attribution and retained runtime-record keys/identities stay in their original format. Burokrat's Nx project identities remain unchanged.
-- The solver wire: nothing (E26).
-- fe-01: the remembered open work package is forgotten once.
-- The integrated connected-dependency boundary uses the renamed work-package vocabulary.
-  Frozen connected version 12 remains readable; current connected exports use version 14.
-  The earlier E10 note about rebasing the branch at version 10 is historical.
-- Audit history reads `work_package` for old rows; the `restricted_project_recovery` action
-  name changes.
-- Spaces' member routes break twice (slice 1, slice 3a); from slice 3a a project sits in at
-  most one space, `POST /api/spaces/:id/projects` refuses `409 project_in_other_space`, and
-  every membership the back-fill could not keep is listed in `space_project_dropped`.
-- `POST /api/work-packages` and the import routes without `projectId` answer
-  `422 project_required` (slice 2), and the import body becomes `{ projectId, document }`
-  (E44); a move into a foreign project answers `404`, never `409 cross_organization` (E45); fe-01's "New work package" needs a project picked in its
-  picker (or the "New project" dialog), and the mcp-01 create and import tools need a
-  `projectId`, so an agent lists projects first. A new organization starts with no project.
-- `work_package.owner_id` and the owner word go (slice 2); edit on a restricted work package
-  comes from grants only (E25). `ownerId` leaves the work package read and `ownerName` the
-  list and space rows, replaced by `createdByName`; saved-plan input12 retires `ownerId`
-  (E40).
+Reload browser tabs across the realtime rename and rediscover generated MCP tools. The [move API tests](/libs/wbs/application/core/src/http/work-package-move.routes.test.ts), [mounted parent tests](/apps/wbs/be-01/src/controller/current-parent-package.controller.db.test.ts), [space tests](/apps/wbs/be-01/src/controller/space-organization.controller.db.test.ts), and [rename migration tests](/libs/wbs/adapters/store-sqlite/src/work-package-rename.db.test.ts) cover the current route, ownership, and persisted shapes.
+
+The solver wire and published Dash records have separate compatibility requirements. Consult the installed consumer tests and the original cutover scope before releasing incompatible clients. [Slice 1 and 2 rollout record](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-work-packages/design.md?plain=1#L1208-L1234)
 
 ## Dev cleanup (g)
 

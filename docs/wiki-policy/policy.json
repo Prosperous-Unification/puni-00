@@ -7667,6 +7667,15 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/work-package-current-formats-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned work-package design wording with reviewed current executable owners. Changes require review of the original source."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/catalog-policy-ranges.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/build-index.mjs",
