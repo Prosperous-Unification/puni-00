@@ -600,7 +600,7 @@ A manual case SHALL be a scenario with a manual disposition carrying a reviewed 
 
 ### Requirement: Manual reports bind environment and source
 
-Every manual run SHALL produce a report bound to an environment observation and to a source revision, and the report SHALL go stale when the scenario changes or when a module it touches changes.
+Every manual run SHALL produce a [bound report](/apps/twilight-structure/twilight-burokrat/cli/src/evidence/manual.ts). The report SHALL go stale after the scenario or a touched module changes.
 
 #### Scenario: [TEST-AXES-021] A manual report lacks a binding
 

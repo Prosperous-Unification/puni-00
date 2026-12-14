@@ -282,9 +282,11 @@ function lint(
   ]);
 }
 
-afterEach(() => {
+function clearScratch(): void {
   for (const path of scratch.splice(0)) rmSync(path, { force: true, recursive: true });
-});
+}
+
+afterEach(clearScratch);
 
 describe('reviewed radical-modularity pilot through production CLI', () => {
   test('loads the narrow enforced Tool Wiki bootstrap policy through the trusted boundary', () => {
@@ -842,6 +844,7 @@ describe('reviewed radical-modularity pilot through production CLI', () => {
       const observed = output(invocation);
       expect(invocation.exitCode, observed).toBe(1);
       expect(observed).toContain(mutation.expected);
+      clearScratch();
     }
   }, 420_000);
 
@@ -1020,6 +1023,7 @@ describe('reviewed radical-modularity pilot through production CLI', () => {
       const observed = output(invocation);
       expect(invocation.exitCode, observed).toBe(1);
       expect(observed).toContain(mutation.expected);
+      clearScratch();
     }
   }, 120_000);
 
@@ -1143,6 +1147,7 @@ describe('reviewed radical-modularity pilot through production CLI', () => {
       const observed = output(invocation);
       expect(invocation.exitCode, observed).toBe(1);
       expect(observed).toContain(mutation.expected);
+      clearScratch();
     }
   }, 300_000);
 });

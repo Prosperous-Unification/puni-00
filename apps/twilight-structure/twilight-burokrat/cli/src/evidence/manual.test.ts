@@ -2054,6 +2054,25 @@ test.each([
   expect(call.stderr).toContain(finding);
 });
 
+test.each(['environmentPath', 'environmentDigest', 'sourceRevision'] as const)(
+  'inspect-manual refuses an approved report missing %s',
+  async (field) => {
+    const setup = fixture();
+    const report = { ...setup.records.report, [field]: undefined };
+    writeFileSync(setup.reportPath, JSON.stringify(report));
+    const manual = {
+      ...setup.manual,
+      reports: [{ path: setup.reportPath, digest: digest(report) }],
+    };
+    writeFileSync(setup.policyPath, JSON.stringify({ ...setup.policy, manual }));
+
+    const call = await inspect(setup);
+    expect(call.exitCode).toBe(1);
+    expect(call.stdout).toBe('');
+    expect(call.stderr).toContain(`${field} must be a string (was missing)`);
+  },
+);
+
 test('inspect-manual refuses absent and unreadable external report separately', async () => {
   const setup = fixture();
   const absent = { ...setup, reportPath: join(setup.base, 'absent.json') };
