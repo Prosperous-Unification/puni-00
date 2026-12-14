@@ -52,7 +52,7 @@ Root authorizes the exact11-path local commit after the uncached staged document
 
 ### C34 live composition acceptance epoch
 
-Root and same Astra accepted bounded private C34 closing v3 before this import (`/tmp/puni-c34-private-closing-root-accepted-v3.json`, SHA256 `fe34804a6a1c8a3f80163f2609d3d25f894140b6a0a96e868a356fb5ca1b7071`). Earlier pending-private-acceptance wording in the sealed suffix is historical and is preserved. C34 now composes onto the actual C35 Task1b checkpoint58967cb0808939f1e5c8318e9c3139a260d72739, preserving its closed2.2c and all earlier Task1a/C33 records. Current combined caller/native-exit checks and fresh installed-package recapture are pending at this import epoch; private positives and the earlier installed52f artifact do not qualify that composition. Task2.2d.5 remains open for combined closing review. Parent2.2, defaults, enrollment, full gate, publication, host activation and the whole migration remain open.
+[C34 live composition acceptance](verify.md#c34-live-composition-acceptance-epoch) records the bounded approval and what remained open at that checkpoint.
 
 ### C34 bounded integration accepted
 
