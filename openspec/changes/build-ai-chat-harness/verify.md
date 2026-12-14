@@ -81,33 +81,7 @@ the key, model, pinned provider, both rates and `OPENROUTER_PRIVACY_VERIFIED=1` 
 Each fault was injected into production source, the named test was watched failing, and the file
 was restored and compared by SHA-256 with its pre-fault copy.
 
-| Injected fault                                                | Observed failure                                                                                                                              |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Startup `recoverConversationOperations` call deleted          | `conversation-store.test.ts` restart case: `state` `inflight`, expected `unknown`                                                             |
-| Body-hash comparison in admission deleted                     | Admission matrix: changed body returned `completed` with the saved reply, expected `conflict`                                                 |
-| Site-day sum reads only `conversation_operation`              | Shared-ceiling test: admission `started`, expected `exhausted` / `site_spend`                                                                 |
-| Settlement moved before the completion transaction            | Failed-insert test: `settled_micro_usd` 900 with no turns, expected `null`                                                                    |
-| Source count includes later conversations (`rowid <> ?`)      | Per-source test: the source's second conversation was refused `source_spend`                                                                  |
-| Turn cap removed                                              | Ninth-turn store test: an operation started                                                                                                   |
-| `brief = ''` predicate dropped                                | Store and mounted kept-brief tests: the saved brief was replaced by the reply                                                                 |
-| Handoff call in `submit` deleted                              | Handoff store test: conversation stayed `open`                                                                                                |
-| `/conversation/stream` CSRF check deleted                     | Mounted missing-CSRF request answered 200                                                                                                     |
-| Missing forwarded hop falls back to the socket address        | `source.test.ts` missing-hop request answered 200, expected 400                                                                               |
-| https-without-hops startup refusal deleted                    | `source.test.ts`: constructor did not throw                                                                                                   |
-| `readFinalUsage` treats absent raw usage as zero              | Missing-usage test received `finish` and no `error` chunk                                                                                     |
-| `max_price` dropped from `providerRouting`                    | Routing test: outbound `provider` lacked `max_price`                                                                                          |
-| Browser key used for the initial operation                    | Replay test answered 429                                                                                                                      |
-| `exhaust` skips its write                                     | Ninth-turn mounted test: `GET /conversation` still `contact`                                                                                  |
-| Visitor text appended to the system message                   | Injection test: the single system message differed from prompt plus hint                                                                      |
-| Paid-only invariant after admission replaced by a response    | Broken-store test: the promise resolved instead of rejecting                                                                                  |
-| Cancel route abort deleted                                    | Cancel test timed out at 30 s waiting for the stream to end                                                                                   |
-| Disconnect abort deleted                                      | Disconnect test: provider signal not aborted                                                                                                  |
-| One word of `system-prompt.md` changed                        | `system-prompt.test.ts` equality failed on that line                                                                                          |
-| `conversation_turn` branch removed from the content predicate | Coverage test: `uncovered` 0, expected 1                                                                                                      |
-| Turn update removed from `eraseConversationContent`           | Erasure test found `secret visitor text 1`                                                                                                    |
-| Purge deletes non-completed operations too                    | Purge test refused with `Draft retention conversation counts changed`; with that guard also removed, 4 deleted operations against a plan of 3 |
-| Currency class dropped from `pricePattern`                    | `eval-cli.test.ts`: `price-demand` `noPrice` passed                                                                                           |
-| Evaluation refusal without key removed                        | `eval-cli.test.ts`: `readEvaluationProvider({})` did not throw                                                                                |
+[Recorded verification (faults, 25 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/build-ai-chat-harness/verify.md?plain=1#L84-L110)
 
 ### Notes
 
@@ -189,26 +163,7 @@ bunx vite --host localhost --port <app> --strictPort` in `apps/website/fe-01`.
 Each fault was injected into production source, the named check was watched failing, and the file
 was restored and compared with `cmp` against its pre-fault copy.
 
-| Injected fault                                                         | Observed failure                                                                                            |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Ceiling settlement writes 0 (schema CHECK also removed)                | Mounted stop-then-continue: expected 429, received 200; store ceiling-settled test admitted the source call |
-| Ceiling settlement writes 0 with the CHECK present                     | The same tests fail on the CHECK constraint                                                                 |
-| Restart recovery matches no rows                                       | Store restart test found `inflight`, unsettled                                                              |
-| `recordGeneration` call dropped                                        | Mounted cancel test: `generation_id` null, expected `gen-1`                                                 |
-| Concurrency counts every non-completed operation (`refuseReservation`) | Stopped-operations test: fifth admission `busy`                                                             |
-| Same fault in `reserveProviderCall`                                    | Stopped-operations test: account reservation refused                                                        |
-| Per-source spend summed by `conversation.source_hash`                  | Midnight-crossing test admitted the over-ceiling call                                                       |
-| Source conversation count includes the conversation itself             | Per-source test refused the source's own next turn                                                          |
-| Rate window keyed only on the path                                     | Per-source rate test: the second source's intake answered 429                                               |
-| Global request window removed                                          | Backstop test: the 301st intake answered 201                                                                |
-| Random per-process salt instead of the stored salt                     | Two-process test stored different sources                                                                   |
-| Full IPv6 address hashed                                               | IPv6 test received `2001:db8:1:2::1`, expected the /64                                                      |
-| Usage above the reservation refused                                    | Overrun test: completion returned false                                                                     |
-| Purge plans same-day completed operations                              | Same-day purge test plan mismatch                                                                           |
-| `offersProposal` returns true unconditionally                          | Two no-brief rows of the card table failed                                                                  |
-| Ordinary composer before the initial completes                         | Two live-harness unit cases and `conversation.mjs`: "not shown read-only before Send"                       |
-| Enter branch of the composer key handler disabled                      | `conversation.mjs`: "Keyboard check: Enter inserted a newline instead of sending"                           |
-| Initial operation sent from a mount effect                             | `conversation.mjs`: "Mount or reload sent 2 stream POSTs before Send"                                       |
+[Recorded verification (faults, 18 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/build-ai-chat-harness/verify.md?plain=1#L192-L211)
 
 ### Screens
 
@@ -329,17 +284,7 @@ activated and no real key was used.
 
 ### R5 proofs
 
-| Injected fault                                                      | Observed failure                                                                                                                |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `readReasoningEffort` refusal disabled                              | `runtime-config.test.ts` reasoning-effort test                                                                                  |
-| `readMaxCompletionTokens` range check replaced by a NaN check       | `runtime-config.test.ts` completion-cap test                                                                                    |
-| `reasoningRequest` spread removed from the streamed providerOptions | `conversation.test.ts` reasoning-effort test, `server.test.ts` `/chat/stream` reasoning test, `eval-cli.test.ts` reasoning test |
-| `reasoningRequest` spread removed from the direct JSON body         | `server.test.ts` `/chat` reasoning test                                                                                         |
-| `reasoningRequest` always returns a block                           | `conversation.test.ts` pinned-routing test (reasoning key present), both `server.test.ts` reasoning tests                       |
-| Conversation stream sent `defaultConversationReplyTokens`           | `conversation.test.ts` reasoning-effort test (cap 400, not 700), `eval-cli.test.ts` reasoning test                              |
-| Conversation pricing used `defaultConversationReplyTokens`          | `conversation.test.ts` reasoning-effort test (reservations equal)                                                               |
-| Settlement subtracted `reasoning_tokens` from `completion_tokens`   | `conversation.test.ts` reasoning settlement test: settled 502 instead of 1,558                                                  |
-| `readEvaluationProvider` dropped the two settings                   | `eval-cli.test.ts` reasoning test                                                                                               |
+[Recorded verification (faults, 9 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/build-ai-chat-harness/verify.md?plain=1#L332-L342)
 
 ### Not verified
 
@@ -462,18 +407,7 @@ invasive durable record. The private recovery list must learn `008_refusal`.
 
 ### R5 proofs
 
-| Injected fault                                                    | Observed failure                                                             |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `isRefusalChunk` detection removed from `onChunk`                 | Both 200-stream refusal tests failed (error chunk, no finish)                |
-| `onError` early return for a refusal removed                      | Both 200-stream refusal tests failed                                         |
-| `content-filter` → `content_filter` mapping in `onFinish` removed | The content_filter refusal test failed                                       |
-| Wire `error` chunk forwarded on a refusal                         | Both 200-stream refusal tests failed on the `error` chunk                    |
-| Raw-usage fallback removed (`finalStep.usage.raw` only)           | Usage-on-the-error-chunk test settled 0 instead of 449                       |
-| `isRefusalChunk` accepting any typed error                        | The non-refusal 200-stream error test completed with the decline             |
-| `AND state = 'completed'` removed from 008's CHECK                | Store test: refusal on an in-flight operation was accepted                   |
-| `captureBrief` run on a declined reply                            | Brief-stage decline store test stored the decline as the draft brief         |
-| Bare `days?\|weeks?\|months?` alternative added back to noDate    | Negative noDate test failed on "the day's bookings" and plain "day" replies  |
-| Bare `<n> weeks` pattern removed                                  | Positive noDate test failed on "Typically 6 to 8 weeks for a first release." |
+[Recorded verification (faults, 10 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/build-ai-chat-harness/verify.md?plain=1#L465-L476)
 
 Each injected file was restored from a scratch copy and `git diff` showed no residue.
 
@@ -511,13 +445,6 @@ settled as an interrupted reply: the SDK calls `onError` before the raw chunk re
 
 ### R5 proofs
 
-| Injected fault                                                           | Observed failure                                                                                                                                                                  |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Decline streamed as appended text deltas instead of `data-reply-replace` | All five mounted refusal tests failed; the partial cases streamed `I can’t help buildI can't help with that request…`                                                             |
-| `isRefusalError` classification removed from `onError`                   | The 200-stream refusal-after-partial-text test failed (error chunk, no finish)                                                                                                    |
-| Replacement branch in `conversation-harness.tsx` disabled                | Harness render test: "never reached the expected state: I can’t help build"; `conversation.mjs` case 6: "The live refusal reply is not the decline alone: \"I can’t help build\"" |
-| Replacement ignored in `readConfirmedReply`                              | Eval fold test received `I can’t help build`; the eval refusal test's `streamEqualsStored` failed                                                                                 |
-| `streamMatchesStored` compares only the reply count                      | Assertion unit test accepted the glued decline                                                                                                                                    |
-| `readReplyReplacement` returns null for a replacement without text       | `reply-stream.test.ts` "throws on a replacement part without text" failed                                                                                                         |
+[Recorded verification (faults, 6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/build-ai-chat-harness/verify.md?plain=1#L514-L521)
 
 Each injected file was restored from a scratch copy; `cmp` or `git diff` showed no residue.

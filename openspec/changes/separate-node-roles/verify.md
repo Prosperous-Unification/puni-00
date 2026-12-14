@@ -185,16 +185,7 @@ committed tree; with "retain SSH recovery" kept and the taint line removed in a 
 
 Run in the worktree at `feat/platform-node-lane-a` after `bun install --frozen-lockfile`.
 
-| Command                                                                                                                                                                                                         | Result                            |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| `env -u CLAUDECODE bun test` on `node-access`, `access-policy`, `placement`, `contracts`, `ansible`, `check` and `plan` (`tools/tool-fleet/src`)                                                                | 177 pass, 0 fail, 7 files         |
-| `bun test --preload ./tools/test/scratch/preload.ts ./infra/ansible/tests/node-roles.test.ts`, with `PUNI_TEST_ANSIBLE_PLAYBOOK` and `PUNI_TEST_ANSIBLE_INVENTORY` pointing at ansible-core 2.21.3 run by `uvx` | 8 pass, 0 fail                    |
-| `check-ansible.py` in the locked controller image, then the ansible judges of `check.ts` on its report                                                                                                          | every judge empty; 5 host renders |
-| `bunx nx run tool-fleet:typecheck`; `bunx tsc -p infra/ansible/tests/tsconfig.json --noEmit`                                                                                                                    | both succeeded                    |
-| `bunx eslint` on the changed `tools/tool-fleet/src` files                                                                                                                                                       | no problems                       |
-| `bunx nx format:check --files=<changed files>`                                                                                                                                                                  | exit 0                            |
-| `./node_modules/.bin/openspec validate --all --json`                                                                                                                                                            | 355 items, 355 passed, 0 failed   |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD`                                                                                                                     | exit 0, empty stderr              |
+[Recorded verification (commands, 8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/separate-node-roles/verify.md?plain=1#L188-L197)
 
 Not run: the whole `tool-fleet` test suite (stopped at the coordinator's request to spare
 the laptop; CI runs it), `tool-fleet:check` end to end and `check:faults`, no `check-faults.ts`
@@ -403,32 +394,14 @@ Dependencies were not installed in the worktree: the laptop's disk was full. The
 main checkout were used through a temporary `node_modules` link, removed afterwards. The rows
 below were run again on this revision, on 2026-11-22.
 
-| Command                                                                                                     | Result                                                                    |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `openspec validate <change> --strict`, for each of the four changes                                         | each `Change '<change>' is valid`, exit 0                                 |
-| `openspec validate --all --json`                                                                            | 352 items, 352 passed, 0 failed                                           |
-| `prettier --check` on the changed plan files of the four changes                                            | `All matched files use Prettier code style!`                              |
-| `env -u CLAUDECODE bun test` on `adr-index`, `repo-namespacing-handoff`, `current-documents` (tool-devsync) | 34 pass, 0 fail, 109 assertions, 3 files. Changed files were staged first |
-| `env -u CLAUDECODE bun test tools/tool-rename-work-package`                                                 | 37 pass, 0 fail, 89 assertions, 4 files                                   |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD`                 | exit 0, empty stderr                                                      |
-| `plaintext-secrets.ts` and `private-nesting.ts` on the five plan files (`tools/tool-git-hooks/src/hooks`)   | each exit 0                                                               |
-| Intent word count of proposal.md, "Why" to "Constraints"                                                    | 395 words here; 361, 339 and 334 in the other three                       |
+[Recorded verification (commands, 8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/separate-node-roles/verify.md?plain=1#L406-L415)
 
 ## The update of 2026-11-24: commands
 
 Run in a worktree at `origin/main` `9a09bc1ad` with the update applied, after
 `bun install --frozen-lockfile`. Plan text only; no source, host or cluster was touched.
 
-| Command                                                                                                                                                     | Result                                                                                          |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `./node_modules/.bin/openspec validate --all --json`                                                                                                        | exit 0; 362 items, 362 passed                                                                   |
-| `./node_modules/.bin/openspec validate <change> --strict` for `separate-node-roles`, `openbao-secret-store`, `run-ci-on-argo-workflows` and `host-postgres` | each valid, exit 0; the first failed once on a requirement over 500 characters, which was split |
-| `env -u CLAUDECODE bun test tools/tool-devsync/src/adr-index.test.ts`                                                                                       | 1 pass, 0 fail                                                                                  |
-| `env -u CLAUDECODE bun test tools/tool-devsync/src/repo-namespacing-handoff.test.ts`                                                                        | 15 pass, 0 fail                                                                                 |
-| `env -u CLAUDECODE bun test tools/tool-devsync/src/current-documents.test.ts`                                                                               | 18 pass, 0 fail                                                                                 |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD`                                                                 | exit 0, empty stderr                                                                            |
-| `nx format:check --files=<the twelve changed files>`                                                                                                        | exit 0                                                                                          |
-| Intent word count of each proposal, "Why" to "Constraints", headings excluded                                                                               | 400 here; 383, 389 and 339 in the other three touched, 334 in `add-agent-hosts`                 |
+[Recorded verification (commands, 8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/separate-node-roles/verify.md?plain=1#L422-L431)
 
 A review of `71a1e74f4` found four S1 and six S2 findings, all applied in the next commit:
 the server-wide storage path and a cluster-wide R9 fallback; A29 split around A6, with the

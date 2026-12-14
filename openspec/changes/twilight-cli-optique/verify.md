@@ -79,31 +79,11 @@ name appear in it), so each now pins the reason.
 
 ### Commands (2026-11-01, laptop, non-root, `CLAUDECODE` unset)
 
-| Command                                                                                             | Result                                                                    |
-| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `bunx nx run twilight-dash:test --skip-nx-cache` (`bun test … --timeout=60000`)                     | 4155 pass, 0 fail, 121 files, 1617 s; `Successfully ran target test`      |
-| `bunx nx run twilight-dash:typecheck --skip-nx-cache`                                               | `Successfully ran target typecheck`                                       |
-| `bunx nx run twilight-dash:lint --skip-nx-cache`                                                    | `Successfully ran target lint`                                            |
-| `bunx nx run twilight-dash:build --skip-nx-cache`                                                   | `Successfully ran target build`                                           |
-| `bun install --frozen-lockfile`                                                                     | `Checked 1807 installs across 1654 packages (no changes)`                 |
-| `TOOL_WIKI_TRUSTED_NODE_MODULES=$PWD/node_modules bun test --timeout 120000 …/pilot-policy.test.ts` | 24 pass, 0 fail; no policy entry needed for the new dependencies          |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD`         | exit 0                                                                    |
-| `./node_modules/.bin/openspec validate twilight-cli-optique --json`                                 | 1 passed, 0 failed                                                        |
-| `bunx nx run tool-devsync:test --skip-nx-cache`, `tool-devsync:typecheck`                           | 982 pass, 0 fail, 50 files; typecheck `Successfully ran target typecheck` |
+[Recorded verification (commands, 9 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-cli-optique/verify.md?plain=1#L82-L92)
 
 ### Faults (each watched red, then restored)
 
-| Fault injected                                                                  | Test                                                                                    | Observed                                                                                                 |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `onExit` removed from `run` (falls to `process.exit`)                           | `the installed entrypoint refuses an apply command`, `… refuses a valueless flag …`     | stderr `""` instead of `error: Unsupported Dash command: apply\n`; 2 fail                                |
-| unknown-command mapping removed (`refusalOf` returns the reason)                | `the installed entrypoint refuses an apply command`, `refuses unsupported command %s …` | ``error: Unexpected option or subcommand: `apply`.``; 6 fail                                             |
-| `report-capacity` removed from the parser, kept in `dashHandlers`               | `help names every dispatched command and no other`                                      | diff `- "report-capacity"`                                                                               |
-| value `pattern` removed from `flagValue`                                        | `refuses a valueless or empty flag before planning`                                     | no refusal (planner ran with `''`)                                                                       |
-| `maxWidth: 120` removed from `run`                                              | `help parity holds under COLUMNS=30`                                                    | help printed under `COLUMNS=30` differed from the in-process bytes (per-entry command parity still held) |
-| `report-capacity`'s module usage changed to `--config <file>`                   | `help shows each delegated module grammar > report-capacity`                            | expected to end with ` report-capacity --config <owner-only file>`; 1 fail                               |
-| first-sentence cut removed from the `completion` refusal                        | `completion without a shell refuses in one short line`                                  | message carried the whole help page                                                                      |
-| `report-capacity` removed from the parser (re-watched after the parity rewrite) | `help names every dispatched command and no other`                                      | diff `- "report-capacity"`                                                                               |
-| `runDash` handler-table guard removed                                           | `runDash refuses a command no handler takes`                                            | `handler is not a function…` instead of `Unsupported Dash command: apply`                                |
+[Recorded verification (faults, 9 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-cli-optique/verify.md?plain=1#L96-L106)
 
 ### Skipped or unverified
 
@@ -212,38 +192,11 @@ Each fault was written into the production source by a script that ran the named
 `bun test <file> -t <name>`, then wrote the original bytes back and compared SHA-256 (all
 `match`, `cli-parser.ts` bb97f6604f15 before the Proof comments were updated).
 
-| Fault                                                                      | Test that went red                                                                                  | Observed                                                                      |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| G1 log-directory rule in `incoherenceOf` disabled                          | `refuses what no single option can: no log directory, an inverted period`                           | `Dash accepted account-outcomes … --since … --until …`                        |
-| G2 `--until` after `--since` rule dropped                                  | the same; and `account-outcomes.test.ts` `grammar refuses before reading: …`                        | the inverted period accepted; `expected a refusal`                            |
-| G3 `operand`'s `pattern` dropped                                           | `refuses a blank operand for every command`                                                         | `Dash accepted bootstrap-authority ' '`                                       |
-| G4 `redactOperands` returns `reason` unchanged                             | `a refusal never quotes an operand`                                                                 | `("--key-file" "wbs_mk_00000000-canary" and "--assertion-file" "wbs_mk_…" …)` |
-| G5 subcommand slot not counted in `depth`                                  | `a refusal never quotes an operand`                                                                 | `resources teleport` refused with `` `…` ``                                   |
-| G6 `usageLine` formats with `colors: true`                                 | `help parity holds under COLUMNS=30 and FORCE_COLOR=1`                                              | ANSI bytes in `error: usage: twilight-dash resources init …`                  |
-| G7 `commandPathOf` never descends                                          | `resources <action> refuses an unknown flag in its own usage line` (nine)                           | the whole `resources (init … \| watch …)` usage                               |
-| G8 `parseDashRequest` name check disabled                                  | `parseDashRequest refuses a line naming another command`                                            | `Received function did not throw`                                             |
-| G9 `--revision` pattern loosened to `/^\d+$/u`                             | `refuses two credentials, none, a malformed revision and a blank operand`                           | `Dash accepted resources cleanup … --revision=0 …`                            |
-| G10 `resources` removed from the parser, kept in `dashHandlers` (re-watch) | `help names every dispatched command and no other`                                                  | `- Expected - 1`                                                              |
-| G11 `onExit` removed from `run` (1.2 negative re-watched)                  | `the installed entrypoint refuses an apply command`                                                 | stderr lost the `error: Unsupported Dash command: apply` line                 |
-| G12 `checkRunOption`'s `duplicate` dropped                                 | `refuses grammar faults and unusable directories before any effect`                                 | ``(`--check-runs` cannot be used multiple times.)``                           |
-| G13 credential `or` replaced by three optional options                     | `token-command.test.ts` `refuses two credentials`; `cli.test.ts` `refuses two credentials, none, …` | the helper resolved and requested a token; `Dash accepted mcp token …`        |
-| G14 `payload()`'s `min: 1` dropped                                         | `refuses an empty payload, an invalid instant and an unknown selection`                             | `Dash accepted resources run --config c --use u --`                           |
-| G15 `instant()`'s `pattern` dropped                                        | the same                                                                                            | `Dash accepted account-outcomes … --since 2026-10-01 …`                       |
-| G16 `submit-admission`'s `choice` replaced by `string`                     | the same                                                                                            | `Dash accepted submit-admission r p frozen x`                                 |
-| G17 `placeholderOf` returns `…`                                            | `a stray word and a mid-line valueless flag name their position`                                    | ``(Unexpected option or subcommand: `…`.)``                                   |
+[Recorded verification (faults, 17 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-cli-optique/verify.md?plain=1#L215-L233)
 
 ### Commands
 
-| Command                                                                                     | Result                                                                                                                                                                                                                          |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bunx nx run twilight-dash:test --skip-nx-cache` (run 1)                                    | 4322 pass, 1 fail, 140 files, 1979 s: `launchers.test.ts in a private user, mount and PID namespace` (44.3 s; an inner assertion, D-A12, not a timeout); alone three times: `1 pass`, `0 fail` (inner `10 pass`, `0 fail`) each |
-| `bunx nx run twilight-dash:test --skip-nx-cache` (run 2)                                    | 4323 pass, 0 fail, 140 files, 1941 s; `Successfully ran target test for project twilight-dash` (at 0e7c78c74)                                                                                                                   |
-| `bunx nx run twilight-dash:typecheck --skip-nx-cache`                                       | `Successfully ran target typecheck for project twilight-dash`                                                                                                                                                                   |
-| `bunx nx run twilight-dash:lint --skip-nx-cache`                                            | `Successfully ran target lint for project twilight-dash`                                                                                                                                                                        |
-| `bunx nx run twilight-dash:build --skip-nx-cache`                                           | `Successfully ran target build for project twilight-dash`                                                                                                                                                                       |
-| `bunx prettier --check` on the touched files                                                | `All matched files use Prettier code style!`                                                                                                                                                                                    |
-| `bunx openspec validate twilight-cli-optique --json`                                        | `"valid": true`, `"issues": []`                                                                                                                                                                                                 |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD` | exit 0                                                                                                                                                                                                                          |
+[Recorded verification (commands, 8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-cli-optique/verify.md?plain=1#L237-L246)
 
 No file moved and no dependency changed, so the `tool-devsync` pilot-policy test was not rerun.
 
@@ -279,16 +232,7 @@ Tests ran with `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT`.
 
 ### Commands and results
 
-| Command                                                                                     | Result                                                                                                                                              |
-| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun add --exact @optique/core@1.3.6 @optique/run@1.3.6`                                    | `package.json` and `bun.lock` lines identical to PR #807's                                                                                          |
-| `bunx nx run twilight-navigator:test --skip-nx-cache`                                       | `112 pass`, `0 fail`, `Ran 112 tests across 4 files` (after the review fixes)                                                                       |
-| `bunx nx run twilight-navigator:typecheck --skip-nx-cache`                                  | `Successfully ran target typecheck`                                                                                                                 |
-| `bunx nx run twilight-navigator:lint --skip-nx-cache`                                       | `Successfully ran target lint`                                                                                                                      |
-| `bunx prettier --check` on the touched files                                                | `All matched files use Prettier code style!`                                                                                                        |
-| `bunx openspec validate twilight-cli-optique --json`                                        | `"valid": true`, `"issues": []`, exit 0                                                                                                             |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD` | exit 0                                                                                                                                              |
-| `bunx nx run tool-devsync:test --skip-nx-cache`                                             | `981 pass`, `1 fail`: `refuses a dirty, committed or content-masked checkout after execution` timed out at 40000 ms; rerun alone: `1 pass`, 38.14 s |
+[Recorded verification (commands, 8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-cli-optique/verify.md?plain=1#L282-L291)
 
 Navigator has no `build` target (`nx show project`: `test`, `lint`, `typecheck`).
 
@@ -309,16 +253,7 @@ Each fault was injected into the production source by a script that ran the name
 `bun test src/cli.test.ts -t <name>`, then wrote the original bytes back and checked their
 SHA-256; `git diff --quiet` held afterwards.
 
-| Fault                                                         | Test that went red                                                              | Observed                                                                                  |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| F1 `onExit` dropped, so `run` calls `process.exit`            | `refuses an unsupported command before any read, exit 2 through the entrypoint` | `Expected: 2`, `Received: 1`; by hand the entrypoint printed 0 bytes on stdout and stderr |
-| F2 `receiptToCommands` removed from the parser's command list | `help names every dispatched command and no other`                              | `- Expected - 1`, `+ Received + 0`                                                        |
-| F3 value `pattern` dropped                                    | `refuses a valueless flag before any read`                                      | reached the reader: `plan export is missing: …`                                           |
-| F4 unknown-command reason returned unmapped                   | `refuses an unsupported command before any read, exit 2 through the entrypoint` | stderr line differed from `error: Unsupported twin command: apply`                        |
-| F5 `maxWidth` dropped                                         | `help parity holds under any terminal width and colour request`                 | `COLUMNS=30` help differed from the in-process help                                       |
-| F6 object `unexpectedInput` dropped                           | `refuses an unknown flag before any read`                                       | Optique's ``Unexpected option or subcommand: `--force`.``                                 |
-| F7 `--change` wrapped in `optional`                           | `refuses a missing flag before any read`                                        | reached the reader: `plan export is missing: …`                                           |
-| F8 entrypoint `process.exitCode = 1`                          | `refuses an unsupported command before any read, exit 2 through the entrypoint` | `Expected: 2`, `Received: 1`                                                              |
+[Recorded verification (faults, 8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-cli-optique/verify.md?plain=1#L312-L321)
 
 ### Review fixes (Fable review of 2887552d5), 2026-11-02
 
@@ -508,19 +443,7 @@ unchanged.
 
 At 5ac847694 unless noted (laptop, non-root):
 
-| Command                                                                                                          | Result                                                                                                                                                        |
-| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bunx nx run twilight-burokrat:test --skip-nx-cache`                                                             | `2585 pass`, `0 fail`, `Ran 2585 tests across 104 files. [4530.08s]`, `Successfully ran target test`                                                          |
-| the same, first run at ab1d62cab                                                                                 | `2582 pass`, `3 fail`: two packaged `--help` pins and the coverage-runtime toolkit-boundary pin, fixed by B-A17 and the coverage-runtime row above            |
-| `bun test src/evidence/browser-levels.test.ts`                                                                   | `15 pass`, `0 fail`; rerun alone after an aborted second full run, started by mistake beside the first, timed out `[TEST-AXES-121]` at 60 s under double load |
-| `bunx nx run twilight-burokrat:typecheck --skip-nx-cache`                                                        | `Successfully ran target typecheck`                                                                                                                           |
-| `bunx nx run twilight-burokrat:lint:source --skip-nx-cache`                                                      | `Successfully ran target lint:source`                                                                                                                         |
-| `bunx nx run twilight-burokrat:build --skip-nx-cache`                                                            | `Successfully ran target build`                                                                                                                               |
-| `bunx nx run twilight-burokrat:pack --skip-nx-cache`                                                             | `Successfully ran target pack`; sizes in the table above                                                                                                      |
-| `bunx prettier --check` on every file changed since cd95ce82d                                                    | `All matched files use Prettier code style!`                                                                                                                  |
-| `bunx openspec validate twilight-cli-optique --json`                                                             | `"valid": true`, 1 passed, 0 failed                                                                                                                           |
-| `bun …/cli/src/cli.ts check-indexes working . HEAD`                                                              | exit 0 (39 indexes, 2 review debt)                                                                                                                            |
-| `bun …/cli/dist/toolkit/validator.mjs check-indexes working . HEAD` and `bun …/cli/dist/bin.mjs check-indexes …` | exit 0; the validator's stdout byte-identical to the source run's                                                                                             |
+[Recorded verification (commands, 11 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-cli-optique/verify.md?plain=1#L511-L523)
 
 `tool-devsync:test` was not run: no root file changed (`docs/platform-map.md` is the only file
 outside the Burokrat project and this change).
@@ -542,35 +465,7 @@ Each fault was injected into the production source (or README, or the build conf
 bytes back and compared their SHA-256; all 22 restorations matched. Final run on 2026-11-02
 against the tree of this section's commit.
 
-| Fault                                                                                             | Test that went red                                                                                 | Observed                                                                            |
-| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| F1 `onExit` dropped from `run` (it calls `process.exit`)                                          | `Burokrat without --now refuses in one usage line`                                                 | spawned stderr `""` instead of the `error: usage: …` line                           |
-| F2 `--now` wrapped in `optional`                                                                  | `Burokrat without --now refuses in one usage line`                                                 | the handler refused bare `inspect-manual requires --now <UTC instant>; …`, no usage |
-| F3 `maxWidth: 120` dropped                                                                        | `help parity holds under any terminal width and colour request`                                    | 80-column `process.stdout` help: `- Expected - 61`, `+ Received + 134`              |
-| F4 `colors: false` dropped                                                                        | same test                                                                                          | under `FORCE_COLOR=1` all 119 help lines differed                                   |
-| F5 `usageOf` formats with `colors: true`                                                          | `Burokrat without --now refuses in one usage line`                                                 | ANSI bytes in the refusal line                                                      |
-| F6 unknown-command reason returned unmapped                                                       | `an unknown command refuses in one line, exit 1, through both entries`                             | ``error: Unexpected option or subcommand: `apply`.``                                |
-| F7 `help`/`completion` branch of `refusalOf` dropped                                              | `help <unknown> and completion without a shell refuse in one line`                                 | `error: Unsupported Burokrat command: help`                                         |
-| F8 `jsonPath` `pattern` dropped                                                                   | `refuses invalid operands ["","absent"] before reads` (plan-tasks.test.ts)                         | read the empty path: `cannot read JSON input : ENOENT`                              |
-| F9 level-mode `choice` replaced by `string`                                                       | `a wrong operand count or mode refuses with the command usage before any read`                     | reached the reader: `not a readable Git repository`                                 |
-| F10 `check` word-count guard dropped                                                              | `check refuses an odd flag tail and explain a two-word tail before reading`                        | ran the check, `not a readable Git repository`                                      |
-| F11 `runCli` handler-table guard dropped                                                          | `runCli refuses a command no handler takes`                                                        | `handler is not a function`                                                         |
-| F12 `stdout` newline wrapper dropped                                                              | `twib --version prints the manifest version; the validator has none`                               | `0.1.0` without its newline                                                         |
-| F13 `Printed` no longer caught                                                                    | `help, help <command> and bash, zsh and fish completion print on stdout`                           | fail                                                                                |
-| F14 `cli.ts` `error: ` prefix dropped                                                             | `an unknown command refuses in one line, exit 1, through both entries`                             | `Unsupported Burokrat command: apply` bare                                          |
-| F15 `bin.ts` `error: ` prefix dropped                                                             | same test, installed entry                                                                         | `- Expected - 1`, `+ Received + 1`                                                  |
-| F16 source-only commands added to `installedGrammar`                                              | `help names every dispatched command and no other`                                                 | `+ Received + 2` (`candidate-identity`, `inspect-browser`)                          |
-| F17 README help block reworded                                                                    | `the README shows the generated help`                                                              | `- Expected - 1`, `+ Received + 1`                                                  |
-| F18 `@optique/*` external in `executableBuildConfig`                                              | `the executable bundle carries the Optique parser, at its recorded size`                           | no `Unexpected option or subcommand` in the bundle                                  |
-| F19 `Date.now()` appended to `cli-parser.ts`                                                      | `the Burokrat package reads no clock` (unchanged test)                                             | listed `"path": "cli-parser.ts"`, `"text": "Date"`                                  |
-| F20 `inspect-level-facts` removed from the parser, kept in the handlers                           | `help names every dispatched command and no other`                                                 | `- Expected - 1`                                                                    |
-| F21 `validate workflow-binding` branch removed                                                    | `routes an incomplete binding command before generic record validation` (workflow-binding.test.ts) | RecordKind refusal `(was "workflow-binding")` instead of `invalid_arguments`        |
-| F22 help footer dropped                                                                           | `buildPackage > builds the canonical executable for use outside the repository` (build.test.ts)    | help lacked `twilight-burokrat check <committed\|staged\|working>`                  |
-| G1 `template` grammar back to `<id>` metavars                                                     | `every delegated grammar is its module's usage line`                                               | expected `<id>`, received the module's `<template-id>`                              |
-| G2 delegated `--help` branch dropped                                                              | `<delegated command> --help prints its help; other words reach the module`                         | `kind` `command` instead of `printed`                                               |
-| G3 completion printed unrewritten                                                                 | `completion scripts register twib beside twilight-burokrat`                                        | bash script without `-- twilight-burokrat twib`                                     |
-| G4 missing-registration refusal dropped                                                           | same                                                                                               | `Received function did not throw`                                                   |
-| G5 `60_000` dropped from the help-parity test, run as `bun test src/cli.test.ts -t 'help parity'` | that test                                                                                          | `this test timed out after 5000ms`                                                  |
+[Recorded verification (faults, 27 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-cli-optique/verify.md?plain=1#L545-L573)
 
 ### Not verified
 

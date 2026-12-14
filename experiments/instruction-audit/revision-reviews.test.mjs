@@ -383,6 +383,13 @@ test('published later-review coordinates resolve in the repository', () => {
       ({ disposition }) => disposition === 'historical-storage-slice-status-removed',
     ),
   ).toHaveLength(2);
+  const verificationTables = rows.filter(({ ledger }) =>
+    ledger.endsWith('/historical-verification-table-claims.tsv.gz'),
+  );
+  expect(verificationTables).toHaveLength(1459);
+  expect(new Set(verificationTables.map(({ disposition }) => disposition))).toEqual(
+    new Set(['historical-record-retained-by-checked-table-link']),
+  );
   const dedicatedOwner = rows.filter(({ ledger }) =>
     ledger.endsWith('/dedicated-owner-exclusion-active-review-claims.tsv.gz'),
   );

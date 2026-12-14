@@ -15,20 +15,7 @@ plan branch).
 
 [Recorded command run (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-measure-budgets/verify.md?plain=1#L15-L16)
 
-| Command                                                                    | Result                                                                                                                                                                                                                                                                    |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun test` in libs/wbs/domain/domain                                       | 1227 pass, 0 fail                                                                                                                                                                                                                                                         |
-| `bun test` in libs/wbs/domain/contracts                                    | 495 pass, 0 fail                                                                                                                                                                                                                                                          |
-| `bun test src --timeout=30000` in libs/wbs/application/core                | 1167 pass, 0 fail                                                                                                                                                                                                                                                         |
-| `bun test` in libs/wbs/adapters/store-memory                               | 193 pass, 0 fail                                                                                                                                                                                                                                                          |
-| `bun test` in libs/wbs/application/conformance                             | 35 pass, 0 fail                                                                                                                                                                                                                                                           |
-| `bun test --timeout=30000` in libs/wbs/adapters/store-sqlite               | 1829 pass, 0 fail (1830 tests)                                                                                                                                                                                                                                            |
-| `bun test --timeout=10000` in apps/wbs/be-01                               | 3300 pass, 3 skip, 3 fail; the route-inventory failure was fixed and its file reran 6 pass; the two `refresh wins a two-process OIDC refresh race` cases failed at their 10 s timeout under load and `browser-lifecycle.mounted-process.db.test.ts` reran alone 11 pass   |
-| `bun test --timeout=10000` in apps/wbs/mcp-01                              | 515 pass, 0 fail (tool count 85 → 86, `getApiMeasures`)                                                                                                                                                                                                                   |
-| fe-01 `vitest run src/components/wbs/plan-refusal src/lib/wbs-api.test.ts` | 65 pass                                                                                                                                                                                                                                                                   |
-| `bunx nx format:check --all`                                               | exit 0                                                                                                                                                                                                                                                                    |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                   | 270 of 270 passed                                                                                                                                                                                                                                                         |
-| `bunx nx run tool-devsync:test --skip-nx-cache`                            | 919 pass, 1 fail: `the production index checker resolves current Markdown links and anchors` refused this file while it was untracked; staged, `repo-namespacing-handoff.test.ts` reran 15 pass, 0 fail. tools/tool-devsync was not touched, so its typecheck was not run |
+[Recorded verification (commands, 12 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-measure-budgets/verify.md?plain=1#L18-L31)
 
 Memory and SQLite each certify the four new `directory` conformance cases
 (`listMeasures:seeded-per-organization`, `addMeasure:index-backstop`,
@@ -76,12 +63,7 @@ copy of the dev store.
 
 [Recorded command run (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-measure-budgets/verify.md?plain=1#L111-L112)
 
-| Command                                                                                                     | Result                                                                                                                                                                                         |
-| ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bunx nx run-many -t test -p wbs-domain,wbs-contracts,wbs-store-memory,wbs-conformance,wbs-core,wbs-mcp-01` | domain 1238, contracts 495, store-memory 193, core 1174 pass 0 fail; conformance 34/1 (inventory list, fixed, rerun 1/0), mcp-01 514/1 (10 s crypto timing case under load; rerun alone 515/0) |
-| store-sqlite `bun test` (full)                                                                              | 1847 pass, 0 fail (1848 tests)                                                                                                                                                                 |
-| `bunx nx run wbs-be-01:test --skip-nx-cache` (full)                                                         | 3304 pass, 3 skip, 0 fail                                                                                                                                                                      |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                    | 270 of 270                                                                                                                                                                                     |
+[Recorded verification (commands, 4 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-measure-budgets/verify.md?plain=1#L79-L84)
 
 Memory and SQLite each certify the two new cases `measures.set:defined-key` and
 `directory.usageOfMeasure:facts` (75 pass each). Twilight Navigator is unchanged (D26), so its
@@ -128,18 +110,7 @@ columns), not a copy of the dev store.
 
 [Recorded command run (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-measure-budgets/verify.md?plain=1#L184-L185)
 
-| Command                                                                                         | Result                                                                                                                                        |
-| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bunx nx run tool-devsync:test --skip-nx-cache` (full)                                          | 920 pass, 0 fail                                                                                                                              |
-| `bunx nx run wbs-core:test --skip-nx-cache`                                                     | 1195 pass, 0 fail (property test: 200 runs)                                                                                                   |
-| domain, store-memory `bun test`                                                                 | 1253 and 193 pass, 0 fail                                                                                                                     |
-| `bunx nx run-many -t test -p wbs-mcp-01,wbs-contracts,wbs-conformance --skip-nx-cache`          | succeeded (contracts 495, conformance 35 pass; mcp-01's 10 s crypto timing case timed out once under load in an earlier run and passed alone) |
-| store-sqlite `bun test` (full)                                                                  | 1856 pass, 0 fail (1857 tests)                                                                                                                |
-| `bunx nx run wbs-be-01:test --skip-nx-cache` (full)                                             | 3305 pass, 3 skip, 0 fail                                                                                                                     |
-| fe-01 `vitest run` over the four suites importing `plan-refusal.ts`                             | 15 pass                                                                                                                                       |
-| `bun tools/tool-git-hooks/src/hooks/migration-lint.ts` on `20261023160000_add_measure_estimate` | exit 0                                                                                                                                        |
-| `bunx nx format:check --all`                                                                    | exit 0                                                                                                                                        |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                        | 270 of 270                                                                                                                                    |
+[Recorded verification (commands, 10 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-measure-budgets/verify.md?plain=1#L131-L142)
 
 Memory and SQLite each certify the five new cases `measures.set:legacy-estimate-replaces-trio`,
 `measureEstimates.set:defined-key`, `measureEstimates.set:three-point-clears-flag`,
@@ -182,17 +153,7 @@ before bases existed), not a copy of the dev store.
 
 [Recorded command run (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-measure-budgets/verify.md?plain=1#L280-L281)
 
-| Command                                                                                                            | Result                                                                                                                                                  |
-| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bunx nx run tool-devsync:test --skip-nx-cache` (full)                                                             | 920 pass, 0 fail (a run before the slice was committed failed 6 docs-target cases on the then-unindexed `budget-command.test.ts`, fixed by indexing it) |
-| `bunx nx run wbs-core:test --skip-nx-cache`                                                                        | 1227 pass, 0 fail (property test: 200 runs, budgets among the writes)                                                                                   |
-| `bunx nx run-many -t test -p wbs-domain,wbs-contracts,wbs-store-memory,wbs-conformance,wbs-mcp-01 --skip-nx-cache` | succeeded (store-memory 193 pass after adding `budgets` to its binding list)                                                                            |
-| store-sqlite `bun test` (full)                                                                                     | 1863 pass, 0 fail (1864 tests)                                                                                                                          |
-| `bunx nx run wbs-be-01:test --skip-nx-cache` (full)                                                                | 3308 pass, 3 skip, 0 fail                                                                                                                               |
-| fe-01 `vitest run` over the four suites importing `plan-refusal.ts`                                                | 15 pass                                                                                                                                                 |
-| `bun tools/tool-git-hooks/src/hooks/migration-lint.ts` on `20261023170000_add_work_item_budget`                    | exit 0                                                                                                                                                  |
-| `bunx nx format:check --all`                                                                                       | exit 0                                                                                                                                                  |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                           | 270 of 270                                                                                                                                              |
+[Recorded verification (commands, 9 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-measure-budgets/verify.md?plain=1#L185-L195)
 
 Memory and SQLite each certify the five new cases `measures.set:basis`,
 `measureEstimates.set:basis`, `budgets.set:defined-key`, `budgets.set:replace-remove` and
@@ -296,15 +257,7 @@ refusal code was added, so the enumerations of D47 are untouched.
 
 [Recorded command run (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/wbs-measure-budgets/verify.md?plain=1#L447-L448)
 
-| Command                                                                                                                     | Result                                                                                                                  |
-| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `bunx nx run tool-devsync:test --skip-nx-cache` (full)                                                                      | 920 pass, 0 fail                                                                                                        |
-| `bunx nx run-many -t test -p wbs-domain,wbs-contracts,wbs-store-memory,wbs-conformance,wbs-mcp-01,wbs-core --skip-nx-cache` | domain 1281, contracts 499, store-memory 193, conformance 35, mcp-01 515, core 1234 pass; 0 fail                        |
-| store-sqlite `bun test` (full)                                                                                              | 1864 pass, 0 fail                                                                                                       |
-| `bunx nx run wbs-be-01:test --skip-nx-cache` (full)                                                                         | 3318 pass, 3 skip, 0 fail                                                                                               |
-| contracts `bun test src/http/contracts-boot-memory.test.ts`                                                                 | 2 pass; shape load measured 329–332 MB over three runs (bound 500; 361–365 MB with this slice stashed, so within noise) |
-| `bunx nx format:check --all`                                                                                                | exit 0                                                                                                                  |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                                    | 270 of 270                                                                                                              |
+[Recorded verification (commands, 7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-measure-budgets/verify.md?plain=1#L299-L307)
 
 fe-01 was not changed (`kinds.json`, `vitest.node-suites.json` and the conformance inventory
 untouched); the generated document grows by one operation, which mcp-01's pinned list, README
@@ -370,17 +323,7 @@ read is not used.
 
 ### Commands and results
 
-| Command                                                                                                 | Result                                                                                                       |
-| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD`             | exit 0 (review debt only `store-memory/src/README.md`, 51 of 40, over before this slice)                     |
-| `bunx nx run-many -t typecheck,lint -p wbs-fe-01 wbs-contracts`                                         | succeeded (typecheck includes `typecheck:module`)                                                            |
-| `bunx nx run tool-devsync:test --skip-nx-cache` (full)                                                  | 920 tests, exit 0                                                                                            |
-| `bunx nx run wbs-fe-01:test:unit --skip-nx-cache`                                                       | 81 files, 1002 pass (`test-tiers.test.ts` among them)                                                        |
-| fe-01 DOM tier `TZ=UTC bunx vitest run --maxWorkers=2` (whole tier)                                     | 221 files, 4336 pass                                                                                         |
-| fe-01 zoned tier `TZ=Pacific/Auckland bunx vitest run --config vitest.zoned.config.ts`                  | 4 files, 5 pass                                                                                              |
-| `E2E_PORT_SHIFT=1900 bunx playwright test --config apps/wbs/fe-01/playwright.config.ts measure-columns` | 4 pass (real be-01, gw-01, fe-01; definitions and three rows' budgets answered at the browser, see the spec) |
-| `bunx nx format:check --all`                                                                            | exit 0                                                                                                       |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                | 270 of 270                                                                                                   |
+[Recorded verification (commands, 9 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-measure-budgets/verify.md?plain=1#L373-L383)
 
 The first whole-tier DOM run before the fixes failed 12 cases: menu lists and the Columns list now
 carry `Measures…` and the Measures group (expectations updated), the chooser's loading line was a
@@ -561,21 +504,7 @@ with its basis` (be-01) covers the undo path.
 
 ### Commands and results
 
-| Command                                                                                                                                                                                                                     | Result                                                                                                                                                                                                                                  |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD` (new files staged)                                                                                                              | exit 0; review debt only the pre-existing store-memory README (51 of 40)                                                                                                                                                                |
-| `bunx nx run-many -t typecheck,typecheck:module -p wbs-core,wbs-store-sqlite,wbs-contracts,wbs-store-memory,wbs-domain,wbs-auth,wbs-gw-01,wbs-mcp-01,wbs-realtime,wbs-runtime-portable,wbs-conformance,wbs-be-01,wbs-fe-01` | 13 projects, both targets, success                                                                                                                                                                                                      |
-| `bunx nx run tool-devsync:test --skip-nx-cache` (full)                                                                                                                                                                      | 918 pass, 2 fail: both in `poller.test.ts`, `No space left on device` (the shared laptop's root disk at 100%); `bun test src/poller.test.ts` rerun alone 26 pass, 0 fail                                                                |
-| `bunx nx run-many -t test -p wbs-domain,wbs-contracts,wbs-core --skip-nx-cache`                                                                                                                                             | domain 1284, contracts 499, core 1277 + 1 fail (`module-boundaries`: the feature named the repository type `MeasureAdded`; fixed with `MeasureDefined`), then core 1278 pass, 0 fail                                                    |
-| `bunx nx run-many -t test -p wbs-core,wbs-store-memory,wbs-conformance --skip-nx-cache`                                                                                                                                     | core 1278, store-memory 195, conformance 35 pass, 0 fail                                                                                                                                                                                |
-| store-sqlite `bun test` (full)                                                                                                                                                                                              | 1866 pass, 0 fail                                                                                                                                                                                                                       |
-| `bunx nx run wbs-be-01:test --skip-nx-cache` (full)                                                                                                                                                                         | 3325 pass, 2 fail: the version-12 future-file boundary case (was 11, now a real version) and the 501 `supported` list (now ends 9); both expectations updated, then those suites with import-export and measure-export 104 pass, 0 fail |
-| `bunx nx run wbs-mcp-01:test --skip-nx-cache` (full)                                                                                                                                                                        | 515 pass, 0 fail                                                                                                                                                                                                                        |
-| contracts `bun test src/http/contracts-boot-memory.test.ts`                                                                                                                                                                 | 2 pass; `contracts shape load: 331 MB (bound 500 MB)` (slice 5: 328 MB)                                                                                                                                                                 |
-| fe-01 `bunx vitest run src/lib/wbs-api.test.ts`                                                                                                                                                                             | 65 pass (the generated client still validates a version-10 export)                                                                                                                                                                      |
-| `bunx nx run-many -t lint -p wbs-domain,wbs-contracts,wbs-store-sqlite,wbs-store-memory,wbs-conformance,wbs-core,wbs-be-01 --skip-nx-cache`                                                                                 | first run: import order in four files; after `eslint --fix`, 7 projects success                                                                                                                                                         |
-| `bunx nx format:check --all`                                                                                                                                                                                                | exit 0                                                                                                                                                                                                                                  |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                                                                                                                                    | 270 of 270 passed                                                                                                                                                                                                                       |
+[Recorded verification (commands, 13 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-measure-budgets/verify.md?plain=1#L564-L578)
 
 No SQL changed (no migration lint). fe-01 code, `kinds.json`, `vitest.node-suites.json` and
 the conformance inventory are untouched (a test file was added in be-01 only). No refusal code
@@ -724,21 +653,7 @@ restored; the adjacent `Proof:` comments carry the same.
 
 `env -u CLAUDECODE` throughout; local Bun 1.4.4; each test file run alone.
 
-| Command                                                                                                                       | Result                                                      |
-| ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| domain `budget`, `measure-definition`, `measure-fact`                                                                         | 19, 14, 10 pass; 0 fail                                     |
-| core `prepare-import`, `compensating`                                                                                         | 104, 44 pass; 0 fail                                        |
-| core measure, estimate, fact and budget command tests, plan-document, headroom, startable, progress, saved-plan-input, freeze | all pass, 0 fail                                            |
-| store-memory and store-sqlite `import.service` (source contract)                                                              | 39, 39 pass; 0 fail                                         |
-| store-sqlite `targeted-readers`, `step-measure`, `measure-schema`, budget and estimate migration, `audit`                     | 13, 11, 19, 7, 8, 6 pass; 0 fail                            |
-| be-01 `measure-organization`, `measure-refusal`, `measure-export`, `budget-headroom` (db)                                     | 10, 5, 9, 7 pass; 0 fail                                    |
-| be-01 `import.controller`, `import-export-organization` (db), `boot.db`                                                       | 5, 34, 38 pass; 0 fail                                      |
-| contracts `definitions`, mcp-01 `openapi-tools`                                                                               | 2, 32 pass; 0 fail                                          |
-| fe-01 `vitest run` `test-tiers`, `measure-panel`, `measure-reading`                                                           | 52 passed across 3 files                                    |
-| `nx run-many -t typecheck,typecheck:module` over core, store-sqlite, contracts, store-memory, domain, be-01, fe-01, mcp-01    | succeeded                                                   |
-| `nx run tool-devsync:test --skip-nx-cache`, `tool-devsync:typecheck`                                                          | 921 tests across 49 files, exit 0; succeeded                |
-| Burokrat `check-indexes working . HEAD`; `pilot-policy.test.ts`                                                               | exit 0 (existing store-memory README debt); 24 pass, 0 fail |
-| `bunx nx format:check --all`; `bunx openspec validate --all --json`                                                           | exit 0; exit 0 (278 passed, 0 failed)                       |
+[Recorded verification (commands, 13 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-measure-budgets/verify.md?plain=1#L727-L741)
 
 D70 changed the role of the writing user in `measure-organization`, `measure-refusal` and
 `measure-export` to `admin`; members are the negatives. Not run: the full be-01 and fe-01 suites
@@ -784,21 +699,7 @@ parent refuses the second start (D69).
 
 `env -u CLAUDECODE` throughout; local Bun 1.4.4; each test invocation alone.
 
-| Command                                                                                                                              | Result                                     |
-| ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| domain `budget`, `budget-admission`                                                                                                  | 25 pass, 0 fail                            |
-| core `src/module/plan-commands`, `src/module/work-item`, `src/http`; core `src/module/plan-document`                                 | 480 pass; 94 pass; 0 fail                  |
-| store-sqlite `budget-admission-race`, `claim-lease`, `claim-lease-race`, `audit`, `step-node-attempt`, `step-node-attempt-migration` | 2, 11, 2, 6, 14, 6 pass; 0 fail            |
-| store-memory `src`                                                                                                                   | 195 pass, 0 fail                           |
-| be-01 `budget-admission`, `budget-headroom`, `measure-refusal`, `step-node-attempt`, `claim-lease` (controller, db)                  | 4, 7, 5, 124, 3 pass; 0 fail               |
-| be-01 `measure-export` (db), `swarm-end-to-end.db`, `boot.db`                                                                        | 9, 7, 38 pass; 0 fail                      |
-| contracts `refusal`, `contracts-boot-memory` (331 MB, bound 500 MB)                                                                  | 1, 2 pass; 0 fail                          |
-| fe-01 `vitest run` `test-tiers`, `plan-refusal-measures`, `measure-panel`, `attempt-actions`, `measure-reading`                      | 61 passed across 5 files                   |
-| Navigator `plan-reference`; Burokrat `navigator-records`, `plan-tasks`, `progress-receipt`; Dash `record-progress`                   | 44, 14, 44, 63, 70 pass; 0 fail            |
-| `nx run-many -t typecheck,typecheck:module` over the eight WBS projects and the three Twilight ones                                  | succeeded                                  |
-| `nx run tool-devsync:test --skip-nx-cache`, `tool-devsync:typecheck`                                                                 | succeeded; succeeded                       |
-| Burokrat `check-indexes working . HEAD`; `pilot-policy.test.ts`                                                                      | exit 0 (store-memory README debt); 24 pass |
-| `bunx nx format:check --all`; `bunx openspec validate --all --json`                                                                  | exit 0; 278 passed, 0 failed               |
+[Recorded verification (commands, 13 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-measure-budgets/verify.md?plain=1#L787-L801)
 
 Not run: the full be-01, fe-01 and Twilight suites, the fe-01 e2e spec whose sentence changed
 (`measure-columns.spec.ts`), and the host gate (CI carries them).
