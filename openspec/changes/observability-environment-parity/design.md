@@ -441,104 +441,33 @@ continues to own runtime and admission acceptance.
 
 ### Shared Flux bootstrap scratch policy — Task62 intent
 
-Actual pre-intent BASE is `0e336dfd9130020b42a6602f0b10e0149e99418d`, after reviewed58/60/63 publication. Task61 established that the locked Flux2.9.5 vendor manifest is generated and must remain byte-identical at SHA256 `80779d11e7f0050ed01a3f072556fdabefa38f5f6cb623e9df44381c9ec1d592`. Use one authored `infra/platform/flux/kustomization.yaml` with resources[install.yaml] and four exact inline JSON6902 patch targets. Preserve raw vendor/toolchain pins and every nonpolicy field. No new patch executor, runner, storage service or environment fork.
+The shared [Flux overlay](/infra/platform/flux/kustomization.yaml) owns the scratch allowances. Its [policy tests](/tools/tool-fleet/src/platform.test.ts) check the additive overlay against the pinned vendor input. [Retained-source checks](/tools/tool-fleet/src/observability-rehearsal-sources.test.ts) and [bootstrap checks](/tools/tool-fleet/src/observability-rehearsal-bootstrap.test.ts) verify the vendor and overlay identities and preserve historical vendor-only receipts.
 
-Root selects the shared initial containment policy from Task61's cross-environment synthesis: source-controller manager requests2Gi/limits2304Mi ephemeral-storage, data1Gi/tmp1Gi; kustomize-controller1Gi/1280Mi, temp1Gi; helm-controller256Mi/384Mi, temp256Mi; notification-controller16Mi/64Mi, temp16Mi. The larger measured tracked source tree is189020920logical bytes (180.26MiB), whereas the closed rehearsal payload including historical receipt encoding is2.24MiB. Four larger-tree equivalents (721.06MiB) round upward to1Gi, independently allocated to source data, transient checkout and Kustomize intermediates. Helm receives one larger-tree-equivalent tier rounded256Mi; notification uses the existing16Mi/64Mi temporary-work tier. Ephemeral limits add explicitly authored log/other-byte margins256Mi/256Mi/128Mi/48Mi. Single-Pod-per-controller totals3344Mi requests/4032Mi limits precede existing lifecycle multiplication. These allowances are policy choices, not measured concurrency, object retention, compression, physical amplification, mathematical minima, enforced future input ceilings or proof of successful initialization. Functional acceptance must refuse if they are insufficient. This avoids an unsupported small-packet-only production default while retaining one shared configuration. No hardware specification follows.
-
-Preserve all existing CPU/memory/resources, selectors, identities/images/probes/security/read-only roots, volume/mount names/medium, replicas, source Recreate strategy and all grace periods. Only13 scalars are added. Inline patches include exact identity tests before additive operations; a provider upgrade fails closed rather than silently targeting changed indices. Add the narrow overlay-policy boundary to existing validatePlatform, reusing existing YAML and quantity/resource readers. Do not parse arbitrary patch fragments as generic workloads or implement a patch engine. Validate the policy shape/target/reference/operation closure and finite positive bounds. Actual Kustomize output, with exactly the13 additions removed, must independently equal decoded vendor objects.
-
-Propagate the overlay to all existing callers in the same reviewed source task: k3d-lab bootstrap keeps locked vendor hashing and applies-k; platform.yml copies both files, retains raw hash authentication and applies-k; cutover installFlux follows the same directory and preserves its separate existing scale-down behavior. Read callers/tests before changing them. Do not execute production playbooks or alter running clusters.
-
-Retain raw rehearsalBootstrapPaths.flux for independent vendor verification; add the authored overlay directory/file through the existing collector. Require both source identities for new forward preparation and run its actual build through the already authenticated kubectl Kustomize seam, beside the existing policy build. Propagate fluxBytes through the existing canonical/inventory bootstrap seam and emit one bootstrap/flux frame with overlay build coordinates plus both original inputs. Do not count both vendor and overlay as workloads. Historical already-captured raw-vendor frames remain explicit historical source coordinates; do not retrofit hashes or permit missing new overlay state as forward fallback. Existing source63 commitment remains unchanged. Notify root of the smallest typed interface before implementation if compatibility requires a new discriminant rather than existing coordinate distinction.
-
-Ordered TDD: existing validatePlatform missing-policy refusal RED; authored policy/validator; all caller wiring; actual retained source/build/frame integration; malformed/absence/unreadability/substitution and default/historical controls; watched new production-path safety faults/restoration; covering affected tests and scoped statics. All prior passing fault matrices/control/render runs stay retained. A new actual Kustomize build and committed changed-source bootstrap/canonical capture are justified by this owning graph change. Reuse unchanged stage/chart evidence where an existing authenticated seam supports it; if the canonical public API inseparably rebuilds stages, identify that dependency and obtain a recorded root ruling before one necessary capture rather than inventing a cache/second producer. No repeated capture for status. Full host admission, physical/current writers, authenticated Flux runtime, effective Pods/CNI/storage and live signal/recovery acceptance stay open.
+The allowances use tracked source-tree size as a planning basis. Live initialization, effective storage, and host admission still require separate evidence. [Recorded source and render evidence](verify.md#task62-shared-flux-policy-source-slice--2026-10-28)
 
 ### Standalone claim reservations — Task64 intent
 
-Actual pre-intent BASE is `e1d2b497aaee44dade676ffdc882976bbce2c6c7`, after independently approved Task62 source/evidence. Immutable source inspection confirmed standalone `puni-registry/registry`50Gi and `puni-backup/object-store`20Gi remain uncharged by the combined reader. Native ordinal and six generated claims are distinct. The old cold-start reader already charges these declarations; preserve that API/output. Current Task62 combined disk85696Mi omits71680Mi; correcting this yields157376Mi conditional disk with unchanged49984Mi memory/8670m CPU, before other unresolved physical/writer/runtime costs. This is not a host purchase specification.
+The [standalone claim reader](/tools/tool-fleet/src/observability-source-claims.ts) owns source eligibility and declaration provenance. [Combined capacity tests](/tools/tool-fleet/src/observability-rehearsal-capacity.test.ts) check the added disk charge, consumer joins and collision refusals alongside native and generated accounting.
 
-Extend existing `readRehearsalCapacityCosts` and `deriveObservabilityRehearsalCapacityCosts` through shared `deriveCapacityCosts`, with additive standaloneClaims/claimConsumers/standaloneEntries/subtotal and legitimately updated combined total/blockers/closure. A third wrapper would freeze an intermediate incomplete combined ledger without a compatibility need. Native-only signatures/output, public source inventory and existing native/generated subrecords remain exact. Both entry points reuse the same independently validated source and packet/runtime preparation once; never accept a caller-supplied claim list, decoded lock or precomputed total as authority.
-
-Add a narrow `observability-source-claims.ts` adapter for existing validated resource views. Reuse `ClaimReference`, namespace/duplicate/API/source validation, expose the existing `readClaimStorage` helper as needed, and use existing quantity conversion, CapacityCharge and sumCapacity. Prefer an existing/shared claim constructor if its actual semantics fit; factor only common fields from the existing cold-start helper when needed, preserving its output. Ordinary object construction with shared quantity readers is not a new resource calculator; do not introduce a generic factory/framework or fake ordinal/cohort metadata merely to reuse a wrapper.
-
-Initially charge explicit v1 claims with resolved namespace/name, positive request, explicit storage class, RWO and absent/Filesystem mode, without selector/prebinding/dataSource/dataSourceRef/runtime identity/status. Preserve absence/default provenance rather than observe defaults. Validate all recognized known state completely before incomplete branches; valid unsupported surfaces remain named and uncharged with request evidence. No guessed default class/binding/history or hard PVC quota. Snapshot exact declaration/frame/pointer and source namespace/name. Consumer references come from all existing native-family inventory claims of kind reference, independently of normalization, replica count or bounds. Missing declarations/unresolved namespaces remain named. Unreferenced supported claims still reserve fully. Multiple refs are declared consumers of one logical object, not observed mounts or a physical deduplication guarantee.
-
-Charge each exact logical identity once under explicit fresh-attempt/unchanged-claim assumptions. Detect duplicate/ordinal identity collisions through existing accounting identities; preserve all effective UID/PV/device/ownership/writer/retention/expansion/quota/runtime/history obligations. The embedded native ledger remains unchanged, including its native-only refusal. The combined blockers may replace only each successfully charged PVC's exact generic unaccounted-declaration refusal, retaining independent consumer refusals. Bind exact declarations/consumers/reservations/conditions into the existing closure; authority stays false. No new domain term or ADR is needed: Kubernetes claim details stay in the Fleet adapter.
-
-Ordered TDD starts on the existing combined API: supported declarations must increase its existing disk total; old code must fail that assertion before new-field assertions. Then source/consumer/binding/unsupported/malformed-late/snapshot/collision/closure controls, existing native/generated preservation and canonical single-pass propagation. Watch only new changed production safety dependencies fail/restored with adjacent Proof; no source-text assertions, setup or masked credit. Run covering/necessary selected compatibility/scoped static checks, normal source commit, then one new reader-only retained comparison on Task62's saved765/0a4f frames/packet/lock/topology/horizons. No owning resources or graph change, so no producer, chart/Kustomize/canonical capture or old matrix/control replay. Preserve all previous artifacts/actual revisions. Independent scoped source review precedes publication; complete runtime/live/physical admission stays open.
+A reservation describes one declared logical claim in a fresh attempt with unchanged declarations. Effective bindings, devices, writers, retention, runtime history and physical admission require separate evidence. [Recorded comparison](verify.md#task64-independent-approval-and-reviewed-publication--2026-10-28)
 
 ### Retained DaemonSet ephemeral policy — Task66 intent
 
-Actual pre-intent BASE is `94ee760c80f01de40ef27c7d87b6669edbdf5435`. The published source and saved765/0a4f inventory still identify missing ephemeral limits on observability/otel-collector-agent and puni-backup/node-agent. Close these specific owning-source gaps without pretending their writable persistent host paths become bounded. No new domain term, ADR, runner or resource calculator is required.
+[Candidate validation](/tools/tool-fleet/src/platform-common-resources.test.ts) checks the collector and node-agent bounds and accepts historical absence. [Rendered correspondence](/tools/tool-fleet/src/observability-common-propagation.test.ts) and the [pinned Velero render](/tools/tool-fleet/src/observability-velero-render.test.ts) check the named roles and bounded scratch.
 
-Author initial containment policies, not measured minima: collector16Mi request/64Mi ephemeral limit; node-agent256Mi request/2Gi limit with existing scratch1Gi. The latter leaves1Gi of the container envelope for other transient activity but does not establish sufficient Kopia cache capacity. Exhaustion can interrupt backup or collection; actual workload/recovery tests remain mandatory. Preserve every CPU/memory/image/security/endpoint/retention/host-path/persistent identity. Apply the same node-agent policy to local and production placement. Leave the existing Velero Deployment-only postrenderer untouched.
-
-Use pinned provider fields already present: OTel chart0.173.1 copies values.resources; Velero12.2.0 copies nodeAgent.resources and supports useScratchEmptyDir:false plus extraVolumes/extraVolumeMounts. Those three values recreate exactly the same scratch name/path once with emptyDir.sizeLimit1Gi. Narrow the accepted shape at the Fleet boundary rather than add a generic patch executor. Reuse assertCandidatePodResources, existing quantity readers, existing source/render correspondence and placement-parity validation. Structural/image decoding must preserve valid historical absence; current candidate enforcement must require the new fields and compare actual named role/resources/scratch. Distinguish unsupported supplied state from silently ignored configuration.
-
-Ordered TDD: actual current validation accepts missing disk/scratch policy RED; malformed/zero/contradictory/absence controls; shared source values and narrow validation; ignored/changed Helm values and wrong/extra roles; real pinned renders for both placement profiles; exact correspondence/parity and selected existing reader regressions. Watch only new changed safety boundaries fail on their production path with intended faults, restore exact bytes, and add adjacent Proof comments. Keep setup/structural/masked experiments uncredited. One focused covering run and scoped statics suffice; no old proof matrix or unchanged canonical capture/control replay. A real selected-chart render is justified; identify any inseparable full-capture dependency before invoking it. Do not rerender the whole canonical packet solely for status. Normal source commits, independent task review and reviewable evidence precede publication.
-
-Persistent path enforcement is separate. Pinned collector file_storage max_size is per database and cannot certify a directory with multiple identities, old files or independent writers. Do not add it in this slice, move checkpoints into ephemeral scratch, discard history, guess host quotas, lower capacity floors or mutate any host/Secret. Current combined ledger stays an incomplete conditional full-rehearsal budget, not steady monitoring sizing. Full3.1/runtime/live acceptance remains open.
+The initial allowances require backup, collection and recovery validation. Persistent writable paths have separate capacity and ownership requirements. The collector's per-database limit cannot bound the directory across databases and other writers. [Recorded scope and review](verify.md#task66-retained-agent-ephemeral-source-policy--2026-10-28)
 
 ### Resource history through the existing observer — Task74
 
-Read-only inspection on2026-10-31 found complete configured scrape counts for current
-Prometheus/collector/gateway self-metrics over24hours, but no host/container resource
-history in either current dev Prometheus or preserved VictoriaMetrics. Current dev
-memory is about2.83GiB, not the withdrawn64/128GiB hardware recommendation. Retained
-attempt/replacement allocations cannot be treated as observed simultaneous RAM.
+The existing SSH route avoids adding a daemon or giving the collector Docker access. The [resource contract](/tools/tool-observability-stack/src/dev/resources.ts) encodes measured values, observation time and execution generation. [Mounted provider tests](/tools/tool-observability-stack/src/dev/resources-ssh.test.ts) check real cgroup reads, bounded observation, checkpoint compatibility and OTLP publication.
 
-Use the existing observer's SSH/OTLP cycle, checkpoint and metric sender. A small
-provider-neutral reading type represents measured host availability and selected
-workload memory charges plus cumulative CPU, observation time and execution generation.
-Keep fixed host/machine/daemon/Compose identity checks and Linux cgroup-v2 reads in
-one dedicated SSH provider adapter/program; no provider assumptions enter the reading
-or encoding. Reuse executeBounded and existing deadline/cancellation semantics. Select
-only existing dev and preserved observability roles, reject a missing/changed selected
-identity, bound counts/output, bind actual startedAt/PID/cgroup paths before and after
-reading, and distinguish current memory charge from process RSS or configured limits.
-Do not sum lifetime peaks. Cumulative CPU carries generation/start provenance so restarts
-do not masquerade as continuous use; stable metric labels contain only bounded roles,
-not raw IDs, environment contents, private keys or diagnostics.
-
-One explicitly optional resource member in the existing health checkpoint keeps old
-checkpoint/readers compatible; new CLI cycles always provide an observation, including
-unavailable in local mode. Publish finite state/checked/observed gauges and measured
-samples only when complete. Preserve current application health/progress acceptance.
-Reuse the current host/probe resource identity while distinguishing measured target
-host/workload group, without relabelling preserved application telemetry as dev.
-
-Alternatives considered: a new exporter/daemon would add lifecycle and access work;
-mounting a Docker socket into OTel expands authority. The existing bounded SSH reader
-already has the needed inspection route and avoids those additions. No new glossary
-term or ADR is needed for this reversible adapter addition. Full runtime admission,
-provider caps, phase concurrency and actual dev deployment remain separate evidence.
-
-Implement with production-boundary TDD, real Python fixture reads and subprocess/OTLP
-integration, new guard-removal negatives/restoration and scoped checks. Do not replay
-old source/chart/component/fault suites. The code slice stops for independent review;
-a live compiled observer rollout needs fresh source-bound preflight and preservation.
+Use measured histories for concurrency and sizing decisions. Retained attempt and replacement allowances represent conditional capacity. Live rollout requires fresh preflight and preservation of the current release. [Dated measurements and runtime evidence](verify.md#resource-coverage-phase-findings-and-task74-actual-pipeline--2026-10-31)
 
 ### Immutable observer revision selection — Task75
 
-Keep the original runtime snapshot/preflight as the historical ab4f bootstrap
-contract; do not weaken it to accept arbitrary manifests. Extend the existing
-unit renderer and its CLI with an explicit optional full source revision.
-Validate that value at this boundary, derive the same nine-character immutable
-release directory convention, and bind the full revision to --version. Default
-rendering remains byte-identical. No new deployment framework, provider-neutral
-domain type, credential or glossary term is needed.
+The [observer renderer tests](/tools/tool-observability-stack/src/dev/runtime.test.ts) check full revision validation, immutable executable selection, and byte-identical defaults. The historical bootstrap preflight covers its original release.
 
-This source slice only generates unit text. The controller builds a reviewed
-clean commit locally with pinned Bun, hashes its compiled executable and writes
-an immutable manifest. Before reversible dev activation it verifies fresh owned
-units, binary, checkpoints, target identity and the observer account's h3 access;
-preserves the exact prior unit and release; validates candidate syntax; changes
-only the owned observer unit; then verifies effective bounds and stored cycles.
-The old preflight cannot certify a later release. Any immutable path collision
-requires inspection and refusal, never overwriting an earlier binary. Do not
-initialize checkpoints, restart the tunnel or modify h3 stores. A failed update
-restores the saved owned unit and prior executable, retaining failure evidence.
-Full parity, history/recovery and Kubernetes/Flux admission remain open.
+For a live replacement, authenticate fresh owned state, verify the observer account's h3 access, preserve the current unit, release and checkpoints, and refuse immutable path collisions. Limit the change to the observer unit and restore the saved unit and release if verification fails. Full parity, recovery and Kubernetes/Flux admission remain open. [Recorded rollout and evidence](verify.md#task75-source-review-and-actual-autonomous-dev-resource-history--2026-10-31)
 
 ### Retained observations before route operations — Task77
 
