@@ -114,76 +114,31 @@ diagnostics remain noncertifying and gain no coverage or admission authority.
 
 ### Candidate-bound level facts authority (4.1b.6)
 
-The pure `classifyTestFile` accepts bare sets, whose emptiness cannot distinguish reviewed
-absence from an unknown source. The devsync helpers use working-tree collection and permissive
-command parsing, so they cannot serve as immutable Burokrat authority. The first facts scope
-is exactly one complete committed Performance declaration under one project root. It is not a
-claim about all tests in the repository or the publication's complete collected case set.
+The [facts requirements](specs/test-axes/spec.md#requirement-candidate-bound-level-facts-have-explicit-authority)
+limit this observation to one complete committed Performance declaration in one
+project. External policy pins the exact selected revision, candidate and full
+fixture scope. Explicit reviewed absence remains distinct from missing evidence.
+The [mounted facts cases](/apps/twilight-structure/twilight-burokrat/cli/src/evidence/level-facts.test.ts)
+cover regular committed blobs, closed authority, complete source identities,
+non-execution of candidate code and diagnostic output without authentication.
 
-The external authority is a strict version-1 JSON record `{schemaVersion,revision,candidate,
-scope,manual,conformance,architecture}` selected outside the candidate. `scope` contains
-`projectRoot`, pinned `{path,digest}` records for `projectManifest`, `declaration` and `config`,
-`project` (the Playwright project), and unique workspace-relative `fixtures`. The fixture set
-must equal the full decoded Performance declaration, and all paths must be under `projectRoot`.
-The selected committed SHA and candidate digest must equal the authority pins. A missing field,
-unknown kind, duplicate or contradictory pin refuses. Membership overlap across precedence rows
-is legitimate and remains recorded; classification and target isolation come later.
+The
+[Conformance](specs/test-axes/spec.md#requirement-committed-conformance-facts-select-a-bounded-target)
+and
+[Architecture](specs/test-axes/spec.md#requirement-committed-architecture-facts-bind-declared-rule-fixtures)
+requirements own exact selector admission and policy membership. Conformance
+retains every admissible selected blob before intersecting with Performance
+fixtures. The SQLite migration input is dependency metadata. Architecture
+retains declared membership, while its existing runner uses Bun filters.
+Membership and an empty intersection can both be observed independently of
+runner collection. Manual remains explicitly reviewed-empty for this authority
+version and scope.
 
-`manual` is only `{kind:'reviewed-empty'}` for this exact fixture scope in version 1. This is an
-external assertion, included in the authority byte digest, not an inference from absent reports
-or a B3 procedure inventory. Missing Manual, a committed/nonempty variant or unknown state
-refuses. `conformance` and `architecture` are either explicit reviewed-empty for this scope or
-committed sources. Conformance names the pinned manifest's `test:conformance` target; the only
-supported command form is exact `bun test <one-or-more ./canonical-project-relative.test.ts paths>
---timeout=<positive decimal integer>` in an `nx:run-commands` envelope with exact project cwd,
-`forwardAllArgs:false`, no task dependencies (`dependsOn`), config or environment overrides.
-The target and options have closed keys. The only optional target keys are `cache:false` and
-`inputs:["default","^production"]`. The exact third input
-`"{workspaceRoot}/apps/wbs/be-01/drizzle"` is additionally permitted, in that order, only when
-project root and cwd are `libs/wbs/adapters/store-sqlite`: the SQLite test imports its migration
-fixtures. These input tuples are dependency metadata, not test selectors; no drizzle files are
-read or added to source membership. Command-selected tests alone form the complete Conformance
-source set. Canonical selectors use ASCII letters, digits, underscore, period and hyphen,
-with every segment beginning with a letter, digit or underscore, and end in `.test.ts`.
-Each operand requires exactly one literal `./` prefix, which alone is stripped for selected
-Git identity. Bare operands are Bun path filters and refuse: a file's presence does not prove
-the absence of matching nested paths. Both Memory and SQLite Conformance commands adopt
-explicit `./src/testing/...` operands. Devsync removes that syntactic prefix when comparing
-the same source identities; its manifest discovery assertions pin the explicit commands.
-The timeout is a nonzero decimal integer with no leading zeros. A true end constraint rejects
-all trailing input, including newlines. Globs, directories,
-shell indirection, filters, extra flags, duplicate and outside paths refuse. A present unsupported
-target cannot be treated as reviewed empty; a reviewed-empty declaration contradicting a
-present target refuses. Architecture pins exactly `<projectRoot>/src/architecture-fixtures.json`, the runner's fixed policy. A reviewed-empty assertion refuses either that selected path (including a directory at that name) or `test:architecture:level`. A valid nonempty policy can have an empty intersection. Bind its selected blob and every mapped fixture before intersecting with the complete Performance fixture set. Membership is policy-declared; the runner currently passes bare Bun filters and this slice does not assert complete execution collection. Extract
-its schema, registry mapping, exact rule-file relation and nonrecursive unmapped-fixture check
-into pure functions shared by the existing runner and the committed blob reader. Preserve the
-runner's current validation order, error text and report-clearing/execution side effects: report directory, stale clear, decode, directory discovery, mapping validation immediately before each mapping's IO, unmapped check, spawn and JUnit. Derive immediate Git child names from the first path component below `src/architecture/`; a suffix-looking directory with selected descendants is an immediate unmapped child, while an ordinary nested directory's fixtures are ignored.
-
-Capture `readCandidate` once, require committed kind and exact requested SHA (including refusal
-of full-hex tag objects), and hash the selected snapshot. Read each named candidate file from
-its selected regular Git blob; compare exact byte digests with the external pins and reject
-absent/unreadable blobs, symlink/special modes and working-tree-only repairs. Validate the
-committed declaration through `decodePerformanceCases`, its config, fixture files and project
-manifest without executing candidate JavaScript. The facts-only output binds candidate,
-authority digest, scope, selected source tuples and explicit membership source states in a
-complete-payload observation digest with `authentication:{kind:'absent'}` and `certifies:false`.
-It does not call `classifyTestFile`, inspect a mutable publication, grant a test level or emit
-coverage credit. The existing Performance-source v1 output remains unresolved.
-
-Implement 4.1b.6 in coherent review slices: (a) strict authority, exact candidate and
-Performance scope, Manual reviewed-empty, with Conformance/Architecture reviewed-empty only;
-(b.1) committed Conformance grammar and complete source membership;
-(b.2) shared Architecture policy extraction. The Conformance authority path and digest must
-equal the scope project manifest pin. Its emitted committed state adds sorted workspace-relative
-`files` intersecting Performance fixtures, while the source tuples retain every command-selected
-regular Git blob even outside that intersection. Performance overlap and an empty committed
-intersection remain valid facts. The task stays
-open until both are complete. A later 4.1b.7 can capture one Performance publication once,
-reconcile collection against these facts, apply precedence before target isolation and bind an
-immutable context. It must refuse a higher-precedence fixture collected by Performance and
-missing/extra/duplicate cases or changed publication identity. Report-derived collection alone
-cannot prove candidate-wide completeness. Full B4 still needs Tasks 2.1/2.2, trusted receipts
-and reviewed source lineage.
+The [task record](tasks.md) tracks the reviewed facts increments and 4.1b.7's
+publication join. Apply precedence before target isolation and reconcile the
+complete Performance case set against pinned source facts. B4 still requires
+Tasks 2.1 and 2.2, trusted receipts and reviewed source lineage. A collection
+report establishes only its observed invocation.
 
 `libs/shared/domain/test-levels` owns the pure ten-row precedence function. It has no runner or policy imports, and its caller supplies the frontend source root. Burokrat supplies Conformance, Architecture, Performance, Browser, frontend Node and manual membership evidence, then applies that function to the selected candidate. Devsync consumes the same public library for target checks. The shared-domain placement satisfies Nx's existing product and scope rules for the Burokrat application and the product-less devsync tool; Burokrat still owns discovery, thresholds and enforcement.
 
@@ -209,15 +164,25 @@ For the next bounded product experiment, keep the 640 px row publication step an
 
 Use one shared asymmetric row selection calculation for the current-window comparison, next-window comparison and rendering; otherwise a suppressed React publication could retain different rows than the render path expects. Keep the column selector unchanged. The pinned active editor and requested-focus row union remains outside the interval, and spacer heights and logical row indices continue to describe the complete plan. Preserve physical scroll motion, measured-height anchor correction, keyboard destination, selection/draft, row drag, Gantt pairing and grid semantics. The unchanged Performance fixture and `lte 1200` rule then decide whether this candidate passes. The 640 px cadence is retained to avoid increasing React publication frequency during compositor scrolling; same-environment scroll commit cost remains unmeasured and the existing 50 ms frame-gate debt stays open. This two-step 100-row experiment makes no claim about the historical eight-step, 1000-row or 300 px matrix.
 
-The Performance config reuses the ordinary Browser config's exact FE/BE/GW command, cwd, URL and environment descriptors from its WBS-owned factory. The devsync adapter receives those descriptors through the bounded WBS producer protocol above. In its detached committed checkout, run `tools/dev/setup.ts`, force `CI=1`, validate a non-default `E2E_PORT_SHIFT`, and set `reuseExistingServer:false` in the ordinary config; the Performance adapter starts those descriptors itself so readiness and test execution have separate deadlines. Before admission, probe all three selected ports; if any has a listener, refuse and preserve it. Start a separate readiness deadline after service launch; poll each descriptor's HTTP URL for the same acceptable 2xx/3xx response semantics as Playwright `webServer`, and begin the independent Playwright execution deadline only after all three are ready. The ready URLs are not sampled by waiting for the Performance threshold.
+The [Performance runner](/tools/tool-devsync/src/performance-level.ts) consumes
+the WBS-owned descriptors, checks all shifted ports before admission, and
+keeps service readiness and Playwright execution under separate deadlines.
+The [Linux ownership tests](/tools/tool-devsync/src/performance-processes.test.ts)
+exercise subreaper and pidfd lifetimes, bounded cleanup and preservation of
+foreign processes. Treat uncertain inventory, signaling or settlement as a
+publication refusal. Keep the supervisor alive through the whole drain.
 
-Before service launch, the Linux adapter SHALL set and verify `PR_SET_CHILD_SUBREAPER`, and verify both `pidfd_open` and `pidfd_send_signal` are available; if any prerequisite is absent, it refuses before launch. Keep the adapter alive as subreaper until cleanup completes, and stop launching new processes before draining. Record each launched service root with a pidfd and `/proc/<pid>/stat` start-time identity. During cleanup repeatedly enumerate all descendants and adopted children of the adapter, including children in separate groups or sessions, open pidfds, and revalidate their start-time and descendant/adopted relationship before signaling. This catches descendants whose intermediate parent exits immediately because subreaper adoption reparents them to the still-live adapter. Send SIGTERM through pidfds, continue discovering and terminating newly forked descendants through a bounded grace period, then send SIGKILL through the same validated pidfds to remaining owned processes. Await directly spawned child exits through Bun; reap adopted descendants with `waitpid` without stealing Bun-owned waits. Continue the bounded loop until every registered process has exited and been reaped and no live/adopted child remains. Verify no owned shifted listener remains. Any inventory, identity, signal, reap or convergence failure refuses publication. A foreign process is never signaled.
+The [runner tests](/tools/tool-devsync/src/performance-level.test.ts) exercise
+admission lock, current-pointer and immutable bundle behavior. Keep prior
+evidence on pre-admission refusal. After admission, publish a fresh current
+pointer only after a passing measurement, complete cleanup and Burokrat
+binding checks. Keep failing reports and diagnostics in their own bundle.
 
-The adapter process is an exclusive invocation supervisor; subreaper tests launch it in a child process so they cannot claim unrelated Bun test children. A token or inherited environment is not ownership authority: adopted descendants may replace or clear their environment and may first be observed as zombies. A zero `waitpid(..., WNOHANG)` return means the adopted zombie is not yet waitable and stays in the bounded rescan; `-1/ECHILD` remains a recorded refusal. A failed inventory or signal does not end cleanup: established identities continue through TERM/KILL/reap within the same eight-second deadline, and any uncertainty prevents publication. Every artifact is written to a temporary file inside its invocation bundle before atomic rename.
-
-Serialize invocations with one target lock held from admission through publication/cleanup. Once an invocation acquires the lock and passes port preflight, remove the old `tmp/junit/wbs-fe-01.performance.current.json` pointer. Store immutable per-invocation files under `tmp/junit/performance/<invocation-id>/` (`discovery.json`, `run.json`, `evidence.json`, `report.xml`, and `manifest.json`; failure may add `failure.json`). Write temporary files inside that bundle and atomically rename them to final names only after complete writes. A threshold-breach run retains its failing `report.xml`, measurements and failure diagnostic in its bundle, but does not publish a current-success pointer. Passing evidence publishes the pointer by atomic rename only after all cases, cleanup, JUnit and Burokrat binding checks pass. The lock prevents a stale earlier invocation from publishing over a later admission. A port-preflight or busy-lock refusal is not an admitted attempt and does not invalidate prior evidence. All reports remain diagnostic and `certifies:false`.
-
-R5 production-path negatives: inject full mounting into the product path and observe a count above 1200 with failing JUnit and nonzero Nx result; force required-service readiness failure and verify it is refused before test-case execution, without a current pointer; occupy a selected port before admission and verify the existing listener is preserved; make the actual stack supervisor's service wrapper spawn a separate-process-group descendant holding a listener through the execution deadline, then verify graceful/forced cleanup, listener closure and no current pointer. Every ownership, timeout, cleanup, measurement and publication guard needs an adjacent `Proof:` comment tied to its observed production-path negative. A normal sequential double run proves successful lifecycle convergence but does not certify trusted execution.
+Production-path evidence must observe full-mount threshold failure, required
+service readiness refusal, preservation of a preexisting shifted listener,
+and bounded cleanup of a separately grouped owned descendant. Link each
+guard's `Proof:` comment to the observed negative. A successful double run
+establishes lifecycle convergence. Trusted execution requires separate evidence.
 
 The Task 2.1a collection verifier is the additive `tool-devsync:test-levels:verify` target and `verify-test-levels-cli.ts`. It declares six Bun level targets and frontend Unit/View targets with four separately configured Vitest phases and exact JUnit output paths. It validates each declared Nx executor, working directory, command, report options and collection-changing fields. Bun files come from each admitted shell selector; Vitest files come from each admitted command's config and arguments through `vitest list --filesOnly --json=<owned-file>`, since piped stdout is empty with the installed Vitest version. It creates a unique temporary directory, refuses absent, unreadable, malformed, empty, nonregular, escaped or duplicate listed files, and removes its owned directory. The FE-owned `vitest.node-suites.json` is the independent authority backing the app's `NODE_SUITES` export. Its version, exact shape, nonempty unique canonical paths, optional reasons and regular in-project files are validated before comparing it with actual Node collection; View files cannot self-authorize as Node suites. Paths are canonical workspace paths before the shared classifier sees them. Every covered source/root test must be collected by a declared level target. Existing broad test targets have explicit allowed level sets and validated Nx execution envelopes; the FE `test` aggregate also resolves its `test:unit` dependency to an exact runnable target. The FE Browser aggregate resolves exact member targets in their owning project manifests and validates its own Nx envelope. Unknown targets, undeclared mixed targets and aggregate drift refuse. The CLI accepts a proposed project or Node suite manifest for audit without changing the workspace. This establishes collection membership and report path declarations, not execution of the level targets, a candidate-bound report receipt or authenticated coverage. Browser, Performance and legacy targets are explicit inventory exceptions rather than verified Unit/View collection claims.
 
@@ -239,31 +204,29 @@ Selector version 3 recognizes exact active main and change spec paths and ignore
 
 ## Manual evidence validator
 
-Task 4.1b.4 wraps the existing `inspectManual` result without filtering its fields. The adapter
-selects one exact full committed SHA, requires the reader's selected revision to equal the
-requested SHA (so an annotated tag object cannot peel into a different commit), hashes its tuple, invokes the real inspector at
-the caller's decoded UTC instant, and requires the returned revision to match. Its version-1
-envelope carries the selected revision, candidate identity, canonical `evaluatedAt`, complete
-`manual` result, absent authentication, false certification and canonical digest of every preceding
-field. The CLI retains the Manual exit convention: evaluated noncurrent states emit JSON and exit
-one; invalid evidence and unresolved B3 selection refuse with no JSON. The package executable
-dispatches the same command. This observation grants no Manual level or coverage claim.
+The [Manual observation](specs/test-axes/spec.md#requirement-manual-observation-preserves-the-inspected-verdict-without-certification)
+preserves the complete inspector verdict for one exact committed revision.
+[Mounted Manual cases](/apps/twilight-structure/twilight-burokrat/cli/src/evidence/manual.test.ts)
+cover versioned evidence, process exit conventions, the caller-supplied UTC
+instant and precedence of overdue, failed, stale and current outcomes. A
+review deadline includes its named UTC date. Twilight Dash supplies
+`--now` once. The inspector returns the tested procedure digest separately
+from the selected procedure digest.
 
-Implement a standalone committed-candidate inspector in Burokrat evidence code before integrating Manual outcomes into B4. It consumes candidate disposition and procedure files plus an externally selected `RulePolicy.manual` that pins exact reviewed disposition and report digests. Use the existing stable external-artifact reader for policy, approvals, reports and environment observations. Missing, unreadable, malformed, ambiguous, unsupported, or escaping inputs refuse. The CLI captures UTC time once; the pure evaluator receives that instant for deterministic checks. Git identity strings, report claims, file ownership and mtimes never establish reviewer or operator authority.
+The [review](specs/test-axes/spec.md#requirement-manual-cases-are-reviewed-scenarios-with-steps)
+and [report](specs/test-axes/spec.md#requirement-manual-reports-bind-environment-and-source)
+contracts define exact external disposition, procedure, environment and
+acceptance evidence. Treat operator-selected policy and reviewed touched
+modules as scope and trust decisions. Human provenance requires independent
+authentication for B4 coverage. Fixture outcomes grant no production Manual
+coverage or passing JUnit.
 
-Candidate dispositions identify a canonical scenario, a nonblank manual reason, a procedure path, and a nonempty unique set of touched module IDs. A versioned procedure record binds its scenario and title to ordered nonempty steps with unique IDs, instructions and expected observations. External review approvals bind the complete disposition and procedure digests, reviewed requirement/source scope, reviewer identity/reference, and `reviewedAt`/`reviewBy`. A report binds its run ID, scenario/title, disposition/procedure digests, source revision and full reviewed source scope, operator, ordered step observations, outcome, and a separately observed environment identity/digest. A second external approval binds the exact report and environment observation digests, run/operator/times, and accepting reviewer/reference. Unknown or duplicate records refuse. Success requires exactly one passing observation per declared step and an aggregate outcome that agrees.
-
-The environment observation is a versioned external record with observation ID, environment ID, UTC observation timestamp, tested source revision and nonempty descriptive attributes; its tested revision must equal the report's source revision. The report uses `startedAt` and `completedAt`; the external acceptance uses `acceptedAt`. All timestamps must be valid UTC calendar values and satisfy `startedAt <= completedAt <= acceptedAt <= capturedNow`. Review and environment observation timestamps cannot be future values; the review deadline must be a valid UTC date no earlier than `reviewedAt`. `inspect-manual` reads no clock: its caller, Twilight Dash, supplies `capturedNow` as the required `--now <UTC instant>` argument, which the CLI decodes once (refusing an absent or malformed value with `EvaluationInstantError`) and passes into the pure evaluator. A deadline is valid through its named UTC date; if the captured UTC date is later, refuse and name the scenario and overdue date.
-
-Resolve the scenario through B3's effective canonical selector and journal lineage, refusing unresolved competing changes, unknown/retired IDs and ambiguous matches. Derive the containing requirement digest and each complete touched-module digest from selected Git objects and module indexes. Require source revision ancestry and reconstruct historical scope; any intervening change to the requirement, procedure, module contents or membership makes a report stale, including change-then-revert. Missing objects or incomplete history refuse. This deliberately invalidates all reports for a containing-requirement edit, including sibling-scenario edits.
-
-The selected candidate uses the externally pinned B3 base for its current effective selection. The tested revision independently reconstructs its own immutable journal and all active main/change spec blobs; it must identify exactly one active scenario with the reviewed title and containing requirement. That tested commit may precede the current B3 base. Report/review procedure digests and step observations bind to the tested procedure; a later valid procedure edit makes currency stale. The selected disposition and its policy pin remain exact current-candidate joins, so declaration edits can refuse before currency evaluation.
-
-For each commit in the full tested-to-selected DAG range, read a complete committed snapshot before filtering touched modules. The existing index checker establishes nearest-index ownership and complete membership. A versioned canonical module scope includes the module ID, index path, the index's own `{path,mode,blob}` tuple, and every owned member tuple in byte-sorted path order; child indexes belong to their parent while child descendants belong to the child. Compare each intervening effective requirement, valid procedure record and module scope to the reviewed tested scope, so an edit followed by a revert remains stale. An unrelated descendant stays current. A valid scope difference is stale; a missing object, ambiguous or malformed historical selection/index/procedure, incomplete Git graph, shallow boundary or graft refuses. Replacement objects cannot substitute selected bytes. All Git reads disable replacement objects, and history inspection covers merge branches rather than only the first-parent line. A newly reachable side branch that predates the tested commit need not contain the tested journal or procedure: compare every parent edge for changed relevant paths, including any README that may introduce ownership, and mark stale conservatively. Verify the complete object closure of excluded side parents; preserve leading BOM code points in Git path output so relevant path changes cannot disappear.
-
-The inspector reports validation, currency, outcome and provenance separately and always emits `certifies:false`. Once all evidence is valid, a typed CLI verdict maps an overdue review to `state:overdue` and `validation:refused`, a consistent failed or skipped run to `state:failed` and `validation:passed`, a changed source with a passing run to `state:stale`, and a current passing run to `state:current`. The CLI emits JSON for these evaluated outcomes and exits zero only for current; missing, malformed, untrusted or inconsistent evidence instead exits one with a named stderr refusal and no JSON. A step aggregate is failed if any step failed, otherwise skipped if any step skipped, otherwise passed; a declared aggregate mismatch refuses. Overdue takes precedence over failed, which takes precedence over stale. The returned procedure digest identifies the tested procedure, with a separately named selected procedure digest. A policy-selected approval is an operator trust assumption; it is not independent authentication of a human. Synthetic passing fixtures must never create production coverage or passing Manual JUnit. B4 may consume a successful Manual observation only after its own provenance contract is met.
-
-Assumptions: committed selections only in the initial slice; review dates use UTC and remain valid through the named date; external policy is the authority for exact review/acceptance identity and timestamps; the human-reviewed touched-module set is a scope assertion, not proof of a whole capability chain; conservative requirement/module invalidation is preferred to preserving reports across edits; no real procedure or human run is claimed until reviewed artifacts exist. The current repository remains a refusal while B3's active spec conflicts are unresolved.
+Apply conservative invalidation to the containing requirement and every
+reviewed module. Even a sibling-scenario edit or a change followed by a
+revert is stale. The mounted Git cases cover the complete DAG, nearest-index
+ownership, tested history before the current B3 base, and refused incomplete
+history. Resolve current B3 lineage before admitting Manual evidence.
+Unresolved active spec conflicts still refuse production.
 
 ## B3 bounded source inventory for Task 2.2a
 
