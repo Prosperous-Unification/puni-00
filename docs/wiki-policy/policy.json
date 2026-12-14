@@ -6236,6 +6236,15 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/browser-scenario-scope-owner-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned source ranges in revision 6db46bae81162f9d9aaa9f30b3205d6357e25f80 and the current Browser scenario inspector checks."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/archive-tail-claims.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/build-index.mjs",
