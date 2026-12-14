@@ -422,12 +422,13 @@ without complete actual cold evidence SHALL NOT produce `VerifiedColdTerminal` o
 
 ### Requirement: Strict signed review semantics
 
-Checkpoint A SHALL authenticate a version-1 custom review predicate with the exact fields
-and joins defined in design, including descriptor/audience, registered request/effect/payload,
+Checkpoint A SHALL authenticate the
+[version-1 predicate](/apps/twilight-structure/twilight-dash/cli/src/activation/review-authentication.ts#L13).
+The protected join SHALL bind descriptor/audience, registered request/effect/payload,
 review/attempt/invocation, independently resolved selection, execution pins, attestor and
-manifest phase bindings. Certificate/provider metadata SHALL authenticate signer/run identity;
-predicate assertions SHALL NOT supply their own authority. The result SHALL authenticate only
-the manifest, not grant receipt authority. Missing selection or identity mappings SHALL refuse.
+manifest phase evidence. Certificate/provider metadata SHALL authenticate signer and run
+identity. The result SHALL grant manifest authentication only. Missing selection or
+identity mappings SHALL refuse.
 
 #### Scenario: Signed wrong subject or workflow claims trust
 
