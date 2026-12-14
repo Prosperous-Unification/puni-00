@@ -2,49 +2,7 @@
 
 ## 4.1b.14 Browser level composer
 
-Create `evidence/browser-levels.ts` and `browser-levels.test.ts`. Add thin command routing
-in `cli.ts` and installed registration/help in `bin.ts`; document the owning README.
-The command operands are repository, full committed SHA, external rule policy, Browser mode,
-review authority, Conformance authority, Architecture authority and Performance authority.
-
-Capture an exact committed snapshot and compute its complete candidate digest. Call real
-Browser Memberships, Conformance, Architecture and Performance inspectors in that order.
-Require every nested report to match requested revision, candidate and mode; independently
-recompute nested report and upstream observation digests. Require complete report identities
-and digests to agree across reads and sorted unique nonempty collection to equal the exact
-file projection of every report, rejecting missing, extra and duplicate paths. All three
-project roots and project manifest path/digest pins must agree. Merge complete selected source
-unions, refusing duplicate paths inside one observation, missing Browser or pinned manifest
-tuples, or mode/digest disagreement across overlapping sources. Report cases retain every
-identity and outcome. Finally call the real report reader again and compare its full digest,
-identity and complete collection to the first report to refuse publication drift during the join.
-
-The generic review must have exactly Manual reviewed-empty and Conformance/Architecture/
-Performance unknown. Each adapter's other three memberships must remain unknown. Compare
-review rows canonically so valid JSON object key order does not affect validation; the complete
-raw authority byte digest remains bound. Use the three adapters' validated intersections with
-the collection as facts for `classifyDeclaredTest`.
-Pass the entire admitted collection as browserFiles. Manual remains empty. Only an undefined
-earlier-row result for an admitted collection member becomes Browser. Conformance precedes
-Architecture, which precedes Performance. Preserve overlapping facts in nested observations.
-
-Output schemaVersion 1, kind browser-levels, revision, candidate and mode. Preserve all four
-full observations as review/conformance/architecture/performance, their observation digest
-fields, sorted complete collection, sorted unique complete sources, bindings `{fixture,level}`,
-and the existing Performance-style isolation union with level browser and sorted wrong-level
-files `{fixture,actual}`. This deliberately retains full upstream observations in addition to
-digest pins, since this command joins four separate review and source observations. It otherwise
-follows `inspect-performance-levels` naming and exit conventions: isolated exits zero; valid
-wrong-level findings emit complete JSON and exit one; refusals emit stderr and no JSON.
-Authentication is absent, certifies false and the canonical digest binds the whole envelope.
-
-Implement ordered TDD slices in tasks.md. First observe the unknown-command RED with a real
-committed Browser fixture and four external authorities. Then cover valid isolation, complete
-joins and expected wrong-level outcomes. Use production CLI dependency faults and watched
-guard removals for each new safety check, including coherent substitutions with recomputed
-upstream digests. Prove final publication drift separately. Source and built installed dispatch
-must agree. Regress the four existing adapters and Performance levels; run scoped Nx static/
-build checks, changed-file format, scenario provenance and pinned strict/all OpenSpec validation.
+[Browser level composer tests](/apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-levels.test.ts) cover committed selection, complete membership joins, classification precedence and final publication drift. They also verify source and installed command outcomes. The report is a diagnostic observation.
 
 ## Scenario identity
 
@@ -380,11 +338,7 @@ The command checks complete upstream observation digests, preserves all upstream
 
 ## 4.1b.11 Browser Architecture adapter
 
-`inspect-browser-architecture` retains the complete real `inspect-test-reports` envelope and independently captures exact committed candidate identity before joining external authority. The closed version-1 authority contains revision, candidate, mode, reportObservationDigest, projectRoot, projectManifest `{path,digest}` and architecture `{kind:'reviewed-empty'}` or `{kind:'committed',path,digest}`. The manifest must be `${projectRoot}/project.json`; the committed policy must be `${projectRoot}/src/architecture-fixtures.json`. Reads use selected Git blobs, never working-tree repairs.
-
-The adapter reuses `decodeArchitecturePolicy`, `validateArchitectureMapping` and `validateArchitectureDiscovery`. Every mapping is validated and its regular selected source read before intersection. Discovery projects selected leaves onto immediate directory children, so an unmapped `extra.architecture.test.ts/child` refuses while ordinary nested files remain outside discovery. Reviewed-empty requires explicit external authority and refuses a fixed policy, any descendant of that path, or `test:architecture:level` in the selected manifest. No target command is executed or generalized.
-
-The observation emits complete upstream report, parsed external authority and raw-byte authority digest, project pins, sorted unique Browser collection, complete sorted committed selectedFiles and intersection, and sorted deduplicated source tuples. Repeated selected paths must agree in mode and content digest, including paths shared by Browser and mapped Architecture fixtures. Manual/Conformance/Performance remain unknown. Authentication is absent, certifies is false, and the final digest binds every output field. Named failures produce no partial JSON.
+[Architecture adapter tests](/apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-architecture.test.ts) exercise exact source selection and the distinction between a validated empty mapping and a missing or invalid declaration.
 
 ## Browser Performance membership slice 4.1b.12
 
@@ -400,53 +354,19 @@ The [reviewed-empty requirement](specs/test-axes/spec.md#requirement-browser-per
 
 ## Browser scenario ledger slice 4.1c.4
 
-The unchanged ledger operands retain the mandatory Performance authority. Version 1 keeps its command, output, canonical digest and refusal behavior. Closed version 2 adds required `browser:{mode,reviewAuthorityPath,conformanceAuthorityPath,architectureAuthorityPath,performanceAuthorityPath,observationDigest}`. All four paths are canonical absolute external regular files with no symlink components. No supplied observation body is accepted. The real Browser scenario inspector always runs, even without a Browser obligation.
-
-Before assigning obligations the ledger checks full canonical Browser/levels/report digests, exact revision/candidate/mode, policy ID/digest and capability, absent authentication and false certification. Levels' nested report must equal the full Browser report, publication scope and pins must agree, and complete B3 reports and requested ID/title inventories must equal Performance. Schema 2 embeds both full observations. Only automated `browser` lowest-level assignments consume Browser cases; all passed gives `passing-in-selection`, any failed gives `failed-in-selection`, otherwise any skipped gives `skipped-in-selection`, absent gives `unobserved-in-selection`. Case records and outcomes remain complete. Failed/skipped/absent verdicts are debt. Performance and other lowest levels retain their own behavior. Both citation sources carry source labels; identical full B3 debt is emitted once. JSON debt exits one; refusals emit stderr and no JSON; zero debt remains noncertifying.
+The [versioned scenario ledger tests](/apps/twilight-structure/twilight-burokrat/cli/src/evidence/scenario-ledger.test.ts) exercise the existing Performance-backed ledger and the added Browser evidence. Browser results qualify only the Browser obligation.
 
 ## Browser-only scenario ledger
 
-The separate Browser ledger uses schema one and the Browser scenario inspector as its evidence source. The legacy Performance-backed v1/v2 ledger remains unchanged. Browser Performance membership describes source classification and remains required; it is distinct from a Performance execution publication and level authority.
-
-The new inspector independently reads the exact committed snapshot and external rule policy, evaluates complete B3 selection, then joins the real Browser inspector's complete B3 report and requested inventory before applying obligations. All four external membership paths are checked even for empty obligations. Nested report/levels identity, policy, mode, diagnostic boundaries, digests, publication scope and pins are joined. Manual dispositions call the real Manual observation inspector at the requested instant and join the same snapshot, policy, selected scenario and pinned complete digest.
-
-Every requested row remains visible. Browser evidence credits only automated Browser obligations; other automated levels are unsupported. Failed/skipped/unobserved/unassigned/unsupported and noncurrent Manual rows are debt, along with Browser-labelled citations and whole-tree unidentified B3 findings. The command emits complete JSON with exit one for debt, and refuses invalid trusted state without JSON. The complete envelope remains unauthenticated and noncertifying.
+The [Browser-only ledger tests](/apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-scenario-ledger.test.ts) cover complete Browser and Manual observations, inapplicable levels and explicit debt. This command has its own diagnostic output and leaves the Performance-backed contract intact.
 
 ## Browser T2 diagnostic consumer
 
-`inspect-browser-t2 <repository> <full-committed-sha> <external-rule-policy> <capability> <external-ledger-authority> --now <UTC-instant>` calls `inspectBrowserScenarioLedger` directly. It checks the complete returned ledger digest and its exact selection, capability, instant and diagnostic identity, then joins the nested Browser report, scope, policy and observation pins. It accepts no supplied observation JSON.
-
-The citations and original citation findings must form a complete disjoint partition of all report cases. Case IDs are unique in the report; every cited case equals its complete report record; each finding equals that report case's terminal title and status. Citation groups are unique active scenario IDs across the entire effective B3 tree, including other capabilities. Verdicts are `cited` with `scenarioId`, `missing`, `malformed` or `inactive`; terminal citation semantics must agree with the upstream partition. Duplicate, conflicting, foreign, omitted or altered cases/findings refuse. Rows sort by canonical case ID and retain the complete original ReportCase.
-
-The schema-one `browser-t2` envelope retains revision, candidate, capability, evaluation instant, selected publication scope, full ledger and its digest, external policy identity, every case row and complete original findings. The complete payload has a canonical digest, authentication absent and certifies false. Diagnostic success exits zero regardless of failed/skipped outcomes, citation findings or nested ledger debt. Invalid inputs/joins exit one with stderr and no partial JSON. RulePolicy and T2 registration remain unchanged.
+[Browser T2 tests](/apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-t2.test.ts) check complete, disjoint case and citation evidence and preserve diagnostic outcomes. Registered rule admission has its own [policy checks](/apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-t2-policy.test.ts).
 
 ## Browser source level composer (4.1b.17)
 
-The additive `inspect-browser-source-levels` command accepts exactly the eight Browser level
-operands: repository, full committed SHA, external rule policy, mode, and four external
-Manual-review/Conformance/Architecture/Performance authorities. It independently captures the
-committed snapshot, then calls real `inspectTestSources` and `inspectBrowserLevels`. It verifies
-complete canonical digests and absent/noncertifying markers, exact revision/candidate/mode and
-shared report identity. Source bindings must form an exact case-ID bijection with the complete
-recorded report, retaining equal file, status and source mode/content digest. Level bindings
-must uniquely cover exactly those files; their isolation must match their classifications.
-The selected source owner's module identifies the test file's owner only.
-
-The schema-one envelope embeds both complete upstream observations as `sources` and `levels`,
-with `sourceObservationDigest`, `levelObservationDigest`, exact selection identity, retained
-`indexIdentity`/`indexReviewDebt`, case-ID sorted owner/level bindings, typed isolation,
-`authentication:{kind:'absent'}` and `certifies:false`. Existing source observations keep their
-explicit unresolved level; the new joined bindings carry the effective classification. Its
-digest hashes the entire emitted payload excluding only itself. Preserving full upstreams
-means deliberately resealed upstream order faults change the envelope digest even when the
-joined case bindings normalize identically; normal real inspectors already canonicalize order.
-
-A final real `inspectTestReports` call verifies digest equality after both readers, so physical
-publication corruption and validly resealed observation drift refuse without partial JSON.
-Wrong-level isolation emits JSON with exit one; isolated observations exit zero even with
-failed/skipped cases and index review debt. No candidate execution or supplied JSON observation
-is admitted. Source/installed command dispatch remains thin and v1 readers remain unchanged.
-No new domain vocabulary or hard-to-reverse architecture decision is introduced.
+[Source level tests](/apps/twilight-structure/twilight-burokrat/cli/src/evidence/browser-source-levels.test.ts) exercise exact case, owner and level joins and refusal on final publication drift. An owner identifies the test file's module. Claims about the behavior it exercises require separate evidence.
 
 ## Whole-root Unit collection
 
