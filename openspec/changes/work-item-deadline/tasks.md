@@ -166,128 +166,30 @@ here.
 ## 6. API, realtime, undo
 
 - [x] 6.1 `deadline` joins the work-item PATCH payload as a nullable `IsoDate`.
-      Non-`IsoDate` → refused through the **existing** malformed-payload path;
-      `deadlineOffsetOf` returning `before-project-start` → `422` naming the
-      offending work item and the project's day zero, which is the **only**
-      deadline-specific rejection; `null` clears it.
-      Done: `parsePatch` reads it with `asOptionalDate`, the floor's own reader,
-      so a non-date is `deadline_must_be_a_date` through the path that already
-      existed. **That path answers 400, not the 422 this item first said**, and
-      the sentence is corrected here rather than the code bent to it: the
-      requirement is the existing path, asOptionalDate throws BadRequest, and
-      the batch route's default for a malformed body is 400 — the same status
-      every other malformed field on this payload gets. Making the deadline
-      alone 422 would be a new path, which is what this item forbids. The case
-      that asserts it is the one named "refuses a deadline that is not a date,
-      the way every other malformed field is refused" in
-      work-item.controller.test.ts. Found by the round-1 Gemini seat, which read
-      refusalFor rather than the claim. The day-zero refusal is the
-      **service's**, not the controller's — it is the first layer holding the
-      project as well as the payload — and it
-      answers 422 over the batch route's own 400 default through a new
-      `UNPROCESSABLE` arm in `refusal-status.ts`, carrying `workItemId` and
-      `projectDayZero` out through the batch runner's existing `detailOf`.
-      A project with **no start date** is asked nothing: there is no day zero
-      for a date to fall before, which is the plan read's own rule for floors.
+      The [mounted work-item cases](/apps/wbs/be-01/src/controller/work-item.controller.test.ts) distinguish malformed dates, a valid date before day zero, clearing the field, and the existing write handling. [Original implementation and review record](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/work-item-deadline/tasks.md?plain=1#L389-L411)
 - [x] 6.2 Authorization is the existing work-item write authorization —
-      asserted by a test that a caller who may edit a work item may set its
-      deadline, so no new authority is silently introduced.
-      Done: both directions in one case on a restricted project — the owner's
-      set lands, the stranger's is `forbidden` 403 and the stored date is
-      unchanged. The owner's 200 alone would pass against a route checking
-      nothing.
+      The [mounted authorization cases](/apps/wbs/be-01/src/controller/work-item.controller.test.ts) check permitted deadline writes and refusal for callers who cannot edit the work item, including unchanged storage. [Original implementation and review record](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/work-item-deadline/tasks.md?plain=1#L413-L418)
 - [x] 6.3 No new event type and no new undo verb: `deadline` rides the existing
-      work-item update event and the existing undo stack. Redo of a clear
-      restores `null`; redo of a set restores the date. Both through the ordinary
-      field-edit path.
-      Done: one line in `fieldsOf` and one in `revertTo`, which is the whole of
-      it — no verb, no event, no branch. Two cases against real SQLite: a set
-      then a clear, undone twice, and a deleted branch's deadline restored by
-      `restore_subtree`. The second is 1.3's obligation and is why
-      `WORK_ITEM_COLUMNS` had to name the column in the same slice that made it
-      writable — `remove` journals whole rows off that projection.
+      The [SQLite undo cases](/apps/wbs/be-01/src/service/undo.db.test.ts) check clearing, setting, undo and redo through the ordinary edit. They also check restoration after a subtree delete. The [mounted tree cases](/apps/wbs/be-01/src/http/elysia/work-item.test.ts) check the returned deadline and undo state. [Original implementation and review record](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/work-item-deadline/tasks.md?plain=1#L420-L428)
 - [x] 6.4 A deadline edit invalidates the optimized cache for that project
-      exactly as a priority or floor edit does, through the existing debounce and
-      generation fence, with no new machinery.
-      **Closed by 3.4/4.2 with no machinery added, which is what this item
-      asks.** The cache key is the whole `ScheduleInput` the plan read hands
-      `schedule()` (`publishedOptimized`), so an edit invalidates the cache
-      exactly when it moves that input — and as of the plan read a deadline is
-      in it. The cache-key case in `deadline-plan-read.test.ts` — the one named
-      for putting the resolved offsets in the input the cache is keyed on —
-      reads the ask itself: `[]` before
-      the edit and `[[id, 2]]` after, off the same `OptimizedScheduleAsk` the
-      hash is computed from. Asserted on the ask rather than on a stored row on
-      purpose — whether the cache then misses is 4.1–4.8's, proved against real
-      SQLite in `optimized-schedule-cache.db.test.ts`, and re-proving it here
-      would prove nothing about this edit.
-      The key holds the resolved **offset** and not the calendar date, so the
-      hash does not depend on the project's start twice
-      (`canonical-schedule-input.ts` (d) and (g)).
+      The [deadline plan read](/apps/wbs/be-01/src/service/deadline-plan-read.test.ts) checks that an edit changes the optimization request by supplying a resolved offset. The [SQLite cache cases](/libs/wbs/adapters/store-sqlite/src/optimized-schedule-cache.db.test.ts) own the key and row-retention checks. [Original implementation and review record](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/work-item-deadline/tasks.md?plain=1#L430-L446)
 
 ## 7. Canonical input, contract-version bump, retention scoping
 
 - [x] 7.1 `deadlines` becomes the **seventh** canonical-input entry: `[workItemId,
-deadlineOffset]` sorted by id, offsets resolved by `deadlineOffsetOf`
-      against `project.startDate`, keys **as-authored and not pre-expanded to
-      leaves**. The parent-with-no-bound-leaf case is the test that pins the
-      as-authored choice: its hash must change even though the fold emits no
-      constraint.
+      The [canonical input cases](/libs/wbs/domain/domain/src/canonical-schedule-input.test.ts) check authored IDs, sorted entries and resolved offsets. The [plan-read cases](/apps/wbs/be-01/src/service/deadline-plan-read.test.ts) check where the offset enters the request. [Original implementation and review record](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/work-item-deadline/tasks.md?plain=1#L451-L455)
 - [x] 7.2 Four stale statements amended in the same commit. **Grep for the
-      literal `schedule(rows, edges, slices, notBefore, poolSizes, reach)`, not
-      for "six"** — verified 2026-09-03, only one of the four uses the count
-      word and the other three state the tuple literally, so a count-word grep
-      passes green while three normative artifacts still say the hash covers six
-      arguments:
-      (a) `openspec/changes/dual-optimized-scheduler/specs/scheduler-optimization/spec.md`,
-      the "exact argument tuple of the Fast pass" requirement — normative, and
-      the one an implementer would resolve a disagreement against;
-      (b) `openspec/changes/dual-optimized-scheduler/design.md`, the **Canonical
-      input** bullet;
-      (c) `openspec/changes/dual-optimized-scheduler/tasks.md` slice 1.1, the
-      tuple the implementer builds from;
-      (d) `notes/wbs-dual-optimized-scheduler-design.md` §2.2, both the "all six
-      arguments" sentence and its numbered list — **a workspace file, not a wbs
-      one**, so a grep inside the wbs checkout will not see it.
-      A stale tuple is a false statement about the hash, not a typo.
+      The [typed canonical input](/libs/wbs/domain/domain/src/canonical-schedule-input.ts) owns the current fields. The original review record identifies the historical wording corrections. [Original implementation and review record](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/work-item-deadline/tasks.md?plain=1#L457-L472)
 - [x] 7.2b **Do not amend the review ledger.** The round-1 row of
-      `notes/wbs-dual-optimized-scheduler-design.md`'s ledger reads "Canonical
-      input rebuilt from `schedule()`'s actual six arguments" and is a record of
-      what round 1 found and fixed. Rewriting it to seven makes it a false
-      record. Amend normative text; never history. This is the one occurrence
-      7.2's grep will surface that must be left alone.
+      The historical review record preserves the earlier six-argument finding. The [current canonical input](/libs/wbs/domain/domain/src/canonical-schedule-input.ts) supplies the live fields. [Original implementation and review record](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/work-item-deadline/tasks.md?plain=1#L474-L478)
 - [x] 7.3 `SCHEDULER_CONTRACT_VERSION` bumped, which re-keys the Fast golden
-      corpus in the same commit and evicts every pre-existing cache row. There is
-      **no** data migration of cached results.
-      The earlier decision to remain at 7 was sound only while no coordinator
-      could write a cache row. That premise expired when `39fa03f9` landed the
-      coordinator on `main`; an enabled project can persist an outcome under
-      `7+0.1.0`, including `failed/internal-error` when the host supervisor is
-      absent. `guardRealPublication` then changed its Fast baseline for the same
-      deadline-bearing input hash, so the domain half is now 8. The CP-SAT
-      milestone deadline predicate also changed for the same request, so the
-      Python package half is now 0.1.1. The live composite is `8+0.1.1`; old rows
-      remain in SQLite under a disjoint key and read as misses. The Fast corpus
-      was regenerated at 8 with every schedule byte unchanged, and the shared
-      request corpus was re-keyed to both new halves. The deadline map remains
-      part of `inputHash`; the bump covers later same-hash behavior changes, not
-      the addition of that input dimension.
+      The [contract version cases](/libs/wbs/domain/domain/src/contract-version.test.ts), [wire fixture cases](/libs/wbs/domain/contracts/solver/src/wire-contract-version.test.ts), and [Fast corpus](/libs/wbs/domain/domain/src/fast-golden-corpus.test.ts) check the current version bindings. The [SQLite cache cases](/libs/wbs/adapters/store-sqlite/src/optimized-schedule-cache.db.test.ts) check isolation between versions. [Original implementation and review record](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/work-item-deadline/tasks.md?plain=1#L480-L494)
 - [x] 7.4 `deadline` is **not** a new cache-key dimension. Assert the key columns
       are still `(projectId, inputHash, objective, contractVersion, budgetMs)`.
 - [x] 7.5 A **regression test**, not a rule change: run two contract versions
-      against one SQLite file and assert both row sets survive a store on each
-      side. **Do not add a retention requirement.** An earlier draft called this
-      an existing latent defect; it is not — the rule already reads "allocating
-      a new generation SHALL delete every cache row of that project **for that
-      contract version**" and retains per `(projectId, objective,
-contractVersion, inputHash)`. That draft had quoted the requirement's
-      unscoped _title_ and ignored its scoped body. Adding a second requirement
-      for behaviour a first one already owns is the divergence pattern these
-      artifacts keep paying for; the test is worth having, the rule is not.
+      The [two-version SQLite case](/libs/wbs/adapters/store-sqlite/src/optimized-schedule-cache.db.test.ts) drives stores on both sides of the retention bound and checks both versions’ rows. [Original implementation and review record](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/work-item-deadline/tasks.md?plain=1#L498-L506)
 - [x] 7.6 **WATCHED RED W6** — omit the seventh argument from the hash. Two plans
-      differing only in a deadline must collide on one cache row and the second
-      must read the first's schedule. Measured at `0e716cba`; see **W6, measured**
-      below.
+      The [canonical input regression](/libs/wbs/domain/domain/src/canonical-schedule-input.test.ts) changes only the deadline and checks that both placement and canonical bytes change. [Original implementation and review record](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/work-item-deadline/tasks.md?plain=1#L508-L510)
 
 ## 8. Wire, `plan-infeasible`, revalidator, TASK-221 copy
 
