@@ -127,94 +127,29 @@ admitted SQLite transaction positives are distinct from mounted public success.
 
 ### D4. Coherent capture and actual graph validation
 
-Extend the captured-plan port with a detached collection of connected projects,
-their own settings/steps/rows/estimates/progress, authored relationships,
-capacities, assignments, rank and endpoint labels. One dedicated SQLite snapshot
-owns authorization, closure discovery, input capture and optimized-cache
-selection. Capture reads never admit solver work or publish events.
+The [coherent capture requirement](specs/cross-project-dependencies/spec.md#requirement-connected-derivation-uses-one-coherent-captured-state)
+owns the authorization and observation boundary. Mounted
+[snapshot and cache tests](/libs/wbs/adapters/store-sqlite/src/connected-plan-capture.db.test.ts)
+and [live capture tests](/libs/wbs/adapters/store-sqlite/src/connected-live-plan.db.test.ts)
+exercise detached labels and facts, alternating incident and shared-person
+closure, concurrent cache publication and the ordinary isolated path. Keep
+hashing, serialization, quota checks and saved-body persistence after capture
+settlement.
 
-For externally connected components, including isolated capacity mode, keep
-that snapshot open through combined derivation and sequential optimized-cache
-selection. Detach the final inputs, boundary evidence and selected schedules
-before closing it. A cache publication committed after the snapshot begins is
-visible only to a later capture, never to a later optimization stage in the
-current capture. Close on success, modeled refusal and throw. Ordinary isolated
-captures without external dependencies still close before scheduling their
-detached values. Saved body hashing, serialization, quota checks and persistence
-remain outside every capture transaction.
+The [authored graph cases](/libs/wbs/application/core/src/service/connected-dependency-graph.test.ts)
+check both incident directions, fresh proposed closure, per-project step and
+reach facts, and unreduced node cycles. The [graph and history requirements](specs/cross-project-dependencies/spec.md#requirement-structural-writes-and-history-preserve-external-graph-integrity)
+own command, batch and replay behavior. External readiness uses that captured
+graph. Capture and minimal graph observation can be delivered in parallel.
+Wire the discriminated live route once it can return actual connected
+derivation.
 
-Graph validation captures a smaller authored observation than scheduling:
-per-project trees, steps, estimate presence, legacy reach/edges and scoped typed
-relationships. Its transaction-bound reader borrows the command's admitted
-transaction and applies proposed local overrides before discovering new closure.
-It does not open a second connection, invoke scheduling or reduce held subtrees.
-Both this observation and the full plan capture adapt to one domain graph
-resolver that reuses the existing endpoint expansion helper with separate
-predecessor/successor project contexts. Resulting-state guards therefore do not
-wait for placement or solver implementation.
-
-Owned relationship counts cannot establish the absence of external constraints;
-incoming relationships may belong to another successor owner. Read incident
-relationships in both directions, including for step-reference guards. Each
-staged graph-affecting command gets a fresh effective observation; preserve the
-existing per-command validation and whole-batch rollback behavior. A proposed
-new edge may introduce a new component, so closure must include proposed endpoints
-rather than only the previously connected set.
-
-For graph validation, follow incident external relationships to closure. For a
-connected schedule, also include shared-person connections in both directions
-when capacity mode is shared. Every project read starts from the same captured
-component, rather than computing different schedules according to the requested
-project. Isolated mode follows explicit dependencies but namespaces people per
-project. Components without external dependencies keep the existing local or
-shared-people path.
-
-The full detached connected capture carries explicit organization, capacity
-mode, rank-ordered project inputs with required live abbreviations and one
-scoped relationship collection. Per-project historical input fields retain their
-local relationship representation; the unified collection preserves external
-identity separately. In shared mode, topology discovery alternates dependency
-and shared-person connections to a fixed point before capturing each required
-project once. An external edge anywhere across shared-person bridges selects
-the connected path. Ordinary isolated plans with no incident external edges
-retain the existing early-close path; no search-page bound truncates closure.
-
-The capture foundation and minimal graph observation can be implemented in
-parallel. A discriminated live connected projection is wired only when actual
-connected derivation exists; until then the capture task's live integration
-remains incomplete. Never disguise a connected component as an old rank chain
-or manufacture a schedule to satisfy a type.
-
-Resolve each project's workflow and legacy edges using its own step order and
-`depReach`, then combine those resolved nodes with typed external edges. Whole
-and descendant-step scopes expand only under their own endpoint project. The
-cycle guard examines the combined step-node graph, including proposed tree,
-step and relationship changes. A cycle in a graph of project names is not a
-refusal. A real node cycle or self-node pair is refused atomically.
-
-The same resulting-state guard runs for command batches, direct commands,
-structural changes, estimate changes affecting legacy anchors and undo/redo.
-Readiness and startable reads evaluate external progress through this same
-captured relationship graph, preserving the current relationship-type rules.
-
-Borrowed observation capabilities require an irreversible adapter-owned lifetime,
-separate from organization authority. SQLite creates a fresh scope and borrowed
-live/fanout readers for each unit-of-work run; a source-wide reader or a mutable
-current-token slot would revive an old capability in a later transaction. The
-lifetime expires before COMMIT/ROLLBACK on every outcome. Acquisition, retained
-capture/scheduler/cache callbacks, early returns and asynchronous continuations
-check it before further reads. Owned observations apply the same expiry rule
-while retaining connection ownership; borrowed observations never settle or
-close their caller's transaction.
-
-Refused replay's existing journal-only repair receives a fresh OPEN-gated base
-store scope after successful rollback, without borrowed live/fanout capability.
-It remains inside the coordinator turn and outside the transaction catch; a
-repair failure must not trigger another rollback. Existing WorkingPlan close
-and edit-grant expiry remain independent. This requires an adapter scope factory,
-not a generic core Scope redesign. Production-source tests must prove that old
-callbacks cannot revive during the next transaction and suspended captures
-cannot resume reads after settlement.
+Keep borrowed observation lifetime independent of organization authority and
+WorkingPlan edit grants. The [mounted command tests](/apps/wbs/be-01/src/controller/connected-command-admission.controller.db.test.ts)
+exercise expiry, suspended reads and later writer runs. The admitted writer
+owns settlement. After a refused replay, its journal-only repair uses a fresh
+OPEN-gated base scope inside the coordinator turn, after successful rollback
+and outside the original transaction catch. Keep that scope in the adapter.
 
 ### D5. Combined Fast scheduling with project-specific inputs
 
@@ -277,101 +212,29 @@ exercise its startable and claim behavior.
 
 ### D6. Coherent optimization while retaining per-project controls
 
-The approved semantics require Fast/optimized constraint parity; they do not
-request one engine or objective for an entire organization. Independently mixing
-projections of different combined schedules is unsafe. Use one deterministic
-composite placement for an affected component instead:
+Use one deterministic composite placement and retain each project's engine,
+enablement and objective. The
+[mixed-engine requirement](specs/scheduler-optimization/spec.md#requirement-mixed-engines-publish-one-coherent-connected-placement)
+and [stage tests](/libs/wbs/application/core/src/service/connected-optimization.test.ts)
+own the bounded selection pass and fixed foreign placements. The
+[mounted interleaving cases](/apps/wbs/be-01/src/services-connected.db.test.ts)
+cover stage order, retained placements and changed questions.
 
-1. Compute the combined Fast baseline.
-2. Visit projects in rank order, with stable identity as the final tie-break.
-3. Build each project's optimization question with every other project's
-   current starts fixed. Retain its own engine, enablement and objective
-   settings. A Fast-selected project leaves its current placement unchanged.
-4. Apply a selected ready optimized variant only after validating the complete
-   resulting component. Pending/failed states retain the current valid placement
-   with the existing visible optimization state; an unavailable required engine
-   remains an explicit refusal.
-5. Derive every displayed project projection from the final composite placement.
+The [fixed-boundary outcome](specs/scheduler-optimization/spec.md#requirement-fixed-boundary-infeasibility-has-a-scoped-outcome)
+and [publication requirements](specs/scheduler-optimization/spec.md#requirement-solver-boundaries-are-checked-before-connected-publication)
+own real and quantized boundary validation. The
+[typed solver checks](/libs/wbs/domain/contracts/solver/src/connected-solver-outcome.test.ts)
+exercise fractional contradictions without fabricating a feasible baseline.
+Use the [mounted publication](/apps/wbs/be-01/src/services-connected-publication.db.test.ts)
+and [Retry cases](/apps/wbs/be-01/src/controller/connected-retry.controller.db.test.ts)
+for exact question identity, durable retained outcomes and changed boundaries.
 
-This is a single bounded pass, not recursive per-project tree reads or an
-unbounded fixed-point iteration. Earlier stages use later projects' baseline
-placements; later stages respect already selected earlier placements. A change
-to a later stage cannot invalidate an earlier placement because publication
-rechecks all constraints with those earlier starts fixed.
-
-Incoming external relations produce lower bounds on local starts/finishes;
-outgoing relations to fixed external nodes produce upper bounds. Translate
-FS, SS and FF separately and retain provenance for diagnostics. External person
-occupancy produces fixed intervals; local teams/resources retain their own
-capacities. Add explicit boundary constraints to the versioned solver request,
-its Python model and independent Bun response validation. Validate both
-quantized solver values and materialized real workday boundaries. Quantization
-never weakens an external constraint.
-
-Fixed external boundaries introduce a modeled infeasible optimization subproblem
-even when the real composite is feasible. For example, A finishing at 0.2 and C
-starting at 1.2 force a one-day B between them to start at 0.2. At quantum 48,
-the conservative lower start is 10 and upper start is 9: there is no integer
-solution. This is neither invalid solver output nor proof that the plan's
-authored deadlines are impossible. The existing `evaluateSolverOutcome` rule
-classifying infeasible by presence of deadline entries must not be reused for
-these requests.
-
-Add a distinct `boundary-infeasible` terminal outcome for a validated connected
-stage's fixed-boundary quantized subproblem. Its certificate records the exact
-question identity, stage project/objective, quantum and contract version,
-external boundary identities/values, and all effective local constraints.
-The certificate's scope is that captured subproblem only, regardless of whether
-the question also contains authored deadlines. A validated contradictory-bound
-preflight or a proven-infeasible solver response can establish this outcome;
-unknown, timeout, malformed requests and invalid answers retain their separate
-failure dispositions. Existing no-external-boundary behavior is unchanged.
-Preparation must permit this modeled answer before requiring a feasible
-quantized baseline. Keep the feasible real composite as separate evidence;
-never fabricate a feasible `baselineOffsets` witness for an empty integer
-window or classify that expected window as a malformed request. Any solver
-seed remains distinct from a validated feasible baseline in the new contract.
-
-Persist this outcome separately from failed/invalid-output and plan-infeasible
-deadline certificates, with versioned cache/wire/public DTOs and strict decoding.
-Keep the valid composite placement, release the solver slot, and explain visibly
-that optimization cannot fit the captured external boundaries at the stated
-resolution. Do not mark the complete connected plan unschedulable, blame an
-unrelated deadline or call this an optimality/quantisation-floor result.
-Repeated reads do not automatically re-admit the exact certified question;
-manual Retry returns the typed not-retryable boundary-infeasible state. Changed
-boundaries or other placement-relevant inputs produce a fresh identity and
-normal admission, without discarding historical evidence. Exercise this outcome
-through preparation, solver exit, persistence, capture, restart and Retry, not
-only the Python model.
-
-Each cache identity includes the local inputs, boundary placements for that
-stage, relationship identities/types, calendar anchors, capacity mode, rank
-and contract versions. Earlier selected variant changes invalidate later stage
-questions. Later selected variants do not feed back into earlier stage hashes;
-the captured stage boundary is explicit. Labels are captured for presentation
-but do not substitute for constraint identity. Publication compares the exact
-question identity, validates unchanged foreign placements and checks every
-incident constraint before exposing a result.
-
-The scope of an optimization proof is the project's objective under these fixed
-external boundaries. It is not a proof of global optimality. Fast/optimized
-comparison is also evaluated under its stated captured boundary, rather than
-showing a projection from an unrelated component placement as interchangeable.
-Unaffected projects retain the existing optimization path. This bounded policy
-is the implementation recommendation, not an additional approved product-wide
-engine policy.
-
-The [optimization integration ruling](architecture/connected-optimization.md)
-pins immutable stage inputs, all six normalized boundary inequalities,
-conservative quantization, movement references separate from feasible witnesses,
-full pinned real replay and stage-scoped publication comparison. Terminal
-boundary certificates use additive immutable persistence and exact-question
-Retry suppression; the current cache schema cannot represent them unchanged.
-Wire/runtime/migration versions remain proposed until the integrator reserves
-unused identities. Task 7.4 is required for production completion. Its ownership
-appendix separates new core preparation/derivation files from shared live and
-command integration files.
+Limit each proof and Fast/optimized comparison to its captured boundary and
+project objective. Keep this bounded recommendation within the approved
+rollout. The [integration ruling](architecture/connected-optimization.md)
+owns stage, wire and migration coordination, version reservations and the
+pinned real replay. [Task 7.4](tasks.md) tracks the remaining production
+acceptance separately from bounded component evidence.
 
 ### D7. Lifecycle, snapshots and downstream readers
 
