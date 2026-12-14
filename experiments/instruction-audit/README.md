@@ -315,6 +315,8 @@ The frozen pending count records the original ledger. The receipt projection map
 
 A preregistered stratified draw reviewed 90 ranges from the original 299,204-range pending population. Weighted estimates included 40.5% historical observations, 16.7% mechanical checks, 11.1% duplication, 7.7% judgment and 12.0% with partial evidence. The file-by-file pending view identifies where review is unfinished. The sample supplies no file-level deletion verdict. [Registration](pending-sample-registration.json) · [Adjudications](pending-sample-adjudications.tsv) · [Results by stratum](pending-sample-summary.tsv)
 
+- **Guest counter handoff.** The [claim trace](guest-counter-handoff-design-review-claims.tsv.gz) pins the worker-to-coordinator counter transfer, the coordinator fsync and durability ACK, and the separate terminal observation. The bounded baseline retains resource limits and the Task104 record remains preparation-only.
+
 ## Reproduce the local checks
 
 Use locked dependencies and the named Git objects. The SQLite builder requires a fresh output path. The coverage and exposure checks use the frozen Git baseline. The optional revision inventory produces initial claim labels for a separate Git commit. The byte, token and pruning-exposure ledgers replay the historical audit checkout from its recorded Git blobs. The footprint command measures the current integration against the named main revision. The `revision_reviews` table resolves later reviews to exact source wording at the pinned revisions. The `pending` view tracks the frozen baseline.
