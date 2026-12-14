@@ -218,9 +218,7 @@ diffs (`46 files`, `674 tests`); the slice compares against its own step-0 numbe
 
 ```sh
 set -euo pipefail
-report=$(mktemp "$TMPDIR/evidence/openspec-base.XXXXXX.json")
-bash docs/superpowers/plans/checks/validate-openspec.sh "$report"
-jq -c '.summary.totals' "$report"
+bash docs/superpowers/plans/checks/validate-openspec.sh --evidence base --totals
 ```
 
 Expected: exits 0 and prints one totals object. **Record `passed`.** Rehearsed:

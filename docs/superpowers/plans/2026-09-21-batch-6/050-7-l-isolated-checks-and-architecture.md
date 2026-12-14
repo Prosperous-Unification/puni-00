@@ -1656,8 +1656,7 @@ gives each one's diagnostics).
 ```sh
 set -euo pipefail
 mkdir -p "$TMPDIR/evidence"
-report=$(mktemp "$TMPDIR/evidence/openspec-validation.XXXXXX.json")
-bash docs/superpowers/plans/checks/validate-openspec.sh "$report"
+bash docs/superpowers/plans/checks/validate-openspec.sh --evidence validation
 ```
 
 Rehearsed on the base and after every contract step:

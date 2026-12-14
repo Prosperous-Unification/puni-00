@@ -381,8 +381,7 @@ Also run the "OpenSpec validation" standard block (§2) once, before any edit:
 ```sh
 set -euo pipefail
 mkdir -p "$TMPDIR/evidence"
-report=$(mktemp "$TMPDIR/evidence/openspec-validation-baseline.XXXXXX.json")
-bash docs/superpowers/plans/checks/validate-openspec.sh "$report"
+bash docs/superpowers/plans/checks/validate-openspec.sh --evidence validation-baseline
 ```
 
 Expect exit 0. Record `jq -r '.summary.totals.passed' "$report"` as `N` (observed `114`; this
