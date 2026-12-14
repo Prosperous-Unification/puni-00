@@ -82,48 +82,9 @@ batches; external endpoint lookup does not broaden batch authority.
 
 #### Command endpoint admission
 
-Extend the existing typed commands and their authoritative shared command
-registry, not a separate external-link write route. An omitted endpoint
-`projectId` means the batch owner and retains existing local ID/alias forms.
-An explicit `projectId` requires stable endpoint IDs (or the existing `sn1`
-node encoding), never `workItemRef`, even when naming the owner. Whole, node
-and descendant-step combinations retain their current field exclusions.
-Explicit IDs are opaque nonempty strings without surrounding whitespace; no
-new UUID-only restriction applies to existing opaque identities. Normalize
-these forms once into a precise local-versus-explicit command union, then
-bind both to required scoped endpoints. Qualified text resolves before writes;
-write commands never rebind an address string or require a lookup revision
-for already resolved stable IDs.
+The [shared command contract](/libs/wbs/domain/contracts/src/http/plan-command-shapes.test.ts) distinguishes owner-local aliases from explicit stable endpoints. [Mounted command and replay tests](/apps/wbs/be-01/src/controller/connected-command-admission.controller.db.test.ts) check current authority, connected cycles, successor-owned history and exact remote revisions. The [integration ruling](architecture/command-admission.md) records why principal and endpoint evidence travel through the same writer.
 
-One coupled implementation lane owns shared wire shapes, semantic parsing,
-local alias binding and endpoint admission. The admitted transaction rechecks
-current session/binding/organization membership and successor edit authority.
-A narrow required capability supplies checked detached predecessor evidence;
-it does not expose remote mutation or broaden the retained working plan.
-External authoring requires scoped organization authority; deployment-wide
-legacy access continues local commands but does not acquire an external write
-grant from a project's ownership record. Update/remove look up the existing
-relationship only in the owner's set and recheck old as well as new endpoints.
-Foreign/absent endpoints and a second successor owner remain concealed.
-
-Refresh the retained owner's rows only for owner-local endpoint IDs. The unified
-store already bumps the actual old/new endpoint union; remote revision/label
-evidence comes from the checked transaction capability. History stays owned by
-the successor. Resulting-state graph validation, remote replay preconditions and
-post-commit connected announcements must be integrated before authoring is
-activated. A parser fixture or permissive graph mock cannot prove a valid
-external mounted write. Calendar and solver availability do not gate endpoint
-admission. Calendar-unavailable and optimization response producers remain
-with their real derivation slices; do not invent successful placeholder results.
-
-The [command integration ruling](architecture/command-admission.md) pins principal
-propagation, current same-writer authority, checked scoped endpoint evidence,
-the connected guard facade and exact remote revision replay preconditions.
-Generic stores remain owner-scoped. Until real connected live/fanout consumers
-and the semantic activation barrier exist, a required explicitly dormant
-capability rejects external writes before mutation with
-`external_dependencies_inactive`; no optional absence means enabled. Real
-admitted SQLite transaction positives are distinct from mounted public success.
+Production keeps external authoring explicitly dormant until live derivation and post-commit fan-out are ready. An admitted internal transaction establishes command behavior. Public activation requires a mounted success through those consumers. Calendar and solver availability remain outside endpoint admission.
 
 ### D4. Coherent capture and actual graph validation
 
@@ -262,37 +223,9 @@ predecessor into successor-owned projects elsewhere: those relationships keep
 their original predecessor, and copying introduces no new implicit blockers in
 another project.
 
-Scoped import preparation retains authored diagnostic paths. Allocation produces
-one complete successor-owned relationship set in document order before typed
-persistence. The private import resource binds the admitted actor/access and
-created owner; its dependency context reads raw stores on the borrowed writer
-with no incident mutation admission. It checks endpoint ownership/readability,
-shape, final scoped tuples and the complete proposed connected graph before the
-first typed insert. If a refused graph names only existing corrupt edges,
-subsequent read-only closure checks identify the external declaration for the
-refusal; they never grant per-edge admission. Composition closes context and
-observation on every settlement, captures durable consequences inside the writer
-and delivers them only after release.
+[Scoped import tests](/libs/wbs/adapters/store-sqlite/src/scoped-import-dependencies.db.test.ts) check authored error paths, complete proposed graphs, rollback, and borrowed observation expiry. [Mounted authority tests](/apps/wbs/be-01/src/controller/import-current-authority.controller.db.test.ts) exercise the fresh writer-side decision independently of the previous selection.
 
-Production import supplies inactive authoring explicitly, independently of the
-persisted storage marker. Every import carries explicit `CommandCaller` evidence.
-Composition resolves `CommandAccess` after writer admission and `BEGIN IMMEDIATE`,
-before resource construction, capture, directory access or endpoint admission;
-the returned current access supplies callback, resource and dependency context.
-Expected access pins context and identity and supplies no current write authority.
-The existing process resolver rereads browser binding/revocation, membership and
-credential policy and the persisted machine/consent credential/person binding.
-Read-only direct principals refuse before writer admission; explicit legacy
-callers require durable pre-activation. Modeled resolver refusals retain their
-complete wire bodies; trusted state failures throw and roll back.
-
-Retained evidence does not identify a selected API secret or carry upstream JWT
-or delegation verifier expiry, and the local consent credential family column
-is not independently current remote MCP family state. Those verifier and rotation
-limits remain outside this slice. Test-only active capability plus synthetic
-persisted authority proves transaction semantics, never public activation.
-Export/schedule/boundary evidence, copy/history rollout, participant activation
-and a mounted successful external import remain task 8.1 debts.
+Import evidence covers the retained local authority. Upstream token expiry and current remote credential-family state remain outside that evidence. Task 8.1 still requires mounted external import, export and schedule evidence, copy and history rollout, and participant activation.
 
 ### D8. Picker and implementation boundaries
 
@@ -616,29 +549,9 @@ families.
 
 ## MCP startup document preparation
 
-The Task 3.2/11 delivery correction keeps the generated HTTP/MCP command
-contract while moving its expensive schema construction out of server startup.
-The k3s MCP rollout repeatedly reported `OOMKilled` / exit 137 at 512 MiB;
-importing the HTTP descriptor registry eagerly compiles validators even when
-MCP only needs the resulting OpenAPI document. Increasing the limit or making
-Ajv lazy leaves that unnecessary runtime dependency in place.
+The MCP startup correction moved schema construction before startup after the recorded memory failures. The [same-checkout emitter](/apps/wbs/be-01/src/openapi/emit-openapi-cli.ts) supplies the required document. [Startup tests](/apps/wbs/mcp-01/src/startup-document.test.ts) verify artifact refusal and runtime import independence. [Build input tests](/tools/tool-devsync/src/backend-mcp-inputs.test.ts) and [deployment sync tests](/tools/tool-devsync/src/mcp-document-sync.test.ts) check preparation and regeneration.
 
-The existing backend `emit-openapi-cli.ts` emits the document from the same
-checkout during MCP image preparation and build. Source serve/tests require
-an uncached `prepare` target; the source artifact is ignored by Git. Bundles
-receive a sibling `openapi.json`; both source-running Dockerfiles generate in
-a separate stage and copy the artifact beside `src/main.ts`. Startup reads
-that required sibling and retains `toolsFromDocument` admission/exclusions.
-Missing, unreadable and malformed artifacts refuse startup. There is no
-runtime generator fallback or committed snapshot. Credential rules, trusted
-issuer URL checks and logging use leaf imports so startup reaches neither
-the contracts nor core runtime barrel. Dev source deployment fingerprints every
-generator input source tree (the whole contracts tree, the emitter, WBS/shared validation) and the three library alias
-configs; a change restarts the container so Nx reruns preparation. Runtime
-watchers alone cannot regenerate the document.
-
-This correction proves bounded startup and generated parity, not dependency
-activation, a final image build, cluster acceptance or Task 11 completion.
+The [bounded startup evidence](verify.md#bounded-task-3211-mcp-startup-memory-correction-2026-10-23) covers generated parity. Dependency activation, the final image and cluster acceptance remain separate Task 11 obligations.
 
 ### Bounded shared edge owner admission prerequisite (2026-10-23)
 
