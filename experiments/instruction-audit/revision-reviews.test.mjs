@@ -108,6 +108,16 @@ test('published later-review coordinates resolve in the repository', () => {
       ({ disposition }) => disposition === 'historical-mcp-header-scope-removed',
     ),
   ).toHaveLength(1);
+  const batchReplay = rows.filter(({ ledger }) =>
+    ledger.endsWith('/batch-six-fault-replay-claims.tsv.gz'),
+  );
+  expect(batchReplay).toHaveLength(100);
+  expect(new Set(batchReplay.map(({ path }) => path)).size).toBe(4);
+  expect(
+    batchReplay.filter(
+      ({ disposition }) => disposition === 'executable-shared-vitest-fault-replay',
+    ),
+  ).toHaveLength(92);
   const activeEligibility = rows.filter(({ ledger }) =>
     ledger.endsWith('/dependency-eligibility-active-review-claims.tsv.gz'),
   );
