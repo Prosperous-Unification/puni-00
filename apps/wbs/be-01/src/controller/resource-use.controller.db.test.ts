@@ -496,6 +496,7 @@ it('preserves immutable history and refuses destructive rollback once reports ex
       '20261118210000_add_step_retirements',
       '20261206120000_add_organization_audit_vocabulary',
       '20261212210000_add_step_workflows',
+      '20261213210000_index_step_workflow_attempt',
     ]);
     // Later migrations reverse before the catalogue refuses its own down.
     expect(rolled.query('SELECT * FROM __drizzle_migrations ORDER BY id').all()).toEqual(

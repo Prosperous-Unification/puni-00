@@ -4,6 +4,7 @@ import type {
   RuntimeClaim,
   RuntimeReceipt2,
   RuntimeScope,
+  StepExplanation,
   StepWorkflowBinding,
   StepWorkflowEvent,
   StepWorkflowEvents,
@@ -110,6 +111,20 @@ export class RuntimeCommands {
 
   readStepWorkflowAttempt(claimId: string): Promise<StepWorkflowAttempt | null> {
     return this.#store.readStepWorkflowAttempt(this.#scope, claimId);
+  }
+
+  async readLatestStepWorkflowAttempt(
+    node: StepWorkflowNode,
+  ): Promise<Omit<NonNullable<StepExplanation['attempt']>, 'state'> | null> {
+    const latest = await this.#store.readLatestStepWorkflowAttempt(this.#scope, node);
+    if (latest === null) return null;
+    return {
+      claimId: latest.claim.claimId,
+      runId: latest.claim.execution.runId,
+      definition: latest.binding.definition,
+      completionRule: latest.binding.completion,
+      completion: latest.completion,
+    };
   }
 
   pinStepWorkflowAttempt(claimId: string, binding: StepWorkflowBinding) {

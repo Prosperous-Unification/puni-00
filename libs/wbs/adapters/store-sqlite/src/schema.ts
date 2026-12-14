@@ -4605,6 +4605,13 @@ export const stepWorkflowAttempt = sqliteTable(
       'step_workflow_attempt_completion_json',
       sql`${table.completion} IS NULL OR json_valid(${table.completion})`,
     ),
+    index('step_workflow_attempt_node').on(
+      table.organizationId,
+      table.workPackageId,
+      table.personId,
+      sql`json_extract(${table.binding}, '$.workItemId')`,
+      sql`json_extract(${table.binding}, '$.stepId')`,
+    ),
   ],
 );
 /**

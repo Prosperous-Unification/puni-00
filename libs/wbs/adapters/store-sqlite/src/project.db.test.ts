@@ -30,7 +30,7 @@ import { WorkItemRepository } from './work-item';
 import { WorkPackageRepository } from './work-package';
 
 const FOLDER = new URL('../../../../../apps/wbs/be-01/drizzle', import.meta.url).pathname;
-const MIGRATION_CEILING = '20261212210000_add_step_workflows';
+const MIGRATION_CEILING = '20261213210000_index_step_workflow_attempt';
 let directory: string, sqlite: Database, connection: Connection, gate: WriteCoordinator;
 let nativeOwners: number;
 let statements: string[];

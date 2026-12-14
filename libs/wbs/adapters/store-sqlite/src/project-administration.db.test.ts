@@ -28,7 +28,7 @@ import { migrateEmptyCatalogueFixture } from './testing/catalogue-database';
 const FOLDER = new URL('../../../../../apps/wbs/be-01/drizzle', import.meta.url).pathname;
 const MIGRATION_CEILING = '20261110120100_space_holds_projects_people_teams';
 const AUDIT_VOCABULARY = '20261206120000_add_organization_audit_vocabulary';
-const CATALOGUE_CEILING = '20261212210000_add_step_workflows';
+const CATALOGUE_CEILING = '20261213210000_index_step_workflow_attempt';
 let directory: string, sqlite: Database, connection: Connection, gate: WriteCoordinator;
 let administration: SqliteProjectAdministration;
 let deleteProject: SqliteProjectAdministration['delete'];

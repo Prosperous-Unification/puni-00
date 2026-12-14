@@ -326,6 +326,7 @@ const SIGNED_IN_OPERATIONS = [
   'postApiOrganizationActive',
 ] as const;
 const READ_SCOPE_OPERATIONS = [
+  'explain_step',
   'getApiWorkPackagesByIdExport',
   'getPlansBy-solutionBySlug',
   'lookupRuntimeReceipt',
@@ -575,6 +576,7 @@ const NO_ORIGIN_OPERATIONS = [
   'readNextRuntimeStepWorkflow',
   'readRuntimeState',
   'readRuntimeStepWorkflow',
+  'explain_step',
   'readRuntimeStepWorkflowEvents',
   'getApiAuthLinkAuth0Callback',
   'getApiAuthLogin',

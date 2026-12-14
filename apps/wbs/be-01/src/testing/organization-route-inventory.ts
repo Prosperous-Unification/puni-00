@@ -91,6 +91,12 @@ export const ORGANIZATION_ROUTE_INVENTORY = [
     kind: 'read',
   },
   {
+    operationId: 'explain_step',
+    method: 'GET',
+    path: '/api/work-packages/:id/step-workflows/:workItemId/:stepId/explanation',
+    kind: 'read',
+  },
+  {
     operationId: 'writeRuntimeStepWorkflow',
     method: 'PUT',
     path: '/api/work-packages/:id/step-workflows',

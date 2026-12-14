@@ -36,6 +36,32 @@ interface FixtureFaults {
 type ParityBackend = Bun.Subprocess<'ignore', 'pipe', 'inherit'>;
 type ForwardedRequest = Parameters<FetchLike>[1] & { url: Parameters<FetchLike>[0] };
 
+test('MCP explains one Step in one scoped request', async () => {
+  const fixture = await openFixture();
+  try {
+    const { workPackageId, workItemId, steps } = fixture.successor;
+    const stepId = steps.at(0);
+    if (stepId === undefined) throw new Error('fixture has no Step to explain');
+    const args = { id: workPackageId, workItemId, stepId, personId: 'parity-agent' };
+    const first = fixture.forwarded.length;
+    const reply = await fixture.callResult('explain_step', args);
+    expect(reply.structuredContent).toMatchObject({
+      result: {
+        workItemId,
+        stepId,
+        configured: null,
+        attempt: null,
+        next: { action: 'configure', reason: 'unbound' },
+      },
+    });
+    expect(fixture.forwarded.slice(first).map(({ method }) => method)).toEqual(['GET']);
+    const other = await fixture.callResult('explain_step', { ...args, personId: 'other-person' });
+    expect(other.isError).toBe(true);
+  } finally {
+    await fixture.close();
+  }
+}, 40_000);
+
 /** Real machine grant forwarding; this packet does not exercise delegated OAuth authority. */
 async function openFixture(active = true, scopes = ['read', 'write'], faults: FixtureFaults = {}) {
   const backend = Bun.spawn(

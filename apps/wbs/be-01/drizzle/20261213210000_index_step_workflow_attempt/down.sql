@@ -1,0 +1,1 @@
+DROP INDEX step_workflow_attempt_node;

@@ -10,6 +10,7 @@ import type {
   RuntimeReply,
   RuntimeScope,
   RuntimeState as RuntimeStateValue,
+  StepExplanation,
   StepWorkflowBinding,
   StepWorkflowEvents,
 } from '@wbs/contracts';
@@ -64,6 +65,7 @@ export interface RuntimeAdmission {
   listClaims(): Promise<Claim[]>;
   findClaim(claimId: string): Promise<Claim | null>;
   hasStepNode(node: StepWorkflowNode): Promise<boolean>;
+  explainStepReadiness(node: StepWorkflowNode, active: boolean): Promise<StepExplanation['next']>;
   authorizeWorkflowBindingEdit(): Promise<Authorization>;
 }
 
@@ -115,6 +117,49 @@ export class RuntimeReceiver {
       return {
         commit: false,
         value: found ? { ok: true, value: binding } : { ok: false, reason: 'not_found' },
+      };
+    });
+  }
+
+  explainStep(
+    context: RuntimeContext,
+    node: StepWorkflowNode,
+  ): Promise<RuntimeReply<StepExplanation>> {
+    const target = { ...node };
+    return this.transaction.run<RuntimeReply<StepExplanation>>(context, async (admitted) => {
+      if (!(await admitted.hasStepNode(target)))
+        return { commit: false, value: { ok: false, reason: 'not_found' } };
+      const binding = await admitted.commands.readStepWorkflow(target);
+      const latest = await admitted.commands.readLatestStepWorkflowAttempt(target);
+      const active = latest !== null && (await admitted.findClaim(latest.claimId)) !== null;
+      const attempt =
+        latest === null
+          ? null
+          : {
+              ...latest,
+              state:
+                latest.completion !== null
+                  ? ('completed' as const)
+                  : active
+                    ? ('active' as const)
+                    : ('inactive' as const),
+            };
+      const readiness = await admitted.explainStepReadiness(target, active);
+      const next =
+        readiness.action === 'start' && binding === null
+          ? { action: 'configure' as const, reason: 'unbound' as const }
+          : readiness;
+      return {
+        commit: false,
+        value: {
+          ok: true,
+          value: {
+            ...target,
+            configured: binding?.definition ?? null,
+            attempt,
+            next,
+          },
+        },
       };
     });
   }

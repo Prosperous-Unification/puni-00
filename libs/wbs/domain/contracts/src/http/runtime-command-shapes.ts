@@ -10,6 +10,7 @@ import type {
 } from '../runtime-command-values';
 import {
   githubStepCompletionCandidate,
+  stepExplanation,
   stepWorkflowBinding,
   stepWorkflowDefinition,
   stepWorkflowEvents,
@@ -300,6 +301,22 @@ export const readRuntimeStepWorkflow = defineEndpointShape({
   document: { summary: 'Read the configured workflow for a Step Node.' },
 } as const satisfies EndpointShape);
 
+export const explainStep = defineEndpointShape({
+  method: 'GET',
+  path: '/api/work-packages/:id/step-workflows/:workItemId/:stepId/explanation',
+  operationId: 'explain_step',
+  policies: readPolicies,
+  params: requestSchema(type({ id: identity, workItemId: identity, stepId: identity })),
+  query: requestSchema(type({ personId: identity })),
+  responses: [{ kind: 'json', status: 200, schema: responseSchema(stepExplanation) }],
+  refusals,
+  document: {
+    summary: 'Explain one Step and its latest workflow attempt.',
+    description:
+      'Returns the pinned definition, accepted evidence and a current next action. Start and resume still require guarded runtime commands.',
+  },
+} as const satisfies EndpointShape);
+
 export const writeRuntimeStepWorkflow = defineEndpointShape({
   method: 'PUT',
   path: '/api/work-packages/:id/step-workflows',
@@ -367,6 +384,7 @@ export const runtimeCommandShapes = [
   applyRuntimeCommands,
   lookupRuntimeReceipt,
   readRuntimeStepWorkflow,
+  explainStep,
   writeRuntimeStepWorkflow,
   readNextRuntimeStepWorkflow,
   readRuntimeStepWorkflowEvents,

@@ -29,6 +29,7 @@ const OWN_PERMISSION_FIELD = [
   'deleteApiSpacesByIdProjectsByProjectId',
   'deleteApiSpacesByIdTeamsByTeamId',
   'deleteApiWorkPackagesByIdCalendar-markersByMarkerId',
+  'explain_step',
   'getApiOrganizationAgent-pools',
   'getApiOrganizationCompute-providers',
   'getApiOrganizationDomains',

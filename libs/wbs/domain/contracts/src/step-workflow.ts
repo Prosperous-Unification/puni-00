@@ -56,6 +56,29 @@ export const stepWorkflowEvents = type({
   events: type({ ...workflowEventFields, seq: '0 <= number.integer <= 9007199254740991' }).array(),
 }).onDeepUndeclaredKey('reject');
 
+/** A bounded, current explanation scoped to one person and one resolved Step. */
+export const stepExplanation = type({
+  workItemId: identity,
+  stepId: identity,
+  configured: stepWorkflowDefinition.or('null'),
+  attempt: type({
+    claimId: identity,
+    runId: identity,
+    definition: stepWorkflowDefinition,
+    completionRule: githubStepCompletionRule,
+    state: '"active" | "inactive" | "completed"',
+    completion: acceptedStepWorkflowEvidence.or('null'),
+  }).or('null'),
+  next: type({ action: '"start" | "resume" | "none"' }).or({
+    action: '"wait" | "inspect_plan" | "configure"',
+    reason:
+      '"unbound" | "blocked" | "prerequisite" | "finish_prerequisite" | "capacity" | "occupied" | "assigned_elsewhere" | "not_startable" | "readiness_unavailable"',
+    'prerequisite?': type({ workItemId: identity, stepId: identity.or('null') }),
+  }),
+}).onDeepUndeclaredKey('reject');
+
+export type StepExplanation = typeof stepExplanation.infer;
+
 export type StepWorkflowEvents = typeof stepWorkflowEvents.infer;
 export type StepWorkflowEvent = typeof stepWorkflowEvent.infer;
 

@@ -69,6 +69,10 @@ export interface RuntimeCommandStore {
     scope: RuntimeScope,
     claimId: string,
   ): Promise<StepWorkflowAttempt | null>;
+  readLatestStepWorkflowAttempt(
+    scope: RuntimeScope,
+    node: StepWorkflowNode,
+  ): Promise<(StepWorkflowAttempt & { readonly claim: RuntimeClaim }) | null>;
   /** Pins the policy on a newly created retained claim in the same borrowed transaction. */
   pinStepWorkflowAttempt(
     scope: RuntimeScope,

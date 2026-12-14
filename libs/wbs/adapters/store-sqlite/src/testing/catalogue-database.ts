@@ -140,6 +140,14 @@ export function migrateEmptyCatalogueFixture(
   const workflows = readMigrationFolders(MIGRATIONS_FOLDER).filter(({ name }) => name === workflow);
   strictEqual(workflows.length, 1);
   cpSync(join(MIGRATIONS_FOLDER, workflow), join(migrations, workflow), { recursive: true });
+  const attemptIndex = '20261213210000_index_step_workflow_attempt';
+  const attemptIndexes = readMigrationFolders(MIGRATIONS_FOLDER).filter(
+    ({ name }) => name === attemptIndex,
+  );
+  strictEqual(attemptIndexes.length, 1);
+  cpSync(join(MIGRATIONS_FOLDER, attemptIndex), join(migrations, attemptIndex), {
+    recursive: true,
+  });
   try {
     runMigrations(path, migrations);
   } catch (cause: unknown) {
@@ -149,9 +157,15 @@ export function migrateEmptyCatalogueFixture(
   withinConnection((db) => {
     deepStrictEqual(
       db.all('SELECT name,hash FROM __drizzle_migrations ORDER BY name'),
-      [...parents, ...addition, ...locations, ...retirements, ...audits, ...workflows].map(
-        ({ name, hash }) => ({ name, hash }),
-      ),
+      [
+        ...parents,
+        ...addition,
+        ...locations,
+        ...retirements,
+        ...audits,
+        ...workflows,
+        ...attemptIndexes,
+      ].map(({ name, hash }) => ({ name, hash })),
     );
     deepStrictEqual(
       db.all("SELECT name FROM sqlite_master WHERE type='table' AND name='step'"),

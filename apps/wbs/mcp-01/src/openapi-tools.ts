@@ -87,6 +87,7 @@ interface OpenApiOperation {
 // Limit duplication of structured and legacy text results to the workflow tools.
 const structuredWorkflowTools = new Set([
   'readRuntimeStepWorkflow',
+  'explain_step',
   'readRuntimeStepWorkflowEvents',
   'readNextRuntimeStepWorkflow',
   'getApiWorkPackagesById',

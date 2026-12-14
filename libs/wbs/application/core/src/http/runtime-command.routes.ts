@@ -4,6 +4,7 @@ import {
   applyWorkPackageCommands,
   type ClaimReceipt,
   commandParserRefusal,
+  explainStep,
   lookupRuntimeReceipt,
   readNextRuntimeStepWorkflow,
   readRuntimeState,
@@ -14,6 +15,7 @@ import {
   type RuntimeReceipt,
   type RuntimeReply,
   type RuntimeState,
+  type StepExplanation,
   type StepWorkflowBinding,
   type StepWorkflowEvents,
   validateSchema,
@@ -37,6 +39,7 @@ async function answerRuntime<
     | RuntimeState
     | StepWorkflowBinding
     | StepWorkflowEvents
+    | StepExplanation
     | { candidate: StepWorkflowBinding | null },
 >(outcome: RuntimeReply<T>) {
   if (outcome.ok) return { ok: true, status: 200, body: outcome.value } as const;
@@ -243,6 +246,27 @@ export function runtimeCommandRoutes(
         const { id, ...node } = params;
         return answerRuntime(
           await receiver.readStepWorkflow(
+            {
+              workPackageId: id,
+              personId: query.personId,
+              actor: principal,
+              access: resolved.access,
+            },
+            node,
+          ),
+        );
+      },
+    ),
+    bind(
+      explainStep,
+      async ({ params, query, principal, request }): Promise<HttpReply<typeof explainStep>> => {
+        if (hasRepeatedKey(request.url))
+          return { ok: false, status: 400, body: { error: 'invalid_query' } };
+        const resolved = await organizations.resolve(principal);
+        if (!resolved.ok) return organizationRefusal(resolved);
+        const { id, ...node } = params;
+        return answerRuntime(
+          await receiver.explainStep(
             {
               workPackageId: id,
               personId: query.personId,

@@ -1,3 +1,4 @@
+import type { StepExplanation } from '@wbs/contracts';
 import {
   deriveNumbers,
   effectiveTeamsOf,
@@ -186,6 +187,44 @@ export interface StartableWork {
 }
 
 export type { ExecutionReads as StartableReads } from '../../ports/execution-read-values';
+
+/** Use the same assignment, prerequisite, occupancy, and capacity facts as dispatch. */
+export function explainStepReadiness(
+  reads: StartableReads,
+  node: Pick<StepExplanation, 'workItemId' | 'stepId'>,
+  personId: string,
+  active: boolean,
+): StepExplanation['next'] {
+  const matches = (value: { workItemId: string; stepId: string }) =>
+    value.workItemId === node.workItemId && value.stepId === node.stepId;
+  const status = reads.statuses.get(node.workItemId);
+  if (status === 'blocked' || status === 'on_hold') return { action: 'wait', reason: 'blocked' };
+  const work = findStartableWork(reads);
+  const prerequisites = work.prerequisites.find(matches);
+  const blocker = active
+    ? prerequisites?.finishBlockers.at(0)
+    : prerequisites?.started === false
+      ? prerequisites.startBlockers.at(0)
+      : undefined;
+  if (blocker !== undefined)
+    return {
+      action: 'wait',
+      reason: active ? 'finish_prerequisite' : 'prerequisite',
+      prerequisite: { workItemId: blocker.workItemId, stepId: blocker.stepId },
+    };
+  if (active) return { action: 'resume' };
+  if (work.claimed.some(matches)) return { action: 'wait', reason: 'occupied' };
+  const contains = (leaf: LeafSteps) =>
+    leaf.workItemId === node.workItemId && leaf.stepIds.includes(node.stepId);
+  const leaf = work.leaves.find(contains);
+  if (leaf?.subtreeClaim != null) return { action: 'wait', reason: 'occupied' };
+  const assignee = reads.assignments.find(matches);
+  if (assignee !== undefined && assignee.personId !== personId)
+    return { action: 'wait', reason: 'assigned_elsewhere' };
+  if (leaf !== undefined) return { action: 'start' };
+  if (work.doesNotFit.some(contains)) return { action: 'wait', reason: 'capacity' };
+  return { action: 'inspect_plan', reason: 'not_startable' };
+}
 
 /**
  * Which steps may be started now, grouped by leaf in tree order
