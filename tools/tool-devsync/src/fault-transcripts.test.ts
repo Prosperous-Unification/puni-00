@@ -50,6 +50,67 @@ test('declares every tracked compressed instruction audit receipt in the full wi
   expect(archives.filter((path) => !declared.has(path))).toEqual([]);
 });
 
+test('Dash host job links preserve the complete recorded command tables', async () => {
+  const { gfmTableFromMarkdown } = await import('mdast-util-gfm-table');
+  const { gfmTable } = await import('micromark-extension-gfm-table');
+  const revision = '5d9e9318bdeee65f92edbe0896f8e51fe45959b6';
+  const change = 'dash-host-jobs';
+  const path = `openspec/changes/${change}/verify.md`;
+  const prefix = 'Recorded Dash command results';
+  const [header, ...rows] = readFileSync(
+    join(root, 'tools/tool-devsync/fixtures/dash-host-job-command-tables.tsv'),
+    'utf8',
+  )
+    .trimEnd()
+    .split('\n');
+  expect(header).toBe('start_line\tend_line\trows\tsha256');
+  expect(rows).toHaveLength(12);
+
+  const source = execFileSync(
+    'git',
+    ['--no-replace-objects', 'cat-file', 'blob', `${revision}:${path}`],
+    { cwd: root, encoding: 'utf8' },
+  );
+  const document = fromMarkdown(source, {
+    extensions: [gfmTable()],
+    mdastExtensions: [gfmTableFromMarkdown()],
+  });
+  const sections = reportSections(document);
+  const lines = source.split('\n');
+  let previousEnd = 0;
+  const expected = rows.map((row) => {
+    const fields = row.split('\t');
+    expect(fields).toHaveLength(4);
+    const [start, end, count, digest] = fields;
+    for (const decimal of [start, end, count]) expect(decimal).toMatch(/^[1-9]\d*$/);
+    const first = Number(start);
+    const last = Number(end);
+    expect(first).toBeGreaterThan(previousEnd);
+    const table = document.children.find(
+      (block) => block.type === 'table' && block.position?.start.line === first,
+    );
+    if (table?.type !== 'table') throw new Error(`Missing original Dash table at line ${start}`);
+    expect(table.position?.end.line).toBe(last);
+    expect(table.children[0].children.map((cell) => headingText(cell))).toEqual([
+      'Command',
+      'Result',
+    ]);
+    expect(table.children).toHaveLength(Number(count) + 1);
+    previousEnd = last;
+    expect(
+      createHash('sha256')
+        .update(lines.slice(first - 1, last).join('\n'))
+        .digest('hex'),
+    ).toBe(digest);
+    return {
+      section: sections.get(first),
+      label: `${prefix} (${count})`,
+      url: `https://github.com/Prosperous-Unification/puni-00/blob/${revision}/${path}?plain=1#L${start}-L${end}`,
+    };
+  });
+  checkReceiptLinks(path, change, prefix, expected);
+});
+
 test('journal command reader emits only the exact original shell fence', () => {
   const change = 'cross-project-dependencies';
   const path = `openspec/changes/${change}/verify.md`;

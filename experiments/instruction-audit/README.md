@@ -320,6 +320,8 @@ A preregistered stratified draw reviewed 90 ranges from the original 299,204-ran
 
 ## Reproduce the local checks
 
+The Dash Host Jobs journal links 12 completed command tables to their original Git ranges. This preserves 91 recorded outcomes and removes 26,326 Markdown bytes. The journal retains the scope, waivers and follow-up host checks in place. CI checks whole-table boundaries, row counts, digests and original section order. [Exact claim ranges](dash-host-job-command-table-claims.tsv.gz) · [Executable check](../../tools/tool-devsync/src/fault-transcripts.test.ts)
+
 Use locked dependencies and the named Git objects. The SQLite builder requires a fresh output path. The coverage and exposure checks use the frozen Git baseline. The optional revision inventory produces initial claim labels for a separate Git commit. The byte, token and pruning-exposure ledgers replay the historical audit checkout from its recorded Git blobs. The footprint command measures the current integration against the named main revision. The `revision_reviews` table resolves later reviews to exact source wording at the pinned revisions. The `pending` view tracks the frozen baseline.
 
 ```sh

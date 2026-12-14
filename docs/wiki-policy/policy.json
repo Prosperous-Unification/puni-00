@@ -8666,6 +8666,15 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/dash-host-job-command-table-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned original source revision and reviewed ranges recorded in the instruction-audit report. A changed range requires a new review."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/project-address-storage-active-review-claims.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/README.md",
