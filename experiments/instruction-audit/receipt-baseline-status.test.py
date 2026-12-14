@@ -14,6 +14,31 @@ tool = run_path(here / 'receipt-baseline-status.py')
 
 
 class ReceiptBaselineStatus(unittest.TestCase):
+    def test_ranks_exact_frozen_remainder_without_double_counting_receipts(self):
+        match = tool['ReceiptMatch']
+        rows = [
+            match('first', 2, 'rev', 'a.md', 10, 15, 'reviewed', 'previously-pending', (1, 10, 15)),
+            match('second', 2, 'rev', 'a.md', 10, 15, 'reviewed', 'previously-pending', (1, 10, 15)),
+            match('unmatched', 2, 'rev', 'b.md', 0, 5, 'reviewed', 'unmatched', None),
+            match('outside', 2, 'rev', 'b.md', 10, 15, 'reviewed', 'outside-frozen-pending',
+                  (2, 10, 15)),
+        ]
+        with sqlite3.connect(':memory:') as db:
+            db.executescript('''
+                create table files(id, path, role);
+                create table pending(file_id, start_byte, end_byte);
+                insert into files values (1, 'a.md', 'design'), (2, 'b.md', 'journal'),
+                    (3, 'c.md', 'skill');
+                insert into pending values (1, 10, 15), (1, 20, 24),
+                    (2, 0, 5), (2, 6, 8);
+            ''')
+            self.assertEqual(tool['pending_by_path'](db, rows), [
+                {'path': 'b.md', 'role': 'journal', 'frozenPendingClaims': 2,
+                 'exactLaterMatches': 0, 'remainingClaims': 2, 'remainingFrozenBytes': 7},
+                {'path': 'a.md', 'role': 'design', 'frozenPendingClaims': 2,
+                 'exactLaterMatches': 1, 'remainingClaims': 1, 'remainingFrozenBytes': 4},
+            ])
+
     def test_moved_band_matches_once_and_duplicate_context_remains_unmatched(self):
         git_variables = subprocess.check_output(['git', 'rev-parse', '--local-env-vars']).decode()
         local_names = set(git_variables.splitlines())
