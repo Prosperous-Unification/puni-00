@@ -2323,6 +2323,16 @@ test('version-4 dispatch migration is additive and rolls back a late index confl
   }
 });
 
+function acquireAndReleaseIndependentWriter(databasePath: string): void {
+  const writer = new Database(databasePath);
+  try {
+    writer.run('BEGIN IMMEDIATE');
+    writer.run('ROLLBACK');
+  } finally {
+    writer.close();
+  }
+}
+
 test('installed fake dispatch queries its reserved effect before one send and acknowledges exact bytes', async () => {
   const source = dispatchFixture();
   const controller = boundaryController(source, () => 1000);
@@ -2350,10 +2360,12 @@ test('installed fake dispatch queries its reserved effect before one send and ac
     };
     const progress = await controller.recoverReviewDispatch(lease, reservation.effectKey, {
       query: () => {
+        acquireAndReleaseIndependentWriter(source.databasePath);
         calls.push('query');
         return Promise.resolve({ kind: 'absent' as const });
       },
       send: () => {
+        acquireAndReleaseIndependentWriter(source.databasePath);
         calls.push('send');
         return Promise.resolve({ kind: 'accepted' as const, observed });
       },
@@ -7061,10 +7073,12 @@ test('fake check admission queries before one send and retains acceptance withou
       reservation.effectKey,
       {
         query: () => {
+          acquireAndReleaseIndependentWriter(selected.source.databasePath);
           calls.push('query');
           return Promise.resolve({ kind: 'absent' } as const);
         },
         send: (_reserved, fence) => {
+          acquireAndReleaseIndependentWriter(selected.source.databasePath);
           calls.push('send');
           expect(fence).toMatchObject({
             workerId: selected.lease.workerId,
