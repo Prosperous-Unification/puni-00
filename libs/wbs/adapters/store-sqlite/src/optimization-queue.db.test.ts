@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'bun:test';
+import type { Logger } from 'drizzle-orm';
 
 import { type Connection, type Drizzle, openConnection, openDatabase } from './db';
 import { reserveSolverSlot } from './optimization-admission';
@@ -28,7 +29,7 @@ afterEach(() => {
   }
 });
 
-function prepared() {
+function prepared(logger?: Logger) {
   const dir = mkdtempSync(join(tmpdir(), 'wbs-optimization-queue-'));
   const path = join(dir, 'test.db');
   createCurrentCatalogueDatabase(path, { hasUnknownOwner: false });
@@ -48,7 +49,7 @@ function prepared() {
   } finally {
     raw.close();
   }
-  const connection = openConnection(path);
+  const connection = openConnection(path, logger);
   opened.push({ dir, connection });
   const { db } = connection;
   for (const workPackageId of ['p-a', 'p-b']) {
@@ -78,7 +79,13 @@ function enqueue(
 
 describe('the durable solver FIFO', () => {
   it('uses every ordering term to dequeue one deterministic global order', () => {
-    const { db } = prepared();
+    const dequeueOrders: string[] = [];
+    const { db } = prepared({
+      logQuery(query) {
+        const order = /from "solver_queue" order by (.+?) limit \?/i.exec(query)?.[1];
+        if (order !== undefined) dequeueOrders.push(order.replaceAll('"solver_queue".', ''));
+      },
+    });
     const entries = [
       { workPackageId: 'p-b', contractVersion: BLUE, objective: 'time' as const },
       { workPackageId: 'p-a', contractVersion: GREEN, objective: 'pri' as const },
@@ -122,8 +129,12 @@ describe('the durable solver FIFO', () => {
       kind: 'empty',
     });
 
-    // Proof: each fixture is inserted in reverse order at the tie it breaks;
-    // dropping a trailing ORDER BY term changes this exact spawn identity list.
+    // SQLite's index can supply the same order after a term is omitted.
+    expect(new Set(dequeueOrders)).toEqual(
+      new Set([
+        '"enqueued_at" asc, "work_package_id" asc, "contract_version" asc, "objective" asc, "budget_ms" asc',
+      ]),
+    );
   });
 
   it('coalesces one key and stores the generation cancel epoch at enqueue', () => {
