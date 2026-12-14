@@ -77,9 +77,7 @@ Written on `batch-9/010-4-16-capacity-spec` from main `4bb71e5f`. The change nam
 capabilities and the ADR follow the design memo's §8 slice 0. The ADR number is 0034 because
 the spaces lane holds 0033. No migration ships in slices 0–1.
 
-| Command                                                  | Result                                                                        |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json` | exit 0; 143 passed, 0 failed; `share-people-across-projects` valid, no issues |
+[Shared-people verification (checks, 1 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L80-L82)
 
 ## Slice 1 — load backend
 
@@ -87,13 +85,7 @@ On `batch-9/010-4-16-capacity-load-view`, stacked on the spec branch. Backend on
 the load page in slice 2. `SCHEDULER_CONTRACT_VERSION` is unchanged at 14. There is no
 migration.
 
-| Command                                                                             | Result                                   |
-| ----------------------------------------------------------------------------------- | ---------------------------------------- |
-| `bun test libs/wbs/domain/domain/src/person-load.test.ts`                           | 13 pass, 0 fail                          |
-| `bun test src/service/person-load.feature.test.ts` (in `libs/wbs/application/core`) | 6 pass, 0 fail                           |
-| `bun test src/controller/person-load.controller.db.test.ts` (in be-01)              | 13 pass, 0 fail (after the revision fix) |
-| `bunx nx run-many -t typecheck lint:fast` over the five touched projects            | succeeded                                |
-| `bunx nx affected -t typecheck test lint --base=origin/main`                        | recorded in the PR body                  |
+[Shared-people verification (checks, 5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L90-L96)
 
 Every Bun run used `unset CLAUDECODE`.
 
@@ -102,15 +94,7 @@ Every Bun run used `unset CLAUDECODE`.
 Each fault was injected into the production file, the named test was watched failing, and the
 fault was reverted (2026-09-29).
 
-| Check (file)                                                                  | Fault injected                             | Test that observed the failure                                                                                                             | Result                                                                     |
-| ----------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| memo sequence key (`core/src/service/person-load.feature.ts`, `reading`)      | `held?.seq === seq` → `held !== undefined` | `shows a lengthened booking after a command`                                                                                               | expected `2026-10-12`, got `2026-10-07`                                    |
-| memo revision key (`core/src/service/person-load.feature.ts`, `reading`)      | `&& held.revision === revision` removed    | `follows a start date moved after a warm read`, `… cleared …`, `follows an estimate rule changed after a warm read` (Fable review of #233) | pre-PATCH booking served; `endsOn` expected `2026-10-19`, got `2026-10-08` |
-| overlap strictness (`domain/src/person-load.ts`, `overlapsOf`)                | starts sorted before ends at one instant   | `reports nothing for touching bookings`; mounted `does not report touching bookings as an overlap`                                         | one overlap reported in each                                               |
-| zero-length spans (`domain/src/person-load.ts`, `overlapsOf`)                 | the `end > start` filter removed           | `lets a span that holds no time join no overlap`                                                                                           | one overlap reported                                                       |
-| readable projects (`core/src/service/person-load.feature.ts`, `readProjects`) | list and trees read under legacy access    | `omits a foreign project that assigns the same person id`, plus four more mounted cases                                                    | organization B's project named and counted                                 |
-| person scope (`core/src/service/person-load.feature.ts`, `readPerson`)        | person looked up in the legacy directory   | `answers a foreign person as an absent one`                                                                                                | 200 instead of 404                                                         |
-| window cap (`core/src/service/person-load.feature.ts`, `loadWindowOf`)        | `days > LOAD_WINDOW_DAYS` removed          | `refuses a year-long window, an inverted one and an impossible date`                                                                       | 200 instead of 400                                                         |
+[Shared-people verification (faults, 7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L105-L113)
 
 The memo proof runs on the production composition (`OrganizationHarness.openComposed`), where
 commands advance the real event sequence.
@@ -119,18 +103,9 @@ commands advance the real event sequence.
 
 On `batch-9/010-4-16-capacity-load-page`, stacked on the load-view branch.
 
-| Command                                                                                                    | Result                                                       |
-| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `TZ=UTC bunx vitest run src/components/people src/app-router.test.tsx src/components/directory` (in fe-01) | 68 pass, 0 fail (after Fable's review of #240; 65 before it) |
-| `bunx nx run wbs-fe-01:typecheck`                                                                          | succeeded                                                    |
+[Shared-people verification (checks, 2 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L122-L125)
 
-| Check (file)                                                            | Fault injected                                                     | Test that observed the failure                                                      | Result                                         |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ---------------------------------------------- |
-| overlap hatching (`fe-01/.../person-load-page.tsx`, `Lane`)             | hatch by whole-day date intersection instead of overlap membership | `does not hatch a hand-off inside one day`                                          | `['true', 'true']` for `['false', 'false']`    |
-| closed reason list (`contracts/.../person-load-shapes.ts`)              | `reason` widened to `'string'`                                     | `shows the query failure for a reason the contract does not name, not a blank lane` | no alert found                                 |
-| unknown load (`fe-01/.../people-load-summary.tsx`, `loadLineOf`)        | the `unavailable` caveat dropped                                   | `says the load is partly unknown when a project could not be read`                  | `0 d booked, 0 d overlapping` read as complete |
-| refresh with the directory (`people-load-summary.tsx`, `usePeopleLoad`) | the directory snapshot left out of the effect's dependencies       | `reads the load again when the directory reads again, and not mid-write`            | one read instead of two                        |
-| link name (`people-load-summary.tsx`, `PersonLoadSummary`)              | `aria-label` cut to `Load of <name>`                               | `sums each person’s weeks into a link whose name carries the figures`, and two more | no link with the figures in its name           |
+[Shared-people verification (faults, 5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L127-L133)
 
 ## Slice 3 — rank
 
@@ -140,16 +115,7 @@ branch's migrations at the time of writing (none after it).
 
 [Recorded command outcomes (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L139-L143)
 
-| Check (file)                                          | Fault injected                                          | Test that observed the failure                                       | Result                                              |
-| ----------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------- |
-| composite reference (`migration.sql`)                 | the `FOREIGN KEY (project_id, organization_id)` dropped | `refuses a rank naming another organization’s project`               | the row was stored                                  |
-| rollback guard (`down.sql`)                           | the guard's `INSERT` removed                            | `refuses while a rank exists, keeping the table and the ledger`      | the rollback dropped the table                      |
-| tie rule (`project-rank.ts`, `heldIn`)                | the project-id comparison removed                       | `orders equal positions by project id on every read`                 | creation order `a3, a1`                             |
-| save match (`project-rank-rollback.ts`)               | comparison reduced to counts                            | `refuses to remove a save that no longer matches, deleting nothing`  | no throw; ranks deleted                             |
-| restore ownership (`project-rank-rollback.ts`)        | the ownership read skipped                              | `refuses the whole restore when a saved project is gone`             | drizzle `Failed query` instead of the named refusal |
-| CLI usage (`project-rank-rollback-cli.ts`)            | the usage guard bypassed                                | `saves, removes and restores project ranks through the rollback CLI` | no `usage:` for `erase`                             |
-| admin policy (`project-rank.resource.ts`, `move`)     | the role check removed                                  | `refuses a member and a viewer the move, changing nothing`           | 200 instead of 403                                  |
-| load order (`person-load.feature.ts`, `readProjects`) | the sort by rank removed                                | `orders the load reads by the rank, naming each rank`                | `Platform, Billing` instead of `Billing, Platform`  |
+[Shared-people verification (faults, 8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L143-L152)
 
 ## Slice 4 — elsewhere in Fast, hash, contract 15, DTO 3
 
@@ -171,25 +137,7 @@ holder's booking ends where the slice starts, and `waitingElsewhere` counts them
 run asserts it reached > 100 elsewhere-bound slices, > 20 capacity-bound slices beside bookings
 and > 100 weighted plans with bookings).
 
-| Check (file)                                                         | Fault injected                    | Test that observed the failure                                                               | Result                                                     |
-| -------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| FS interval search (`schedule.ts`, `placeSlices`)                    | the booking lookup forced to miss | `waits for a booking elsewhere before it starts` and 3 more, the overlap property among them | slice placed across the booking                            |
-| weighted seeding (`schedule.ts`, `placeWeightedSlices`)              | bookings not seeded               | `waits for a booking elsewhere across a typed dependency`; the overlap property              | slice placed across the booking                            |
-| weighted replay kind (`schedule.ts`)                                 | every person wait named `person`  | `waits for a booking elsewhere across a typed dependency`; the property                      | `boundBy: 'person'`                                        |
-| half-open bookings (`schedule.ts`, `elsewhereWindow`)                | comparisons made inclusive        | `fits in a gap between bookings, and a touching booking holds nothing`                       | pushed off a touching booking                              |
-| pool evidence (`schedule.ts`, `annotateCapacity` call)               | final window for a capacity floor | `names the pool when a pool pushes past the booking…`; the property                          | throws `waited for capacity with nothing holding the pool` |
-| final window (same call)                                             | pool evidence for every floor     | `names the booking when it pushes past the pool`; the property                               | throws `names t with no pool binding it`                   |
-| malformed map (`checkElsewhere`)                                     | the call removed                  | `refuses a malformed map`                                                                    | all four maps scheduled (five since the empty list)        |
-| one "non-empty" (`checkElsewhere`, Fable review)                     | the empty-list refusal removed    | `refuses a malformed map`; `refuses a person listed with no booking, as the engine does`     | `{ ana: [] }` scheduled and hashed                         |
-| hash refuses what the engine refuses (`canonical-schedule-input.ts`) | the `checkElsewhere` call removed | `refuses a person listed with no booking…`; the unordered-bookings case                      | refused maps hashed                                        |
-| pinned refusal (`schedule()`)                                        | refusal removed                   | `refuses to materialise pinned starts around bookings elsewhere`                             | a schedule returned                                        |
-| `waitingElsewhere` presence                                          | always present                    | `keeps every golden corpus case byte for byte, the map supplied empty`                       | extra key                                                  |
-| hash (`canonical-schedule-input.ts`)                                 | the `elsewhere` entry left out    | `hashes a booking elsewhere…`, `moves a placement when a booking…moves`                      | one hash for five plans                                    |
-| Fast adapter (`runtime-portable/scheduler.ts`)                       | `NOWHERE` passed                  | `hands the bookings elsewhere to Fast`                                                       | empty map seen                                             |
-| wire 2 refusal (`build-solver-request.ts`)                           | condition made false              | `refuses a plan whose people are booked elsewhere, which wire 2 cannot carry`                | request built                                              |
-| DTO encode (`schedule-cache-dto.ts`)                                 | `waitingElsewhere` dropped        | `round-trips a schedule placed around bookings elsewhere`                                    | count lost                                                 |
-| DTO decode                                                           | value taken unchecked             | `refuses a waitingElsewhere that is not a count`                                             | text decoded                                               |
-| DTO fence                                                            | left at 2                         | `refuses the version-2 row written before the elsewhere floor existed`                       | v2 row read                                                |
+[Shared-people verification (faults, 17 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L174-L192)
 
 fe-01 learns the member (`ScheduleFloorView`, `BindingFloor`) because the wire carries it; its
 words are slice 7's, so a bar held elsewhere still reaches the error boundary
@@ -213,13 +161,7 @@ per relevant booking plus the final settled pass.
 Verified 2026-10-05 in `/tmp/puni-pr250-integration` on `pop-os`, using `env -u CLAUDECODE`
 for Bun tests and Nx commands. Nx ran with `NX_DAEMON=false` and `--skip-nx-cache`.
 
-| Command                                                                                                               | Result                                                           |
-| --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `bun test libs/wbs/domain/domain/src/schedule-elsewhere.test.ts libs/wbs/domain/domain/src/schedule-weighted.test.ts` | 39 pass, 0 fail                                                  |
-| `bun test --timeout=10000` (cwd `libs/wbs/domain/domain`)                                                             | 872 pass, 1 skip, 0 fail; 58,615 assertions across 69 files      |
-| `bunx nx run-many -t typecheck lint -p wbs-domain --skip-nx-cache`                                                    | both targets succeeded                                           |
-| `bunx nx run-many -t build -p wbs-be-01,wbs-gw-01,wbs-fe-01 --skip-nx-cache`                                          | three application builds and their protocol dependency succeeded |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                              | 145 passed, 0 failed                                             |
+[Shared-people verification (checks, 5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L216-L222)
 
 The initial domain invocation from the workspace root included nested boundary checks with
 project-relative fixtures: 1,678 pass, 2 skip, 9 fail and 5 errors. The corrected project-cwd
@@ -233,15 +175,7 @@ The four-test command was `bun test libs/wbs/domain/domain/src/schedule-elsewher
 'false float|booking-capped|caps latest|propagates booking caps'`; the cycle-only command used
 `-t 'propagates booking caps'`.
 
-| Fault                                                                       | Observed production regression                                                | Result                                                                                     |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `latestStartAroundElsewhere` returns its ceiling without searching bookings | `does not give a slice false float across its next booking`                   | latestStart 9, latestFinish 10, float 9, critical false; expected 0, 1, 0, true            |
-| same bypass                                                                 | `passes a booking-capped latest start backward to a plan predecessor`         | A latestStart 9, float 8, critical false; expected 1, 0, true                              |
-| same bypass                                                                 | `caps latest starts in the weighted pass and passes the cap to a predecessor` | A latestStart 9, float 8, critical false; expected 1, 0, true                              |
-| same bypass                                                                 | `propagates booking caps around a feasible weighted resource cycle`           | latest starts [24,14,23]; expected [10,9,9]; complete run: 0 pass, 4 fail, 12 filtered out |
-| stop cyclic relaxation immediately after its first cap                      | cycle regression                                                              | latest starts [10,14,10]; expected [10,9,9]; 0 pass, 1 fail                                |
-| break the interval budget to zero                                           | cycle regression                                                              | throws `backward booking bounds did not converge`; 0 pass, 1 fail                          |
-| zero budget with the convergence refusal removed                            | cycle regression                                                              | returns [10,14,10], violating propagated bounds; 0 pass, 1 fail                            |
+[Shared-people verification (faults, 7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L236-L244)
 
 ## Slice 5 — wire 3 and Solver 0.2.0
 
@@ -269,20 +203,7 @@ Local commands use `BUN_TMPDIR=/tmp`, `NX_DAEMON=false`, `NX_ISOLATE_PLUGINS=fal
 is invoked. The Python target uses `PATH=/tmp/slice5-python/bin:$PATH`, a test-only venv with
 the pinned solver dependencies; production image/binding preparation remains host-owned.
 
-| Command                                                                                                                                                               | Observed outcome                                                         |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `bun test libs/wbs/domain/contracts/solver/src/elsewhere-wire.test.ts`                                                                                                | initial RED: 0 pass / 8 fail; final 12 pass / 0 fail                     |
-| `bun test apps/wbs/be-01/src/service/solver-request-pair.test.ts apps/wbs/be-01/src/service/solver-exit-outcome.test.ts`                                              | 10 pass / 0 fail                                                         |
-| `bun test apps/wbs/be-01/src/service/optimization-coordinator.db.test.ts --test-name-pattern 'preflight admission cleanup'`                                           | 9 pass / 0 fail; no spawned processes, no slots or queue rows left       |
-| `bunx nx run wbs-contracts:test`                                                                                                                                      | 445 pass / 0 fail, 44 files, exit 0                                      |
-| `bunx nx run wbs-domain:test`                                                                                                                                         | 871 pass / 1 existing performance skip / 0 fail, 69 files, exit 0        |
-| `bunx nx run wbs-be-01:test --output-style=static` (approved socket/process execution)                                                                                | 1,634 pass / 1 existing skip / 0 fail, 137 files, 239.87 seconds, exit 0 |
-| `bunx nx run wbs-solver-py:test`                                                                                                                                      | 243 tests, OK, 33.974 seconds, exit 0                                    |
-| `bun test tools/tool-devsync/src/solver-preparation.test.ts tools/tool-devsync/src/solver-binding-host.test.ts tools/tool-devsync/src/solver-binding-runtime.test.ts` | 31 pass / 0 fail, exit 0                                                 |
-| `bunx nx run-many -t lint typecheck -p wbs-domain wbs-contracts wbs-be-01 --output-style=static`                                                                      | all seven tasks successful, exit 0                                       |
-| `bunx nx run wbs-be-01:build --output-style=static`                                                                                                                   | application build and OpenAPI dependency successful, exit 0              |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                                                                              | 145 passed / 0 failed, exit 0                                            |
-| `cmp` canonical/bundled `solver-wire.v3.json`                                                                                                                         | byte-identical                                                           |
+[Shared-people verification (checks, 12 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L272-L285)
 
 The first full backend target under the local sandbox ran 1,597 pass / 1 skip / 37 fail;
 the failures were socket/listener and subprocess restrictions, including a named Unix-listener
@@ -299,28 +220,7 @@ failing, and the original bytes restored. Adjacent `Proof:` comments name the ob
 The TS wire command is `bun test libs/wbs/domain/contracts/solver/src/elsewhere-wire.test.ts
 --test-name-pattern '<case>'`; service and coordinator cases run their named files above.
 
-| Fault                                                                                                         | Observed case/outcome                                                                                                                          |
-| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Drop fixed intervals in Python `model.py`                                                                     | model negatives start at 0 instead of 5 and call a booked deadline feasible: 2 failures                                                        |
-| Drop that loop and run the real Python CLI over Bun's bookings-aware Time request                             | Python exits 0, reports feasible `A` at unit 0 with makespan 48; Bun `evaluateSolverOutcome` returns `{kind:'failed',reason:'invalid-output'}` |
-| Feed new wire 3 bytes to original 0.1.4 archived from the exact base                                          | original `--version` prints 0.1.4; CLI exits 64, zero stdout bytes, `RequestRejected` schema refusal                                           |
-| Remove Python booking ordering/length/horizon checks                                                          | 5 malformed-booking negatives accepted                                                                                                         |
-| Replace Python schema booking shape with `{}`                                                                 | empty person, boolean/fractional endpoints accepted; malformed tuple raises wrong exception: 3 failures / 1 error                              |
-| Remove required `elsewhere` or wire version const                                                             | missing field reaches `KeyError`, or wire 2 with bookings is accepted; both tests fail                                                         |
-| Remove booking-end arithmetic bound in `quantiseElsewhere`                                                    | pair and SQLite arithmetic negatives: 4 pass / 3 fail                                                                                          |
-| Round starts up, round ends down, remove clipping, retain expired intervals, or disable rounded overlap union | outward-rounding regression: each 0 pass / 1 fail                                                                                              |
-| Omit booking ends from horizon                                                                                | horizon 48 instead of 4849: 0 pass / 1 fail                                                                                                    |
-| Drop Bun fixed-overlap guard                                                                                  | solver answer across booking accepted: 0 pass / 1 fail                                                                                         |
-| Drop Bun interval shape or empty-person checks                                                                | malformed fixed intervals or empty person admitted: each 0 pass / 1 fail                                                                       |
-| Drop canonical-booking equality                                                                               | publication path records invalid-output instead of internal-error for a request that dropped authored bookings: 0 pass / 1 fail                |
-| Drop compatibility preflight                                                                                  | all three SQLite initial/queued/Retry negatives fail: 0 pass / 3 fail                                                                          |
-| Bypass early request-pair arithmetic preflight                                                                | oversized baseline throws instead of typed refusal: 0 pass / 1 fail                                                                            |
-| Drop baseline bookings                                                                                        | pair hints at unit 0 instead of 49: 0 pass / 1 fail                                                                                            |
-| Drop original materialiser bookings                                                                           | production publication loses original holder: 0 pass / 1 fail                                                                                  |
-| Drop serial FF fallback booking search                                                                        | successor starts inside booking at unit 2 instead of 4: 0 pass / 1 fail                                                                        |
-| Omit preflight slot release                                                                                   | all nine initial/queued/Retry refusal cases retain slots: 0 pass / 9 fail                                                                      |
-| Ask pools alone for an FS pin                                                                                 | later pin inside a booking accepted: FS/SS pair 1 pass / 1 fail                                                                                |
-| Index plain booking record through prototype person name                                                      | unbooked `constructor` raises TypeError: 0 pass / 1 fail; restored Map lookup passes                                                           |
+[Shared-people verification (faults, 20 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L302-L323)
 
 ### Deferred operational evidence
 
@@ -411,14 +311,7 @@ listed on separate lines here for readability:
 
 [Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L414-L422)
 
-| Command                                                                                                 | Observed outcome                                                   |
-| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Focused command above                                                                                   | 87 pass / 0 fail; 309 assertions across six files (6.54s)          |
-| `bunx nx run-many -t lint -p wbs-core,wbs-store-sqlite --skip-nx-cache --output-style=static`           | Both targets passed, exit 0 (23.3s)                                |
-| `bunx nx run-many -t lint typecheck -p wbs-core,wbs-store-sqlite --skip-nx-cache --output-style=static` | All five tasks passed, exit 0 (33.2s)                              |
-| `bunx nx run wbs-be-01:build --skip-nx-cache --output-style=static`                                     | Backend and solver-protocol dependency passed again, exit 0 (1.6s) |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                | 146 passed / 0 failed, exit 0                                      |
-| `git diff --check`                                                                                      | Exit 0                                                             |
+[Shared-people verification (checks, 6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L414-L421)
 
 The first new fixture runs exposed schema assumptions (`created_at`, rounding `exact`,
 and required rank `created_by`), corrected from the production schema. Cache-test initial
@@ -440,28 +333,7 @@ The captured-input regression was first watched RED with `undefined` instead of 
 booking map, then GREEN with the authored assigned slice at day 5. The optimized null-state
 negative was watched RED returning Fast dates before its guard was added.
 
-| Production fault                                | Production-path negative / observed failure                                                    |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Stop person expansion after a direct influencer | `shared-people.test.ts`: transitive Ana→Ben chain excludes A / C starts 2 instead of 3         |
-| Admit an undated bridge                         | Same file: undated bridge returns influencers instead of none                                  |
-| Use `mode: live`                                | `chain-snapshot.db.test.ts`: real cache publication hits the forbidden live-admission callback |
-| Swallow required engine refusal                 | Unit influencer identity negative fails instead of receiving typed `engine_unavailable`        |
-| Swallow unexpected scheduler fault              | Unit unexpected-fault negative returns dates instead of throwing                               |
-| Remove booking date conversion                  | Unit calendar-range influencer becomes bookable instead of explicitly unavailable              |
-| Remove deferred snapshot                        | SQLite concurrent rank/assignment/date negative starts C at 2 instead of 3                     |
-| Omit connection close                           | SQLite capture-throw negative observes 0 closes instead of 1                                   |
-| Omit cross-reference check                      | SQLite crossing-assignee negative accepts a foreign person's assignment                        |
-| Read global people instead of scoped directory  | SQLite directory evidence names `foreign`                                                      |
-| Ignore shared saved capture                     | SQLite saved bytes contain target start 2 instead of 3                                         |
-| Omit captured `elsewhere` projection            | `saved-plan-input.test.ts`: booking map is undefined                                           |
-| Omit booking argument from saved scheduling     | Same test: assigned slice starts 0 instead of 5                                                |
-| Open writable connection in production factory  | SQLite factory negative commits injected unsafe rename instead of refusing                     |
-| Omit capture readable-list guard                | SQLite borrowed foreign-project negative loses its named refusal                               |
-| Omit missing captured-project guard             | SQLite broken capture dependency loses its trusted-state refusal                               |
-| Omit ready optimized schedule null guard        | Unit ready-variant negative receives a null dereference instead of the trusted-state refusal   |
-| Admit zero-time assigned bookings               | Unit zero-duration negative throws on a booking holding no time                                |
-| Omit missing rank-slot guard                    | Unit broken rank-array dependency throws a property dereference instead of its named refusal   |
-| Omit rank/readable-list agreement guard         | SQLite broken readable-list dependency is accepted instead of throwing                         |
+[Shared-people verification (faults, 20 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L443-L464)
 
 The cache concurrency scenario publishes ready optimized A on a separate connection after
 the chain snapshot begins: that read retains displayed Fast and C starts 3; the next read
@@ -511,13 +383,7 @@ Follow-up focused command:
 
 [Recorded shell commands](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/share-people-across-projects/verify.md?plain=1#L522-L532)
 
-| Check                                                                                                                                            | Observed outcome                                                      |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| Focused command above, including isolated save/current connection-order negatives                                                                | 104 pass / 0 fail; 353 assertions across eight files (10.69s), exit 0 |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -t lint typecheck -p wbs-core,wbs-store-sqlite --skip-nx-cache --output-style=static` | All five tasks passed, exit 0 (33.9s)                                 |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-be-01:build --skip-nx-cache --output-style=static`                                     | Backend plus solver-protocol dependency passed, exit 0 (1.5s)         |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                                                         | 146 passed / 0 failed, exit 0                                         |
-| Repository reference search for the removed glossary term                                                                                        | No matches                                                            |
+[Shared-people verification (checks, 5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L514-L520)
 
 Canonical exact-hash h2puni gate, substantive CI and independent rereview remain required
 before merge. The activation, portable/browser, Solver installation and other deferred
@@ -546,13 +412,7 @@ existing entries keep their order. The shared capture callback and runtime behav
 The previously failing closed-feature case passed after the split (1 pass / 0 fail, 5.86s).
 The classification suite passed after insertion (17 pass / 0 fail, 208ms). Follow-up verification:
 
-| Command                                                                                                                                          | Observed outcome                                              |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
-| Eight-file focused command in the review-correction section above                                                                                | 104 pass / 0 fail, 353 assertions (12.73s), exit 0            |
-| `bun test libs/wbs/application/core/src/module-boundaries.test.ts tools/tool-devsync/src/service-kinds.test.ts`                                  | 32 pass / 0 fail, 39 assertions (41.57s), exit 0              |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -t lint typecheck -p wbs-core,wbs-store-sqlite --skip-nx-cache --output-style=static` | All five tasks passed (37.9s), exit 0                         |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-be-01:build --skip-nx-cache --output-style=static`                                     | Backend plus solver-protocol dependency passed (1.6s), exit 0 |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                                                         | 146 passed / 0 failed, exit 0                                 |
+[Shared-people verification (checks, 5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L549-L555)
 
 The canonical
 exact-hash gate remains required for the pushed head; the earlier failure is not a gate pass.
@@ -576,40 +436,7 @@ R5 mutation runs restored the exact production bytes after every injected fault.
 was observed to fail its named production-path test with exit 1; no parse/load errors count as
 proof. Adjacent `Proof:` comments identify the safety boundaries.
 
-| Injected production fault | Observed failing production-path proof                      |
-| ------------------------- | ----------------------------------------------------------- |
-| sql-encoding              | stored encoding constraint                                  |
-| nonnull                   | stored null encoding constraint                             |
-| down-shared               | shared organization refuses downgrade                       |
-| down-ranks                | rank independently refuses downgrade                        |
-| strict-decode             | corrupt trusted row read                                    |
-| missing-organization      | missing trusted organization read                           |
-| backup-header             | malformed/duplicate complete backup refuses before mutation |
-| backup-mode               | malformed/duplicate complete backup refuses before mutation |
-| backup-org-unique         | malformed/duplicate complete backup refuses before mutation |
-| backup-rank-unique        | malformed/duplicate complete backup refuses before mutation |
-| snapshot-transaction      | coherent concurrent mode/rank capture                       |
-| physical-readonly         | injected write on dedicated save connection                 |
-| snapshot-close            | close after injected snapshot read throw                    |
-| remove-complete-match     | stale mode, rank and organization identities                |
-| remove-atomic             | late remove failure leaves all prior state                  |
-| restore-supported         | shared restore refuses before first-write trap              |
-| restore-saved-exists      | missing saved organization named refusal                    |
-| restore-empty-ranks       | nonempty current ranks refusal                              |
-| restore-isolated-current  | additional shared organization refusal                      |
-| cli-environment           | real CLI names missing DB_PATH                              |
-| cli-arguments             | real CLI names invalid arguments with usage refusal         |
-| cli-exclusive             | existing recovery bytes stay unchanged                      |
-| cli-private               | created backup permissions are 0600                         |
-| capability-advertise      | physical current release advertises isolated only           |
-| probe-invalid-path        | physical dangling CLI symlink refuses                       |
-| probe-missing-source      | physical missing source refuses                             |
-| probe-missing-table       | physical missing organization table refuses                 |
-| probe-invalid-encoding    | physical corrupt SQLite encoding refuses                    |
-| probe-physical-readonly   | physical missing database remains absent                    |
-| probe-column-truth        | physical counts reveal shared state                         |
-| swap-registration         | swap refuses before migration and after outgoing stop       |
-| restore-atomic            | concurrent restore eligibility writer stays locked          |
+[Shared-people verification (faults, 32 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L579-L612)
 
 The initial atomic-remove mutation had a syntax error and was discarded; the corrected callback
 without a transaction failed on partial database state. Initial physical read-only mutation still
@@ -677,13 +504,7 @@ The exact missing-input production audit was watched RED (0 pass / 1 fail, exit 
 (1 pass / 0 fail, two assertions, exit 0, 1.74s) after declaration. Its existing negative proves
 that removing this input is detected; this is a dependency declaration fix, not a new check.
 
-| Command                                                                                                                                                                                      | Observed outcome                                |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| From `tools/tool-devsync`: `NX_DAEMON=false bun test --preload ../test/scratch/preload.ts --timeout=30000 --test-name-pattern 'names every file a suite reads from outside its own project'` | RED before / GREEN after as above               |
-| From `tools/tool-devsync`: `NX_DAEMON=false bun test --preload ../test/scratch/preload.ts --timeout=30000 src/workspace-targets.test.ts`                                                     | 22 pass / 0 fail, 74 assertions, exit 0 (2.52s) |
-| From `libs/wbs/adapters/store-sqlite`: `bun test src/shared-people-rollback.db.test.ts --test-name-pattern 'combined recovery CLI'`                                                          | 4 pass / 0 fail, 30 assertions, exit 0 (2.50s)  |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-store-sqlite:lint --skip-nx-cache --output-style=static`                                                                           | passed, exit 0 (14.0s)                          |
-| `git diff --check`                                                                                                                                                                           | exit 0                                          |
+[Shared-people verification (checks, 5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L680-L686)
 
 Changed-path Nx format write/check passed for `project.json` and this verification artifact, exit 0.
 
@@ -761,14 +582,7 @@ runtime correctness. Nx format write/check used the six changed paths: `design.m
 `verify.md`, and `specs/{elsewhere-scheduling,person-load,shared-people-mode}/spec.md`, each under
 `openspec/changes/share-people-across-projects/`.
 
-| Command                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Observed result                                       |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `bunx @fission-ai/openspec@1.12.0 validate share-people-across-projects --type change --json`                                                                                                                                                                                                                                                                                                                                                                                          | 1 passed / 0 failed, no issues, exit 0                |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                                                                                                                                                                                                                                                                                                                                                                                               | 146 passed / 0 failed (128 changes, 18 specs), exit 0 |
-| `bunx @fission-ai/openspec@1.12.0 instructions apply --change share-people-across-projects --json`                                                                                                                                                                                                                                                                                                                                                                                     | total 23, complete 17, remaining 6, exit 0            |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx format:check --files=openspec/changes/share-people-across-projects/design.md,openspec/changes/share-people-across-projects/tasks.md,openspec/changes/share-people-across-projects/verify.md,openspec/changes/share-people-across-projects/specs/elsewhere-scheduling/spec.md,openspec/changes/share-people-across-projects/specs/person-load/spec.md,openspec/changes/share-people-across-projects/specs/shared-people-mode/spec.md` | no output, exit 0                                     |
-| `git diff --check`                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | no output, exit 0                                     |
-| `wc -w openspec/changes/share-people-across-projects/proposal.md`                                                                                                                                                                                                                                                                                                                                                                                                                      | 379 words; unchanged                                  |
+[Shared-people verification (checks, 6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L764-L771)
 
 Full `format:check --all`, runtime tests, mutation proofs, lint/typecheck/build and the canonical
 implementation gate are intentionally unperformed for this docs-only planning commit. Their
@@ -813,22 +627,7 @@ Each mutation below was run separately against the production SQLite test path w
 restored immediately afterward; each exited 1. Logs are session-local
 `/tmp/shared-people-runtime-proof-<fault>.log`.
 
-| Injected fault                                            | Observed production-path failure                                                                                      |
-| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Strict mode decoder always returns shared                 | mode-selection test returned a1/a2 influencers under isolated instead of []                                           |
-| Human isolated target selection disabled                  | narrow project-list test threw `isolated project list`                                                                |
-| Background isolated target selection disabled             | narrow project/rank test threw `isolated rank list` after human read succeeded                                        |
-| Isolated rank selection bypassed                          | narrow project/rank test threw `isolated rank list`                                                                   |
-| Capture receives legacy instead of scoped authority       | scoped cross-reference/directory test exposed `foreign` person                                                        |
-| Human transaction replaced by no-op begin/commit/rollback | concurrent mode/rank/assignment/date test read target start 2 instead of 3                                            |
-| Mode read on another connection                           | authority-bound concurrent mode test threw rank/readable disagreement, demonstrating mixed states                     |
-| Missing project-ownership guard removed                   | corrupt-mode/broken-ownership test got undefined dereference instead of named ownership refusal                       |
-| Project-owned ranked-project null guard removed           | broken-readable dependency test got null dereference instead of named rank refusal                                    |
-| Background transaction replaced by no-op                  | background concurrent mode/assignment/date test read target start 2 instead of 3                                      |
-| Background commit omitted                                 | background lifecycle test refused nested BEGIN in close-time transaction-release assertion                            |
-| Background close omitted                                  | background lifecycle test observed 0 closes instead of 1                                                              |
-| Malformed-mode decoder guard removed                      | corrupt-mode test got expected-operation-to-throw instead of strict mode refusal                                      |
-| Factory opens writable connection (with real import)      | readonly-factory test's unsafe UPDATE succeeded instead of throwing; final test asserts wrapped SQLITE_READONLY cause |
+[Shared-people verification (faults, 14 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L816-L831)
 
 The early core-dispatch removal was observed before target-first refinement; final mode dispatch
 proof is the strict decoder mutation above, because isolated capabilities now contain only the
@@ -876,28 +675,7 @@ passed (2 pass, 5 assertions). Snapshot-adjacent project/directory/marker edits 
 
 Observed independent R5 faults (each Bun child exit 1, source bytes restored in `finally`):
 
-| Guard or dependency              | Injected fault and observed failure                                                                                                                                  |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Target incoming calendar         | Omit target elsewhere input: mounted target start/finish 0/1 instead of 3/4.                                                                                         |
-| Optional waiting count           | Omit live waitingElsewhere projection: undefined instead of 1.                                                                                                       |
-| Borrowed command DB              | Replace borrower with dedicated fresh DB: staged order and staged-date order wrong; independent calendar expected 422, received 200.                                 |
-| Production installation          | Omit source.bindLivePlans: mounted target starts 0 instead of 3.                                                                                                     |
-| Captured optimized cache binding | Substitute process-bound cache reader: first response starts 4 instead of captured 3.                                                                                |
-| Owned BEGIN observation          | Omit owned transaction: metadata and cache-publication fixtures both mix newer writes.                                                                               |
-| Owned COMMIT                     | Omit commit: success/refusal close-time BEGIN fails because transaction remains active.                                                                              |
-| Owned ROLLBACK                   | Omit rollback: dependency-failure close-time BEGIN fails because transaction remains active.                                                                         |
-| Owned CLOSE                      | Omit close: all three lifecycle cases observe zero closes instead of one.                                                                                            |
-| Ranked live project              | Make repository return null for a ranked project, then remove guard: unrelated null dereference replaces named trusted-state refusal.                                |
-| Ranked live target               | Rank dependency omits target, then remove guard: live read resolves instead of throwing.                                                                             |
-| Legacy activation recheck        | Remove recheck: admission-to-snapshot activation yields 200 instead of 403.                                                                                          |
-| Scoped activation recheck        | Remove recheck after injected durable-marker reset: 200 instead of 403.                                                                                              |
-| Snapshot membership refusal      | Ignore refusal after concurrent removal: 200 with new upstream rows instead of 403.                                                                                  |
-| Tree/export wire refusal         | Remove each mapping independently: 500 instead of declared 403.                                                                                                      |
-| Load/space refusal projection    | Restore generic kind-to-unavailable conversion separately: 200 with unavailable output instead of 403.                                                               |
-| Export project evidence          | Reread project after snapshot: Later project/revision 8 instead of Captured project/revision 7.                                                                      |
-| Export directory evidence        | Reread people after snapshot: Later Ana instead of Local Ana.                                                                                                        |
-| Export marker evidence           | Reread markers after snapshot: Later marker instead of Captured marker.                                                                                              |
-| Isolated public fixture contract | Bypass public isolated tree: mounted disappearance returned 200 instead of 404; malformed core fields returned 200 instead of 500. Public fixture dispatch restored. |
+[Shared-people verification (faults, 20 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L879-L900)
 
 Fault logs are `/tmp/shared-people-live-proof-<fault>.log`; the implementer report records exact
 filenames. Marker/role parser guards are reused unchanged and retain their existing adjacent
@@ -906,15 +684,7 @@ pure assembler and their 27 existing tests passed (68 assertions).
 
 Checks before the final isolated fixture correction:
 
-| Command                                                                                                                                                               | Fresh output                                                                                             |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `bun test` schedule-organization, chain-snapshot, person-load.feature, space.resource, work-item/module and module-boundaries test files                              | 118 passed, 0 failed, 293 assertions.                                                                    |
-| `bun test` both SQLite/memory source-conformance files and core module-boundaries test                                                                                | 161 passed, 0 failed, 11514 assertions after explicit memory absent-capability inventory correction.     |
-| `bun test libs/wbs/adapters/store-sqlite/src/assignment-scope.db.test.ts --test-name-pattern 'materializes only assigned'`                                            | 1 passed, 0 failed, 5 assertions. An earlier search in services.db matched zero tests and was discarded. |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -t typecheck -p wbs-core,wbs-store-sqlite,wbs-conformance,wbs-be-01 --skip-nx-cache --output-style=static` | All 4 projects + 2 module dependencies passed, 39.8s.                                                    |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-be-01:build --skip-nx-cache --output-style=static`                                                          | Actual build + dependency passed, 5.2s.                                                                  |
-| `bunx eslint $(git diff --name-only -- '*.ts')`                                                                                                                       | Exit 0 after import/fixture fixes.                                                                       |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                                                                              | Exit 0, 146 passed, 0 failed.                                                                            |
+[Shared-people verification (checks, 7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L909-L917)
 
 The first broad export validation reported 121 passed / 2 failed because two isolated controller
 fixtures override public tree reads. Their expectations were preserved, dispatch fixed, and the
@@ -929,14 +699,7 @@ algorithm, saved hash address or stored-byte change.
 
 Final post-correction validation:
 
-| Command                                                                                                                                                                                                                         | Fresh output                                                    |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts libs/wbs/application/core/src/module/plan-document/plan-document.resource.test.ts apps/wbs/be-01/src/controller/project.controller.test.ts` | Exit 0; 123 passed, 0 failed, 417 assertions.                   |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -t typecheck -p wbs-core,wbs-be-01 --skip-nx-cache --output-style=static`                                                                                            | Exit 0; both projects + both module dependencies passed, 33.1s. |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run wbs-be-01:build --skip-nx-cache --output-style=static`                                                                                                                    | Exit 0; build + dependency passed, 2.4s.                        |
-| `bunx eslint $(git diff --name-only -- '*.ts')`                                                                                                                                                                                 | Exit 0; no errors.                                              |
-| `bunx prettier --write $(git diff --name-only)` and `git diff --check`                                                                                                                                                          | Exit 0; final artifact formatting checked separately.           |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                                                                                                                                        | Exit 0; 146 passed, 0 failed after D10/task/verification edits. |
+[Shared-people verification (checks, 6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L932-L939)
 
 The first GitHub workspace gate run exposed two follow-up defects. The independent source
 conformance inventory omitted `livePlans.read:legacy-and-absence`, and the staged database
@@ -945,12 +708,7 @@ blocked. Both failures reproduced locally before the corrections. The inventory 
 case in its independent catalog and expected list; the regression awaits the read while the fake
 solver remains unresolved and releases it in `finally`.
 
-| Follow-up command                                                                                                                                    | Fresh output                                                                                                    |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `bun test apps/wbs/be-01/src/services.db.test.ts --test-name-pattern 'returns a live plan read while its newly admitted solver is still unresolved'` | Exit 0; 1 passed, 0 failed, 2 assertions.                                                                       |
-| `bun test libs/wbs/application/conformance/src/stores/existing.test.ts libs/wbs/application/conformance/src/case-manifest.test.ts`                   | Exit 0; 4 passed, 0 failed.                                                                                     |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -t test -p wbs-conformance wbs-be-01 --skip-nx-cache --output-style=static`               | Exit 0 with approved socket/process access; conformance 35 passed, backend 1,651 passed / 1 skipped / 0 failed. |
-| `bunx prettier --check` on the three changed TypeScript files and this verification record; `git diff --check`                                       | Exit 0; formatting clean and no whitespace errors.                                                              |
+[Shared-people verification (checks, 4 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L948-L953)
 
 The follow-up edits are not included in the implementation commit yet. GitHub status could not
 be refreshed from this environment because `api.github.com` was unreachable. The canonical
@@ -994,19 +752,7 @@ retain their prior tests.
 Each fault below was injected independently on the production path, tested with Bun, and
 restored in `finally`; every listed command exited 1. The log paths contain the full output.
 
-| Fault and exact command                                                                                                                                                                                                                                     | Observed failure                                                                                                                                                                                                                                               |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Omit load basis comparison: `bun test apps/wbs/be-01/src/controller/person-load.controller.db.test.ts --test-name-pattern 'refreshes a warm target booking'` (`/tmp/shared-people-cache-proof-load-basis.log`)                                              | Billing remained `2026-10-08`, expected `2026-10-12`.                                                                                                                                                                                                          |
-| Omit space basis on both lookup and storage: `bun test apps/wbs/be-01/src/controller/person-load.controller.db.test.ts --test-name-pattern 'refreshes warm space'` (`/tmp/shared-people-cache-proof-space-basis.log`)                                       | Warm roll-up remained `2026-10-08`, expected `2026-10-12`; the same case asserts in-progress dates.                                                                                                                                                            |
-| Accept held load before availability: `bun test apps/wbs/be-01/src/controller/person-load.controller.db.test.ts --test-name-pattern 'marks a warm target unavailable'` (`/tmp/shared-people-cache-proof-availability.log`)                                  | Billing remained an available booking, expected absent from projects and listed unavailable.                                                                                                                                                                   |
-| Bypass only the aggregate owned transaction: `bun test apps/wbs/be-01/src/controller/person-load.controller.db.test.ts --test-name-pattern 'overlapping target chains'` (`/tmp/shared-people-cache-proof-aggregate-snapshot.log`)                           | The response mixed Platform's old `2026-10-05` start with Billing's after-write `2026-10-05`, expected old coherent pair `2026-10-05`/`2026-10-08`. A preliminary mutation of the shared transaction begin failed fixture setup at ROLLBACK and was discarded. |
-| Ignore aggregate membership revalidation: `bun test apps/wbs/be-01/src/controller/person-load.controller.db.test.ts --test-name-pattern 'between route admission and aggregate'` (`/tmp/shared-people-cache-proof-aggregate-authority.log`)                 | Revocation between route admission and snapshot returned 200 with dates, expected 403/not_a_member.                                                                                                                                                            |
-| Ignore aggregate scoped activation recheck: `bun test apps/wbs/be-01/src/controller/person-load.controller.db.test.ts --test-name-pattern 'activation reset between route admission'` (`/tmp/shared-people-cache-proof-aggregate-activation.log`)           | Marker reset after route admission returned 200 with dates, expected 403/no_active_organization.                                                                                                                                                               |
-| Ignore aggregate legacy activation recheck: `bun test libs/wbs/adapters/store-sqlite/src/chain-snapshot.db.test.ts --test-name-pattern 'refuses a legacy aggregate read'` (`/tmp/shared-people-cache-proof-aggregate-legacy-activation.log`)                | The adapter answered isolated after activation, expected access_refused/no_active_organization. The mounted route still returned 403 through an earlier route gate, so the adapter-path test proves this guard.                                                |
-| Omit load null-basis lookup guard: `bun test apps/wbs/be-01/src/controller/person-load.controller.db.test.ts -t 'does not reuse isolated load or roll-up entries when a shared chain has no basis'` (`/tmp/shared-people-cache-proof-load-null-lookup.log`) | Shared load kept Billing available after live `calendar_range`; expected absent from projects.                                                                                                                                                                 |
-| Omit load null-basis storage guard: same command (`/tmp/shared-people-cache-proof-load-null-storage.log`)                                                                                                                                                   | Return to isolated omitted Billing because the shared error replaced the isolated memo entry.                                                                                                                                                                  |
-| Omit space null-basis lookup guard: same command (`/tmp/shared-people-cache-proof-space-null-lookup.log`)                                                                                                                                                   | Shared roll-up reported `scheduleError: null` where `calendar_range` was required.                                                                                                                                                                             |
-| Omit space null-basis storage guard: same command (`/tmp/shared-people-cache-proof-space-null-storage.log`)                                                                                                                                                 | Return to isolated kept `scheduleError: calendar_range` where null was required.                                                                                                                                                                               |
+[Shared-people verification (faults, 11 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L997-L1009)
 
 Adjacent `Proof:` comments identify these faults in the cache and transaction code. No fault
 remains injected. This task does not run the exact-head host gate: the worktree is uncommitted,
@@ -1015,14 +761,7 @@ activation remain pending.
 
 Final scoped checks:
 
-| Command                                                                                                                                                          | Observed result                                                                                                                                                                                 |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun test` with the person-load, space-organization, schedule-organization, chain-snapshot, PersonLoad, SpaceResource and canonical-schedule-input test files    | Exit 0; 172 passed, 0 failed, 504 assertions. Full log: `/tmp/shared-people-cache-final-tests.log`.                                                                                             |
-| `bun test libs/wbs/domain/domain/src/canonical-schedule-input.test.ts` after the final optional-argument type correction                                         | Exit 0; 36 passed, 0 failed, 77 assertions.                                                                                                                                                     |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run-many -t typecheck -p wbs-domain,wbs-core,wbs-store-sqlite,wbs-be-01 --skip-nx-cache --output-style=static` | Exit 0; four projects and two dependencies passed. The first run exposed a required parameter used without an argument in the new domain test; the signature was corrected and this run passed. |
-| `bunx eslint` on the 13 changed TypeScript files                                                                                                                 | Exit 0 after import ordering and test fixture corrections.                                                                                                                                      |
-| `bunx prettier --check` on the changed TypeScript and OpenSpec files; `git diff --check`                                                                         | Both exit 0.                                                                                                                                                                                    |
-| `bunx @fission-ai/openspec@1.12.0 validate --all --json`                                                                                                         | Exit 0; 146 passed, 0 failed.                                                                                                                                                                   |
+[Shared-people verification (checks, 6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L1018-L1025)
 
 The canonical host gate, full Nx test/lint/build, CI secrets and migration checks, deployment
 and live solver binding were not run in this bounded, uncommitted worktree.
@@ -1058,20 +797,7 @@ the amended Retry implementation; the five Retry faults were watched after it. A
 named runs exited 1 with exactly one failing test. The exact test commands use the named
 pattern against the indicated file; full raw output is at each path.
 
-| Fault                                              | Command and raw log                                                                                                                                                                                                            | Observed RED                                                                                        |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| Omit `buildServices.captureOf`                     | `bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts --test-name-pattern 'edit admission hashes the changed upstream booking'` — `/tmp/shared-people-r5-01-capture-wiring.log`                  | Holder-bearing `elsewhere` missing from actual edit request.                                        |
-| Skip initial live-tree admission                   | `bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts --test-name-pattern 'admits a holder-bearing shared input after the captured tree closes'` — `/tmp/shared-people-r5-02-tree-admission.log` | Zero launches instead of two.                                                                       |
-| Reread enablement outside snapshot                 | `bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts --test-name-pattern 'keeps optimizer enablement and upstream input on one observation'` — `/tmp/shared-people-r5-03-coherent-settings.log` | Two launches from old booking instead of none.                                                      |
-| Omit owned snapshot close                          | `bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts --test-name-pattern 'closes the shared observation before admitting'` — `/tmp/shared-people-r5-04-snapshot-close.log`                      | Launcher observed an open read connection.                                                          |
-| Omit queued captured-disable guard                 | `bun test apps/wbs/be-01/src/service/optimization-restart.db.test.ts --test-name-pattern 'releases a queued reservation after disabled capture'` — `/tmp/shared-people-r5-05-queue-disabled.log`                               | Disabled PRI launched beside next TIME.                                                             |
-| Bypass queued typed-unavailable guard              | `bun test apps/wbs/be-01/src/service/optimization-restart.db.test.ts --test-name-pattern 'releases a queued reservation after engine_unavailable capture'` — `/tmp/shared-people-r5-06-queue-unavailable.log`                  | Undefined input reached canonical hash and threw before FIFO pump continued.                        |
-| Omit queued `finally` release                      | `bun test apps/wbs/be-01/src/service/optimization-restart.db.test.ts --test-name-pattern 'releases a queued reservation when input capture throws'` — `/tmp/shared-people-r5-07-queue-finally.log`                             | Durable `starting` slot remained counted. The restored test additionally proves next TIME capacity. |
-| Replace scoped shared Retry input with local input | `bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts --test-name-pattern 'Retry rejects an upstream-only old hash'` — `/tmp/shared-people-r5-retry-01-local-input.log`                          | Old hash was not rejected as stale.                                                                 |
-| Bypass required-unavailable Retry refusal          | `bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts --test-name-pattern 'refuses Retry for a required unavailable engine'` — `/tmp/shared-people-r5-retry-02-unavailable-refusal.log`          | Typed 409 refusal changed.                                                                          |
-| Replace readable failing-project ID with target ID | Same command — `/tmp/shared-people-r5-retry-03-failing-project.log`                                                                                                                                                            | Response identified the wrong project.                                                              |
-| Bypass human-scoped capture recheck                | `bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts --test-name-pattern 'rechecks human authority in the Retry capture'` — `/tmp/shared-people-r5-retry-04-human-scope.log`                    | Revoked member received stale-hash 409 instead of 403.                                              |
-| Omit human snapshot close                          | `bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts --test-name-pattern 'closes the human Retry snapshot'` — `/tmp/shared-people-r5-retry-05-close.log`                                        | Launcher saw an open read connection.                                                               |
+[Shared-people verification (faults, 12 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L1061-L1074)
 
 Follow-up review required the actual serialized solver request to be checked separately from
 the holder-bearing canonical input. All four mounted initial/edit/queued/Retry paths now assert
@@ -1080,12 +806,7 @@ the holder-bearing canonical input. All four mounted initial/edit/queued/Retry p
 (`4 pass, 38 expectations`, `/tmp/shared-people-slice6d-wire-green.log`). These additional
 independent watched faults were restored after their RED runs:
 
-| Fault                                                                         | Exact command and raw log                                                                                                                                                                                                          | Observed RED                                                                                                                                                     |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Replace the serialized `elsewhere` in `buildSolverRequest` with `{}`          | The four-case command above — `/tmp/shared-people-slice6d-r5-wire-omission.log`                                                                                                                                                    | 0 pass / 4 fail: each launch kept its holder-bearing canonical input but sent `{}` in the actual solver request, expected `ana` interval `[0,144]` or `[0,192]`. |
-| Treat upstream cycle/range as target refusal instead of skipping its bookings | `bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts --test-name-pattern 'keeps a schedulable target when an upstream'` — `/tmp/shared-people-slice6d-r5-upstream-skip.log`                         | 0 pass / 2 fail: both upstream cycle and range cases returned 500 rather than a schedulable target.                                                              |
-| Remove the new 409 response variant from the endpoint schema                  | `bun test libs/wbs/domain/contracts/src/http/client.test.ts --test-name-pattern 'validates the modeled Retry schedule-input refusal'` — `/tmp/shared-people-slice6d-r5-contract-variant.log`                                       | 0 pass / 1 fail: typed client classified the 409 as `invalid_response` instead of the modeled refusal.                                                           |
-| Inject a live optimizer read before the target-cycle refusal                  | `bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts --test-name-pattern 'refuses Retry for a target cycle without optimizer writes or launch'` — `/tmp/shared-people-slice6d-r5-refusal-write.log` | The HTTP 409 stayed correct, but full optimizer-state equality failed: an unasked generation and two counted `starting` slots appeared (0 pass / 1 fail).        |
+[Shared-people verification (faults, 4 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L1083-L1088)
 
 The target cycle/range fixture enables optimization while retaining the Fast engine before its
 five-table before-snapshot; unmutated typed refusal, state equality and zero launch pass 2/2
@@ -1197,17 +918,7 @@ restored after its observed RED. Adjacent `Proof:` comments name the failing pat
 run from the 6e worktree. The first six use the schedule-organization controller file; `-t`
 is Bun's test-name filter.
 
-| Injected fault                                                                 | Exact command filter and raw log                                                                                                                                                                        | Observed RED                                                                                                                                                      |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Installer provider returns `undefined` for `captureSharedPlan`                 | `bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts -t 'installed saved capture and current comparison'` — `/tmp/shared-people-slice6e-mutation-installer-red.log`      | Saved B start 0 instead of 3.                                                                                                                                     |
-| Saved-plan module omits callback option                                        | Same command — `/tmp/shared-people-slice6e-mutation-module-red.log`                                                                                                                                     | Saved B start 0 instead of 3.                                                                                                                                     |
-| Composition root omits callback binding                                        | Same command — `/tmp/shared-people-slice6e-mutation-compose-red.log`                                                                                                                                    | Saved B start 0 instead of 3.                                                                                                                                     |
-| Composition uses project-owned `readProject` instead of human `read`           | `bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts -t 'rechecks admitted human authority inside shared'` — `/tmp/shared-people-slice6e-mutation-authority-red.log`     | Revoked current comparison answered 200 rather than 403 `not_a_member`; save writer separately refused 403 `forbidden`.                                           |
-| Ready optimized branch substitutes `scheduled.fast`                            | `bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts -t 'stores the selected ready optimized schedule'` — `/tmp/shared-people-slice6e-mutation-fast-red.log`             | Stored start 3 instead of selected ready start 8, despite the optimized algorithm label.                                                                          |
-| Comparison omits input absent-side normalization                               | `bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts -t 'installed saved capture and current comparison'` — `/tmp/shared-people-slice6e-mutation-input-null-red.log`     | Target assignment removal answered 500 instead of 200.                                                                                                            |
-| Comparison omits schedule absent-side normalization                            | Same command — `/tmp/shared-people-slice6e-mutation-schedule-null-red.log`                                                                                                                              | Upstream booking removal answered 500 instead of 200.                                                                                                             |
-| Composition injects process scheduler with `mode: 'live'` after shared capture | `bun test apps/wbs/be-01/src/controller/schedule-organization.controller.db.test.ts -t 'stores shared S4 pending for target'` — `/tmp/shared-people-slice6e-mutation-live-admission-red.log`            | The save still returned, but the optimizer-state equality failed: a generation and two failed cache rows appeared where all four tables were empty before.        |
-| Remove installed feature's missing-access guard                                | `bun test libs/wbs/application/core/src/module/saved-plans/module.test.ts -t 'refuses installed shared save and current before capture'` — `/tmp/shared-people-slice6e-mutation-missing-access-red.log` | Save/current invoked the shared callback twice without admitted access (expected 0); the original guard keeps callback, local capture and saved writes untouched. |
+[Shared-people verification (faults, 9 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L1200-L1210)
 
 The installed-feature no-access case passed 1/1, seven assertions before and after the watched
 guard omission (`/tmp/shared-people-slice6e-missing-access-green1.log`,
@@ -1301,11 +1012,7 @@ result only at H1'` passed 1/1, 21 assertions.
 
 R5 watched faults were independent and restored after their recorded REDs:
 
-| Injected production fault                                                                | Exact test command and log                                                                                                                                                             | Observed failure                                                                                                                                                                                                                       |
-| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Remove only `optimizedScheduleCache.inputHash == key.inputHash` from `readOptimizedPair` | `bun test src/chain-snapshot.db.test.ts --test-name-pattern 'stores an eligible old shared result only at H1'` in store-sqlite; `/tmp/shared-people-slice6f-hash-predicate-red.log`    | Exit 1: under unchanged G, H2 received H1's `ready/proven` result instead of pending; restored test passed in `/tmp/shared-people-slice6f-hash-predicate-green.log`.                                                                   |
-| Add `shared` to physical `SUPPORTED_CAPACITY_MODES`                                      | `bun test src/capacity-modes-cli.test.ts` in be-01; `/tmp/shared-people-slice6f-capability-red.log`                                                                                    | Exit 1: the actual capability CLI subprocess returned `['isolated','shared']` instead of exactly `['isolated']`.                                                                                                                       |
-| Bypass only the shared-restore supported-mode guard                                      | `bun test src/shared-people-rollback.db.test.ts --test-name-pattern 'rejects shared restoration before the first write'` in store-sqlite; `/tmp/shared-people-slice6f-restore-red.log` | Exit 1: a physical first-write trigger observed an attempted organization update instead of the required pre-write `unsupported capacity mode shared` refusal; the untouched organization/rank state is asserted by the restored test. |
+[Shared-people verification (faults, 3 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L1304-L1308)
 
 The physical capability CLI test passed 1/1, three assertions before mutation; the restore
 pre-write test passed in `/tmp/shared-people-slice6f-restore-green.log`. Full changed-byte
@@ -1420,25 +1127,7 @@ bun test src/service/shared-people-fanout.test.ts -t '<test fragment>'.
 Each named fault exited 1 at the asserted behavior and was restored; adjacent
 Proof comments in the source name the failures.
 
-| Fault                                        | Test fragment                        | RED log and observed failure                                                                      |
-| -------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| Substitute Fast for ready selected schedule  | selected displayed bookings          | /tmp/shared-people-fanout-6g-fault-fast.log: B disappeared                                        |
-| Suppress availability at equal hash          | equal hashes retain availability     | /tmp/shared-people-fanout-6g-fault-equal-hash.log: engine-unavailable to cycle reported unchanged |
-| Omit old graph                               | removed bridge retains               | /tmp/shared-people-fanout-6g-fault-old-graph.log: C disappeared                                   |
-| Union old/new person edges                   | mixed old and new edges              | /tmp/shared-people-fanout-6g-fault-mixed-edges.log: invented C appeared                           |
-| Remove pair deduplication                    | deduplicates and orders              | /tmp/shared-people-fanout-6g-fault-dedup.log: duplicate Z pairs                                   |
-| Remove pair sorting                          | deduplicates and orders              | /tmp/shared-people-fanout-6g-fault-order.log: B/Z preceded B/A                                    |
-| Omit organization filter                     | isolated and foreign organization    | /tmp/shared-people-fanout-6g-fault-org.log: foreign X appeared                                    |
-| Omit mode guard                              | isolated and foreign organization    | /tmp/shared-people-fanout-6g-fault-mode.log: isolated A to B appeared                             |
-| Admit undated candidate                      | stops traversal at an undated bridge | /tmp/shared-people-fanout-6g-fault-undated-candidate.log: undated B appeared                      |
-| Admit undated predecessor                    | an undated cause cannot              | /tmp/shared-people-fanout-6g-fault-undated-predecessor.log: A to B appeared                       |
-| Admit zero-time slice                        | omits zero-time and unassigned       | /tmp/shared-people-fanout-6g-fault-zero-time.log: zero-length A booking                           |
-| Admit unassigned slice                       | omits zero-time and unassigned       | /tmp/shared-people-fanout-6g-fault-unassigned.log: null-person B booking                          |
-| Omit changed incoming-basis filter           | topology-only changes to unchanged   | /tmp/shared-people-fanout-6g-fault-topology-filter.log: unchanged B received A pair               |
-| Include deleted recipients                   | deleted cause identity               | /tmp/shared-people-fanout-6g-fault-deleted-recipient.log: deleted B received A pair               |
-| Omit canonical booking sort                  | canonicalizes booking order          | /tmp/shared-people-fanout-6g-fault-booking-sort.log: reordered map falsely changed bookings       |
-| Skip absent direct-cause refusal             | explicit cause missing               | /tmp/shared-people-fanout-6g-fault-missing-cause.log: returned empty instead of throwing          |
-| Return empty for invalid shared organization | missing or inconsistent organization | /tmp/shared-people-fanout-6g-fault-org-identity.log: returned empty instead of throwing           |
+[Shared-people verification (faults, 17 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L1423-L1441)
 
 After restoration and formatting, bun test src/service/shared-people-fanout.test.ts
 src/service/shared-people.test.ts passed 32/32, 76 assertions
@@ -1901,19 +1590,7 @@ control recorded three exact recipient/cause pairs
 rolled back the cascade, first event and sequence, with no push
 (`/tmp/shared-people-6i-cascade-event-atomic-green.log`).
 
-| Watched fault                                                              | Production-path failure log                                                                                                                                                                                              |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Entry UoW before invalid/empty input classification                        | `/tmp/shared-people-6i-r5-entry-owner-preflight.log`: owner calls 6 instead of 0                                                                                                                                         |
-| Bypass trusted ownership read on missing scoped row                        | `/tmp/shared-people-6i-r5-ownership-read-bypass.log`: orphan accepted instead of thrown corruption                                                                                                                       |
-| Reuse whole-service before state                                           | `/tmp/shared-people-6i-r5-reuse-whole-service-before.log`: three captures instead of four                                                                                                                                |
-| Bind borrowed command directory to standalone facade                       | `/tmp/shared-people-6i-r5-borrowed-standalone-binding.log`: nested-owner diagnostic and mounted 500 instead of 200                                                                                                       |
-| Share latest directory address across invocations                          | `/tmp/shared-people-6i-r5-global-directory-context.log`: first organization's write returns not_found while second succeeds                                                                                              |
-| Omit cold boot rank binding                                                | `/tmp/shared-people-6i-r5-boot-rank-binding.log`: missing second durable recipient event                                                                                                                                 |
-| Omit rank current-admin or capture-before-admin checks                     | `/tmp/shared-people-6i-r5-rank-current-admin.log`, `/tmp/shared-people-6i-r5-rank-capture-before-admin.log`                                                                                                              |
-| Move rank or directory delivery inside owner                               | `/tmp/shared-people-6i-r5-rank-delivery-inside-owner.log`, `/tmp/shared-people-6i-r5-directory-delivery-inside-owner.log`                                                                                                |
-| Record after owner release or capture after mutation                       | `/tmp/shared-people-6i-r5-rank-record-after-uow.log`, `/tmp/shared-people-6i-r5-directory-record-after-uow.log`, `/tmp/shared-people-6i-r5-rank-late-capture.log`, `/tmp/shared-people-6i-r5-directory-late-capture.log` |
-| Replace selected schedule with Fast; omit numeric rank cause               | `/tmp/shared-people-6i-r5-selected-rank-forced-fast.log`, `/tmp/shared-people-6i-r5-numeric-rank-cause.log`                                                                                                              |
-| Omit scoped directory composition binding or resolve address after capture | `/tmp/shared-people-6i-r5-directory-composition-binding.log`, `/tmp/shared-people-6i-r5-directory-capture-before-resolver.log`                                                                                           |
+[Shared-people verification (faults, 11 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L1904-L1916)
 
 The valid empty/invalid-input control has zero owner/capture/delivery calls
 (`/tmp/shared-people-6i-invalid-zero-owner-green.log`). The idempotent existing-person add
@@ -2197,17 +1874,7 @@ Mounted positive/refusal boundaries:
 
 Watched R5 source mutations, each independently restored before GREEN:
 
-| Injected production fault                                       | Mounted RED                                                                                                                   | Restored GREEN                                                          |
-| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Installer `committedFanout` provider returns `undefined`        | Tied import 201→500; `/tmp/shared-people-6ja-r5-installer-omission-red.log`                                                   | `/tmp/shared-people-6ja-r5-installer-restored-green.log`                |
-| Composition omits delivery binding                              | Tied import 201→500; `/tmp/shared-people-6ja-r5-composition-omission-red.log`                                                 | `/tmp/shared-people-6ja-r5-composition-restored-green.log`              |
-| Borrowed source omits `authorizeImport`                         | Tied import 201→500 before observation; `/tmp/shared-people-6ja-r5-owner-omission-red.log`                                    | `/tmp/shared-people-6ja-r5-owner-restored-green.log`                    |
-| Borrowed authority admits unconditionally                       | Queued viewer 403→201; `/tmp/shared-people-6ja-r5-authority-omission-red.log`                                                 | `/tmp/shared-people-6ja-r5-authority-restored-green.log`                |
-| Stored role validation replaced by admin                        | Malformed role 500→201; `/tmp/shared-people-6ja-r5-role-validation-omission-red.log`                                          | Same restored authority matrix above                                    |
-| Capture moved before authority                                  | Refused viewer capture count 0→1; `/tmp/shared-people-6ja-r5-observe-before-authority-red.log`                                | Same restored authority matrix above                                    |
-| Public standalone directory wrapper replaces raw borrowed graph | Mounted import rejects at bounded nested-owner assertion; `/tmp/shared-people-6ja-r5-public-directory-wrapper-red-assert.log` | `/tmp/shared-people-6ja-r5-public-directory-wrapper-restored-green.log` |
-| After capture replaced by before                                | Real `(B,A)` row becomes `[]`; `/tmp/shared-people-6ja-r5-after-capture-omission-red.log`                                     | Tied import restored GREEN above                                        |
-| Transactional fan-out record omitted                            | Real `(B,A)` row becomes `[]`; `/tmp/shared-people-6ja-r5-record-omission-red.log`                                            | Tied import restored GREEN above                                        |
+[Shared-people verification (faults, 9 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L2200-L2210)
 
 The first parallel Nx run lacked any task summary despite exit 0 and is not
 counted (`/tmp/shared-people-6ja-nx-lint-type-try1.log`). The next run failed
@@ -2401,17 +2068,7 @@ below. It is not counted as final verification. Preactivation legacy and isolate
 silence were instead proven on contract retirement (2/2, 8 assertions at
 `/tmp/shared-people-6jc-mode-silence-contract-green.log`).
 
-| Production-path fault                                                          | Watched RED                                                                                                       | Restored GREEN                                                                       |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Omit unconditional installed lifecycle property                                | `/tmp/shared-people-6jc-installer-omission-red.log`                                                               | `/tmp/shared-people-6jc-installer-restored-green.log`                                |
-| Omit borrowed ownership resolver binding                                       | `/tmp/shared-people-6jc-resolver-binding-omission-red.log`                                                        | `/tmp/shared-people-6jc-resolver-binding-restored-green.log`                         |
-| Omit installed capture, missing owner, or malformed owner guards independently | `/tmp/shared-people-6jc-{missing-capture,missing-owner,malformed-owner}-guard-omission-red.log`                   | corresponding `-restored-green.log`                                                  |
-| Move old capture after contract retirement                                     | `/tmp/shared-people-6jc-old-capture-omission-red.log`: selected displacement event lost                           | `/tmp/shared-people-6jc-old-capture-restored-green.log`                              |
-| Omit addressed cause                                                           | `/tmp/shared-people-6jc-addressed-cause-omission-red.log`: `(B,A)` lost at equal hash                             | `/tmp/shared-people-6jc-addressed-cause-restored-green.log`                          |
-| Omit transactional recording                                                   | `/tmp/shared-people-6jc-transaction-record-omission-red.log`: later event trigger never aborted retirement        | `/tmp/shared-people-6jc-transaction-record-restored-green.log`                       |
-| Deliver inside the borrowed writer                                             | `/tmp/shared-people-6jc-delivery-inside-owner-red.log`: held push made second writer fail `SQLITE_BUSY`           | `/tmp/shared-people-6jc-delivery-inside-owner-restored-green.log`: 1/1, 4 assertions |
-| Omit absent/legacy branch                                                      | `/tmp/shared-people-6jc-mode-branch-omission-red.log`: absent target threw `organization undefined is missing`    | `/tmp/shared-people-6jc-mode-branch-restored-green.log`: 3/3, 13 assertions          |
-| Omit absent-target resolver branch                                             | `/tmp/shared-people-6jc-absent-target-guard-omission-red.log`: missing project falsely threw ownership corruption | `/tmp/shared-people-6jc-absent-target-guard-restored-green.log`: 1/1, 5 assertions   |
+[Shared-people verification (faults, 9 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L2404-L2414)
 
 The after-capture fault restored the complete transaction snapshot (1/1 in
 `/tmp/shared-people-6jc-after-capture-and-cause-green.log`). An attempted
@@ -2512,12 +2169,7 @@ durable row after owner settlement made the replay assertion fail: RED
 `/tmp/shared-people-6jc-r5-replay-delete-red.log`, restored GREEN 1/1, 9 at
 `/tmp/shared-people-6jc-r5-replay-restored-green.log`.
 
-| Independently injected fault                                      | Observed RED                                                                                                  | Restored GREEN                                                            |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Omit target estimate, access, work-item or step delete separately | `/tmp/shared-people-6jc-r5-omit-{estimate,projectAccess,workItem,step}.log`: each mounted success failed 0/1  | `/tmp/shared-people-6jc-r5-family-restored-green.log`: 1/1, 23 assertions |
-| Broaden each of those four destructive predicates separately      | `/tmp/shared-people-6jc-r5-broad-{estimate,projectAccess,workItem,step}.log`: B preservation failed           | `/tmp/shared-people-6jc-r5-broad-restored-green.log`: 2/2, 29 assertions  |
-| Bypass legacy or typed cross-project refusal separately           | `/tmp/shared-people-6jc-r5-omit-{Legacy,Typed}-guard.log`: each accepted corrupt bystander edge as `finished` | `/tmp/shared-people-6jc-r5-guard-restored-green.log`: 2/2, 6 assertions   |
-| Bypass marker or counted-slot fence separately                    | `/tmp/shared-people-6jc-r5-{marker,slot}-bypass.log`: unmarked project or counted child finished early        | `/tmp/shared-people-6jc-r5-fence-restored-green.log`: 2/2, 10 assertions  |
+[Shared-people verification (faults, 4 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L2515-L2520)
 
 The first complete changed-byte two-file pass after formatted source was
 86/86, 363 assertions at
@@ -2573,16 +2225,7 @@ with no B event while the production repository still used raw release
 passed 1/1, 3 assertions
 (`/tmp/shared-people-6jd-composition-binding-green.log`).
 
-| Watched production fault or boundary          | RED/observation                                                                                                                                                                   | Restored GREEN                                                                             |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Omit production release-owner binding         | `/tmp/shared-people-6jd-r5-omit-composition-release-red.log`: terminal child deleted A but recorded no `(B,A)`                                                                    | `/tmp/shared-people-6jd-r5-omit-composition-release-restored-green.log`: 1/1, 3 assertions |
-| Replace composed owner with raw release       | `/tmp/shared-people-6jd-r5-omit-release-owner-red.log`: event-insert trigger did not reject, so token and graph committed without comparison                                      | `/tmp/shared-people-6jd-r5-omit-release-owner-restored-green.log`: 1/1, 6 assertions       |
-| Stale exact token before valid last release   | `/tmp/shared-people-6jd-stale-token-green.log`: stale release returned false/waiting, no B event; valid release produced one B seq0                                               | Same 1/1, 7 assertions                                                                     |
-| Selected-ready contract-only last release     | `/tmp/shared-people-6jd-selected-release-green.log`: Fast start0 vs selected start1; A retained, contract retired and B received `(B,A)`                                          | 1/1, 6 assertions                                                                          |
-| Fail recipient event insert at final release  | `/tmp/shared-people-6jd-release-event-rollback-green.log`: complete slot and populated graph snapshot restored, no push; retry succeeded with B seq0                              | 1/1, 6 assertions                                                                          |
-| Fail after-capture at final release           | `/tmp/shared-people-6jd-capture-rollback-green.log`: token, graph and sequence restored, zero delivery; retry succeeded                                                           | 1/1, 5 assertions                                                                          |
-| Hold then reject transport after last release | `/tmp/shared-people-6jd-held-replay-green.log`: A already deleted, second writer succeeded, completion held; HTTP400 contained and original B seq0 replay retained                | 1/1, 10 assertions                                                                         |
-| Child cancellation before terminal evidence   | `/tmp/shared-people-6jd-cancelled-terminal-evidence-green.log`: project and slot remained after kill until exit was supplied; then composed release deleted A and recorded B seq0 | 1/1, 7 assertions                                                                          |
+[Shared-people verification (faults, 8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L2576-L2585)
 
 Normal terminal exit reaches the same installed binding in
 `/tmp/shared-people-6jd-composition-binding-green.log`. An initial cancellation
@@ -2635,22 +2278,14 @@ production capture or making the gate reentrant. A and B share Ana; each
 positive case first reaches a counted A slot and then asserts A deletion and
 B's durable seq0 `(B,A)` instead of inferring fan-out from a mock callback.
 
-| Actual installed caller                                | Restored mounted acceptance                                                                                         | Binding omitted, watched RED                                                             | Same assertion restored GREEN                                             |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Initial invalid-horizon preflight (`readPlan`)         | `/tmp/shared-people-6jd-initial-preflight-first.log`: 1/1, 5 assertions; no launch, slot gone, A deleted, B seq0    | `/tmp/shared-people-6jd-initial-binding-final-red.log`: B events `[]` instead of `(B,A)` | `/tmp/shared-people-6jd-initial-binding-final-restored-green.log`: 1/1, 5 |
-| Retry failed-cache preflight (`retry`)                 | `/tmp/shared-people-6jd-retry-preflight-first.log`: 1/1, 6; accepted, no launch, exact slot gone, A deleted, B seq0 | `/tmp/shared-people-6jd-retry-binding-final-red.log`: B events `[]`                      | `/tmp/shared-people-6jd-retry-binding-final-restored-green.log`: 1/1, 6   |
-| Stale queued input (`pumpQueue` → `releaseUnlaunched`) | `/tmp/shared-people-6jd-queued-stale-first.log`: 1/1, 6; dequeue consumed, stale seat released, A deleted, B seq0   | `/tmp/shared-people-6jd-queued-binding-final-red.log`: B events `[]`                     | `/tmp/shared-people-6jd-queued-binding-final-restored-green.log`: 1/1, 6  |
+[Shared-people verification (faults, 3 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L2638-L2642)
 
 The single production composition binding was independently omitted against
 each caller, then restored. The changed dependency at each caller's existing
 await was also independently removed from production code and restored on the
 same held-release assertion:
 
-| Await site                       | Watched omission RED                                                                                 | Restored GREEN                                                    |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Queued inner `releaseUnlaunched` | `/tmp/shared-people-6jd-queued-await-omission-red.log`: 4 dequeues before held release vs expected 1 | `/tmp/shared-people-6jd-queued-await-restored-green.log`: 1/1, 7  |
-| Initial preflight before pump    | `/tmp/shared-people-6jd-initial-await-omission-red.log`: 1 early dequeue vs expected 0               | `/tmp/shared-people-6jd-initial-await-restored-green.log`: 1/1, 4 |
-| Retry preflight before pump      | `/tmp/shared-people-6jd-retry-await-omission-red.log`: 1 early dequeue vs expected 0                 | `/tmp/shared-people-6jd-retry-await-restored-green.log`: 1/1, 4   |
+[Shared-people verification (faults, 3 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L2649-L2653)
 
 The three await faults were fully restored in `optimization.feature.ts`; it
 has no final diff. The already reviewed normal-exit/cancellation release
@@ -2716,18 +2351,7 @@ not replace accepted Retry. Adapter empty arrays cause zero transport calls.
 The installed module test reaches Retry forwarding; direct repository tests
 assert empty adapter arrays.
 
-| Changed safety dependency                       | Watched RED                                                                                                       | Restored GREEN                                                                                            |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Initial registration before project-full return | /tmp/shared-people-6jd-handoff-reserve-register-omission-red.log: delivered []                                    | /tmp/shared-people-6jd-handoff-reserve-register-restored-green.log: 1/1, 8                                |
-| Empty-dequeue registration                      | /tmp/shared-people-6jd-handoff-dequeue-register-omission-red.log: delivered []                                    | /tmp/shared-people-6jd-handoff-dequeue-register-restored-green.log: 1/1, 1; strengthened held case 1/1, 3 |
-| Nonretryable Retry registration                 | /tmp/shared-people-6jd-handoff-retry-register-omission-red.log: delivered []                                      | /tmp/shared-people-6jd-handoff-retry-register-restored-green.log: 1/1, 3                                  |
-| Decision before transport                       | /tmp/shared-people-6jd-handoff-delivery-before-decision-red.log: bounded 500 ms timeout                           | /tmp/shared-people-6jd-handoff-delivery-before-decision-restored-green.log: 1/1, 4                        |
-| Deferred synchronous transport invocation       | /tmp/shared-people-6jd-handoff-sync-capture-omission-red.log: thrown transport replaced accepted Retry            | /tmp/shared-people-6jd-handoff-sync-capture-restored-green.log: 1/1, 3                                    |
-| Error reporting                                 | /tmp/shared-people-6jd-handoff-error-report-omission-red.log: zero reported errors instead of one                 | /tmp/shared-people-6jd-handoff-error-report-restored-green.log: 1/1, 6                                    |
-| In-flight tracking                              | /tmp/shared-people-6jd-handoff-tracking-omission-red-try3.log: stop settled during held transport                 | /tmp/shared-people-6jd-handoff-tracking-restored-green-try3.log: 1/1, 3                                   |
-| Empty-array guard                               | /tmp/shared-people-6jd-handoff-empty-guard-omission-red.log: four transport calls instead of zero                 | /tmp/shared-people-6jd-handoff-empty-guard-restored-green.log: 1/1, 1                                     |
-| Installer delivery provider                     | /tmp/shared-people-6jd-handoff-installer-omission-red.log: installed dependency resolution failed                 | /tmp/shared-people-6jd-handoff-installer-restored-green.log: 1/1, 2                                       |
-| Module forwarding                               | /tmp/shared-people-6jd-handoff-module-forward-omission-red.log: installed Retry reached missing delivery function | /tmp/shared-people-6jd-handoff-module-forward-restored-green.log: 1/1, 2                                  |
+[Shared-people verification (faults, 10 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L2719-L2730)
 
 The first two in-flight omission trials stayed green because child work or a
 short wait masked delivery tracking. Their logs ending
@@ -2808,18 +2432,7 @@ failed before reservation. The corrected test seeds the raw drain marker and
 checks victim state, excluding the separately committed requester observation
 generation.
 
-| Changed dependency                        | Watched RED                                                                                                          | Restored GREEN                                                                 |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Installed initial owner binding           | `/tmp/shared-people-6jd-initial-owner-binding-omission-red.log`: A deleted, B range empty                            | `/tmp/shared-people-6jd-initial-owner-binding-restored-green.log`: 1/1, 5      |
-| Capture every old slot-owner organization | `/tmp/shared-people-6jd-initial-capture-org-omission-red.log`: D←C absent while B←A persisted                        | `/tmp/shared-people-6jd-initial-capture-org-restored-green.log`: 1/1, 11       |
-| Address actual finished cause             | `/tmp/shared-people-6jd-initial-actual-cause-omission-red.log`: selected B←A absent while A survived                 | `/tmp/shared-people-6jd-initial-actual-cause-restored-green.log`: 1/1, 6       |
-| Transactional event record                | `/tmp/shared-people-6jd-initial-record-omission-red.log`: B range empty after A deletion                             | `/tmp/shared-people-6jd-initial-record-restored-green.log`: 1/1, 5             |
-| Committed owner result                    | `/tmp/shared-people-6jd-initial-commit-omission-red.log`: A's expired slot remained                                  | `/tmp/shared-people-6jd-initial-commit-restored-green.log`: 1/1, 5             |
-| Borrowed-capability guard                 | `/tmp/shared-people-6jd-initial-capability-guard-omission-red.log`: incidental property error replaced typed refusal | `/tmp/shared-people-6jd-initial-capability-guard-restored-green.log`: 1/1, 4   |
-| Raw finished-target callback              | `/tmp/shared-people-6jd-initial-finished-callback-omission-red.log`: selected B←A absent                             | `/tmp/shared-people-6jd-initial-finished-callback-restored-green.log`: 1/1, 6  |
-| Inner admission callback forwarding       | `/tmp/shared-people-6jd-initial-admission-callback-omission-red.log`: selected B←A absent                            | `/tmp/shared-people-6jd-initial-admission-callback-restored-green.log`: 1/1, 6 |
-| Wrapper admission callback forwarding     | `/tmp/shared-people-6jd-initial-admission-wrapper-omission-red.log`: selected B←A absent                             | `/tmp/shared-people-6jd-initial-admission-wrapper-restored-green.log`: 1/1, 6  |
-| Stored deadline predicate                 | `/tmp/shared-people-6jd-initial-future-predicate-all-rows-red.log`: future E deleted                                 | `/tmp/shared-people-6jd-initial-future-predicate-restored-green.log`: 1/1, 11  |
+[Shared-people verification (faults, 10 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L2811-L2822)
 
 The first inverse-deadline mutation failed at surviving expired A/C before
 reaching the future E assertion and is disqualified
@@ -2937,19 +2550,7 @@ Each R5 fault below changed production bytes, failed at the named mounted
 assertion, was restored against a current-byte SHA-256 backup, and passed the
 identical assertion. Adjacent `Proof:` comments name these faults.
 
-| Dependency                         | Watched RED                                                                                                                                                                                                                   | Restored GREEN                                                        |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Installed Retry binding            | `/tmp/shared-people-6jd-retry-r5-installer-omit-red.log`: A deleted, B row missing                                                                                                                                            | `/tmp/shared-people-6jd-retry-r5-installer-restore-green.log`: 1/1, 6 |
-| Every old slot-owner org           | `/tmp/shared-people-6jd-retry-r5-all-orgs-red.log`: D←C missing                                                                                                                                                               | `/tmp/shared-people-6jd-retry-r5-all-orgs-green.log`: 1/1, 12         |
-| Marker-adjusted cutoff             | `/tmp/shared-people-6jd-retry-r5-cutoff-red.log`: C survived                                                                                                                                                                  | `/tmp/shared-people-6jd-retry-r5-cutoff-green.log`: 1/1, 12           |
-| Actual addressed finished cause    | `/tmp/shared-people-6jd-retry-r5-cause-selected-red.log`: selected B←A missing                                                                                                                                                | `/tmp/shared-people-6jd-retry-r5-cause-selected-green.log`: 1/1, 6    |
-| Transactional record               | `/tmp/shared-people-6jd-retry-r5-record-red.log`: B row missing after A deletion                                                                                                                                              | `/tmp/shared-people-6jd-retry-r5-record-green.log`: 1/1, 6            |
-| One commit for mutation and events | `/tmp/shared-people-6jd-retry-r5-split-commit-red.log`: second-event failure left A/C deleted and X slot persisted at full-state assertion                                                                                    | `/tmp/shared-people-6jd-retry-r5-split-commit-green.log`: 1/1, 10     |
-| Non-accepted envelopes             | `/tmp/shared-people-6jd-retry-r5-nonreserved-both-red.log`: both durable B rows, both gateway pushes absent                                                                                                                   | `/tmp/shared-people-6jd-retry-r5-nonreserved-both-green.log`: 2/2, 14 |
-| Borrowed capture guard             | `/tmp/shared-people-6jd-retry-r5-capability-red.log`: incidental property error                                                                                                                                               | `/tmp/shared-people-6jd-retry-r5-capability-green.log`: 1/1, 4        |
-| Authority before capture           | `/tmp/shared-people-6jd-retry-r5-preflight-order-red.log`: foreign refusal capture count 2→3                                                                                                                                  | `/tmp/shared-people-6jd-retry-r5-preflight-order-green.log`: 1/1, 22  |
-| Persisted generation hash fence    | `/tmp/shared-people-6jd-retry-r5-persisted-hash-red.log`: mounted valid request was accepted/retrying instead of not-retryable when the stored generation hash differed                                                       | `/tmp/shared-people-6jd-retry-r5-persisted-hash-green.log`: 1/1, 27   |
-| Queued mutation and event commit   | `/tmp/shared-people-6jd-retry-r5-queued-split-red.log`: temporary COMMIT/BEGIN after raw mutation reached the full-state assertion; A/C slots/graph deleted, X PRI queue and recovery audit survived the second event failure | `/tmp/shared-people-6jd-retry-r5-queued-split-green.log`: 1/1, 11     |
+[Shared-people verification (faults, 11 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L2940-L2952)
 
 The initial affected command was
 `bun test apps/wbs/be-01/src/services.db.test.ts apps/wbs/be-01/src/repository/optimization.db.test.ts apps/wbs/be-01/src/service/optimization-coordinator.db.test.ts --timeout=10000`:
@@ -3068,18 +2669,7 @@ Each fault below changed production bytes, failed at the named mounted
 assertion, then was restored from a matching SHA-256 backup and passed. The
 adjacent `Proof:` comments identify the safety dependencies.
 
-| Fault                                               | Watched RED                                                                                                                                 | Restored GREEN                                                     |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Omit installed dequeue owner                        | `/tmp/shared-people-6jd-dequeue-r5-binding-event-red.log`: B event absent; `...r5-binding-red.log`: second-event rollback no longer rejects | `/tmp/shared-people-6jd-dequeue-r5-binding-green.log`: 2/2, 11     |
-| Capture only first old slot-owner organization      | `/tmp/shared-people-6jd-dequeue-r5-all-org-red.log`: D←C and second-event trigger absent                                                    | `/tmp/shared-people-6jd-dequeue-r5-all-org-green.log`: 1/1, 12     |
-| Omit raw finished-target callback                   | `/tmp/shared-people-6jd-dequeue-r5-cause-red.log`: selected contract-only B←A absent                                                        | `/tmp/shared-people-6jd-dequeue-r5-cause-green.log`: 1/1, 5        |
-| Ignore later head's enqueued cutoff                 | `/tmp/shared-people-6jd-dequeue-r5-cutoff-red.log`: drained A survives                                                                      | `/tmp/shared-people-6jd-dequeue-r5-cutoff-green.log`: 1/1, 4       |
-| Broaden cutoff beyond future deadline               | `/tmp/shared-people-6jd-dequeue-r5-future-red.log`: future C slot lost                                                                      | `/tmp/shared-people-6jd-dequeue-r5-future-green.log`: 1/1, 6       |
-| Discard nonreserved envelopes                       | `/tmp/shared-people-6jd-dequeue-r5-nonreserved-red.log`: both durable B rows, both gateway pushes absent                                    | `/tmp/shared-people-6jd-dequeue-r5-nonreserved-green.log`: 2/2, 10 |
-| Split writer commit before event recording          | `/tmp/shared-people-6jd-dequeue-r5-split-red.log`: second-event failure leaves A/C deleted and FIFO consumed at full snapshot assertion     | `/tmp/shared-people-6jd-dequeue-r5-split-green.log`: 1/1, 12       |
-| Omit borrowed capture capability check              | `/tmp/shared-people-6jd-dequeue-r5-capability-red.log`: incidental property error replaces named refusal                                    | `/tmp/shared-people-6jd-dequeue-r5-capability-green.log`: 1/1, 3   |
-| Guess owner instead of resolving on borrowed source | `/tmp/shared-people-6jd-dequeue-r5-resolver-red.log`: malformed A ownership passes                                                          | `/tmp/shared-people-6jd-dequeue-r5-resolver-green.log`: 1/1, 4     |
-| Omit event recording                                | `/tmp/shared-people-6jd-dequeue-r5-record-red.log`: B row missing after A reclaim                                                           | `/tmp/shared-people-6jd-dequeue-r5-record-green.log`: 1/1, 5       |
+[Shared-people verification (faults, 10 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L3071-L3082)
 
 The first rollback fixture started the optimizer and startup reconciliation
 removed A/C before FIFO; `/tmp/shared-people-6jd-dequeue-rollback-first.log`
@@ -3141,11 +2731,7 @@ backup (`39b476d4cb5dab9bcff5dda3e47d852c3f4680502efc8216480233a441bdd82e`),
 and passed again. Adjacent coordinator `Proof:` comments now name the installed
 consequences.
 
-| Fault                                    | Watched RED                                                                                                                                   | Restored GREEN                                                                 |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Omit in-flight delivery registration     | `/tmp/shared-people-6jd-dequeue-r5-tracking-red3.log`: after child slot release, `stopSettled` became true while B transport was held         | `/tmp/shared-people-6jd-dequeue-r5-tracking-green.log`: 1/1, 10                |
-| Await B transport before dequeue handoff | `/tmp/shared-people-6jd-dequeue-r5-delivery-before-handoff-red.log`: C's committed token did not reach launcher before bounded deadline       | `/tmp/shared-people-6jd-dequeue-r5-delivery-before-handoff-green.log`: 1/1, 10 |
-| Rethrow postcommit delivery rejection    | `/tmp/shared-people-6jd-dequeue-r5-rejection-replaces-red2.log`: injected rejection replaced successful stop settlement after durable B event | `/tmp/shared-people-6jd-dequeue-r5-rejection-replaces-green.log`: 1/1, 10      |
+[Shared-people verification (faults, 3 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L3144-L3148)
 
 The first tracking omission trial (`...dequeue-r5-tracking-red.log`) stayed
 GREEN because the fixture still held unrelated child work; an intermediate
@@ -3192,21 +2778,7 @@ committed generation-slot reclamation to roll back with its later project
 sweep; the corrected run passed 1/1, 13
 (`/tmp/shared-people-6je-partial-second.log`).
 
-| Watched production fault          | RED                                                                                  | Restored GREEN                                           |
-| --------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------- |
-| Omit installed owner              | A deletes without B event: `/tmp/shared-people-6je-binding-red.log`                  | `/tmp/shared-people-6je-binding-green.log` 1/4           |
-| Omit startup trigger              | A remains pending: `/tmp/shared-people-6je-startup-omission-red.log`                 | `/tmp/shared-people-6je-startup-omission-green.log` 1/4  |
-| Omit periodic trigger             | A remains pending: `/tmp/shared-people-6je-periodic-omission-red.log`                | `/tmp/shared-people-6je-periodic-omission-green.log` 1/4 |
-| Bypass persisted deadline         | Future C deletes: `/tmp/shared-people-6je-deadline-omission-red.log`                 | `/tmp/shared-people-6je-deadline-omission-green.log` 1/8 |
-| Bypass in-writer marker recheck   | Stale C slot reclaims: `/tmp/shared-people-6je-stale-guard-red.log`                  | `/tmp/shared-people-6je-stale-guard-green.log` 1/9       |
-| Reverse generation/project phases | Missing B seq1: `/tmp/shared-people-6je-order-swap-red.log`                          | `/tmp/shared-people-6je-order-swap-green.log` 1/5        |
-| Omit old capture                  | A deletes without B event: `/tmp/shared-people-6je-capture-omission-red.log`         | `/tmp/shared-people-6je-capture-omission-green.log` 1/4  |
-| Omit recording                    | A deletes without B event: `/tmp/shared-people-6je-record-omission-red.log`          | `/tmp/shared-people-6je-record-omission-green.log` 1/4   |
-| Omit actual finished cause        | Selected A remains, B event absent: `/tmp/shared-people-6je-cause-omission-red.log`  | `/tmp/shared-people-6je-cause-omission-green.log` 1/6    |
-| Omit capture-capability guard     | Named refusal becomes TypeError: `/tmp/shared-people-6je-capability-guard-red.log`   | `/tmp/shared-people-6je-capability-guard-green.log` 1/4  |
-| Omit coalescing guard             | Four sweeps instead of three: `/tmp/shared-people-6je-coalescing-red.log`            | `/tmp/shared-people-6je-coalescing-green.log` 1/7        |
-| Omit delivery await               | Stop settles during held B push: `/tmp/shared-people-6je-delivery-await-red4.log`    | `/tmp/shared-people-6je-delivery-await-green.log` 1/9    |
-| Omit stop drain await             | Stop settles during held capture: `/tmp/shared-people-6je-held-capture-stop-red.log` | `/tmp/shared-people-6je-held-capture-stop-green.log` 1/6 |
+[Shared-people verification (faults, 13 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L3195-L3209)
 
 The held-capture test also proves a second source-gate turn cannot enter
 before the sweep releases its writer (`...6je-held-capture-gate.log`, 1/8).
@@ -3491,16 +3063,7 @@ transport holds, one ordered outcome/downstream batch, three distinct original s
 three durable event rows and one reported rejection. The synchronous-throw case checks the
 plan-read decision, durable rows and released slots.
 
-| Watched production fault                              | Required failure                                       | RED log                                                  | Restored GREEN                                   |
-| ----------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------ |
-| Await delivery before returning the committed outcome | Exact slot remains while transport holds               | `/tmp/shared-people-6ka-await-before-handoff-red.log`    | `/tmp/shared-people-6ka-focused-unsandboxed.log` |
-| Drop downstream envelopes                             | Recipient absent from delivered batch                  | `/tmp/shared-people-6ka-drop-downstream-red.log`         | `/tmp/shared-people-6ka-focused-unsandboxed.log` |
-| Omit in-flight tracking                               | Stop settles during held transport                     | `/tmp/shared-people-6ka-omit-tracking-red.log`           | `/tmp/shared-people-6ka-focused-unsandboxed.log` |
-| Omit delivery error reporting                         | Reported errors 0 instead of 1                         | `/tmp/shared-people-6ka-omit-error-report-red.log`       | `/tmp/shared-people-6ka-focused-unsandboxed.log` |
-| Rethrow delivery rejection                            | Held rejection fails the committed lifecycle test      | `/tmp/shared-people-6ka-rethrow-delivery-red.log`        | `/tmp/shared-people-6ka-focused-unsandboxed.log` |
-| Invoke synchronous transport before deferred tracking | Throw replaces the committed read decision             | `/tmp/shared-people-6ka-sync-invocation-red.log`         | `/tmp/shared-people-6ka-focused-unsandboxed.log` |
-| Omit recipient reaction                               | Recipient callback list empty before held outcome push | `/tmp/shared-people-6ka-omit-recipient-reaction-red.log` | `/tmp/shared-people-6ka-focused-unsandboxed.log` |
-| Republish instead of pushing recorded rows            | First push advances original sequence 0 to 1           | `/tmp/shared-people-6ka-republish-red.log`               | `/tmp/shared-people-6ka-focused-unsandboxed.log` |
+[Shared-people verification (faults, 8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L3494-L3503)
 
 Final nine-file regression command: `bun test apps/wbs/be-01/src/module/optimization/module.test.ts
 apps/wbs/be-01/src/repository/optimization.db.test.ts
@@ -3577,19 +3140,7 @@ was a test-fixture error, not a product negative
 
 Accepted independent R5 faults and same-assertion restorations:
 
-| Boundary                       | Injected fault and observed failure                                                                                                                                                            | RED / restored GREEN logs                                                                                                                    |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| K1 installer, recording, cause | Omit the installed override, transactional recording, or addressed cause separately; B's expected durable row is missing each time.                                                            | `/tmp/shared-people-6kb-{installer,record,cause}-omission-red.log` and matching `-restored-green.log`                                        |
-| K2 no invention                | Force outgoing fan-out on every stored insertion; the nonselected outcome gains an unexpected B event.                                                                                         | `/tmp/shared-people-6kb-force-event-on-insert-{red,restored-green}.log`                                                                      |
-| K4 availability                | Suppress the modeled availability difference; mounted B event disappears despite unchanged H and empty bookings.                                                                               | `/tmp/shared-people-6kb-k4-availability-{omission-red,restored-green}.log`                                                                   |
-| K5 borrowed capture            | Read the staged capture from a separate read-only connection; A stores, but B's required event is absent.                                                                                      | `/tmp/shared-people-6kb-detached-capture-{red,restored-green}.log`                                                                           |
-| K5 source turn                 | Bypass `sqliteUnitOfWork`'s gate; the installed write settles before the held writer releases.                                                                                                 | `/tmp/shared-people-6kb-serialization-{omission-red,restored-green}.log`                                                                     |
-| K6 one commit                  | Split `COMMIT`/`BEGIN` after raw outcome mutation; the second real event-insert failure leaves committed cache/outcome/event/seq residue, failing full `lifecycleTables` equality.             | `/tmp/shared-people-6kb-split-commit-{red,restored-green}.log`                                                                               |
-| K7 post-write capture          | Reuse old capture; selected B event vanishes. The independent thrown after-capture case restores the full snapshot and sends nothing.                                                          | `/tmp/shared-people-6kb-after-capture-{omission-red,restored-green}.log`, `/tmp/shared-people-6kb-postcapture-green.log`                     |
-| K8 no-op and capability        | Bypass stored-only guard; already-recorded capture count rises from three to four. Omit borrowed-capability refusal; malformed access becomes a TypeError instead of the named prewrite error. | `/tmp/shared-people-6kb-noop-guard-{omission-red,restored-green}.log`, `/tmp/shared-people-6kb-capability-{omission-red,restored-green}.log` |
-| K9 decision before transport   | Await real B delivery before returning `stored`; bounded acceptance times out while transport is held.                                                                                         | `/tmp/shared-people-6kb-installed-await-delivery-{red,restored-green}.log`                                                                   |
-| K10 tracked stop               | Omit outcome delivery registration after unrelated recipient reaction has finished; stop settles while B transport remains held.                                                               | `/tmp/shared-people-6kb-installed-tracking-omission-red-try3.log`, `/tmp/shared-people-6kb-installed-tracking-restored-green.log`            |
-| K13 downstream handoff         | Drop actual B envelope from outcome batch; bounded B-delivery registration times out while its durable row exists.                                                                             | `/tmp/shared-people-6kb-installed-envelope-drop-{red,restored-green}.log`                                                                    |
+[Shared-people verification (faults, 11 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L3580-L3592)
 
 The first two K10 omission trials stayed green because another coordinator
 recipient-reaction task independently held stop; they are disqualified
@@ -3657,15 +3208,7 @@ The mounted tests use `bun test apps/wbs/be-01/src/services.db.test.ts
 failed the stated installed assertion and then passed again after exact-byte
 source restoration:
 
-| Boundary                  | Observed RED                                                                                                                                                     | Restored GREEN                                                  |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| K9 child handoff          | Awaiting the whole composed delivery batch before returning outcome left the terminal A slot counted: `/tmp/shared-people-6kb-child-await-handoff-red-try2.log`. | `/tmp/shared-people-6kb-child-await-handoff-restored-green.log` |
-| K10 tracked stop          | Omitting `inFlight.add` let stop settle during the held A push: `/tmp/shared-people-6kb-child-tracking-omission-red.log`.                                        | `/tmp/shared-people-6kb-child-tracking-restored-green.log`      |
-| K13 downstream envelope   | Dropping outcome downstream envelopes prevented B reaction: `/tmp/shared-people-6kb-child-downstream-omission-red.log`.                                          | `/tmp/shared-people-6kb-child-downstream-restored-green.log`    |
-| K13 recipient reaction    | Omitting `reactToProjectEvent` kept B's edit epoch absent: `/tmp/shared-people-6kb-child-reaction-omission-red.log`.                                             | `/tmp/shared-people-6kb-child-reaction-restored-green.log`      |
-| K13 original republish    | Replacing `pushRecorded` with `publish` added an A seq 1 row, violating the original seq 0 assertion: `/tmp/shared-people-6kb-child-republish-red.log`.          | `/tmp/shared-people-6kb-child-republish-restored-green.log`     |
-| K10 error report          | Omitting `onChildError` left the installed child-error log absent: `/tmp/shared-people-6kb-child-report-omission-red.log`.                                       | `/tmp/shared-people-6kb-child-report-restored-green.log`        |
-| K10 rejection containment | Rethrowing after `onChildError` made the held-rejection `drain` settle `rejected` instead of `fulfilled`: `/tmp/shared-people-6kb-child-rethrow-gated-red.log`.  | `/tmp/shared-people-6kb-child-rethrow-gated-restored-green.log` |
+[Shared-people verification (faults, 7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L3660-L3668)
 
 The first K9 mutation also triggered a duplicate B reaction before the slot
 assertion, so its log is disqualified (`/tmp/shared-people-6kb-child-await-handoff-red.log`).
@@ -3986,13 +3529,7 @@ of 6k.b–e that the slice sections above left pending. Its findings:
    below names each actual test.
 5. The five re-injected faults, each RED at its named test:
 
-| Re-injected fault                                 | Observed RED assertion                                |
-| ------------------------------------------------- | ----------------------------------------------------- |
-| F1 observation addressed cause omitted (eviction) | the B eviction row was absent                         |
-| F2 outcome delivery awaited before commit         | `stored outcome waited for recipient transport`       |
-| F2b observation delivery awaited before commit    | `observation decision waited for recipient transport` |
-| F3 observation borrowed-capture guard removed     | a `TypeError` instead of the modeled refusal message  |
-| F4 observation moved outside the source gate      | the staged generation 2 of a held writer was returned |
+[Shared-people verification (faults, 5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L3989-L3995)
 
 Planned RED names mapped to the actual tests:
 
@@ -4050,13 +3587,7 @@ assertions.
 
 Each fault was injected into production source, observed, then restored with `git checkout`:
 
-| Fault                                                         | Failing traces and shrunk counterexample                                                                                                                                    |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F1 observation `after` replaced by `before`                   | eviction and held-transport traces fail at `ReadPlan(shifted): durable B rows`; counterexample `[ReadPlan(live),ExitChild(0, ok),ReadPlan(shifted)]`                        |
-| F2 outcome owner awaits `deliverCommitted` before commit      | `stored outcome waited for recipient transport`; eviction trace `ExitChild(0, ok): a B sequence pushed twice`; counterexample `[ReadPlan(live),ExitChild(0, ok)]`           |
-| F2b observation owner awaits `deliverCommitted` before commit | `observation decision waited for recipient transport`; `ReadPlan(shifted): a B sequence pushed twice`; counterexample `[ReadPlan(live),ExitChild(0, ok),ReadPlan(shifted)]` |
-| F3 observation capability guard removed                       | missing-capture trace received `undefined is not an object (evaluating 'capture.resolveLifecycleOwner')` instead of the modeled refusal; counterexample `[DropCaptureRead]` |
-| F4 observation read before the owner's source turn            | held-writer trace `read answered generation 101 over committed 1`; eviction trace lost B's row; counterexample `[ReadPlan(live),ExitChild(0, ok),ReadPlan(shifted)]`        |
+[Shared-people verification (faults, 5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L4053-L4059)
 
 `.local/model-<fault>-red.log` in the lane worktree holds the logs. The model reuses the
 first world's helpers (`deferred`, `note`/`reached`), but not its command classes, because
@@ -4087,14 +3618,7 @@ The four cases passed 4/4 before any fault. These are characterization proofs ov
 durable replay, so the first run was GREEN; RED was observed through production faults, each
 restored by `git checkout` and rerun 4/4:
 
-| Injected production fault                                                           | Result                                                  |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `ReplayOrchestrator` log fallback replaced by `[]` (memory-only replay)             | 1 pass, 3 fail: cold resume `denied out_of_range`       |
-| `GatewayBroadcaster.pushRecorded` records again before buffering (another sequence) | 0 pass, 4 fail: a second B row at seq 1                 |
-| `recordCommittedFanout` durable insert replaced by a fabricated seq-0 record        | 0 pass, 4 fail: cold resume `replaying` with no events  |
-| Replay contiguity guard disabled (`false &&`)                                       | 3 pass, 1 fail: only the expired case, answered seq 1–2 |
-| `SUPPORTED_CAPACITY_MODES` advertises `shared`                                      | `capacity-modes-cli.test.ts` 0 pass, 1 fail             |
-| Shared-restore capability check bypassed (`false &&`)                               | `rejects shared restoration before the first write` 0/1 |
+[Shared-people verification (faults, 6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L4090-L4097)
 
 Command for the four cases:
 `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT bun test apps/wbs/be-01/src/services.db.test.ts -t "replay closure" --timeout=30000`.
@@ -4143,12 +3667,7 @@ Observed 2026-10-11 on `batch-10/010-4-16-capture-on-cache-hit`, from `batch-10/
 `9a9d5677f`. The observation owner checks `reusesEnabledGeneration` (enabled project, equal stored
 input hash) inside its `BEGIN IMMEDIATE` turn and then observes with no captures.
 
-| Check                                                                                      | Observed                                                                                                                   |
-| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `skips whole-organization fan-out captures on a pure equal-hash cache hit`, before the fix | `Expected: 0, Received: 2`                                                                                                 |
-| Same test after the fix                                                                    | pass                                                                                                                       |
-| Skip made unconditional (`true \|\|`)                                                      | `records selected-display eviction when an installed stale observation advances generation` failed: B's A-cause event lost |
-| services, coordinator, coordinator model and optimization repository db tests              | 232 pass, 0 fail                                                                                                           |
+[Shared-people verification (checks, 4 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L4146-L4151)
 
 ## UI 7 port (batch 10)
 
@@ -4617,16 +4136,7 @@ a writable opener, including a backup with valid diagnostic references.
 Each mutation was restored before the final GREEN runs. Adjacent production `Proof:` comments
 name these observations. Logs use `/tmp/shared-restore-10.2b-<fault>-red.log`.
 
-| Fault removed/injected                                                                                                                              | Observed RED                                                                                                            |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `flock`, `active-writer`                                                                                                                            | Rival admitted while actual SQLite owner held its writer; live colours/third writer restored ranks.                     |
-| `database-file`, `inventory-shape`, `required-colour`, `empty-inventory`, `inventory-complete`, `container-shape`, `container-state`, `mount-shape` | Named boundary refusal lost for directory DB, object/empty/duplicate inventory, missing colour or malformed inspection. |
-| `identity`, `db-path`, `mount-writable`, `mount-ambiguity`                                                                                          | Distinct existing DB inode, noncanonical DB_PATH, readonly/duplicate mapping admitted.                                  |
-| `inspection-exit`, `retained-read`                                                                                                                  | Exit-17 Docker refusal lost; replaced malformed backup pathname reread by writer.                                       |
-| `shared-before-writer`, `readonly-diagnostics`                                                                                                      | Valid-reference shared refusal changed journal mode from DELETE to WAL.                                                 |
-| `references`, `operation-digest`, `approval-operation`, `approval-organization`, `approval-duplicates`, `approval-complete`                         | Missing/duplicate IDs, foreign digest/operation/organization or incomplete consent lost their named diagnostic refusal. |
-| `cli-arguments`                                                                                                                                     | Missing backup, asserted actor, empty/duplicate operation flags lost usage refusal.                                     |
-| `transaction` (existing restore transaction bypassed)                                                                                               | SIGKILL left the first organization's `updated_at` committed instead of null.                                           |
+[Shared-people verification (faults, 8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L4620-L4629)
 
 The process-death proof reaches the second organization's restore update, spills more than 1 MB
 of uncommitted WAL bytes from its trigger, observes a real rival flock refusal, then SIGKILLs the
@@ -4961,20 +4471,7 @@ Logs are `/tmp/shared-process-fault-<fault>.log`; aggregate receipts are
 `/tmp/shared-process-mutation-receipts.json` (first eleven), with the CLI guard logged separately.
 Adjacent `Proof:` comments identify these observations in the new test suite.
 
-| Injected production fault                                                       | Observed new-test RED                                                                                  |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `legacy-dispatch`: use legacy restore for approved dispatch                     | Lost-output child did not exit 73 with committed receipt                                               |
-| `actor-identity`: replace approval actor predicate with organization predicate  | Deleted recorded local actor admitted using another local super-admin                                  |
-| `local-organization`: replace local organization predicate with actor predicate | Demoted local approver admitted using authority elsewhere                                              |
-| `current-role`: bypass super-admin role check                                   | Demoted personal approver admitted                                                                     |
-| `outer-transaction`: execute owner body directly                                | After SIGKILL the complete snapshot retained modes/audits/events/sequences; full-state equality failed |
-| `receipt-retry`: bypass existing-receipt branch                                 | Cold retry after rank/membership edits refused instead of returning original receipt                   |
-| `early-flock`: close descriptor immediately after Docker fencing                | Live shared SQLite owner's rival flock returned 0; expected 1                                          |
-| `physical-shutdown`: bypass named colour stopped guard                          | Running colour admitted instead of refusing before opener                                              |
-| `mount-source`: resolve canonical DB instead of actual extra mount source       | Absent/unreadable extra source admitted instead of refusing                                            |
-| `pathname-reread`: parse pathname again at audited dispatch                     | Malformed replacement prevented approved retained-backup recovery                                      |
-| `capability-widening`: advertise production shared mode                         | Exact production isolated-only declaration assertion failed                                            |
-| `production-cli-guard`: bypass host capability refusal                          | Unchanged production CLI returned success (0); expected refusal                                        |
+[Shared-people verification (faults, 12 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L4964-L4977)
 
 ### Commands and bounds
 
@@ -5062,16 +4559,7 @@ Docker/socket boundary for the scratch-only namespace rehearsal.
 Watched faults rebuilt the real production bundle, then ran its actual CLI in that namespace;
 all source edits and bytes were restored after each. Adjacent `Proof:` comments name these:
 
-| Injected fault                                               | Observed failing production-path assertion                                       |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| Artifact externalized to `/missing-production-dependency.js` | Outside-checkout usage assertion instead received missing-module error.          |
-| `SUPPORTED_CAPACITY_MODES` widened to shared                 | Valid approved shared restore changed journal from DELETE to WAL.                |
-| Host pre-opener guard bypassed                               | Valid approved shared restore changed journal from DELETE to WAL.                |
-| Host flock guard bypassed                                    | Competing fixed lock holder no longer preserved DELETE; observed WAL.            |
-| Stopped-colour guard bypassed                                | Running green no longer preserved DELETE; observed WAL.                          |
-| Physical identity guard bypassed                             | Foreign green database inode no longer preserved DELETE; observed WAL.           |
-| Audited host dispatch replaced by legacy dispatch            | Expected durable receipt was absent after isolated rank recovery.                |
-| Receipt retry branch bypassed                                | Fresh CLI retry after later edits refused instead of returning original success. |
+[Shared-people verification (faults, 8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L5065-L5074)
 
 Fault logs: `/tmp/puni-host-bundle-proof-{externalized,capability,pre-opener,flock,colour,identity,dispatch,receipt}.log`.
 The missing artifact RED additionally proves incomplete transport. Final restored target is green.
@@ -5283,22 +4771,7 @@ Watched production guard omissions, restored after each targeted test, are captu
 `/tmp/capacity-installed-mutation-receipts.json` and numbered
 `/tmp/capacity-installed-mutation-*.log`. All 34 receipts record a nonzero failing targeted test run:
 
-| Removed guard or behavior                                                              | Observed negative                                                                     |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Full SHA / explicit registry digest arguments                                          | Refusal happened after observation, violating the before-observation assertion        |
-| Each of poll, devsync and production locks independently                               | Observation reached fewer than three held locks                                       |
-| Evidence root, current source, clean tracked source, compatible tree/object IDs        | Malformed or mismatching trusted evidence was accepted or lost its boundary diagnosis |
-| Dev caller identity, installed mapping/socket, local digest, active service            | A mismatching installed prerequisite reached acceptance                               |
-| Mounted source / backend health source                                                 | Wrong deployed source reached acceptance                                              |
-| Client started identity                                                                | Foreign caller claim reached bind                                                     |
-| Exact child ID/name/running state/ref/actual image/PID/managed/token/full caller label | Each independent fault reached bind and acceptance                                    |
-| Exact accepted token/scenario/PID/feasible status                                      | Foreign/non-feasible response reached receipt                                         |
-| Bounded child-removal refusal                                                          | A surviving token-owned child reached receipt                                         |
-| Stable service invocation identity                                                     | A changed service PID/InvocationID reached receipt                                    |
-| Host command exit/output limits                                                        | Refused tools or oversized observations lost their diagnosis                          |
-| Client process EOF/size/exit/trailing output / socket inode type                       | Failed client evidence or a regular file was accepted                                 |
-| Host abort / terminal exit/deadline/OOM / exact request revalidation                   | Aborted, unsuccessful or overlapping feasible attempt reached acceptance              |
-| Client CLI argument boundary                                                           | Wrong socket/scenario/token/extra arguments reached connection                        |
+[Shared-people verification (faults, 14 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L5286-L5301)
 
 Attended installed acceptance remains task 9.6. This scope performed no live host inspection,
 installation, push, deploy, API/browser acceptance or shared-mode activation. Availability of the
@@ -5344,14 +4817,7 @@ runs in `finally`, within a 45-second test budget.
 Each mutation was applied independently, run against the actual subprocess acceptance, and
 restored. Logs are in `/tmp/capacity-crash-evidence/` (local evidence, not repository artifacts).
 
-| Fault                                            | Observed failure                                       | Log                       |
-| ------------------------------------------------ | ------------------------------------------------------ | ------------------------- |
-| Skip `recordCommittedFanout` recipients          | Parent found no durable B row                          | `skip-fanout.log`         |
-| Remove `ReplayOrchestrator` durable log fallback | Cold resume denied `out_of_range`                      | `memory-only-replay.log`  |
-| Record again inside `pushRecorded`               | Parent found an extra B event at seq 1                 | `duplicate-recording.log` |
-| Compose services with unbound source             | Parent found no durable B row                          | `suppress-binding.log`    |
-| Ignore Fast scheduler's shared input             | B ran [0,1), with no elsewhere holder or wait count    | `ignore-shared-input.log` |
-| Admit all resume subscriptions                   | Both foreign and removed principals replayed B's cause | `bypass-membership.log`   |
+[Shared-people verification (faults, 6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L5347-L5354)
 
 The initial test-first run failed because the child executable did not yet exist; the six
 production mutations above supply the behavioral negative evidence. Adjacent `Proof:` comments
@@ -5396,11 +4862,7 @@ The expanded acceptance was RED against the original direct writer (`marker-dire
 then GREEN after the staging fix (`marker-green.log`: 1 pass, 14 assertions). Three independent
 child-path mutations were watched and restored:
 
-| Fault                             | Observed failure                                                       | Log in `/tmp/capacity-crash-evidence/` |
-| --------------------------------- | ---------------------------------------------------------------------- | -------------------------------------- |
-| Write directly to final path      | Final marker visible before publication release                        | `marker-direct-write.log`              |
-| Omit atomic rename                | Final marker absent; bounded publication wait killed and reaped writer | `marker-no-rename.log`                 |
-| Remove one-shot publication guard | Actual transport retry replaced the published marker inode             | `marker-republication.log`             |
+[Shared-people verification (faults, 3 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L5399-L5403)
 
 Adjacent `Proof:` comments identify these faults. The lint/format bullets accidentally inserted
 in three historical checkpoints by the earlier documentation edit were removed; the current
@@ -5443,14 +4905,7 @@ zero retries. Patterns select `Shared people at 375px in light.*canSwitch true`,
 (`Shared people at 375px in light.*unsupported forbidden`). Each run collected exactly one test
 and exited 1 with the intended assertion failure, not a build/setup failure:
 
-| Production fault                               | Observed browser failure                              | Log under `/tmp/`                              |
-| ---------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------- |
-| Omit `SharingPanel` from page composition      | Shared people region absent at visibility assertion   | `capacity-org-mutation-panel.log`              |
-| Replace isolated explanation                   | Exact paragraph array differs                         | `capacity-org-mutation-explanation.log`        |
-| Bypass unavailable branch                      | Release-unavailable paragraph absent; switch exposed  | `capacity-org-mutation-unavailable.log`        |
-| Bypass `canSwitch` branch                      | Super-admin paragraph absent; switch exposed          | `capacity-org-mutation-permission.log`         |
-| Wrap production panel in `min-width:600px`     | Right edge 600 exceeds viewport 375                   | `capacity-org-mutation-overflow.log`           |
-| Add `forbidden` to `readCapacityMode.refusals` | Generic alert expected, super-admin sentence received | `capacity-org-mutation-forbidden-contract.log` |
+[Shared-people verification (faults, 6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/share-people-across-projects/verify.md?plain=1#L5446-L5453)
 
 Adjacent `Proof:` comments name the observed failures. Production source paths have no retained
 changes; no capability, route contract or activation behavior changed.

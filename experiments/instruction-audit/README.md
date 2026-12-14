@@ -324,3 +324,5 @@ python3 experiments/instruction-audit/retained-compiler-tables.py
 ```
 
 The local checks include both trial replays, production probes, the documentation target, workspace format and native OpenSpec validation. An earlier full devsync run hit scratch-space and fixture-layout failures. Its reconciliation records the individual reruns and pins the decompressed SHA-256 of the [case titles](devsync-case-replay.json.gz). The full remote monorepo gate, hosted CI and deployment were not run. [Devsync observations and limits](devsync-case-receipt.json) · [Checker replay](skill-links-trial/README.md#replay)
+
+The shared-people verification journal links 57 historical tables with 488 recorded rows. The journal is 137,031 bytes shorter. CI verifies the pinned source, complete row counts and original heading placement. The [claim trace](shared-people-verification-claims.tsv.gz) accounts for 710 frozen ranges.
