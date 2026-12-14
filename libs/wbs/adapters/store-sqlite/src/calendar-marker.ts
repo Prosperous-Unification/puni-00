@@ -125,22 +125,6 @@ export class CalendarMarkerRepository implements CalendarMarkerStore {
     );
   }
 
-  /**
-   * This work package's markers, totally ordered by `(date, createdAt, id)`.
-   *
-   * **The `id` key is the whole point of the ordering.** `(date, createdAt)`
-   * alone ties whenever two markers are created inside the same millisecond,
-   * and SQLite is free to answer a tie in either order between two reads of
-   * unchanged data. A list that reordered itself under a reader would move a
-   * chip in the axis for no reason they could see.
-   *
-   * Proof: `asc(calendarMarker.id)` struck from the `orderBy`, and
-   * `orders a tie on (date, created_at) by id` went red on the first read
-   * already — `Expected: ["b-…", "f-…"] / Received: ["f-…", "b-…"]` — because
-   * the two ids are inserted in the reverse of their lexical order, so
-   * insertion order and lexical order disagree and only the third key can
-   * produce the asserted sequence. Watched 2026-09-05.
-   */
   async listFor(workPackageId: string): Promise<CalendarMarker[]> {
     const target = readSettingTargetIn(this.db, { level: 'work_package', id: workPackageId }, null);
     if (target === null) return [];
