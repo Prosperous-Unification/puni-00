@@ -8990,6 +8990,15 @@
         }
       },
       {
+        "path": "experiments/instruction-audit/organization-workflow-verification-claims.tsv.gz",
+        "format": "application/gzip",
+        "consumer": "experiments/instruction-audit/README.md",
+        "regenerationAuthority": {
+          "kind": "external",
+          "authority": "Pinned organization access and Twilight workflow verification tables and claim ranges. Changes require review of the original source."
+        }
+      },
+      {
         "path": "experiments/instruction-audit/shared-people-verification-claims.tsv.gz",
         "format": "application/gzip",
         "consumer": "experiments/instruction-audit/README.md",
