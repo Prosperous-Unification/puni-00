@@ -408,6 +408,57 @@ function checkReceiptLinks(
   }
 }
 
+test('WBS MCP command receipts preserve complete tables under their original headings', () => {
+  const revision = '6db46bae81162f9d9aaa9f30b3205d6357e25f80';
+  const change = 'wbs-mcp-agent-surface';
+  const path = `openspec/changes/${change}/verify.md`;
+  const prefix = 'WBS MCP command results';
+  const archivedStarts = [1513, 1976, 1988, 2661, 2837, 2956, 3159, 3203, 3579];
+  const readTables = (source: string) => {
+    const document = fromMarkdown(source, {
+      extensions: [gfmTable()],
+      mdastExtensions: [gfmTableFromMarkdown()],
+    });
+    const sections = reportSections(document);
+    return document.children.flatMap((node) => {
+      if (node.type !== 'table' || !node.position) return [];
+      const { start, end } = node.position;
+      const section = sections.get(start.line);
+      if (!section || !archivedStarts.includes(start.line)) return [];
+      const [header, ...rows] = node.children;
+      if (header.children.map((cell) => headingText(cell).trim()).join('|') !== 'Command|Result')
+        return [];
+      return [{ first: start.line, last: end.line, section, count: rows.length }];
+    });
+  };
+
+  const original = execFileSync(
+    'git',
+    ['--no-replace-objects', 'cat-file', 'blob', revision + ':' + path],
+    { cwd: root, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 },
+  );
+  const tables = readTables(original);
+  expect(tables.map(({ first }) => first)).toEqual(archivedStarts);
+  expect(tables.reduce((total, { count }) => total + count, 0)).toBe(58);
+  checkReceiptLinks(
+    path,
+    change,
+    prefix,
+    tables.map(({ first, last, section, count }) => ({
+      section,
+      label: `${prefix} (${String(count)})`,
+      url: `https://github.com/Prosperous-Unification/puni-00/blob/${revision}/${path}?plain=1#L${String(first)}-L${String(last)}`,
+    })),
+  );
+  const sourceLines = original.split('\n');
+  for (const report of reportPaths(path, change)) {
+    const current = readFileSync(join(root, report), 'utf8');
+    for (const { first, last } of tables) {
+      expect(current).not.toContain(sourceLines.slice(first - 1, last).join('\n'));
+    }
+  }
+});
+
 for (const [prefix, names] of [
   [
     'Recorded fault injections',

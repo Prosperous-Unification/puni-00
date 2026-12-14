@@ -1455,15 +1455,7 @@ What landed:
 
 All on 2026-10-28 at the head of this branch, with `env -u CLAUDECODE` and `--skip-nx-cache`:
 
-| Command                                                                                     | Result                                                           |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `bunx nx run-many -t typecheck lint -p wbs-mcp-01 wbs-contracts wbs-be-01`                  | exit 0                                                           |
-| `bunx nx run-many -t test -p wbs-contracts`                                                 | 609 pass, 0 fail (60 files)                                      |
-| `bunx nx run-many -t test -p wbs-mcp-01`                                                    | 720 pass, 0 fail (32 files)                                      |
-| `bunx nx run-many -t test -p wbs-be-01`                                                     | 3784 pass, 0 fail (3787 tests, 259 files, 1331.2 s)              |
-| `bunx openspec validate --all --json`                                                       | exit 0; 301 items, 301 passed                                    |
-| `bun apps/twilight-structure/twilight-burokrat/cli/src/cli.ts check-indexes working . HEAD` | exit 0 (the existing store-memory and plan-commands review debt) |
-| `bunx prettier --check` on every changed file                                               | "All matched files use Prettier code style!"                     |
+[WBS MCP command results (7)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-mcp-agent-surface/verify.md?plain=1#L1513-L1521)
 
 Not run: the h2puni gate, fe-01 and its e2e (no fe-01 file changed, and the shape type gains
 one optional field), gw-01, and `tool-devsync`. The tool-devsync tests were skipped because
@@ -1902,25 +1894,11 @@ What landed:
 
 All on 2026-10-28 with `env -u CLAUDECODE`, on the laptop:
 
-| Command                                                                           | Result                                                               |
-| --------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `bunx nx run-many -t typecheck lint -p twilight-dash --skip-nx-cache`             | "Successfully ran targets typecheck, lint for project twilight-dash" |
-| `bun test … src/mcp/pool-import.test.ts src/mcp/token-command.test.ts` (Dash cli) | 35 pass, 0 fail                                                      |
-| `bun test … src/mcp/mcp-token.boot.test.ts` (real be-01 + mcp-01)                 | 9 pass, 0 fail                                                       |
-| Burokrat `check-indexes working . HEAD` (after the commit)                        | exit 0                                                               |
-| `bunx openspec validate --all --json`                                             | 301 items, 301 passed                                                |
-| `bunx prettier --check` on every changed file                                     | "All matched files use Prettier code style!"                         |
-| CI run 40622098433 on ad3d85fcc                                                   | success (gate workspace, gate twilight, pixels)                      |
+[WBS MCP command results (7)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-mcp-agent-surface/verify.md?plain=1#L1976-L1984)
 
 After the review fixes (2026-10-28, `env -u CLAUDECODE`):
 
-| Command                                                                                              | Result                                                    |
-| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `bun test … src/mcp/` (Dash cli: pool import, token command, machine token, workload provider, boot) | 66 pass, 0 fail                                           |
-| `bunx nx run-many -t typecheck lint -p twilight-dash wbs-contracts --skip-nx-cache`                  | "Successfully ran targets typecheck, lint for 2 projects" |
-| `bunx nx run wbs-contracts:test --skip-nx-cache`                                                     | 610 pass, 0 fail                                          |
-| `bunx openspec validate --all --json`                                                                | 301 items, 301 passed                                     |
-| `bunx prettier --check` on every changed file                                                        | "All matched files use Prettier code style!"              |
+[WBS MCP command results (5)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-mcp-agent-surface/verify.md?plain=1#L1988-L1994)
 
 The full local `nx run twilight-dash:test` ran, but its output was filtered badly and its
 summary lost, so it is not claimed; CI's `gate twilight` and `gate workspace` carry it. Not run:
@@ -2557,16 +2535,7 @@ Not covered by a test: `deploy-k3s` calling `readCandidateAuthorizationServer` b
 
 **Commands** (laptop, `env -u CLAUDECODE`, 2026-10-28, on top of 2784d2376):
 
-| Command                                                                                                         | Result                                 |
-| --------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| `bunx nx run tool-remote-scripts:test --skip-nx-cache`                                                          | 805 pass, 0 fail (807 tests, 45 files) |
-| `bunx nx run tool-deploy:test --skip-nx-cache`                                                                  | 836 pass, 0 fail                       |
-| `bunx nx run tool-devsync:test --skip-nx-cache`                                                                 | 979 pass, 0 fail                       |
-| `bunx nx run wbs-store-sqlite:test --skip-nx-cache`                                                             | 2015 pass, 1 skip, 0 fail              |
-| `bunx nx run wbs-be-01:test --skip-nx-cache`                                                                    | 3847 pass, 3 skip, 0 fail              |
-| `bunx nx run-many -t typecheck,lint -p wbs-be-01,tool-remote-scripts,tool-deploy,tool-devsync,wbs-store-sqlite` | success                                |
-| Prettier `--check` on every changed file; `openspec validate --all --json`                                      | clean; 301 of 301 valid                |
-| Burokrat `check-indexes working . HEAD`                                                                         | exit 0                                 |
+[WBS MCP command results (8)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-mcp-agent-surface/verify.md?plain=1#L2661-L2670)
 
 After the review fixes (on main via 9411987): `tool-deploy:test` 840 pass, 0 fail;
 `tool-remote-scripts:test` 805 pass, 2 skip, 0 fail; typecheck and lint clean on both; the
@@ -2733,14 +2702,7 @@ through consent; that is 7.3's (M12).
 
 **Commands** (laptop, `env -u CLAUDECODE`, 2026-10-29, on top of 50862bc37):
 
-| Command                                                                                                | Result                                      |
-| ------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
-| `bunx nx run wbs-be-01:test --skip-nx-cache`                                                           | 3869 pass, 3 skip, 0 fail (3872, 265 files) |
-| the five files above, one by one                                                                       | 7, 41, 32, 3 and 6 pass, 0 fail             |
-| `bun test src/compute/report-capacity.test.ts` (Dash)                                                  | 21 pass, 0 fail                             |
-| `bunx nx run-many -t typecheck,lint -p wbs-be-01 wbs-contracts wbs-core twilight-dash --skip-nx-cache` | success                                     |
-| Prettier `--check` on every changed file; `openspec validate --all --json`                             | clean; 304 of 304 valid                     |
-| Burokrat `check-indexes working . HEAD`                                                                | exit 0                                      |
+[WBS MCP command results (6)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-mcp-agent-surface/verify.md?plain=1#L2837-L2844)
 
 Not run: mcp-01's suites (no mcp-01 file changed), Dash's other suites (one comment changed),
 fe-01 and its e2e, the h2puni gate, and anything on a host.
@@ -2852,14 +2814,7 @@ check a watched negative.
 
 **Commands** (laptop, `env -u CLAUDECODE`, 2026-10-29, on top of 6bf1a34e9):
 
-| Command                                                                                                         | Result                                      |
-| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `bunx nx run wbs-be-01:test --skip-nx-cache`                                                                    | 3886 pass, 3 skip, 0 fail (3889, 265 files) |
-| the eleven files above, one by one, before and after                                                            | as in the table; 0 fail                     |
-| `bunx nx run-many -t typecheck,lint -p wbs-be-01 wbs-auth wbs-store-sqlite wbs-core wbs-domain --skip-nx-cache` | success                                     |
-| `bunx nx run-many -t typecheck,lint -p wbs-fe-01 --skip-nx-cache`                                               | success                                     |
-| Prettier `--check` on every changed file; `openspec validate --all --json`                                      | clean; 304 of 304 valid                     |
-| Burokrat `check-indexes working . HEAD`                                                                         | exit 0                                      |
+[WBS MCP command results (6)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-mcp-agent-surface/verify.md?plain=1#L2956-L2963)
 
 Not run, and why:
 
@@ -3055,16 +3010,7 @@ Tasks 7.1, 7.2 and 7.3 in one PR (design M9, M12, task 1.5).
 
 **Commands** (laptop, `env -u CLAUDECODE`, 2026-10-29, on top of 8fd51f869):
 
-| Command                                                                                                                                            | Result                                                                                           |
-| -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `bunx nx run wbs-be-01:test --skip-nx-cache`                                                                                                       | 3858 pass, 3 skip, 0 fail (3861, 265 files; 3889 before: the `/api` key and token cases went)    |
-| `bunx nx run twilight-dash:test --skip-nx-cache`                                                                                                   | 4056 pass, 0 fail (118 files; the namespace runtime test included)                               |
-| `bunx nx run wbs-mcp-01:test --skip-nx-cache`                                                                                                      | 723 pass, 0 fail (no mcp-01 file changed)                                                        |
-| `bunx nx run-many -t test -p wbs-core wbs-contracts wbs-domain wbs-store-sqlite --skip-nx-cache`                                                   | success                                                                                          |
-| `bunx nx run-many -t typecheck,lint -p wbs-be-01 wbs-mcp-01 twilight-dash wbs-core wbs-contracts wbs-domain wbs-store-sqlite`                      | success (Dash's lint after two fixes: import order, the fake MCP fetch moved out of `testing/`)  |
-| `unshare --user --map-root-user --pid --fork --mount-proc setpriv --bounding-set=-sys_ptrace bun apps/wbs/be-01/scripts/resource-cleanup-smoke.ts` | exit 0, every flag `true`; the two `transport refusal` lines are its intended rejected admission |
-| Prettier `--check` on every changed file; `openspec validate --all --json`                                                                         | clean; 304 of 304 valid                                                                          |
-| Burokrat `check-indexes working . HEAD`                                                                                                            | exit 0                                                                                           |
+[WBS MCP command results (8)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-mcp-agent-surface/verify.md?plain=1#L3159-L3168)
 
 Not run, and why:
 
@@ -3099,14 +3045,7 @@ Proofs of the review's changes (watched 2026-10-30):
 Commands after the review (laptop, `env -u CLAUDECODE`, 2026-10-30, merged with main
 80174a65c):
 
-| Command                                                                                       | Result                                     |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `bunx nx run wbs-be-01:test --skip-nx-cache`                                                  | 3858 pass, 3 skip, 0 fail (3861 tests)     |
-| `bunx nx run twilight-dash:test --skip-nx-cache`                                              | 4058 pass, 0 fail                          |
-| `bunx nx run wbs-mcp-01:test --skip-nx-cache`                                                 | 723 pass, 0 fail                           |
-| `bunx nx run wbs-core:test --skip-nx-cache`                                                   | success                                    |
-| `bunx nx run-many -t typecheck,lint -p wbs-be-01 twilight-dash wbs-core wbs-contracts`        | success (after `{ cause }` on one refusal) |
-| Prettier `--check`; `openspec validate --all --json`; Burokrat `check-indexes working . HEAD` | clean; 304 of 304; exit 0                  |
+[WBS MCP command results (6)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-mcp-agent-surface/verify.md?plain=1#L3203-L3210)
 
 The suites ran before the `{ cause }` lint fix in `loadResourceConfiguration`; after it, its
 file (`runtime-wbs.test.ts`, 8 pass) and Dash's typecheck and lint were rerun.
@@ -3475,13 +3414,7 @@ Each fault was reverted and the file's diff checked.
 
 **Commands** (laptop, `env -u CLAUDECODE`, 2026-10-31, the merged branch):
 
-| Command                                                                                                                                        | Result                                                                                                                           |
-| ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `bunx nx run wbs-be-01:test --skip-nx-cache`                                                                                                   | 3847 pass, 3 skip, 2 fail: the two runtime pin cases above, fixed; their files and the other touched suites then 92 pass, 0 fail |
-| `bunx nx run-many -t test -p wbs-fe-01 wbs-core wbs-contracts wbs-store-sqlite wbs-store-memory wbs-conformance wbs-mcp-01 --parallel=1`       | 7 projects succeeded                                                                                                             |
-| `bunx nx run-many -t typecheck -p` be-01, fe-01, mcp-01, contracts, core, store-sqlite, store-memory, conformance, domain, auth, twilight-dash | success                                                                                                                          |
-| `bunx nx run-many -t typecheck lint -p wbs-be-01 wbs-core wbs-contracts`                                                                       | first run: 4 lint errors in the new test code (unused `sqlite`, an `any` return, one needless guard); fixed, then success        |
-| Prettier on touched files; `openspec validate --all --json`; Burokrat `check-indexes working . HEAD`                                           | clean; 304 of 304; exit 0                                                                                                        |
+[WBS MCP command results (5)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/wbs-mcp-agent-surface/verify.md?plain=1#L3579-L3585)
 
 Not rerun after the last fixes: the whole be-01 suite (only the fixed files and the touched
 suites were); CI carries it. No migration touched, so no migration lint. No h2puni/h4claw gate.
