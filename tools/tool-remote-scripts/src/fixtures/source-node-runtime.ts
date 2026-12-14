@@ -1,4 +1,5 @@
 import { realpath } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 
 /** Explicit local program-test runtime; never changes the fixed production source command or installs a tool. */
 export async function sourceNodeTestRuntime(): Promise<string> {
@@ -13,8 +14,14 @@ export async function sourceNodeTestRuntime(): Promise<string> {
   return resolved;
 }
 
-/** One owned test user/PID namespace maps the caller to numeric1000; host network observations remain read-only. Missing namespace support refuses. */
-export function sourceNodeTestNamespace(directory: string): string[] {
+/** Pin the checkout and fixture after mounting the private device and process trees. */
+export function sourceNodeTestCommand(
+  directory: string,
+  fixture: 'source-inner-program-child.test.ts' | 'source-inner-transport-child.test.ts',
+): string[] {
+  const checkout = resolve(import.meta.dir, '../../../..');
+  const project = join(checkout, 'tools/tool-remote-scripts');
+  const testFile = join(project, 'test', fixture);
   return [
     '/usr/bin/bwrap',
     '--die-with-parent',
@@ -28,13 +35,21 @@ export function sourceNodeTestNamespace(directory: string): string[] {
     '--ro-bind',
     '/',
     '/',
-    '--bind',
-    directory,
-    directory,
     '--dev',
     '/dev',
     '--proc',
     '/proc',
+    '--ro-bind',
+    checkout,
+    checkout,
+    '--bind',
+    directory,
+    directory,
+    '--chdir',
+    project,
     '--',
+    process.execPath,
+    'test',
+    testFile,
   ];
 }

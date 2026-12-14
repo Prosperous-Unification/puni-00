@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { expect, test } from 'bun:test';
 
-import { sourceNodeTestNamespace, sourceNodeTestRuntime } from '../fixtures/source-node-runtime';
+import { sourceNodeTestCommand, sourceNodeTestRuntime } from '../fixtures/source-node-runtime';
 import { SOURCE_NODE_LAUNCHER } from './source-inner-program';
 
 test('actual source Node program runs through an isolated exact production byte transport adapter', async () => {
@@ -45,14 +45,10 @@ os.execve(${JSON.stringify(node)},[${JSON.stringify(node)},*sys.argv[15:]],{'PAT
   try {
     const child = Bun.spawn(
       [
-        ...sourceNodeTestNamespace(directory),
-        process.execPath,
-        'test',
-        'test/source-inner-transport-child.test.ts',
+        ...sourceNodeTestCommand(directory, 'source-inner-transport-child.test.ts'),
         '--timeout=45000',
       ],
       {
-        cwd: new URL('../..', import.meta.url).pathname,
         env: {
           ...process.env,
           PATH: `${directory}:/usr/bin:/bin`,
@@ -87,8 +83,9 @@ os.execve(${JSON.stringify(node)},[${JSON.stringify(node)},*sys.argv[15:]],{'PAT
     process.stderr.write(stderr.value);
     expect(child.signalCode).toBeNull();
     expect(exit.value).toBe(0);
-    expect(stderr.value).toMatch(/1 pass/);
-    expect(stderr.value).toMatch(/0 fail/);
+    expect(stderr.value).toMatch(/^ 1 pass$/m);
+    expect(stderr.value).toMatch(/^ 0 fail$/m);
+    expect(stderr.value).toMatch(/^Ran 1 test across 1 file\./m);
     expect(stderr.value).toContain(
       'actual immutable Node production byte transport ACK/reap and fresh original-group census observed',
     );
