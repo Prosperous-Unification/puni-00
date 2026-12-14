@@ -12,7 +12,7 @@ metadata:
 
 Start a new change using the experimental artifact-driven approach.
 
-**Store selection:** For a named store or work in a registered standalone OpenSpec repo, find its ID with `openspec store list --json`. Keep the same `--store <id>` on every command whose `--help` lists it, including unscoped examples and printed follow-ups. Omit it on other commands. Without a selected store, use the nearest local `openspec/` root.
+**Store selection:** Find named stores with `openspec store list --json`. Reuse `--store <id>` on commands whose help lists it.
 
 Take the change name from the request or derive a kebab-case name from the user's description. Ask what they want to build if the outcome is unclear. When asked to choose a workflow, offer the options from `openspec schemas --json`.
 

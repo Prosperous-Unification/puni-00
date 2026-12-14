@@ -10,7 +10,7 @@ metadata:
   generatedBy: '1.12.0'
 ---
 
-1. For a named or registered standalone store, find its ID with `openspec store list --json`. Keep the same `--store <id>` on list, status and instructions commands and follow-ups. Otherwise use the nearest local OpenSpec root.
+1. Find named stores with `openspec store list --json`. Reuse `--store <id>` on list, status and instructions.
 2. Use the requested change or the sole clear candidate. If ambiguous, run `openspec list --json` and ask. Announce the selection and the override `/openspec-apply-change <other>`.
 3. Run `openspec status --change "<name>" --json`. Follow its `actionContext` for planning and edit roots. Ask before editing another repository or when the implementation root is unclear. From that same working directory, obtain the pending tasks and the native instruction. Use an absolute reporter path if it lives in another checkout.
 

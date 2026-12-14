@@ -11,7 +11,7 @@ disable-model-invocation: true
 
 Verify a change against its tasks, delta specifications and design before archiving.
 
-**Store selection:** For a named store or work in a registered standalone OpenSpec repo, find its ID with `openspec store list --json`. Keep the same `--store <id>` on every command whose `--help` lists it, including unscoped examples and printed follow-ups. Omit it on other commands. Without a selected store, use the nearest local `openspec/` root.
+**Store selection:** Find named stores with `openspec store list --json`. Reuse `--store <id>` on commands whose help lists it.
 
 1. Use the named change, the one identified by the conversation, or the sole active change. If ambiguous, use `openspec list --json` and ask the user to choose among changes with task artifacts. Show the schema when available and mark unfinished changes “In Progress”. Announce the selection and how to override it with `/opsx:verify <other>`.
 2. Run `openspec status --change "<name>" --json` for the schema, artifact locations and action scope. Keep the same working directory for the pipeline. If the reporter is in another checkout, give Bun its absolute path. For a selected store, append its flag to the OpenSpec command.

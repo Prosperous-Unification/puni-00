@@ -10,7 +10,7 @@ Explore an idea, a specific problem, an active change or a comparison. An invoca
 
 Before writing a planning artifact or scaffolding its change, name the files and proposed edits, ask for confirmation, and wait for a separate answer. Confirmation covers the stated scope. Answers to design questions leave the files untouched.
 
-**Store selection:** For a named store or work in a registered standalone OpenSpec repo, find its ID with `openspec store list --json`. Keep the same `--store <id>` on every command whose `--help` lists it, including unscoped examples and printed follow-ups. Omit it on other commands. Without a selected store, use the nearest local `openspec/` root.
+**Store selection:** Find named stores with `openspec store list --json`. Reuse `--store <id>` on commands whose help lists it.
 
 ---
 
