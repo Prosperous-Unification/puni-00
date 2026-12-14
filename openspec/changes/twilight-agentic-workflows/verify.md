@@ -127,13 +127,7 @@ Final candidate checks, run in the isolated worktree with Bun 1.4.2:
 
 [Recorded command run (2)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/twilight-agentic-workflows/verify.md?plain=1#L130-L131)
 
-| Command                                                                                                                                                                              | Observed output                     |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run twilight-dash:typecheck --skip-nx-cache`                                                                                       | Exit 0; cache skipped, 1.8s         |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run twilight-dash:lint --skip-nx-cache`                                                                                            | Exit 0; cache skipped, 17.8s        |
-| `bunx eslint apps/twilight-structure/twilight-dash/cli/src/runs tools/tool-devsync/src/eslint-boundaries.test.ts`                                                                    | Exit 0; no diagnostics              |
-| `bunx prettier --check apps/twilight-structure/twilight-dash/cli/src/runs apps/twilight-structure/twilight-dash/eslint.product.mjs tools/tool-devsync/src/eslint-boundaries.test.ts` | Exit 0; all matched files formatted |
-| `git diff --check`                                                                                                                                                                   | Exit 0; no whitespace errors        |
+[Verification evidence (checks, 5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-agentic-workflows/verify.md?plain=1#L130-L136)
 
 Earlier lint/typecheck runs exposed and then corrected brand-constructor arguments,
 async/assertion style, the absent exact contracts import allowance and unnecessary test
@@ -148,16 +142,7 @@ four import-policy faults, observed their named assertions fail (exit 1), restor
 fault and ran the final green checks above. Production-adjacent `Proof:` comments name
 the specific faults and tests; the tests and planners are under `runs/`.
 
-| Fault family                                                                                                                      | Observed negative oracle                                                                                           |
-| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Capacity, stale epoch, lease expiry, expected epoch, owner/store/organization binding, busy ownership                             | Capacity-one admits a second run, or the stale/mismatched owner writes or renews                                   |
-| Clock regression, invalid clock adapter, lost clock on refusal                                                                    | Regressed/invalid time is accepted; owner_busy at 1050 permits renewal at 1049                                     |
-| Run/admission identity, initial/stale revision, operation key, retry budget, ordinal, active occurrence                           | Conflicting identity mutates, stale revision reserves, or another queued attempt is admitted                       |
-| Missing run/manifest/attempt, mismatched manifest binding, immutable manifest, initial run configuration                          | Trusted malformed facts/read state are accepted instead of throwing                                                |
-| Canonical JSON/hash, digest/ID/reference codecs, portable version/discriminant/unknown fields, positive/safe integer and overflow | Invalid portable content is accepted or an unsafe number reaches stored state                                      |
-| Snapshot cloning, closed provider, unowned mutation/renewal, pre-read fencing                                                     | Caller mutation changes retained state, a closed/unowned store operates, or stale authority reads the target first |
-| Removed exact contracts allowance                                                                                                 | Legitimate codec/planner import is rejected                                                                        |
-| Widened alias, relative import or file scope                                                                                      | Judge/relative imports or peer files become allowed                                                                |
+[Verification evidence (faults, 8 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-agentic-workflows/verify.md?plain=1#L151-L160)
 
 The canonicalization fault initially survived because a bad digest masked it. The test
 was strengthened with noncanonical JSON carrying a recomputed matching digest; the
@@ -241,14 +226,7 @@ lifecycle retries corrected those cases. The latter now throws contention after 
 
 Fresh final checks in the isolated worktree, Bun 1.4.2, uid 1000:
 
-| Command                                                                                                                                                                                            | Observed result                                                                               |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `bun test --preload ./tools/test/scratch/preload.ts ./apps/twilight-structure/twilight-dash/cli/src/runs ./apps/twilight-structure/twilight-dash/cli/src/no-ambient-clock.test.ts --timeout=60000` | 89 pass, 0 fail, 317 assertions across six files, 3.80s after restoring the final fault sweep |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run twilight-dash:typecheck --skip-nx-cache`                                                                                                     | Exit 0, uncached, 2.0s                                                                        |
-| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false bunx nx run twilight-dash:lint --skip-nx-cache`                                                                                                          | Exit 0, uncached, 20.3s                                                                       |
-| `bunx prettier --check apps/twilight-structure/twilight-dash/cli/src/runs`                                                                                                                         | Exit 0, all matched files formatted                                                           |
-| `git diff --check`                                                                                                                                                                                 | Exit 0, no diagnostics                                                                        |
-| `bunx openspec validate twilight-agentic-workflows --json`                                                                                                                                         | Valid, seven existing long-requirement warnings                                               |
+[Verification evidence (checks, 6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-agentic-workflows/verify.md?plain=1#L244-L251)
 
 The three real process tests contributed 27 assertions. Independent children raced public
 admission at capacity one and produced one winner. A dedicated child's COMMIT interception
@@ -266,19 +244,7 @@ failed test/assertion, a positive assertion count and no loader/parser failure. 
 fault was restored before the final green run. Adjacent `Proof:` comments identify the
 guards and cases; the fault families are:
 
-| Fault family                                                    | Observed failing oracle                                                                              |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Admission atomicity, persisted capacity, reservation intent     | Aborting reservation insertion leaves a changed run, or capacity-one admits a second live attempt    |
-| Owner fencing and refusal-clock persistence                     | Stale owner reaches damaged target state, or a regressed clock becomes accepted                      |
-| Schema/version/up/down hash, integrity diagnostic, foreign keys | Changed trusted schema or relationships pass open validation                                         |
-| Metadata and manifest/run/attempt/admission physical identities | Valid-shaped stored content disagrees with its physical key or immutable identity without throwing   |
-| Reservation matching and capacity overflow                      | Missing/extra reservations or over-capacity trusted state are accepted                               |
-| WAL/FULL/foreign-key settings                                   | Broken durability configuration is accepted                                                          |
-| Transaction cleanup and rollback failures                       | Failed writes survive or the original/rollback cause is lost                                         |
-| Async bounded contention and post-lock clock                    | Retry blocks its scheduled releaser, a lock becomes corruption, or expiry during lock wait is missed |
-| Open-without-create and exclusive publication                   | Missing trusted state is created, or a concurrent published target is replaced                       |
-| Required options, stored settings and configuration equality    | Invalid clocks/integers/path or changed organization/capacity/lease are accepted                     |
-| Missing records and file/parent access classification           | Required records are returned despite absence, or inaccessible state is misclassified                |
+[Verification evidence (faults, 11 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-agentic-workflows/verify.md?plain=1#L269-L281)
 
 Rejected attempts are excluded from that count: child scripts initially used test-only
 preload outside the runner; an unanchored Bun directory argument also collected generated
@@ -361,10 +327,7 @@ seven valid-shaped corruptions first failed their public-reopen rejection assert
 
 [Recorded command run (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/twilight-agentic-workflows/verify.md?plain=1#L364-L366)
 
-| Command                                                                                     | Observed result                                      |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Touched-source Prettier and `git diff --check`                                              | Exit 0                                               |
-| `bunx openspec validate twilight-agentic-workflows --json` after command-identity amendment | Valid, same seven existing long-requirement warnings |
+[Verification evidence (checks, 2 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-agentic-workflows/verify.md?plain=1#L364-L367)
 
 The R5 sweep retained **75 distinct fault cases from 79 invocations**. Each retained case
 has its exact mutation, command, intended failed test and assertion outcome in
@@ -498,9 +461,7 @@ Final checks after that correction:
 
 [Recorded command run (3)](https://github.com/Prosperous-Unification/puni-00/blob/646f8bdd175eeb6d70ae7931bf122c8c55404ec1/openspec/changes/twilight-agentic-workflows/verify.md?plain=1#L502-L504)
 
-| Command                                                                                           | Observed result |
-| ------------------------------------------------------------------------------------------------- | --------------- |
-| `bunx prettier --check apps/twilight-structure/twilight-dash/cli/src/runs` and `git diff --check` | Exit 0          |
+[Verification evidence (checks, 1 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-agentic-workflows/verify.md?plain=1#L501-L503)
 
 The final logs are `/tmp/task4-fix1-final-{tests,typecheck,lint,format}.log`. The retained
 fault evidence is **62 distinct cases from 102 mutation Bun invocations**: 39 preliminary
@@ -1674,22 +1635,11 @@ protected tests and the moved codec's non-comment body tokens. No SQL or migrati
 
 Actual commands run from the isolated codec tree:
 
-| Command / scope                                                                                                                                           | Actual outcome                                                                                                                                                                                                   |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun test` public codec + HTTP shapes + unchanged application codec + mounted runtime + authority/claim/write + generated MCP document, `--timeout=10000` | 187 pass, 0 fail, 783 assertions, eight files, 69.98s before final static-only fixture/style fixes.                                                                                                              |
-| `bun test` public/HTTP/application/mounted/authority/MCP after those fixes, same timeout                                                                  | 109 pass, 0 fail, 417 assertions, six files, 13.03s.                                                                                                                                                             |
-| `bun test` controller/service ordinary files with the two named 201-command cases only                                                                    | Final 2 pass, 0 fail, 9 assertions, 131 deliberately filtered cases, 2.98s. No complete ordinary suite claimed.                                                                                                  |
-| `bun test --preload ./tools/test/scratch/preload.ts` module-label/effective-policy tests, `--timeout=30000`                                               | 35 pass, 268 assertions, 63.89s; preceded by a real 51-project Nx graph.                                                                                                                                         |
-| Uncached Nx typecheck/lint for contracts, core, backend and MCP                                                                                           | Final applicable targets pass. Initial contracts fixture literal widening and five introduced lint style errors failed, were corrected, and their covering static/test checks passed; no production suppression. |
-| Exact ten-file Prettier, `git diff --check`, normal scoped OpenSpec                                                                                       | Pass; OpenSpec retains exactly ten pre-existing long-requirement warnings, zero errors.                                                                                                                          |
+[Verification evidence (checks, 6 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-agentic-workflows/verify.md?plain=1#L1677-L1684)
 
 Failure proofs, each from green with exact restoration:
 
-| Check / dependency                          | Injected production fault                                              | Observed negative and restoration                                                                                                              |
-| ------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shared cap in canonical and HTTP boundaries | Contracts constant 200 → 201                                           | Four independent cases become accepted: canonical write, command body, command receipt and lookup receipt; 27 pass → 23 pass/4 fail → 27 pass. |
-| Ordinary service/controller cap consumption | Same constant fault                                                    | Actual 201-create batch success and HTTP 200 replace required refusal: 2 pass → 0 pass/2 fail → 2 pass. This is forbidden-success evidence.    |
-| Real receiver uses shared canonical encoder | Compatibility facade appends one ASCII space, public encoder unchanged | Three actual successful authority/claim/write receipt digests mismatch the independent public encoding: 3 pass → 0 pass/3 fail → 3 pass.       |
+[Verification evidence (faults, 3 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-agentic-workflows/verify.md?plain=1#L1688-L1692)
 
 Adjacent Proof comments name these faults. The missing-export TDD RED is setup evidence,
 not semantic proof. Original moved predicate/copy histories are retained without a fresh
@@ -1734,22 +1684,11 @@ Bun / 23.743s driver, exit 0. Untouched baseline was 127 pass / 494 assertions a
 four files, 52.42s Bun. Missing-export RED was setup only. A temporary permissive
 implementation gave semantic RED: 5 pass / 31 fail / 41 assertions, exit 1.
 
-| Command / scope                                                                                                                                                                                | Actual outcome                                                                                                                                              |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Real Nx project graph, then `bun test --preload ./tools/test/scratch/preload.ts tools/tool-devsync/src/module-labels.test.ts tools/tool-devsync/src/eslint-boundaries.test.ts --timeout=30000` | Graph exit 0; policy 35 pass / 268 assertions, 49.23s Bun / 49.605s driver, exit 0.                                                                         |
-| `bunx nx run-many -t typecheck lint --projects=wbs-contracts,wbs-core,wbs-be-01,wbs-mcp-01 --skip-nx-cache --parallel=2`                                                                       | Initial run exit 1 in 162.871s: nine successful targets, contracts lint rejected the new barrel member order. Only that order was fixed.                    |
-| `bunx nx run-many -t typecheck lint --projects=wbs-contracts --skip-nx-cache --parallel=2 --output-style=static` after correction                                                              | Both corrected contracts targets pass, 21.644s, exit 0; full eleven-file behavior command above reran afterward. No blanket initial static pass is claimed. |
-| `bunx prettier --check` on exactly six owned paths; `git --no-optional-locks diff --check`                                                                                                     | Final passes, 0.415s / 0.008s, exit 0.                                                                                                                      |
-| `bunx openspec validate twilight-agentic-workflows --json`                                                                                                                                     | One valid change, ten existing long-requirement warnings, zero errors, 1.099s, exit 0. Color environment warnings are retained separately.                  |
+[Verification evidence (checks, 5 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-agentic-workflows/verify.md?plain=1#L1737-L1743)
 
 Fresh R5 observations, each from green with exact source restoration:
 
-| Injected production fault                                         | Observed semantic failure / restored green                                                                                                                                                                                                                                                     |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Omit each scope organization/project/person comparison separately | Each independent public receipt negative changes from false to true: 1 pass → 1 fail → 1 pass, exits 0/1/0. This is public predicate mismatch admission, not an HTTP/authentication proof.                                                                                                     |
-| Omit ledger, command ID or digest comparison separately           | Each corresponding public negative receives true: 1 pass → 1 fail → 1 pass, exits 0/1/0.                                                                                                                                                                                                       |
-| Bypass only the receiver's final shared receipt predicate call    | Unchanged real SQLite retained owner/generation/kind cases: 3 pass / 9 assertions → 3 fail / 3 assertions → 3 pass / 9 assertions. Actual acquisition replay wrongly resolves. The first rejection assertion stops execution before the later lookup; no additional lookup failure is claimed. |
-| Make shared claim comparison return true                          | Unchanged real SQLite borrowed-binding cases: 9 pass / 36 assertions → 1 pass / 8 fail / 28 assertions → 9 pass / 36 assertions. Eight present mismatches return actual `ok: true` write receipts; absent binding remains refused.                                                             |
+[Verification evidence (faults, 4 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-agentic-workflows/verify.md?plain=1#L1747-L1752)
 
 All eight distinct original/mutated/restored source identities and complete execution
 logs were retained and independently audited. Adjacent Proof comments name those
@@ -1813,15 +1752,7 @@ bun test libs/wbs/domain/contracts/src/runtime-request.test.ts libs/wbs/domain/c
 bun test tools/tool-devsync/src/module-labels.test.ts tools/tool-devsync/src/eslint-boundaries.test.ts tools/tool-devsync/src/product-constraints.test.ts tools/tool-devsync/src/workspace-projects.test.ts --timeout=60000
 ```
 
-| Check                                                                                                                                                                                                                     | Actual outcome                                                                                                                                                                                                                                                                                                                                                    |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Runtime + ordinary cap command above                                                                                                                                                                                      | 177pass,0fail,913assertions,nine files,65.78s Bun/65.894s driver.                                                                                                                                                                                                                                                                                                 |
-| Public codec/receipt/HTTP/MCP command above                                                                                                                                                                               | 140pass,0fail,597assertions,seven files,7.01s Bun/7.082s driver.                                                                                                                                                                                                                                                                                                  |
-| Real Nx graph, then module/effective-policy command above                                                                                                                                                                 | Graph exit0,51nodes,3.209s; policy55pass/297assertions,four files,62.19s Bun/62.412s driver.                                                                                                                                                                                                                                                                      |
-| Focused changed migration/rollback/ledger nine-file command, `--timeout=30000`                                                                                                                                            | 231pass,0fail,1153assertions,68.83s Bun/68.889s driver. Complete file list/argv is retained with source evidence.                                                                                                                                                                                                                                                 |
-| Separate uncached `bunx nx run-many -t typecheck` and `-t lint`, projects `wbs-contracts,wbs-domain,wbs-core,wbs-store-memory,wbs-store-sqlite,wbs-be-01,wbs-mcp-01`, `--parallel=2 --skip-nx-cache --outputStyle=static` | Initial backend typecheck failed on new-test ClientReply narrowing; initial contracts lint failed on a duplicate merged person_not_bound union member. Six other projects and module checks passed. Corrected backend/contracts typecheck22.174s and contracts lint18.925s passed; required seven-project outcomes are accounted for, not a blanket initial pass. |
-| Exact changed-file format/diff and all174SQL migration lint                                                                                                                                                               | Pre-freeze49files pass; post-oracle50files pass1.990s, diff0.021s, migration lint0.014s.                                                                                                                                                                                                                                                                          |
-| Normal scoped OpenSpec for both changes                                                                                                                                                                                   | twilight-agentic-workflows valid with10existing warnings,0.832s; main wbs-organization-limits valid with7warnings and2INFO archive-preconditions,0.718s. No archive/strict pass claimed.                                                                                                                                                                          |
+[Verification evidence (checks, 7 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-agentic-workflows/verify.md?plain=1#L1816-L1824)
 
 The one complete local SQLite invocation was:
 
@@ -2612,10 +2543,7 @@ Four existing cases remain unverified: real shared blue/green/alias writer fenci
 
 The two genuinely combined safety seams now have observed negatives:
 
-| Fault | Production path and observed failure                                                                                                                                                                             | Immediate restoration                              |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| F1    | Omitting only claim-sweep readiness await starts the real sweep once while ledger inspection is held; the zero-start assertion fails.                                                                            | Same selected test passes after exact restoration. |
-| F2    | Sending renewal through the outer broadcaster reaches the intended late receipt INSERT SQLite cause and full SQL rollback equality, then leaks one a2 claims_changed; the unchanged-publication assertion fails. | Same selected test passes after exact restoration. |
+[Verification evidence (faults, 2 rows)](https://github.com/Prosperous-Unification/puni-00/blob/6db46bae81162f9d9aaa9f30b3205d6357e25f80/openspec/changes/twilight-agentic-workflows/verify.md?plain=1#L2615-L2618)
 
 Exactly six children ran: four healthy selected passes and two intended assertion failures, one case each. The SQL trigger first requires both leases renewed to the exact expected expiry, staged done progress and increased journal count; setup faults have a different cause. Healthy acceptance renews both projects, announces only the other project, retains a receipt, and exact replay changes nothing. No credential cryptography or physical executor effect is proved by these fixtures.
 
