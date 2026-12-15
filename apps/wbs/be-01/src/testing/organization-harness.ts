@@ -168,6 +168,7 @@ export interface Answer {
 
 /** What {@link OrganizationHarness.open} wires beyond its defaults. */
 export interface OrganizationHarnessOptions {
+  readonly workbenchRecords?: AppOptions['workbenchRecords'];
   readonly admitDependencyClient?: AppOptions['admitDependencyClient'];
   readonly delegationKey?: CryptoKey;
   readonly directSigningKey?: CryptoKey;
@@ -440,6 +441,7 @@ export class OrganizationHarness {
     sessionBinding,
     provider,
     upstreamCredential,
+    workbenchRecords,
     now = Date.now,
   }: OrganizationHarnessOptions = {}): OrganizationHarness {
     if (provider !== undefined && upstreamCredential !== undefined)
@@ -572,6 +574,7 @@ export class OrganizationHarness {
     };
     const mail: TestMail = { tokens: new Map<string, string>(), purposes: new Map(), fail: false };
     const app = buildApp({
+      ...(workbenchRecords === undefined ? {} : { workbenchRecords }),
       projectAddressSearch: new ProjectAddressSearch(
         new ProjectAddressSearchRepository({
           openConnection: () => openAddressConnection(path),

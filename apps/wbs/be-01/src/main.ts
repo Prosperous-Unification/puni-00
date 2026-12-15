@@ -28,7 +28,16 @@ try {
       'HOSTNAME is required for solver supervisor authentication; locally, run `bun run dev:setup` (docs/local-dev.md)',
     );
   }
+  const recordsDirectory = process.env['WBS_WORKBENCH_RECORDS_DIR'];
   running = await bootBe01({
+    ...(recordsDirectory === undefined
+      ? {}
+      : {
+          workbenchRecords: {
+            directory: recordsDirectory,
+            branch: process.env['WBS_WORKBENCH_RECORDS_BRANCH'] ?? 'main',
+          },
+        }),
     appOrigin: cfg.appOrigin,
     dbPath: cfg.DB_PATH,
     port: cfg.PORT,
