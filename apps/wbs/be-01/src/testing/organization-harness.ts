@@ -182,6 +182,7 @@ export interface Answer {
 export interface OrganizationHarnessOptions {
   /** Explicit fixture migration owner; catalogue fixtures use their real report/apply path. */
   readonly migrate?: (path: string) => void;
+  readonly workbenchRecords?: AppOptions['workbenchRecords'];
   readonly admitDependencyClient?: AppOptions['admitDependencyClient'];
   readonly delegationKey?: CryptoKey;
   readonly directSigningKey?: CryptoKey;
@@ -456,6 +457,7 @@ export class OrganizationHarness {
     sessionBinding,
     provider,
     upstreamCredential,
+    workbenchRecords,
     now = Date.now,
   }: OrganizationHarnessOptions = {}): OrganizationHarness {
     if (provider !== undefined && upstreamCredential !== undefined)
@@ -594,6 +596,7 @@ export class OrganizationHarness {
     };
     const mail: TestMail = { tokens: new Map<string, string>(), purposes: new Map(), fail: false };
     const app = buildApp({
+      ...(workbenchRecords === undefined ? {} : { workbenchRecords }),
       workPackageObservation: new SqliteWorkPackageObservation({
         currentCapture: createSavedCurrentCapture({ schedulerOf: () => fastScheduler }),
         openConnection: () => openReadOnlyConnection(path),

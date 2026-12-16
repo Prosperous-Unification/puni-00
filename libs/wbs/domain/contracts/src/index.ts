@@ -36,6 +36,10 @@ export * from './http/mcp-delegation-shapes';
 export * from './http/measure-shapes';
 export * from './http/onboarding-shapes';
 export * from './http/organization-limits-shapes';
+export {
+  organizationRefusal as organizationAccessRefusal,
+  organizationContextRefusal,
+} from './http/organization-refusal';
 export * from './http/organization-settings-shapes';
 export * from './http/organization-shapes';
 export * from './http/person-load-shapes';

@@ -92,8 +92,10 @@ import {
 } from './runtime/organization-credential';
 import { organizationSelection } from './runtime/organization-selection';
 import { type BeServices, buildServices, type OptimizerRuntime } from './services';
+import { GitWorkbenchRecords, type WorkbenchRecordsConfig } from './workbench/git-records';
 
 export interface BootOptions {
+  workbenchRecords?: WorkbenchRecordsConfig;
   appOrigin: string;
   dbPath: string;
   port: number;
@@ -481,6 +483,11 @@ export async function bootBe01(
           dependencies.dnsTransport ?? new SocketDnsTransport(),
         );
   const clock = clockOf({ now: () => Date.now(), newId: () => crypto.randomUUID() });
+  const workbenchRecords =
+    opts.workbenchRecords === undefined
+      ? undefined
+      : new GitWorkbenchRecords(opts.workbenchRecords, () => new Date(clock.now()));
+  await workbenchRecords?.check();
   const state = { migrationsApplied: false, stopping: false };
   // Proof: replacing this with disabled delivery failed the combined boot submission after a real proof sweep.
   const emailDelivery = createEmailDelivery(opts.emailDelivery ?? { kind: 'disabled' });
@@ -869,6 +876,7 @@ export async function bootBe01(
               deployedCommit: () => readDeployedCommit(opts.commitDir),
               bootCommit,
               internalAuthSecret: opts.internalAuthSecret,
+              ...(workbenchRecords === undefined ? {} : { workbenchRecords }),
               ...mcpDelegationComposition(db, services, delegationKeys),
               // Proof: omitting this binding made `issues a grant once activated
               // and admits it on the next call` (machine-grant.boot.db.test.ts)

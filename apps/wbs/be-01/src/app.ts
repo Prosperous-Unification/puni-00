@@ -179,6 +179,8 @@ import {
 } from './runtime/organization-selection';
 import { type Provisioning, REFUSE_PROVISIONING } from './runtime/provisioning';
 import type { WritingServices } from './services';
+import type { GitWorkbenchRecords } from './workbench/git-records';
+import { workbenchRoutes } from './workbench/routes';
 
 /**
  * Discovery for an app composed without trusted issuers: never reached,
@@ -210,6 +212,7 @@ const INACTIVE_ORGANIZATION_LIMITS: OrganizationLimits = {
 export interface AppOptions {
   /** Required current project admission and snapshot observations. */
   projects: ProjectResource;
+  workbenchRecords?: GitWorkbenchRecords;
   /** Required production admission; reads current trusted dependency authority per protected request. */
   admitDependencyClient: (claim: string | null) => DependencyClientRefusal | null;
   /** Overrides the anonymous public GitHub reader for a trusted composition. */
@@ -865,6 +868,9 @@ export function mountedEndpoints(
       opts.verifyStepWorkflowCompletion ?? createGitHubStepCompletionReader(),
       opts.workItems,
     ),
+    ...(opts.workbenchRecords === undefined
+      ? []
+      : workbenchRoutes(opts.workbenchRecords, opts.organizations)),
     ...calendarMarkerRoutes(opts.calendarMarkers, opts.organizations, opts.writes),
     ...spaceSettingsRoutes(
       new SpaceSettingsPurpose({
