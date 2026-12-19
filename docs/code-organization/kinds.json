@@ -38,6 +38,12 @@
       "rationale": "buildServices installs createOptimizationReconciliation to recheck each persisted drain target and record its actual fan-out in a separate source-owned sweep"
     },
     {
+      "path": "apps/wbs/be-01/src/service/optimization-reservation-fanout.ts",
+      "kind": "support",
+      "disposition": "shared backend support for the initial, dequeue, and retry reservation owners",
+      "rationale": "recordReservationFanout captures ownership and records reclaim events inside the caller’s source-owned write unit"
+    },
+    {
       "path": "apps/wbs/be-01/src/service/optimization-retry-reservation.ts",
       "kind": "feature",
       "capability": "Optimization retry admission",
